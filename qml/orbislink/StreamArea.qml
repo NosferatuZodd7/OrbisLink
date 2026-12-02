@@ -404,6 +404,7 @@ Item {
 
     Stage {
         id: stage1
+        z: 1
         ctrl: root.built ? stream : null
         number: 1
         live: root.live1
