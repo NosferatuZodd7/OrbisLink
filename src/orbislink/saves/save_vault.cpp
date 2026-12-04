@@ -65,6 +65,10 @@ bool readFile(const std::string &path, std::vector<uint8_t> *data)
 	return true;
 }
 
+// A save's own files in savedata_meta are its param.sfo and icon: anything
+// bigger is not one of them.
+constexpr int64_t kMetaFileMax = 4 * 1024 * 1024;
+
 void ensureDir(const std::string &path)
 {
 	std::error_code ignored;
@@ -1011,6 +1015,7 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 			{
 				if(!safeRelative(file.relative))
 					continue;
+				save.consoleMeta.push_back(file);
 				// Small ones may be the save's param.sfo (names, account) or
 				// its icon: a look at the first bytes says.
 				if(file.size <= 0 || file.size > 512 * 1024)
@@ -1093,6 +1098,7 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 		kept.account = save.account;
 		kept.onConsole = true;
 		kept.consoleFiles = save.consoleFiles;
+		kept.consoleMeta = save.consoleMeta;
 		if(!save.gameTitle.empty())
 			kept.gameTitle = save.gameTitle;
 		if(!save.saveTitle.empty())
@@ -1201,9 +1207,44 @@ bool SaveVault::backup(SaveRemote &remote, SaveInfo &save, std::string *error, c
 		}
 	}
 
+	// Its listing data and icon from savedata_meta (small files), when the
+	// console lets them be read: a console it is put back on without them
+	// lists it as "Unknown", with no icon. Not having them does not stop the
+	// backup; the files themselves are what matters.
+	// Only a whole set counts, with its param.sfo: a set with a file missing
+	// would replace a whole one kept from before, and the console would list
+	// the save as "Unknown" all the same.
+	const std::string incomingMeta = joinPath(incoming, ".meta");
+	bool haveMeta = false;
+	if(!fromUsb)
+	{
+		bool whole = true;
+		bool sfo = false;
+		for(const SaveFile &file : save.consoleMeta)
+		{
+			if(!safeRelative(file.relative) || file.size < 0 || file.size > kMetaFileMax)
+				continue;
+			const std::string local = joinPath(incomingMeta, file.relative.substr(5));
+			ensureDir(fs::u8path(local).parent_path().u8string());
+			std::string metaError;
+			if(remote.download(consolePathOf(save, file.relative), local, &metaError) && fileSize(local) == file.size)
+			{
+				if(startsWithBytes(local, "\0PSF", 4))
+					sfo = true;
+				continue;
+			}
+			whole = false;
+			logWarning("Saves: " + save.key() + ": " + file.relative + " could not be copied"
+				+ (metaError.empty() ? std::string() : ": " + metaError) + "; its listing data kept as it was.");
+			break;
+		}
+		haveMeta = whole && sfo;
+	}
+
 	// The backup before goes with the earlier ones.
 	const std::string latestImage = joinPath(images, save.dir);
 	const std::string latestKey = latestImage + ".bin";
+	const std::string latestMeta = joinPath(info, ".meta");
 	const Json before = readJson(joinPath(info, "info.json"));
 	if(fileExists(latestImage) && fileExists(latestKey))
 	{
@@ -1216,12 +1257,23 @@ bool SaveVault::backup(SaveRemote &remote, SaveInfo &save, std::string *error, c
 		ensureDir(earlier);
 		fs::rename(fs::u8path(latestImage), fs::u8path(joinPath(earlier, save.dir)), ignored);
 		fs::rename(fs::u8path(latestKey), fs::u8path(joinPath(earlier, save.dir + ".bin")), ignored);
+		// A copy of its listing data goes with it, when this backup brings its
+		// own (else the one kept stays the latest's: the same save's). A copy,
+		// so the latest keeps one should the new files fail to go in below.
+		if(haveMeta && directoryExists(latestMeta))
+			fs::copy(fs::u8path(latestMeta), fs::u8path(joinPath(earlier, ".meta")),
+				fs::copy_options::recursive | fs::copy_options::overwrite_existing, ignored);
 	}
 	ensureDir(images);
 	std::error_code moved;
 	fs::rename(fs::u8path(joinPath(incoming, names[0])), fs::u8path(latestImage), moved);
 	if(!moved)
 		fs::rename(fs::u8path(joinPath(incoming, names[1])), fs::u8path(latestKey), moved);
+	if(!moved && haveMeta)
+	{
+		fs::remove_all(fs::u8path(latestMeta), ignored);
+		fs::rename(fs::u8path(incomingMeta), fs::u8path(latestMeta), ignored);
+	}
 	fs::remove_all(fs::u8path(incoming), ignored);
 	if(moved)
 	{
@@ -1365,10 +1417,41 @@ bool SaveVault::restore(SaveRemote &remote, const SaveInfo &save, const std::str
 		}
 	}
 
+	// Its listing data and icon, into the game's savedata_meta folder of
+	// that user: without them the console lists the save as "Unknown", with
+	// no icon. A backup made before they
+	// were kept has none; backing the save up again brings them.
+	const std::string info = infoDir(save.psid, save.titleId, save.dir);
+	const std::string metaFolder = joinPath(info, ".meta");
+	if(directoryExists(metaFolder))
+	{
+		const std::string metaRoot = consoleMetaRoot(user, save.titleId);
+		ensureRemoteDir(remote, "/user/home/" + user + "/savedata_meta");
+		ensureRemoteDir(remote, "/user/home/" + user + "/savedata_meta/user");
+		ensureRemoteDir(remote, metaRoot);
+		std::error_code walkError;
+		for(fs::recursive_directory_iterator it(fs::u8path(metaFolder), walkError), end; !walkError && it != end;
+			it.increment(walkError))
+		{
+			if(!it->is_regular_file())
+				continue;
+			std::string relative = fs::relative(it->path(), fs::u8path(metaFolder)).generic_u8string();
+			if(!safeRelative("meta/" + relative) || fileSize(it->path().u8string()) > kMetaFileMax)
+				continue;
+			const size_t slash = relative.find('/');
+			if(slash != std::string::npos)
+				ensureRemoteDir(remote, metaRoot + "/" + relative.substr(0, slash));
+			std::string metaError;
+			if(!remote.upload(it->path().u8string(), metaRoot + "/" + relative, &metaError))
+				logWarning("Saves: putting back " + save.key() + ": its " + relative + " did not go: " + metaError);
+		}
+	}
+	else
+		logInfo("Saves: " + save.key() + " has no listing data in the vault: back it up again to keep it.");
+
 	// The console dates what was put there as written now: that user's copy
 	// is recorded with those dates, so it reads as the latest backup and
 	// not as changed, on this console and on the others.
-	const std::string info = infoDir(save.psid, save.titleId, save.dir);
 	Json json = readJson(joinPath(info, "info.json"));
 	if(json.isObject())
 	{

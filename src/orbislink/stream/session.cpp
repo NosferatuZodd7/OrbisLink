@@ -18,6 +18,7 @@ extern "C" {
 #include <libavutil/frame.h>
 }
 
+#include <algorithm>
 #include <atomic>
 #include <cstring>
 #include <mutex>
@@ -43,7 +44,9 @@ struct StreamSession::Impl
 	std::mutex stopMutex;
 	ChiakiSession session {};
 	ChiakiFfmpegDecoder decoder {};
-	bool sessionStarted = false;
+	// Set by start() and cleared by stop(), but read on other threads too
+	// (the recorder's writer asks for keyframes): atomic.
+	std::atomic<bool> sessionStarted { false };
 	bool decoderReady = false;
 	bool usingHardware = false;
 
@@ -69,9 +72,33 @@ struct StreamSession::Impl
 	AudioCallback onAudio;
 	RumbleCallback onRumble;
 	DisplayCallback onDisplay;
+	TriggerEffectsCallback onTriggerEffects;
+
+	// DualSense (a PS5 told the controller is one). The intensities are the
+	// console's own settings; they only arrive when they change, and start
+	// at "strong" (chiaki's stream_connection_init).
+	std::atomic<bool> dualSense { false };
+	bool wantTriggers = false;
+	bool wantHaptics = false;
+	std::mutex dualSenseMutex;
+	dualsense::Intensity triggerIntensity = dualsense::Intensity::Strong;
+	dualsense::TriggerEffects lastTriggers;
+	dualsense::HapticsRumble haptics;
+	bool hapticsSizeWarned = false;
 
 	FrameCallback onFrame;
 	StateCallback onState;
+	// The recording's tap on the stream, and the Opus decoder's own sink it
+	// sits in front of.
+	std::mutex sinkMutex;
+	std::shared_ptr<EncodedMediaSink> encodedSink;
+	ChiakiAudioSink opusSink {};
+
+	std::shared_ptr<EncodedMediaSink> sink()
+	{
+		std::lock_guard<std::mutex> lock(sinkMutex);
+		return encodedSink;
+	}
 	LoginPinCallback onLoginPin;
 	std::string host;
 
@@ -181,6 +208,39 @@ void frameAvailable(ChiakiFfmpegDecoder *decoder, void *user)
 	av_frame_free(&pulled.frame);
 }
 
+// Every encoded video sample, on chiaki's video thread: the recording gets
+// a copy, and then the decoder gets it as before. This is where chiaki's
+// session would call chiaki_ffmpeg_decoder_video_sample_cb directly; the
+// codec headers (SPS/PPS) come through here too, when the stream starts and
+// when the console changes the picture size.
+bool videoSample(uint8_t *buf, size_t bufSize, int32_t framesLost, bool frameRecovered, void *user)
+{
+	auto *impl = static_cast<StreamSession::Impl *>(user);
+	if(std::shared_ptr<EncodedMediaSink> sink = impl->sink())
+		sink->videoSample(buf, bufSize, framesLost);
+	return chiaki_ffmpeg_decoder_video_sample_cb(buf, bufSize, framesLost, frameRecovered, &impl->decoder);
+}
+
+// The Opus stream's format and packets, before the Opus decoder: the
+// recording keeps them as they are.
+void opusHeader(ChiakiAudioHeader *header, void *user)
+{
+	auto *impl = static_cast<StreamSession::Impl *>(user);
+	if(impl->opusSink.header_cb)
+		impl->opusSink.header_cb(header, impl->opusSink.user);
+	if(std::shared_ptr<EncodedMediaSink> sink = impl->sink())
+		sink->audioHeader(header->channels, header->rate, header->frame_size);
+}
+
+void opusFrame(uint8_t *buf, size_t bufSize, void *user)
+{
+	auto *impl = static_cast<StreamSession::Impl *>(user);
+	if(std::shared_ptr<EncodedMediaSink> sink = impl->sink())
+		sink->audioPacket(buf, bufSize);
+	if(impl->opusSink.frame_cb)
+		impl->opusSink.frame_cb(buf, bufSize, impl->opusSink.user);
+}
+
 void audioSettings(uint32_t channels, uint32_t rate, void *user)
 {
 	auto *impl = static_cast<StreamSession::Impl *>(user);
@@ -228,6 +288,51 @@ void displayChanged(void *user, bool cantDisplay)
 		callback(cantDisplay);
 }
 
+// Sends the trigger effects (or "off", when the console turned them off)
+// to whoever listens. Called with dualSenseMutex held.
+void publishTriggers(StreamSession::Impl *impl)
+{
+	StreamSession::TriggerEffectsCallback callback;
+	{
+		std::lock_guard<std::mutex> lock(impl->mutex);
+		callback = impl->onTriggerEffects;
+	}
+	if(!callback)
+		return;
+	const bool off = impl->triggerIntensity == dualsense::Intensity::Off;
+	callback(off ? dualsense::TriggerEffects() : impl->lastTriggers,
+		dualsense::powerReduction(impl->triggerIntensity, impl->haptics.intensity()));
+}
+
+// One packet of the PS5's haptics (raw 16-bit stereo at 3 kHz, not Opus),
+// on chiaki's stream thread. Felt as rumble: see dualsense::HapticsRumble.
+void hapticsFrame(uint8_t *buffer, size_t size, void *user)
+{
+	auto *impl = static_cast<StreamSession::Impl *>(user);
+	uint8_t left = 0;
+	uint8_t right = 0;
+	{
+		std::lock_guard<std::mutex> lock(impl->dualSenseMutex);
+		if(size % 4 != 0 && !impl->hapticsSizeWarned)
+		{
+			// Something other than what chiaki-ng expects: said once, and
+			// the packets are ignored (strength() gives 0 for them).
+			impl->hapticsSizeWarned = true;
+			logWarning("Remote Play: haptics packet of " + std::to_string(size)
+				+ " bytes, not whole stereo samples; ignored.");
+		}
+		if(!impl->haptics.push(buffer, size, &left, &right))
+			return;
+	}
+	StreamSession::RumbleCallback callback;
+	{
+		std::lock_guard<std::mutex> lock(impl->mutex);
+		callback = impl->onRumble;
+	}
+	if(callback)
+		callback(left, right);
+}
+
 void eventCallback(ChiakiEvent *event, void *user)
 {
 	auto *impl = static_cast<StreamSession::Impl *>(user);
@@ -265,6 +370,36 @@ void eventCallback(ChiakiEvent *event, void *user)
 				callback(event->rumble.left, event->rumble.right);
 			break;
 		}
+		case CHIAKI_EVENT_TRIGGER_EFFECTS:
+		{
+			if(!impl->wantTriggers)
+				break;
+			std::lock_guard<std::mutex> lock(impl->dualSenseMutex);
+			dualsense::TriggerEffects effects;
+			effects.typeLeft = event->trigger_effects.type_left;
+			effects.typeRight = event->trigger_effects.type_right;
+			std::memcpy(effects.left, event->trigger_effects.left, sizeof(effects.left));
+			std::memcpy(effects.right, event->trigger_effects.right, sizeof(effects.right));
+			impl->lastTriggers = effects;
+			publishTriggers(impl);
+			break;
+		}
+		case CHIAKI_EVENT_TRIGGER_INTENSITY:
+		{
+			std::lock_guard<std::mutex> lock(impl->dualSenseMutex);
+			impl->triggerIntensity = dualsense::intensityFromChiaki(static_cast<int>(event->intensity));
+			StreamTrace::instance().note("the console's trigger effect intensity changed");
+			if(impl->wantTriggers)
+				publishTriggers(impl);
+			break;
+		}
+		case CHIAKI_EVENT_HAPTIC_INTENSITY:
+		{
+			std::lock_guard<std::mutex> lock(impl->dualSenseMutex);
+			impl->haptics.setIntensity(dualsense::intensityFromChiaki(static_cast<int>(event->intensity)));
+			StreamTrace::instance().note("the console's vibration intensity changed");
+			break;
+		}
 		case CHIAKI_EVENT_NICKNAME_RECEIVED:
 			StreamTrace::instance().note(std::string("the console says its name is \"")
 				+ event->server_nickname + "\"");
@@ -278,6 +413,9 @@ void eventCallback(ChiakiEvent *event, void *user)
 				std::lock_guard<std::mutex> micLock(impl->micMutex);
 				impl->micActive.store(false);
 			}
+			// The recording cannot start on what this stream left behind.
+			if(std::shared_ptr<EncodedMediaSink> sink = impl->sink())
+				sink->streamStopped();
 			impl->failedInUse.store(event->quit.reason == CHIAKI_QUIT_REASON_SESSION_REQUEST_RP_IN_USE);
 			const bool cleaned = event->quit.reason == CHIAKI_QUIT_REASON_STOPPED;
 			std::string detail = quitReasonText(event->quit.reason);
@@ -339,6 +477,65 @@ void StreamSession::setDisplayCallback(DisplayCallback callback)
 	impl_->onDisplay = std::move(callback);
 }
 
+void StreamSession::setTriggerEffectsCallback(TriggerEffectsCallback callback)
+{
+	std::lock_guard<std::mutex> lock(impl_->mutex);
+	impl_->onTriggerEffects = std::move(callback);
+}
+
+bool StreamSession::dualSenseMode() const { return impl_->dualSense.load(); }
+
+namespace {
+
+// The touchpad's height as the console expects it: a DualSense's is taller
+// than a DualShock 4's (chiaki-ng's PS5_TOUCHPAD_MAX_Y, 1079).
+uint16_t touchY(const StreamSession::Impl &impl, uint16_t y)
+{
+	if(!impl.dualSense.load())
+		return y;
+	constexpr uint32_t from = StreamSession::kTouchpadHeight - 1;
+	constexpr uint32_t to = 1079;
+	return static_cast<uint16_t>(std::min<uint32_t>(y, from) * to / from);
+}
+
+} // namespace
+
+void StreamSession::setEncodedSink(std::shared_ptr<EncodedMediaSink> sink)
+{
+	std::lock_guard<std::mutex> lock(impl_->sinkMutex);
+	impl_->encodedSink = std::move(sink);
+}
+
+void StreamSession::requestKeyframe()
+{
+	if(!impl_->sessionStarted.load())
+		return;
+	// Under the same lock stop() clears `active` with, before chiaki_session_fini:
+	// the session (and its mutexes) exist while we hold it.
+	std::lock_guard<std::mutex> lock(impl_->mutex);
+	if(!impl_->active.load())
+		return;
+	// `active` only goes false on the QUIT event, and chiaki closes its
+	// takion layer (and destroys its locks) before that: a request sent in
+	// between would use a closed connection. chiaki clears
+	// feedback_sender_active under feedback_sender_mutex before it closes
+	// takion (stream_connection_run in streamconnection.c), so holding that
+	// mutex and seeing the flag set means takion is still open, and stays
+	// open until we let go. chiaki_session_request_idr only encodes a message
+	// and sends it through takion; it does not take this mutex itself, and
+	// chiaki_session_set_controller_state takes it the same way, also with
+	// our mutex held, so the order of the two locks is the same everywhere.
+	ChiakiStreamConnection &connection = impl_->session.stream_connection;
+	if(chiaki_mutex_lock(&connection.feedback_sender_mutex) != CHIAKI_ERR_SUCCESS)
+		return;
+	// Not open yet, or already closing: nothing to ask for.
+	const bool open = connection.feedback_sender_active;
+	const ChiakiErrorCode result = open ? chiaki_session_request_idr(&impl_->session) : CHIAKI_ERR_SUCCESS;
+	chiaki_mutex_unlock(&connection.feedback_sender_mutex);
+	if(result != CHIAKI_ERR_SUCCESS)
+		logWarning(std::string("Could not ask the console for a keyframe: ") + chiaki_error_string(result));
+}
+
 int StreamSession::startTouch(uint16_t x, uint16_t y)
 {
 	if(!impl_->sessionStarted)
@@ -353,7 +550,7 @@ int StreamSession::startTouch(uint16_t x, uint16_t y)
 		chiaki_controller_state_set_idle(&impl_->controller);
 		impl_->controllerInitialised = true;
 	}
-	const int8_t id = chiaki_controller_state_start_touch(&impl_->controller, x, y);
+	const int8_t id = chiaki_controller_state_start_touch(&impl_->controller, x, touchY(*impl_, y));
 	if(id >= 0)
 		chiaki_session_set_controller_state(&impl_->session, &impl_->controller);
 	return id;
@@ -366,7 +563,7 @@ void StreamSession::moveTouch(int id, uint16_t x, uint16_t y)
 	std::lock_guard<std::mutex> lock(impl_->mutex);
 	if(!impl_->active.load())
 		return;
-	chiaki_controller_state_set_touch_pos(&impl_->controller, static_cast<uint8_t>(id), x, y);
+	chiaki_controller_state_set_touch_pos(&impl_->controller, static_cast<uint8_t>(id), x, touchY(*impl_, y));
 	chiaki_session_set_controller_state(&impl_->session, &impl_->controller);
 }
 
@@ -524,7 +721,21 @@ bool StreamSession::start(const Config &config, std::string *error)
 	info.video_profile = profile;
 	info.video_profile_auto_downgrade = true;
 	info.enable_keyboard = false;
-	info.enable_dualsense = false;
+	// A DualSense is announced only to a PS5 and only for a feature that
+	// needs it, as chiaki-ng does (it always announces one): otherwise the
+	// session stays exactly what it was, a DualShock 4.
+	impl_->wantTriggers = config.credentials.ps5 && config.settings.dualSenseTriggers;
+	impl_->wantHaptics = config.credentials.ps5 && config.settings.dualSenseHaptics;
+	impl_->dualSense.store(impl_->wantTriggers || impl_->wantHaptics);
+	{
+		std::lock_guard<std::mutex> lock(impl_->dualSenseMutex);
+		impl_->triggerIntensity = dualsense::Intensity::Strong;
+		impl_->lastTriggers = {};
+		impl_->haptics.setIntensity(dualsense::Intensity::Strong);
+		impl_->haptics.reset();
+		impl_->hapticsSizeWarned = false;
+	}
+	info.enable_dualsense = impl_->dualSense.load();
 	info.auto_regist = false;
 	info.packet_loss_max = 0.05;
 	info.enable_idr_on_fec_failure = true;
@@ -541,6 +752,17 @@ bool StreamSession::start(const Config &config, std::string *error)
 	}
 
 	chiaki_session_set_event_cb(&impl_->session, eventCallback, impl_.get());
+	if(impl_->wantHaptics)
+	{
+		ChiakiAudioSink hapticsSink {};
+		hapticsSink.user = impl_.get();
+		hapticsSink.frame_cb = hapticsFrame;
+		chiaki_session_set_haptics_sink(&impl_->session, &hapticsSink);
+	}
+	if(impl_->dualSense.load())
+		StreamTrace::instance().note(std::string("DualSense features on:")
+			+ (impl_->wantTriggers ? " adaptive triggers" : "")
+			+ (impl_->wantHaptics ? " haptics as rumble" : ""));
 	ChiakiCtrlDisplaySink displaySink {};
 	displaySink.user = impl_.get();
 	displaySink.cantdisplay_cb = displayChanged;
@@ -549,8 +771,12 @@ bool StreamSession::start(const Config &config, std::string *error)
 	// Audio: chiaki delivers Opus, its decoder returns PCM.
 	chiaki_opus_decoder_init(&impl_->audioDecoder, chiakiLog());
 	chiaki_opus_decoder_set_cb(&impl_->audioDecoder, audioSettings, audioFrame, impl_.get());
+	// The Opus packets pass by the recording's tap on their way to the decoder.
+	chiaki_opus_decoder_get_sink(&impl_->audioDecoder, &impl_->opusSink);
 	ChiakiAudioSink audioSink {};
-	chiaki_opus_decoder_get_sink(&impl_->audioDecoder, &audioSink);
+	audioSink.user = impl_.get();
+	audioSink.header_cb = opusHeader;
+	audioSink.frame_cb = opusFrame;
 	chiaki_session_set_audio_sink(&impl_->session, &audioSink);
 	impl_->audioReady = true;
 
@@ -564,8 +790,12 @@ bool StreamSession::start(const Config &config, std::string *error)
 	chiaki_opus_encoder_header(&micHeader, &impl_->audioEncoder, &impl_->session);
 	impl_->encoderReady = true;
 
-	chiaki_session_set_video_sample_cb(&impl_->session, chiaki_ffmpeg_decoder_video_sample_cb,
-		&impl_->decoder);
+	// The samples go through videoSample(), which hands them to the decoder
+	// and to the recording (when there is one).
+	if(std::shared_ptr<EncodedMediaSink> sink = impl_->sink())
+		sink->streamStarted(chiaki_codec_is_h265(profile.codec) ? EncodedMediaSink::VideoCodec::H265
+			: EncodedMediaSink::VideoCodec::H264);
+	chiaki_session_set_video_sample_cb(&impl_->session, videoSample, impl_.get());
 
 	prepareStep.ok();
 	StreamTrace::instance().step("connect",
@@ -622,6 +852,9 @@ void StreamSession::stop()
 	}
 	chiaki_session_fini(&impl_->session);
 	impl_->sessionStarted = false;
+	// Also here: a session stopped before it connected sends no QUIT event.
+	if(std::shared_ptr<EncodedMediaSink> sink = impl_->sink())
+		sink->streamStopped();
 
 	if(impl_->decoderReady)
 	{

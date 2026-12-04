@@ -20,6 +20,11 @@ Dialog {
     padding: 0
 
     property bool followTail: true
+    // 0: this application's log; 1: the console's own (klog).
+    property int tab: 0
+    // What the last export of the console's log did, for a few seconds.
+    property string klogNote: ""
+    property bool klogNoteError: false
     property string filter: ""
     // How many warnings and errors the lines on screen hold, for the strip
     // of figures at the top.
@@ -117,6 +122,7 @@ Dialog {
     footer: Item {
         implicitHeight: Theme.dialogFooter
         RowLayout {
+            visible: dialog.tab === 0
             anchors.fill: parent
             anchors.margins: Theme.dialogInner
             anchors.leftMargin: Theme.dialogMargin
@@ -156,6 +162,53 @@ Dialog {
                     var path = app.exportDiagnostics("")
                     if (path.length > 0)
                         app.openLocalFolder(path)
+                }
+            }
+        }
+        // The console's log: what is kept, and ways to take it away.
+        RowLayout {
+            visible: dialog.tab === 1
+            anchors.fill: parent
+            anchors.margins: Theme.dialogInner
+            anchors.leftMargin: Theme.dialogMargin
+            anchors.rightMargin: Theme.dialogMargin
+            spacing: 8
+            Icon {
+                name: "terminal"
+                size: 14
+                color: Theme.textSecondary
+            }
+            Text {
+                Layout.fillWidth: true
+                text: dialog.klogNote.length > 0 ? dialog.klogNote : (klog.droppedLines > 0
+                       ? qsTr("%1 lines kept (the newest %2); %3 older ones dropped")
+                             .arg(klog.lineCount).arg(klog.maxLines).arg(klog.droppedLines)
+                       : qsTr("%1 lines kept (the newest %2)").arg(klog.lineCount).arg(klog.maxLines))
+                      + (klog.hasSelection ? "  ·  " + qsTr("Ctrl+C copies the selected lines") : "")
+                color: dialog.klogNoteError ? (Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error) : Theme.textSecondary
+                font.pixelSize: Theme.fontCaption
+                elide: Text.ElideMiddle
+            }
+            StyledButton {
+                text: qsTr("Copy selected")
+                iconName: "copy"
+                enabled: klog.hasSelection
+                onClicked: klog.copySelection()
+            }
+            StyledButton {
+                text: qsTr("Copy all")
+                iconName: "copy"
+                enabled: klog.lineCount > 0 || klog.waitingLines > 0
+                onClicked: klog.copyAll()
+            }
+            StyledButton {
+                text: qsTr("Export…")
+                iconName: "save"
+                primary: true
+                enabled: klog.lineCount > 0 || klog.waitingLines > 0
+                onClicked: {
+                    klogExport.currentFile = klog.suggestedFile()
+                    klogExport.open()
                 }
             }
         }
@@ -201,6 +254,40 @@ Dialog {
     }
 
     contentItem: ColumnLayout {
+        spacing: 12
+
+        // Which log: this application's, or the console's own.
+        TabBar {
+            Layout.fillWidth: false
+            Layout.leftMargin: Theme.dialogMargin
+            Layout.rightMargin: Theme.dialogMargin
+            currentIndex: dialog.tab
+            onCurrentIndexChanged: dialog.tab = currentIndex
+            padding: 3
+            spacing: 2
+            background: ShelfTile.TabTrack {}
+            StyledTab {
+                leftPadding: 20
+                rightPadding: 20
+                // As wide as its name: the two names differ in length.
+                width: contentItem.implicitWidth + leftPadding + rightPadding + 8
+                text: qsTr("Application log")
+            }
+            StyledTab {
+                leftPadding: 20
+                rightPadding: 20
+                // As wide as its name: the two names differ in length.
+                width: contentItem.implicitWidth + leftPadding + rightPadding + 8
+                text: klog.active ? qsTr("Console log (klog) ●") : qsTr("Console log (klog)")
+            }
+        }
+
+        StackLayout {
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        currentIndex: dialog.tab
+
+        ColumnLayout {
         spacing: 12
 
         // The figures: lines, warnings, errors; and how the log runs.
@@ -331,6 +418,32 @@ Dialog {
                 }
             }
         }
+        }
+
+        // The console's kernel log, live.
+        KlogPanel {
+            id: klogPanel
+        }
+        }
+    }
+
+    FileDialog {
+        id: klogExport
+        title: qsTr("Export the console's log")
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "txt"
+        nameFilters: [qsTr("Text files (*.txt)"), qsTr("All files (*)")]
+        onAccepted: {
+            var error = klog.exportTo(selectedFile)
+            dialog.klogNoteError = error.length > 0
+            dialog.klogNote = error.length > 0 ? error : qsTr("Saved to %1").arg(klog.localPath(selectedFile))
+            klogNoteTimer.restart()
+        }
+    }
+    Timer {
+        id: klogNoteTimer
+        interval: 8000
+        onTriggered: dialog.klogNote = ""
     }
 
     FolderDialog {

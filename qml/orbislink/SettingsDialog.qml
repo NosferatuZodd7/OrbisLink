@@ -182,7 +182,10 @@ Dialog {
         hardwareBox.checked = values.streamHardwareDecode
         fullscreenBox.checked = values.streamFullscreenOnConnect
         rumbleBox.checked = values.streamRumble
+        triggersBox.checked = values.streamTriggerEffects
+        hapticsBox.checked = values.streamHaptics
         touchpadBox.checked = values.streamTouchpadFromMouse
+        capturesFolderField.text = values.streamCapturesFolder || ""
         languageBox.currentIndex = languageToIndex(values.language)
         uploadDirField.text = values.ftpUploadDirectory
         existsBox.checked = values.checkAlreadyInstalled
@@ -244,7 +247,10 @@ Dialog {
             "streamHardwareDecode": hardwareBox.checked,
             "streamFullscreenOnConnect": fullscreenBox.checked,
             "streamRumble": rumbleBox.checked,
+            "streamTriggerEffects": triggersBox.checked,
+            "streamHaptics": hapticsBox.checked,
             "streamTouchpadFromMouse": touchpadBox.checked,
+            "streamCapturesFolder": capturesFolderField.text.trim(),
             "language": ["en", "pt_PT"][languageBox.currentIndex]
         })
         close()
@@ -853,6 +859,114 @@ Dialog {
                                 label: qsTr("Only accept requests from the console's IP")
                             }
                         }
+
+                        // The phone page: applied at once, not by Save, like
+                        // the code it shows. Off until turned on.
+                        GroupTitle { text: qsTr("Phone page") }
+                        SettingsGroup {
+                            id: phoneGroup
+                            readonly property bool ready: typeof webRemote !== "undefined" && webRemote !== null
+                            SettingRow {
+                                label: qsTr("Open the queue on a phone on this network")
+                                description: qsTr("A web page on its own port, only for devices on the local network. "
+                                                  + "The phone enters the pairing code once; it can then see the queue, "
+                                                  + "cancel or pause, and send files to this PC to install or upload over "
+                                                  + "FTP. It cannot change settings, send payloads or delete anything on "
+                                                  + "the console. The page is in English for now.")
+                                controlWidth: 0
+                                StyledCheck {
+                                    Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                    checked: phoneGroup.ready && webRemote.enabled
+                                    enabled: phoneGroup.ready
+                                    Accessible.name: qsTr("Phone page")
+                                    onToggled: webRemote.setEnabled(checked)
+                                }
+                            }
+                            SettingRow {
+                                visible: phoneGroup.ready && webRemote.error.length > 0
+                                label: phoneGroup.ready ? webRemote.error : ""
+                                labelColor: Theme.error
+                                controlWidth: 0
+                            }
+                            SettingRow {
+                                visible: phoneGroup.ready && webRemote.running
+                                label: qsTr("Address")
+                                description: qsTr("Open it in the phone's browser.")
+                                controlWidth: 0
+                                Text {
+                                    text: phoneGroup.ready ? webRemote.url : ""
+                                    color: Theme.text
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: Theme.fontBody
+                                }
+                                StyledButton {
+                                    text: qsTr("Copy")
+                                    onClicked: app.copyToClipboard(webRemote.url)
+                                }
+                            }
+                            SettingRow {
+                                visible: phoneGroup.ready && webRemote.running
+                                label: qsTr("Pairing code")
+                                description: qsTr("A new one each time the page starts. A new code does not sign out "
+                                                  + "phones already paired.")
+                                controlWidth: 0
+                                Text {
+                                    text: phoneGroup.ready ? webRemote.pairingCode : ""
+                                    color: Theme.text
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: Theme.fontBody + 6
+                                    font.letterSpacing: 4
+                                }
+                                StyledButton {
+                                    text: qsTr("New code")
+                                    onClicked: webRemote.rotateCode()
+                                }
+                            }
+                            SettingRow {
+                                visible: phoneGroup.ready && webRemote.running
+                                label: qsTr("%n device(s) paired", "", phoneGroup.ready ? webRemote.deviceCount : 0)
+                                controlWidth: 0
+                                StyledButton {
+                                    text: qsTr("Disconnect devices")
+                                    danger: true
+                                    enabled: phoneGroup.ready && webRemote.deviceCount > 0
+                                    onClicked: webRemote.disconnectDevices()
+                                }
+                            }
+                            SettingRow {
+                                label: qsTr("Files from the phone go to")
+                                description: phoneGroup.ready ? webRemote.incomingDirectory : ""
+                                controlWidth: 0
+                                StyledButton {
+                                    text: qsTr("Open")
+                                    enabled: phoneGroup.ready
+                                    onClicked: webRemote.openIncomingFolder()
+                                }
+                                StyledButton {
+                                    text: qsTr("Choose…")
+                                    enabled: phoneGroup.ready
+                                    onClicked: phoneFolderDialog.open()
+                                }
+                            }
+                            SettingRow {
+                                label: qsTr("Largest file a phone may send (GB)")
+                                controlWidth: 140
+                                MonoField {
+                                    Layout.fillWidth: true
+                                    enabled: phoneGroup.ready
+                                    text: phoneGroup.ready ? String(webRemote.maxUploadGiB) : ""
+                                    inputMethodHints: Qt.ImhDigitsOnly
+                                    validator: RegularExpressionValidator { regularExpression: /[0-9]{1,4}/ }
+                                    onEditingFinished: if (parseInt(text) > 0) webRemote.setMaxUploadGiB(parseInt(text))
+                                }
+                            }
+                        }
+
+                        FolderDialog {
+                            id: phoneFolderDialog
+                            title: qsTr("Folder for files from the phone")
+                            onAccepted: webRemote.setIncomingDirectory(selectedFolder.toString())
+                        }
                     }
 
                     SettingsPage {
@@ -914,8 +1028,40 @@ Dialog {
                                 label: qsTr("Controller rumble")
                             }
                             SwitchRow {
+                                id: triggersBox
+                                label: qsTr("DualSense adaptive triggers")
+                                description: qsTr("On a PS5, the triggers resist as the game asks.")
+                            }
+                            SwitchRow {
+                                id: hapticsBox
+                                label: qsTr("PS5 haptics as rumble")
+                                description: qsTr("Games that use the DualSense's haptics are felt through "
+                                                  + "the controller's rumble.")
+                            }
+                            SwitchRow {
                                 id: touchpadBox
                                 label: qsTr("Mouse acts as the touchpad while streaming")
+                            }
+                        }
+
+                        // Screenshots (F12) and recordings (F10) of the picture, on this PC.
+                        GroupTitle { text: qsTr("Screenshots and recordings") }
+                        SettingsGroup {
+                            SettingRow {
+                                label: qsTr("Folder")
+                                description: qsTr("Screenshots are PNG at the stream's full size. Recordings keep the "
+                                                  + "stream exactly as it arrives (MKV, no re-encoding), so their "
+                                                  + "quality is the resolution and bitrate above. Empty: Pictures/OrbisLink.")
+                                controlWidth: 360
+                                MonoField {
+                                    id: capturesFolderField
+                                    Layout.fillWidth: true
+                                    placeholderText: qsTr("Pictures/OrbisLink")
+                                }
+                                StyledButton {
+                                    text: qsTr("Choose…")
+                                    onClicked: capturesFolderDialog.open()
+                                }
                             }
                         }
 
@@ -1511,7 +1657,7 @@ Dialog {
                                 }
                             }
                             // On the test builds: the stable channel, apart. A newer stable
-                            // version lights up like a neon sign; a click offers to switch.
+                            // version is lit in pink; a click offers to switch.
                             Item {
                                 id: stableBox
                                 readonly property bool fresh: app.stableUpdateVersion.length > 0
@@ -1530,7 +1676,7 @@ Dialog {
                                     anchors.verticalCenter: parent.verticalCenter
                                     height: stableColumn.implicitHeight + 16
                                     radius: Theme.radiusField
-                                    // Always night, so the neon reads in every theme.
+                                    // Always night, so the pink reads in every theme.
                                     color: "#141019"
                                     border.width: 1
                                     border.color: stableBox.fresh
@@ -1544,25 +1690,20 @@ Dialog {
                                         anchors.top: parent.top
                                         anchors.topMargin: 4
                                         spacing: 0
-                                        NeonText {
-                                            visible: stableBox.fresh
-                                            running: visible && dialog.visible
+                                        // Plain text: the glowing Canvas lettering it once had
+                                        // took seconds to draw on the processor, and the whole
+                                        // settings window waited for it each time it opened.
+                                        Text {
                                             Layout.alignment: Qt.AlignHCenter
-                                            Layout.topMargin: -30
-                                            Layout.bottomMargin: -36
-                                            text: qsTr("STABLE %1").arg(app.stableUpdateVersion)
-                                            ink: "#F6F3EE"
-                                            pixelSize: 26
-                                        }
-                                        TiltShiftText {
-                                            visible: !stableBox.fresh
-                                            running: visible && dialog.visible
-                                            Layout.alignment: Qt.AlignHCenter
-                                            Layout.topMargin: -6
-                                            Layout.bottomMargin: -10
-                                            text: qsTr("STABLE")
-                                            ink: "#F6F3EE"
-                                            pixelSize: 26
+                                            Layout.topMargin: 6
+                                            Layout.bottomMargin: 4
+                                            text: stableBox.fresh ? qsTr("STABLE %1").arg(app.stableUpdateVersion)
+                                                                  : qsTr("STABLE")
+                                            color: stableBox.fresh ? "#FF8FE5" : "#F6F3EE"
+                                            font.family: Theme.fontMono
+                                            font.pixelSize: 22
+                                            font.weight: Font.DemiBold
+                                            font.letterSpacing: 2.2
                                         }
                                         Text {
                                             Layout.fillWidth: true
@@ -1726,6 +1867,15 @@ Dialog {
                     }
                 }
             }
+        }
+    }
+
+    FolderDialog {
+        id: capturesFolderDialog
+        title: qsTr("Where to save screenshots and recordings")
+        onAccepted: {
+            var path = decodeURIComponent(selectedFolder.toString().replace(/^file:\/\/\/?/, Qt.platform.os === "windows" ? "" : "/"))
+            capturesFolderField.text = path
         }
     }
 }

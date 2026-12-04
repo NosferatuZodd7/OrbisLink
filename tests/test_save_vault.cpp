@@ -399,6 +399,14 @@ ORBISLINK_TEST(a_save_goes_to_another_console_of_the_same_psid)
 	CHECK(vault.restore(ps5, *there, there->account, &error));
 	CHECK_EQ(fs::file_size(ps5Home / "savedata/CUSA00001/sdimg_SAVE0"), static_cast<uintmax_t>(4096));
 	CHECK(!fs::exists(ps5Root / "user/home/6c7d8e9f/savedata"));
+	// With its listing data and icon, as the PS4 had them: without them the
+	// PS5 lists it as "Unknown", with no icon.
+	const fs::path sentMeta = ps5Home / "savedata_meta/user/CUSA00001/SAVE0";
+	CHECK(fs::exists(sentMeta / "param.sfo"));
+	CHECK(fs::exists(sentMeta / "icon0.png"));
+	CHECK_EQ(fs::file_size(sentMeta / "param.sfo"),
+		fs::file_size(f.home / "savedata_meta/user/CUSA00001/SAVE0/param.sfo"));
+	CHECK_EQ(find(vault.scan(ps5, &error), "SAVE0")->saveTitle, std::string("Slot SAVE0"));
 	// One save on both, the latest backup on both.
 	saves = vault.scan(ps5, &error);
 	CHECK(find(saves, "SAVE0")->sync() == SaveSync::Same);
@@ -493,6 +501,35 @@ ORBISLINK_TEST(a_short_download_is_reported)
 	CHECK_EQ(find(vault.vaultSaves(), "SAVE0")->versions, 1);
 }
 
+// A backup that gets only part of the save's listing data (here its
+// param.sfo no longer readable) keeps the whole set it had, and what goes
+// back to a console is that whole set.
+ORBISLINK_TEST(a_partial_listing_never_replaces_a_whole_one)
+{
+	Fixture f;
+	TestConsole console(f.consoleRoot);
+	const fs::path root = f.base / "vault";
+	SaveVault vault(root.string());
+	std::string error;
+	SaveInfo save = *find(vault.scan(console, &error), "SAVE0");
+	CHECK(vault.backup(console, save, &error));
+	const fs::path kept = root / ".vault" / kPsid / "CUSA00001/SAVE0/.meta/SAVE0";
+	CHECK(fs::exists(kept / "param.sfo"));
+
+	fs::remove(f.home / "savedata_meta/user/CUSA00001/SAVE0/param.sfo");
+	writeBytes(f.home / "savedata/CUSA00001/sdimg_SAVE0", 4096, 'n');
+	console.touch("/user/home/3a7c5e91/savedata/CUSA00001/sdimg_SAVE0", "Oct 06 10:00");
+	save = *find(vault.scan(console, &error), "SAVE0");
+	CHECK(vault.backup(console, save, &error));
+	CHECK(fs::exists(kept / "param.sfo"));
+	CHECK(fs::exists(kept / "icon0.png"));
+
+	// Put back over a console that lost it: the whole set goes.
+	fs::remove_all(f.home / "savedata_meta/user/CUSA00001/SAVE0");
+	CHECK(vault.restore(console, *find(vault.scan(console, &error), "SAVE0"), "3a7c5e91", &error));
+	CHECK(fs::exists(f.home / "savedata_meta/user/CUSA00001/SAVE0/param.sfo"));
+}
+
 ORBISLINK_TEST(only_the_last_backups_are_kept)
 {
 	Fixture f;
@@ -508,9 +545,14 @@ ORBISLINK_TEST(only_the_last_backups_are_kept)
 	CHECK_EQ(kept[0].versions, SaveVault::kVersionsKept);
 	// The earlier ones, each with the image and its key.
 	int earlier = 0;
+	// The latest's listing data (param.sfo and icon) is kept beside them, in
+	// a folder that is not a backup.
+	CHECK(fs::exists(root / ".vault" / kPsid / "CUSA00001/SAVE1/.meta/SAVE1/param.sfo"));
 	for(const auto &entry : fs::directory_iterator(root / ".vault" / kPsid / "CUSA00001/SAVE1"))
-		if(entry.is_directory())
+		if(entry.is_directory() && entry.path().filename().string().front() != '.')
 		{
+			// Each with the listing data it was backed up with.
+			CHECK(fs::exists(entry.path() / ".meta/SAVE1/icon0.png"));
 			++earlier;
 			CHECK(fs::exists(entry.path() / "SAVE1"));
 			CHECK(fs::exists(entry.path() / "SAVE1.bin"));

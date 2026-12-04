@@ -50,8 +50,22 @@ ORBISLINK_TEST(esc_and_f11_are_given_to_nobody)
 	CHECK(!KeyboardMap::rebind(keys, "cross", Qt::Key_Escape));
 	CHECK(!KeyboardMap::rebind(keys, "cross", Qt::Key_F11));
 	CHECK(!KeyboardMap::rebind(keys, "cross", Qt::Key_F9));
+	// The screenshot and recording keys.
+	CHECK(!KeyboardMap::rebind(keys, "cross", Qt::Key_F12));
+	CHECK(!KeyboardMap::rebind(keys, "cross", Qt::Key_F10));
 	CHECK(!KeyboardMap::rebind(keys, "does-not-exist", Qt::Key_Q));
 	CHECK(keys == KeyboardMap::defaults());
+}
+
+ORBISLINK_TEST(a_saved_capture_key_falls_back_to_the_default)
+{
+	// A map saved before F12/F10 were taken keeps working: the action gets
+	// its default key back.
+	KeyboardMap keyMap;
+	keyMap.setBindings({ { "share", Qt::Key_F12 }, { "options", Qt::Key_F10 } });
+	CHECK_EQ(keyMap.bindings().at("share"), static_cast<int>(Qt::Key_F));
+	CHECK_EQ(keyMap.bindings().at("options"), static_cast<int>(Qt::Key_O));
+	CHECK(!keyMap.press(Qt::Key_F12));
 }
 
 ORBISLINK_TEST(hand_edited_settings_leave_no_repeated_keys)

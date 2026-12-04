@@ -5,7 +5,9 @@
 #include "orbislink/common/log.h"
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/captures_controller.h"
+#include "orbislink/qt/klog_controller.h"
 #include "orbislink/qt/trophies_controller.h"
+#include "orbislink/qt/web_remote_controller.h"
 #include "orbislink/qt/cheats_controller.h"
 #include "orbislink/qt/cover_provider.h"
 #include "orbislink/qt/games_controller.h"
@@ -275,8 +277,12 @@ int main(int argc, char **argv)
 #ifdef ORBISLINK_HAS_STREAM
 	qmlRegisterUncreatableType<VideoBridge>("OrbisLink", 1, 0, "VideoBridge",
 		QStringLiteral("Provided by the controller."));
+	qmlRegisterUncreatableType<StreamCapture>("OrbisLink", 1, 0, "StreamCapture",
+		QStringLiteral("Provided by the controller."));
 #endif
 	qmlRegisterUncreatableType<FtpModel>("OrbisLink", 1, 0, "FtpModel",
+		QStringLiteral("Provided by the controller."));
+	qmlRegisterUncreatableType<KlogModel>("OrbisLink", 1, 0, "KlogModel",
 		QStringLiteral("Provided by the controller."));
 
 	// An exception here would kill the process without a trace, and the
@@ -342,10 +348,15 @@ int main(int argc, char **argv)
 	auto captures = std::make_unique<CapturesController>(controller.get());
 	// The console's trophies, the same way.
 	auto trophies = std::make_unique<TrophiesController>(controller.get());
+	// The console's kernel log, live, for the log window.
+	auto klog = std::make_unique<KlogController>(controller.get());
 #ifdef ORBISLINK_HAS_STORE
 	// The PS5 homebrew store, the same way.
 	auto store = std::make_unique<StoreController>(controller.get());
 #endif
+	// The phone page (off until turned on in Settings): the queue from a
+	// phone on the same network.
+	auto webRemote = std::make_unique<WebRemoteController>(controller.get());
 
 	QQmlApplicationEngine engine;
 	QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
@@ -365,6 +376,8 @@ int main(int argc, char **argv)
 	engine.rootContext()->setContextProperty(QStringLiteral("cheats"), cheats.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("captures"), captures.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("trophies"), trophies.get());
+	engine.rootContext()->setContextProperty(QStringLiteral("klog"), klog.get());
+	engine.rootContext()->setContextProperty(QStringLiteral("webRemote"), webRemote.get());
 #ifdef ORBISLINK_HAS_STORE
 	engine.rootContext()->setContextProperty(QStringLiteral("store"), store.get());
 #else

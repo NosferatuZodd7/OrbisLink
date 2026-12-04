@@ -213,8 +213,8 @@ Item {
             notice = ""
             chosen = ""
         } else {
-            notice = qsTr("That key can't be used: Esc leaves the stream, F11 toggles full screen and F9 "
-                         + "shows the transfers.")
+            notice = qsTr("That key can't be used: Esc leaves the stream, F11 toggles full screen, F9 "
+                         + "shows the transfers, F12 takes a screenshot and F10 records.")
             chosen = ""
         }
     }

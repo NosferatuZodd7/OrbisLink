@@ -43,6 +43,7 @@ Last review: v1.1.0.
 | 🟡 | After a PS5 package is installed, Titan Core (port 8097, firmware 12.00–13.60) asked to look for it and followed until it is ready (or why it is not); without it, what starts a PS5 fake package on that firmware. Checked against Titan Core's source and the fake console, not yet on a real PS5 |
 | 🟡 | A PS5 game folder or image of this PC made into a PS5 fake package by Packwright (installed separately), then sent and installed; checked with a stand-in for Packwright's command line, not yet with Packwright itself nor on a real PS5 |
 | 🟡 | A PS5 game folder made by Packwright into one `.ffpkg` image (or an image of this PC as it is) copied to `/data/homebrew` and ShadowMountPlus asked to look (its API, else started again), what it did said on the card; checked with the stand-in and a fake ShadowMountPlus API |
+| ✅ | A `.ffpkg` image made by Packwright checked before it goes: it must start with the UFS2 file system its name says (an `.exfat` image its boot sector), else it is deleted and the job fails with the reason; tested |
 | ✅ | Updates and add-ons in this PC's places that an installed title lacks (a newer version than installed, add-ons it does not have; the same package by size is not offered): on the card, in the details, a filter, and installed in one click |
 | ✅ | A game installed on a console copied to another (a PS4 game to any, a PS5 game to a PS5): copied to this PC with its update and add-ons, that console made the one in use and the packages queued there |
 | 🟡 | Installing on a PS5 through Prospero Manager (port 7070) when there is no DPI v2: its package API (`/api/pkg/install` with a path or an address, `/api/pkg/status` until *queued*), checked against its source and the fake console, not yet on a real PS5 |
@@ -89,6 +90,8 @@ Last review: v1.1.0.
 | 🟡 | ftpsrv's `MTRW` and `KILL` (advanced mode), after asking; checked against the fake console, still to be seen on a PS5 with ftpsrv |
 | ✅ | Nothing asks the console's FTP before it has answered the check: after a console switch the services count as being checked (no page tries the new console with the old one's state), a late answer about the console before is ignored, and the file list is read the moment FTP answers; Save vault and Payloads say *no FTP* in the navigation |
 | 🟡 | Save vault: saves a PS4 copied to a USB drive (`PS4/SAVEDATA`), on the console's drives (`/mnt/usbN`) or on a drive plugged into this PC, shown and backed up into the vault folder (the drive is only read); checked with the fake console and in the tests |
+| 🟡 | Save vault: each save's listing data and icon (its entries in `savedata_meta`) backed up with it and put back with it, so the console it goes to lists it by its name and icon instead of *Unknown*; tested against the fake console (a backup made before this has none: backing the save up again brings them) |
+| ⬜ | Save vault: a PS5 game's own saves (`/user/home/<user>/savedata_prospero/<PPSA…>`, one encrypted image per save) are not read yet; only PS4 games' saves (on a PS4 or a PS5) are |
 | 🟡 | Trophy vault (PS4): a user's trophies read over FTP from the console's own list (`trophy_local.db`, SQLite), each game with its icon, progress and trophies by grade, hidden ones kept hidden; each game's trophy files copied to this PC; another user picked; nothing written on the console. Checked with a fake console holding a list in the layout Apollo Save Tool reads; not yet on a real PS4 |
 
 ## 3. Remote Play
@@ -118,7 +121,11 @@ Last review: v1.1.0.
 | ✅ | Step-by-step log of each attempt (discovery → registration → prepare → connect → first frame), with timings and the exact reason for each failure |
 | ✅ | Hardware decoding (d3d11va on Windows, vaapi on Linux, videotoolbox on macOS) with automatic fallback to software |
 | ✅ | Microphone: 48 kHz stereo capture, encoded to Opus by chiaki and sent. Off by default and visible while capturing. Confirmed in a voice party on a real PS5 |
-| 🟡 | Controller rumble (through SDL; the DualSense adaptive triggers are for later) |
+| 🟡 | Controller rumble (through SDL) |
+| 🟡 | DualSense adaptive triggers on a PS5: chiaki's trigger effects sent as the DualSense report through SDL (2.0.16+), USB and Bluetooth; only the picture played drives them, off when the session ends or the focus moves; a setting. The report is unit-tested; still to be felt on a real DualSense |
+| 🟡 | A PS5's haptics felt as rumble (the controller's own audio haptics over USB are for later); a setting. The conversion is unit-tested; still to be felt on a real DualSense |
+| ✅ | Controller profiles: named sets of the controller's buttons (and, if chosen, the keyboard's keys): save as, rename, delete, switch, defaults; kept in the settings |
+| 🟡 | Screenshots (F12) as PNG at the stream's full size, and recordings (F10) of the stream as it arrives into MKV (H.264 and Opus, no re-encoding), per picture, with a red indicator and the time; stops cleanly under 1 GB free or on a write error. Tested with a small H.264 clip; still to be recorded from a real console |
 | ✅ | Touchpad through the mouse |
 | ✅ | Full screen (F11, Esc to leave) |
 | 🟡 | Two Remote Play sessions at once, on two registered consoles: side by side, one over the other or one small over the other (kept); the picture played takes the controller, keyboard, microphone and sound; a click plays the other; when one ends the other fills the stage. Checked with the demo sessions (`--demo-stream`); not yet with two real consoles, nor known whether one PSN account may stream from two consoles at once |
@@ -153,6 +160,10 @@ Last review: v1.1.0.
 | ✅ | First-run wizard (3 steps, with a live console check); can be reopened from the settings |
 | ✅ | System notifications when a long job ends with the window in the background: Windows (`Shell_NotifyIconW`), Linux (org.freedesktop.Notifications over D-Bus), macOS (osascript); elsewhere the window flashes |
 | ✅ | Live log window (Ctrl+L), with a filter and Remote Play detail |
+| 🟡 | The console's kernel log (klog) live in the log window: klogsrv and GoldHEN's klog (port 3232) or etaHEN's (9081), with search, only matching lines, pause, copy, export to .txt and reconnecting; the last 20 000 lines kept. Tested against a local server and the fake console, not yet a real one |
+| ✅ | Status of the console in use (Settings → Consoles): what its services already said — Remote Play, firmware, running title, FTP server and jailbreak from its greeting, free space where the server says it — each "not known" with its reason; read-only |
+| 🟡 | Phone page: a web page on its own port (8800), off by default and only for the local network, paired with a code; the queue live, cancel, pause and retry, and files or folders from the phone installed or sent over FTP. No settings, payloads or deleting on it. Tested end to end with a browser at a phone's size against the fake console; English only for now |
+| ✅ | The settings open at once: the glowing "STABLE" lettering, drawn with Canvas shadows on the processor, held the window for seconds and is plain text now |
 | ✅ | Exporting diagnostics to a file, with versions, network, the console's kind and firmware, settings (without secrets), the last Remote Play attempt, Titan Core's last answer about an install and where Packwright is, and the end of the log (which has each Titan Core step, Packwright's command and, when it fails, its last lines) |
 | ✅ | English (source language and default) and Portuguese, chosen in the settings; the log and the diagnostics are always in English |
 | ✅ | The transfers in full screen: F9 (or the button on Remote Play's bar) shows their column over the picture, a click leaves full screen and opens the panel; F9 is never a console button |
@@ -164,6 +175,7 @@ Last review: v1.1.0.
 | 🟡 | Captures: the console's screenshots and clips from `/user/av_contents`, small pictures made on this PC, copied to this PC by game or deleted from the console after asking; the PS4's place is from community documentation. On a PS5 the originals are encrypted (`.dat` + `.meta` under `photo/NPXS40087/NPXS40087/<bucket>`), so what is listed are the console's own previews under `thumbnails/` (`.jpg.jpeg`), (then the users' `screenshot` folders if there are none), dated by their name, with no game, and nothing is deleted (a preview deleted would leave its original). That layout is from a third-party tool's source (PS5-Upload-Suite), not yet seen on a real PS5 |
 | ✅ | Library: packages in the console's places deleted together, after one question |
 | ✅ | Payloads and plugins say what they do: the payload library's words, else what is known of the common ones (GoldHEN's plugins, PS4 and PS5 payloads), else the kind of file and its loader |
+| ✅ | OnionHEN, HyperHEN, ps5debug-NG and Relapse described, with a link to each one's own page (never a download); Relapse said to run from the console's browser, not from a PC |
 | 🟡 | Titan Core in the PS5 payload library, from its own latest release and checked against the SHA-256 the release publishes (it is not in the community list); the release's asset names checked against its README only |
 | 🟡 | Homebrew store with several stores at once: homebrew.page, PKG-Zone (its `store.db`, read through its MD5) and any Homebrew Store added; an app in more than one shows each store's tag and asks which to take it from; a store's packages downloaded (resumed, checked against their MD5) and installed through the queue on a PS4 or a PS5. Always in order of downloads (PKG-Zone's counts, asked one app at a time, one every three seconds, kept a week; homebrew.page counts none, so its apps come after), with **PS4** / **PS5** tags on each card and filters for each console. Checked against PKG-Zone's real database and counts and a fake store with the fake console, not yet on a real console |
 
@@ -188,7 +200,7 @@ Last review: v1.1.0.
 
 ## 6. Tests
 
-28 automated suites, all running in CI:
+39 automated suites, all running in CI:
 
 | | |
 |---|---|

@@ -45,6 +45,24 @@ enum class Kind
 Kind kindOf(const std::string &name, bool directory, int64_t size);
 const char *kindName(Kind kind);
 
+// Whether the start of a PS5 game image is the file system its extension
+// says, as ShadowMountPlus mounts them (its README: .ffpkg is UFS, .exfat is
+// exFAT). Checked:
+//   .ffpkg  a UFS2 superblock: its magic 0x19540119 (little-endian) at
+//           65536 + 1372, where FreeBSD's ffs/fs.h places it (file(1)'s
+//           magic finds it there too);
+//   .exfat  an exFAT boot sector: "EXFAT   " at 3, 0x55 0xAA at 510.
+// .ffpfs and .ffpfsc are not checked here (NotChecked), nor anything else.
+enum class ImageCheck
+{
+	Matches,
+	Differs,
+	NotChecked,
+};
+// How many bytes from the start checkImageHead() needs.
+constexpr size_t kImageHeadBytes = 65536 + 1376;
+ImageCheck checkImageHead(const std::string &extension, const std::vector<uint8_t> &head);
+
 // "PPSA01234" / "CUSA12345" / "SLUS20946" in a name, written with or without
 // a dash or an underscore; empty when there is none.
 std::string titleIdInName(const std::string &name);

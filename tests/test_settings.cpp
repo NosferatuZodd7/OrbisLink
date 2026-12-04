@@ -77,6 +77,10 @@ ORBISLINK_TEST(defaults_follow_the_specification)
 	CHECK(settings.streamHardwareDecode);
 	CHECK(!settings.streamFullscreenOnConnect);
 	CHECK(settings.streamRumble);
+	CHECK(settings.streamTriggerEffects);
+	CHECK(settings.streamHaptics);
+	CHECK(settings.controllerProfiles.empty());
+	CHECK(settings.activeControllerProfile.empty());
 	CHECK_EQ(settings.theme, std::string("dark"));
 	CHECK_EQ(settings.language, std::string("en"));
 }
@@ -107,6 +111,21 @@ ORBISLINK_TEST(two_sessions_layout_is_kept_and_checked)
 	CHECK_EQ(Settings::fromJson(settings.toJson(), &ok).streamLayout, std::string("stacked"));
 	// An unknown layout from a hand-edited file falls back to side by side.
 	CHECK_EQ(Settings::fromJson(R"({"stream_layout":"grid"})", &ok).streamLayout, std::string("side"));
+}
+
+ORBISLINK_TEST(stream_captures_folder_is_kept)
+{
+	Settings settings;
+	// Empty means the default folder (Pictures/OrbisLink), chosen by the app.
+	CHECK(settings.streamCapturesFolder.empty());
+	bool ok = false;
+	CHECK(Settings::fromJson(settings.toJson(), &ok).streamCapturesFolder.empty());
+	CHECK(ok);
+	settings.streamCapturesFolder = "/home/someone/Vídeos/Remote Play";
+	CHECK_EQ(Settings::fromJson(settings.toJson(), &ok).streamCapturesFolder,
+		std::string("/home/someone/Vídeos/Remote Play"));
+	// An older settings file without it keeps the default.
+	CHECK(Settings::fromJson(R"({"stream_fps":30})", &ok).streamCapturesFolder.empty());
 }
 
 ORBISLINK_TEST(allowed_stream_settings_pass)
@@ -537,6 +556,151 @@ ORBISLINK_TEST(hand_edited_theme_colours_are_checked)
 	CHECK(ok);
 	CHECK_EQ(restored.themeColors.size(), static_cast<size_t>(1));
 	CHECK_EQ(restored.themeColors.at("accent"), std::string("#12AB3F"));
+}
+
+ORBISLINK_TEST(dualsense_switches_round_trip)
+{
+	Settings settings;
+	settings.streamTriggerEffects = false;
+	settings.streamHaptics = false;
+	const Settings restored = Settings::fromJson(settings.toJson());
+	CHECK(!restored.streamTriggerEffects);
+	CHECK(!restored.streamHaptics);
+	// Files from before these existed: on.
+	const Settings older = Settings::fromJson("{}");
+	CHECK(older.streamTriggerEffects);
+	CHECK(older.streamHaptics);
+}
+
+ORBISLINK_TEST(controller_profiles_create_switch_and_follow_edits)
+{
+	Settings settings;
+	settings.padBindings = { { "a", "circle" }, { "b", "cross" } };
+	settings.keyboardBindings = { { "cross", 32 } };
+
+	// A pad-only profile, from the maps in use; it becomes the one in use.
+	CHECK(createControllerProfile(settings, "  Racing ", false));
+	CHECK_EQ(settings.activeControllerProfile, std::string("Racing"));
+	CHECK_EQ(settings.controllerProfiles.size(), static_cast<size_t>(1));
+	CHECK(settings.controllerProfiles[0].padBindings == settings.padBindings);
+	CHECK(!settings.controllerProfiles[0].withKeyboard);
+	CHECK(settings.controllerProfiles[0].keyboardBindings.empty());
+	// Empty or taken names (ignoring case) are refused.
+	CHECK(!createControllerProfile(settings, "   ", false));
+	CHECK(!createControllerProfile(settings, "racing", true));
+
+	// Edits while a profile is in use are kept in it; the keyboard is not,
+	// since this profile does not carry it.
+	recordPadBindings(settings, { { "x", "triangle" } });
+	recordKeyboardBindings(settings, { { "cross", 65 } });
+	CHECK(settings.controllerProfiles[0].padBindings == (std::map<std::string, std::string> { { "x", "triangle" } }));
+	CHECK(settings.controllerProfiles[0].keyboardBindings.empty());
+	CHECK_EQ(settings.keyboardBindings.at("cross"), 65);
+
+	// A second one, with the keyboard.
+	CHECK(createControllerProfile(settings, "Menus", true));
+	CHECK_EQ(settings.controllerProfiles[1].keyboardBindings.at("cross"), 65);
+	recordKeyboardBindings(settings, { { "cross", 66 } });
+	CHECK_EQ(settings.controllerProfiles[1].keyboardBindings.at("cross"), 66);
+
+	// Switching to the pad-only one leaves the keyboard as it is.
+	CHECK(useControllerProfile(settings, "RACING"));
+	CHECK_EQ(settings.activeControllerProfile, std::string("Racing"));
+	CHECK(settings.padBindings == (std::map<std::string, std::string> { { "x", "triangle" } }));
+	CHECK_EQ(settings.keyboardBindings.at("cross"), 66);
+	// Switching to the one with the keyboard brings its keys.
+	recordKeyboardBindings(settings, {});
+	CHECK(useControllerProfile(settings, "Menus"));
+	CHECK_EQ(settings.keyboardBindings.at("cross"), 66);
+	CHECK(!useControllerProfile(settings, "Nope"));
+	CHECK_EQ(settings.activeControllerProfile, std::string("Menus"));
+
+	// No profile: the maps stay, and edits no longer go into any profile.
+	CHECK(useControllerProfile(settings, ""));
+	CHECK(settings.activeControllerProfile.empty());
+	recordPadBindings(settings, {});
+	CHECK(!settings.controllerProfiles[1].padBindings.empty());
+}
+
+ORBISLINK_TEST(controller_profiles_rename_delete_and_defaults)
+{
+	Settings settings;
+	settings.padBindings = { { "a", "circle" } };
+	settings.keyboardBindings = { { "cross", 32 } };
+	CHECK(createControllerProfile(settings, "One", true));
+	CHECK(createControllerProfile(settings, "Two", false));
+
+	// Renaming: not to a taken name, but changing only the case is fine.
+	CHECK(!renameControllerProfile(settings, "Two", "one"));
+	CHECK(!renameControllerProfile(settings, "Two", " "));
+	CHECK(!renameControllerProfile(settings, "Three", "Four"));
+	CHECK(renameControllerProfile(settings, "Two", "TWO"));
+	CHECK(renameControllerProfile(settings, "two", "Driving"));
+	// It was in use: still is, under its new name.
+	CHECK_EQ(settings.activeControllerProfile, std::string("Driving"));
+
+	// Restoring defaults: the pad map; the keyboard only with a profile that has it.
+	restoreControllerDefaults(settings);
+	CHECK(settings.padBindings.empty());
+	CHECK(settings.controllerProfiles[1].padBindings.empty());
+	CHECK_EQ(settings.keyboardBindings.at("cross"), 32);
+	CHECK(useControllerProfile(settings, "One"));
+	restoreControllerDefaults(settings);
+	CHECK(settings.keyboardBindings.empty());
+	CHECK(settings.controllerProfiles[0].keyboardBindings.empty());
+	CHECK(settings.controllerProfiles[0].withKeyboard);
+
+	// Deleting the one in use leaves none in use, and the maps as they were.
+	settings.padBindings = { { "b", "square" } };
+	CHECK(deleteControllerProfile(settings, "one"));
+	CHECK(settings.activeControllerProfile.empty());
+	CHECK_EQ(settings.controllerProfiles.size(), static_cast<size_t>(1));
+	CHECK_EQ(settings.controllerProfiles[0].name, std::string("Driving"));
+	CHECK_EQ(settings.padBindings.at("b"), std::string("square"));
+	CHECK(!deleteControllerProfile(settings, "one"));
+}
+
+ORBISLINK_TEST(controller_profiles_round_trip_and_bad_entries)
+{
+	Settings settings;
+	settings.padBindings = { { "a", "circle" } };
+	settings.keyboardBindings = { { "cross", 32 } };
+	CHECK(createControllerProfile(settings, "Pad only", false));
+	CHECK(createControllerProfile(settings, "Everything", true));
+	bool ok = false;
+	const Settings restored = Settings::fromJson(settings.toJson(), &ok);
+	CHECK(ok);
+	CHECK_EQ(restored.controllerProfiles.size(), static_cast<size_t>(2));
+	CHECK_EQ(restored.activeControllerProfile, std::string("Everything"));
+	CHECK(!restored.controllerProfiles[0].withKeyboard);
+	CHECK(restored.controllerProfiles[0].padBindings == settings.padBindings);
+	CHECK(restored.controllerProfiles[1].withKeyboard);
+	CHECK(restored.controllerProfiles[1].keyboardBindings == settings.keyboardBindings);
+
+	// Hand-edited: nameless, repeated, wrong types, and an active one that
+	// is not in the list.
+	const Settings odd = Settings::fromJson(R"({
+		"controller_profiles": [
+			{ "name": "", "pad_bindings": { "a": "circle" } },
+			{ "name": "Keep", "pad_bindings": { "a": "circle", "b": 3 }, "keyboard_bindings": { "cross": "x", "circle": 70 } },
+			{ "name": "keep" },
+			"not an object",
+			{ "name": "Other", "keyboard_bindings": [] }
+		],
+		"controller_profile_active": "missing"
+	})", &ok);
+	CHECK(ok);
+	CHECK_EQ(odd.controllerProfiles.size(), static_cast<size_t>(2));
+	CHECK_EQ(odd.controllerProfiles[0].name, std::string("Keep"));
+	CHECK_EQ(odd.controllerProfiles[0].padBindings.size(), static_cast<size_t>(1));
+	CHECK(odd.controllerProfiles[0].withKeyboard);
+	CHECK_EQ(odd.controllerProfiles[0].keyboardBindings.size(), static_cast<size_t>(1));
+	CHECK(!odd.controllerProfiles[1].withKeyboard);
+	CHECK(odd.activeControllerProfile.empty());
+	// The active one found ignoring case takes the profile's own spelling.
+	const Settings cased = Settings::fromJson(
+		R"({"controller_profiles":[{"name":"Keep"}],"controller_profile_active":"KEEP"})");
+	CHECK_EQ(cased.activeControllerProfile, std::string("Keep"));
 }
 
 TEST_MAIN()

@@ -2396,8 +2396,26 @@ bool GamesController::runPs5Pack(const std::shared_ptr<Job> &job, const std::fun
 	}
 	if(code == 0 && QFileInfo::exists(QString::fromStdString(*pkgPath)) && target != QLatin1String("pkg"))
 	{
-		// An image: nothing in it to read back here; the card keeps the
-		// folder's name and title ID.
+		// An image: its start read back, to be the file system its name says
+		// (a UFS2 superblock for .ffpkg) before it goes to the console; the
+		// card keeps the folder's name and title ID.
+		std::vector<uint8_t> head;
+		{
+			QFile image(QString::fromStdString(*pkgPath));
+			if(image.open(QIODevice::ReadOnly))
+			{
+				const QByteArray bytes = image.read(static_cast<qint64>(library::kImageHeadBytes));
+				head.assign(bytes.constBegin(), bytes.constEnd());
+			}
+		}
+		if(library::checkImageHead("." + target.toStdString(), head) == library::ImageCheck::Differs)
+		{
+			logWarning("Games: what Packwright made is not a " + target.toStdString()
+				+ " image (no such file system at its start); not used: " + *pkgPath);
+			QFile::remove(QString::fromStdString(*pkgPath));
+			*error = "what Packwright made is not the image it should be (its file system is not there)";
+			return false;
+		}
 		logInfo("Games: Packwright made the image " + *pkgPath + " ("
 			+ humanBytes(QFileInfo(QString::fromStdString(*pkgPath)).size()) + ").");
 		std::lock_guard<std::mutex> lock(mutex_);

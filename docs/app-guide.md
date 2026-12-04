@@ -80,7 +80,7 @@ The pane on the left, from the top:
 | **Consoles** (▶ **Remote Play** while a session runs, with a green dot) | The home page: every console, and the picture during a session. | Opens it; during a session, closes the page shown over the picture. |
 | **Games** · **Homebrew store** · **Save vault** · **Payloads** | The pages; the open one sits on a pill of brighter glass. The store only in builds with it. **Save vault** and **Payloads** carry a small *no FTP* when the console in use has been checked and its FTP does not answer (no jailbreak, or its FTP off); folded, a grey dot. | Opens the page — over the picture while Remote Play plays (the same item again closes it). |
 | **Transfers** | How many cards the queue has. | Shows / hides the transfers (F9). They open once the console's FTP or remote installer has answered — never while they are still being checked — or while something is in the queue. |
-| **Log and diagnostics** | | Log, copy, save a diagnostics file (Ctrl+L). |
+| **Log and diagnostics** | | Log, copy, save a diagnostics file (Ctrl+L). A second tab, **Console log (klog)**, shows the console's kernel log as it is written, from the klogsrv payload or GoldHEN's klog server (port 3232) or etaHEN's (9081, with Klog turned on in its settings): search, only matching lines, pause (lines keep coming in behind it), clear, copy, export to .txt; it reconnects by itself while it is meant to be connected. |
 | ☾ ◐ ☀ ✨ | Only one is lit. | Dark, glass or light: the plain appearance (custom colours step aside, kept for ✨). ✨ Custom: the saved look chosen in Settings → Personalisation (or the colours set aside); with none yet, opens that page. |
 | ⚙ **Settings** | | Settings (Ctrl+,). |
 | ‹ | | Folds the navigation to its icons (› opens it again). |
@@ -229,11 +229,13 @@ The picture fills the stage. Moving the mouse shows the toolbar:
 | *Console name* | Only while another console is the one in use: the console the picture comes from. |
 | ▭ 720p · 60 | The picture asked of the console: a click picks another resolution (1080p on a PS5 or a PS4 Pro — a PS4 sends 720p at most —, 720p, 540p, 360p) or 30/60 fps, and the session starts again with it a moment later — the console only takes them when connecting. Meanwhile the picture stays black with *Starting again at…*, full screen and a page open over it stay; **End the session** then stops it from starting again. Chosen while connecting, it applies once the session is in. Kept for next time, as in the settings. |
 | Pulse | Hovering shows the connection: what this PC's network interface towards the console receives and sends (KB/s or MB/s; the whole interface, so other traffic counts too), the picture's own share as measured, and the ping — how long the console takes to answer, asked every three seconds. Green up to 20 ms, amber up to 60, red above. |
-| 🎮 | Keyboard map: which key presses which button. The touchpad key (T) puts a finger on the left half of the touchpad and then clicks — Select in PS2 games. A controller's own touchpad is passed on as it is (left half Select, right half Start). Keyboard and controller can be used together. Live: a key held on the keyboard, or a button held on the controller, lights up its key and its part of the controller drawing. **Change keys** to rebind: click a key and press the new one; with a controller connected, click a button on the controller drawing and press the controller button that should do it (L2/R2 are triggers and stay). Two keys, or two buttons, swap. **Reset** goes back to the defaults of both. |
+| 🎮 | Keyboard map: which key presses which button. The touchpad key (T) puts a finger on the left half of the touchpad and then clicks — Select in PS2 games. A controller's own touchpad is passed on as it is (left half Select, right half Start). Keyboard and controller can be used together. Live: a key held on the keyboard, or a button held on the controller, lights up its key and its part of the controller drawing. **Change keys** to rebind: click a key and press the new one; with a controller connected, click a button on the controller drawing and press the controller button that should do it (L2/R2 are triggers and stay). Two keys, or two buttons, swap. **Reset** goes back to the defaults of both. On top, **Profile**: named sets of the controller's buttons (and, if *Keyboard keys too* is ticked, the keys): **Save as…** keeps the ones in use as a new profile, then **Rename…**, **Defaults** and **Delete**; while a profile is picked, changes to the buttons are kept in it. |
 | Speaker | Mutes / unmutes the console's sound. |
 | ▭ 16:9 / 4:3 / Fill | The picture's shape, one click to the next: as the console sends it (16:9), 4:3 with bars at the sides (PS1/PS2 games come stretched), or stretched to the window. Kept for next time. |
 | Microphone | Sends / stops the PC microphone. |
 | Transfers | The transfers panel (F9). In full screen, the transfers' column over the picture instead, on the right: the batch's ring and each job under way with its progress; a click on it leaves full screen and opens the panel. F9 cannot be given to a console button. |
+| 📷 | A screenshot of the picture (F12): a PNG at the stream's full size, in the captures folder (Settings → Remote Play; *Pictures/OrbisLink* when empty). Right-click opens the folder. |
+| ● Record | Records the stream (F10) into an MKV file in the same folder, exactly as it arrives (H.264 picture and Opus sound, nothing re-encoded): its quality is the resolution and bitrate asked for. Red with the time while recording; the dot blinks while it waits for the console's next full picture to start the file. Stops by itself when the session ends, when less than 1 GB is left on the disk or when the file cannot be written, the file finished either way. With two sessions, F10 and F12 act on the picture played. |
 | Full screen | Full screen on / off (F11; Esc leaves the session). |
 | **End the session** | Disconnects. |
 
@@ -981,117 +983,6 @@ Keys: ↑ ↓ move, **Enter** opens a game, **R** shows the trophy large, **Shif
 changes the order (default, rarity when known, type, date earned), **Esc** goes
 back.
 
-**Copy all to this PC** / **Copy N to this PC** | Copies them into *Pictures/OrbisLink captures*, a folder per game, named as on the console (characters Windows refuses replaced); one already there with the same size is skipped. Stops at once when the app closes. |
-| **Delete from the console…** | Deletes the picked ones from the console, after asking (they are gone for good). PS4 only. |
-| 📂 · ⟳ | Opens the folder on this PC · reads the console again. |
-
-### PS1/PS2 converter
-
-1. **Choose games folder…** — the folder with the disc images (`.iso`,
-   `.bin/.cue`, `.img`, also in sub-folders). The app finds which are PS1 and
-   PS2 games and names them from the emulator's title list.
-2. The first conversion downloads the Classics files once (about 109 MB);
-   **Download now** does it earlier. Nothing else has to be provided.
-
-Each game's card is the library's (**All games**): the same size, its cover
-on top — from the cover collection by its serial, cached once found; a disc
-stands in until then — the platform in its corner, the name and the serial
-and size under it. The game's dialog shows the cover too, and so does its
-card in the Queue tab while it is converted, sent and installed. While it is
-on its way, the step's ring sits over the cover with a bar along its bottom,
-and the line under the name says the step and how far it is; when it is over
-(the package made, sent or installed) the ring turns green with a ✓. Every
-game picture in the app has one of a few sizes (a card in a grid, a place on
-the library's home, a picture in a row, the large one of a details dialog).
-
-| Item | Does |
-|---|---|
-| Game card | Opens the game's dialog. |
-| ○ on a card (or Ctrl/Shift+click) | Selects it; with several selected, **Continue…** opens one dialog for all. |
-
-### Game dialog
-
-Platform, serial, region, file; **Name on the console** (editable); where
-packages are saved (**Change…**).
-
-| Button | Does | Needs |
-|---|---|---|
-| **Convert only** | Makes the package in the output folder. | Nothing (no console). |
-| **Convert and install** | Makes it, sends it over FTP to the folder chosen under *On the console* (made if missing) and installs it. A PS4 installs it from this PC and the copy there is then deleted; a PS5 installs it from where it was put, and the copy stays until you delete it. The package stays in the output folder. | FTP of the console in use; the installer for the last step (the queue waits for it). |
-| **Send and install** | Shown instead when the package was made before and *Use the existing package* is chosen: skips the conversion. | Same as above. |
-| **Send disc file** | Sends the disc image itself over FTP. | FTP. |
-
-**On the console:** where the package goes — **Its memory**
-(`/data/OrbisLinkFPKG/`), a **USB drive** (`/mnt/usb0/OrbisLinkFPKG/`) or the
-**Extended storage** (`/mnt/ext0/OrbisLinkFPKG/`). The dialog asks the
-console which drives it has, and marks *not found* the one that shows
-nothing (still selectable: an empty drive shows nothing too). The choice is
-kept in the settings.
-
-Without a console connected, the dialog says so, the buttons that send are
-off, and **Convert only** still works.
-
-### What the console takes, and from where
-
-| You have | What happens | From |
-|---|---|---|
-| A PS4 package (`.pkg`, fake-signed) | Installed by the installer: Remote Package Installer on a PS4, etaHEN's DPI v2 on a PS5 (PS4 packages on a PS5 need etaHEN with kstuff). | This PC (*Install directly*), or a copy on the console: its memory, a USB drive, the extended storage (PS5: **Install on the console** in the Files tab, or *Send and install*). |
-| A PS1/PS2 disc (`.iso`, `.bin/.cue`, `.img`) | Converted here into a PS4 package, then as above. The image itself is not installable; *Send disc file* only copies it. | Same. |
-| A PS5 fake package (`.pkg`, `PPSA…`) | Installed by the PS5's installer (etaHEN's DPI v2, or Prospero Manager), like a PS4 one. It starts with kstuff (up to 11.60) or Titan Core (12.00–13.60). | This PC, or a copy on the console, as above. |
-| A PS5 game as a folder, or as an image (`.ffpkg`, `.exfat`, `.ffpfs`) | Made into a PS5 fake package here by Packwright (Games page), then as above; or not installed: ShadowMountPlus mounts it and puts it on the home screen. Copy it over FTP into a folder it looks in. | `/data/homebrew`, `/mnt/usb0`–`/mnt/usb7` and their `homebrew` folders, `/mnt/ext0`, `/mnt/ext1` and theirs (ShadowMountPlus's own list, first level of sub-folders). |
-| A homebrew app from the store | Its folder goes to `/data/homebrew`; ShadowMountPlus registers it. | The Homebrew store page. |
-
-### Conversion card (Queue tab)
-
-Stages: waiting → (emulator files the first time) → cover → converting →
-signing → sending → installing → installed. Each step asked for has its own
-bar — Convert alone for *Convert only*; Convert and Send for a disc of the
-console put back without installing; Convert, Send and Install otherwise —
-and under them, while one moves bytes, its speed and the time left. Done
-(package ready, on the console, installed), the card is green. ✕ cancels
-while it runs and removes the card when it is over; ⟲ retries a failed send
-or install; 📂 opens the output folder.
-
-### How a package is made
-
-PS2 discs exactly as easy-ps2-fpkg makes them: the "Jak v2" emulator as it
-comes, its config with the game's serial, its own `param.sfo` with the game's
-IDs and name, the official cover by serial (else the emulator's art), the disc
-as `image/disc01.iso`. A PS2 game on CD kept as a raw `.bin` (with its
-`.cue`: 2352 bytes a sector) goes in as the ISO inside it — 2048 bytes of
-each sector, taken while the package is built, the `.bin` left as it is: the
-emulator reads only an ISO, and crashes (CE-34878-0) on the raw image. PS1
-discs as PS Classics fPKG Builder does.
-
-A PS5 game folder (`sce_sys/param.json`, `eboot.bin`) or image is made into
-a PS5 fake package by [Packwright](https://github.com/itsmemac/Packwright)
-(GPL-3.0, its own program, installed separately): `packwright convert <it>
---to pkg -o <output folder>/<name>.pkg`. Its progress shows on the card;
-cancelling stops it and deletes the half-made package. The package is read
-back to name the card from its `param.json`.
-
-## Trophy vault
-
-**Trophy vault** (navigation) shows a PS4 user's trophies as the console lists
-them, read over FTP (GoldHEN) from `/user/home/<user>/trophy/db/trophy_local.db`
-— the console's own list, an SQLite database, the one Apollo Save Tool reads.
-The page is laid out like a console's trophy screen, in the app's theme. The
-button with the user's name beside the title picks another user of the console;
-**All games** and **On this PC** (the games copied here) filter the list; the
-**i** says where the trophies come from. Each game shows its icon (from `/user/trophy/conf/<NPWR…>/ICON0.PNG`, when
-the console has it), its progress and its platinum, gold, silver and bronze. A
-game opened lists its trophies, each with its own picture when the console has
-it, the date it was earned (a hidden one says so until it is) and its rarity when
-the console's list carries one (never guessed); the one picked is lit and shown
-large on the right; **All games** goes back to the list. **Compare Trophies** sets the same game side by side for
-every user of the console who has it.
-
-Keys along the bottom: ↑ ↓ move, **Enter** opens a game, **R** shows the trophy
-large, **Shift** changes the order (default, rarity when known, type, date
-earned), **Esc** goes back. **Options** shows every trophy, only the ones earned
-or only the ones not earned, and copies, opens the folder or reads the console
-again.
-
 **Copy all to this PC** (or **Copy this game to this PC** in a game) copies each game's
 trophy files (`/user/home/<user>/trophy/data/<NPWR…>/`) and the user's list into
 *Documents/OrbisLink trophies/<user>/*; a game copied shows **On the PC**. Only read
@@ -1106,6 +997,14 @@ account (a PS4 game's save goes from a PS4 to a PS5 and back). It needs the
 console's FTP (GoldHEN, etaHEN); without it, the page shows what the PC
 holds. Backing up only reads the console; sending writes the save where the
 console keeps it.
+
+A backup keeps, with the save's encrypted image and key, its entries in the
+game's `savedata_meta` folder (its own `param.sfo` and icon), and sending puts
+them back: without them the console it goes to lists the save as *Unknown*,
+with no icon. A save backed up before this has none; backing it up again from
+the console it is on brings them. The saves read are PS4 games' (on a PS4 or a
+PS5, which keeps them in `/user/home/<user>/savedata`); a PS5 game's own saves
+(`savedata_prospero`) are not read yet.
 
 **Automatic backup** (off until turned on in Settings → Console in use, *Back
 up the saves by themselves when the console appears*): a few seconds after
@@ -1330,10 +1229,10 @@ release publishes, when the list does not have it.
 
 | Section | Holds |
 |---|---|
-| Consoles | Saved consoles: name, IP, type; add / remove; **Use** makes one the console in use — also during a Remote Play session, which stays on its own console (that one is locked until the session ends). |
+| Consoles | Saved consoles: name, IP, type; add / remove; **Use** makes one the console in use — also during a Remote Play session, which stays on its own console (that one is locked until the session ends). Under them, **Status of the console in use**: what its services already said (Remote Play, firmware, running title, FTP server and jailbreak from its greeting, free space where the server gives it, installer, Titan Core), each unknown one with its reason. Read-only. |
 | Account IDs (PSID) | PSN accounts for Remote Play: name, Account ID and its own **Remote Play PIN** (optional: 4 digits, the account's passcode, sent when the console asks for it; 8 digits, the pairing PIN, filled in when the account registers — the console shows a new one each time). Each row says which consoles the account is registered on. Editing one account's PIN never changes another's. |
-| Console in use | Which console; FTP port, user, upload folder, connections, advanced mode (protected system folders); installer port and install options (and the automatic backup of the saves, see Save vault); local HTTP server. While the address is typed the console is checked; when FTP answers on another port than the typed one, a line says which, with **Use port N**. |
-| Remote Play | Resolution, frame rate, bitrate, hardware decoding, rumble, touchpad from the mouse, full screen on connect. |
+| Console in use | Which console; FTP port, user, upload folder, connections, advanced mode (protected system folders); installer port and install options (and the automatic backup of the saves, see Save vault); local HTTP server. While the address is typed the console is checked; when FTP answers on another port than the typed one, a line says which, with **Use port N**. **Phone page**: a web page on its own port (8800) for a phone on the same network, off until turned on; it shows the address and a pairing code the phone enters once, then the queue live (cancel, pause, retry) and files or folders sent from the phone, which land in a folder of this PC and are then installed or sent over FTP. **New code**, **Disconnect devices**, the folder and the largest file allowed. Nothing else can be done from the phone: no settings, payloads or deleting on the console. |
+| Remote Play | Resolution, frame rate, bitrate, hardware decoding, rumble, DualSense adaptive triggers and PS5 haptics as rumble (a PS5 only), touchpad from the mouse, full screen on connect, the folder for screenshots and recordings. |
 | Personalisation | **Theme**: dark, glass, light or custom, each with a small picture of itself — the same choice as at the foot of the navigation. **Background**: the room the app comes with, or a **picture** of one's own (**Choose…**; ↺ goes back to the room). The app keeps a copy of it, shown out of focus behind the glass (**Blur**, 0–100%). **Colours from the picture**: the background, the panes, the accent, the champagne and the jailbreak colour are taken from the picture, in the light or dark of the theme in use; off, the picture stays with the theme's own colours. Colours changed by hand go on top either way. **Water light**: light moves slowly over the background, as through water — only behind the glass; it rests while Remote Play streams and while the window is in the background. Then the app's colours, on top of the theme picked at the foot of the navigation: accent, jailbreak (GoldHEN gold), available, checking, error, window background, panels, text. A click on a colour opens a picker (square, hue strip, hex code, suggestions); ↺ puts the theme's colour back. **Saved looks**: give the theme and colours in use a name to keep them; **Apply** brings one back (it is then the one ✨ in the navigation brings), 🗑 deletes it. Changes show at once. |
 | General | Language, theme, updates (channel: stable or testing), advanced options. |
 

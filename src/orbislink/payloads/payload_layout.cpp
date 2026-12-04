@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/payloads/payload_layout.h"
 
+#include "orbislink/common/tr.h"
+
 #include <algorithm>
 #include <cctype>
 #include <regex>
@@ -150,6 +152,101 @@ std::string payloadKey(const std::string &fileName)
 	if(std::regex_match(key, found, version))
 		key = found[1].str();
 	return key;
+}
+
+namespace {
+
+
+// GoldHEN's own plugins (GoldHEN_Plugins_Repository), then the payloads
+// people keep on a PS4 and a PS5. What they do, in a line. The sources are
+// the projects' own pages, as their READMEs and releases were read in
+// December 2026; firmware ranges are the authors' own words.
+const KnownPayload kKnown[] = {
+	{ "afr", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Redirects a game's files to /data/, for mods (Application File Redirector)."), "" },
+	{ "button_swap", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Swaps the X and O buttons, as on consoles of Asian regions."), "" },
+	{ "force_1080p_display", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Tells games the console is connected to a 1080p display."), "" },
+	{ "force_30_fps", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Makes any game run at 30 FPS."), "" },
+	{ "fliprate_remover", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Removes the frame-rate limit of games that set it with sceVideoOutSetFlipRate."), "" },
+	{ "frame_logger", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Logs frame-time statistics."), "" },
+	{ "gamepad_helper", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Dead zones, touchpad button, button mapping and vibration strength of your own."), "" },
+	{ "game_patch", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Applies GoldHEN's game patches (/data/GoldHEN/patches) before a game starts."), "" },
+	{ "no_share_watermark", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Removes the watermark, and the video and screenshot blocks, of games."), "" },
+	{ "goldhen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "GoldHEN itself: the PS4's homebrew enabler, loaded again at every boot."), "" },
+	{ "ps4debug", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "A debugger for PS4 cheat and trainer tools (PS4 Cheater, Reaper…)."), "" },
+	{ "ftp|ftp-server|ftps4|ftpsrv", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "An FTP server on the console, to reach its files from a PC."), "" },
+	{ "app2usb", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Moves installed games to a USB drive, linked back so they still start."), "" },
+	{ "app-dumper|app_dumper|dumper|ps5-app-dumper", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Copies installed games out of the console (to a USB drive)."), "" },
+	{ "backup|db-backup", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Backs up the console's system databases to a USB drive."), "" },
+	{ "restore|db-restore", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Puts back the system databases a backup payload saved."), "" },
+	{ "disable-updates|disable_updates|block-updates", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Stops the console from downloading system updates."), "" },
+	{ "enable-updates|enable_updates", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Lets the console download system updates again."), "" },
+	{ "history-blocker|history_blocker", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Stops the web browser from keeping its history."), "" },
+	{ "kernel-dumper|kernel_dumper", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Copies the console's kernel to a USB drive."), "" },
+	{ "module-dumper|module_dumper", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Copies the system's modules to a USB drive."), "" },
+	{ "fan-threshold|fan_threshold|fan threshold|fan-control", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Sets the temperature at which the fan speeds up."), "" },
+	{ "todex", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Makes the console report itself as a test kit (DEX)."), "" },
+	{ "mira", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Mira: an older homebrew enabler, with plugins of its own."), "" },
+	{ "hen|vtx-hen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "HEN: an older homebrew enabler."), "" },
+	{ "disable-aslr|disable_aslr", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Turns off address space randomisation, for debugging."), "" },
+	{ "exit-idu|exit_idu", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Takes the console out of its demo (kiosk) mode."), "" },
+	{ "etahen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "etaHEN: the PS5's homebrew enabler (FTP, the package installer, cheats, plugins)."), "" },
+	{ "kstuff|kstuff-lite", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Kernel patches that let fake packages (fPKG) run, and turn on the debug settings."), "" },
+	{ "elfldr|elf-loader|elfloader", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "The ELF loader: it takes payloads on port 9021."), "" },
+	{ "shadowmountplus|shadowmount", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Mounts game images, and puts homebrew app folders on the home screen."), "" },
+	// Ctn's original; ps5debug-NG has an entry of its own below.
+	{ "ps5debug", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "A debugger for PS5 cheat tools."), "" },
+	// ps5-payload-dev/klogsrv README: /dev/klog to TCP 3232, PS4 and PS5.
+	{ "klogsrv|klog", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Sends the kernel's log over the network."), "https://github.com/ps5-payload-dev/klogsrv" },
+	{ "byepervisor", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Lifts the hypervisor's protections, on the early firmwares it works on."), "" },
+	{ "titan-core|titan core|titan_core", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Starts installed PS5 fake packages on firmware up to 13.60, with "
+		"kstuff-lite and ShadowMountPlus inside: load it alone, not with them or Kraken Mount. Experimental."),
+		"https://github.com/devchmod/TITAN-CORE" },
+	{ "gdbsrv", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "A GDB debugging server on the console."), "" },
+	{ "offact", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Activates a PSN account on the console offline."), "" },
+	// Pharaoh2k/ps5debug-NG README: command server on TCP 744, wire-compatible
+	// with ps5debug 1.0b5, its firmware table 3.00–13.60.
+	{ "ps5debug-ng|ps5debug_ng", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "ps5debug-NG: a debugger for PS5 cheat tools that works with ps5debug's clients "
+		"(port 744). Its authors list firmware 3.00 to 13.60."), "https://github.com/Pharaoh2k/ps5debug-NG" },
+	// aydencharles/onionHEN README: no kernel exploit; elfldr on 9021 first,
+	// the user's own kstuff before it, then its own loader on 9020.
+	{ "onionhen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). "
+		"Load your own kstuff first; afterwards it takes payloads on port 9020."),
+		"https://github.com/aydencharles/onionHEN" },
+	// Michele-M-Media/HYPERHEN README: built on OnionHEN, exact firmware
+	// profiles only (1.00–13.60 as listed), "unsupported ... fail closed".
+	{ "hyperhen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "HyperHEN: a PS5 homebrew enabler built on OnionHEN. It runs only on the exact firmwares "
+		"its page lists and refuses the others; afterwards it takes payloads on port 9020."),
+		"https://github.com/Michele-M-Media/HYPERHEN" },
+	// ntfargo/Relapse-Exploit README: a browser (WebKit) then kernel exploit
+	// for 7.00–13.60 that leaves the ELF loader on 9021. Not a PC payload.
+	{ "relapse|relapse-exploit", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Relapse: the PS5 exploit for firmware 7.00 to 13.60. It runs from the console's "
+		"web browser, not from a PC, and leaves the ELF loader on port 9021. It can take several tries and may "
+		"hang the console."), "https://github.com/ntfargo/Relapse-Exploit" },
+};
+
+
+} // namespace
+
+const KnownPayload *knownPayload(const std::string &fileName)
+{
+	const std::string key = payloadKey(fileName);
+	if(key.empty())
+		return nullptr;
+	for(const KnownPayload &entry : kKnown)
+	{
+		const std::string keys = entry.keys;
+		size_t start = 0;
+		while(start <= keys.size())
+		{
+			size_t end = keys.find('|', start);
+			if(end == std::string::npos)
+				end = keys.size();
+			if(keys.compare(start, end - start, key) == 0)
+				return &entry;
+			start = end + 1;
+		}
+	}
+	return nullptr;
 }
 
 std::vector<Folder> folders(Kind kind)

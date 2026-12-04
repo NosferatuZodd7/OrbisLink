@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "orbislink/stream/dualsense.h"
+#include "orbislink/capture/encoded_media_sink.h"
 #include "orbislink/stream/stream_types.h"
 
 #include <functional>
@@ -30,6 +32,12 @@ struct SessionSettings
 	// 0 = let chiaki choose by the preset.
 	unsigned int bitrateKbps = 0;
 	bool hardwareDecoder = true;
+	// DualSense features of a PS5: the adaptive triggers' effects, and the
+	// haptics felt as rumble. With either on, the session tells the console
+	// the controller is a DualSense (otherwise a DualShock 4, which is what
+	// every PS4 gets). Ignored for a PS4.
+	bool dualSenseTriggers = false;
+	bool dualSenseHaptics = false;
 };
 
 // A Remote Play session. It runs on chiaki's threads; notifications come
@@ -61,6 +69,12 @@ public:
 	// The console is showing something it will not stream (a video app, a
 	// protected screen): true while it lasts, false once the picture is back.
 	using DisplayCallback = std::function<void(bool blocked)>;
+	// A PS5 changed the adaptive triggers' effects (or its trigger intensity
+	// setting): what to send to a DualSense, with the power reduction byte
+	// of its effects report (see dualsense.h). Off effects when the console
+	// turned them off.
+	using TriggerEffectsCallback =
+		std::function<void(const dualsense::TriggerEffects &effects, uint8_t reduction)>;
 
 	StreamSession();
 	~StreamSession();
@@ -71,11 +85,23 @@ public:
 	void setAudioCallbacks(AudioSettingsCallback settings, AudioCallback frames);
 	void setRumbleCallback(RumbleCallback callback);
 	void setDisplayCallback(DisplayCallback callback);
+	// The PS5's haptics, when they are on, come out through the rumble
+	// callback above: there is no separate one.
+	void setTriggerEffectsCallback(TriggerEffectsCallback callback);
+	// The stream as it arrives, before decoding (for recording it). The
+	// sink gets every video sample and Opus packet the decoders get, on
+	// chiaki's threads; nullptr to stop.
+	void setEncodedSink(std::shared_ptr<EncodedMediaSink> sink);
 
 	bool start(const Config &config, std::string *error = nullptr);
 	void stop();
 
 	void setLoginPin(const std::string &pin);
+
+	// Asks the console for a keyframe (a picture that does not depend on the
+	// ones before it), so a recording can start without waiting. Does
+	// nothing without a connected session.
+	void requestKeyframe();
 
 	// Controller state sent to the console. The buttons are chiaki's mask
 	// (ChiakiControllerButton); the axes range from -32768 to 32767 and the
@@ -93,7 +119,9 @@ public:
 	// Only sends when something changes: the console does not need repetition.
 	void sendController(const ControllerState &state);
 
-	// Touchpad. The coordinates are those of the controller's touchpad: 1920x942.
+	// Touchpad. The coordinates are those of the DualShock 4's touchpad:
+	// 1920x942. When the session presents a DualSense they are stretched to
+	// its touchpad (1920x1080), as chiaki-ng does for a PS5.
 	// Returns the touch id, or -1 if there is no room.
 	int startTouch(uint16_t x, uint16_t y);
 	void moveTouch(int id, uint16_t x, uint16_t y);
@@ -127,6 +155,9 @@ public:
 	// One frame of interleaved PCM, with exactly kMicrophoneFrameSamples
 	// samples per channel. Called by the capture, off chiaki's thread.
 	void sendMicrophoneFrame(const int16_t *pcm, size_t samplesPerChannel);
+
+	// True when the console was told the controller is a DualSense.
+	bool dualSenseMode() const;
 
 	// True when the video is being decoded on the GPU.
 	bool usingHardwareDecoder() const;

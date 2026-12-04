@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#pragma once
+
+#include "orbislink/common/json.h"
+#include "orbislink/net/socket_compat.h"
+
+#include <atomic>
+#include <condition_variable>
+#include <cstdint>
+#include <deque>
+#include <functional>
+#include <map>
+#include <mutex>
+#include <set>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace orbislink {
+
+// The phone page: a small web server so a phone on the same network can see
+// the queue, upload files to this PC and send them on with the app's own
+// flows (install or FTP).
+//
+// It is a separate listener from LocalHttpServer on purpose. That one serves
+// packages to the console: no cookies, no uploads, only the console's IP. This
+// one talks to people's browsers, so it has the opposite needs — pairing,
+// sessions, CSRF, uploads — and mixing both on one port would mean loosening
+// the console's strict rules for requests that are not the console's. Here,
+// every rule is its own:
+//
+// - off unless asked for; bound to one LAN interface (never 0.0.0.0);
+// - only clients on private, link-local or loopback addresses;
+// - the Host header must name this server's address (DNS rebinding);
+// - a pairing code (6–8 digits) gives a session: a 256-bit random cookie,
+//   HttpOnly and SameSite=Strict, that expires and can be revoked; wrong codes
+//   lock the pairing for the address they came from for a while, longer each
+//   time, and too many wrong codes from everywhere together lock it for all;
+// - every request but the page itself and the login needs that session; every
+//   change is a POST with the session's CSRF token in a header and a strict
+//   Content-Type;
+// - uploads have a size limit checked before and while reading, safe names,
+//   no way out of the incoming folder, a free-space check, a temporary file
+//   renamed at the end, and never take the place of a file already there;
+// - requests with broken or huge headers, or that take too long to send
+//   them, are answered 4xx and closed; small requests have a deadline for the
+//   whole of them, uploads a minimum pace; the number of connections is
+//   capped, in all and for each address.
+//
+// The app's side (what the queue holds, what a button does) comes through the
+// callbacks in Backend, called from the server's threads.
+class WebRemoteServer
+{
+public:
+	struct Config
+	{
+		std::string bindAddress;           // empty = 127.0.0.1
+		uint16_t port = 8800;
+		bool autoSelectPort = true;
+		// Where uploads land (made if missing). Required to accept uploads.
+		std::string incomingDirectory;
+		int64_t maxUploadBytes = int64_t(64) * 1024 * 1024 * 1024;
+		// Free space kept on the disk after an upload.
+		int64_t keepFreeBytes = int64_t(256) * 1024 * 1024;
+		int64_t sessionLifetimeSeconds = 12 * 60 * 60;
+		size_t maxSessions = 16;
+		int pairingCodeDigits = 6;          // 6–8
+		int maxFailedLogins = 5;            // wrong codes in a row from one address before a lockout
+		int64_t lockoutMs = 30 * 1000;      // the first lockout; doubles each time
+		int64_t maxLockoutMs = 15 * 60 * 1000;
+		// Wrong codes from every address together: past this many within the
+		// window, nobody can pair until the oldest of them is out of it. It
+		// bounds guessing from many addresses at once.
+		int maxFailedLoginsTotal = 50;
+		int64_t failedLoginWindowMs = 15 * 60 * 1000;
+		int headerTimeoutMs = 10 * 1000;    // the whole request head
+		// The login and the other small JSON requests: head and body together,
+		// from the moment the connection is taken.
+		int smallRequestTimeoutMs = 5 * 1000;
+		int bodyIdleTimeoutMs = 30 * 1000;  // silence while a body comes in
+		// An upload slower than this on average (over the last window, once
+		// the grace time is over) is cut off: it would hold a connection for
+		// days with a few bytes now and then.
+		int64_t minUploadBytesPerSecond = 16 * 1024;
+		int uploadGraceMs = 10 * 1000;
+		int uploadRateWindowMs = 30 * 1000;
+		size_t maxHeaderBytes = 16 * 1024;
+		int maxConnections = 16;
+		int maxConnectionsPerClient = 4;    // from one address at once
+		int backlog = 16;
+	};
+
+	// The page's files, by path ("/", "/app.js"…). Public: they hold no data.
+	struct Asset
+	{
+		std::string contentType;
+		std::string body;
+	};
+
+	// What came in: a file, or a folder (its files sent together).
+	struct Upload
+	{
+		std::string id;
+		std::string name;    // the file or folder name, as on disk
+		std::string path;    // its local path (never sent to the browser)
+		bool folder = false;
+		int64_t bytes = 0;
+		int files = 0;
+		bool hasPkg = false; // a .pkg, or a folder with one inside
+		int64_t addedAtUnix = 0;
+	};
+
+	struct Backend
+	{
+		// The app's state as a JSON object (console, services, queue).
+		std::function<Json()> state;
+		// "cancel", "retry" (with "id"), "pause", "resume". Returns false with
+		// `error` set when it does not apply.
+		std::function<bool(const std::string &action, const std::string &id, std::string *error)> queueAction;
+		// Sends uploaded files or folders on: `install` true installs them
+		// (their .pkg), false uploads them over FTP to `directory` (empty:
+		// the app's upload folder). The paths are ones this server wrote.
+		std::function<bool(const std::vector<std::string> &paths, bool install, const std::string &directory,
+			std::string *error)>
+			send;
+	};
+
+	WebRemoteServer();
+	~WebRemoteServer();
+	WebRemoteServer(const WebRemoteServer &) = delete;
+	WebRemoteServer &operator=(const WebRemoteServer &) = delete;
+
+	bool start(const Config &config, std::string *error = nullptr);
+	void stop();
+	bool running() const { return running_.load(); }
+	uint16_t port() const { return boundPort_; }
+	std::string bindAddress() const;
+	std::string url() const;
+
+	void setBackend(Backend backend);
+	void setAssets(std::map<std::string, Asset> assets);
+
+	// The pairing code shown on the PC; a new one on every start.
+	std::string pairingCode() const;
+	std::string rotatePairingCode();
+	// "Disconnect devices": every session ends now.
+	void revokeAllSessions();
+	int sessionCount() const;
+	std::vector<Upload> uploads() const;
+	// Bytes the uploads on their way still expect, held back from the free
+	// space each new upload is checked against.
+	int64_t reservedUploadBytes() const;
+
+	// The rules, exposed for the tests.
+	// Private (10/8, 172.16/12, 192.168/16), link-local (169.254/16) or
+	// loopback (127/8) IPv4 addresses.
+	static bool isLanClient(const std::string &address);
+	// A path relative to the incoming folder as the browser sent it
+	// ("folder/sub/file.pkg"), made into safe parts. False when it tries to
+	// leave the folder or cannot be made safe: "..", an absolute path, a
+	// drive letter, a colon, a NUL or other control character, a backslash,
+	// text that is not UTF-8, invisible format characters (bidi overrides,
+	// zero-width spaces) or names Windows would act on (desktop.ini,
+	// shortcuts: .lnk, .url, .scf).
+	static bool sanitizeRelativePath(const std::string &relative, std::vector<std::string> *parts);
+	// "Host: 192.168.1.10:8800" names this server bound at that address.
+	static bool hostMatches(const std::string &host, const std::string &bindAddress, uint16_t port);
+
+private:
+	struct Session
+	{
+		std::string csrf;
+		int64_t expiresAtMs = 0;
+		int64_t createdAtMs = 0;
+	};
+	struct Request;
+	struct Response;
+	// Wrong pairing codes from one address.
+	struct LoginGuard
+	{
+		int failed = 0;            // in a row, since the last lockout or success
+		int lockouts = 0;          // since the last success
+		int64_t lockedUntilMs = 0;
+		int64_t lastFailureMs = 0;
+	};
+
+	void acceptLoop(socket_t listener);
+	void handleConnection(socket_t client, const std::string &peerAddress);
+	void route(socket_t client, Request &request, Response *response);
+	void handleLogin(const Request &request, const std::string &body, Response *response);
+	void handleUpload(socket_t client, Request &request, Response *response);
+	void handleSend(const Json &body, Response *response);
+	bool sessionFor(const Request &request, Session *out);
+	std::string newPairingCode() const;
+	// Claims a name in `directory` no file has: "name", then "name (2)"…
+	std::string claimFreeName(const std::string &directory, const std::string &name, bool folder);
+	// The same, with mutex_ already held.
+	std::string claimFreeNameLocked(const std::string &directory, const std::string &name, bool folder);
+	// Forgets the oldest uploads and folder batches past the limit (mutex_ held).
+	void trimRememberedLocked();
+
+	Config config_;
+	Backend backend_;
+	std::map<std::string, Asset> assets_;
+
+	std::atomic<bool> running_ { false };
+	std::atomic<bool> stopping_ { false };
+	socket_t listenSocket_ = ORBISLINK_INVALID_SOCKET;
+	uint16_t boundPort_ = 0;
+	std::thread acceptThread_;
+
+	mutable std::mutex mutex_;
+	std::condition_variable workersDone_;
+	std::set<socket_t> clients_;
+	int activeWorkers_ = 0;
+	// Open connections by the client's address.
+	std::map<std::string, int> connectionsByClient_;
+
+	std::string pairingCode_;
+	std::map<std::string, Session> sessions_;
+	std::map<std::string, LoginGuard> loginGuards_;
+	// When each recent wrong code came, from any address (oldest first).
+	std::deque<int64_t> recentFailedLogins_;
+
+	std::vector<Upload> uploads_;
+	// A folder upload's top folder, by the browser's batch id and the name it
+	// asked for → the name it got (another, when that one was taken).
+	std::map<std::string, std::map<std::string, std::string>> batchFolders_;
+	std::deque<std::string> batchOrder_; // batch ids, oldest first
+	// What the uploads on their way still expect to write.
+	int64_t reservedBytes_ = 0;
+	// Names claimed by uploads still on their way (not on disk yet).
+	std::set<std::string> claimed_;
+};
+
+} // namespace orbislink

@@ -15,7 +15,7 @@ quirks that are not valid JSON: hexadecimal numbers without quotes and the
 
 Usage:
     python3 mock_console.py [--ftp-port 2121] [--api-port 12800]
-                            [--root FOLDER] [--print-ports]
+                            [--root FOLDER] [--klog-port 3232] [--print-ports]
 """
 
 from __future__ import annotations
@@ -1020,6 +1020,74 @@ class PayloadLoader:
         conn.close()
 
 
+class KlogServer:
+    """Kernel log server (klogsrv and GoldHEN on 3232, etaHEN on 9081): no
+    greeting and no framing, only the raw text of /dev/klog, written in
+    small chunks that do not respect line ends (klogsrv reads 255 bytes at
+    a time). Every client gets the same made-up kernel lines; with
+    `drop_after` a client is cut after that many lines, to watch the
+    reconnection."""
+
+    LINES = [
+        "[KERNEL] <118>sceSblACMgrIsAllowedSystemLevelDebugging: ok",
+        "\x1b[0;32m[SceShellCore] app launched: CUSA00000\x1b[0m",
+        "<118>[NET] link up 1000 Mbps full duplex",
+        "<118>[AppMgr] sceSystemServiceLaunchApp returned 0x0",
+        "<116>[Syscore] warning: low free memory in budget \"game\"",
+        "<118>[SceVideoOut] 1920x1080 @ 60 Hz",
+    ]
+
+    def __init__(self, port: int, host: str = "127.0.0.1", interval: float = 0.5,
+                 drop_after: int = 0) -> None:
+        self.port = port
+        self.host = host
+        self.interval = interval
+        self.drop_after = drop_after
+        self._socket: socket.socket | None = None
+        self._running = False
+
+    def start(self) -> None:
+        self._socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self._socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self._socket.bind((self.host, self.port))
+        self._socket.listen(4)
+        self.port = self._socket.getsockname()[1]
+        self._running = True
+        threading.Thread(target=self._loop, daemon=True).start()
+
+    def stop(self) -> None:
+        self._running = False
+        if self._socket:
+            self._socket.close()
+
+    def _loop(self) -> None:
+        while self._running:
+            try:
+                conn, _ = self._socket.accept()
+            except OSError:
+                return
+            threading.Thread(target=self._serve, args=(conn,), daemon=True).start()
+
+    def _serve(self, conn: socket.socket) -> None:
+        sent = 0
+        try:
+            while self._running:
+                line = self.LINES[sent % len(self.LINES)]
+                data = f"{time.strftime('%H:%M:%S')} #{sent} {line}\n".encode()
+                # Cut in two, as the real servers' small reads do.
+                half = len(data) // 2
+                conn.sendall(data[:half])
+                time.sleep(0.02)
+                conn.sendall(data[half:])
+                sent += 1
+                if self.drop_after and sent % self.drop_after == 0:
+                    break
+                time.sleep(self.interval)
+        except OSError:
+            pass
+        conn.close()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Fake console for OrbisLink")
     parser.add_argument("--ftp-port", type=int, default=2121)
@@ -1064,6 +1132,13 @@ def main() -> int:
                         help="answer like the Titan Core payload's web API (8097) on this port")
     parser.add_argument("--shadowmount-port", type=int, default=0, metavar="PORT",
                         help="answer like ShadowMountPlus's API (10101) on this port")
+    parser.add_argument("--klog-port", type=int, default=-1, metavar="PORT",
+                        help="serve a made-up kernel log like klogsrv/GoldHEN (3232) or etaHEN (9081); "
+                             "0 picks a free port")
+    parser.add_argument("--klog-interval", type=float, default=0.5, metavar="SECONDS",
+                        help="pause between kernel log lines")
+    parser.add_argument("--klog-drop-after", type=int, default=0, metavar="LINES",
+                        help="close each kernel log connection after this many lines")
     parser.add_argument("--print-ports", action="store_true",
                         help="prints the chosen ports as JSON and keeps running")
     arguments = parser.parse_args()
@@ -1124,6 +1199,12 @@ def main() -> int:
         loader = PayloadLoader(arguments.loader_port, arguments.host)
         loader.start()
 
+    klog = None
+    if arguments.klog_port >= 0:
+        klog = KlogServer(arguments.klog_port, arguments.host, arguments.klog_interval,
+                          arguments.klog_drop_after)
+        klog.start()
+
     info = {"ftp_port": ftp.port, "api_port": api.server_address[1] if api else 0, "root": root}
     if prospero:
         info["prospero_port"] = prospero.server_address[1]
@@ -1131,6 +1212,8 @@ def main() -> int:
         info["loader_port"] = loader.port
     if discovery:
         info["discovery_port"] = discovery.port
+    if klog:
+        info["klog_port"] = klog.port
     if arguments.print_ports:
         print(json.dumps(info), flush=True)
     else:
@@ -1156,6 +1239,8 @@ def main() -> int:
             discovery.stop()
         if loader:
             loader.stop()
+        if klog:
+            klog.stop()
     return 0
 
 

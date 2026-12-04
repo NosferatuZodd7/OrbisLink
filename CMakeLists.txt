@@ -63,6 +63,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/ftp/ftp_client.cpp
 	src/orbislink/ftp/remote_move.cpp
 	src/orbislink/http/local_http_server.cpp
+	src/orbislink/http/web_remote_server.cpp
 	src/orbislink/installer/error_codes.cpp
 	src/orbislink/installer/rpi_client.cpp
 	src/orbislink/library/archive_set.cpp
@@ -72,6 +73,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/library/pkg_organizer.cpp
 	src/orbislink/library/shelf.cpp
 	src/orbislink/net/http_client.cpp
+	src/orbislink/net/klog_client.cpp
 	src/orbislink/net/console_locator.cpp
 	src/orbislink/net/lan_scan.cpp
 	src/orbislink/net/link_rate.cpp
@@ -97,6 +99,7 @@ if(ORBISLINK_ENABLE_STREAM)
 		src/orbislink/stream/credentials.cpp
 		src/orbislink/stream/account_id.cpp
 		src/orbislink/stream/discovery.cpp
+		src/orbislink/stream/dualsense.cpp
 		src/orbislink/stream/registration.cpp
 		src/orbislink/stream/session.cpp
 		src/orbislink/stream/stream_trace.cpp
@@ -105,6 +108,15 @@ if(ORBISLINK_ENABLE_STREAM)
 	target_include_directories(orbislink_stream PUBLIC src)
 	target_link_libraries(orbislink_stream PUBLIC orbislink_core chiaki-lib)
 	target_compile_definitions(orbislink_stream PUBLIC ORBISLINK_HAS_STREAM=1)
+
+	# Recording the Remote Play picture: the stream as it arrives, remuxed
+	# into Matroska with libavformat (found with chiaki's FFmpeg, ChiakiLib.cmake).
+	add_library(orbislink_capture STATIC
+		src/orbislink/capture/annexb.cpp
+		src/orbislink/capture/stream_recorder.cpp
+	)
+	target_include_directories(orbislink_capture PUBLIC src)
+	target_link_libraries(orbislink_capture PUBLIC orbislink_core FFMPEG::avformat FFMPEG::avcodec FFMPEG::avutil)
 endif()
 
 # PS1/PS2 discs into PS4 packages: the fake PKG builder (ported from
@@ -216,6 +228,7 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/app_controller.cpp
 			src/orbislink/qt/backdrop.cpp
 			src/orbislink/qt/captures_controller.cpp
+			src/orbislink/qt/klog_controller.cpp
 			src/orbislink/qt/trophies_controller.cpp
 			src/orbislink/qt/cheats_controller.cpp
 			src/orbislink/qt/cover_provider.cpp
@@ -234,13 +247,17 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/diagnostics.cpp
 			src/orbislink/qt/notifier.cpp
 			src/orbislink/qt/window_chrome.cpp
+			src/orbislink/qt/web_remote_controller.cpp
 			$<$<BOOL:${ORBISLINK_ENABLE_STREAM}>:${CMAKE_CURRENT_SOURCE_DIR}/src/orbislink/qt/audio_output.cpp>
 			$<$<BOOL:${ORBISLINK_ENABLE_STREAM}>:${CMAKE_CURRENT_SOURCE_DIR}/src/orbislink/qt/audio_input.cpp>
 			$<$<BOOL:${ORBISLINK_ENABLE_STREAM}>:${CMAKE_CURRENT_SOURCE_DIR}/src/orbislink/qt/gamepad.cpp>
 			$<$<BOOL:${ORBISLINK_ENABLE_STREAM}>:${CMAKE_CURRENT_SOURCE_DIR}/src/orbislink/qt/input_map.cpp>
 			$<$<BOOL:${ORBISLINK_ENABLE_STREAM}>:${CMAKE_CURRENT_SOURCE_DIR}/src/orbislink/qt/stream_controller.cpp>
 			$<$<BOOL:${ORBISLINK_ENABLE_STREAM}>:${CMAKE_CURRENT_SOURCE_DIR}/src/orbislink/qt/video_bridge.cpp>
+			$<$<BOOL:${ORBISLINK_ENABLE_STREAM}>:${CMAKE_CURRENT_SOURCE_DIR}/src/orbislink/qt/frame_image.cpp>
+			$<$<BOOL:${ORBISLINK_ENABLE_STREAM}>:${CMAKE_CURRENT_SOURCE_DIR}/src/orbislink/qt/stream_capture.cpp>
 			qml/orbislink/orbislink.qrc
+			src/orbislink/http/web/web.qrc
 			src/icons/icons.qrc
 			third-party/figtree/fonts.qrc
 			third-party/jetbrains-mono/fonts.qrc
@@ -269,7 +286,7 @@ if(ORBISLINK_BUILD_GUI)
 			target_link_libraries(orbislink-gui PRIVATE orbislink_store)
 		endif()
 		if(ORBISLINK_ENABLE_STREAM)
-			target_link_libraries(orbislink-gui PRIVATE orbislink_stream Qt6::Multimedia)
+			target_link_libraries(orbislink-gui PRIVATE orbislink_stream orbislink_capture Qt6::Multimedia)
 			target_compile_definitions(orbislink-gui PRIVATE ORBISLINK_HAS_STREAM=1)
 			# The physical controller comes in through SDL. It is optional: without
 			# it the application builds and the keyboard still acts as the controller.

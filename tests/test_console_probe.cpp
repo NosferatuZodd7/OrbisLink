@@ -311,6 +311,30 @@ ORBISLINK_TEST(reads_the_jailbreak_version_from_a_greeting_that_gives_it)
 	CHECK(henVersionInGreeting("220 GoldHEN v2.4", "").empty());
 }
 
+ORBISLINK_TEST(names_the_ftp_server_from_its_greeting)
+{
+	// ftpsrv's first line (ps5-payload-dev/ftpsrv, srv.c): the version is on
+	// the next one, which is not read.
+	FtpServerInfo info = ftpServerFromGreeting("220-Welcome to ftpsrv.elf running on pid 87");
+	CHECK_EQ(info.name, std::string("ftpsrv"));
+	CHECK(info.version.empty());
+	info = ftpServerFromGreeting("220 GoldHEN v2.4b18.3 FTP Server");
+	CHECK_EQ(info.name, std::string("GoldHEN"));
+	CHECK_EQ(info.version, std::string("2.4b18.3"));
+	info = ftpServerFromGreeting("220 etaHEN 2.5B by LM");
+	CHECK_EQ(info.name, std::string("etaHEN"));
+	CHECK_EQ(info.version, std::string("2.5B"));
+	CHECK(ftpServerFromGreeting("220 GoldHEN FTP Server").version.empty());
+	// Nothing named, or not a greeting at all: nothing made up.
+	CHECK(ftpServerFromGreeting("220 FTP server 1.0A for PS5 by LM.").name.empty());
+	CHECK(ftpServerFromGreeting("220 Service is ready").name.empty());
+	CHECK(ftpServerFromGreeting("").name.empty());
+	CHECK(ftpServerFromGreeting("connected, no banner").name.empty());
+	CHECK(ftpServerFromGreeting("530 GoldHEN says no").name.empty());
+	CHECK(ftpServerFromGreeting("220 MyGoldHENx").name.empty());
+	CHECK(ftpServerFromGreeting("220 ftpsrv").name.empty()); // not its words
+}
+
 ORBISLINK_TEST(empty_address_does_not_go_to_the_network)
 {
 	const ProbeResult result = probeConsoleServices("   ", 2121, 12800, 1000);

@@ -6,6 +6,7 @@ set(ORBISLINK_TESTS
 	test_pkg_parts
 	test_archive_set
 	test_local_http_server
+	test_web_remote_server
 	test_install_queue
 	test_ftp_listing
 	test_rpi_protocol
@@ -21,18 +22,28 @@ set(ORBISLINK_TESTS
 	test_shelf
 	test_organizer
 	test_cheats
+	test_klog_client
 )
 
 # The Remote Play tests need the stream library.
 if(ORBISLINK_ENABLE_STREAM AND TARGET orbislink_stream)
 	list(APPEND ORBISLINK_STREAM_TESTS test_stream_discovery test_stream_credentials
-		test_account_id)
+		test_account_id test_dualsense)
 	foreach(test_name ${ORBISLINK_STREAM_TESTS})
 		add_executable(${test_name} ${test_name}.cpp)
 		target_link_libraries(${test_name} PRIVATE orbislink_stream)
 		target_include_directories(${test_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 		add_test(NAME ${test_name} COMMAND ${test_name})
 	endforeach()
+endif()
+
+# Recording the Remote Play stream: a small H.264 stream into Matroska, read
+# back with libavformat (no chiaki, no console).
+if(TARGET orbislink_capture)
+	add_executable(test_stream_recorder test_stream_recorder.cpp)
+	target_link_libraries(test_stream_recorder PRIVATE orbislink_capture)
+	target_include_directories(test_stream_recorder PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_stream_recorder COMMAND test_stream_recorder)
 endif()
 
 # The fake PKG builder, when OpenSSL is there to build it.
@@ -60,6 +71,16 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6::Multimedia)
 	target_link_libraries(test_pcm_queue PRIVATE orbislink_core Qt6::Core Qt6::Multimedia)
 	target_include_directories(test_pcm_queue PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	add_test(NAME test_pcm_queue COMMAND test_pcm_queue)
+endif()
+
+# Screenshots of the Remote Play picture: YUV frames to RGB and PNG.
+if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6::Multimedia AND TARGET orbislink_stream)
+	add_executable(test_frame_image
+		test_frame_image.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/frame_image.cpp)
+	target_link_libraries(test_frame_image PRIVATE orbislink_core Qt6::Core Qt6::Gui Qt6::Multimedia)
+	target_include_directories(test_frame_image PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+	add_test(NAME test_frame_image COMMAND test_frame_image)
 endif()
 
 # The homebrew store: signed catalog, ZIP apps, install into place.

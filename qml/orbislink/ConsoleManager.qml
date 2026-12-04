@@ -461,6 +461,11 @@ ColumnLayout {
         }
     }
 
+    // What the console in use said about itself, read-only.
+    ConsoleStatus {
+        Layout.topMargin: 6
+    }
+
     // Registrations left behind by consoles that are no longer in the list.
     Eyebrow {
         visible: manager.orphans.length > 0

@@ -708,6 +708,15 @@ Item {
                                                     HoverHandler { id: aboutHover }
                                                 }
                                             }
+                                            // Its authors' page, for the ones whose page is known.
+                                            StyledToolButton {
+                                                visible: (fileRow.modelData.source || "").length > 0
+                                                iconName: "external-link"
+                                                ToolTip.visible: hovered
+                                                ToolTip.text: qsTr("Its page, at its author's")
+                                                Accessible.name: ToolTip.text
+                                                onClicked: Qt.openUrlExternally(fileRow.modelData.source)
+                                            }
                                             Text {
                                                 text: root.sizeText(fileRow.modelData.size)
                                                 color: Theme.textSecondary

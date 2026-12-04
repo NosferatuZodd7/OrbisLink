@@ -279,6 +279,9 @@ void AppController::rebuildBackends()
 	ftpConfig.maxConnections = settings_.ftpMaxConnections;
 	ftpConfig.advancedMode = settings_.ftpAdvancedMode;
 	ftp_ = std::make_shared<FtpClient>(ftpConfig);
+	// The room left that was known is another client's (perhaps another
+	// console's): asked again.
+	ftpFree_.clear();
 	// A transfer of this app keeping the console's FTP busy is not taken
 	// for an FTP that stopped answering.
 	console_->setFtpAnsweredAt([ftp = ftp_]() { return ftp->lastAnsweredMs(); });
@@ -1616,6 +1619,36 @@ void AppController::readPackageFacts(const QStringList &paths, const QStringList
 			});
 		}
 	}).detach();
+}
+
+QVariantMap AppController::consoleStatusDetails() const
+{
+	QVariantMap details;
+	const bool ftpUp = status_.ftp.state == ServiceState::Available;
+	details[QStringLiteral("ftpPort")] = ftpUp ? static_cast<int>(status_.ftpPort) : 0;
+	const std::string greeting = ftpUp ? status_.ftp.detail : std::string();
+	details[QStringLiteral("ftpGreeting")] = QString::fromStdString(greeting);
+	const FtpServerInfo server = ftpServerFromGreeting(greeting);
+	details[QStringLiteral("ftpServer")] = QString::fromStdString(server.name);
+	details[QStringLiteral("ftpServerVersion")] = QString::fromStdString(server.version);
+	details[QStringLiteral("installerPort")] = static_cast<int>(settings_.installerPort);
+	details[QStringLiteral("installerDetail")] = status_.installer.state == ServiceState::Available
+		? QString::fromStdString(status_.installer.detail) : QString();
+	// The room left on each disk the file list has asked about (AVBL), when
+	// the server said it.
+	QVariantList space;
+	for(auto it = ftpFree_.cbegin(); it != ftpFree_.cend(); ++it)
+		if(it.value().first >= 0)
+		{
+			QVariantMap disk;
+			disk[QStringLiteral("disk")] = it.key();
+			disk[QStringLiteral("bytes")] = static_cast<double>(it.value().first);
+			space << disk;
+		}
+	details[QStringLiteral("freeSpace")] = space;
+	details[QStringLiteral("freeSpaceRefused")] = ftp_ && ftp_->refusedFreeSpace();
+	details[QStringLiteral("titanCore")] = titanCoreReport_;
+	return details;
 }
 
 QString AppController::consoleFirmware() const
@@ -4012,7 +4045,10 @@ QVariantMap AppController::settingsMap() const
 	map[QStringLiteral("streamHardwareDecode")] = settings_.streamHardwareDecode;
 	map[QStringLiteral("streamFullscreenOnConnect")] = settings_.streamFullscreenOnConnect;
 	map[QStringLiteral("streamRumble")] = settings_.streamRumble;
+	map[QStringLiteral("streamTriggerEffects")] = settings_.streamTriggerEffects;
+	map[QStringLiteral("streamHaptics")] = settings_.streamHaptics;
 	map[QStringLiteral("streamTouchpadFromMouse")] = settings_.streamTouchpadFromMouse;
+	map[QStringLiteral("streamCapturesFolder")] = QString::fromStdString(settings_.streamCapturesFolder);
 	// The settings show the one for the console in use, which is what goes
 	// to it on the next registration.
 	map[QStringLiteral("streamAccountId")] = QString::fromStdString(activeAccountId());
@@ -4084,8 +4120,17 @@ void AppController::applySettings(const QVariantMap &values)
 	settings_.streamFullscreenOnConnect =
 		boolOr("streamFullscreenOnConnect", settings_.streamFullscreenOnConnect);
 	settings_.streamRumble = boolOr("streamRumble", settings_.streamRumble);
+	settings_.streamTriggerEffects = boolOr("streamTriggerEffects", settings_.streamTriggerEffects);
+	settings_.streamHaptics = boolOr("streamHaptics", settings_.streamHaptics);
 	settings_.streamTouchpadFromMouse =
 		boolOr("streamTouchpadFromMouse", settings_.streamTouchpadFromMouse);
+	{
+		// A folder picked in a dialog may come as a file: URL.
+		const QString folder = QString::fromStdString(trim(stringOr("streamCapturesFolder", settings_.streamCapturesFolder)));
+		const QUrl url(folder);
+		settings_.streamCapturesFolder = (folder.startsWith(QStringLiteral("file:")) && url.isLocalFile()
+			? QDir::cleanPath(url.toLocalFile()) : folder).toStdString();
+	}
 	{
 		const std::string before = activeAccountId();
 		const std::string after = trim(stringOr("streamAccountId", before));
@@ -4136,14 +4181,74 @@ void AppController::setTheme(const QString &theme)
 
 void AppController::saveKeyBindings(const std::map<std::string, int> &bindings)
 {
-	settings_.keyboardBindings = bindings;
+	// Into the profile in use too, if it carries the keyboard.
+	recordKeyboardBindings(settings_, bindings);
 	store_.save(settings_);
 	emit settingsChanged();
 }
 
 void AppController::savePadBindings(const std::map<std::string, std::string> &bindings)
 {
-	settings_.padBindings = bindings;
+	recordPadBindings(settings_, bindings);
+	store_.save(settings_);
+	emit settingsChanged();
+}
+
+QVariantList AppController::controllerProfiles() const
+{
+	QVariantList list;
+	for(const ControllerProfile &profile : settings_.controllerProfiles)
+	{
+		QVariantMap item;
+		item[QStringLiteral("name")] = QString::fromStdString(profile.name);
+		item[QStringLiteral("keyboard")] = profile.withKeyboard;
+		list.append(item);
+	}
+	return list;
+}
+
+bool AppController::createControllerProfile(const QString &name, bool withKeyboard)
+{
+	if(!orbislink::createControllerProfile(settings_, name.toStdString(), withKeyboard))
+		return false;
+	store_.save(settings_);
+	emit controllerProfilesChanged();
+	return true;
+}
+
+bool AppController::renameControllerProfile(const QString &from, const QString &to)
+{
+	if(!orbislink::renameControllerProfile(settings_, from.toStdString(), to.toStdString()))
+		return false;
+	store_.save(settings_);
+	emit controllerProfilesChanged();
+	return true;
+}
+
+bool AppController::deleteControllerProfile(const QString &name)
+{
+	if(!orbislink::deleteControllerProfile(settings_, name.toStdString()))
+		return false;
+	store_.save(settings_);
+	emit controllerProfilesChanged();
+	return true;
+}
+
+bool AppController::useControllerProfile(const QString &name)
+{
+	if(!orbislink::useControllerProfile(settings_, name.toStdString()))
+		return false;
+	store_.save(settings_);
+	emit controllerProfilesChanged();
+	// The maps come back to both sessions through settingsChanged, as when
+	// they are edited.
+	emit settingsChanged();
+	return true;
+}
+
+void AppController::restoreControllerDefaults()
+{
+	orbislink::restoreControllerDefaults(settings_);
 	store_.save(settings_);
 	emit settingsChanged();
 }

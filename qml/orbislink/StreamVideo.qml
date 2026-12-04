@@ -57,6 +57,18 @@ VideoOutput {
             event.accepted = true
             return
         }
+        // This picture's screenshot (PNG) and recording (the stream as it
+        // arrives), on this PC.
+        if (event.key === Qt.Key_F12) {
+            video.ctrl.capture.takeScreenshot()
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_F10) {
+            video.ctrl.capture.toggleRecording()
+            event.accepted = true
+            return
+        }
         event.accepted = video.ctrl.keyPressed(event.key)
     }
     Keys.onReleased: function(event) {

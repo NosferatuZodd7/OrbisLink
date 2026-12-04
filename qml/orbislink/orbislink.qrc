@@ -35,6 +35,7 @@
         <file alias="ColorPicker.qml">ColorPicker.qml</file>
         <file alias="FirstRunWizard.qml">FirstRunWizard.qml</file>
         <file alias="DiagnosticsDialog.qml">DiagnosticsDialog.qml</file>
+        <file alias="KlogPanel.qml">KlogPanel.qml</file>
         <file alias="UpdateDialog.qml">UpdateDialog.qml</file>
         <file alias="ServiceIndicator.qml">ServiceIndicator.qml</file>
         <file alias="AccountIdField.qml">AccountIdField.qml</file>
@@ -51,14 +52,13 @@
         <file alias="ConsoleManager.qml">ConsoleManager.qml</file>
         <file alias="AccountManager.qml">AccountManager.qml</file>
         <file alias="KeyboardMap.qml">KeyboardMap.qml</file>
+        <file alias="ControllerProfiles.qml">ControllerProfiles.qml</file>
         <file alias="ControllerSketch.qml">ControllerSketch.qml</file>
         <file alias="StyledMenuItem.qml">StyledMenuItem.qml</file>
         <file alias="Theme.qml">Theme.qml</file>
         <file alias="Icon.qml">Icon.qml</file>
         <file alias="UploadConflictDialog.qml">UploadConflictDialog.qml</file>
         <file alias="ArchivePasswordDialog.qml">ArchivePasswordDialog.qml</file>
-        <file alias="NeonText.qml">NeonText.qml</file>
-        <file alias="TiltShiftText.qml">TiltShiftText.qml</file>
         <file alias="TrophiesView.qml">TrophiesView.qml</file>
         <file alias="TrophyGlyph.qml">TrophyGlyph.qml</file>
         <file alias="ConsoleSwitch.qml">ConsoleSwitch.qml</file>
@@ -74,6 +74,7 @@
         <file alias="AboutPage.qml">AboutPage.qml</file>
         <file alias="Sparkle.qml">Sparkle.qml</file>
         <file alias="Eyebrow.qml">Eyebrow.qml</file>
+        <file alias="ConsoleStatus.qml">ConsoleStatus.qml</file>
         <file alias="PageHeader.qml">PageHeader.qml</file>
         <file alias="Plate.qml">Plate.qml</file>
         <file alias="Tag.qml">Tag.qml</file>

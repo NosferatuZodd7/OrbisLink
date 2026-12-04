@@ -12,7 +12,42 @@
 
 namespace orbislink {
 
+Gamepad *Gamepad::triggerOwner_ = nullptr;
+
 void Gamepad::setButtonMap(const ButtonMap &overrides) { map_ = PadMap::effective(overrides); }
+
+void Gamepad::setDualSenseFeatures(bool triggers, bool haptics)
+{
+	extendedReports_ = triggers || haptics;
+	if(triggersEnabled_ == triggers)
+		return;
+	if(!triggers)
+		clearTriggerEffects();
+	triggersEnabled_ = triggers;
+}
+
+void Gamepad::setTriggerEffects(const dualsense::TriggerEffects &effects, uint8_t reduction)
+{
+	if(!triggersEnabled_)
+		return;
+	triggers_ = effects;
+	reduction_ = reduction;
+	sendTriggers();
+}
+
+void Gamepad::clearTriggerEffects()
+{
+	const bool wasSet = !triggers_.isOff();
+	triggers_ = {};
+	// Off goes out only if these were the effects on the triggers; if the
+	// other session has put its own there since, they stay.
+	if(triggerOwner_ == this)
+	{
+		if(wasSet)
+			sendTriggers();
+		triggerOwner_ = nullptr;
+	}
+}
 
 bool Gamepad::supported()
 {
@@ -26,6 +61,31 @@ bool Gamepad::supported()
 #ifdef ORBISLINK_HAS_GAMEPAD
 
 namespace {
+
+// SDL_GameControllerSendEffect came with SDL 2.0.16: built against an
+// older SDL, or running with one, the triggers stay as they are.
+bool effectsAvailable()
+{
+#if SDL_VERSION_ATLEAST(2, 0, 16)
+	SDL_version linked {};
+	SDL_GetVersion(&linked);
+	return SDL_VERSIONNUM(linked.major, linked.minor, linked.patch) >= SDL_VERSIONNUM(2, 0, 16);
+#else
+	return false;
+#endif
+}
+
+bool detectDualSense(SDL_GameController *pad)
+{
+	if(dualsense::isDualSense(SDL_GameControllerGetVendor(pad), SDL_GameControllerGetProduct(pad)))
+		return true;
+#if SDL_VERSION_ATLEAST(2, 0, 14)
+	// SDL's own PS5 type covers both the DualSense and the Edge.
+	return SDL_GameControllerGetType(pad) == SDL_CONTROLLER_TYPE_PS5;
+#else
+	return false;
+#endif
+}
 
 // The chiaki button an action id presses (0 for none).
 uint32_t buttonOfAction(const std::string &action)
@@ -75,6 +135,15 @@ void Gamepad::start()
 		// SDL would take over SIGINT/SIGTERM for its own quit event, and
 		// the app would no longer close when asked to.
 		SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
+#ifdef SDL_HINT_JOYSTICK_HIDAPI_PS5_RUMBLE
+		// A DualSense over Bluetooth only takes effects (triggers, rumble)
+		// in its extended report mode, which SDL leaves off by default
+		// (SDL_hints.h). chiaki-ng turns it on the same way. Once on, it
+		// stays on until the controller is turned off. An environment
+		// variable of the same name still has the last word.
+		if(extendedReports_)
+			SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS5_RUMBLE, "1");
+#endif
 		if(SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) != 0)
 		{
 			logWarning(std::string("Remote Play: SDL did not start (") + SDL_GetError()
@@ -91,6 +160,9 @@ void Gamepad::start()
 void Gamepad::stop()
 {
 	timer_.stop();
+	// SDL does not let go of the triggers by itself when the controller
+	// is closed: a trigger left stiff after the session would stay so.
+	clearTriggerEffects();
 	if(controller_)
 	{
 		SDL_GameControllerClose(static_cast<SDL_GameController *>(controller_));
@@ -100,6 +172,8 @@ void Gamepad::stop()
 	}
 	haveLast_ = false;
 	down_.clear();
+	dualSense_ = false;
+	effectsWork_ = false;
 	if(initialised_)
 	{
 		SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER);
@@ -119,6 +193,40 @@ void Gamepad::rumble(quint8 left, quint8 right)
 	SDL_GameControllerRumble(static_cast<SDL_GameController *>(controller_), low, high, 200);
 }
 
+void Gamepad::sendTriggers()
+{
+	if(!controller_ || !dualSense_ || !effectsWork_)
+		return;
+#if SDL_VERSION_ATLEAST(2, 0, 16)
+	const dualsense::EffectsReport report = dualsense::triggerEffectsReport(triggers_, reduction_);
+	if(SDL_GameControllerSendEffect(static_cast<SDL_GameController *>(controller_), report.data(),
+		   static_cast<int>(report.size()))
+		!= 0)
+	{
+		// Said once; the triggers are left alone until it is connected again.
+		effectsWork_ = false;
+		logWarning(std::string("Remote Play: the controller did not take the trigger effects (")
+			+ SDL_GetError() + "); adaptive triggers off for it.");
+		return;
+	}
+	triggerOwner_ = triggers_.isOff() ? (triggerOwner_ == this ? nullptr : triggerOwner_) : this;
+#endif
+}
+
+// A controller was just opened.
+void Gamepad::controllerOpened()
+{
+	auto *pad = static_cast<SDL_GameController *>(controller_);
+	dualSense_ = detectDualSense(pad);
+	effectsWork_ = dualSense_ && triggersEnabled_ && effectsAvailable();
+	if(dualSense_)
+		logInfo(std::string("Remote Play: it is a DualSense; adaptive triggers ")
+			+ (effectsWork_ ? "available." : "off."));
+	// Effects the console set before the controller arrived.
+	if(!triggers_.isOff())
+		sendTriggers();
+}
+
 void Gamepad::poll()
 {
 	SDL_Event event;
@@ -133,6 +241,11 @@ void Gamepad::poll()
 			SDL_GameControllerClose(static_cast<SDL_GameController *>(controller_));
 			controller_ = nullptr;
 			name_.clear();
+			// Unplugged, it lets go of the triggers by itself.
+			dualSense_ = false;
+			effectsWork_ = false;
+			if(triggerOwner_ == this)
+				triggerOwner_ = nullptr;
 			logInfo("Remote Play: controller disconnected.");
 			emit connectedChanged(name_);
 			// Release everything, otherwise a button stays stuck on the other side.
@@ -170,6 +283,7 @@ void Gamepad::poll()
 			const char *name = SDL_GameControllerName(opened);
 			name_ = QString::fromUtf8(name ? name : "controller");
 			logInfo("Remote Play: controller connected — " + name_.toStdString());
+			controllerOpened();
 			emit connectedChanged(name_);
 			break;
 		}
@@ -219,6 +333,8 @@ void Gamepad::start() {}
 void Gamepad::stop() {}
 void Gamepad::poll() {}
 void Gamepad::rumble(quint8, quint8) {}
+void Gamepad::controllerOpened() {}
+void Gamepad::sendTriggers() {}
 
 #endif
 

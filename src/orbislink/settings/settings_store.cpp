@@ -29,6 +29,32 @@ bool isThemeColor(const std::string &value)
 	return true;
 }
 
+// Profile names are told apart ignoring case: "Racing" and "racing" in
+// the same list would only confuse.
+std::string foldedName(const std::string &name)
+{
+	std::string folded = trim(name);
+	std::transform(folded.begin(), folded.end(), folded.begin(),
+		[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+	return folded;
+}
+
+ControllerProfile *findControllerProfile(Settings &settings, const std::string &name)
+{
+	const std::string wanted = foldedName(name);
+	if(wanted.empty())
+		return nullptr;
+	for(ControllerProfile &profile : settings.controllerProfiles)
+		if(foldedName(profile.name) == wanted)
+			return &profile;
+	return nullptr;
+}
+
+ControllerProfile *activeProfile(Settings &settings)
+{
+	return findControllerProfile(settings, settings.activeControllerProfile);
+}
+
 } // namespace
 
 const char *transferModeName(TransferMode mode)
@@ -94,6 +120,7 @@ std::string Settings::toJson() const
 	root.set("consoles", items);
 	root.set("ftp_port", Json::fromInt(ftpPort));
 	root.set("ftp_port_ps5", Json::fromInt(ftpPortPs5));
+	root.set("klog_port", Json::fromInt(klogPort));
 	root.set("installer_port", Json::fromInt(installerPort));
 	root.set("default_mode", Json::fromString(transferModeName(defaultMode)));
 	root.set("ftp_upload_directory", Json::fromString(ftpUploadDirectory));
@@ -111,6 +138,10 @@ std::string Settings::toJson() const
 	root.set("http_port", Json::fromInt(httpPort));
 	root.set("http_bind_address", Json::fromString(httpBindAddress));
 	root.set("restrict_to_console_ip", Json::fromBool(restrictToConsoleIp));
+	root.set("web_remote_enabled", Json::fromBool(webRemoteEnabled));
+	root.set("web_remote_port", Json::fromInt(webRemotePort));
+	root.set("web_incoming_directory", Json::fromString(webIncomingDirectory));
+	root.set("web_max_upload_mib", Json::fromInt(webMaxUploadMiB));
 	root.set("ftp_max_connections", Json::fromInt(ftpMaxConnections));
 	root.set("ftp_advanced_mode", Json::fromBool(ftpAdvancedMode));
 	root.set("stream_resolution", Json::fromInt(streamResolution));
@@ -121,7 +152,10 @@ std::string Settings::toJson() const
 	root.set("stream_aspect", Json::fromString(streamAspect));
 	root.set("stream_layout", Json::fromString(streamLayout));
 	root.set("stream_rumble", Json::fromBool(streamRumble));
+	root.set("stream_trigger_effects", Json::fromBool(streamTriggerEffects));
+	root.set("stream_haptics", Json::fromBool(streamHaptics));
 	root.set("stream_touchpad_from_mouse", Json::fromBool(streamTouchpadFromMouse));
+	root.set("stream_captures_folder", Json::fromString(streamCapturesFolder));
 	root.set("stream_account_id", Json::fromString(streamAccountId));
 	Json savedAccounts = Json::makeArray();
 	for(const SavedAccount &account : accounts)
@@ -141,6 +175,27 @@ std::string Settings::toJson() const
 	for(const auto &pair : padBindings)
 		pad.set(pair.first, Json::fromString(pair.second));
 	root.set("pad_bindings", pad);
+	Json profiles = Json::makeArray();
+	for(const ControllerProfile &profile : controllerProfiles)
+	{
+		Json item = Json::makeObject();
+		item.set("name", Json::fromString(profile.name));
+		Json profilePad = Json::makeObject();
+		for(const auto &pair : profile.padBindings)
+			profilePad.set(pair.first, Json::fromString(pair.second));
+		item.set("pad_bindings", profilePad);
+		// Present only when the profile carries the keyboard.
+		if(profile.withKeyboard)
+		{
+			Json profileKeys = Json::makeObject();
+			for(const auto &pair : profile.keyboardBindings)
+				profileKeys.set(pair.first, Json::fromInt(pair.second));
+			item.set("keyboard_bindings", profileKeys);
+		}
+		profiles.push(std::move(item));
+	}
+	root.set("controller_profiles", profiles);
+	root.set("controller_profile_active", Json::fromString(activeControllerProfile));
 	root.set("theme", Json::fromString(theme));
 	Json colors = Json::makeObject();
 	for(const auto &pair : themeColors)
@@ -267,6 +322,7 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 	normaliseConsoles(settings);
 	settings.ftpPort = static_cast<uint16_t>(root["ftp_port"].toInt(settings.ftpPort));
 	settings.ftpPortPs5 = static_cast<uint16_t>(root["ftp_port_ps5"].toInt(settings.ftpPortPs5));
+	settings.klogPort = static_cast<uint16_t>(root["klog_port"].toInt(settings.klogPort));
 	settings.installerPort = static_cast<uint16_t>(root["installer_port"].toInt(settings.installerPort));
 	settings.defaultMode = transferModeFromName(root["default_mode"].toString(), settings.defaultMode);
 	settings.ftpUploadDirectory = root["ftp_upload_directory"].toString(settings.ftpUploadDirectory);
@@ -293,6 +349,16 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 	settings.httpPort = static_cast<uint16_t>(root["http_port"].toInt(settings.httpPort));
 	settings.httpBindAddress = root["http_bind_address"].toString(settings.httpBindAddress);
 	settings.restrictToConsoleIp = root["restrict_to_console_ip"].toLooseBool(settings.restrictToConsoleIp);
+	settings.webRemoteEnabled = root["web_remote_enabled"].toLooseBool(settings.webRemoteEnabled);
+	{
+		const int64_t port = root["web_remote_port"].toInt(settings.webRemotePort);
+		settings.webRemotePort = static_cast<uint16_t>(port >= 1024 && port <= 65535 ? port : 8800);
+	}
+	settings.webIncomingDirectory = root["web_incoming_directory"].toString(settings.webIncomingDirectory);
+	// 1 MiB to 1 TiB: a larger number from a hand-edited file would overflow
+	// once made into bytes.
+	settings.webMaxUploadMiB =
+		std::clamp<int64_t>(root["web_max_upload_mib"].toInt(settings.webMaxUploadMiB), 1, int64_t(1024) * 1024);
 	settings.ftpMaxConnections = static_cast<int>(root["ftp_max_connections"].toInt(settings.ftpMaxConnections));
 	settings.ftpAdvancedMode = root["ftp_advanced_mode"].toLooseBool(settings.ftpAdvancedMode);
 	settings.streamResolution =
@@ -315,8 +381,12 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 			settings.streamLayout = layout;
 	}
 	settings.streamRumble = root["stream_rumble"].toLooseBool(settings.streamRumble);
+	settings.streamTriggerEffects =
+		root["stream_trigger_effects"].toLooseBool(settings.streamTriggerEffects);
+	settings.streamHaptics = root["stream_haptics"].toLooseBool(settings.streamHaptics);
 	settings.streamTouchpadFromMouse =
 		root["stream_touchpad_from_mouse"].toLooseBool(settings.streamTouchpadFromMouse);
+	settings.streamCapturesFolder = root["stream_captures_folder"].toString(settings.streamCapturesFolder);
 	settings.streamAccountId = root["stream_account_id"].toString(settings.streamAccountId);
 	if(root["accounts"].isArray())
 	{
@@ -343,6 +413,35 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 		for(const auto &pair : root["pad_bindings"].members())
 			if(pair.second.isString())
 				settings.padBindings[pair.first] = pair.second.toString();
+	}
+	if(root["controller_profiles"].isArray())
+	{
+		for(const Json &item : root["controller_profiles"].items())
+		{
+			// A profile without a name, or with one already taken, cannot be
+			// told apart in the list: left out.
+			if(!item.isObject())
+				continue;
+			ControllerProfile profile;
+			profile.name = trim(item["name"].toString());
+			if(profile.name.empty() || findControllerProfile(settings, profile.name))
+				continue;
+			if(item["pad_bindings"].isObject())
+				for(const auto &pair : item["pad_bindings"].members())
+					if(pair.second.isString())
+						profile.padBindings[pair.first] = pair.second.toString();
+			profile.withKeyboard = item["keyboard_bindings"].isObject();
+			if(profile.withKeyboard)
+				for(const auto &pair : item["keyboard_bindings"].members())
+					if(pair.second.isNumber())
+						profile.keyboardBindings[pair.first] = static_cast<int>(pair.second.toInt());
+			settings.controllerProfiles.push_back(std::move(profile));
+		}
+	}
+	{
+		const ControllerProfile *active =
+			findControllerProfile(settings, root["controller_profile_active"].toString());
+		settings.activeControllerProfile = active ? active->name : std::string();
 	}
 	settings.theme = root["theme"].toString(settings.theme);
 	auto readColors = [](const Json &object) {
@@ -560,6 +659,90 @@ void normaliseAccounts(Settings &settings)
 		add(console.accountId, console.name, std::string());
 	add(settings.streamAccountId, std::string(), std::string());
 	settings.accounts = clean;
+}
+
+bool createControllerProfile(Settings &settings, const std::string &name, bool withKeyboard)
+{
+	ControllerProfile profile;
+	profile.name = trim(name);
+	if(profile.name.empty() || findControllerProfile(settings, profile.name))
+		return false;
+	profile.padBindings = settings.padBindings;
+	profile.withKeyboard = withKeyboard;
+	if(withKeyboard)
+		profile.keyboardBindings = settings.keyboardBindings;
+	settings.activeControllerProfile = profile.name;
+	settings.controllerProfiles.push_back(std::move(profile));
+	return true;
+}
+
+bool renameControllerProfile(Settings &settings, const std::string &from, const std::string &to)
+{
+	ControllerProfile *profile = findControllerProfile(settings, from);
+	const std::string name = trim(to);
+	if(!profile || name.empty())
+		return false;
+	// Another profile with that name; the same one only changing case is fine.
+	const ControllerProfile *taken = findControllerProfile(settings, name);
+	if(taken && taken != profile)
+		return false;
+	const bool wasActive = activeProfile(settings) == profile;
+	profile->name = name;
+	if(wasActive)
+		settings.activeControllerProfile = name;
+	return true;
+}
+
+bool deleteControllerProfile(Settings &settings, const std::string &name)
+{
+	ControllerProfile *profile = findControllerProfile(settings, name);
+	if(!profile)
+		return false;
+	if(activeProfile(settings) == profile)
+		settings.activeControllerProfile.clear();
+	auto &list = settings.controllerProfiles;
+	list.erase(list.begin() + (profile - list.data()));
+	return true;
+}
+
+bool useControllerProfile(Settings &settings, const std::string &name)
+{
+	if(trim(name).empty())
+	{
+		settings.activeControllerProfile.clear();
+		return true;
+	}
+	const ControllerProfile *profile = findControllerProfile(settings, name);
+	if(!profile)
+		return false;
+	settings.padBindings = profile->padBindings;
+	if(profile->withKeyboard)
+		settings.keyboardBindings = profile->keyboardBindings;
+	settings.activeControllerProfile = profile->name;
+	return true;
+}
+
+void recordPadBindings(Settings &settings, const std::map<std::string, std::string> &bindings)
+{
+	settings.padBindings = bindings;
+	if(ControllerProfile *profile = activeProfile(settings))
+		profile->padBindings = bindings;
+}
+
+void recordKeyboardBindings(Settings &settings, const std::map<std::string, int> &bindings)
+{
+	settings.keyboardBindings = bindings;
+	ControllerProfile *profile = activeProfile(settings);
+	if(profile && profile->withKeyboard)
+		profile->keyboardBindings = bindings;
+}
+
+void restoreControllerDefaults(Settings &settings)
+{
+	recordPadBindings(settings, {});
+	const ControllerProfile *profile = activeProfile(settings);
+	if(profile && profile->withKeyboard)
+		recordKeyboardBindings(settings, {});
 }
 
 std::string resolveUpdateRepository(const std::string &stored, const std::string *storedDefault,

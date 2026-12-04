@@ -1,0 +1,91 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f1318">
+<title>OrbisLink</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<div class="room" aria-hidden="true"></div>
+
+<main id="login" class="view" hidden>
+	<section class="pane login-pane">
+		<img src="/icon.svg" alt="" class="logo">
+		<h1>OrbisLink</h1>
+		<p class="muted">Enter the pairing code shown on the PC, in Settings → Console in use → Phone page.</p>
+		<form id="login-form" autocomplete="off">
+			<input id="code" inputmode="numeric" pattern="[0-9]{6,8}" maxlength="8" placeholder="000000"
+				aria-label="Pairing code" autocomplete="one-time-code" required>
+			<button type="submit" class="primary">Pair this device</button>
+		</form>
+		<p id="login-error" class="error" role="alert"></p>
+	</section>
+</main>
+
+<main id="app" class="view" hidden>
+	<header class="pane top">
+		<div>
+			<div class="eyebrow">Console in use</div>
+			<div id="console-name" class="console">—</div>
+			<div id="console-address" class="muted mono"></div>
+		</div>
+		<button id="logout" class="ghost small" title="Forget this device">Sign out</button>
+	</header>
+
+	<section class="services" aria-label="Services">
+		<div class="service" id="svc-remotePlay"><span class="dot"></span><span>Remote Play</span></div>
+		<div class="service" id="svc-ftp"><span class="dot"></span><span>FTP</span></div>
+		<div class="service" id="svc-installer"><span class="dot"></span><span>Installer</span></div>
+	</section>
+
+	<section class="pane">
+		<div class="row">
+			<h2>Queue</h2>
+			<button id="pause" class="ghost small">Pause</button>
+		</div>
+		<p id="pause-reason" class="muted" hidden></p>
+		<ul id="queue" class="tasks"></ul>
+		<p id="queue-empty" class="muted">Nothing waiting or under way.</p>
+	</section>
+
+	<section class="pane">
+		<h2>Send from this phone</h2>
+		<p class="muted">Files go to the PC first, then on to the console the way you choose.</p>
+		<div class="pickers">
+			<label class="button primary">Choose files<input id="pick-files" type="file" multiple hidden></label>
+			<label class="button ghost" id="folder-label">Choose a folder<input id="pick-folder" type="file" webkitdirectory multiple hidden></label>
+		</div>
+		<div id="limit" class="muted small-text"></div>
+		<ul id="transfers" class="tasks"></ul>
+	</section>
+
+	<section class="pane">
+		<h2>On the PC, ready to send</h2>
+		<ul id="uploads" class="picks"></ul>
+		<p id="uploads-empty" class="muted">Nothing received from this phone yet.</p>
+		<div id="send-box" hidden>
+			<button id="send-install" class="primary">Install on the console</button>
+			<div class="ftp-row">
+				<input id="ftp-dir" class="mono" aria-label="Folder on the console" placeholder="/data/pkg/">
+				<button id="send-ftp" class="ghost">Send over FTP</button>
+			</div>
+		</div>
+		<p id="send-result" class="muted" role="status"></p>
+	</section>
+
+	<section class="pane">
+		<h2>Finished</h2>
+		<ul id="history" class="tasks"></ul>
+		<p id="history-empty" class="muted">No finished jobs.</p>
+	</section>
+
+	<footer class="muted small-text">OrbisLink phone page · this device stays paired until it signs out, the session ends or the PC disconnects it.</footer>
+</main>
+</body>
+</html>

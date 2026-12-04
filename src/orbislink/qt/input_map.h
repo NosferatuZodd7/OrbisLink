@@ -35,8 +35,8 @@ public:
 	using Bindings = std::map<std::string, int>;
 	static Bindings defaults();
 
-	// Keys that cannot be given to an action: Esc leaves the stream and F11
-	// toggles full screen.
+	// Keys that cannot be given to an action: Esc leaves the stream, F11
+	// toggles full screen, F9 the transfers, F12 a screenshot, F10 a recording.
 	static bool reserved(int key);
 
 	// Gives `key` to `action`. If the key already belonged to another action,

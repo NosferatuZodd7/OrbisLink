@@ -45,6 +45,11 @@ public:
 	// sees.
 	qint64 framesDelivered() const { return frames_.load(std::memory_order_relaxed); }
 
+	// The picture on screen now, at the stream's full size (a screenshot is
+	// made from it). Invalid before the first frame and after clear(). UI
+	// thread only.
+	QVideoFrame lastFrame() const { return last_; }
+
 signals:
 	void firstFrame(int width, int height);
 
@@ -55,6 +60,8 @@ private:
 	// The sink belongs to the QML video item, which can go before this
 	// bridge (closing the window, the video part reloading).
 	QPointer<QVideoSink> sink_;
+	// Shared with the sink, not a copy: keeping it costs nothing.
+	QVideoFrame last_;
 	std::atomic<qint64> frames_ { 0 };
 	bool announced_ = false;
 	bool unsupportedReported_ = false;

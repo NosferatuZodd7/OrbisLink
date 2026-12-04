@@ -6,6 +6,7 @@
 #include "orbislink/qt/gamepad.h"
 #include "orbislink/qt/input_map.h"
 #include "orbislink/qt/lifeline.h"
+#include "orbislink/qt/stream_capture.h"
 #include "orbislink/qt/video_bridge.h"
 #include "orbislink/net/link_rate.h"
 #include "orbislink/stream/credentials.h"
@@ -102,6 +103,8 @@ class StreamController : public QObject
 	Q_PROPERTY(QString netGrade READ netGrade NOTIFY netChanged)
 	Q_PROPERTY(QString netInterface READ netInterface NOTIFY netChanged)
 	Q_PROPERTY(orbislink::VideoBridge *video READ video CONSTANT)
+	// Screenshots and recordings of this session's picture, on this PC.
+	Q_PROPERTY(orbislink::StreamCapture *capture READ capture CONSTANT)
 	Q_PROPERTY(bool muted READ muted WRITE setMuted NOTIFY mutedChanged)
 	// "stopped", "playing", "no-device" or "error" — so the stream does not
 	// go silent without an explanation.
@@ -186,6 +189,7 @@ public:
 	QString netGrade() const { return QString::fromLatin1(latencyGrade(netPing_)); }
 	QString netInterface() const { return netInterface_; }
 	VideoBridge *video() { return &video_; }
+	StreamCapture *capture() { return &capture_; }
 	bool muted() const { return audio_.muted(); }
 	QString audioState() const { return audio_.state(); }
 	QString audioDevice() const { return audio_.deviceName(); }
@@ -273,7 +277,7 @@ public:
 	// key code (Qt::Key).
 	QVariantMap keyBindings() const;
 	// Changes an action's key (if it is taken, the two swap).
-	// Returns false for a key that cannot be used (Esc, F11).
+	// Returns false for a key that cannot be used (Esc, F9-F12).
 	Q_INVOKABLE bool setKeyBinding(const QString &action, int key);
 	Q_INVOKABLE void resetKeyBindings();
 	QVariantMap padBindings() const;
@@ -447,6 +451,12 @@ private:
 	bool fullscreenOnConnect_ = false;
 	bool rumbleEnabled_ = true;
 	bool touchpadFromMouse_ = true;
+	// DualSense features asked of a PS5 (settings), and the triggers' last
+	// effects, put back when this session is played again.
+	bool dualSenseTriggers_ = true;
+	bool dualSenseHaptics_ = true;
+	dualsense::TriggerEffects triggers_;
+	uint8_t triggerReduction_ = 0;
 	int touchId_ = -1;
 
 	// What the keyboard and the controller hold, sent to the console as one.
@@ -496,6 +506,8 @@ private:
 	std::unique_ptr<StreamRegistration> registration_;
 	// Shared so the thread that stops it keeps it alive on its own.
 	std::shared_ptr<StreamSession> session_;
+	// After the session: it goes first, closing a recording in course.
+	StreamCapture capture_ { &video_ };
 	KeyboardMap keyboard_;
 	QVariantMap consoleStates_;
 	bool probing_ = false;

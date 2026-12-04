@@ -107,6 +107,9 @@ class AppController : public QObject
 	// saved looks ({ name, theme, colors }).
 	Q_PROPERTY(QVariantMap themeColors READ themeColors NOTIFY themeColorsChanged)
 	Q_PROPERTY(QVariantList themePresets READ themePresets NOTIFY themePresetsChanged)
+	// Controller profiles: [{ name, keyboard }], and the one in use ("" for none).
+	Q_PROPERTY(QVariantList controllerProfiles READ controllerProfiles NOTIFY controllerProfilesChanged)
+	Q_PROPERTY(QString controllerProfile READ controllerProfile NOTIFY controllerProfilesChanged)
 	// A custom look is in use (colours on top of the theme), and which
 	// saved look it is, if it is one.
 	Q_PROPERTY(bool customLook READ customLook NOTIFY themeColorsChanged)
@@ -411,6 +414,12 @@ public:
 	// that can be attached to a message.
 	Q_INVOKABLE QStringList recentLog(int lines = 300) const;
 	Q_INVOKABLE QString diagnosticsReport() const;
+	// The console in use as this app last found it, read-only and only from
+	// what it already talks to (see ConsoleStatus.qml): { ftpPort,
+	// ftpGreeting, ftpServer, ftpServerVersion, installerPort,
+	// installerDetail, freeSpace: [{ disk, bytes }], freeSpaceRefused,
+	// titanCore }. Nothing is asked of the console for it.
+	Q_INVOKABLE QVariantMap consoleStatusDetails() const;
 	Q_INVOKABLE QString exportDiagnostics(const QString &directory = QString());
 	Q_INVOKABLE void copyDiagnosticsToClipboard();
 	Q_INVOKABLE QString logFilePath() const;
@@ -516,6 +525,16 @@ public:
 	// rebuilding the services.
 	void saveKeyBindings(const std::map<std::string, int> &bindings);
 	void savePadBindings(const std::map<std::string, std::string> &bindings);
+	// Named layouts of the controller's buttons (and, if asked, the
+	// keyboard's keys). Each returns false when the name is empty or taken,
+	// or the profile is not there. See settings_store.h.
+	QVariantList controllerProfiles() const;
+	QString controllerProfile() const { return QString::fromStdString(settings_.activeControllerProfile); }
+	Q_INVOKABLE bool createControllerProfile(const QString &name, bool withKeyboard);
+	Q_INVOKABLE bool renameControllerProfile(const QString &from, const QString &to);
+	Q_INVOKABLE bool deleteControllerProfile(const QString &name);
+	Q_INVOKABLE bool useControllerProfile(const QString &name);
+	Q_INVOKABLE void restoreControllerDefaults();
 	Q_INVOKABLE void saveUpdateSettings(bool checkForUpdates, const QString &repository,
 		const QString &channel);
 
@@ -525,6 +544,7 @@ signals:
 	void streamLayoutChanged();
 	void themeColorsChanged();
 	void themePresetsChanged();
+	void controllerProfilesChanged();
 	void backgroundChanged();
 	void settingsChanged();
 	// A new log line, already masked. The diagnostics window connects to

@@ -84,6 +84,16 @@ StreamController::StreamController(QObject *parent)
 
 	session_->setFrameCallback([this](AVFrame *frame) { video_.presentFrame(frame); });
 
+	// Recording: the session hands the stream as it arrives to the recorder,
+	// which asks the console for a keyframe when it starts. A weak pointer:
+	// the recorder's thread must not keep a finished session alive.
+	session_->setEncodedSink(capture_.recorder());
+	capture_.setKeyframeRequest([weak = std::weak_ptr<StreamSession>(session_)]() {
+		if(std::shared_ptr<StreamSession> session = weak.lock())
+			session->requestKeyframe();
+	});
+	connect(&capture_, &StreamCapture::notify, this, &StreamController::notify);
+
 	session_->setDisplayCallback([this](bool blocked) {
 		QMetaObject::invokeMethod(
 			this,
@@ -107,6 +117,22 @@ StreamController::StreamController(QObject *parent)
 	session_->setRumbleCallback([this](uint8_t left, uint8_t right) {
 		QMetaObject::invokeMethod(
 			this, [this, left, right]() { gamepad_.rumble(left, right); },
+			Qt::QueuedConnection);
+	});
+
+	// The adaptive triggers: kept, and on the controller only while this
+	// session is the one played.
+	session_->setTriggerEffectsCallback([this](const dualsense::TriggerEffects &effects, uint8_t reduction) {
+		QMetaObject::invokeMethod(
+			this,
+			[this, effects, reduction]() {
+				if(!streaming_)
+					return;
+				triggers_ = effects;
+				triggerReduction_ = reduction;
+				if(inputActive_)
+					gamepad_.setTriggerEffects(effects, reduction);
+			},
 			Qt::QueuedConnection);
 	});
 
@@ -191,6 +217,9 @@ StreamController::StreamController(QObject *parent)
 StreamController::~StreamController()
 {
 	lifeline_->cut();
+	// The stream no longer reaches the recorder; a recording in course is
+	// finished when capture_ goes, right after the session stops below.
+	session_->setEncodedSink(nullptr);
 	if(session_)
 		session_->stop();
 }
@@ -236,6 +265,7 @@ void StreamController::handleSessionState(SessionState state, const QString &mes
 		if(inputActive_)
 			gamepad_.start();
 		hardwareDecoder_ = lastHardwareDecoder_ = session_->usingHardwareDecoder();
+		capture_.setLabel(consoleName_);
 		lastFrameCount_ = video_.framesDelivered();
 		measuredFps_ = 0;
 		resetNet();
@@ -245,6 +275,10 @@ void StreamController::handleSessionState(SessionState state, const QString &mes
 	}
 	else
 	{
+		// The triggers let go with the session, even while the map window
+		// keeps reading the controller.
+		triggers_ = {};
+		gamepad_.clearTriggerEffects();
 		if(!inputPreview_)
 			gamepad_.stop();
 		hardwareDecoder_ = false;
@@ -257,6 +291,8 @@ void StreamController::handleSessionState(SessionState state, const QString &mes
 	}
 	if(state == SessionState::Stopped || state == SessionState::Failed)
 	{
+		// A recording ends with the session, its file finished.
+		capture_.sessionEnded();
 		// The microphone goes with the session: chiaki's stream is
 		// closed and must not get any more frames.
 		microphone_.stop();
@@ -405,7 +441,11 @@ void StreamController::applySettings(const Settings &settings)
 	fullscreenOnConnect_ = settings.streamFullscreenOnConnect;
 	rumbleEnabled_ = settings.streamRumble;
 	touchpadFromMouse_ = settings.streamTouchpadFromMouse;
+	capture_.setFolder(QString::fromStdString(settings.streamCapturesFolder));
 	gamepad_.setRumbleEnabled(rumbleEnabled_);
+	dualSenseTriggers_ = settings.streamTriggerEffects;
+	dualSenseHaptics_ = settings.streamHaptics;
+	gamepad_.setDualSenseFeatures(dualSenseTriggers_, dualSenseHaptics_);
 	// The Account ID Remote Play's console already accepted; if it has not
 	// accepted any yet, the last one any console accepted. Its own console
 	// (address_), not the one in use: while a session holds one, another can
@@ -1152,6 +1192,8 @@ void StreamController::startStream()
 	connectedFps_ = fps_;
 	config.settings.bitrateKbps = static_cast<unsigned int>(bitrateKbps_);
 	config.settings.hardwareDecoder = wantHardware_;
+	config.settings.dualSenseTriggers = dualSenseTriggers_;
+	config.settings.dualSenseHaptics = dualSenseHaptics_;
 
 	std::string err;
 	if(!session_->start(config, &err))
@@ -1415,7 +1457,13 @@ void StreamController::setInputActive(bool active)
 	if(active)
 	{
 		if(streaming_)
+		{
 			gamepad_.start();
+			// The console only sends effects when they change: this
+			// session's last ones go back on the triggers.
+			if(!triggers_.isOff())
+				gamepad_.setTriggerEffects(triggers_, triggerReduction_);
+		}
 	}
 	else
 	{
@@ -1425,6 +1473,7 @@ void StreamController::setInputActive(bool active)
 		// console only.
 		keyboard_.clear();
 		touchEnd();
+		gamepad_.clearTriggerEffects();
 		if(streaming_)
 		{
 			for(int &touch : padTouchIds_)

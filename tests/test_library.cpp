@@ -109,4 +109,38 @@ ORBISLINK_TEST(reads_a_package_header_in_a_few_pieces)
 	CHECK(!reader.read(static_cast<int64_t>(pkg.size()) - 10, middle.data(), 20));
 }
 
+ORBISLINK_TEST(checks_a_ps5_image_is_the_file_system_its_name_says)
+{
+	using namespace library;
+	std::vector<uint8_t> ufs(kImageHeadBytes, 0);
+	// UFS2's magic, little-endian, in the superblock at 64 KiB.
+	const uint8_t magic[] = { 0x19, 0x01, 0x54, 0x19 };
+	std::memcpy(ufs.data() + 65536 + 1372, magic, 4);
+	CHECK(checkImageHead(".ffpkg", ufs) == ImageCheck::Matches);
+	CHECK(checkImageHead("FFPKG", ufs) == ImageCheck::Matches);
+	// The magic big-endian (UFS1's place or another byte order), a short
+	// read, or zeros: not it.
+	std::vector<uint8_t> swapped(kImageHeadBytes, 0);
+	const uint8_t big[] = { 0x19, 0x54, 0x01, 0x19 };
+	std::memcpy(swapped.data() + 65536 + 1372, big, 4);
+	CHECK(checkImageHead(".ffpkg", swapped) == ImageCheck::Differs);
+	CHECK(checkImageHead(".ffpkg", std::vector<uint8_t>(65536, 0)) == ImageCheck::Differs);
+	CHECK(checkImageHead(".ffpkg", std::vector<uint8_t>(kImageHeadBytes, 0)) == ImageCheck::Differs);
+
+	std::vector<uint8_t> exfat(512, 0);
+	std::memcpy(exfat.data() + 3, "EXFAT   ", 8);
+	exfat[510] = 0x55;
+	exfat[511] = 0xAA;
+	CHECK(checkImageHead(".exfat", exfat) == ImageCheck::Matches);
+	CHECK(checkImageHead(".exfat", ufs) == ImageCheck::Differs);
+	exfat[511] = 0;
+	CHECK(checkImageHead(".exfat", exfat) == ImageCheck::Differs);
+	// A UFS2 image named .exfat is not taken for one.
+	CHECK(checkImageHead(".ffpkg", exfat) == ImageCheck::Differs);
+	// Not checked here.
+	CHECK(checkImageHead(".ffpfsc", ufs) == ImageCheck::NotChecked);
+	CHECK(checkImageHead(".ffpfs", ufs) == ImageCheck::NotChecked);
+	CHECK(checkImageHead(".pkg", ufs) == ImageCheck::NotChecked);
+}
+
 TEST_MAIN()

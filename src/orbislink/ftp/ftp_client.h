@@ -102,6 +102,9 @@ public:
 	// says; false when it does not (the consoles' servers mostly do not):
 	// it is not asked again then.
 	bool freeSpace(const std::string &remoteDir, int64_t *bytes);
+	// The server answered AVBL with an error (or without a number): it does
+	// not say how much room is left.
+	bool refusedFreeSpace() const { return noFreeSpace_.load(); }
 	// `length` bytes of a file from `offset` (fewer at its end), into memory:
 	// enough to read a package's or a disc's header without fetching it.
 	FtpResult read(const std::string &remotePath, int64_t offset, size_t length, std::vector<uint8_t> *bytes);

@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The console in use as this app last found it: each service it talks to,
+// up or down and why, and what those services said about the console —
+// firmware and the game running (Remote Play's discovery), the jailbreak
+// and its FTP server (FTP's greeting and the folders in /data), the room
+// left on its disks (FTP's AVBL, where the server says it) and the address.
+//
+// Read-only, and nothing is asked of the console for it: there is no
+// common way to read a PS4's or PS5's state, so what a console's services
+// do not say is shown as not available, never guessed.
+import QtQuick
+import QtQuick.Layouts
+
+Plate {
+    id: panel
+
+    readonly property bool hasStream: typeof stream !== "undefined" && stream !== null
+    readonly property string address: app.consoleAddress
+    // Remote Play's discovery is about this console only when its console is
+    // the one in use (a session can be on another).
+    readonly property bool discoveryHere: hasStream && stream.address === address
+    readonly property bool ps5: {
+        for (var i = 0; i < app.consoles.length; ++i)
+            if (app.consoles[i].address === address)
+                return app.consoles[i].type === "ps5"
+        return false
+    }
+    // Read again whenever a service or the file list's totals change.
+    readonly property var details: {
+        app.ftpState; app.installerState; app.remotePlayState; app.ftpSpace
+        return app.consoleStatusDetails()
+    }
+
+    function sizeText(bytes) {
+        if (bytes >= 1073741824)
+            return qsTr("%1 GB").arg((bytes / 1073741824).toFixed(1))
+        return qsTr("%1 MB").arg(Math.round(bytes / 1048576))
+    }
+
+    function stateWord(state) {
+        if (state === "available")
+            return qsTr("answers")
+        if (state === "checking")
+            return qsTr("checking…")
+        if (state === "unavailable")
+            return qsTr("does not answer")
+        if (state === "not-applicable")
+            return qsTr("not running")
+        return qsTr("not asked yet")
+    }
+
+    readonly property var rows: {
+        var out = []
+        // Remote Play and what its discovery says.
+        out.push({ label: qsTr("Remote Play"), state: app.remotePlayState,
+                   value: stateWord(app.remotePlayState),
+                   note: app.remotePlayState === "available" ? "" : app.remotePlayHint })
+        out.push({ label: qsTr("Firmware"), state: "",
+                   value: app.consoleFirmware.length > 0 ? app.consoleFirmware
+                                                         : qsTr("not known: Remote Play's search has not answered"),
+                   note: "" })
+        var running = discoveryHere ? stream.runningApp : ""
+        var runningId = discoveryHere ? stream.runningAppTitleId : ""
+        out.push({ label: qsTr("Running"), state: "",
+                   value: running.length > 0 ? (runningId.length > 0 ? running + "  ·  " + runningId : running)
+                        : discoveryHere && stream.consoleState === "ready" ? qsTr("nothing (home screen)")
+                        : qsTr("not known: only Remote Play's search says it"),
+                   note: "" })
+        // FTP: its port, its server and the jailbreak behind it.
+        var ftpUp = app.ftpState === "available"
+        out.push({ label: qsTr("FTP"), state: app.ftpState,
+                   value: ftpUp && details.ftpPort > 0 ? qsTr("answers on port %1").arg(details.ftpPort)
+                                                       : stateWord(app.ftpState),
+                   note: ftpUp ? "" : app.ftpHint })
+        if (ftpUp) {
+            var server = details.ftpServer.length > 0
+                ? details.ftpServer + (details.ftpServerVersion.length > 0 ? " " + details.ftpServerVersion : "")
+                : details.ftpGreeting.length > 0 ? qsTr("not named in its greeting") : qsTr("no greeting")
+            out.push({ label: qsTr("FTP server"), state: "", value: server, note: details.ftpGreeting, mono: true })
+            var hen = app.jailbreaks[address] || ""
+            var henVersion = app.henVersions[address] || ""
+            // Its folders in /data not found, but the FTP server it runs
+            // names it: that says which, without two rows that disagree.
+            if (hen === "HEN" && (details.ftpServer === "GoldHEN" || details.ftpServer === "etaHEN")) {
+                hen = details.ftpServer
+                henVersion = details.ftpServerVersion
+            }
+            out.push({ label: qsTr("Jailbreak"), state: "",
+                       value: hen.length === 0 ? qsTr("not looked at yet")
+                            : hen === "HEN" ? qsTr("not told apart: no GoldHEN or etaHEN folder found in /data")
+                            : henVersion.length > 0 ? hen + " " + henVersion
+                            : qsTr("%1 (its greeting gives no version)").arg(hen),
+                       note: "" })
+        } else {
+            out.push({ label: qsTr("Jailbreak"), state: "",
+                       value: qsTr("not known: it is read through FTP"), note: "" })
+        }
+        // Free space: AVBL, where the server says it.
+        var disks = details.freeSpace
+        var free = []
+        for (var i = 0; i < disks.length; ++i)
+            free.push(qsTr("%1 free on %2").arg(sizeText(disks[i].bytes)).arg(disks[i].disk))
+        out.push({ label: qsTr("Free space"), state: "",
+                   value: free.length > 0 ? free.join("  ·  ")
+                        : !ftpUp ? qsTr("not known: it is read through FTP")
+                        : details.freeSpaceRefused ? qsTr("not available on this console: its FTP server does not say it (AVBL)")
+                        : qsTr("not known yet: open a disk in Files"),
+                   note: "" })
+        // The installer.
+        out.push({ label: qsTr("Installer"), state: app.installerState,
+                   value: app.installerState === "available"
+                          ? (details.installerDetail.indexOf("Prospero") === 0 ? details.installerDetail
+                                                                              : qsTr("answers on port %1").arg(details.installerPort))
+                          : stateWord(app.installerState),
+                   note: app.installerState === "available" ? "" : app.installerHint })
+        if (ps5 && details.titanCore.length > 0)
+            out.push({ label: qsTr("Titan Core"), state: "", value: details.titanCore, note: "" })
+        // Where it is.
+        var where = address
+        if (discoveryHere && stream.hostId.length > 0)
+            where += "  ·  " + qsTr("host-id %1").arg(stream.hostId)
+        out.push({ label: qsTr("Address"), state: "", value: where, note: "" })
+        return out
+    }
+
+    visible: address.length > 0
+    Layout.fillWidth: true
+    implicitHeight: body.implicitHeight + 28
+    radius: Theme.radiusSmall
+    sunken: true
+
+    // Plain positioners, not layouts: Qt 6.4's layout engine crashed
+    // rearranging nested layouts made by a Repeater when the window was
+    // narrow (QQuickGridLayoutBase::rearrange), with this panel only.
+    Column {
+        id: body
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.leftMargin: 18
+        anchors.rightMargin: 16
+        spacing: 6
+
+        Eyebrow {
+            width: body.width
+            text: qsTr("Status of the console in use")
+        }
+        Text {
+            width: body.width
+            bottomPadding: 4
+            wrapMode: Text.WordWrap
+            text: qsTr("What its services said, read-only. A console has no common place to ask for more.")
+            color: Theme.textSecondary
+            font.pixelSize: Theme.fontSmall
+        }
+
+        Repeater {
+            model: panel.rows
+
+            delegate: Item {
+                id: line
+                required property var modelData
+                width: body.width
+                height: Math.max(labelText.implicitHeight, values.height)
+
+                // The state's dot, for the services; none for the facts.
+                Rectangle {
+                    x: 0
+                    y: 5
+                    width: 7
+                    height: 7
+                    radius: 3.5
+                    color: line.modelData.state.length > 0 ? Theme.stateColor(line.modelData.state) : "transparent"
+                }
+                Text {
+                    id: labelText
+                    x: 17
+                    width: 110
+                    text: line.modelData.label
+                    color: Theme.textSecondary
+                    font.pixelSize: Theme.fontSmall
+                    elide: Text.ElideRight
+                }
+                Column {
+                    id: values
+                    x: 137
+                    width: Math.max(0, line.width - x)
+                    spacing: 1
+                    Text {
+                        width: values.width
+                        wrapMode: Text.Wrap
+                        text: line.modelData.value
+                        color: Theme.text
+                        font.pixelSize: Theme.fontSmall
+                    }
+                    Text {
+                        width: values.width
+                        visible: line.modelData.note.length > 0
+                        wrapMode: Text.Wrap
+                        text: line.modelData.note
+                        color: Theme.textSecondary
+                        font.family: line.modelData.mono === true ? Theme.fontMono : Theme.fontSans
+                        font.pixelSize: 11
+                    }
+                }
+            }
+        }
+    }
+}

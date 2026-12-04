@@ -130,6 +130,37 @@ std::string henVersionInGreeting(const std::string &greeting, const std::string 
 	return version;
 }
 
+FtpServerInfo ftpServerFromGreeting(const std::string &greeting)
+{
+	FtpServerInfo info;
+	// Only a greeting: "220 …" or the first line of a long one, "220-…".
+	if(greeting.size() < 4 || greeting.compare(0, 3, "220") != 0 || (greeting[3] != ' ' && greeting[3] != '-'))
+		return info;
+	const std::string text = toLower(greeting.substr(4));
+	// ftpsrv's own words (srv.c, ftp_greet): the file it runs as.
+	if(text.find("ftpsrv.elf") != std::string::npos)
+	{
+		info.name = "ftpsrv";
+		return info;
+	}
+	for(const char *hen : { "GoldHEN", "etaHEN" })
+	{
+		const std::string lowered = toLower(hen);
+		const size_t at = text.find(lowered);
+		if(at == std::string::npos)
+			continue;
+		// A whole word: "goldhenx" or "myetahen" are not it.
+		const size_t end = at + lowered.size();
+		const auto letter = [](char c) { return std::isalpha(static_cast<unsigned char>(c)) != 0; };
+		if((at > 0 && letter(text[at - 1])) || (end < text.size() && letter(text[end])))
+			continue;
+		info.name = hen;
+		info.version = henVersionInGreeting(greeting, hen);
+		return info;
+	}
+	return info;
+}
+
 ProbeResult probeConsoleServices(const std::string &address, uint16_t ftpPort,
 	uint16_t installerPort, int timeoutMs, const std::vector<uint16_t> &otherFtpPorts, bool ps5)
 {

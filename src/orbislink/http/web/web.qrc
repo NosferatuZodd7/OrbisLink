@@ -1,0 +1,10 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!DOCTYPE RCC>
+<RCC version="1.0">
+	<qresource prefix="/web">
+		<file>index.html</file>
+		<file>app.js</file>
+		<file>app.css</file>
+		<file>icon.svg</file>
+	</qresource>
+</RCC>

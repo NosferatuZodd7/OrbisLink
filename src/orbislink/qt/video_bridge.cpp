@@ -43,6 +43,7 @@ void VideoBridge::clear()
 	announced_ = false;
 	frames_.store(0, std::memory_order_relaxed);
 	QMetaObject::invokeMethod(this, [this]() {
+		last_ = QVideoFrame();
 		if(sink_)
 			sink_->setVideoFrame(QVideoFrame());
 	}, Qt::QueuedConnection);
@@ -150,6 +151,7 @@ void VideoBridge::deliver(const QVideoFrame &frame)
 {
 	if(!sink_)
 		return;
+	last_ = frame;
 	sink_->setVideoFrame(frame);
 	// Counted here and not on entry: what matters is what reaches the
 	// screen, not what the decoder produced and then got lost on the way.

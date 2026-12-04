@@ -83,6 +83,23 @@ std::string lowerExtension(const std::string &fileName);
 // ("ps4debug", "ps5-app-dumper").
 std::string payloadKey(const std::string &fileName);
 
+// What is known of a payload or plugin people keep on a console, found by
+// its name (payloadKey()), so a file with no description of its own still
+// says what it does. The text is English, marked for translation in
+// PayloadsController's context; the source is its authors' own page, kept
+// only where it was checked ("" otherwise). Never a download address.
+struct KnownPayload
+{
+	const char *keys;   // the names it goes by, "|" between them
+	const char *text;
+	const char *source;
+};
+
+// The entry for this file, or nullptr. The whole name must match one of the
+// keys: "kstuff-lite" is not "kstuff", and "onionHEN-ftpsrv-plugin" is not
+// OnionHEN.
+const KnownPayload *knownPayload(const std::string &fileName);
+
 // ── autoload.txt (PS5 autoloader)
 
 // The file names it starts, in order.

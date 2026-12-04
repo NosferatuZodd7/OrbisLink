@@ -65,6 +65,20 @@ std::string knownPortUse(uint16_t port, bool ps5);
 // greeting does not name it, or names it without a version.
 std::string henVersionInGreeting(const std::string &greeting, const std::string &hen);
 
+// What an FTP greeting (its first line) says about the server behind it,
+// for the console's status. Only what the greeting itself names:
+//   ftpsrv (ps5-payload-dev, and the plugins built on it, port 2121):
+//     "220-Welcome to ftpsrv.elf running on pid <n>" — its version is on the
+//     next line, which is not read, so it has none here;
+//   GoldHEN / etaHEN: their name, and the version right after it if any.
+// Anything else: an empty name (the greeting is still shown as it is).
+struct FtpServerInfo
+{
+	std::string name;
+	std::string version;
+};
+FtpServerInfo ftpServerFromGreeting(const std::string &greeting);
+
 struct ConsoleStatus
 {
 	ServiceStatus remotePlay;

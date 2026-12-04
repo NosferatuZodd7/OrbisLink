@@ -64,8 +64,11 @@ KeyboardMap::Bindings KeyboardMap::defaults()
 bool KeyboardMap::reserved(int key)
 {
 	// Esc leaves, F11 is full screen, F9 the transfers (over the picture in
-	// full screen): never a console button.
-	return key == Qt::Key_Escape || key == Qt::Key_F11 || key == Qt::Key_F9 || key == 0 || key == Qt::Key_unknown;
+	// full screen), F12 a screenshot and F10 starts or stops a recording:
+	// never a console button. A saved map that had one of them falls back to
+	// the action's default key (setBindings).
+	return key == Qt::Key_Escape || key == Qt::Key_F11 || key == Qt::Key_F9 || key == Qt::Key_F12
+		|| key == Qt::Key_F10 || key == 0 || key == Qt::Key_unknown;
 }
 
 bool KeyboardMap::rebind(Bindings &bindings, const std::string &action, int key)

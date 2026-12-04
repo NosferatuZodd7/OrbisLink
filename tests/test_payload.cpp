@@ -350,4 +350,47 @@ ORBISLINK_TEST(edits_an_autoload_sequence)
 	CHECK_EQ(autoloadText({ { "a.elf", 0 } }, "x.elf\r\n"), std::string("a.elf\r\n"));
 }
 
+ORBISLINK_TEST(knows_the_common_payloads_by_their_whole_name)
+{
+	using namespace payloads;
+	const auto source = [](const char *file) -> std::string {
+		const KnownPayload *known = knownPayload(file);
+		return known ? known->source : "(unknown)";
+	};
+	// The new ones, whatever their version or case.
+	CHECK_EQ(source("OnionHEN.elf"), std::string("https://github.com/aydencharles/onionHEN"));
+	CHECK_EQ(source("HyperHEN_v0.9.5.elf"), std::string("https://github.com/Michele-M-Media/HYPERHEN"));
+	CHECK_EQ(source("ps5debug-NG.elf"), std::string("https://github.com/Pharaoh2k/ps5debug-NG"));
+	CHECK_EQ(source("ps5debug-NG_v1.3.3.elf"), std::string("https://github.com/Pharaoh2k/ps5debug-NG"));
+	CHECK_EQ(source("klogsrv.elf"), std::string("https://github.com/ps5-payload-dev/klogsrv"));
+	CHECK_EQ(source("TITAN-CORE-v1.0.elf"), std::string("https://github.com/devchmod/TITAN-CORE"));
+	// Ctn's ps5debug is not ps5debug-NG, and the other way round.
+	CHECK(knownPayload("ps5debug.elf") != nullptr);
+	CHECK(knownPayload("ps5debug.elf") != knownPayload("ps5debug-NG.elf"));
+	// Only the whole name: "kstuff-lite" is kstuff's entry by its own key,
+	// "kstuffx" and "kstuff-lite-test" are nothing.
+	CHECK(knownPayload("kstuff-lite_v1.11.elf") != nullptr);
+	CHECK(knownPayload("kstuff-lite_v1.11.elf") == knownPayload("kstuff.elf"));
+	CHECK(knownPayload("kstuffx.elf") == nullptr);
+	CHECK(knownPayload("kstuff-lite-test.elf") == nullptr);
+	// "hen" is the old HEN, not anything ending in it.
+	CHECK(knownPayload("onionHEN.elf") != knownPayload("hen.bin"));
+	CHECK(knownPayload("hyperhen.elf") != knownPayload("hen.bin"));
+	// Parts of a stack are not the stack: OnionHEN's plugins and loader.
+	CHECK(knownPayload("onionHEN-ftpsrv-plugin.elf") == nullptr);
+	CHECK(knownPayload("hyperhen_elfldr.elf") == nullptr);
+	CHECK(knownPayload("onion_elfldr.elf") == nullptr);
+	CHECK(knownPayload("relapse.elf") != nullptr);
+	CHECK(knownPayload("relapsed.elf") == nullptr);
+	CHECK(knownPayload("") == nullptr);
+	CHECK(knownPayload(".elf") == nullptr);
+	// A source is the project's page, never a file to download.
+	for(const char *file : { "OnionHEN.elf", "HyperHEN.elf", "ps5debug-NG.elf", "klogsrv.elf", "relapse.elf" })
+	{
+		const std::string url = source(file);
+		CHECK(url.rfind("https://github.com/", 0) == 0);
+		CHECK(url.find("/download/") == std::string::npos);
+	}
+}
+
 TEST_MAIN()

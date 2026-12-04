@@ -688,9 +688,32 @@ Item {
         // narrow window the buttons come first.
         readonly property bool infoFits: frameInfo.text.length > 0
             && 22 + frameInfo.implicitWidth + 16 + 1 + 6 + streamRow.implicitWidth + 10 <= videoStage.width - 28
-        width: Math.min(videoStage.width - 28,
-                        (infoFits ? 22 + frameInfo.implicitWidth + 16 + 1 + 6 : 10)
-                        + streamRow.implicitWidth + 10)
+        readonly property real naturalWidth: (infoFits ? 22 + frameInfo.implicitWidth + 16 + 1 + 6 : 10)
+                                             + streamRow.implicitWidth + 10
+        width: Math.min(videoStage.width - 28, naturalWidth)
+        // Narrower than its buttons (a small window with the transfers open):
+        // the pills show their icons only, so the bar stays inside the picture
+        // instead of running out over the navigation. Worked out after each
+        // change rather than bound, since the words it hides change its width.
+        property bool compact: false
+        readonly property real hiddenWidth: qualityLabel.implicitWidth + soundLabel.implicitWidth
+                                            + aspectLabel.implicitWidth + recordLabel.implicitWidth + 4 * 6
+                                            + endWords.advanceWidth
+        TextMetrics {
+            id: endWords
+            text: qsTr("End the session")
+            font.pixelSize: 13
+        }
+        function fit() {
+            var full = naturalWidth + (compact ? hiddenWidth : 0)
+            compact = full > videoStage.width - 28
+        }
+        onNaturalWidthChanged: Qt.callLater(fit)
+        Connections {
+            target: videoStage
+            function onWidthChanged() { Qt.callLater(streamToolbar.fit) }
+        }
+        Component.onCompleted: Qt.callLater(fit)
         readonly property bool wanted: root.streaming
             && (toolbarHover.hovered
                 || (window.streamFullscreen
@@ -856,6 +879,8 @@ Item {
                         color: Theme.onStage
                     }
                     Text {
+                        id: qualityLabel
+                        visible: !streamToolbar.compact
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.built ? qsTr("%1p · %2").arg(root.cur.requestedResolution).arg(root.cur.requestedFps) : ""
                         color: Theme.onStage
@@ -976,6 +1001,8 @@ Item {
                              : root.built && root.cur.muted ? Theme.onStageMuted : Theme.ok
                     }
                     Text {
+                        id: soundLabel
+                        visible: !streamToolbar.compact
                         anchors.verticalCenter: parent.verticalCenter
                         text: !root.built ? qsTr("Sound")
                              : soundPill.broken ? qsTr("No sound")
@@ -1044,6 +1071,8 @@ Item {
                         color: Theme.onStage
                     }
                     Text {
+                        id: aspectLabel
+                        visible: !streamToolbar.compact
                         anchors.verticalCenter: parent.verticalCenter
                         text: app.streamAspect === "4:3" ? "4:3"
                             : app.streamAspect === "fill" ? qsTr("Fill") : "16:9"
@@ -1066,6 +1095,85 @@ Item {
                 ToolTip.visible: aspectArea.containsMouse
                 ToolTip.text: qsTr("Picture shape: 16:9 as the console sends it, 4:3 for PS1/PS2 games, or Fill to stretch it to the window. Click to change.")
             }
+            // A screenshot of the picture played, at the stream's full size,
+            // saved as PNG on this PC (F12).
+            HudButton {
+                iconName: "image"
+                tip: root.built
+                     ? qsTr("Screenshot (F12): saved as PNG in %1").arg(root.cur.capture.folder)
+                     : ""
+                onClicked: root.cur.capture.takeScreenshot()
+                onRightClicked: root.cur.capture.openFolder()
+            }
+            // Recording (F10): the stream itself as it arrives, so the file has
+            // exactly the stream's quality. While it records, a red dot and the
+            // time.
+            Rectangle {
+                id: recordPill
+                readonly property bool on: root.built && root.cur.capture.recording
+                readonly property bool waiting: on && root.cur.capture.recordingWaiting
+                readonly property int seconds: on ? root.cur.capture.recordingSeconds : 0
+                implicitHeight: 36
+                implicitWidth: recordRow.implicitWidth + 24
+                radius: height / 2
+                color: on ? Theme.alpha(Theme.error, recordArea.containsMouse ? 0.95 : 0.85)
+                     : recordArea.pressed ? Qt.rgba(1, 1, 1, 0.18)
+                     : recordArea.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
+                border.width: 1
+                border.color: Theme.hudEdge
+                Row {
+                    id: recordRow
+                    anchors.centerIn: parent
+                    spacing: 8
+                    Rectangle {
+                        id: recordDot
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 10; height: 10; radius: 5
+                        color: recordPill.on ? "#FFFFFF" : Theme.error
+                        // A slow blink while it waits for the first keyframe.
+                        SequentialAnimation on opacity {
+                            running: recordPill.waiting
+                            loops: Animation.Infinite
+                            onRunningChanged: if (!running) recordDot.opacity = 1
+                            NumberAnimation { to: 0.25; duration: 500 }
+                            NumberAnimation { to: 1.0; duration: 500 }
+                        }
+                    }
+                    Text {
+                        id: recordLabel
+                        // Recording, the time stays: it is what says so.
+                        visible: recordPill.on || !streamToolbar.compact
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: !recordPill.on ? qsTr("Record")
+                            : Math.floor(recordPill.seconds / 60) + ":"
+                              + ("0" + (recordPill.seconds % 60)).slice(-2)
+                        color: recordPill.on ? "#FFFFFF" : Theme.onStage
+                        font.family: recordPill.on ? Theme.fontMono : Theme.fontSans
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                    }
+                }
+                MouseArea {
+                    id: recordArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: function (mouse) {
+                        if (mouse.button === Qt.RightButton)
+                            root.cur.capture.openFolder()
+                        else
+                            root.cur.capture.toggleRecording()
+                    }
+                }
+                ToolTip.visible: recordArea.containsMouse
+                ToolTip.text: !root.built ? ""
+                    : recordPill.waiting ? qsTr("Waiting for the console's next full picture to start the file…")
+                    : recordPill.on ? qsTr("Recording to %1. Click or press F10 to stop.").arg(root.cur.capture.recordingFile)
+                    : qsTr("Record the stream (F10) into %1. The file keeps the stream's own quality, with no "
+                           + "re-encoding: set it with the resolution and bitrate. Right-click opens the folder.")
+                        .arg(root.cur.capture.folder)
+            }
             // The transfers: over the picture in full screen, the side
             // panel otherwise (F9).
             HudButton {
@@ -1080,10 +1188,14 @@ Item {
             }
             Item { implicitWidth: 4 }
             StyledButton {
-                text: qsTr("End the session")
+                // In a narrow bar, its icon alone, the words in the tip.
+                text: streamToolbar.compact ? "" : qsTr("End the session")
+                iconName: streamToolbar.compact ? "power" : ""
                 danger: true
                 solid: true
                 implicitHeight: 36
+                ToolTip.visible: streamToolbar.compact && hovered
+                ToolTip.text: qsTr("End the session")
                 onClicked: root.cur.stopStream()
             }
         }
@@ -1211,6 +1323,12 @@ Item {
                         return qsTr("No controller connected — plug one in over USB and it is "
                                     + "picked up on its own. Meanwhile, the keyboard:")
                     }
+                }
+
+                // Named layouts of the controller (and the keyboard, if asked).
+                ControllerProfiles {
+                    visible: root.built
+                    Layout.fillWidth: true
                 }
 
                 // The keyboard above; below it the controller and, beside it,

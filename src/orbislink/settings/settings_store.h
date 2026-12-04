@@ -108,6 +108,18 @@ struct SavedAccount
 	std::string remotePlayPin;
 };
 
+// A named controller layout: the physical controller's buttons, and
+// optionally the keyboard's keys too. Like the live maps, only what differs
+// from the defaults is kept.
+struct ControllerProfile
+{
+	std::string name;
+	std::map<std::string, std::string> padBindings;
+	// Without it the profile leaves the keyboard alone when picked.
+	bool withKeyboard = false;
+	std::map<std::string, int> keyboardBindings;
+};
+
 struct Settings
 {
 	// Console: the one in use (FTP, the installer and Remote Play talk to
@@ -120,6 +132,8 @@ struct Settings
 	// separately so people with both consoles do not keep swapping the port.
 	uint16_t ftpPortPs5 = 1337;
 	uint16_t installerPort = 12800;
+	// The console's kernel log server (klogsrv and GoldHEN: 3232, etaHEN: 9081).
+	uint16_t klogPort = 3232;
 
 	// Installation
 	TransferMode defaultMode = TransferMode::DirectInstall;
@@ -141,6 +155,15 @@ struct Settings
 	std::string httpBindAddress;       // empty = choose by the console's subnet
 	bool restrictToConsoleIp = true;
 
+	// The phone page (WebRemoteServer): its own port, off until turned on.
+	bool webRemoteEnabled = false;
+	uint16_t webRemotePort = 8800;
+	// Where files from the phone land; empty = "OrbisLink phone uploads" in
+	// the user's Downloads folder.
+	std::string webIncomingDirectory;
+	// The largest file the phone may send, in MiB.
+	int64_t webMaxUploadMiB = 64 * 1024;
+
 	// FTP
 	int ftpMaxConnections = 1;
 	bool ftpAdvancedMode = false;
@@ -157,7 +180,14 @@ struct Settings
 	// over the other) or "pip" (the second small over the first).
 	std::string streamLayout = "side";
 	bool streamRumble = true;
+	// A DualSense on a PS5: the adaptive triggers follow the game, and the
+	// PS5's haptics are felt as rumble.
+	bool streamTriggerEffects = true;
+	bool streamHaptics = true;
 	bool streamTouchpadFromMouse = true;
+	// Screenshots and recordings of the Remote Play picture on this PC
+	// (empty: Pictures/OrbisLink).
+	std::string streamCapturesFolder;
 	std::string streamAccountId;     // the last accepted Account ID, in base64 (for new consoles)
 	// The saved Account IDs. Each console's accountId is one of these.
 	std::vector<SavedAccount> accounts;
@@ -166,6 +196,10 @@ struct Settings
 	std::map<std::string, int> keyboardBindings;
 	// Physical controller button (SDL name) → action, only what was changed.
 	std::map<std::string, std::string> padBindings;
+	// Saved layouts, and the one in use ("" for none). While one is in use,
+	// changes to the maps above are kept in it too (recordPadBindings).
+	std::vector<ControllerProfile> controllerProfiles;
+	std::string activeControllerProfile;
 
 	// Application
 	std::string theme = "dark";      // "dark", "glass" or "light"
@@ -282,6 +316,26 @@ void normaliseConsoles(Settings &settings);
 // is in the saved list, with no empty or repeated entries. Settings from
 // before the list existed get one entry per ID, named after its console.
 void normaliseAccounts(Settings &settings);
+
+// Controller profiles. Names are trimmed and must be unique (ignoring
+// case); every function returns false, changing nothing, when what it is
+// asked is not possible.
+//
+// Saves the maps in use as a new profile, which becomes the one in use.
+bool createControllerProfile(Settings &settings, const std::string &name, bool withKeyboard);
+bool renameControllerProfile(Settings &settings, const std::string &from, const std::string &to);
+// The maps in use stay as they are; a deleted profile in use leaves none in use.
+bool deleteControllerProfile(Settings &settings, const std::string &name);
+// Puts a profile's maps in use: the pad map always, the keyboard only if the
+// profile has one. "" stops using a profile and keeps the maps as they are.
+bool useControllerProfile(Settings &settings, const std::string &name);
+// The maps edited (the key map window): kept as the ones in use and, while
+// a profile is in use, in it too (the keyboard only if it has one).
+void recordPadBindings(Settings &settings, const std::map<std::string, std::string> &bindings);
+void recordKeyboardBindings(Settings &settings, const std::map<std::string, int> &bindings);
+// The default buttons back: the pad map, and the keyboard too when the
+// profile in use has one (with no profile in use, only the pad map).
+void restoreControllerDefaults(Settings &settings);
 
 std::string resolveUpdateRepository(const std::string &stored, const std::string *storedDefault,
 	const std::string &compiledDefault);

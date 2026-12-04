@@ -76,6 +76,31 @@ const char *kindName(Kind kind)
 	return "other";
 }
 
+ImageCheck checkImageHead(const std::string &extension, const std::vector<uint8_t> &head)
+{
+	std::string ext = extension;
+	std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+	if(!ext.empty() && ext.front() != '.')
+		ext.insert(ext.begin(), '.');
+	if(ext == ".ffpkg")
+	{
+		constexpr size_t at = 65536 + 1372;
+		if(head.size() < at + 4)
+			return ImageCheck::Differs;
+		const uint32_t magic = static_cast<uint32_t>(head[at]) | (static_cast<uint32_t>(head[at + 1]) << 8)
+			| (static_cast<uint32_t>(head[at + 2]) << 16) | (static_cast<uint32_t>(head[at + 3]) << 24);
+		return magic == 0x19540119u ? ImageCheck::Matches : ImageCheck::Differs;
+	}
+	if(ext == ".exfat")
+	{
+		if(head.size() < 512)
+			return ImageCheck::Differs;
+		return std::memcmp(head.data() + 3, "EXFAT   ", 8) == 0 && head[510] == 0x55 && head[511] == 0xAA
+			? ImageCheck::Matches : ImageCheck::Differs;
+	}
+	return ImageCheck::NotChecked;
+}
+
 std::string titleIdInName(const std::string &name)
 {
 	// The prefixes of PS5, PS4, homebrew and PS1/PS2 discs; anything else

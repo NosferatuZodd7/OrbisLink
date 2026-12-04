@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "orbislink/stream/dualsense.h"
 #include "orbislink/stream/session.h"
 
 #include <QObject>
@@ -43,6 +44,21 @@ public:
 	void rumble(quint8 left, quint8 right);
 	void setRumbleEnabled(bool enabled) { rumbleEnabled_ = enabled; }
 
+	// DualSense features (DualSense and DualSense Edge only; other
+	// controllers ignore all of this). `triggers` lets the adaptive triggers
+	// be driven; with it or `haptics` on, SDL is asked for the controller's
+	// extended reports, which a DualSense over Bluetooth needs for effects
+	// and rumble (SDL_HINT_JOYSTICK_HIDAPI_PS5_RUMBLE). Takes effect for the
+	// controller opened next.
+	void setDualSenseFeatures(bool triggers, bool haptics);
+	// The adaptive triggers' effects from the console. Kept, and sent again
+	// when a DualSense is connected later.
+	void setTriggerEffects(const dualsense::TriggerEffects &effects, uint8_t reduction);
+	// Lets go of the triggers (only if this object was the last to set them:
+	// with two sessions the other one may already have its own effects there).
+	void clearTriggerEffects();
+	bool isDualSense() const { return dualSense_; }
+
 	// Which PlayStation button each physical button presses. Physical
 	// buttons go by SDL's names ("a", "b", "dpup", "leftshoulder"…), the
 	// buttons they press by the key map's action ids ("cross", "l1"…).
@@ -66,6 +82,8 @@ signals:
 
 private:
 	void poll();
+	void controllerOpened();
+	void sendTriggers();
 
 	QTimer timer_;
 	QString name_;
@@ -74,6 +92,17 @@ private:
 	bool haveLast_ = false;
 	bool initialised_ = false;
 	bool rumbleEnabled_ = true;
+	bool triggersEnabled_ = true;
+	bool extendedReports_ = true;
+	bool dualSense_ = false;
+	// False once the controller refused an effects report: not tried again
+	// until it is connected again.
+	bool effectsWork_ = false;
+	dualsense::TriggerEffects triggers_;
+	uint8_t reduction_ = 0;
+	// Whose effects are on the triggers right now. Both sessions' objects
+	// talk to the same physical controller; only the owner lets go.
+	static Gamepad *triggerOwner_;
 	ButtonMap map_;
 	std::set<std::string> down_;
 };

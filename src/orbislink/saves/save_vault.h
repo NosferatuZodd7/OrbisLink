@@ -110,6 +110,11 @@ struct SaveInfo
 	bool onConsole = false;
 	bool inVault = false;
 	std::vector<SaveFile> consoleFiles;
+	// Its entries in the game's savedata_meta folder on the console
+	// ("meta/<file>" or "meta/<folder>/<file>"): the listing data (its own
+	// param.sfo) and icon the console shows the save with. A save put on a
+	// console without them is listed as "Unknown", with no icon.
+	std::vector<SaveFile> consoleMeta;
 	std::vector<SaveFile> vaultFiles; // as they were at the latest backup
 	std::string backedUpAt;           // "2026-10-03 18:42"
 	std::string stamp;                // the latest backup's, "20261003-184200"

@@ -1,0 +1,1194 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#include "orbislink/common/json.h"
+#include "orbislink/common/util.h"
+#include "orbislink/http/web_remote_server.h"
+#include "orbislink/net/socket_compat.h"
+#include "orbislink/settings/settings_store.h"
+#include "orbislink/update/sha256.h"
+#include "test_support.h"
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <mutex>
+#include <random>
+#include <sstream>
+#include <stdexcept>
+#include <thread>
+#include <vector>
+
+using namespace orbislink;
+namespace fs = std::filesystem;
+
+namespace {
+
+struct RawResponse
+{
+	int status = 0;
+	std::string headers;
+	std::string body;
+	bool closed = false;
+
+	std::string header(const std::string &name) const
+	{
+		const std::string needle = toLower(name) + ":";
+		std::istringstream stream(headers);
+		std::string line;
+		while(std::getline(stream, line))
+		{
+			if(!line.empty() && line.back() == '\r')
+				line.pop_back();
+			if(startsWith(toLower(line), needle))
+				return trim(line.substr(needle.size()));
+		}
+		return std::string();
+	}
+	Json json() const { return Json::parse(body); }
+};
+
+void setReceiveTimeout(socket_t sock, int ms)
+{
+#ifdef _WIN32
+	DWORD value = static_cast<DWORD>(ms);
+	setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char *>(&value), sizeof(value));
+#else
+	struct timeval value {};
+	value.tv_sec = ms / 1000;
+	value.tv_usec = (ms % 1000) * 1000;
+	setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char *>(&value), sizeof(value));
+#endif
+}
+
+socket_t connectTo(uint16_t port)
+{
+	initSocketsOnce();
+	socket_t sock = socket(AF_INET, SOCK_STREAM, 0);
+	if(sock == ORBISLINK_INVALID_SOCKET)
+		throw std::runtime_error("socket");
+	struct sockaddr_in addr {};
+	addr.sin_family = AF_INET;
+	addr.sin_port = htons(port);
+	inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+	if(connect(sock, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0)
+	{
+		closeSocketHandle(sock);
+		throw std::runtime_error("connect");
+	}
+	setReceiveTimeout(sock, 10000);
+	return sock;
+}
+
+// A connection from another loopback address (127.0.0.2…), to stand for a
+// second device. Invalid where the system does not route the whole of
+// 127/8 to itself (macOS by default): the tests then skip that part.
+socket_t connectFrom(uint16_t port, const std::string &source)
+{
+	initSocketsOnce();
+	socket_t sock = socket(AF_INET, SOCK_STREAM, 0);
+	if(sock == ORBISLINK_INVALID_SOCKET)
+		return sock;
+	struct sockaddr_in local {};
+	local.sin_family = AF_INET;
+	inet_pton(AF_INET, source.c_str(), &local.sin_addr);
+	struct sockaddr_in addr {};
+	addr.sin_family = AF_INET;
+	addr.sin_port = htons(port);
+	inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+	if(bind(sock, reinterpret_cast<struct sockaddr *>(&local), sizeof(local)) != 0
+		|| connect(sock, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0)
+	{
+		closeSocketHandle(sock);
+		return ORBISLINK_INVALID_SOCKET;
+	}
+	setReceiveTimeout(sock, 10000);
+	return sock;
+}
+
+bool sendRaw(socket_t sock, const std::string &data)
+{
+	size_t sent = 0;
+	while(sent < data.size())
+	{
+		const int n = static_cast<int>(send(sock, data.data() + sent, static_cast<int>(data.size() - sent), 0));
+		if(n <= 0)
+			return false;
+		sent += static_cast<size_t>(n);
+	}
+	return true;
+}
+
+RawResponse readResponse(socket_t sock)
+{
+	RawResponse response;
+	std::string raw;
+	char buffer[4096];
+	for(;;)
+	{
+		const int received = static_cast<int>(recv(sock, buffer, sizeof(buffer), 0));
+		if(received <= 0)
+		{
+			response.closed = received == 0;
+			break;
+		}
+		raw.append(buffer, static_cast<size_t>(received));
+	}
+	const size_t split = raw.find("\r\n\r\n");
+	if(split == std::string::npos)
+		return response;
+	response.headers = raw.substr(0, split);
+	response.body = raw.substr(split + 4);
+	const size_t firstSpace = response.headers.find(' ');
+	if(firstSpace != std::string::npos)
+		response.status = std::atoi(response.headers.c_str() + firstSpace + 1);
+	return response;
+}
+
+RawResponse rawRequest(uint16_t port, const std::string &request)
+{
+	socket_t sock = connectTo(port);
+	sendRaw(sock, request);
+	RawResponse response = readResponse(sock);
+	closeSocketHandle(sock);
+	return response;
+}
+
+// Sends a byte every `intervalMs` until the server answers (or `limitMs`
+// passes), as a client holding a connection open on purpose would. Never
+// sends after the answer has come.
+RawResponse trickle(socket_t sock, int intervalMs, int limitMs)
+{
+	const auto started = std::chrono::steady_clock::now();
+	setReceiveTimeout(sock, intervalMs);
+	while(std::chrono::steady_clock::now() - started < std::chrono::milliseconds(limitMs))
+	{
+		char peek = 0;
+		const int seen = static_cast<int>(recv(sock, &peek, 1, MSG_PEEK));
+		if(seen >= 0)
+			break; // an answer, or closed
+		if(!sendRaw(sock, "x"))
+			break;
+	}
+	setReceiveTimeout(sock, 10000);
+	return readResponse(sock);
+}
+
+int64_t millisSince(std::chrono::steady_clock::time_point started)
+{
+	return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count();
+}
+
+std::string testDirectory(const std::string &name)
+{
+	const fs::path path = fs::temp_directory_path() / ("orbislink-web-test-" + name + "-" + randomToken(4));
+	fs::remove_all(path);
+	return path.u8string();
+}
+
+struct Fixture
+{
+	WebRemoteServer server;
+	std::string incoming;
+	std::string cookie;
+	std::string csrf;
+	std::mutex lock;
+	std::vector<std::string> actions;
+	std::vector<std::string> sent;
+
+	explicit Fixture(const std::string &name, WebRemoteServer::Config config = WebRemoteServer::Config())
+	{
+		incoming = testDirectory(name);
+		config.bindAddress = "127.0.0.1";
+		config.port = 0;
+		config.autoSelectPort = false;
+		config.incomingDirectory = incoming;
+		if(config.lockoutMs == WebRemoteServer::Config().lockoutMs)
+			config.lockoutMs = 200;
+		if(config.keepFreeBytes == WebRemoteServer::Config().keepFreeBytes)
+			config.keepFreeBytes = 0;
+		WebRemoteServer::Backend backend;
+		backend.state = []() {
+			Json value = Json::makeObject();
+			value.set("consoleName", Json::fromString("Test PS4"));
+			return value;
+		};
+		backend.queueAction = [this](const std::string &action, const std::string &id, std::string *) {
+			std::lock_guard<std::mutex> guard(lock);
+			actions.push_back(action + ":" + id);
+			return true;
+		};
+		backend.send = [this](const std::vector<std::string> &paths, bool install, const std::string &directory,
+						   std::string *) {
+			std::lock_guard<std::mutex> guard(lock);
+			for(const std::string &path : paths)
+				sent.push_back(std::string(install ? "install:" : "ftp:") + directory + ":" + path);
+			return true;
+		};
+		server.setBackend(backend);
+		server.setAssets({ { "/", { "text/html; charset=utf-8", "<!doctype html><title>t</title>" } } });
+		std::string error;
+		if(!server.start(config, &error))
+			throw std::runtime_error("server did not start: " + error);
+	}
+	~Fixture()
+	{
+		server.stop();
+		std::error_code ec;
+		fs::remove_all(fs::u8path(incoming), ec);
+	}
+
+	std::string host() const { return "127.0.0.1:" + std::to_string(server.port()); }
+
+	std::string request(const std::string &method, const std::string &target, const std::string &headers,
+		const std::string &body = std::string(), bool withLength = true) const
+	{
+		std::string text = method + " " + target + " HTTP/1.1\r\nHost: " + host() + "\r\n" + headers;
+		if(withLength && (method == "POST" || !body.empty()))
+			text += "Content-Length: " + std::to_string(body.size()) + "\r\n";
+		return text + "Connection: close\r\n\r\n" + body;
+	}
+
+	RawResponse login(const std::string &code)
+	{
+		return rawRequest(server.port(),
+			request("POST", "/api/login", "Content-Type: application/json\r\nX-OrbisLink-Request: 1\r\n",
+				"{\"code\":\"" + code + "\"}"));
+	}
+
+	// The same from another loopback address; status 0 when that address
+	// cannot be used here.
+	RawResponse loginFrom(const std::string &source, const std::string &code)
+	{
+		socket_t sock = connectFrom(server.port(), source);
+		if(sock == ORBISLINK_INVALID_SOCKET)
+			return RawResponse();
+		sendRaw(sock, request("POST", "/api/login", "Content-Type: application/json\r\nX-OrbisLink-Request: 1\r\n",
+						  "{\"code\":\"" + code + "\"}"));
+		RawResponse response = readResponse(sock);
+		closeSocketHandle(sock);
+		return response;
+	}
+
+	void pair()
+	{
+		const RawResponse response = login(server.pairingCode());
+		if(response.status != 200)
+			throw std::runtime_error("pairing failed: " + std::to_string(response.status));
+		const std::string setCookie = response.header("Set-Cookie");
+		cookie = setCookie.substr(0, setCookie.find(';'));
+		csrf = response.json()["csrf"].toString();
+	}
+
+	std::string authHeaders() const
+	{
+		return "Cookie: " + cookie + "\r\nX-OrbisLink-CSRF: " + csrf + "\r\n";
+	}
+
+	RawResponse getState() const
+	{
+		return rawRequest(server.port(), request("GET", "/api/state", "Cookie: " + cookie + "\r\n"));
+	}
+
+	RawResponse post(const std::string &path, const std::string &json) const
+	{
+		return rawRequest(server.port(),
+			request("POST", path, authHeaders() + "Content-Type: application/json\r\n", json));
+	}
+
+	RawResponse upload(const std::string &path, const std::string &data, const std::string &batch = std::string(),
+		bool hash = false) const
+	{
+		std::string target = "/api/upload?path=" + urlEncodePath(path);
+		if(!batch.empty())
+			target += "&batch=" + batch;
+		if(hash)
+			target += "&sha256=1";
+		return rawRequest(server.port(),
+			request("POST", target, authHeaders() + "Content-Type: application/octet-stream\r\n", data));
+	}
+
+	std::vector<std::string> filesOnDisk() const
+	{
+		std::vector<std::string> files;
+		std::error_code ec;
+		for(const auto &entry : fs::recursive_directory_iterator(fs::u8path(incoming), ec))
+			if(entry.is_regular_file())
+				files.push_back(fs::relative(entry.path(), fs::u8path(incoming)).generic_u8string());
+		std::sort(files.begin(), files.end());
+		return files;
+	}
+};
+
+std::string readFile(const std::string &path)
+{
+	std::ifstream in(fs::u8path(path), std::ios::binary);
+	std::ostringstream os;
+	os << in.rdbuf();
+	return os.str();
+}
+
+} // namespace
+
+ORBISLINK_TEST(off_by_default_and_never_every_interface)
+{
+	// The setting starts off: nothing listens until it is turned on.
+	CHECK(!Settings().webRemoteEnabled);
+	CHECK_EQ(Settings().webRemotePort, 8800);
+
+	WebRemoteServer server;
+	WebRemoteServer::Config config;
+	config.port = 0;
+	config.autoSelectPort = false;
+	config.bindAddress = "0.0.0.0";
+	CHECK(!server.start(config));
+	config.bindAddress = "8.8.8.8"; // not a local network address
+	CHECK(!server.start(config));
+	CHECK(!server.running());
+}
+
+ORBISLINK_TEST(lan_filter_accepts_only_local_networks)
+{
+	CHECK(WebRemoteServer::isLanClient("192.168.1.20"));
+	CHECK(WebRemoteServer::isLanClient("10.0.0.5"));
+	CHECK(WebRemoteServer::isLanClient("172.16.0.1"));
+	CHECK(WebRemoteServer::isLanClient("172.31.255.254"));
+	CHECK(WebRemoteServer::isLanClient("169.254.10.10"));
+	CHECK(WebRemoteServer::isLanClient("127.0.0.1"));
+	CHECK(!WebRemoteServer::isLanClient("172.32.0.1"));
+	CHECK(!WebRemoteServer::isLanClient("172.15.255.255"));
+	CHECK(!WebRemoteServer::isLanClient("100.64.0.1")); // carrier NAT
+	CHECK(!WebRemoteServer::isLanClient("8.8.8.8"));
+	CHECK(!WebRemoteServer::isLanClient("192.169.0.1"));
+	CHECK(!WebRemoteServer::isLanClient("0.0.0.0"));
+	CHECK(!WebRemoteServer::isLanClient("255.255.255.255"));
+	CHECK(!WebRemoteServer::isLanClient("224.0.0.1"));
+	CHECK(!WebRemoteServer::isLanClient("169.254.0.1"));
+	CHECK(!WebRemoteServer::isLanClient("::1"));
+	CHECK(!WebRemoteServer::isLanClient("not an ip"));
+}
+
+ORBISLINK_TEST(host_header_must_name_this_server)
+{
+	CHECK(WebRemoteServer::hostMatches("192.168.1.10:8800", "192.168.1.10", 8800));
+	CHECK(!WebRemoteServer::hostMatches("192.168.1.10:8801", "192.168.1.10", 8800));
+	CHECK(!WebRemoteServer::hostMatches("192.168.1.10", "192.168.1.10", 8800));
+	CHECK(!WebRemoteServer::hostMatches("attacker.example:8800", "192.168.1.10", 8800));
+	CHECK(!WebRemoteServer::hostMatches("localhost:8800", "192.168.1.10", 8800));
+	CHECK(WebRemoteServer::hostMatches("localhost:8800", "127.0.0.1", 8800));
+	CHECK(!WebRemoteServer::hostMatches("", "192.168.1.10", 8800));
+	CHECK(!WebRemoteServer::hostMatches("[::1]:8800", "192.168.1.10", 8800));
+
+	Fixture fixture("host");
+	fixture.pair();
+	// DNS rebinding: the right address, under another name.
+	RawResponse response = rawRequest(fixture.server.port(),
+		"GET /api/state HTTP/1.1\r\nHost: rebind.example:" + std::to_string(fixture.server.port())
+			+ "\r\nCookie: " + fixture.cookie + "\r\n\r\n");
+	CHECK_EQ(response.status, 421);
+	response = rawRequest(fixture.server.port(), "GET / HTTP/1.1\r\nConnection: close\r\n\r\n");
+	CHECK_EQ(response.status, 421);
+	CHECK_EQ(fixture.getState().status, 200);
+}
+
+ORBISLINK_TEST(pairing_gives_an_httponly_strict_session)
+{
+	Fixture fixture("pairing");
+	const std::string code = fixture.server.pairingCode();
+	CHECK_EQ(code.size(), size_t(6));
+	for(char c : code)
+		CHECK(c >= '0' && c <= '9');
+
+	// The page itself is public (it holds no data); its data is not.
+	CHECK_EQ(rawRequest(fixture.server.port(), fixture.request("GET", "/", "")).status, 200);
+	CHECK_EQ(fixture.getState().status, 401);
+	CHECK_EQ(rawRequest(fixture.server.port(), fixture.request("GET", "/api/session", "")).status, 401);
+
+	const RawResponse response = fixture.login(code);
+	CHECK_EQ(response.status, 200);
+	const std::string setCookie = response.header("Set-Cookie");
+	CHECK(setCookie.find("HttpOnly") != std::string::npos);
+	CHECK(setCookie.find("SameSite=Strict") != std::string::npos);
+	CHECK(setCookie.find("Max-Age=") != std::string::npos);
+	const std::string token = setCookie.substr(setCookie.find('=') + 1, setCookie.find(';') - setCookie.find('=') - 1);
+	CHECK_EQ(token.size(), size_t(64)); // 256 bits in hex
+	CHECK_EQ(response.json()["csrf"].toString().size(), size_t(64));
+	CHECK(response.header("Cache-Control") == "no-store");
+	CHECK(response.header("Content-Security-Policy").find("frame-ancestors 'none'") != std::string::npos);
+
+	fixture.cookie = setCookie.substr(0, setCookie.find(';'));
+	fixture.csrf = response.json()["csrf"].toString();
+	RawResponse state = fixture.getState();
+	CHECK_EQ(state.status, 200);
+	CHECK_EQ(state.json()["app"]["consoleName"].toString(), std::string("Test PS4"));
+	CHECK_EQ(fixture.server.sessionCount(), 1);
+
+	// A made-up token of the right shape is not a session.
+	RawResponse forged = rawRequest(fixture.server.port(),
+		fixture.request("GET", "/api/state", "Cookie: orbislink_session=" + std::string(64, 'a') + "\r\n"));
+	CHECK_EQ(forged.status, 401);
+
+	// "Disconnect devices" on the PC.
+	fixture.server.revokeAllSessions();
+	CHECK_EQ(fixture.getState().status, 401);
+	CHECK_EQ(fixture.server.sessionCount(), 0);
+
+	// Rotating the code: the old one no longer pairs.
+	const std::string old = fixture.server.pairingCode();
+	std::string fresh = fixture.server.rotatePairingCode();
+	while(fresh == old)
+		fresh = fixture.server.rotatePairingCode();
+	CHECK_EQ(fixture.login(old).status, 401);
+	CHECK_EQ(fixture.login(fresh).status, 200);
+}
+
+ORBISLINK_TEST(sessions_expire)
+{
+	WebRemoteServer::Config config;
+	config.sessionLifetimeSeconds = 1;
+	Fixture fixture("expiry", config);
+	fixture.pair();
+	CHECK_EQ(fixture.getState().status, 200);
+	std::this_thread::sleep_for(std::chrono::milliseconds(1200));
+	CHECK_EQ(fixture.getState().status, 401);
+}
+
+ORBISLINK_TEST(login_is_strict_about_its_request)
+{
+	Fixture fixture("loginstrict");
+	const std::string body = "{\"code\":\"" + fixture.server.pairingCode() + "\"}";
+	// Without the page's header: a plain cross-site form cannot add it.
+	CHECK_EQ(rawRequest(fixture.server.port(),
+				 fixture.request("POST", "/api/login", "Content-Type: application/json\r\n", body))
+				 .status,
+		403);
+	// A form's content type.
+	CHECK_EQ(rawRequest(fixture.server.port(),
+				 fixture.request("POST", "/api/login",
+					 "Content-Type: application/x-www-form-urlencoded\r\nX-OrbisLink-Request: 1\r\n", body))
+				 .status,
+		415);
+	// From another origin.
+	CHECK_EQ(rawRequest(fixture.server.port(),
+				 fixture.request("POST", "/api/login",
+					 "Origin: http://evil.example\r\nContent-Type: application/json\r\nX-OrbisLink-Request: 1\r\n",
+					 body))
+				 .status,
+		403);
+	CHECK_EQ(rawRequest(fixture.server.port(), fixture.request("GET", "/api/login", "")).status, 405);
+	CHECK_EQ(fixture.server.sessionCount(), 0);
+}
+
+ORBISLINK_TEST(wrong_codes_lock_the_pairing)
+{
+	Fixture fixture("lockout");
+	const std::string code = fixture.server.pairingCode();
+	const std::string wrong = code == "000000" ? "111111" : "000000";
+	for(int i = 0; i < 4; ++i)
+	{
+		const RawResponse response = fixture.login(wrong);
+		CHECK_EQ(response.status, 401);
+		CHECK_EQ(response.json()["attemptsLeft"].toInt(), int64_t(4 - i));
+	}
+	RawResponse locked = fixture.login(wrong);
+	CHECK_EQ(locked.status, 429);
+	CHECK(!locked.header("Retry-After").empty());
+	// While locked, even the right code is refused.
+	CHECK_EQ(fixture.login(code).status, 429);
+	std::this_thread::sleep_for(std::chrono::milliseconds(250));
+	CHECK_EQ(fixture.login(code).status, 200);
+
+	// A success resets it; a second run of wrong codes locks again.
+	for(int i = 0; i < 5; ++i)
+		fixture.login(wrong);
+	CHECK_EQ(fixture.login(code).status, 429);
+	std::this_thread::sleep_for(std::chrono::milliseconds(250));
+	CHECK_EQ(fixture.login(code).status, 200);
+	// Without a success in between, each lockout lasts twice as long.
+	for(int i = 0; i < 5; ++i)
+		fixture.login(wrong);
+	std::this_thread::sleep_for(std::chrono::milliseconds(250));
+	for(int i = 0; i < 5; ++i)
+		fixture.login(wrong);
+	std::this_thread::sleep_for(std::chrono::milliseconds(250));
+	CHECK_EQ(fixture.login(code).status, 429); // 400 ms this time
+	std::this_thread::sleep_for(std::chrono::milliseconds(250));
+	CHECK_EQ(fixture.login(code).status, 200);
+}
+
+ORBISLINK_TEST(changes_need_post_csrf_and_json)
+{
+	Fixture fixture("csrf");
+	fixture.pair();
+	const std::string json = "{\"action\":\"cancel\",\"id\":\"task-1\"}";
+	const uint16_t port = fixture.server.port();
+	// No CSRF token, a wrong one, a cookie only.
+	CHECK_EQ(rawRequest(port, fixture.request("POST", "/api/queue",
+								   "Cookie: " + fixture.cookie + "\r\nContent-Type: application/json\r\n", json))
+				 .status,
+		403);
+	CHECK_EQ(rawRequest(port, fixture.request("POST", "/api/queue",
+								   "Cookie: " + fixture.cookie + "\r\nX-OrbisLink-CSRF: " + std::string(64, '0')
+									   + "\r\nContent-Type: application/json\r\n",
+								   json))
+				 .status,
+		403);
+	// The right token without a session is still nothing.
+	CHECK_EQ(rawRequest(port, fixture.request("POST", "/api/queue",
+								   "X-OrbisLink-CSRF: " + fixture.csrf + "\r\nContent-Type: application/json\r\n", json))
+				 .status,
+		401);
+	// GET on a change.
+	CHECK_EQ(rawRequest(port, fixture.request("GET", "/api/queue", fixture.authHeaders())).status, 405);
+	// A form's content type.
+	CHECK_EQ(rawRequest(port, fixture.request("POST", "/api/queue", fixture.authHeaders() + "Content-Type: text/plain\r\n",
+								   json))
+				 .status,
+		415);
+	// Another origin with everything else right.
+	CHECK_EQ(rawRequest(port, fixture.request("POST", "/api/queue",
+								   fixture.authHeaders() + "Origin: http://evil.example\r\nContent-Type: application/json\r\n",
+								   json))
+				 .status,
+		403);
+	CHECK_EQ(rawRequest(port, fixture.request("POST", "/api/queue",
+								   fixture.authHeaders() + "Sec-Fetch-Site: cross-site\r\nContent-Type: application/json\r\n",
+								   json))
+				 .status,
+		403);
+	CHECK(fixture.actions.empty());
+
+	// Done right.
+	RawResponse ok = rawRequest(port, fixture.request("POST", "/api/queue",
+										  fixture.authHeaders() + "Origin: http://" + fixture.host()
+											  + "\r\nContent-Type: application/json; charset=utf-8\r\n",
+										  json));
+	CHECK_EQ(ok.status, 202);
+	CHECK_EQ(fixture.actions.size(), size_t(1));
+	CHECK_EQ(fixture.actions[0], std::string("cancel:task-1"));
+	CHECK_EQ(fixture.post("/api/queue", "{\"action\":\"pause\"}").status, 202);
+	// Only the queue's own actions; nothing of the admin's.
+	CHECK_EQ(fixture.post("/api/queue", "{\"action\":\"delete\",\"id\":\"x\"}").status, 400);
+	CHECK_EQ(fixture.post("/api/queue", "{\"action\":\"cancel\",\"id\":\"../x\"}").status, 400);
+	CHECK_EQ(fixture.post("/api/queue", "not json").status, 400);
+	CHECK_EQ(fixture.post("/api/settings", "{}").status, 404);
+	CHECK_EQ(fixture.post("/api/payload", "{}").status, 404);
+}
+
+ORBISLINK_TEST(traversal_names_are_refused)
+{
+	std::vector<std::string> parts;
+	const char *bad[] = { "", "../x.pkg", "a/../../x", "..", "./x", "/etc/passwd", "C:/Windows/x", "C:x", "a\\b.pkg",
+		"..\\x", "a//b", "a/", "x\x01y", "a/./b", "...", "a/ . /b" };
+	for(const char *name : bad)
+	{
+		if(WebRemoteServer::sanitizeRelativePath(name, &parts))
+			orbislink_test::failCheck(std::string("refused: ") + name, __FILE__, __LINE__, "");
+	}
+	CHECK(!WebRemoteServer::sanitizeRelativePath(std::string("a\0b", 3), &parts));
+	CHECK(!WebRemoteServer::sanitizeRelativePath(std::string(300, 'a'), &parts));
+
+	CHECK(WebRemoteServer::sanitizeRelativePath("Game/sub dir/x.pkg", &parts));
+	CHECK_EQ(parts.size(), size_t(3));
+	CHECK_EQ(parts[1], std::string("sub dir"));
+	CHECK(WebRemoteServer::sanitizeRelativePath("what?.pkg", &parts));
+	CHECK_EQ(parts[0], std::string("what_.pkg"));
+	CHECK(WebRemoteServer::sanitizeRelativePath("CON.txt", &parts));
+	CHECK_EQ(parts[0], std::string("_CON.txt"));
+	CHECK(WebRemoteServer::sanitizeRelativePath("name. ", &parts));
+	CHECK_EQ(parts[0], std::string("name"));
+	CHECK(WebRemoteServer::sanitizeRelativePath("Jogo \xC3\xA9.pkg", &parts)); // UTF-8 stays
+
+	// And over the wire, encoded every way a client might try.
+	Fixture fixture("traversal");
+	fixture.pair();
+	const char *wire[] = { "..%2Fescape.pkg", "%2E%2E/escape.pkg", "%2Fetc%2Fescape", "a%5C..%5Cescape.pkg",
+		"C%3A%5Cescape.pkg", "x%00.pkg", "" };
+	for(const char *name : wire)
+	{
+		const RawResponse response = rawRequest(fixture.server.port(),
+			fixture.request("POST", std::string("/api/upload?path=") + name,
+				fixture.authHeaders() + "Content-Type: application/octet-stream\r\n", "data"));
+		if(response.status != 400)
+			orbislink_test::failCheck(std::string("400 for ") + name, __FILE__, __LINE__,
+				"got " + std::to_string(response.status));
+	}
+	CHECK(fixture.filesOnDisk().empty());
+	CHECK(!fs::exists(fs::u8path(fixture.incoming).parent_path() / "escape.pkg"));
+}
+
+ORBISLINK_TEST(upload_size_limits)
+{
+	WebRemoteServer::Config config;
+	config.maxUploadBytes = 1000;
+	Fixture fixture("limits", config);
+	fixture.pair();
+	const uint16_t port = fixture.server.port();
+	// Exactly the limit goes in.
+	CHECK_EQ(fixture.upload("ok.bin", std::string(1000, 'x')).status, 201);
+	// Over it: refused from the Content-Length, before the body is read
+	// (the client here never even sends it).
+	socket_t sock = connectTo(port);
+	sendRaw(sock, "POST /api/upload?path=big.bin HTTP/1.1\r\nHost: " + fixture.host() + "\r\n" + fixture.authHeaders()
+			+ "Content-Type: application/octet-stream\r\nContent-Length: 5000000000\r\n\r\n");
+	const RawResponse big = readResponse(sock);
+	closeSocketHandle(sock);
+	CHECK_EQ(big.status, 413);
+	// No length, a chunked body, a bad length, the wrong type.
+	CHECK_EQ(rawRequest(port, fixture.request("POST", "/api/upload?path=a.bin",
+								   fixture.authHeaders() + "Content-Type: application/octet-stream\r\n", "", false))
+				 .status,
+		411);
+	CHECK_EQ(rawRequest(port, fixture.request("POST", "/api/upload?path=a.bin",
+								   fixture.authHeaders()
+									   + "Content-Type: application/octet-stream\r\nTransfer-Encoding: chunked\r\n",
+								   "4\r\nabcd\r\n0\r\n\r\n", false))
+				 .status,
+		501);
+	CHECK_EQ(rawRequest(port, fixture.request("POST", "/api/upload?path=a.bin",
+								   fixture.authHeaders()
+									   + "Content-Type: application/octet-stream\r\nContent-Length: 12abc\r\n",
+								   "", false))
+				 .status,
+		400);
+	CHECK_EQ(rawRequest(port, fixture.request("POST", "/api/upload?path=a.bin",
+								   fixture.authHeaders() + "Content-Type: multipart/form-data\r\n", "abc"))
+				 .status,
+		415);
+	// Bytes after the Content-Length are not part of the file.
+	const RawResponse extra = rawRequest(port, fixture.request("POST", "/api/upload?path=extra.bin",
+												   fixture.authHeaders() + "Content-Type: application/octet-stream\r\n"
+													   + "Content-Length: 10\r\n",
+												   std::string(2000, 'y'), false));
+	CHECK_EQ(extra.status, 201);
+	CHECK_EQ(fs::file_size(fs::u8path(fixture.incoming) / "extra.bin"), uintmax_t(10));
+	const std::vector<std::string> files = fixture.filesOnDisk();
+	CHECK_EQ(files.size(), size_t(2));
+}
+
+ORBISLINK_TEST(upload_checks_free_space)
+{
+	WebRemoteServer::Config config;
+	config.keepFreeBytes = int64_t(1) << 60; // more than any disk has
+	Fixture fixture("space", config);
+	fixture.pair();
+	CHECK_EQ(fixture.upload("a.bin", "abc").status, 507);
+	CHECK(fixture.filesOnDisk().empty());
+}
+
+ORBISLINK_TEST(uploads_never_overwrite)
+{
+	Fixture fixture("overwrite");
+	fixture.pair();
+	CHECK_EQ(fixture.upload("game.pkg", "first").status, 201);
+	const RawResponse second = fixture.upload("game.pkg", "second");
+	CHECK_EQ(second.status, 201);
+	CHECK_EQ(second.json()["name"].toString(), std::string("game (2).pkg"));
+	CHECK(second.json()["renamed"].toBool());
+	CHECK_EQ(readFile(fixture.incoming + "/game.pkg"), std::string("first"));
+	CHECK_EQ(readFile(fixture.incoming + "/game (2).pkg"), std::string("second"));
+	// A file already there from before (not from this server) is not replaced.
+	{
+		std::ofstream out(fs::u8path(fixture.incoming) / "mine.txt", std::ios::binary);
+		out << "keep";
+	}
+	CHECK_EQ(fixture.upload("mine.txt", "new").json()["name"].toString(), std::string("mine (2).txt"));
+	CHECK_EQ(readFile(fixture.incoming + "/mine.txt"), std::string("keep"));
+}
+
+ORBISLINK_TEST(streamed_upload_arrives_whole)
+{
+	Fixture fixture("stream");
+	fixture.pair();
+	// 6 MB of noise, sent in uneven pieces with pauses, as a phone would.
+	std::string data(6 * 1024 * 1024 + 123, '\0');
+	std::mt19937 random(42);
+	for(char &c : data)
+		c = static_cast<char>(random() & 0xFF);
+	const std::string expected = sha256Hex(data);
+
+	socket_t sock = connectTo(fixture.server.port());
+	CHECK(sendRaw(sock, "POST /api/upload?path=" + urlEncodePath("Big Game.pkg") + "&sha256=1 HTTP/1.1\r\nHost: "
+			+ fixture.host() + "\r\n" + fixture.authHeaders() + "Content-Type: application/octet-stream\r\nContent-Length: "
+			+ std::to_string(data.size()) + "\r\n\r\n"));
+	size_t offset = 0;
+	size_t piece = 1000;
+	while(offset < data.size())
+	{
+		const size_t size = std::min(piece, data.size() - offset);
+		CHECK(sendRaw(sock, data.substr(offset, size)));
+		offset += size;
+		piece = piece * 3 % 700001 + 4096;
+		if(offset % 7 == 0)
+			std::this_thread::sleep_for(std::chrono::milliseconds(5));
+	}
+	const RawResponse response = readResponse(sock);
+	closeSocketHandle(sock);
+	CHECK_EQ(response.status, 201);
+	CHECK_EQ(response.json()["sha256"].toString(), expected);
+	CHECK_EQ(response.json()["bytes"].toInt(), static_cast<int64_t>(data.size()));
+	CHECK_EQ(sha256File(fixture.incoming + "/Big Game.pkg"), expected);
+	// No temporary file left behind.
+	const std::vector<std::string> files = fixture.filesOnDisk();
+	CHECK_EQ(files.size(), size_t(1));
+	CHECK_EQ(files[0], std::string("Big Game.pkg"));
+
+	// Listed for sending, as a package.
+	const Json state = fixture.getState().json();
+	CHECK_EQ(state["uploads"].size(), size_t(1));
+	CHECK(state["uploads"].at(0)["hasPkg"].toBool());
+	CHECK(state["uploads"].at(0)["path"].isNull()); // the PC's paths stay on the PC
+}
+
+ORBISLINK_TEST(cut_upload_leaves_nothing)
+{
+	WebRemoteServer::Config config;
+	config.bodyIdleTimeoutMs = 300;
+	Fixture fixture("cut", config);
+	fixture.pair();
+	// Stalls half way: answered 408, the partial file removed.
+	socket_t sock = connectTo(fixture.server.port());
+	sendRaw(sock, "POST /api/upload?path=half.bin HTTP/1.1\r\nHost: " + fixture.host() + "\r\n" + fixture.authHeaders()
+			+ "Content-Type: application/octet-stream\r\nContent-Length: 1000\r\n\r\n" + std::string(500, 'z'));
+	const RawResponse stalled = readResponse(sock);
+	closeSocketHandle(sock);
+	CHECK_EQ(stalled.status, 408);
+	// Goes away half way.
+	sock = connectTo(fixture.server.port());
+	sendRaw(sock, "POST /api/upload?path=gone.bin HTTP/1.1\r\nHost: " + fixture.host() + "\r\n" + fixture.authHeaders()
+			+ "Content-Type: application/octet-stream\r\nContent-Length: 1000\r\n\r\n" + std::string(500, 'z'));
+	closeSocketHandle(sock);
+	std::this_thread::sleep_for(std::chrono::milliseconds(200));
+	CHECK(fixture.filesOnDisk().empty());
+}
+
+ORBISLINK_TEST(folder_upload_keeps_its_tree)
+{
+	Fixture fixture("folder");
+	fixture.pair();
+	CHECK_EQ(fixture.upload("Homebrew/eboot.bin", "e", "batch1").status, 201);
+	CHECK_EQ(fixture.upload("Homebrew/sce_sys/param.sfo", "p", "batch1").status, 201);
+	CHECK_EQ(fixture.upload("Homebrew/app.pkg", "k", "batch1").status, 201);
+	// The same folder again, another time: another folder, not a merge.
+	CHECK_EQ(fixture.upload("Homebrew/eboot.bin", "e2", "batch2").status, 201);
+	const std::vector<std::string> files = fixture.filesOnDisk();
+	CHECK_EQ(files.size(), size_t(4));
+	CHECK_EQ(files[0], std::string("Homebrew (2)/eboot.bin"));
+	CHECK_EQ(files[1], std::string("Homebrew/app.pkg"));
+	CHECK_EQ(files[3], std::string("Homebrew/sce_sys/param.sfo"));
+
+	const Json state = fixture.getState().json();
+	CHECK_EQ(state["uploads"].size(), size_t(2));
+	const Json first = state["uploads"].at(1);
+	CHECK(first["folder"].toBool());
+	CHECK_EQ(first["name"].toString(), std::string("Homebrew"));
+	CHECK_EQ(first["files"].toInt(), int64_t(3));
+	CHECK(first["hasPkg"].toBool());
+	CHECK(!state["uploads"].at(0)["hasPkg"].toBool());
+
+	// Sent on with the app's flows: by id, never by a path from the phone.
+	const std::string id = first["id"].toString();
+	const std::string other = state["uploads"].at(0)["id"].toString();
+	CHECK_EQ(fixture.post("/api/send", "{\"ids\":[\"" + id + "\"],\"target\":\"ftp\",\"directory\":\"/data/homebrew/\"}")
+				 .status,
+		202);
+	CHECK_EQ(fixture.post("/api/send", "{\"ids\":[\"" + id + "\"],\"target\":\"install\"}").status, 202);
+	CHECK_EQ(fixture.post("/api/send", "{\"ids\":[\"" + other + "\"],\"target\":\"install\"}").status, 400);
+	CHECK_EQ(fixture.post("/api/send", "{\"ids\":[\"" + id + "\"],\"target\":\"ftp\",\"directory\":\"/data/../etc\"}")
+				 .status,
+		400);
+	CHECK_EQ(fixture.post("/api/send", "{\"ids\":[\"nope\"],\"target\":\"ftp\"}").status, 404);
+	CHECK_EQ(fixture.post("/api/send", "{\"ids\":[\"" + id + "\"],\"target\":\"delete\"}").status, 400);
+	CHECK_EQ(fixture.sent.size(), size_t(2));
+	const std::string folderPath = (fs::u8path(fixture.incoming) / "Homebrew").u8string();
+	CHECK_EQ(fixture.sent[0], "ftp:/data/homebrew/:" + folderPath);
+	CHECK_EQ(fixture.sent[1], "install::" + folderPath);
+}
+
+ORBISLINK_TEST(malformed_requests_are_refused)
+{
+	Fixture fixture("malformed");
+	const uint16_t port = fixture.server.port();
+	const std::string host = "Host: " + fixture.host() + "\r\n";
+	const std::string cases[] = {
+		"garbage\r\n\r\n",
+		"GET /\r\n" + host + "\r\n",
+		"GET / HTTP/2.0\r\n" + host + "\r\n",
+		"get / HTTP/1.1\r\n" + host + "\r\n",
+		"GET  / HTTP/1.1\r\n" + host + "\r\n",
+		"GET relative HTTP/1.1\r\n" + host + "\r\n",
+		"GET / HTTP/1.1\r\n" + host + "X-Folded: a\r\n b\r\n\r\n",
+		"GET / HTTP/1.1\r\n" + host + "No colon here\r\n\r\n",
+		"GET / HTTP/1.1\r\n" + host + "Bad Name: x\r\n\r\n",
+		"GET / HTTP/1.1\r\n" + host + host + "\r\n",
+		"POST /api/login HTTP/1.1\r\n" + host + "Content-Length: 1\r\nContent-Length: 2\r\n\r\n",
+		"GET / HTTP/1.1\r\n" + host + "X-Nul: a" + std::string(1, '\0') + "b\r\n\r\n",
+		"GET /\x7f HTTP/1.1\r\n" + host + "\r\n",
+	};
+	for(const std::string &request : cases)
+	{
+		const RawResponse response = rawRequest(port, request);
+		if(response.status != 400)
+			orbislink_test::failCheck("400 for " + request.substr(0, request.find('\r')), __FILE__, __LINE__,
+				"got " + std::to_string(response.status));
+	}
+	// A head larger than the limit.
+	const RawResponse huge =
+		rawRequest(port, "GET / HTTP/1.1\r\n" + host + "X-Big: " + std::string(20000, 'a') + "\r\n\r\n");
+	CHECK_EQ(huge.status, 431);
+	// Still serving after all that.
+	CHECK_EQ(rawRequest(port, fixture.request("GET", "/", "")).status, 200);
+	CHECK_EQ(rawRequest(port, fixture.request("GET", "/nothing", "")).status, 404);
+	CHECK_EQ(rawRequest(port, fixture.request("DELETE", "/", "")).status, 405);
+}
+
+ORBISLINK_TEST(slow_headers_time_out)
+{
+	WebRemoteServer::Config config;
+	config.headerTimeoutMs = 300;
+	Fixture fixture("slowloris", config);
+	socket_t sock = connectTo(fixture.server.port());
+	const auto started = std::chrono::steady_clock::now();
+	// A head sent a byte at a time and never finished.
+	sendRaw(sock, "GET / HTTP/1.1\r\n");
+	std::this_thread::sleep_for(std::chrono::milliseconds(100));
+	sendRaw(sock, "X-A: b\r\n");
+	const RawResponse response = readResponse(sock);
+	closeSocketHandle(sock);
+	const auto elapsed =
+		std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count();
+	CHECK_EQ(response.status, 408);
+	CHECK(response.closed);
+	CHECK(elapsed < 3000);
+}
+
+ORBISLINK_TEST(connections_are_capped)
+{
+	WebRemoteServer::Config config;
+	config.maxConnections = 2;
+	config.headerTimeoutMs = 1500;
+	Fixture fixture("cap", config);
+	socket_t a = connectTo(fixture.server.port());
+	socket_t b = connectTo(fixture.server.port());
+	std::this_thread::sleep_for(std::chrono::milliseconds(100));
+	const RawResponse third = rawRequest(fixture.server.port(), fixture.request("GET", "/", ""));
+	CHECK_EQ(third.status, 503);
+	closeSocketHandle(a);
+	closeSocketHandle(b);
+	std::this_thread::sleep_for(std::chrono::milliseconds(200));
+	CHECK_EQ(rawRequest(fixture.server.port(), fixture.request("GET", "/", "")).status, 200);
+}
+
+ORBISLINK_TEST(small_requests_have_a_deadline_for_the_whole_of_them)
+{
+	WebRemoteServer::Config config;
+	config.smallRequestTimeoutMs = 600;
+	config.bodyIdleTimeoutMs = 30 * 1000; // a byte now and then never trips this
+	Fixture fixture("smalldeadline", config);
+	// The login, its body a byte every 100 ms: closed once the deadline for
+	// the whole request is up, not kept as long as bytes trickle in.
+	socket_t sock = connectTo(fixture.server.port());
+	auto started = std::chrono::steady_clock::now();
+	sendRaw(sock, "POST /api/login HTTP/1.1\r\nHost: " + fixture.host()
+			+ "\r\nContent-Type: application/json\r\nX-OrbisLink-Request: 1\r\nContent-Length: 1000\r\n\r\n");
+	RawResponse response = trickle(sock, 100, 5000);
+	closeSocketHandle(sock);
+	CHECK_EQ(response.status, 408);
+	CHECK(millisSince(started) < 2500);
+
+	// The same for the other JSON requests.
+	fixture.pair();
+	sock = connectTo(fixture.server.port());
+	started = std::chrono::steady_clock::now();
+	sendRaw(sock, "POST /api/queue HTTP/1.1\r\nHost: " + fixture.host() + "\r\n" + fixture.authHeaders()
+			+ "Content-Type: application/json\r\nContent-Length: 1000\r\n\r\n");
+	response = trickle(sock, 100, 5000);
+	closeSocketHandle(sock);
+	CHECK_EQ(response.status, 408);
+	CHECK(millisSince(started) < 2500);
+	CHECK(fixture.actions.empty());
+}
+
+ORBISLINK_TEST(slow_uploads_are_cut_off)
+{
+	WebRemoteServer::Config config;
+	config.minUploadBytesPerSecond = 16 * 1024;
+	config.uploadGraceMs = 300;
+	config.uploadRateWindowMs = 600;
+	Fixture fixture("slowupload", config);
+	fixture.pair();
+	socket_t sock = connectTo(fixture.server.port());
+	const auto started = std::chrono::steady_clock::now();
+	sendRaw(sock, "POST /api/upload?path=slow.bin HTTP/1.1\r\nHost: " + fixture.host() + "\r\n" + fixture.authHeaders()
+			+ "Content-Type: application/octet-stream\r\nContent-Length: 100000\r\n\r\n");
+	const RawResponse response = trickle(sock, 50, 8000);
+	closeSocketHandle(sock);
+	CHECK_EQ(response.status, 408);
+	CHECK(millisSince(started) < 4000);
+	std::this_thread::sleep_for(std::chrono::milliseconds(100));
+	CHECK(fixture.filesOnDisk().empty());
+	CHECK_EQ(fixture.server.reservedUploadBytes(), int64_t(0));
+
+	// A quick one under the same rule goes through.
+	CHECK_EQ(fixture.upload("fast.bin", std::string(200000, 'f')).status, 201);
+}
+
+ORBISLINK_TEST(connections_are_capped_for_each_address)
+{
+	WebRemoteServer::Config config;
+	config.maxConnections = 16;
+	config.maxConnectionsPerClient = 2;
+	config.headerTimeoutMs = 1500;
+	Fixture fixture("capclient", config);
+	socket_t a = connectTo(fixture.server.port());
+	socket_t b = connectTo(fixture.server.port());
+	std::this_thread::sleep_for(std::chrono::milliseconds(100));
+	// A third from the same address is refused, though there is room in all.
+	CHECK_EQ(rawRequest(fixture.server.port(), fixture.request("GET", "/", "")).status, 503);
+	// Another address still gets in.
+	socket_t other = connectFrom(fixture.server.port(), "127.0.0.2");
+	if(other != ORBISLINK_INVALID_SOCKET)
+	{
+		sendRaw(other, fixture.request("GET", "/", ""));
+		CHECK_EQ(readResponse(other).status, 200);
+		closeSocketHandle(other);
+	}
+	closeSocketHandle(a);
+	closeSocketHandle(b);
+	std::this_thread::sleep_for(std::chrono::milliseconds(400));
+	CHECK_EQ(rawRequest(fixture.server.port(), fixture.request("GET", "/", "")).status, 200);
+}
+
+ORBISLINK_TEST(a_lockout_is_for_one_address)
+{
+	WebRemoteServer::Config config;
+	config.lockoutMs = 60 * 1000;
+	Fixture fixture("lockperip", config);
+	const std::string code = fixture.server.pairingCode();
+	const std::string wrong = code == "000000" ? "111111" : "000000";
+	if(fixture.loginFrom("127.0.0.2", wrong).status == 0)
+		return; // no second loopback address on this system
+	for(int i = 0; i < 5; ++i)
+		fixture.login(wrong);
+	CHECK_EQ(fixture.login(code).status, 429);
+	// 127.0.0.2 has one wrong code of its own and is not locked by 127.0.0.1's.
+	const RawResponse other = fixture.loginFrom("127.0.0.2", code);
+	CHECK_EQ(other.status, 200);
+	// Its success leaves 127.0.0.1 locked.
+	CHECK_EQ(fixture.login(code).status, 429);
+	// And a lockout of 127.0.0.2 does not touch 127.0.0.3.
+	for(int i = 0; i < 5; ++i)
+		fixture.loginFrom("127.0.0.2", wrong);
+	CHECK_EQ(fixture.loginFrom("127.0.0.2", code).status, 429);
+	CHECK_EQ(fixture.loginFrom("127.0.0.3", code).status, 200);
+}
+
+ORBISLINK_TEST(too_many_wrong_codes_in_all_lock_everyone)
+{
+	WebRemoteServer::Config config;
+	config.maxFailedLogins = 100; // never reached from one address here
+	config.maxFailedLoginsTotal = 6;
+	config.failedLoginWindowMs = 60 * 1000;
+	Fixture fixture("lockglobal", config);
+	const std::string code = fixture.server.pairingCode();
+	const std::string wrong = code == "000000" ? "111111" : "000000";
+	for(int i = 0; i < 5; ++i)
+		CHECK_EQ(fixture.login(wrong).status, 401);
+	const RawResponse locked = fixture.login(wrong);
+	CHECK_EQ(locked.status, 429);
+	CHECK(!locked.header("Retry-After").empty());
+	CHECK_EQ(fixture.login(code).status, 429);
+	// Every address, not only the one that guessed.
+	const RawResponse other = fixture.loginFrom("127.0.0.2", code);
+	if(other.status != 0)
+		CHECK_EQ(other.status, 429);
+	// A new code starts afresh.
+	const std::string fresh = fixture.server.rotatePairingCode();
+	CHECK_EQ(fixture.login(fresh).status, 200);
+}
+
+ORBISLINK_TEST(a_new_code_ends_lockouts)
+{
+	WebRemoteServer::Config config;
+	config.lockoutMs = 60 * 1000;
+	Fixture fixture("lockrotate", config);
+	const std::string code = fixture.server.pairingCode();
+	const std::string wrong = code == "000000" ? "111111" : "000000";
+	for(int i = 0; i < 5; ++i)
+		fixture.login(wrong);
+	CHECK_EQ(fixture.login(code).status, 429);
+	std::string fresh = fixture.server.rotatePairingCode();
+	while(fresh == wrong)
+		fresh = fixture.server.rotatePairingCode();
+	// Unlocked, with all its attempts back.
+	const RawResponse again = fixture.login(wrong);
+	CHECK_EQ(again.status, 401);
+	CHECK_EQ(again.json()["attemptsLeft"].toInt(), int64_t(4));
+	CHECK_EQ(fixture.login(fresh).status, 200);
+}
+
+ORBISLINK_TEST(uploads_on_their_way_hold_their_space)
+{
+	// Free space now, with room for 64 MiB above what is kept free: one 40 MiB
+	// upload fits, two at once do not. (Other programs writing meanwhile
+	// would have to change the free space by over 20 MiB to upset this.)
+	const std::string probe = testDirectory("spaceprobe");
+	fs::create_directories(fs::u8path(probe));
+	std::error_code ec;
+	const int64_t available = static_cast<int64_t>(fs::space(fs::u8path(probe), ec).available);
+	fs::remove_all(fs::u8path(probe), ec);
+	const int64_t mib = 1024 * 1024;
+	if(available < 256 * mib)
+		return; // not enough room on this disk to try it
+	WebRemoteServer::Config config;
+	config.keepFreeBytes = available - 64 * mib;
+	Fixture fixture("reserve", config);
+	fixture.pair();
+
+	const std::string head = "POST /api/upload?path=%s HTTP/1.1\r\nHost: " + fixture.host() + "\r\n"
+		+ fixture.authHeaders() + "Content-Type: application/octet-stream\r\nContent-Length: "
+		+ std::to_string(40 * mib) + "\r\n\r\n";
+	auto headFor = [&](const std::string &name) {
+		std::string text = head;
+		text.replace(text.find("%s"), 2, name);
+		return text;
+	};
+	socket_t first = connectTo(fixture.server.port());
+	sendRaw(first, headFor("first.bin") + "abc");
+	for(int i = 0; i < 50 && fixture.server.reservedUploadBytes() == 0; ++i)
+		std::this_thread::sleep_for(std::chrono::milliseconds(20));
+	CHECK_EQ(fixture.server.reservedUploadBytes(), 40 * mib);
+	// The second one counts what the first still has to write.
+	socket_t second = connectTo(fixture.server.port());
+	sendRaw(second, headFor("second.bin"));
+	CHECK_EQ(readResponse(second).status, 507);
+	closeSocketHandle(second);
+	// The first goes away: its space is given back.
+	closeSocketHandle(first);
+	for(int i = 0; i < 50 && fixture.server.reservedUploadBytes() != 0; ++i)
+		std::this_thread::sleep_for(std::chrono::milliseconds(20));
+	CHECK_EQ(fixture.server.reservedUploadBytes(), int64_t(0));
+	CHECK_EQ(fixture.upload("small.bin", "abc").status, 201);
+	CHECK_EQ(fixture.server.reservedUploadBytes(), int64_t(0));
+}
+
+ORBISLINK_TEST(names_unsafe_on_windows_are_refused)
+{
+	std::vector<std::string> parts;
+	const std::string bad[] = {
+		"a:b.pkg",                          // an alternate data stream
+		"bad\xFF.pkg",                      // not UTF-8
+		"bad\xC0\xAF.pkg",                  // an overlong "/"
+		"bad\xED\xA0\x80.pkg",              // a surrogate
+		"bad\xC3.pkg",                      // cut short
+		"bad\xF4\x90\x80\x80.pkg",          // past U+10FFFF
+		"x\xC2\x85y",                       // a C1 control (NEL)
+		"invoice\xE2\x80\xAEgpj.exe",       // U+202E right-to-left override
+		"a\xE2\x80\x8B.pkg",                // U+200B zero-width space
+		"a\xE2\x80\x8F.pkg",                // U+200F right-to-left mark
+		"a\xE2\x81\xA6.pkg",                // U+2066 left-to-right isolate
+		"a\xE2\x81\xA9.pkg",                // U+2069 pop directional isolate
+		"\xEF\xBB\xBF" "a.pkg",             // U+FEFF byte-order mark
+		"a\xC2\xAD.pkg",                    // U+00AD soft hyphen
+		"a\xF3\xA0\x80\x81.pkg",            // U+E0001 language tag
+		"desktop.ini", "Folder/DESKTOP.INI", "Desktop.ini.", "game.lnk", "Game.LNK", "link.url", "x.Url ",
+		"cmd.scf", "folder/sub/run.SCF",
+	};
+	for(const std::string &name : bad)
+	{
+		if(WebRemoteServer::sanitizeRelativePath(name, &parts))
+			orbislink_test::failCheck("refused: " + name, __FILE__, __LINE__, "");
+	}
+	// Device names with superscript digits are devices too: renamed, as
+	// CON and COM1 are.
+	CHECK(WebRemoteServer::sanitizeRelativePath("COM\xC2\xB9", &parts));
+	CHECK_EQ(parts[0], std::string("_COM\xC2\xB9"));
+	CHECK(WebRemoteServer::sanitizeRelativePath("lpt\xC2\xB2.txt", &parts));
+	CHECK_EQ(parts[0], std::string("_lpt\xC2\xB2.txt"));
+	CHECK(WebRemoteServer::sanitizeRelativePath("dir/COM\xC2\xB3.log", &parts));
+	CHECK_EQ(parts[1], std::string("_COM\xC2\xB3.log"));
+	CHECK(WebRemoteServer::sanitizeRelativePath("COM1.bin", &parts));
+	CHECK_EQ(parts[0], std::string("_COM1.bin"));
+	// What is fine stays fine.
+	CHECK(WebRemoteServer::sanitizeRelativePath("COM\xC2\xB9" "0.txt", &parts));
+	CHECK_EQ(parts[0], std::string("COM\xC2\xB9" "0.txt"));
+	CHECK(WebRemoteServer::sanitizeRelativePath("desktop.ini.txt", &parts));
+	CHECK(WebRemoteServer::sanitizeRelativePath("links/readme.txt", &parts));
+	CHECK(WebRemoteServer::sanitizeRelativePath("\xE6\x97\xA5\xE6\x9C\xAC/\xF0\x9F\x8E\xAE.pkg", &parts));
+	CHECK_EQ(parts.size(), size_t(2));
+}
+
+ORBISLINK_TEST(first_files_of_a_folder_share_one_folder)
+{
+	WebRemoteServer::Config config;
+	config.maxConnectionsPerClient = 16;
+	Fixture fixture("batchrace", config);
+	fixture.pair();
+	// Eight first files of the same folder at once: all of them in one folder.
+	const int count = 8;
+	std::vector<std::thread> threads;
+	std::atomic<int> created { 0 };
+	for(int i = 0; i < count; ++i)
+	{
+		threads.emplace_back([&fixture, &created, i]() {
+			if(fixture.upload("Pack/file" + std::to_string(i) + ".bin", "x", "racebatch").status == 201)
+				++created;
+		});
+	}
+	for(std::thread &thread : threads)
+		thread.join();
+	CHECK_EQ(created.load(), count);
+	const std::vector<std::string> files = fixture.filesOnDisk();
+	CHECK_EQ(files.size(), size_t(count));
+	for(const std::string &file : files)
+		if(!startsWith(file, "Pack/"))
+			orbislink_test::failCheck("in Pack/: " + file, __FILE__, __LINE__, "");
+	const std::vector<WebRemoteServer::Upload> uploads = fixture.server.uploads();
+	CHECK_EQ(uploads.size(), size_t(1));
+	CHECK_EQ(uploads[0].files, count);
+}
+
+ORBISLINK_TEST(the_uploads_list_keeps_the_newest)
+{
+	Fixture fixture("remembered");
+	fixture.pair();
+	for(int i = 0; i < 1005; ++i)
+		if(fixture.upload("f" + std::to_string(i) + ".bin", "x").status != 201)
+			orbislink_test::failCheck("upload " + std::to_string(i), __FILE__, __LINE__, "");
+	const std::vector<WebRemoteServer::Upload> uploads = fixture.server.uploads();
+	CHECK_EQ(uploads.size(), size_t(1000));
+	CHECK_EQ(uploads.front().name, std::string("f5.bin"));
+	CHECK_EQ(uploads.back().name, std::string("f1004.bin"));
+}
+
+ORBISLINK_TEST(the_upload_limit_setting_is_clamped)
+{
+	bool ok = false;
+	CHECK_EQ(Settings::fromJson(R"({"web_max_upload_mib":9223372036854775807})", &ok).webMaxUploadMiB,
+		int64_t(1024) * 1024);
+	CHECK_EQ(Settings::fromJson(R"({"web_max_upload_mib":-5})", &ok).webMaxUploadMiB, int64_t(1));
+	CHECK_EQ(Settings::fromJson(R"({"web_max_upload_mib":2048})", &ok).webMaxUploadMiB, int64_t(2048));
+}
+
+ORBISLINK_TEST(stop_is_prompt_and_can_repeat)
+{
+	// Started and stopped over and over, with a connection open each time:
+	// the accept thread is gone before its socket is closed, and stop does
+	// not wait for anything slow.
+	for(int i = 0; i < 5; ++i)
+	{
+		WebRemoteServer::Config config;
+		config.headerTimeoutMs = 30 * 1000;
+		Fixture fixture("stop" + std::to_string(i), config);
+		socket_t idle = connectTo(fixture.server.port());
+		std::this_thread::sleep_for(std::chrono::milliseconds(20));
+		const auto started = std::chrono::steady_clock::now();
+		fixture.server.stop();
+		CHECK(millisSince(started) < 2000);
+		CHECK(!fixture.server.running());
+		closeSocketHandle(idle);
+	}
+}
+
+TEST_MAIN()
