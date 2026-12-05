@@ -1564,11 +1564,34 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 	{
 		std::vector<FtpEntry> games;
 		std::string listError;
-		if(!remote.list("/user/home/" + user.folder + "/savedata_prospero", &games, &listError))
+		const std::string prospero = "/user/home/" + user.folder + "/savedata_prospero";
+		if(!remote.list(prospero, &games, &listError))
+		{
+			// Said in the log: a PS5's own saves missing from the page is
+			// otherwise silent.
+			// A user who never played a PS5 game has no such folder, and
+			// some servers answer that as an error.
+			logInfo("Saves: " + prospero + " not read (not there, or not readable)"
+				+ (listError.empty() ? std::string() : ": " + listError));
 			continue;
+		}
+		size_t taken = 0;
+		std::string others;
 		for(const FtpEntry &game : games)
-			if(game.isDirectory && validTitleId(game.name))
+		{
+			// A folder, or a link to one: some servers list the games'
+			// folders there as links.
+			if((game.isDirectory || game.isSymlink) && validTitleId(game.name))
+			{
 				ps5Titles.emplace_back(user.folder, game.name);
+				++taken;
+			}
+			else if(others.size() < 300)
+				others += (others.empty() ? "" : ", ") + game.name + (game.isDirectory ? "/" : "");
+		}
+		if(!games.empty())
+			logInfo("Saves: " + prospero + ": " + std::to_string(taken) + " game folder(s)"
+				+ (others.empty() ? std::string() : "; not read as games: " + others));
 	}
 	const size_t allTitles = titles.size() + ps5Titles.size();
 
@@ -1691,7 +1714,20 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 		std::vector<FtpEntry> files;
 		std::string listError;
 		if(!remote.list(consoleProsperoDir(account, titleId), &files, &listError))
+		{
+			logWarning("Saves: " + consoleProsperoDir(account, titleId) + " could not be read"
+				+ (listError.empty() ? "" : ": " + listError));
 			continue;
+		}
+		size_t images = 0;
+		std::string others;
+		for(const FtpEntry &file : files)
+			if(!file.isDirectory && startsWith(file.name, "sdimg_"))
+				++images;
+			else if(others.size() < 300)
+				others += (others.empty() ? "" : ", ") + file.name + (file.isDirectory ? "/" : "");
+		logInfo("Saves: " + consoleProsperoDir(account, titleId) + ": " + std::to_string(images) + " save image(s)"
+			+ (others.empty() ? std::string() : "; other entries: " + others));
 		for(const FtpEntry &file : files)
 		{
 			if(file.isDirectory || !startsWith(file.name, "sdimg_"))
