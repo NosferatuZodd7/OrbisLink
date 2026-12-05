@@ -3,6 +3,7 @@
 
 #include "orbislink/common/json.h"
 #include "orbislink/common/log.h"
+#include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
 #include "orbislink/ftp/ftp_client.h"
 #include "orbislink/pkg/sfo_parser.h"
@@ -251,6 +252,13 @@ bool startsWithBytes(const std::string &path, const char *magic, size_t length)
 	return in.read(&head[0], static_cast<std::streamsize>(length)) && head.compare(0, length, magic, length) == 0;
 }
 
+// A PS5 game's save image starts with the byte 0x02 (a PS4 game's with
+// 0x01).
+bool isPs5Image(const std::string &path)
+{
+	return startsWithBytes(path, "\x02", 1);
+}
+
 // A PSID folder: sixteen hex digits.
 bool isPsid(const std::string &name)
 {
@@ -307,6 +315,39 @@ bool copyFile(const std::string &from, const std::string &to)
 	return !failure;
 }
 
+// Whether earlier backup `a` was made before `b`, by their folder names:
+// "<YYYYMMDD-HHMMSS>", with "-2", "-3"… for more in the same second and
+// "-pc" for one made on this PC. The parts are compared in turn, numbers
+// as numbers ("-10" after "-9") and the "-pc" mark left out, so that the
+// order is the order they were made in.
+bool versionBefore(const std::string &a, const std::string &b)
+{
+	auto parts = [](const std::string &name) {
+		std::vector<std::string> kept;
+		for(const std::string &part : split(name, '-', true))
+			if(part != "pc")
+				kept.push_back(part);
+		return kept;
+	};
+	auto number = [](const std::string &part) {
+		return !part.empty() && part.size() < 19
+			&& std::all_of(part.begin(), part.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; });
+	};
+	const std::vector<std::string> x = parts(a);
+	const std::vector<std::string> y = parts(b);
+	for(size_t i = 0; i < x.size() && i < y.size(); ++i)
+	{
+		if(x[i] == y[i])
+			continue;
+		if(number(x[i]) && number(y[i]))
+			return std::stoll(x[i]) < std::stoll(y[i]);
+		return x[i] < y[i];
+	}
+	if(x.size() != y.size())
+		return x.size() < y.size();
+	return a < b;
+}
+
 // Earlier backups in a save's info folder, oldest first.
 std::vector<std::string> historyOf(const std::string &infoFolder)
 {
@@ -318,7 +359,9 @@ std::vector<std::string> historyOf(const std::string &infoFolder)
 		if(entry.is_directory() && !name.empty() && name.front() != '.')
 			versions.push_back(entry.path().u8string());
 	}
-	std::sort(versions.begin(), versions.end());
+	std::sort(versions.begin(), versions.end(), [](const std::string &a, const std::string &b) {
+		return versionBefore(fs::u8path(a).filename().u8string(), fs::u8path(b).filename().u8string());
+	});
 	return versions;
 }
 
@@ -344,6 +387,497 @@ void removeIfEmpty(const fs::path &folder)
 	std::error_code ignored;
 	if(fs::is_directory(folder, ignored) && fs::is_empty(folder, ignored))
 		fs::remove(folder, ignored);
+}
+
+// For the tests: a rename the vault makes in its own folder can be made to
+// fail, as one refused by the file system would.
+std::function<bool(const std::string &from, const std::string &to)> &renameFault()
+{
+	static std::function<bool(const std::string &, const std::string &)> fault;
+	return fault;
+}
+
+// Whether anything is at `path`: a file, a folder, or a link (even one that
+// leads nowhere).
+bool pathTaken(const std::string &path)
+{
+	std::error_code ignored;
+	return fs::symlink_status(fs::u8path(path), ignored).type() != fs::file_type::not_found;
+}
+
+// Moves `from` to `to`, never over something already there: rename()
+// replaces a file silently, and nothing kept may go that way.
+bool moveNoReplace(const std::string &from, const std::string &to, std::string *why)
+{
+	if(pathTaken(to))
+	{
+		if(why)
+			*why = "something is already at " + to;
+		return false;
+	}
+	if(renameFault() && renameFault()(from, to))
+	{
+		if(why)
+			*why = "could not move " + from + " to " + to + " (refused)";
+		return false;
+	}
+	std::error_code failure;
+	fs::rename(fs::u8path(from), fs::u8path(to), failure);
+	if(failure)
+	{
+		if(why)
+			*why = "could not move " + from + " to " + to + ": " + failure.message();
+		return false;
+	}
+	return true;
+}
+
+// `base`, or `base-2`, `base-3`… : the first name nothing is at.
+std::string freePath(const std::string &base)
+{
+	std::string path = base;
+	for(int n = 2; pathTaken(path); ++n)
+		path = base + "-" + std::to_string(n);
+	return path;
+}
+
+// Whether a save's info.json says it was made on this PC (re-signed, or
+// encrypted from a decrypted save) rather than backed up from a console.
+bool madeOnPc(const Json &json)
+{
+	return json.isObject()
+		&& (json["origin"].toString() == "pc" || json.contains("resigned_from") || json.contains("made_from"));
+}
+
+// Earlier backups made on this PC are named "<stamp>-pc" (or "<stamp>-pc-2"
+// when that name was taken): each kind is kept apart from the other.
+bool pcVersionName(const std::string &name)
+{
+	if(endsWith(name, "-pc"))
+		return true;
+	const size_t at = name.rfind("-pc-");
+	if(at == std::string::npos || at + 4 >= name.size())
+		return false;
+	return std::all_of(name.begin() + static_cast<std::ptrdiff_t>(at + 4), name.end(),
+		[](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; });
+}
+
+// Writes info.json through a temporary file beside it, renamed over it once
+// whole: a write that fails leaves the info.json before as it was.
+bool writeJsonReplacing(const std::string &path, const Json &json)
+{
+	const fs::path target = fs::u8path(path);
+	const std::string temporary = (target.parent_path() / fs::u8path("." + target.filename().u8string() + ".new")).u8string();
+	{
+		std::ofstream out(fs::u8path(temporary), std::ios::binary | std::ios::trunc);
+		out << json.dump();
+		out.close();
+		if(!out)
+		{
+			std::error_code ignored;
+			if(fs::is_regular_file(fs::u8path(temporary), ignored))
+				fs::remove(fs::u8path(temporary), ignored);
+			return false;
+		}
+	}
+	// Here replacing is the point: the new info.json takes the old one's place.
+	std::error_code failure;
+	if(!(renameFault() && renameFault()(temporary, path)))
+		fs::rename(fs::u8path(temporary), target, failure);
+	else
+		failure = std::make_error_code(std::errc::permission_denied);
+	if(failure)
+	{
+		std::error_code ignored;
+		fs::remove(fs::u8path(temporary), ignored);
+		return false;
+	}
+	return true;
+}
+
+// What keepIncoming moved, so that what follows it (writing info.json) can
+// still put the vault back as it was when it fails.
+struct KeptMoves
+{
+	std::string latestImage;
+	std::string latestKey;
+	std::string latestMeta;
+	std::string incoming;
+	std::string dir;
+	// The folder the latest before went to ("" when nothing was moved
+	// there), and which of its files went.
+	std::string earlier;
+	bool earlierImage = false;
+	bool earlierKey = false;
+	// The new files now in the latest's place.
+	bool newImage = false;
+	bool newKey = false;
+	bool newMeta = false;
+	// The latest's listing data, set aside while the new one is in place.
+	std::string oldMeta;
+};
+
+// Puts back everything keepIncoming moved: the new files go back into
+// `incoming`, the latest before back in its place, and the earlier-backup
+// folder made for it goes. False when something could not be moved back;
+// then nothing more is removed, so no file is lost.
+bool undoKept(KeptMoves &moves)
+{
+	bool whole = true;
+	std::string why;
+	auto back = [&](bool &flag, const std::string &from, const std::string &to) {
+		if(!flag)
+			return;
+		if(moveNoReplace(from, to, &why))
+			flag = false;
+		else
+		{
+			whole = false;
+			logWarning("Saves: the vault could not be put back as it was: " + why);
+		}
+	};
+	if(moves.newMeta)
+	{
+		back(moves.newMeta, moves.latestMeta, joinPath(moves.incoming, ".meta"));
+		if(!moves.newMeta && !moves.oldMeta.empty())
+		{
+			bool oldThere = true;
+			back(oldThere, moves.oldMeta, moves.latestMeta);
+			if(!oldThere)
+				moves.oldMeta.clear();
+		}
+	}
+	back(moves.newKey, moves.latestKey, joinPath(moves.incoming, moves.dir + ".bin"));
+	back(moves.newImage, moves.latestImage, joinPath(moves.incoming, moves.dir));
+	if(!moves.newKey && !moves.newImage)
+	{
+		back(moves.earlierKey, joinPath(moves.earlier, moves.dir + ".bin"), moves.latestKey);
+		back(moves.earlierImage, joinPath(moves.earlier, moves.dir), moves.latestImage);
+	}
+	// The folder made for the latest before: only once its files are back.
+	if(!moves.earlier.empty() && !moves.earlierImage && !moves.earlierKey)
+	{
+		std::error_code ignored;
+		fs::remove_all(fs::u8path(moves.earlier), ignored);
+		moves.earlier.clear();
+	}
+	return whole;
+}
+
+// The new files stay: what was set aside for a way back goes.
+void finishKept(const KeptMoves &moves)
+{
+	std::error_code ignored;
+	if(!moves.oldMeta.empty())
+		fs::remove_all(fs::u8path(moves.oldMeta), ignored);
+	fs::remove_all(fs::u8path(moves.incoming), ignored);
+}
+
+// The files in `incoming` ("<dir>" and "<dir>.bin", and its listing data in
+// ".meta" when `haveMeta`) become the latest backup of a save: the image in
+// `images`, the rest in its `info` folder. The latest before, whatever of
+// it is there (its image, its key, or both), goes with the earlier backups,
+// in a new folder named after its stamp in `before` ("-pc" added when it was
+// made on this PC). Nothing is ever overwritten: every move is checked, and
+// when one fails everything moved is put back and false returned, with why.
+// Without `withKey` (a PS5 game's save, its key inside the image) there is
+// no "<dir>.bin": the image alone.
+//
+// On success `moves` says what was moved: the caller writes info.json, then
+// calls finishKept(), or undoKept() when that fails.
+bool keepIncoming(const std::string &images, const std::string &info, const std::string &dir,
+	const std::string &incoming, bool haveMeta, const Json &before, bool withKey, KeptMoves *moves, std::string *error)
+{
+	KeptMoves &m = *moves;
+	m = KeptMoves();
+	m.latestImage = joinPath(images, dir);
+	m.latestKey = m.latestImage + ".bin";
+	m.latestMeta = joinPath(info, ".meta");
+	m.incoming = incoming;
+	m.dir = dir;
+	std::string why;
+	auto fail = [&](const std::string &what) {
+		undoKept(m);
+		if(error)
+			*error = what + (why.empty() ? std::string() : ": " + why);
+		return false;
+	};
+
+	const bool imageThere = pathTaken(m.latestImage);
+	const bool keyThere = withKey && pathTaken(m.latestKey);
+	if(imageThere || keyThere)
+	{
+		std::string stamp = before.isObject() ? before["stamp"].toString() : std::string();
+		if(stamp.empty() || !plainName(stamp) || stamp.front() == '.')
+			stamp = localStamp("%Y%m%d-%H%M%S") + "-before";
+		if(madeOnPc(before))
+			stamp += "-pc";
+		// A folder of its own, made now: nothing of an earlier backup is in it.
+		std::error_code made;
+		std::string earlier;
+		for(int n = 1; n < 1000; ++n)
+		{
+			const std::string candidate = joinPath(info, n == 1 ? stamp : stamp + "-" + std::to_string(n));
+			if(pathTaken(candidate))
+				continue;
+			if(fs::create_directory(fs::u8path(candidate), made) && !made)
+				earlier = candidate;
+			break;
+		}
+		if(earlier.empty())
+		{
+			why = made ? made.message() : std::string("no free name");
+			return fail("Could not make a folder for the backup before");
+		}
+		m.earlier = earlier;
+		// The image first, then its key: if the key cannot go, the image comes
+		// back, and the latest is as it was.
+		if(imageThere)
+		{
+			if(!moveNoReplace(m.latestImage, joinPath(earlier, dir), &why))
+				return fail("Could not move the backup before aside");
+			m.earlierImage = true;
+		}
+		if(keyThere)
+		{
+			if(!moveNoReplace(m.latestKey, joinPath(earlier, dir + ".bin"), &why))
+				return fail("Could not move the backup before aside");
+			m.earlierKey = true;
+		}
+		// A copy of its listing data goes with it, when this backup brings its
+		// own (else the one kept stays the latest's: the same save's).
+		if(haveMeta && directoryExists(m.latestMeta))
+		{
+			std::error_code copied;
+			fs::copy(fs::u8path(m.latestMeta), fs::u8path(joinPath(earlier, ".meta")), fs::copy_options::recursive,
+				copied);
+			if(copied)
+			{
+				why = copied.message();
+				return fail("Could not copy the listing data of the backup before");
+			}
+		}
+	}
+
+	std::error_code made;
+	fs::create_directories(fs::u8path(images), made);
+	if(made)
+	{
+		why = made.message();
+		return fail("Could not make the vault folder " + images);
+	}
+	if(!moveNoReplace(joinPath(incoming, dir), m.latestImage, &why))
+		return fail("Could not put the new backup in place");
+	m.newImage = true;
+	if(withKey)
+	{
+		if(!moveNoReplace(joinPath(incoming, dir + ".bin"), m.latestKey, &why))
+			return fail("Could not put the new backup in place");
+		m.newKey = true;
+	}
+	if(haveMeta)
+	{
+		if(pathTaken(m.latestMeta))
+		{
+			const std::string aside = freePath(joinPath(info, ".meta-before"));
+			if(!moveNoReplace(m.latestMeta, aside, &why))
+				return fail("Could not move the listing data before aside");
+			m.oldMeta = aside;
+		}
+		if(!moveNoReplace(joinPath(incoming, ".meta"), m.latestMeta, &why))
+		{
+			// Its own listing data back in its place.
+			if(!m.oldMeta.empty())
+			{
+				std::string ignoredWhy;
+				if(moveNoReplace(m.oldMeta, m.latestMeta, &ignoredWhy))
+					m.oldMeta.clear();
+			}
+			return fail("Could not put the new listing data in place");
+		}
+		m.newMeta = true;
+	}
+	return true;
+}
+
+// A name for a new backup: now, unless the one before or a copy known on a
+// console has it already (a copy of an earlier backup must not read as of
+// this one).
+std::string freshStamp(const Json &before, const std::vector<SaveCopy> &copies)
+{
+	const std::string now = localStamp("%Y%m%d-%H%M%S");
+	std::string stamp = now;
+	auto taken = [&](const std::string &candidate) {
+		if(before.isObject() && before["stamp"].toString() == candidate)
+			return true;
+		return std::any_of(copies.begin(), copies.end(),
+			[&candidate](const SaveCopy &copy) { return copy.stamp == candidate; });
+	};
+	for(int n = 2; taken(stamp); ++n)
+		stamp = now + "-" + std::to_string(n);
+	return stamp;
+}
+
+// A file going to the console: from `local`, to `remote`, `size` bytes.
+struct Placement
+{
+	std::string local;
+	std::string remote;
+	int64_t size = 0;
+};
+
+std::string folderOf(const std::string &remote)
+{
+	const size_t slash = remote.rfind('/');
+	return slash == 0 ? std::string("/") : remote.substr(0, slash);
+}
+
+std::string nameOf(const std::string &remote)
+{
+	return remote.substr(remote.rfind('/') + 1);
+}
+
+// The temporary names in the same folder: the new file while it uploads,
+// and the console's own file while the new one takes its place. Starting
+// with a dot, they are never taken for a save ("sdimg_…").
+std::string partPath(const std::string &remote)
+{
+	return folderOf(remote) + "/.orbislink-part-" + nameOf(remote);
+}
+
+std::string asidePath(const std::string &remote)
+{
+	return folderOf(remote) + "/.orbislink-old-" + nameOf(remote);
+}
+
+const FtpEntry *listedFile(const std::vector<FtpEntry> &entries, const std::string &name)
+{
+	for(const FtpEntry &entry : entries)
+		if(!entry.isDirectory && entry.name == name)
+			return &entry;
+	return nullptr;
+}
+
+// Puts files on the console without ever leaving one there in part. Each
+// goes up under a temporary name in its own folder; only once all of them
+// are there whole (their sizes as listed) does each take its real name,
+// over the console's own file. A server that refuses to rename over a file
+// gets the old one moved aside first, and deleted only once the new one is
+// in its place (put back when it cannot be). A failed or cut upload leaves
+// the console's files as they were, and the temporary ones are deleted.
+bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, const std::string &what,
+	const SaveVault::Progress &progress, std::string *error)
+{
+	auto fail = [error](const std::string &why) {
+		if(error)
+			*error = why;
+		return false;
+	};
+	// The temporary files from `from` up to (not including) `to`.
+	auto dropParts = [&](size_t from, size_t to) {
+		for(size_t i = from; i < to && i < files.size(); ++i)
+		{
+			std::string ignored;
+			remote.removeFile(partPath(files[i].remote), &ignored);
+		}
+	};
+	// Leftovers of an earlier try that stopped half way: out of the way.
+	std::map<std::string, std::vector<FtpEntry>> listings;
+	for(const Placement &file : files)
+	{
+		const std::string folder = folderOf(file.remote);
+		if(!listings.count(folder))
+		{
+			std::string listError;
+			remote.list(folder, &listings[folder], &listError);
+		}
+		const std::vector<FtpEntry> &there = listings[folder];
+		for(const std::string &stale : { partPath(file.remote), asidePath(file.remote) })
+			if(listedFile(there, nameOf(stale)))
+			{
+				std::string ignored;
+				remote.removeFile(stale, &ignored);
+			}
+	}
+
+	for(size_t i = 0; i < files.size(); ++i)
+	{
+		if(progress)
+			progress(files[i].remote, static_cast<double>(i) / static_cast<double>(files.size()));
+		std::string why;
+		if(!remote.upload(files[i].local, partPath(files[i].remote), &why))
+		{
+			logWarning("Saves: putting back " + what + " failed at " + files[i].remote + ": " + why);
+			// This one too: a cut upload may have left part of it.
+			dropParts(0, i + 1);
+			return fail(why.empty()
+					? std::string(QT_TRANSLATE_NOOP("Messages", "The console did not take the file")) + ": "
+						+ nameOf(files[i].remote)
+					: why);
+		}
+	}
+
+	// All there, and whole, before any of the console's own files is touched.
+	for(const Placement &file : files)
+	{
+		std::vector<FtpEntry> now;
+		std::string listError;
+		remote.list(folderOf(file.remote), &now, &listError);
+		const FtpEntry *entry = listedFile(now, nameOf(partPath(file.remote)));
+		if(!entry || entry->size != file.size)
+		{
+			const std::string got = entry ? std::to_string(entry->size) + " of " + std::to_string(file.size) + " bytes"
+										  : std::string("missing");
+			logWarning("Saves: putting back " + what + ": " + nameOf(file.remote) + " " + got);
+			dropParts(0, files.size());
+			return fail(std::string(QT_TRANSLATE_NOOP("Messages",
+				"The console did not take the file whole; its own file was left as it was")) + ": " + nameOf(file.remote)
+				+ " (" + got + ")");
+		}
+	}
+
+	for(size_t i = 0; i < files.size(); ++i)
+	{
+		const std::string &target = files[i].remote;
+		const std::string part = partPath(target);
+		std::string why;
+		if(remote.rename(part, target, &why))
+			continue;
+		// Refused: perhaps over a file that is there. That file aside, the
+		// new one in its place, and the old one deleted only then.
+		const std::string aside = asidePath(target);
+		std::string asideWhy;
+		bool placed = false;
+		if(remote.rename(target, aside, &asideWhy))
+		{
+			if(remote.rename(part, target, &why))
+			{
+				placed = true;
+				std::string ignored;
+				if(!remote.removeFile(aside, &ignored))
+					logWarning("Saves: " + aside + " could not be deleted: " + ignored);
+			}
+			else
+			{
+				std::string backWhy;
+				if(!remote.rename(aside, target, &backWhy))
+					logWarning("Saves: the console's own " + target + " could not be put back from " + aside + ": "
+						+ backWhy);
+			}
+		}
+		if(placed)
+			continue;
+		logWarning("Saves: putting back " + what + ": " + part + " could not become " + target + ": " + why);
+		dropParts(i, files.size());
+		// A save of two files with the first already in place is not whole:
+		// it has to be sent again.
+		const std::string message = i == 0
+			? QT_TRANSLATE_NOOP("Messages", "The console did not let the new file take the old one's place")
+			: QT_TRANSLATE_NOOP("Messages", "The console did not let the new file take the old one's place, and "
+				"part of the save was already put back: send it again");
+		return fail(message + std::string(": ") + nameOf(target) + (why.empty() ? std::string() : " (" + why + ")"));
+	}
+	return true;
 }
 
 } // namespace
@@ -437,6 +971,19 @@ std::string SaveVault::consoleMetaRoot(const std::string &account, const std::st
 	return "/user/home/" + account + "/savedata_meta/user/" + titleId;
 }
 
+bool SaveVault::validTitleId(const std::string &titleId)
+{
+	if(titleId.size() != 9)
+		return false;
+	for(size_t i = 0; i < 9; ++i)
+	{
+		const char c = titleId[i];
+		if(i < 4 ? !(c >= 'A' && c <= 'Z') : !(c >= '0' && c <= '9'))
+			return false;
+	}
+	return true;
+}
+
 std::string SaveVault::psidOfAccountId(const std::string &storedHex)
 {
 	return isPsid(storedHex) ? reverseHex(storedHex) : std::string();
@@ -462,30 +1009,128 @@ std::string SaveVault::userOf(const std::string &psid) const
 	return std::string();
 }
 
-std::string SaveVault::imageDir(const std::string &psid, const std::string &titleId) const
+std::string SaveVault::consoleProsperoDir(const std::string &account, const std::string &titleId)
 {
-	return joinPath(joinPath(joinPath(joinPath(root_, "PS4"), "SAVEDATA"), psid), titleId);
+	return "/user/home/" + account + "/savedata_prospero/" + titleId;
 }
 
-std::string SaveVault::infoDir(const std::string &psid, const std::string &titleId, const std::string &dir) const
+std::string SaveVault::imageDir(const std::string &psid, const std::string &titleId, SavePlatform platform) const
 {
-	return joinPath(joinPath(joinPath(joinPath(root_, ".vault"), psid), titleId), dir);
+	const char *top = platform == SavePlatform::Ps5 ? "PS5" : "PS4";
+	return joinPath(joinPath(joinPath(joinPath(root_, top), "SAVEDATA"), psid), titleId);
 }
 
-void SaveVault::prune(const std::string &infoFolder) const
+std::string SaveVault::infoDir(const std::string &psid, const std::string &titleId, const std::string &dir,
+	SavePlatform platform) const
 {
-	std::vector<std::string> versions = historyOf(infoFolder);
-	// The latest is the one in PS4/SAVEDATA; these are the ones before it.
-	while(versions.size() > static_cast<size_t>(kVersionsKept - 1))
+	// A PS5 game's under .vault/PS5: "PS5" is no PSID, so the two never meet.
+	std::string base = joinPath(root_, ".vault");
+	if(platform == SavePlatform::Ps5)
+		base = joinPath(base, "PS5");
+	return joinPath(joinPath(joinPath(base, psid), titleId), dir);
+}
+
+void SaveVault::prune(const std::string &infoFolder, bool latestMadeOnPc) const
+{
+	// Backups from a console and versions made on this PC (re-signed, or
+	// encrypted from a decrypted save) are kept apart: up to kVersionsKept of
+	// each, the latest (the one in PS4/SAVEDATA) counted with its own kind.
+	// Making versions on the PC never pushes a console's backup out, and
+	// the oldest of the same kind is the one that goes.
+	std::vector<std::string> console;
+	std::vector<std::string> pc;
+	for(const std::string &version : historyOf(infoFolder))
+		(pcVersionName(fs::u8path(version).filename().u8string()) ? pc : console).push_back(version);
+	auto keep = [](std::vector<std::string> &versions, size_t kept) {
+		while(versions.size() > kept)
+		{
+			std::error_code ignored;
+			fs::remove_all(fs::u8path(versions.front()), ignored);
+			versions.erase(versions.begin());
+		}
+	};
+	const size_t all = static_cast<size_t>(kVersionsKept);
+	keep(console, latestMadeOnPc ? all : all - 1);
+	keep(pc, latestMadeOnPc ? all - 1 : all);
+}
+
+namespace {
+
+// What a save's info.json says of it (names, dates, copies, users); the
+// files it lists as they were at the latest backup.
+std::vector<SaveFile> readInfo(const Json &json, SaveInfo &save)
+{
+	std::vector<SaveFile> listed;
+	if(!json.isObject())
+		return listed;
+	save.account = json["account"].toString();
+	save.gameTitle = json["game_title"].toString();
+	save.saveTitle = json["save_title"].toString();
+	save.detail = json["detail"].toString();
+	save.accountId = json["account_id"].toString();
+	save.backedUpAt = json["backed_up_at"].toString();
+	save.stamp = json["stamp"].toString();
+	save.encryptedBy = json["encrypted_by"].toString();
+	listed = filesFromJson(json["files"]);
+	save.copies = copiesFromJson(json["copies"]);
+	save.users = stringsFromJson(json["users"]);
+	// Kept before copies were: the one it was backed up from.
+	if(!json.contains("copies") && isAccountId(save.account))
+		save.copies.push_back({ save.account, save.stamp, listed });
+	addUser(save.users, isAccountId(save.account) ? save.account : std::string());
+	return listed;
+}
+
+} // namespace
+
+void SaveVault::readVaultPs5(std::map<std::string, SaveInfo> &out)
+{
+	const fs::path saves = fs::u8path(joinPath(joinPath(root_, "PS5"), "SAVEDATA"));
+	std::error_code error;
+	for(const auto &owner : fs::directory_iterator(saves, error))
 	{
-		std::error_code ignored;
-		fs::remove_all(fs::u8path(versions.front()), ignored);
-		versions.erase(versions.begin());
+		const std::string psid = toLower(owner.path().filename().u8string());
+		if(!owner.is_directory() || !isPsid(psid))
+			continue;
+		for(const auto &title : fs::directory_iterator(owner.path(), error))
+		{
+			const std::string titleId = title.path().filename().u8string();
+			if(!title.is_directory() || !validTitleId(titleId))
+				continue;
+			// Each file is a save's image (its key is inside it).
+			for(const auto &file : fs::directory_iterator(title.path(), error))
+			{
+				const std::string name = file.path().filename().u8string();
+				if(!file.is_regular_file() || !plainName(name) || name.front() == '.')
+					continue;
+				SaveInfo save;
+				save.platform = SavePlatform::Ps5;
+				save.psid = psid;
+				save.titleId = titleId;
+				save.dir = name;
+				save.inVault = true;
+				const std::string info = infoDir(psid, titleId, name, SavePlatform::Ps5);
+				const std::vector<SaveFile> listed = readInfo(readJson(joinPath(info, "info.json")), save);
+				if(!isAccountId(save.account))
+					save.account = userOf(psid);
+				SaveFile kept { imageRelative(name), static_cast<int64_t>(fs::file_size(file.path(), error)), std::string() };
+				const SaveFile *known = findFile(listed, kept.relative);
+				if(known && known->size == kept.size)
+					kept.modified = known->modified;
+				save.vaultFiles.push_back(kept);
+				save.versions = 1 + static_cast<int>(historyOf(info).size());
+				const std::string icon = joinPath(info, "icon0.png");
+				if(fileExists(icon))
+					save.iconPath = icon;
+				out[save.key()] = save;
+			}
+		}
 	}
 }
 
 void SaveVault::readVault(std::map<std::string, SaveInfo> &out)
 {
+	readVaultPs5(out);
 	migrateLegacy();
 	readLegacy(out);
 	const fs::path saves = fs::u8path(joinPath(joinPath(root_, "PS4"), "SAVEDATA"));
@@ -497,7 +1142,7 @@ void SaveVault::readVault(std::map<std::string, SaveInfo> &out)
 			continue;
 		for(const auto &title : fs::directory_iterator(owner.path(), error))
 		{
-			if(!title.is_directory())
+			if(!title.is_directory() || !validTitleId(title.path().filename().u8string()))
 				continue;
 			for(const auto &file : fs::directory_iterator(title.path(), error))
 			{
@@ -511,25 +1156,7 @@ void SaveVault::readVault(std::map<std::string, SaveInfo> &out)
 				save.dir = name;
 				save.inVault = true;
 				const std::string info = infoDir(psid, save.titleId, save.dir);
-				const Json json = readJson(joinPath(info, "info.json"));
-				std::vector<SaveFile> listed;
-				if(json.isObject())
-				{
-					save.account = json["account"].toString();
-					save.gameTitle = json["game_title"].toString();
-					save.saveTitle = json["save_title"].toString();
-					save.detail = json["detail"].toString();
-					save.accountId = json["account_id"].toString();
-					save.backedUpAt = json["backed_up_at"].toString();
-					save.stamp = json["stamp"].toString();
-					listed = filesFromJson(json["files"]);
-					save.copies = copiesFromJson(json["copies"]);
-					save.users = stringsFromJson(json["users"]);
-					// Kept before copies were: the one it was backed up from.
-					if(!json.contains("copies") && isAccountId(save.account))
-						save.copies.push_back({ save.account, save.stamp, listed });
-					addUser(save.users, isAccountId(save.account) ? save.account : std::string());
-				}
+				const std::vector<SaveFile> listed = readInfo(readJson(joinPath(info, "info.json")), save);
 				if(!isAccountId(save.account))
 					save.account = userOf(psid);
 				// The files as they are, with the console's dates when the
@@ -606,7 +1233,7 @@ void SaveVault::readUsb(std::map<std::string, SaveInfo> &out, SaveRemote *remote
 			for(const auto &title : fs::directory_iterator(owner.path(), error))
 			{
 				const std::string titleId = title.path().filename().u8string();
-				if(!title.is_directory() || !plainName(titleId))
+				if(!title.is_directory() || !validTitleId(titleId))
 					continue;
 				for(const auto &file : fs::directory_iterator(title.path(), error))
 				{
@@ -651,7 +1278,7 @@ void SaveVault::readUsb(std::map<std::string, SaveInfo> &out, SaveRemote *remote
 				continue;
 			for(const FtpEntry &title : titles)
 			{
-				if(!title.isDirectory || !plainName(title.name))
+				if(!title.isDirectory || !validTitleId(title.name))
 					continue;
 				const std::string folder = saves + "/" + owner.name + "/" + title.name;
 				std::vector<FtpEntry> files;
@@ -689,7 +1316,7 @@ void SaveVault::readLegacy(std::map<std::string, SaveInfo> &out) const
 			continue;
 		for(const auto &title : fs::directory_iterator(account.path(), error))
 		{
-			if(!title.is_directory())
+			if(!title.is_directory() || !validTitleId(title.path().filename().u8string()))
 				continue;
 			for(const auto &dir : fs::directory_iterator(title.path(), error))
 			{
@@ -765,7 +1392,7 @@ void SaveVault::migrateLegacy()
 				const Json latestInfo = readJson(joinPath(versions.back(), "vault.json"));
 				save.accountId = latestInfo["account_id"].toString();
 				const std::string psid = psidFor(save);
-				if(!isPsid(psid) || !plainName(save.dir) || !plainName(save.titleId))
+				if(!isPsid(psid) || !plainName(save.dir) || !validTitleId(save.titleId))
 					continue;
 
 				const std::string images = imageDir(psid, save.titleId);
@@ -821,7 +1448,7 @@ void SaveVault::migrateLegacy()
 					logWarning("Saves: could not move " + save.key() + " to the new layout; kept as it was.");
 					continue;
 				}
-				prune(info);
+				prune(info, false);
 				std::error_code ignored;
 				fs::remove_all(folder, ignored);
 				logInfo("Saves: moved " + save.key() + " to PS4/SAVEDATA/" + psid);
@@ -928,9 +1555,22 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 		if(!remote.list("/user/home/" + user.folder + "/savedata", &games, &listError))
 			continue;
 		for(const FtpEntry &game : games)
-			if(game.isDirectory && plainName(game.name))
+			if(game.isDirectory && validTitleId(game.name))
 				titles.emplace_back(user.folder, game.name);
 	}
+	// A PS5's own games' saves, in savedata_prospero: read after the others.
+	std::vector<std::pair<std::string, std::string>> ps5Titles; // account, title
+	for(const ConsoleUser &user : users_)
+	{
+		std::vector<FtpEntry> games;
+		std::string listError;
+		if(!remote.list("/user/home/" + user.folder + "/savedata_prospero", &games, &listError))
+			continue;
+		for(const FtpEntry &game : games)
+			if(game.isDirectory && validTitleId(game.name))
+				ps5Titles.emplace_back(user.folder, game.name);
+	}
+	const size_t allTitles = titles.size() + ps5Titles.size();
 
 	std::vector<SaveInfo> found;
 	// Saves whose own image or key is gone, only the system's copies left:
@@ -941,7 +1581,7 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 		const std::string &account = titles[t].first;
 		const std::string &titleId = titles[t].second;
 		if(progress)
-			progress(titleId, static_cast<double>(t) / titles.size());
+			progress(titleId, static_cast<double>(t) / allTitles);
 		std::vector<FtpEntry> files;
 		std::string listError;
 		if(!remote.list(consoleSaveDir(account, titleId), &files, &listError))
@@ -1039,6 +1679,40 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 		}
 	}
 
+	// A PS5 game's saves: each "sdimg_<dir>" is one, whole (its key is
+	// inside). Its param.sfo is inside the encrypted image too, so it has no
+	// names of its own here: the game's name is given below.
+	for(size_t t = 0; t < ps5Titles.size(); ++t)
+	{
+		const std::string &account = ps5Titles[t].first;
+		const std::string &titleId = ps5Titles[t].second;
+		if(progress)
+			progress(titleId, static_cast<double>(titles.size() + t) / allTitles);
+		std::vector<FtpEntry> files;
+		std::string listError;
+		if(!remote.list(consoleProsperoDir(account, titleId), &files, &listError))
+			continue;
+		for(const FtpEntry &file : files)
+		{
+			if(file.isDirectory || !startsWith(file.name, "sdimg_"))
+				continue;
+			const std::string dir = file.name.substr(6);
+			// "sce_bu_" is the PS4's name for its own backup copy of a save;
+			// should a PS5 keep one so too, it is not another save.
+			if(!plainName(dir) || startsWith(dir, "sce_bu_"))
+				continue;
+			SaveInfo save;
+			save.platform = SavePlatform::Ps5;
+			save.account = account;
+			save.titleId = titleId;
+			save.dir = dir;
+			save.onConsole = true;
+			save.consoleFiles = { { imageRelative(dir), file.size, file.modified } };
+			save.psid = psidFor(save);
+			found.push_back(std::move(save));
+		}
+	}
+
 	// A user's PSID where no link says it: what its saves' ACCOUNT_ID says,
 	// when most of them agree.
 	std::map<std::string, std::map<std::string, int>> votes;
@@ -1081,7 +1755,8 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 			for(const auto &pair : merged)
 			{
 				const SaveInfo &kept = pair.second;
-				if(kept.inVault && isPsid(kept.psid) && kept.titleId == save.titleId && kept.dir == save.dir
+				if(kept.inVault && isPsid(kept.psid) && kept.platform == save.platform && kept.titleId == save.titleId
+					&& kept.dir == save.dir
 					&& std::find(kept.users.begin(), kept.users.end(), save.account) != kept.users.end())
 				{
 					save.psid = kept.psid;
@@ -1130,8 +1805,9 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 		{
 			std::vector<std::string> been = save.users;
 			addUser(been, save.account);
+			// (Only a PS4 game's save leaves the system's copies behind.)
 			const auto broken = brokenHere.find(save.titleId + "/" + save.dir);
-			if(broken != brokenHere.end())
+			if(broken != brokenHere.end() && !save.isPs5())
 				addUser(been, broken->second);
 			for(const ConsoleUser &candidate : users_)
 				if(candidate.psid.empty() && std::find(been.begin(), been.end(), candidate.folder) != been.end())
@@ -1161,7 +1837,9 @@ bool SaveVault::backup(SaveRemote &remote, SaveInfo &save, std::string *error, c
 	const std::vector<SaveFile> &source = fromUsb ? save.usbFiles : save.consoleFiles;
 	const SaveFile *image = findFile(source, imageRelative(save.dir));
 	const SaveFile *key = findFile(source, keyRelative(save.dir));
-	if((!save.onConsole && !fromUsb) || !image || !key || !plainName(save.dir) || !plainName(save.titleId))
+	// A PS5 game's save is its image alone: the key is inside it.
+	const bool ps5 = save.isPs5();
+	if((!save.onConsole && !fromUsb) || !image || (!key && !ps5) || !plainName(save.dir) || !validTitleId(save.titleId))
 	{
 		if(error)
 			*error = fromUsb ? "This save is not whole on the USB drive." : "This save is not whole on the console.";
@@ -1174,8 +1852,8 @@ bool SaveVault::backup(SaveRemote &remote, SaveInfo &save, std::string *error, c
 			*error = "No PSID known for this console user: link it to an Account ID first.";
 		return false;
 	}
-	const std::string images = imageDir(psid, save.titleId);
-	const std::string info = infoDir(psid, save.titleId, save.dir);
+	const std::string images = imageDir(psid, save.titleId, save.platform);
+	const std::string info = infoDir(psid, save.titleId, save.dir, save.platform);
 	const std::string incoming = joinPath(info, ".incoming");
 	std::error_code ignored;
 	fs::remove_all(fs::u8path(incoming), ignored);
@@ -1184,15 +1862,17 @@ bool SaveVault::backup(SaveRemote &remote, SaveInfo &save, std::string *error, c
 	// Both files in first, whole, before anything kept is touched.
 	const SaveFile *parts[] = { image, key };
 	const std::string names[] = { save.dir, save.dir + ".bin" };
-	for(int i = 0; i < 2; ++i)
+	const int count = ps5 ? 1 : 2;
+	const std::string consoleDir =
+		ps5 ? consoleProsperoDir(save.account, save.titleId) : consoleSaveDir(save.account, save.titleId);
+	for(int i = 0; i < count; ++i)
 	{
 		if(progress)
-			progress(parts[i]->relative, i / 2.0);
+			progress(parts[i]->relative, static_cast<double>(i) / count);
 		const std::string local = joinPath(incoming, names[i]);
 		bool copied = false;
 		if(!fromUsb)
-			copied = remote.download(consoleSaveDir(save.account, save.titleId) + "/" + parts[i]->relative.substr(9),
-				local, error);
+			copied = remote.download(consoleDir + "/" + parts[i]->relative.substr(9), local, error);
 		else if(save.usbOnConsole)
 			copied = remote.download(save.usbFolder + "/" + names[i], local, error);
 		else if(!(copied = copyFile(joinPath(save.usbFolder, names[i]), local)) && error)
@@ -1206,6 +1886,10 @@ bool SaveVault::backup(SaveRemote &remote, SaveInfo &save, std::string *error, c
 			return false;
 		}
 	}
+	// A PS5 game's image starts with 0x02: noted when this one does not (it
+	// is kept all the same; putting back checks it).
+	if(ps5 && !isPs5Image(joinPath(incoming, save.dir)))
+		logWarning("Saves: " + save.key() + ": the image does not start as a PS5 game's save does.");
 
 	// Its listing data and icon from savedata_meta (small files), when the
 	// console lets them be read: a console it is put back on without them
@@ -1242,49 +1926,25 @@ bool SaveVault::backup(SaveRemote &remote, SaveInfo &save, std::string *error, c
 	}
 
 	// The backup before goes with the earlier ones.
-	const std::string latestImage = joinPath(images, save.dir);
-	const std::string latestKey = latestImage + ".bin";
-	const std::string latestMeta = joinPath(info, ".meta");
 	const Json before = readJson(joinPath(info, "info.json"));
-	if(fileExists(latestImage) && fileExists(latestKey))
+	KeptMoves moves;
+	std::string keepError;
+	if(!keepIncoming(images, info, save.dir, incoming, haveMeta, before, !ps5, &moves, &keepError))
 	{
-		std::string stamp = before.isObject() ? before["stamp"].toString() : std::string();
-		if(stamp.empty() || !plainName(stamp) || stamp.front() == '.')
-			stamp = localStamp("%Y%m%d-%H%M%S") + "-before";
-		std::string earlier = joinPath(info, stamp);
-		for(int n = 2; directoryExists(earlier); ++n)
-			earlier = joinPath(info, stamp + "-" + std::to_string(n));
-		ensureDir(earlier);
-		fs::rename(fs::u8path(latestImage), fs::u8path(joinPath(earlier, save.dir)), ignored);
-		fs::rename(fs::u8path(latestKey), fs::u8path(joinPath(earlier, save.dir + ".bin")), ignored);
-		// A copy of its listing data goes with it, when this backup brings its
-		// own (else the one kept stays the latest's: the same save's). A copy,
-		// so the latest keeps one should the new files fail to go in below.
-		if(haveMeta && directoryExists(latestMeta))
-			fs::copy(fs::u8path(latestMeta), fs::u8path(joinPath(earlier, ".meta")),
-				fs::copy_options::recursive | fs::copy_options::overwrite_existing, ignored);
-	}
-	ensureDir(images);
-	std::error_code moved;
-	fs::rename(fs::u8path(joinPath(incoming, names[0])), fs::u8path(latestImage), moved);
-	if(!moved)
-		fs::rename(fs::u8path(joinPath(incoming, names[1])), fs::u8path(latestKey), moved);
-	if(!moved && haveMeta)
-	{
-		fs::remove_all(fs::u8path(latestMeta), ignored);
-		fs::rename(fs::u8path(incomingMeta), fs::u8path(latestMeta), ignored);
-	}
-	fs::remove_all(fs::u8path(incoming), ignored);
-	if(moved)
-	{
+		fs::remove_all(fs::u8path(incoming), ignored);
+		logWarning("Saves: backing up " + save.key() + ": " + keepError);
 		if(error)
-			*error = "Could not write to the vault folder: " + moved.message();
+			*error = std::string(QT_TRANSLATE_NOOP("Messages",
+				"Could not write to the vault folder; the vault was left as it was")) + ": " + keepError;
 		return false;
 	}
 
 	save.backedUpAt = localStamp("%Y-%m-%d %H:%M");
 	save.psid = psid;
-	save.vaultFiles = { *image, *key };
+	if(ps5)
+		save.vaultFiles = { *image };
+	else
+		save.vaultFiles = { *image, *key };
 	// The copies on other consoles are of the backups before this one now.
 	save.copies.clear();
 	save.users.clear();
@@ -1298,16 +1958,7 @@ bool SaveVault::backup(SaveRemote &remote, SaveInfo &save, std::string *error, c
 		addUser(save.users, isAccountId(before["account"].toString()) ? before["account"].toString() : std::string());
 	}
 	// Its own name: a copy of an earlier backup must not read as of this one.
-	const std::string now = localStamp("%Y%m%d-%H%M%S");
-	std::string stamp = now;
-	auto taken = [&](const std::string &candidate) {
-		if(before.isObject() && before["stamp"].toString() == candidate)
-			return true;
-		return std::any_of(save.copies.begin(), save.copies.end(),
-			[&candidate](const SaveCopy &copy) { return copy.stamp == candidate; });
-	};
-	for(int n = 2; taken(stamp); ++n)
-		stamp = now + "-" + std::to_string(n);
+	const std::string stamp = freshStamp(before, save.copies);
 	save.stamp = stamp;
 	// Where it came from has this backup: the console user (a USB drive is
 	// not one).
@@ -1330,23 +1981,34 @@ bool SaveVault::backup(SaveRemote &remote, SaveInfo &save, std::string *error, c
 	json.set("files", filesToJson(save.vaultFiles));
 	json.set("copies", copiesToJson(save.copies));
 	json.set("users", stringsToJson(save.users));
-	if(!writeJson(joinPath(info, "info.json"), json))
+	// Its folder says it too; written for whoever reads info.json alone.
+	if(ps5)
+		json.set("platform", Json::fromString("ps5"));
+	json.set("origin", Json::fromString("console"));
+	if(!writeJsonReplacing(joinPath(info, "info.json"), json))
 	{
+		// The files and info.json go together: without its info.json the new
+		// backup does not stay, and the one before is put back.
+		undoKept(moves);
+		fs::remove_all(fs::u8path(incoming), ignored);
 		if(error)
-			*error = "Could not write to the vault folder.";
+			*error = QT_TRANSLATE_NOOP("Messages",
+				"Could not write the save's info.json to the vault folder; the vault was left as it was.");
 		return false;
 	}
+	finishKept(moves);
 	const std::string icon = joinPath(info, "icon0.png");
 	if(!save.iconPath.empty() && save.iconPath != icon && fileExists(save.iconPath))
 		copyFile(save.iconPath, icon);
 	if(fileExists(icon))
 		save.iconPath = icon;
-	prune(info);
+	prune(info, false);
 	save.inVault = true;
 	save.versions = 1 + static_cast<int>(historyOf(info).size());
 	if(progress)
 		progress(std::string(), 1.0);
-	logInfo("Saves: backed up " + save.key() + (fromUsb ? " from a USB drive" : "") + " to PS4/SAVEDATA/" + psid);
+	logInfo("Saves: backed up " + save.key() + (fromUsb ? " from a USB drive" : "") + " to "
+		+ (ps5 ? "PS5" : "PS4") + "/SAVEDATA/" + psid);
 	return true;
 }
 
@@ -1361,8 +2023,10 @@ bool SaveVault::restore(SaveRemote &remote, const SaveInfo &save, const std::str
 	const std::string user = account.empty() ? save.account : account;
 	if(!isAccountId(user))
 		return fail("No console user for this save: link its PSID to a console user first.");
-	if(!save.inVault || !isPsid(save.psid) || !plainName(save.dir) || !plainName(save.titleId))
+	if(!save.inVault || !isPsid(save.psid) || !plainName(save.dir) || !validTitleId(save.titleId))
 		return fail("This save has no backup in the vault.");
+	if(save.isPs5())
+		return restorePs5(remote, save, user, error, progress);
 	const std::string image = joinPath(imageDir(save.psid, save.titleId), save.dir);
 	const std::string key = image + ".bin";
 	if(!fileExists(image) || !fileExists(key))
@@ -1381,18 +2045,9 @@ bool SaveVault::restore(SaveRemote &remote, const SaveInfo &save, const std::str
 	const std::string target = consoleSaveDir(user, save.titleId);
 	ensureRemoteDir(remote, "/user/home/" + user + "/savedata");
 	ensureRemoteDir(remote, target);
-	const std::pair<std::string, std::string> files[] = {
-		{ image, target + "/sdimg_" + save.dir }, { key, target + "/" + save.dir + ".bin" } };
-	for(size_t i = 0; i < 2; ++i)
-	{
-		if(progress)
-			progress(files[i].second, i / 2.0);
-		if(!remote.upload(files[i].first, files[i].second, error))
-		{
-			logWarning("Saves: putting back " + save.key() + " failed at " + files[i].second);
-			return false;
-		}
-	}
+	if(!placeOnConsole(remote, { { image, target + "/sdimg_" + save.dir, fileSize(image) },
+			{ key, target + "/" + save.dir + ".bin", fileSize(key) } }, save.key(), progress, error))
+		return false;
 
 	// Both there, and whole: a save put back in part is worse than none.
 	std::vector<FtpEntry> now;
@@ -1469,11 +2124,438 @@ bool SaveVault::restore(SaveRemote &remote, const SaveInfo &save, const std::str
 		addUser(been, user);
 		json.set("copies", copiesToJson(copies));
 		json.set("users", stringsToJson(been));
-		writeJson(joinPath(info, "info.json"), json);
+		writeJsonReplacing(joinPath(info, "info.json"), json);
 	}
 	if(progress)
 		progress(std::string(), 1.0);
 	logInfo("Saves: put back " + save.key() + " for user " + user);
+	return true;
+}
+
+bool SaveVault::restorePs5(SaveRemote &remote, const SaveInfo &save, const std::string &user, std::string *error,
+	const Progress &progress)
+{
+	auto fail = [error](const std::string &why) {
+		if(error)
+			*error = why;
+		return false;
+	};
+	const std::string image = joinPath(imageDir(save.psid, save.titleId, SavePlatform::Ps5), save.dir);
+	if(fileSize(image) <= 0)
+		return fail("This save's backup is not whole in the vault.");
+	// Only a PS5 game's image goes over a PS5 game's save.
+	if(!isPs5Image(image))
+		return fail("The vault's image of this save is not a PS5 game's save: it is not put back.");
+
+	std::vector<FtpEntry> users;
+	std::string listError;
+	if(!remote.list("/user/home", &users, &listError))
+		return fail(listError.empty() ? std::string("The console's users could not be read.") : listError);
+	if(std::none_of(users.begin(), users.end(),
+		   [&user](const FtpEntry &entry) { return entry.isDirectory && entry.name == user; }))
+		return fail("This console has no user " + user + ": a save only goes back to its own.");
+
+	// Only over the same save, already there: copying an image back over its
+	// own save (the game closed) is known to be safe; a PS5 save the console
+	// does not have would also need its row in the console's list of saves,
+	// and adding one is not known to work. Nothing is made here.
+	const std::string target = consoleProsperoDir(user, save.titleId);
+	const std::string name = "sdimg_" + save.dir;
+	auto imageIn = [&](const std::vector<FtpEntry> &entries) -> const FtpEntry * {
+		for(const FtpEntry &entry : entries)
+			if(!entry.isDirectory && entry.name == name)
+				return &entry;
+		return nullptr;
+	};
+	std::vector<FtpEntry> before;
+	listError.clear();
+	if(!remote.list(target, &before, &listError) || !imageIn(before))
+		return fail("This PS5 game's save (" + save.titleId + "/" + save.dir + ") is not on the console for user "
+			+ user + ": a PS5 game's save only goes back over the same save. Start the game once to make it, "
+			"close it, and put the backup back then.");
+
+	if(!placeOnConsole(remote, { { image, target + "/" + name, fileSize(image) } }, save.key(), progress, error))
+		return false;
+
+	// There, and whole: a save put back in part is worse than none.
+	std::vector<FtpEntry> now;
+	remote.list(target, &now, &listError);
+	const FtpEntry *entry = imageIn(now);
+	const int64_t want = fileSize(image);
+	if(!entry || entry->size != want)
+	{
+		const std::string got =
+			entry ? std::to_string(entry->size) + " of " + std::to_string(want) + " bytes" : std::string("missing");
+		logWarning("Saves: putting back " + save.key() + ": " + name + " " + got);
+		return fail("The console did not take " + name + " whole (" + got + ").");
+	}
+
+	// That user's copy is now the latest backup, with the dates the console
+	// gave it, as for a PS4 game's save.
+	const std::string info = infoDir(save.psid, save.titleId, save.dir, SavePlatform::Ps5);
+	Json json = readJson(joinPath(info, "info.json"));
+	if(json.isObject())
+	{
+		std::vector<SaveCopy> copies = copiesFromJson(json["copies"]);
+		std::vector<std::string> been = stringsFromJson(json["users"]);
+		const std::string from = json["account"].toString();
+		addUser(been, isAccountId(from) ? from : std::string());
+		recordCopy(copies, { user, json["stamp"].toString(), { { imageRelative(save.dir), entry->size, entry->modified } } });
+		addUser(been, user);
+		json.set("copies", copiesToJson(copies));
+		json.set("users", stringsToJson(been));
+		writeJsonReplacing(joinPath(info, "info.json"), json);
+	}
+	if(progress)
+		progress(std::string(), 1.0);
+	logInfo("Saves: put back " + save.key() + " for user " + user);
+	return true;
+}
+
+namespace {
+
+// "0123456789abcdef" → its 8 bytes, in that order.
+std::vector<uint8_t> bytesOfHex(const std::string &hex)
+{
+	std::vector<uint8_t> bytes;
+	for(size_t i = 0; i + 1 < hex.size(); i += 2)
+		bytes.push_back(static_cast<uint8_t>(std::stoul(hex.substr(i, 2), nullptr, 16)));
+	return bytes;
+}
+
+// A copy of a save's listing data (its .meta folder) with each param.sfo
+// in it saying the new owner. False when one could not be changed: a
+// listing that names the old owner would not go with the new save.
+bool copyListingFor(const std::string &from, const std::string &to, const std::vector<uint8_t> &account)
+{
+	std::error_code failure;
+	fs::copy(fs::u8path(from), fs::u8path(to), fs::copy_options::recursive, failure);
+	if(failure)
+		return false;
+	bool sfo = false;
+	std::error_code walkError;
+	for(fs::recursive_directory_iterator it(fs::u8path(to), walkError), end; !walkError && it != end;
+		it.increment(walkError))
+	{
+		if(!it->is_regular_file())
+			continue;
+		const std::string path = it->path().u8string();
+		if(fileSize(path) > kMetaFileMax || !startsWithBytes(path, "\0PSF", 4))
+			continue;
+		std::vector<uint8_t> data;
+		std::string why;
+		if(!readFile(path, &data) || !patchSfoBytes(data, "ACCOUNT_ID", account, &why))
+		{
+			logWarning("Saves: the listing data " + it->path().filename().u8string() + " could not be given the new "
+				"account" + (why.empty() ? std::string() : ": " + why) + ".");
+			return false;
+		}
+		std::ofstream out(it->path(), std::ios::binary | std::ios::trunc);
+		out.write(reinterpret_cast<const char *>(data.data()), static_cast<std::streamsize>(data.size()));
+		out.close();
+		if(!out)
+			return false;
+		sfo = true;
+	}
+	return !walkError && sfo;
+}
+
+} // namespace
+
+bool SaveVault::resignCopy(const SaveInfo &save, const std::string &accountId, const Resigner &resigner,
+	SaveInfo *copy, std::string *error)
+{
+	auto fail = [error](const std::string &why) {
+		if(error)
+			*error = why;
+		return false;
+	};
+	// The PS5's save helper re-signs PS4 games' saves (an image and its key);
+	// a PS5 game's save is not one of them, for now.
+	if(save.isPs5())
+		return fail("Re-signing is only for PS4 games' saves for now: this is a PS5 game's save, which the PS5's "
+			"save helper does not re-sign here.");
+	const std::string account = toLower(accountId);
+	const std::string psid = psidOfAccountId(account);
+	if(psid.empty() || account == std::string(16, '0'))
+		return fail("Not an Account ID: 16 hexadecimal digits are needed.");
+	if(!save.inVault || !isPsid(save.psid) || !plainName(save.dir) || !validTitleId(save.titleId))
+		return fail("This save has no backup in the vault.");
+	const std::string image = joinPath(imageDir(save.psid, save.titleId), save.dir);
+	const std::string key = image + ".bin";
+	if(!fileExists(image) || !fileExists(key))
+		return fail("This save's backup is not whole in the vault.");
+	if(psid == save.psid)
+		return fail("This save already belongs to that account.");
+	if(!resigner)
+		return fail("Nothing to re-sign the save with.");
+
+	// The new files come in beside the info of the save they will be, and
+	// stay apart until they are whole.
+	const std::string images = imageDir(psid, save.titleId);
+	const std::string info = infoDir(psid, save.titleId, save.dir);
+	const std::string incoming = joinPath(info, ".incoming-resign");
+	const bool infoWasThere = directoryExists(info);
+	std::error_code ignored;
+	fs::remove_all(fs::u8path(incoming), ignored);
+	ensureDir(incoming);
+	auto cleanUp = [&]() {
+		fs::remove_all(fs::u8path(incoming), ignored);
+		if(!infoWasThere)
+		{
+			const fs::path folder = fs::u8path(info);
+			removeIfEmpty(folder);
+			removeIfEmpty(folder.parent_path());
+			removeIfEmpty(folder.parent_path().parent_path());
+		}
+	};
+	const std::string newImage = joinPath(incoming, save.dir);
+	const std::string newKey = newImage + ".bin";
+	std::string why;
+	if(!resigner(image, key, newImage, newKey, &why))
+	{
+		cleanUp();
+		return fail(why.empty() ? std::string("The save could not be re-signed.") : why);
+	}
+	if(fileSize(newImage) <= 0 || fileSize(newKey) <= 0)
+	{
+		cleanUp();
+		return fail("The re-signed save did not arrive whole.");
+	}
+
+	// Its listing data, for the new owner: a console it goes to lists it by
+	// that, and the listing names whose it is.
+	const std::string sourceMeta = joinPath(infoDir(save.psid, save.titleId, save.dir), ".meta");
+	bool haveMeta = false;
+	if(directoryExists(sourceMeta))
+	{
+		haveMeta = copyListingFor(sourceMeta, joinPath(incoming, ".meta"), bytesOfHex(account));
+		if(!haveMeta)
+			fs::remove_all(fs::u8path(joinPath(incoming, ".meta")), ignored);
+	}
+
+	const Json before = readJson(joinPath(info, "info.json"));
+	KeptMoves moves;
+	std::string keepError;
+	if(!keepIncoming(images, info, save.dir, incoming, haveMeta, before, true, &moves, &keepError))
+	{
+		cleanUp();
+		logWarning("Saves: re-signing " + save.key() + ": " + keepError);
+		return fail(std::string(QT_TRANSLATE_NOOP("Messages",
+			"Could not write to the vault folder; the vault was left as it was")) + ": " + keepError);
+	}
+
+	SaveInfo made;
+	made.titleId = save.titleId;
+	made.dir = save.dir;
+	made.gameTitle = save.gameTitle;
+	made.saveTitle = save.saveTitle;
+	made.detail = save.detail;
+	made.accountId = account;
+	made.psid = psid;
+	made.inVault = true;
+	made.backedUpAt = localStamp("%Y-%m-%d %H:%M");
+	const std::string latestImage = joinPath(images, save.dir);
+	made.vaultFiles = { { imageRelative(save.dir), fileSize(latestImage), std::string() },
+		{ keyRelative(save.dir), fileSize(latestImage + ".bin"), std::string() } };
+	// Where the backups before it went stays known: they are that account's.
+	if(before.isObject())
+	{
+		made.copies = copiesFromJson(before["copies"]);
+		made.users = stringsFromJson(before["users"]);
+		if(!before.contains("copies") && isAccountId(before["account"].toString()))
+			made.copies.push_back({ before["account"].toString(), before["stamp"].toString(),
+				filesFromJson(before["files"]) });
+		addUser(made.users, isAccountId(before["account"].toString()) ? before["account"].toString() : std::string());
+	}
+	made.stamp = freshStamp(before, made.copies);
+	Json json = Json::makeObject();
+	// From no console user: made on this PC.
+	json.set("account", Json::fromString(std::string()));
+	json.set("title_id", Json::fromString(made.titleId));
+	json.set("dir", Json::fromString(made.dir));
+	json.set("game_title", Json::fromString(made.gameTitle));
+	json.set("save_title", Json::fromString(made.saveTitle));
+	json.set("detail", Json::fromString(made.detail));
+	json.set("account_id", Json::fromString(made.accountId));
+	json.set("backed_up_at", Json::fromString(made.backedUpAt));
+	json.set("stamp", Json::fromString(made.stamp));
+	json.set("files", filesToJson(made.vaultFiles));
+	json.set("copies", copiesToJson(made.copies));
+	json.set("users", stringsToJson(made.users));
+	// What it was made from: that PSID's backup of this name, at that stamp.
+	json.set("resigned_from", Json::fromString(save.psid + "/" + save.stamp));
+	// Made on this PC: its earlier versions never push a console's out.
+	json.set("origin", Json::fromString("pc"));
+	if(!writeJsonReplacing(joinPath(info, "info.json"), json))
+	{
+		undoKept(moves);
+		cleanUp();
+		return fail(QT_TRANSLATE_NOOP("Messages",
+			"Could not write the save's info.json to the vault folder; the vault was left as it was."));
+	}
+	finishKept(moves);
+	const std::string icon = joinPath(info, "icon0.png");
+	const std::string sourceIcon = joinPath(infoDir(save.psid, save.titleId, save.dir), "icon0.png");
+	if(fileExists(sourceIcon))
+		copyFile(sourceIcon, icon);
+	else if(!save.iconPath.empty() && fileExists(save.iconPath) && save.iconPath != icon)
+		copyFile(save.iconPath, icon);
+	if(fileExists(icon))
+		made.iconPath = icon;
+	prune(info, true);
+	made.account = userOf(psid);
+	made.versions = 1 + static_cast<int>(historyOf(info).size());
+	logInfo("Saves: re-signed " + save.key() + " for PS4/SAVEDATA/" + psid
+		+ (haveMeta ? std::string() : " (without its listing data)") + ".");
+	if(copy)
+		*copy = made;
+	return true;
+}
+
+bool SaveVault::importEncrypted(const EncryptedImport &import, SaveInfo *made, std::string *error)
+{
+	auto fail = [error](const std::string &why) {
+		if(error)
+			*error = why;
+		return false;
+	};
+	const bool ps5 = import.platform == SavePlatform::Ps5;
+	const std::string psid = toLower(import.psid);
+	if(!isPsid(psid) || psid == std::string(16, '0'))
+		return fail("Not an Account ID: 16 hexadecimal digits are needed.");
+	if(!plainName(import.dir) || import.dir.front() == '.' || endsWith(toLower(import.dir), ".bin")
+		|| !validTitleId(import.titleId))
+		return fail("Not a save name the vault can keep: " + import.titleId + "/" + import.dir);
+	if(fileSize(import.image) <= 0 || (!ps5 && fileSize(import.key) != 96))
+		return fail("The encrypted save is not whole.");
+	// What each kind starts with: a PS4 game's save image 0x01, a PS5's 0x02.
+	if(ps5 != isPs5Image(import.image))
+		return fail(ps5 ? "This image is not a PS5 game's save." : "This image is not a PS4 game's save.");
+
+	const std::string images = imageDir(psid, import.titleId, import.platform);
+	const std::string info = infoDir(psid, import.titleId, import.dir, import.platform);
+	const std::string incoming = joinPath(info, ".incoming-encrypted");
+	const bool infoWasThere = directoryExists(info);
+	std::error_code ignored;
+	fs::remove_all(fs::u8path(incoming), ignored);
+	ensureDir(incoming);
+	auto cleanUp = [&]() {
+		fs::remove_all(fs::u8path(incoming), ignored);
+		if(!infoWasThere)
+		{
+			const fs::path folder = fs::u8path(info);
+			removeIfEmpty(folder);
+			removeIfEmpty(folder.parent_path());
+			removeIfEmpty(folder.parent_path().parent_path());
+		}
+	};
+	const std::string newImage = joinPath(incoming, import.dir);
+	if(!copyFile(import.image, newImage) || fileSize(newImage) != fileSize(import.image)
+		|| (!ps5 && (!copyFile(import.key, newImage + ".bin") || fileSize(newImage + ".bin") != 96)))
+	{
+		cleanUp();
+		return fail("Could not write to the vault folder.");
+	}
+
+	// Its names, from the decrypted save's own param.sfo; for a PS4 game's
+	// save that file and its icon are its listing data too, as a backup
+	// keeps them from savedata_meta.
+	SaveInfo save;
+	save.platform = import.platform;
+	save.psid = psid;
+	save.titleId = import.titleId;
+	save.dir = import.dir;
+	save.encryptedBy = import.encryptedBy;
+	const std::string sceSys = joinPath(import.decryptedFolder, "sce_sys");
+	const std::string sfo = joinPath(sceSys, "param.sfo");
+	const std::string icon = joinPath(sceSys, "icon0.png");
+	readSfo(sfo, save);
+	// Whose it is: the PSID it is kept under (its param.sfo says the same,
+	// once re-signed for it).
+	save.accountId = reverseHex(psid);
+	bool haveMeta = false;
+	if(!ps5 && fileExists(sfo) && fileSize(sfo) <= kMetaFileMax && startsWithBytes(sfo, "\0PSF", 4))
+	{
+		const std::string meta = joinPath(joinPath(incoming, ".meta"), import.dir);
+		ensureDir(meta);
+		haveMeta = copyFile(sfo, joinPath(meta, "param.sfo"));
+		if(haveMeta && fileExists(icon) && fileSize(icon) <= kMetaFileMax)
+			haveMeta = copyFile(icon, joinPath(meta, "icon0.png"));
+		if(!haveMeta)
+			fs::remove_all(fs::u8path(joinPath(incoming, ".meta")), ignored);
+	}
+
+	// The latest backup before, if any, goes with the earlier ones.
+	const Json before = readJson(joinPath(info, "info.json"));
+	KeptMoves moves;
+	std::string keepError;
+	if(!keepIncoming(images, info, import.dir, incoming, haveMeta, before, !ps5, &moves, &keepError))
+	{
+		cleanUp();
+		logWarning("Saves: keeping " + import.titleId + "/" + import.dir + ": " + keepError);
+		return fail(std::string(QT_TRANSLATE_NOOP("Messages",
+			"Could not write to the vault folder; the vault was left as it was")) + ": " + keepError);
+	}
+
+	save.inVault = true;
+	save.backedUpAt = localStamp("%Y-%m-%d %H:%M");
+	const std::string latestImage = joinPath(images, import.dir);
+	save.vaultFiles = { { imageRelative(import.dir), fileSize(latestImage), std::string() } };
+	if(!ps5)
+		save.vaultFiles.push_back({ keyRelative(import.dir), fileSize(latestImage + ".bin"), std::string() });
+	// Where the backups before it went stays known: they are that account's.
+	if(before.isObject())
+	{
+		save.copies = copiesFromJson(before["copies"]);
+		save.users = stringsFromJson(before["users"]);
+		if(!before.contains("copies") && isAccountId(before["account"].toString()))
+			save.copies.push_back({ before["account"].toString(), before["stamp"].toString(),
+				filesFromJson(before["files"]) });
+		addUser(save.users, isAccountId(before["account"].toString()) ? before["account"].toString() : std::string());
+	}
+	save.stamp = freshStamp(before, save.copies);
+	Json json = Json::makeObject();
+	// From no console user: made from a decrypted save on this PC.
+	json.set("account", Json::fromString(std::string()));
+	json.set("title_id", Json::fromString(save.titleId));
+	json.set("dir", Json::fromString(save.dir));
+	json.set("game_title", Json::fromString(save.gameTitle));
+	json.set("save_title", Json::fromString(save.saveTitle));
+	json.set("detail", Json::fromString(save.detail));
+	json.set("account_id", Json::fromString(save.accountId));
+	json.set("backed_up_at", Json::fromString(save.backedUpAt));
+	json.set("stamp", Json::fromString(save.stamp));
+	json.set("files", filesToJson(save.vaultFiles));
+	json.set("copies", copiesToJson(save.copies));
+	json.set("users", stringsToJson(save.users));
+	// The console that encrypted it: OrbisLink only carried the files.
+	json.set("encrypted_by", Json::fromString(save.encryptedBy));
+	json.set("made_from", Json::fromString("decrypted"));
+	if(ps5)
+		json.set("platform", Json::fromString("ps5"));
+	// Made on this PC: its earlier versions never push a console's out.
+	json.set("origin", Json::fromString("pc"));
+	if(!writeJsonReplacing(joinPath(info, "info.json"), json))
+	{
+		undoKept(moves);
+		cleanUp();
+		return fail(QT_TRANSLATE_NOOP("Messages",
+			"Could not write the save's info.json to the vault folder; the vault was left as it was."));
+	}
+	finishKept(moves);
+	const std::string keptIcon = joinPath(info, "icon0.png");
+	if(fileExists(icon) && fileSize(icon) <= kMetaFileMax)
+		copyFile(icon, keptIcon);
+	if(fileExists(keptIcon))
+		save.iconPath = keptIcon;
+	prune(info, true);
+	save.account = userOf(psid);
+	save.versions = 1 + static_cast<int>(historyOf(info).size());
+	logInfo("Saves: kept " + save.key() + ", encrypted by " + save.encryptedBy + ", in " + (ps5 ? "PS5" : "PS4")
+		+ "/SAVEDATA/" + psid + (save.versions > 1 ? " (the one before is kept as an earlier backup)" : "") + ".");
+	if(made)
+		*made = save;
 	return true;
 }
 
@@ -1502,6 +2584,8 @@ SaveDbEntry SaveVault::dbEntry(const SaveInfo &save, const std::string &account)
 
 std::string SaveVault::gameTitle(SaveRemote *remote, const std::string &titleId)
 {
+	if(!validTitleId(titleId))
+		return std::string();
 	const std::string dir = joinPath(joinPath(root_, ".cache"), "games");
 	const std::string local = joinPath(dir, titleId + ".sfo");
 	if(fileSize(local) <= 0 && remote && !missingMeta_.count(titleId + ".sfo"))
@@ -1537,16 +2621,22 @@ std::string SaveVault::gameTitle(SaveRemote *remote, const std::string &titleId)
 
 bool SaveVault::removeFromVault(const SaveInfo &save, std::string *error)
 {
-	if(!plainName(save.dir) || !plainName(save.titleId))
+	if(!plainName(save.dir) || !validTitleId(save.titleId))
+	{
+		if(error)
+			*error = std::string(QT_TRANSLATE_NOOP("Messages", "Not a save name the vault keeps")) + ": " + save.titleId
+				+ "/" + save.dir;
 		return false;
+	}
 	std::error_code failure;
 	if(isPsid(save.psid))
 	{
-		const fs::path images = fs::u8path(imageDir(save.psid, save.titleId));
+		const fs::path images = fs::u8path(imageDir(save.psid, save.titleId, save.platform));
 		fs::remove(images / fs::u8path(save.dir), failure);
-		if(!failure)
+		// A PS5 game's save has no key file: the image is all of it.
+		if(!failure && !save.isPs5())
 			fs::remove(images / fs::u8path(save.dir + ".bin"), failure);
-		const fs::path info = fs::u8path(infoDir(save.psid, save.titleId, save.dir));
+		const fs::path info = fs::u8path(infoDir(save.psid, save.titleId, save.dir, save.platform));
 		if(!failure)
 			fs::remove_all(info, failure);
 		// Empty game and PSID folders go too.
@@ -1555,8 +2645,8 @@ bool SaveVault::removeFromVault(const SaveInfo &save, std::string *error)
 		removeIfEmpty(info.parent_path());
 		removeIfEmpty(info.parent_path().parent_path());
 	}
-	// One not moved to the PS4 layout yet.
-	if(!failure && isAccountId(save.account))
+	// One not moved to the PS4 layout yet (only PS4 games' saves were kept so).
+	if(!failure && !save.isPs5() && isAccountId(save.account))
 	{
 		const fs::path legacy = fs::u8path(joinPath(joinPath(joinPath(root_, save.account), save.titleId), save.dir));
 		fs::remove_all(legacy, failure);
@@ -1575,6 +2665,8 @@ bool SaveVault::removeFromVault(const SaveInfo &save, std::string *error)
 
 std::string SaveVault::gameIcon(SaveRemote *remote, const std::string &titleId)
 {
+	if(!validTitleId(titleId))
+		return std::string();
 	const std::string dir = joinPath(joinPath(root_, ".cache"), "games");
 	const std::string local = joinPath(dir, titleId + ".png");
 	if(fileSize(local) > 0)
@@ -1592,5 +2684,14 @@ std::string SaveVault::gameIcon(SaveRemote *remote, const std::string &titleId)
 	}
 	return local;
 }
+
+namespace save_vault_testing {
+
+void setRenameFault(std::function<bool(const std::string &from, const std::string &to)> fault)
+{
+	renameFault() = std::move(fault);
+}
+
+} // namespace save_vault_testing
 
 } // namespace orbislink

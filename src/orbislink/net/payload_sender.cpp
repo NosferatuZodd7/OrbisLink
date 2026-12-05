@@ -10,68 +10,6 @@ namespace orbislink {
 
 namespace {
 
-inline int selectNfds(socket_t sock)
-{
-#ifdef _WIN32
-	(void)sock;
-	return 0;
-#else
-	return static_cast<int>(sock) + 1;
-#endif
-}
-
-// Connected and back in blocking mode, or ORBISLINK_INVALID_SOCKET.
-socket_t connectWithTimeout(const std::string &host, uint16_t port, int timeoutMs)
-{
-	struct addrinfo hints {};
-	hints.ai_family = AF_UNSPEC;
-	hints.ai_socktype = SOCK_STREAM;
-	struct addrinfo *info = nullptr;
-	const std::string portText = std::to_string(port);
-	if(getaddrinfo(host.c_str(), portText.c_str(), &hints, &info) != 0 || !info)
-		return ORBISLINK_INVALID_SOCKET;
-
-	socket_t connected = ORBISLINK_INVALID_SOCKET;
-	for(struct addrinfo *it = info; it && connected == ORBISLINK_INVALID_SOCKET; it = it->ai_next)
-	{
-		socket_t sock = socket(it->ai_family, it->ai_socktype, it->ai_protocol);
-		if(sock == ORBISLINK_INVALID_SOCKET)
-			continue;
-		setSocketNonBlocking(sock, true);
-		bool ok = connect(sock, it->ai_addr, static_cast<int>(it->ai_addrlen)) == 0;
-		if(!ok)
-		{
-			fd_set writeSet;
-			FD_ZERO(&writeSet);
-			FD_SET(sock, &writeSet);
-			struct timeval tv {};
-			tv.tv_sec = timeoutMs / 1000;
-			tv.tv_usec = (timeoutMs % 1000) * 1000;
-			if(select(selectNfds(sock), nullptr, &writeSet, nullptr, &tv) > 0)
-			{
-				int soError = 0;
-#ifdef _WIN32
-				int len = sizeof(soError);
-				getsockopt(sock, SOL_SOCKET, SO_ERROR, reinterpret_cast<char *>(&soError), &len);
-#else
-				socklen_t len = sizeof(soError);
-				getsockopt(sock, SOL_SOCKET, SO_ERROR, &soError, &len);
-#endif
-				ok = soError == 0;
-			}
-		}
-		if(ok)
-		{
-			setSocketNonBlocking(sock, false);
-			connected = sock;
-		}
-		else
-			closeSocketHandle(sock);
-	}
-	freeaddrinfo(info);
-	return connected;
-}
-
 bool sendAll(socket_t sock, const uint8_t *data, size_t size)
 {
 	size_t sent = 0;
@@ -105,7 +43,7 @@ PayloadSender::Result PayloadSender::send(const std::string &host, uint16_t port
 		return result;
 	}
 
-	const socket_t sock = connectWithTimeout(host, port, options.connectTimeoutMs);
+	const socket_t sock = connectTcp(host, port, options.connectTimeoutMs);
 	if(sock == ORBISLINK_INVALID_SOCKET)
 	{
 		result.error = QT_TRANSLATE_NOOP("Messages", "The console's payload loader did not answer.");
@@ -127,14 +65,14 @@ PayloadSender::Result PayloadSender::send(const std::string &host, uint16_t port
 	bool listening = options.listenMs > 0;
 	while(listening && Clock::now() < deadline)
 	{
-		if(options.cancel && options.cancel->load())
+		if((options.cancel && options.cancel->load()) || (options.cancelled && options.cancelled()))
 			break;
 		fd_set readSet;
 		FD_ZERO(&readSet);
 		FD_SET(sock, &readSet);
 		struct timeval tv {};
 		tv.tv_usec = 250 * 1000;
-		const int ready = select(selectNfds(sock), &readSet, nullptr, nullptr, &tv);
+		const int ready = select(selectFirstArgument(sock), &readSet, nullptr, nullptr, &tv);
 		if(ready < 0)
 			break;
 		if(ready == 0)

@@ -23,6 +23,11 @@ public:
 	virtual bool download(const std::string &remote, const std::string &local, std::string *error) = 0;
 	virtual bool upload(const std::string &local, const std::string &remote, std::string *error) = 0;
 	virtual bool makeDirectory(const std::string &dir) = 0;
+	// Renames a file (RNFR/RNTO). A server may refuse to rename over a
+	// file that is there: putting a save back then takes the old file aside
+	// first.
+	virtual bool rename(const std::string &from, const std::string &to, std::string *error) = 0;
+	virtual bool removeFile(const std::string &path, std::string *error) = 0;
 };
 
 // The row the PS4 keeps for a save in its list of saves
@@ -84,7 +89,21 @@ struct ConsoleUser
 	bool linked = false; // the PSID is the user's link to an Account ID
 };
 
+// Which console's games a save is of. A PS5 keeps its PS4 games' saves as
+// the PS4 does; only a PS5 game's own saves are Ps5.
+enum class SavePlatform
+{
+	Ps4,
+	Ps5,
+};
+
 // A save of a game, on the console, in the vault, or both.
+//
+// PS5 games' layout: /user/home/<user>/savedata_prospero/<TITLE_ID>/ holds
+// one encrypted image per save, "sdimg_<dir>", with its key inside (no
+// "<dir>.bin"); the console lists them in
+// /system_data/savedata_prospero/<user>/db/user/savedata.db. The save's
+// param.sfo is inside the image, so its names are the game's.
 //
 // PS4 layout: /user/home/<user>/savedata/<TITLE_ID>/ holds "sdimg_<dir>"
 // (the encrypted image, with the save's own param.sfo inside) and
@@ -94,8 +113,9 @@ struct ConsoleUser
 // server lets them be read).
 struct SaveInfo
 {
+	SavePlatform platform = SavePlatform::Ps4;
 	std::string account; // the console user's folder, "1a2b3c4d"; "" when not known
-	std::string titleId; // "CUSA00001"
+	std::string titleId; // "CUSA00001", or "PPSA01234" for a PS5 game
 	std::string dir;     // "SAVEDATA00"
 	std::string gameTitle;
 	std::string saveTitle;
@@ -120,6 +140,9 @@ struct SaveInfo
 	std::string stamp;                // the latest backup's, "20261003-184200"
 	int versions = 0;                 // backups kept
 	std::string iconPath;             // local copy of the save's icon, if any
+	// For a save made from a decrypted one: the console that encrypted it,
+	// "<its name> (<its address>)", as info.json's "encrypted_by" says.
+	std::string encryptedBy;
 	// Where copies of its backups went, and every console user it has been on.
 	std::vector<SaveCopy> copies;
 	std::vector<std::string> users;
@@ -134,8 +157,15 @@ struct SaveInfo
 	std::vector<SaveFile> usbFiles;
 
 	// One save whichever console it is on: its owner's PSID, the game and
-	// its name (the console user's folder while the PSID is not known).
-	std::string key() const { return (psid.empty() ? account : psid) + "/" + titleId + "/" + dir; }
+	// its name (the console user's folder while the PSID is not known). A PS5
+	// game's save starts with "ps5:", so it is never taken for a PS4 game's
+	// save of the same names; a PS4 game's key is as it always was.
+	std::string key() const
+	{
+		return (platform == SavePlatform::Ps5 ? "ps5:" : "") + (psid.empty() ? account : psid) + "/" + titleId + "/"
+			+ dir;
+	}
+	bool isPs5() const { return platform == SavePlatform::Ps5; }
 	int64_t consoleBytes() const;
 	int64_t vaultBytes() const;
 	int64_t usbBytes() const;
@@ -151,6 +181,18 @@ struct SaveInfo
 // <root>/.vault/<PSID>/<TITLE_ID>/<dir>/<YYYYMMDD-HHMMSS>/  earlier backups
 // <root>/.cache/                                   game icons and names
 //
+// A PS5 game's saves have their own folders, so they never meet a PS4
+// game's save of the same names: the image alone (its key is inside it).
+//
+// <root>/PS5/SAVEDATA/<PSID>/<TITLE_ID>/<dir>          the latest backup's image
+// <root>/.vault/PS5/<PSID>/<TITLE_ID>/<dir>/info.json  as for a PS4 game's save
+// <root>/.vault/PS5/<PSID>/<TITLE_ID>/<dir>/<YYYYMMDD-HHMMSS>/  earlier backups
+//
+// A PS5 game's save only goes back over that same save (same user, game and
+// name) already on the console, with its game closed: copying the image
+// back over it is known to be safe; putting one where the console has none
+// (no row in its list of saves) is not, and is refused.
+//
 // A save is its owner's (the PSID), not a console's: the same PSN account
 // on a PS4 and a PS5 has one save of a game, which goes to either. A PS5
 // keeps a PS4 game's saves as the PS4 does (/user/home/<user>/savedata, and
@@ -164,6 +206,9 @@ class SaveVault
 {
 public:
 	using Progress = std::function<void(const std::string &what, double fraction)>;
+	// Backups kept of a save, the latest included: up to this many backed up
+	// from a console, and apart from them up to this many made on this PC
+	// (re-signed, or encrypted from a decrypted save).
 	static constexpr int kVersionsKept = 5;
 
 	explicit SaveVault(std::string root);
@@ -201,7 +246,49 @@ public:
 	// the save was backed up from: its user with the same PSID.
 	bool restore(SaveRemote &remote, const SaveInfo &save, const std::string &account, std::string *error,
 		const Progress &progress = {});
-	// The row for the console's list of saves, for a save just put back.
+	// Re-signing a save for another PSN account: `resigner` writes, from the
+	// latest backup's image and key, the re-signed image and key to
+	// outImage and outKey (the PS5's save helper does it; the tests fake it).
+	using Resigner = std::function<bool(const std::string &image, const std::string &key,
+		const std::string &outImage, const std::string &outKey, std::string *error)>;
+	// A new save in the vault: the latest backup of `save`, re-signed for the
+	// account `accountId` (16 hex digits as param.sfo stores them, the form
+	// of SaveInfo::accountId) and kept under its PSID, as the PS4 keeps it on
+	// a USB drive (PS4/SAVEDATA/<PSID>/<TITLE_ID>/<dir> and <dir>.bin). The
+	// original is only read. Its listing data goes with it, each param.sfo's
+	// ACCOUNT_ID set to the new account. When that account already has this
+	// save in the vault, the one kept becomes an earlier backup, as a backup
+	// does. `copy` gets the new save. Only a PS4 game's save: a PS5 game's is
+	// refused.
+	bool resignCopy(const SaveInfo &save, const std::string &accountId, const Resigner &resigner, SaveInfo *copy,
+		std::string *error);
+
+	// A save encrypted by a console from a decrypted one (the PS5's save
+	// helper does it), into the vault as the latest backup of that save of
+	// the PSID `psid`: PS4/SAVEDATA/<PSID>/<TITLE_ID>/<dir> and <dir>.bin,
+	// or for a PS5 game's save PS5/SAVEDATA/<PSID>/<TITLE_ID>/<dir> alone.
+	// The backup it replaces, when there is one, becomes an earlier one (as
+	// a backup does), never overwritten. The files are copied; the caller
+	// removes its own.
+	struct EncryptedImport
+	{
+		SavePlatform platform = SavePlatform::Ps4;
+		std::string psid;
+		std::string titleId;
+		std::string dir;
+		std::string image;
+		std::string key; // "<dir>.bin"; a PS4 game's save only
+		// The decrypted folder it was made from: its sce_sys/param.sfo
+		// names the save, and with sce_sys/icon0.png is kept as the save's
+		// listing data, which a console it is put on lists it by.
+		std::string decryptedFolder;
+		// Which console encrypted it: "<name> (<address>)".
+		std::string encryptedBy;
+	};
+	bool importEncrypted(const EncryptedImport &import, SaveInfo *made, std::string *error);
+
+	// The row for the console's list of saves, for a save just put back (a
+	// PS4 game's: a PS5 game's save only goes back where it is listed).
 	SaveDbEntry dbEntry(const SaveInfo &save, const std::string &account) const;
 	static std::string saveDbPath(const std::string &account);
 	bool removeFromVault(const SaveInfo &save, std::string *error);
@@ -217,24 +304,40 @@ public:
 	std::string gameIcon(SaveRemote *remote, const std::string &titleId);
 
 	static std::string consoleSaveDir(const std::string &account, const std::string &titleId);
+	// Where a PS5 game's saves are: /user/home/<user>/savedata_prospero/<TITLE_ID>.
+	static std::string consoleProsperoDir(const std::string &account, const std::string &titleId);
 	// The game's folder in savedata_meta; each save's entries in it are
 	// named after it (files, or folders on some systems).
 	static std::string consoleMetaRoot(const std::string &account, const std::string &titleId);
 	// ACCOUNT_ID as stored (little-endian hex) → the PSID folder name.
 	static std::string psidOfAccountId(const std::string &storedHex);
+	// A title id as consoles name games: four capital letters and five
+	// digits ("CUSA00001", "PPSA01234"). Only such a name, from a param.sfo
+	// or a folder, is ever made part of a path.
+	static bool validTitleId(const std::string &titleId);
 
 private:
 	bool listUsers(SaveRemote &remote, std::vector<ConsoleUser> *users, std::string *error);
 	std::string psidFor(const SaveInfo &save) const;
 	std::string userOf(const std::string &psid) const;
-	std::string imageDir(const std::string &psid, const std::string &titleId) const;
-	std::string infoDir(const std::string &psid, const std::string &titleId, const std::string &dir) const;
+	std::string imageDir(const std::string &psid, const std::string &titleId,
+		SavePlatform platform = SavePlatform::Ps4) const;
+	std::string infoDir(const std::string &psid, const std::string &titleId, const std::string &dir,
+		SavePlatform platform = SavePlatform::Ps4) const;
 	void readVault(std::map<std::string, SaveInfo> &out);
+	// The PS5 games' saves of the vault (PS5/SAVEDATA).
+	void readVaultPs5(std::map<std::string, SaveInfo> &out);
+	// A PS5 game's save goes back only over that same save on the console.
+	bool restorePs5(SaveRemote &remote, const SaveInfo &save, const std::string &user, std::string *error,
+		const Progress &progress);
 	void readLegacy(std::map<std::string, SaveInfo> &out) const;
 	// The saves on USB drives: this PC's, and the console's when `remote`.
 	void readUsb(std::map<std::string, SaveInfo> &out, SaveRemote *remote);
 	void migrateLegacy();
-	void prune(const std::string &infoFolder) const;
+	// Drops the oldest earlier backups beyond kVersionsKept of each kind
+	// (from a console, made on this PC), `latestMadeOnPc` saying the kind
+	// of the latest.
+	void prune(const std::string &infoFolder, bool latestMadeOnPc) const;
 
 	std::string root_;
 	std::map<std::string, std::string> links_;
@@ -244,5 +347,12 @@ private:
 	// whose saves stayed after it was deleted): asked once, not per save.
 	std::set<std::string> missingMeta_;
 };
+
+// For the tests only.
+namespace save_vault_testing {
+// Makes each rename the vault does in its own folder fail when `fault`
+// returns true for it, as one the file system refused would. Empty: none.
+void setRenameFault(std::function<bool(const std::string &from, const std::string &to)> fault);
+} // namespace save_vault_testing
 
 } // namespace orbislink

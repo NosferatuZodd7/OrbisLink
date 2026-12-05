@@ -86,7 +86,13 @@ add_library(orbislink_core STATIC
 	src/orbislink/pkg/pkg_parts.cpp
 	src/orbislink/pkg/sfo_parser.cpp
 	src/orbislink/queue/install_queue.cpp
+	src/orbislink/saves/garlic_helper.cpp
+	src/orbislink/saves/save_decrypted.cpp
+	src/orbislink/saves/save_platform.cpp
+	src/orbislink/saves/save_sealed_key.cpp
+	src/orbislink/saves/save_sfo_params.cpp
 	src/orbislink/saves/save_vault.cpp
+	src/orbislink/saves/stored_zip.cpp
 	src/orbislink/settings/settings_store.cpp
 	src/orbislink/update/sha256.cpp
 	src/orbislink/update/update_checker.cpp

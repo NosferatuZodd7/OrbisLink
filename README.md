@@ -594,6 +594,16 @@ No Sony emulator, firmware or game is part of OrbisLink: like easy-ps2-fpkg,
 it downloads the emulator files at run time from PS Classics fPKG Builder's
 release.
 
+Saves: the PARAMS patches of a decrypted save's `param.sfo` (user id,
+OpenPSID HMAC, title copy) and the keyset to oldest PS4 firmware table are
+ported from [Apollo Save Tool](https://github.com/bucanero/apollo-ps4), by
+bucanero, under the GPL-3.0. Re-signing and “Prepare for use” have a
+jailbroken PS5 run [GarlicTransfer](https://github.com/earthonion/GarlicTransfer)'s
+local save helper (`garlic-local-worker.elf`), by earthonion, under the
+GPL-3.0: it is not bundled, but downloaded on demand from a pinned commit and
+checked by SHA-256 before use. Both are detailed in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
 Sources consulted to implement the protocols:
 [chiaki-ng](https://github.com/streetpea/chiaki-ng),
 [Remote Package Installer](https://github.com/flatz/ps4_remote_pkg_installer),

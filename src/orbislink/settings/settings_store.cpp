@@ -240,6 +240,7 @@ std::string Settings::toJson() const
 	root.set("auto_save_backup", Json::fromBool(autoSaveBackup));
 	root.set("install_storage", Json::fromString(installStorage));
 	root.set("save_vault_folder", Json::fromString(saveVaultFolder));
+	root.set("save_helper_file", Json::fromString(saveHelperFile));
 	Json places = Json::makeArray();
 	for(const LibraryLocation &place : libraryLocations)
 	{
@@ -491,6 +492,7 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 	if(settings.installStorage != "usb" && settings.installStorage != "ext")
 		settings.installStorage = "internal";
 	settings.saveVaultFolder = root["save_vault_folder"].toString(settings.saveVaultFolder);
+	settings.saveHelperFile = root["save_helper_file"].toString(settings.saveHelperFile);
 	if(root["library_locations"].isArray())
 		for(const Json &input : root["library_locations"].items())
 		{

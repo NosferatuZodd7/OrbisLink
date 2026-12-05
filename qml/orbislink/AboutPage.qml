@@ -304,6 +304,8 @@ ColumnLayout {
                 { name: "PS4 PKG Tool (pearlxcore)", what: qsTr("Package checks and organising · GPL-3.0") },
                 { name: "easy-ps2-fpkg · PS Classics fPKG Builder", what: qsTr("How PS1/PS2 packages are made") },
                 { name: "GoldHEN · etaHEN", what: qsTr("The consoles' homebrew enablers and their cheats") },
+                { name: "Apollo Save Tool (bucanero)", what: qsTr("param.sfo PARAMS patches and the keyset to firmware table, ported · GPL-3.0") },
+                { name: "GarlicTransfer (earthonion)", what: qsTr("The PS5 save helper: downloaded when asked, not part of OrbisLink · GPL-3.0") },
                 { name: "homebrew.page · PKG-Zone", what: qsTr("The homebrew stores") },
                 { name: "Figtree · JetBrains Mono", what: qsTr("Typefaces · SIL OFL 1.1") },
                 { name: "Lucide", what: qsTr("Icons · ISC") },

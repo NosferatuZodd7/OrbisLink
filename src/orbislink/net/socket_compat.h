@@ -30,6 +30,7 @@ using socket_t = int;
 #	define ORBISLINK_INVALID_SOCKET (-1)
 #endif
 
+#include <cstdint>
 #include <string>
 
 namespace orbislink {
@@ -41,5 +42,21 @@ void closeSocketHandle(socket_t sock);
 bool setSocketNonBlocking(socket_t sock, bool nonBlocking);
 int lastSocketError();
 std::string socketErrorString(int error);
+
+// What select() takes as its first argument for this one socket (ignored
+// by Winsock).
+inline int selectFirstArgument(socket_t sock)
+{
+#ifdef _WIN32
+	(void)sock;
+	return 0;
+#else
+	return static_cast<int>(sock) + 1;
+#endif
+}
+
+// A TCP connection to host:port, given up after `timeoutMs`; connected and
+// back in blocking mode, or ORBISLINK_INVALID_SOCKET.
+socket_t connectTcp(const std::string &host, uint16_t port, int timeoutMs);
 
 } // namespace orbislink

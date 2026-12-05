@@ -5,16 +5,25 @@
 #include "orbislink/common/util.h"
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/save_database.h"
+#include "orbislink/qt/translate_message.h"
+#include "orbislink/saves/garlic_helper.h"
+#include "orbislink/saves/save_sealed_key.h"
+#include "orbislink/saves/save_sfo_params.h"
+
+#include "orbislink/saves/save_decrypted.h"
+#include "orbislink/saves/save_platform.h"
 
 #include <QByteArray>
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QFileInfo>
 #include <QMetaObject>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QStorageInfo>
 #include <QTimer>
@@ -22,6 +31,7 @@
 #include <algorithm>
 #include <cinttypes>
 #include <cstdio>
+#include <filesystem>
 #include <memory>
 #include <set>
 #include <utility>
@@ -58,6 +68,20 @@ public:
 		return result.ok;
 	}
 	bool makeDirectory(const std::string &dir) override { return ftp_.makeDirectory(dir).ok; }
+	bool rename(const std::string &from, const std::string &to, std::string *error) override
+	{
+		const FtpResult result = ftp_.rename(from, to);
+		if(!result.ok && error)
+			*error = result.message;
+		return result.ok;
+	}
+	bool removeFile(const std::string &path, std::string *error) override
+	{
+		const FtpResult result = ftp_.removeFile(path);
+		if(!result.ok && error)
+			*error = result.message;
+		return result.ok;
+	}
 
 private:
 	FtpClient &ftp_;
@@ -289,11 +313,16 @@ void SavesController::maybeAutoBackup()
 
 SavesController::~SavesController()
 {
+	lifeline_->cut();
 	autoStop_ = true;
 	if(worker_.joinable())
 		worker_.join();
 	if(inspector_.joinable())
 		inspector_.join();
+	if(detailsWorker_.joinable())
+		detailsWorker_.join();
+	if(decryptedWorker_.joinable())
+		decryptedWorker_.join();
 }
 
 QString SavesController::vaultFolder() const
@@ -511,6 +540,9 @@ void SavesController::publish(const std::vector<SaveInfo> &list, SaveVault &vaul
 		item[QStringLiteral("account")] = QString::fromStdString(save.account);
 		item[QStringLiteral("titleId")] = QString::fromStdString(save.titleId);
 		item[QStringLiteral("dir")] = QString::fromStdString(save.dir);
+		// Which console's game it is a save of: a PS5 game's only goes back
+		// over the same save on a PS5, and the PS5's helper cannot re-sign it.
+		item[QStringLiteral("platform")] = save.isPs5() ? QStringLiteral("ps5") : QStringLiteral("ps4");
 		item[QStringLiteral("gameTitle")] = QString::fromStdString(
 			save.gameTitle.empty() ? save.titleId : save.gameTitle);
 		item[QStringLiteral("saveTitle")] = QString::fromStdString(
@@ -550,8 +582,10 @@ void SavesController::publish(const std::vector<SaveInfo> &list, SaveVault &vaul
 		// A copy on a USB drive: the console's, or one plugged into this PC.
 		item[QStringLiteral("onUsb")] = save.onUsb;
 		item[QStringLiteral("usbOnConsole")] = save.usbOnConsole;
-		item[QStringLiteral("size")] = sizeText(save.onConsole ? save.consoleBytes()
-			: save.inVault ? save.vaultBytes() : save.usbBytes());
+		const int64_t bytes = save.onConsole ? save.consoleBytes() : save.inVault ? save.vaultBytes() : save.usbBytes();
+		item[QStringLiteral("size")] = sizeText(bytes);
+		// For sorting by size.
+		item[QStringLiteral("bytes")] = static_cast<double>(bytes);
 		item[QStringLiteral("backedUpAt")] = QString::fromStdString(save.backedUpAt);
 		item[QStringLiteral("versions")] = save.versions;
 		item[QStringLiteral("icon")] = save.iconPath.empty() ? QUrl()
@@ -659,6 +693,8 @@ void SavesController::run(const QString &what, Job job, bool quiet)
 		const QString address = shown.address;
 		QMetaObject::invokeMethod(this, [this, message, error, reachable, address]() {
 			busy_ = false;
+			resigning_ = false;
+			preparing_ = false;
 			scanned_ = scanned_ || reachable;
 			if(reachable)
 			{
@@ -748,6 +784,14 @@ void SavesController::send(const QStringList &keys, const QString &address)
 	const QString scratch = QDir(vaultFolder()).filePath(QStringLiteral(".cache/owners"));
 	run(tr("Sending to %1…").arg(to.name), [this, chosen, to, elsewhere, scratch](SaveRemote &here, SaveVault &vault,
 												  std::vector<SaveInfo> &, bool *error) -> QString {
+		return sendSaves(here, vault, chosen, to, elsewhere, scratch, error);
+	});
+}
+
+QString SavesController::sendSaves(SaveRemote &here, SaveVault &vault, const std::vector<SaveInfo> &chosen,
+	const Console &to, bool elsewhere, const QString &scratch, bool *error)
+{
+	{
 		// Another console than the one shown: a connection of its own, and
 		// its users, by PSID.
 		std::unique_ptr<FtpClient> ftp;
@@ -826,11 +870,16 @@ void SavesController::send(const QStringList &keys, const QString &address)
 			if(vault.restore(*remote, save, user, &why))
 			{
 				++done;
-				sent[user].push_back(vault.dbEntry(save, user));
+				// Only a PS4 game's save gets a row in the PS4 list of saves
+				// (/system_data/savedata). A PS5 game's save only goes back
+				// over the same save, which the console already lists in its
+				// own list (/system_data/savedata_prospero).
+				if(!save.isPs5())
+					sent[user].push_back(vault.dbEntry(save, user));
 			}
 			else
 			{
-				failed << QString::fromStdString(save.dir + ": " + why);
+				failed << QString::fromStdString(save.dir) + QStringLiteral(": ") + translateMessage(why);
 			}
 		}
 
@@ -867,7 +916,7 @@ void SavesController::send(const QStringList &keys, const QString &address)
 				message += QStringLiteral(" ") + tr("On a PS5, start the PS4 game once and save, then send again.");
 		}
 		return message;
-	});
+	}
 }
 
 void SavesController::inspectTarget(const QString &address)
@@ -1037,6 +1086,233 @@ void SavesController::removeFromVault(const QStringList &keys)
 	});
 }
 
+QVariantList SavesController::resignConsoles() const
+{
+	QVariantList items;
+	const Settings &settings = app_->settings();
+	for(const ConsoleEntry &console : settings.consoles)
+	{
+		if(console.type != "ps5")
+			continue;
+		QVariantMap item;
+		item[QStringLiteral("address")] = QString::fromStdString(console.address);
+		item[QStringLiteral("name")] = QString::fromStdString(console.name.empty() ? console.address : console.name);
+		item[QStringLiteral("active")] = console.address == settings.consoleAddress;
+		item[QStringLiteral("ftp")] = app_->ftpAnswers(console.address);
+		// The one in use first: it is the one offered.
+		if(console.address == settings.consoleAddress)
+			items.prepend(item);
+		else
+			items << item;
+	}
+	return items;
+}
+
+QString SavesController::helperPath()
+{
+	return QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation))
+		.filePath(QStringLiteral("helpers/") + QString::fromLatin1(garlic::kHelperName));
+}
+
+QVariantMap SavesController::resignHelper()
+{
+	// Checked once (its SHA-256: a quarter of a megabyte), and again before
+	// each use.
+	if(!helperChecked_)
+	{
+		helperChecked_ = true;
+		const std::string kept = app_->settings().saveHelperFile;
+		helperReady_ = !kept.empty() && garlic::helperFileValid(kept);
+	}
+	QVariantMap helper;
+	helper[QStringLiteral("name")] = QString::fromLatin1(garlic::kHelperName);
+	helper[QStringLiteral("license")] = QString::fromLatin1(garlic::kHelperLicense);
+	helper[QStringLiteral("source")] = QString::fromLatin1(garlic::kHelperSource);
+	helper[QStringLiteral("commit")] = QString::fromLatin1(garlic::kHelperCommit);
+	helper[QStringLiteral("url")] = QString::fromLatin1(garlic::kHelperUrl);
+	helper[QStringLiteral("sha256")] = QString::fromLatin1(garlic::kHelperSha256);
+	helper[QStringLiteral("size")] = QString::fromStdString(humanBytes(garlic::kHelperSize));
+	helper[QStringLiteral("ready")] = helperReady_;
+	return helper;
+}
+
+void SavesController::appendResignLog(const QString &line)
+{
+	QMetaObject::invokeMethod(this, [this, line]() {
+		resignLog_ << line;
+		// The last lines are what matters; a runaway helper does not fill memory.
+		while(resignLog_.size() > 500)
+			resignLog_.removeFirst();
+		emit resignLogChanged();
+	}, Qt::QueuedConnection);
+}
+
+void SavesController::cancelResign()
+{
+	if(resigning_ || preparing_)
+	{
+		resignCancel_ = true;
+		setProgress(tr("Stopping…"), progress_);
+	}
+}
+
+QString SavesController::startHelperOn(const Console &ps5, const QString &helper, bool ready,
+	const std::function<bool()> &stop, const std::function<void(const QString &)> &say)
+{
+	std::string why;
+	if(!ready)
+	{
+		setProgress(tr("Downloading the save helper…"), 0.0);
+		say(tr("Downloading %1 (%2, %3)…").arg(QString::fromLatin1(garlic::kHelperName),
+			QString::fromLatin1(garlic::kHelperLicense), QString::fromLatin1(garlic::kHelperSource)));
+		if(!garlic::downloadHelper(helper.toStdString(), stop, &why))
+			return translateMessage(why);
+		say(tr("Its size and SHA-256 are the expected ones."));
+		QMetaObject::invokeMethod(this, [this, helper]() {
+			app_->updateSettings([&helper](Settings &s) { s.saveHelperFile = helper.toStdString(); });
+			helperChecked_ = true;
+			helperReady_ = true;
+			emit resignHelperChanged();
+		}, Qt::QueuedConnection);
+	}
+
+	// Running on the PS5: sent to its ELF loader when it does not answer.
+	setProgress(tr("Starting the save helper on %1…").arg(ps5.name), 0.02);
+	bool started = false;
+	if(!garlic::startHelper(ps5.address.toStdString(), helper.toStdString(), 30000, stop,
+		   [&say](const std::string &line) { say(QString::fromStdString(line)); }, &started, &why))
+		return translateMessage(why);
+	say(started ? tr("The save helper started on %1.").arg(ps5.name)
+				: tr("The save helper was already running on %1.").arg(ps5.name));
+	return QString();
+}
+
+void SavesController::resign(const QStringList &keys, const QString &accountId, const QString &address, bool download)
+{
+	if(busy_)
+		return;
+	// The Account ID as the app keeps it (base64 of its 8 bytes in the
+	// order param.sfo stores them) → those bytes in hex.
+	const QByteArray bytes = QByteArray::fromBase64(accountId.trimmed().toLatin1());
+	const std::string account = bytes.size() == 8 ? QString::fromLatin1(bytes.toHex()).toStdString() : std::string();
+	if(!garlic::validAccountHex(account))
+	{
+		emit finished(tr("Not an Account ID: choose one of the app's or type one."), true);
+		return;
+	}
+	const std::vector<SaveInfo> chosen = pick(keys);
+	const Console ps5 = consoleAt(address);
+	if(ps5.type != QLatin1String("ps5"))
+	{
+		emit finished(tr("Re-signing needs a jailbroken PS5 from the app's list."), true);
+		return;
+	}
+	const QString kept = QString::fromStdString(app_->settings().saveHelperFile);
+	const bool ready = resignHelper().value(QStringLiteral("ready")).toBool();
+	if(!ready && !download)
+	{
+		emit finished(tr("The save helper is not on this PC yet."), true);
+		return;
+	}
+	const QString helper = ready ? kept : helperPath();
+	const QString accountName = psidName(accountId.trimmed(), app_->settings());
+	const QString who = accountName.isEmpty() ? QString::fromStdString(SaveVault::psidOfAccountId(account)) : accountName;
+	resignLog_.clear();
+	emit resignLogChanged();
+	resignCancel_ = false;
+	resigning_ = true;
+	run(tr("Re-signing for %1…").arg(who), [this, chosen, account, ps5, helper, ready, who](SaveRemote &,
+		SaveVault &vault, std::vector<SaveInfo> &, bool *error) -> QString {
+		const auto stop = [this]() { return resignCancel_.load() || autoStop_.load(); };
+		const std::string host = ps5.address.toStdString();
+		std::string why;
+
+		// The helper: on this PC, checked (downloaded first when the user
+		// agreed to it), and running on the PS5.
+		const QString notStarted = startHelperOn(ps5, helper, ready, stop, [this](const QString &line) {
+			appendResignLog(line);
+		});
+		if(!notStarted.isEmpty())
+		{
+			*error = true;
+			return notStarted;
+		}
+
+		int done = 0;
+		QStringList failed;
+		QStringList skipped;
+		for(size_t i = 0; i < chosen.size(); ++i)
+		{
+			if(stop())
+				break;
+			const SaveInfo &save = chosen[i];
+			const QString name = QString::fromStdString(save.saveTitle.empty() ? save.dir : save.saveTitle);
+			if(!save.inVault)
+			{
+				skipped << name;
+				continue;
+			}
+			const double from = static_cast<double>(i) / chosen.size();
+			const double span = 1.0 / chosen.size();
+			const QString step = tr("Re-signing %1 for %2 (%3 of %4)…").arg(name, who).arg(i + 1).arg(chosen.size());
+			setProgress(step, from);
+			appendResignLog(step);
+			garlic::ClientOptions options;
+			options.cancel = stop;
+			options.onLog = [this](const std::string &level, const std::string &text) {
+				appendResignLog((level == "INFO" ? QString() : QString::fromStdString(level) + QStringLiteral(": "))
+					+ QString::fromStdString(text));
+			};
+			auto shown = std::make_shared<double>(-1.0);
+			options.onTransfer = [this, step, from, span, shown](bool sending, uint64_t sent, uint64_t total) {
+				// Sending is the first half of the save's share, the result the second.
+				const double part = total > 0 ? static_cast<double>(sent) / static_cast<double>(total) : 0.0;
+				const double now = from + span * (sending ? part * 0.45 : 0.55 + part * 0.45);
+				// Called for every piece: the page hears of each half percent.
+				if(now - *shown < 0.005 && sent < total)
+					return;
+				*shown = now;
+				setProgress(step, now);
+			};
+			const SaveVault::Resigner resigner = [&](const std::string &image, const std::string &key,
+													 const std::string &outImage, const std::string &outKey,
+													 std::string *problem) {
+				const std::string work = joinPath(QFileInfo(QString::fromStdString(outImage)).path().toStdString(), ".work");
+				const bool ok = garlic::resignPs4Save(host, garlic::kHelperPort, options, account, save.dir, image, key,
+					work, outImage, outKey, problem);
+				std::error_code ignored;
+				std::filesystem::remove_all(std::filesystem::u8path(work), ignored);
+				return ok;
+			};
+			SaveInfo copy;
+			if(vault.resignCopy(save, account, resigner, &copy, &why))
+			{
+				++done;
+				appendResignLog(tr("%1: a copy for %2 is in the vault.").arg(name, who));
+			}
+			else
+			{
+				failed << name + QStringLiteral(": ") + translateMessage(why);
+				appendResignLog(failed.last());
+			}
+		}
+		if(stop())
+		{
+			*error = true;
+			return tr("Re-signing stopped: %n save(s) re-signed before.", "", done);
+		}
+		*error = !failed.isEmpty() || !skipped.isEmpty();
+		QString message = failed.isEmpty() ? tr("%n save(s) re-signed for %1: they are in the vault under that "
+			"account, ready to send to its console.", "", done).arg(who)
+			: tr("%1 of %2 saves re-signed for %3. Not done: %4").arg(done).arg(chosen.size()).arg(who)
+				  .arg(failed.join(QStringLiteral("; ")));
+		if(!skipped.isEmpty())
+			message += QStringLiteral(" ") + tr("Not in the vault, back them up first: %1")
+				.arg(skipped.join(QStringLiteral(", ")));
+		return message;
+	});
+}
+
 void SavesController::linkAccount(const QString &user, const QString &accountId)
 {
 	app_->updateSettings([&](Settings &s) {
@@ -1078,6 +1354,932 @@ void SavesController::linkPsid(const QString &user, const QString &psidFolder)
 			refresh();
 			break;
 		}
+}
+
+// ── Details of a save, and the decrypted saves ─────────────────────────────
+
+namespace {
+
+QString detectedPlatformName(DetectedSavePlatform platform)
+{
+	switch(platform)
+	{
+		case DetectedSavePlatform::Ps4Confirmed: return QStringLiteral("ps4");
+		case DetectedSavePlatform::Ps5Confirmed: return QStringLiteral("ps5");
+		case DetectedSavePlatform::Unknown: return QStringLiteral("unknown");
+		case DetectedSavePlatform::Ambiguous: return QStringLiteral("ambiguous");
+		case DetectedSavePlatform::Corrupted: return QStringLiteral("corrupted");
+		case DetectedSavePlatform::UnsupportedFormat: return QStringLiteral("unsupported");
+	}
+	return QStringLiteral("unknown");
+}
+
+QString signName(PlatformSign sign)
+{
+	switch(sign)
+	{
+		case PlatformSign::Ps4: return QStringLiteral("ps4");
+		case PlatformSign::Ps5: return QStringLiteral("ps5");
+		case PlatformSign::Neutral: return QStringLiteral("neutral");
+		case PlatformSign::Damaged: return QStringLiteral("damaged");
+		case PlatformSign::Unsupported: return QStringLiteral("unsupported");
+	}
+	return QStringLiteral("neutral");
+}
+
+// The detector names where each sign comes from in plain identifiers; these
+// are the names the user reads.
+QString signSource(const std::string &source)
+{
+	if(source == "image header")
+		return SavesController::tr("Image header");
+	if(source == "image size")
+		return SavesController::tr("Image size");
+	if(source == "sealed key")
+		return SavesController::tr("Sealed key in the image");
+	if(source == "key file")
+		return SavesController::tr("Key file (.bin)");
+	if(source == "PS5PARAM")
+		return QStringLiteral("PS5PARAM");
+	if(source == "param.sfo")
+		return QStringLiteral("param.sfo");
+	if(source == "param.sfo FORMAT")
+		return QStringLiteral("param.sfo FORMAT");
+	if(source == "param.sfo ACCOUNT_ID")
+		return QStringLiteral("param.sfo ACCOUNT_ID");
+	if(source == "title id")
+		return SavesController::tr("Title ID");
+	if(source == "console folder")
+		return SavesController::tr("Folder kind");
+	if(source == "chives.json")
+		return QStringLiteral("chives.json");
+	return QString::fromStdString(source);
+}
+
+// What the detector concluded, for QML: { platform, confidence, lean,
+// summary, indicators: [{ source, says, strong, detail }] }.
+QVariantMap platformItem(const SavePlatformResult &result)
+{
+	QVariantMap item;
+	item[QStringLiteral("platform")] = detectedPlatformName(result.platform);
+	item[QStringLiteral("confidence")] = result.confidence;
+	item[QStringLiteral("lean")] = signName(result.lean);
+	item[QStringLiteral("summary")] = translateMessage(result.summary);
+	QVariantList indicators;
+	for(const PlatformIndicator &indicator : result.indicators)
+	{
+		QVariantMap sign;
+		sign[QStringLiteral("source")] = signSource(indicator.source);
+		sign[QStringLiteral("says")] = signName(indicator.says);
+		sign[QStringLiteral("strong")] = indicator.strong;
+		sign[QStringLiteral("detail")] = translateMessage(indicator.detail);
+		indicators << sign;
+	}
+	item[QStringLiteral("indicators")] = indicators;
+	return item;
+}
+
+QString localPath(const QString &pathOrUrl)
+{
+	const QUrl url(pathOrUrl);
+	return QDir::cleanPath(url.isLocalFile() ? url.toLocalFile() : pathOrUrl);
+}
+
+std::filesystem::path fsPath(const QString &path)
+{
+	return std::filesystem::u8path(path.toStdString());
+}
+
+// The param.sfo kept with a backup's listing data (its .meta folder), when
+// there is one: the first small file there that starts as a param.sfo does.
+std::vector<uint8_t> metaParamSfo(const QString &metaFolder)
+{
+	QDirIterator it(metaFolder, QDir::Files | QDir::Hidden | QDir::NoSymLinks, QDirIterator::Subdirectories);
+	while(it.hasNext())
+	{
+		const QString path = it.next();
+		QFile file(path);
+		if(file.size() > 1024 * 1024 || !file.open(QIODevice::ReadOnly))
+			continue;
+		const QByteArray data = file.readAll();
+		if(data.startsWith(QByteArray("\0PSF", 4)))
+			return std::vector<uint8_t>(data.begin(), data.end());
+	}
+	return {};
+}
+
+// A backup's stamp, as the vault names the folders of earlier ones.
+bool isStamp(const QString &name)
+{
+	// "<YYYYMMDD-HHMMSS>", "-2"… for more in the same second, "-pc" for one
+	// made on this PC (re-signed, or encrypted from a decrypted save).
+	static const QRegularExpression pattern(QStringLiteral("^\\d{8}-\\d{6}(-\\d+)?(-pc(-\\d+)?)?$"));
+	return pattern.match(name).hasMatch();
+}
+
+QString stampText(const QString &stamp)
+{
+	const QDateTime when = QDateTime::fromString(stamp, QStringLiteral("yyyyMMdd-HHmmss"));
+	return when.isValid() ? when.toString(QStringLiteral("yyyy-MM-dd HH:mm")) : stamp;
+}
+
+QString latestModified(const std::vector<SaveFile> &files)
+{
+	std::string latest;
+	for(const SaveFile &file : files)
+		latest = std::max(latest, file.modified);
+	return QString::fromStdString(latest);
+}
+
+QVariantMap location(const QString &where, const QString &label, const QString &path)
+{
+	QVariantMap item;
+	item[QStringLiteral("where")] = where;
+	item[QStringLiteral("label")] = label;
+	item[QStringLiteral("path")] = path;
+	return item;
+}
+
+// Everything "Details" shows of a save. Reads the start of its image and its
+// key (the vault's copy, else the one on a USB drive of this PC).
+QVariantMap saveDetails(const SaveInfo &save, const QString &root, const QString &key, const QString &owner)
+{
+	QVariantMap d;
+	d[QStringLiteral("key")] = key;
+	d[QStringLiteral("ready")] = true;
+	d[QStringLiteral("game")] = QString::fromStdString(save.gameTitle.empty() ? save.titleId : save.gameTitle);
+	d[QStringLiteral("titleId")] = QString::fromStdString(save.titleId);
+	d[QStringLiteral("dir")] = QString::fromStdString(save.dir);
+	d[QStringLiteral("saveTitle")] = QString::fromStdString(save.saveTitle.empty() ? save.dir : save.saveTitle);
+	d[QStringLiteral("detail")] = QString::fromStdString(save.detail);
+	d[QStringLiteral("platform")] = save.isPs5() ? QStringLiteral("ps5") : QStringLiteral("ps4");
+	d[QStringLiteral("accountIdHex")] = QString::fromStdString(save.accountId);
+	d[QStringLiteral("accountId")] = psidOf(save.accountId);
+	d[QStringLiteral("psidFolder")] = QString::fromStdString(save.psid);
+	d[QStringLiteral("owner")] = owner;
+	d[QStringLiteral("consoleUser")] = QString::fromStdString(save.account);
+	d[QStringLiteral("consoleSize")] = save.onConsole ? sizeText(save.consoleBytes()) : QString();
+	d[QStringLiteral("vaultSize")] = save.inVault ? sizeText(save.vaultBytes()) : QString();
+	d[QStringLiteral("usbSize")] = save.onUsb ? sizeText(save.usbBytes()) : QString();
+	d[QStringLiteral("backedUpAt")] = QString::fromStdString(save.backedUpAt);
+	d[QStringLiteral("consoleModified")] = latestModified(save.consoleFiles);
+	d[QStringLiteral("versions")] = save.versions;
+	// Made from a decrypted save: the console that encrypted it.
+	d[QStringLiteral("encryptedBy")] = QString::fromStdString(save.encryptedBy);
+
+	const QString top = save.isPs5() ? QStringLiteral("PS5") : QStringLiteral("PS4");
+	const QString psid = QString::fromStdString(save.psid);
+	const QString titleId = QString::fromStdString(save.titleId);
+	const QString dir = QString::fromStdString(save.dir);
+	const QString image = QDir(root).filePath(top + QStringLiteral("/SAVEDATA/") + psid + QLatin1Char('/') + titleId
+		+ QLatin1Char('/') + dir);
+	QString info = QDir(root).filePath(QStringLiteral(".vault"));
+	if(save.isPs5())
+		info += QStringLiteral("/PS5");
+	info += QLatin1Char('/') + psid + QLatin1Char('/') + titleId + QLatin1Char('/') + dir;
+
+	// The backups kept: the latest, then the earlier ones, newest first.
+	QStringList backups;
+	if(save.inVault)
+	{
+		if(!save.stamp.empty())
+			backups << stampText(QString::fromStdString(save.stamp));
+		else if(!save.backedUpAt.empty())
+			backups << QString::fromStdString(save.backedUpAt);
+		QStringList names;
+		for(const QString &name : QDir(info).entryList(QDir::Dirs | QDir::NoDotAndDotDot))
+			if(isStamp(name))
+				names << name;
+		// Newest first, by when they were made (the "-pc" mark aside).
+		std::sort(names.begin(), names.end(), [](const QString &a, const QString &b) {
+			const QString x = QString(a).remove(QStringLiteral("-pc"));
+			const QString y = QString(b).remove(QStringLiteral("-pc"));
+			return x.left(15) != y.left(15) ? x.left(15) > y.left(15) : x.size() != y.size() ? x.size() > y.size() : x > y;
+		});
+		for(const QString &name : names)
+			backups << (name.contains(QStringLiteral("-pc"))
+					? SavesController::tr("%1 (made on this PC)").arg(stampText(name.left(15)))
+					: stampText(name.left(15)));
+	}
+	d[QStringLiteral("backups")] = backups;
+
+	// Where it is.
+	QVariantList where;
+	if(save.onConsole && !save.account.empty())
+	{
+		const std::string folder = save.isPs5() ? SaveVault::consoleProsperoDir(save.account, save.titleId)
+												: SaveVault::consoleSaveDir(save.account, save.titleId);
+		where << location(QStringLiteral("console"), SavesController::tr("On the console"),
+			QString::fromStdString(folder) + QStringLiteral("/sdimg_") + dir);
+	}
+	const bool inVault = save.inVault && !psid.isEmpty() && QFileInfo(image).isFile();
+	if(inVault)
+		where << location(QStringLiteral("vault"), SavesController::tr("In the vault on this PC"),
+			QDir::toNativeSeparators(image));
+	if(save.onUsb)
+		where << location(QStringLiteral("usb"), save.usbOnConsole ? SavesController::tr("On the console's USB drive")
+																   : SavesController::tr("On a USB drive of this PC"),
+			QString::fromStdString(save.usbFolder) + QLatin1Char('/') + dir);
+	d[QStringLiteral("locations")] = where;
+
+	// What its files say: the vault's copy, else the USB drive's on this PC.
+	SavePlatformInputs inputs;
+	inputs.titleId = save.titleId;
+	inputs.folderKind = save.isPs5() ? SaveFolderKind::SavedataProspero : SaveFolderKind::Savedata;
+	QString readFrom;
+	if(inVault)
+	{
+		readFrom = QStringLiteral("vault");
+		inputs.imagePath = image.toStdString();
+		if(!save.isPs5())
+			inputs.companionKeyPath = (image + QStringLiteral(".bin")).toStdString();
+	}
+	else if(save.onUsb && !save.usbOnConsole)
+	{
+		const QString usbImage = QDir(QString::fromStdString(save.usbFolder)).filePath(dir);
+		if(QFileInfo(usbImage).isFile())
+		{
+			readFrom = QStringLiteral("usb");
+			inputs.imagePath = usbImage.toStdString();
+			inputs.companionKeyPath = (usbImage + QStringLiteral(".bin")).toStdString();
+		}
+	}
+	inputs.paramSfo = metaParamSfo(QDir(info).filePath(QStringLiteral(".meta")));
+	d[QStringLiteral("readFrom")] = readFrom;
+	d[QStringLiteral("hasParamSfo")] = !inputs.paramSfo.empty();
+	d[QStringLiteral("detection")] = platformItem(SavePlatformDetector::detect(inputs));
+
+	// The sealed key: the PS4's .bin beside the image, or inside a PS5 image.
+	QVariantMap sealed;
+	if(!inputs.imagePath.empty())
+	{
+		SealedKeyInfo keyInfo;
+		std::string why;
+		const bool ok = save.isPs5() ? readEmbeddedSealedKey(inputs.imagePath, &keyInfo, &why)
+									 : readSealedKeyFile(inputs.companionKeyPath, &keyInfo, &why);
+		sealed[QStringLiteral("ok")] = ok;
+		sealed[QStringLiteral("where")] = save.isPs5() ? SavesController::tr("inside the image, at 0x800")
+													   : SavesController::tr("%1.bin, beside the image").arg(dir);
+		if(ok)
+		{
+			sealed[QStringLiteral("keyset")] = keyInfo.keysetVersion;
+			sealed[QStringLiteral("minimumFirmware")] = QString::fromStdString(keyInfo.minimumPs4Firmware);
+			sealed[QStringLiteral("reservedBytesSet")] = keyInfo.reservedBytesSet;
+		}
+		else
+		{
+			sealed[QStringLiteral("error")] = translateMessage(why);
+		}
+	}
+	d[QStringLiteral("sealedKey")] = sealed;
+	return d;
+}
+
+// Why a folder cannot be called `name` (on any system the vault may be
+// copied to); "" when it can.
+QString folderNameProblem(const QString &name)
+{
+	const QString n = name.trimmed();
+	if(n.isEmpty())
+		return SavesController::tr("Give the folder a name.");
+	if(n.size() > 120)
+		return SavesController::tr("That name is too long.");
+	if(n.startsWith(QLatin1Char('.')) || n.endsWith(QLatin1Char('.')))
+		return SavesController::tr("A folder name cannot start or end with a dot.");
+	for(const QChar c : n)
+		if(c.unicode() < 32 || QStringLiteral("/\\:*?\"<>|").contains(c))
+			return SavesController::tr("A folder name cannot hold any of / \\ : * ? \" < > |");
+	// The names Windows keeps for devices, with or without an extension.
+	static const QRegularExpression reserved(QStringLiteral("^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\\..*)?$"),
+		QRegularExpression::CaseInsensitiveOption);
+	if(reserved.match(n).hasMatch())
+		return SavesController::tr("Windows keeps that name for itself: choose another.");
+	return QString();
+}
+
+// `base` made into a folder name not yet used in `root`.
+QString freeName(const QString &root, const QString &base)
+{
+	QString name = base.trimmed();
+	for(QChar &c : name)
+		if(c.unicode() < 32 || QStringLiteral("/\\:*?\"<>|").contains(c))
+			c = QLatin1Char('_');
+	while(name.startsWith(QLatin1Char('.')))
+		name.remove(0, 1);
+	while(name.endsWith(QLatin1Char('.')) || name.endsWith(QLatin1Char(' ')))
+		name.chop(1);
+	if(name.isEmpty() || !folderNameProblem(name).isEmpty())
+		name = QStringLiteral("Save");
+	name = name.left(100);
+	QString candidate = name;
+	for(int n = 2; QFileInfo::exists(QDir(root).filePath(candidate)); ++n)
+		candidate = QStringLiteral("%1 (%2)").arg(name).arg(n);
+	return candidate;
+}
+
+// Whether `folder` is one of the folders right inside `root`.
+bool directlyIn(const QString &root, const QString &folder)
+{
+	const QFileInfo info(folder);
+	return !info.fileName().isEmpty() && QDir::cleanPath(info.absolutePath()) == QDir::cleanPath(QDir(root).absolutePath());
+}
+
+QVariantList listDecryptedIn(const QString &root, const Settings &settings)
+{
+	QVariantList items;
+	QDir dir(root);
+	const QStringList names = dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks,
+		QDir::Name | QDir::IgnoreCase);
+	for(const QString &name : names)
+	{
+		const QString folder = dir.filePath(name);
+		QVariantMap item;
+		item[QStringLiteral("folder")] = folder;
+		item[QStringLiteral("name")] = name;
+		item[QStringLiteral("modified")] = QFileInfo(folder).lastModified().toString(QStringLiteral("yyyy-MM-dd HH:mm"));
+		DecryptedSaveInfo info;
+		std::string why;
+		const bool ok = inspectDecryptedSave(folder.toStdString(), &info, &why);
+		item[QStringLiteral("ok")] = ok;
+		item[QStringLiteral("error")] = ok ? QString() : translateMessage(why);
+		item[QStringLiteral("titleId")] = QString::fromStdString(info.titleId);
+		item[QStringLiteral("title")] = QString::fromStdString(info.mainTitle);
+		item[QStringLiteral("subTitle")] = QString::fromStdString(info.subTitle);
+		item[QStringLiteral("detail")] = QString::fromStdString(info.detail);
+		item[QStringLiteral("saveDirectory")] = QString::fromStdString(info.saveDirectory);
+		const QString accountId = psidOf(info.accountIdHex);
+		item[QStringLiteral("accountIdHex")] = QString::fromStdString(info.accountIdHex);
+		item[QStringLiteral("accountId")] = accountId;
+		item[QStringLiteral("accountName")] = psidName(accountId, settings);
+		item[QStringLiteral("psidFolder")] = info.accountIdHex.empty() ? QString()
+			: QString::fromStdString(SaveVault::psidOfAccountId(info.accountIdHex));
+		item[QStringLiteral("accountFormat")] = info.accountFormat == SfoAccountFormat::Ps4Integer ? QStringLiteral("ps4")
+			: info.accountFormat == SfoAccountFormat::Ps5Binary ? QStringLiteral("ps5")
+			: info.accountFormat == SfoAccountFormat::Missing ? QStringLiteral("missing") : QStringLiteral("unexpected");
+		item[QStringLiteral("detection")] = platformItem(info.platform);
+		item[QStringLiteral("hasKeystone")] = info.hasKeystone;
+		item[QStringLiteral("hasIcon")] = info.hasIcon;
+		item[QStringLiteral("hasChivesJson")] = info.hasChivesJson;
+		const QString icon = QDir(folder).filePath(QStringLiteral("sce_sys/icon0.png"));
+		item[QStringLiteral("icon")] = info.hasIcon ? QUrl::fromLocalFile(icon) : QUrl();
+		item[QStringLiteral("size")] = ok ? QString::fromStdString(humanBytes(static_cast<int64_t>(info.totalBytes)))
+										  : QString();
+		item[QStringLiteral("files")] = static_cast<double>(info.fileCount);
+		QStringList notes;
+		for(const std::string &note : info.notes)
+			notes << translateMessage(note);
+		item[QStringLiteral("notes")] = notes;
+		// A PS4 save's PARAMS block: the user id and console tie Apollo
+		// rewrites. Only then can those be patched too.
+		bool hasParams = false;
+		QString userId;
+		if(ok)
+		{
+			QFile sfoFile(QDir(folder).filePath(QStringLiteral("sce_sys/param.sfo")));
+			if(sfoFile.size() <= 1024 * 1024 && sfoFile.open(QIODevice::ReadOnly))
+			{
+				const QByteArray data = sfoFile.readAll();
+				SfoEditor sfo;
+				SaveParamsInfo params;
+				if(sfo.load(std::vector<uint8_t>(data.begin(), data.end())) && readSaveParams(sfo, &params))
+				{
+					hasParams = true;
+					userId = QStringLiteral("%1").arg(params.userId, 8, 16, QLatin1Char('0'));
+				}
+			}
+		}
+		item[QStringLiteral("hasParams")] = hasParams;
+		item[QStringLiteral("userId")] = userId;
+		items << item;
+	}
+	return items;
+}
+
+} // namespace
+
+void SavesController::showDetails(const QString &key)
+{
+	QVariantMap pending;
+	pending[QStringLiteral("key")] = key;
+	pending[QStringLiteral("ready")] = false;
+	details_ = pending;
+	emit detailsChanged();
+	const std::vector<SaveInfo> picked = pick({ key });
+	if(picked.empty())
+	{
+		details_[QStringLiteral("ready")] = true;
+		details_[QStringLiteral("error")] = tr("This save is no longer in the list: read the console again.");
+		emit detailsChanged();
+		return;
+	}
+	const SaveInfo save = picked.front();
+	// Its owner as the list names it.
+	const QString psid = psidOf(save.accountId);
+	QString owner = psidName(psid, app_->settings());
+	if(owner.isEmpty() && !save.psid.empty())
+		owner = psidName(accountIdFromPsidFolder(QString::fromStdString(save.psid)), app_->settings());
+	// The previous read only takes the start of two files.
+	if(detailsWorker_.joinable())
+		detailsWorker_.join();
+	const QString root = vaultFolder();
+	detailsWorker_ = std::thread([this, life = lifeline_, save, root, key, owner]() {
+		const QVariantMap result = saveDetails(save, root, key, owner);
+		life->post([this, result]() {
+			// Only the save still asked about.
+			if(details_.value(QStringLiteral("key")) != result.value(QStringLiteral("key")))
+				return;
+			details_ = result;
+			emit detailsChanged();
+		});
+	});
+}
+
+QString SavesController::decryptedFolder() const
+{
+	return QDir(vaultFolder()).filePath(QStringLiteral("Decrypted"));
+}
+
+void SavesController::runDecrypted(const QString &what, DecryptedJob job)
+{
+	if(decryptedBusy_)
+	{
+		if(job)
+			emit finished(tr("Another action on the decrypted saves is under way: wait for it to end."), true);
+		return;
+	}
+	decryptedBusy_ = true;
+	decryptedStatus_ = what;
+	emit decryptedBusyChanged();
+	if(decryptedWorker_.joinable())
+		decryptedWorker_.join();
+	const QString root = decryptedFolder();
+	const Settings settings = app_->settings();
+	decryptedWorker_ = std::thread([this, life = lifeline_, job, root, settings]() {
+		QString message;
+		bool error = false;
+		if(job)
+			message = job(&error);
+		const QVariantList list = listDecryptedIn(root, settings);
+		life->post([this, list, message, error]() {
+			decrypted_ = list;
+			decryptedBusy_ = false;
+			decryptedStatus_.clear();
+			emit decryptedBusyChanged();
+			emit decryptedChanged();
+			if(!message.isEmpty())
+				emit finished(message, error);
+		});
+	});
+}
+
+void SavesController::refreshDecrypted()
+{
+	runDecrypted(tr("Reading the decrypted saves…"), nullptr);
+}
+
+QString SavesController::freeDecryptedName(const QString &base) const
+{
+	return freeName(decryptedFolder(), base);
+}
+
+QString SavesController::decryptedNameProblem(const QString &name) const
+{
+	const QString problem = folderNameProblem(name);
+	if(!problem.isEmpty())
+		return problem;
+	if(QFileInfo::exists(QDir(decryptedFolder()).filePath(name.trimmed())))
+		return tr("A folder of that name is already there.");
+	return QString();
+}
+
+void SavesController::addDecrypted(const QString &source)
+{
+	const QString from = localPath(source);
+	const QString root = decryptedFolder();
+	runDecrypted(tr("Adding a decrypted save…"), [this, from, root](bool *error) -> QString {
+		DecryptedSaveInfo info;
+		std::string why;
+		if(!inspectDecryptedSave(from.toStdString(), &info, &why))
+		{
+			*error = true;
+			return tr("Not added: %1").arg(translateMessage(why));
+		}
+		QDir().mkpath(root);
+		const QString name = freeName(root, QFileInfo(from).fileName());
+		DecryptedSaveLimits limits;
+		limits.cancel = [this]() { return autoStop_.load(); };
+		if(!duplicateDecryptedSave(from.toStdString(), QDir(root).filePath(name).toStdString(), &why, limits))
+		{
+			*error = true;
+			return tr("Not added: %1").arg(translateMessage(why));
+		}
+		logInfo("Saves: decrypted save added from " + from.toStdString() + " as " + name.toStdString() + ".");
+		return tr("Added to the decrypted saves as “%1”. The folder it came from was only read.").arg(name);
+	});
+}
+
+void SavesController::duplicateDecrypted(const QString &folder, const QString &name)
+{
+	const QString problem = decryptedNameProblem(name);
+	if(!problem.isEmpty())
+	{
+		emit finished(problem, true);
+		return;
+	}
+	const QString target = QDir(decryptedFolder()).filePath(name.trimmed());
+	runDecrypted(tr("Duplicating…"), [this, folder, target](bool *error) -> QString {
+		std::string why;
+		DecryptedSaveLimits limits;
+		limits.cancel = [this]() { return autoStop_.load(); };
+		if(!duplicateDecryptedSave(folder.toStdString(), target.toStdString(), &why, limits))
+		{
+			*error = true;
+			return tr("Not duplicated: %1").arg(translateMessage(why));
+		}
+		return tr("Duplicated as “%1”; the original was not touched.").arg(QFileInfo(target).fileName());
+	});
+}
+
+void SavesController::resignDecrypted(const QString &folder, const QString &accountId, const QString &name,
+	const QVariantMap &options)
+{
+	// The Account ID as the app keeps it (base64 of its 8 bytes in the order
+	// param.sfo stores them) → those bytes in hex.
+	const QByteArray bytes = QByteArray::fromBase64(accountId.trimmed().toLatin1());
+	if(bytes.size() != 8)
+	{
+		emit finished(tr("Not an Account ID: choose one of the app's or type one."), true);
+		return;
+	}
+	const QString problem = decryptedNameProblem(name);
+	if(!problem.isEmpty())
+	{
+		emit finished(problem, true);
+		return;
+	}
+	OfflineResignRequest request;
+	request.accountIdHex = QString::fromLatin1(bytes.toHex()).toStdString();
+	const QString userText = options.value(QStringLiteral("userId")).toString().trimmed();
+	if(!userText.isEmpty())
+	{
+		bool ok = false;
+		request.userId = userText.toUInt(&ok, 16);
+		if(!ok || request.userId == 0)
+		{
+			emit finished(tr("Not a console user id: 8 hexadecimal digits are needed (as 1a2b3c4d)."), true);
+			return;
+		}
+	}
+	const QString psidText = options.value(QStringLiteral("psid")).toString().trimmed();
+	if(!psidText.isEmpty())
+	{
+		if(!parseOpenPsidHex(psidText.toStdString(), &request.psid))
+		{
+			emit finished(tr("Not a console ID (OpenPSID): 32 hexadecimal digits are needed."), true);
+			return;
+		}
+		request.setPsid = true;
+	}
+	request.copyTitleId = options.value(QStringLiteral("copyTitleId")).toBool();
+	const QString target = QDir(decryptedFolder()).filePath(name.trimmed());
+	const QString who = psidName(accountId.trimmed(), app_->settings());
+	runDecrypted(tr("Re-signing the metadata of a decrypted save…"), [this, life = lifeline_, folder, target, request,
+		who](bool *error) -> QString {
+		DecryptedSaveLimits limits;
+		limits.cancel = [this]() { return autoStop_.load(); };
+		const OfflineResignResult result = resignDecryptedSaveCopy(folder.toStdString(), target.toStdString(), request,
+			limits);
+		QVariantMap item;
+		item[QStringLiteral("ok")] = result.ok;
+		item[QStringLiteral("folder")] = target;
+		item[QStringLiteral("name")] = QFileInfo(target).fileName();
+		item[QStringLiteral("source")] = QFileInfo(folder).fileName();
+		item[QStringLiteral("who")] = who;
+		// Never "re-signed" alone: the notice says what was and what was not done.
+		item[QStringLiteral("message")] = result.ok ? translateMessage(result.message.empty() ? kOfflineResignNotice
+																							  : result.message)
+													: QString();
+		item[QStringLiteral("fullResign")] = result.fullResign;
+		item[QStringLiteral("needsConsoleEncryption")] = result.needsConsoleEncryption;
+		item[QStringLiteral("accountBefore")] = QString::fromStdString(result.accountIdBefore);
+		item[QStringLiteral("accountAfter")] = QString::fromStdString(result.accountIdAfter);
+		QStringList changed;
+		for(const std::string &field : result.changed)
+			changed << QString::fromStdString(field);
+		item[QStringLiteral("changed")] = changed;
+		item[QStringLiteral("error")] = result.ok ? QString() : translateMessage(result.error);
+		logInfo("Saves: offline re-sign of " + folder.toStdString() + " into " + target.toStdString() + ": "
+			+ (result.ok ? "metadata only, done" : "failed: " + result.error) + ".");
+		life->post([this, item]() { emit decryptedResigned(item); });
+		// The dialog shows the outcome; a notice only for a failure.
+		*error = !result.ok;
+		return result.ok ? QString() : tr("Not re-signed: %1").arg(translateMessage(result.error));
+	});
+}
+
+void SavesController::prepareDecrypted(const QString &folder, const QString &accountId, const QString &ps5Address,
+	bool download, const QString &sendTo)
+{
+	if(busy_)
+	{
+		emit finished(tr("Another action on the saves is under way: wait for it to end."), true);
+		return;
+	}
+	if(decryptedBusy_)
+	{
+		emit finished(tr("Another action on the decrypted saves is under way: wait for it to end."), true);
+		return;
+	}
+	if(!directlyIn(decryptedFolder(), folder))
+		return;
+	// The Account ID as the app keeps it (base64 of its 8 bytes in the
+	// order param.sfo stores them) → those bytes in hex.
+	const QByteArray bytes = QByteArray::fromBase64(accountId.trimmed().toLatin1());
+	const std::string account = bytes.size() == 8 ? QString::fromLatin1(bytes.toHex()).toStdString() : std::string();
+	if(!garlic::validAccountHex(account))
+	{
+		emit finished(tr("Not an Account ID: choose one of the app's or type one."), true);
+		return;
+	}
+	// Said before anything starts: without a PS5 there is nothing to encrypt
+	// it with, and a PC cannot.
+	const Console ps5 = consoleAt(ps5Address);
+	if(ps5.type != QLatin1String("ps5"))
+	{
+		emit finished(tr("Preparing a save for use needs a jailbroken PS5 from the app's list: only a console can "
+			"encrypt a save, and a PS4 cannot do it here."), true);
+		return;
+	}
+	const QString kept = QString::fromStdString(app_->settings().saveHelperFile);
+	const bool ready = resignHelper().value(QStringLiteral("ready")).toBool();
+	if(!ready && !download)
+	{
+		emit finished(tr("The save helper is not on this PC yet."), true);
+		return;
+	}
+	const QString helper = ready ? kept : helperPath();
+	const bool sending = !sendTo.isEmpty();
+	const Console to = sending ? consoleAt(sendTo) : Console();
+	if(sending && to.address.isEmpty())
+	{
+		emit finished(tr("That console is not in the app's list."), true);
+		return;
+	}
+	const bool elsewhere = sending && to.address != source();
+	const QString scratch = QDir(vaultFolder()).filePath(QStringLiteral(".cache/owners"));
+	const QString work = QDir(vaultFolder()).filePath(QStringLiteral(".cache/prepare/")
+		+ QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss-zzz")));
+	const QString accountName = psidName(accountId.trimmed(), app_->settings());
+	const QString who = accountName.isEmpty() ? QString::fromStdString(SaveVault::psidOfAccountId(account)) : accountName;
+	// Who did the encrypting, as the vault and the notice say it.
+	const QString encryptedBy = ps5.name == ps5.address ? ps5.address
+		: QStringLiteral("%1 (%2)").arg(ps5.name, ps5.address);
+
+	resignCancel_ = false;
+	preparing_ = true;
+	prepareStep_ = 0;
+	emit prepareStepChanged();
+	run(tr("Preparing…"), [this, life = lifeline_, folder, account, ps5, helper, ready, sending, to, elsewhere, scratch,
+		work, who, encryptedBy](SaveRemote &here, SaveVault &vault, std::vector<SaveInfo> &, bool *error) -> QString {
+		const auto stop = [this]() { return resignCancel_.load() || autoStop_.load(); };
+		QVariantMap outcome;
+		outcome[QStringLiteral("ok")] = false;
+		outcome[QStringLiteral("encryptedBy")] = encryptedBy;
+		outcome[QStringLiteral("who")] = who;
+		outcome[QStringLiteral("sent")] = false;
+		const auto step = [this](int index, const QString &status, double fraction) {
+			setProgress(status, fraction);
+			QMetaObject::invokeMethod(this, [this, index]() {
+				prepareStep_ = index;
+				emit prepareStepChanged();
+			}, Qt::QueuedConnection);
+		};
+		// The way out: the work folder goes, the dialog hears how it went.
+		// Nothing for the notice: the dialog says it.
+		const auto finish = [&](const QString &problem) -> QString {
+			std::error_code ignored;
+			std::filesystem::remove_all(fsPath(work), ignored);
+			// Its parent too, once nothing else is in it.
+			std::filesystem::remove(fsPath(work).parent_path(), ignored);
+			if(!problem.isEmpty())
+			{
+				*error = true;
+				outcome[QStringLiteral("error")] = problem;
+				logWarning("Saves: preparing " + folder.toStdString() + " for use stopped: " + problem.toStdString());
+			}
+			life->post([this, outcome]() { emit prepared(outcome); });
+			return QString();
+		};
+		const auto say = [](const QString &line) { logInfo("Saves: prepare: " + line.toStdString()); };
+
+		// 1. Preparing: what the folder is, and a copy whose param.sfo names
+		// the account (the original folder is only read).
+		step(0, tr("Preparing…"), 0.0);
+		DecryptedSaveInfo info;
+		std::string why;
+		if(!inspectDecryptedSave(folder.toStdString(), &info, &why))
+			return finish(translateMessage(why));
+		const QString title = QString::fromStdString(info.subTitle.empty() ? info.mainTitle : info.subTitle);
+		outcome[QStringLiteral("title")] = title.isEmpty() ? QFileInfo(folder).fileName() : title;
+		const std::string dir = info.saveDirectory;
+		if(dir.empty() || dir.find_first_of("/\\") != std::string::npos || dir.front() == '.')
+			return finish(tr("Its param.sfo does not say the save's folder name (SAVEDATA_DIRECTORY): a console "
+				"would not know where to put it."));
+		if(info.titleId.empty())
+			return finish(tr("Its param.sfo does not say which game it is of (TITLE_ID)."));
+		// The title id becomes a folder of the vault: only a real one.
+		if(!SaveVault::validTitleId(info.titleId))
+			return finish(tr("Its param.sfo names the game “%1”, which is not a title id (four capital letters and "
+				"five digits, as CUSA00001): it is not used.").arg(QString::fromStdString(info.titleId)));
+		// A folder whose own signs disagree, or that is damaged, is not sent
+		// to be encrypted: what came back could not be checked against it.
+		if(info.platform.platform == DetectedSavePlatform::Corrupted
+			|| info.platform.platform == DetectedSavePlatform::Ambiguous)
+			return finish(tr("This decrypted save is damaged or its signs disagree on whether it is a PS4 or a PS5 "
+				"save (%1): it is not encrypted.").arg(translateMessage(info.platform.summary)));
+		const std::string copy = QDir(work).filePath(QStringLiteral("save")).toStdString();
+		QDir().mkpath(work);
+		OfflineResignRequest request;
+		request.accountIdHex = account;
+		DecryptedSaveLimits limits;
+		limits.cancel = stop;
+		const OfflineResignResult resigned = resignDecryptedSaveCopy(folder.toStdString(), copy, request, limits);
+		if(!resigned.ok)
+			return finish(translateMessage(resigned.error));
+		say(QStringLiteral("copy re-signed offline for account %1 (%2).")
+				.arg(QString::fromStdString(account), QString::fromStdString(resigned.accountIdBefore)));
+		// Its size: param.sfo's SAVEDATA_BLOCKS when it has them (the helper
+		// reads them so too, worker.c:1082-1087), else from the files.
+		int64_t blocks = 0;
+		{
+			std::vector<uint8_t> data;
+			QFile sfoFile(QDir(QString::fromStdString(copy)).filePath(QStringLiteral("sce_sys/param.sfo")));
+			Sfo sfo;
+			if(sfoFile.open(QIODevice::ReadOnly) && sfoFile.size() <= 1024 * 1024)
+			{
+				const QByteArray raw = sfoFile.readAll();
+				data.assign(raw.begin(), raw.end());
+			}
+			if(sfo.parse(data))
+				if(const SfoEntry *entry = sfo.find("SAVEDATA_BLOCKS"))
+					if(entry->value.size() >= 4)
+						blocks = static_cast<int64_t>(entry->value[0]) | (static_cast<int64_t>(entry->value[1]) << 8)
+							| (static_cast<int64_t>(entry->value[2]) << 16) | (static_cast<int64_t>(entry->value[3]) << 24);
+		}
+		if(blocks <= 0)
+			blocks = garlic::saveBlocksFor(info.totalBytes);
+		say(QStringLiteral("%1/%2, %3 file(s), %4 bytes, %5 blocks asked for.")
+				.arg(QString::fromStdString(info.titleId), QString::fromStdString(dir))
+				.arg(info.fileCount).arg(info.totalBytes).arg(blocks));
+		if(stop())
+			return finish(tr("Stopped."));
+
+		// 2. Encrypting, on the PS5: the helper there makes the save.
+		step(1, tr("Encrypting…"), 0.05);
+		const QString notStarted = startHelperOn(ps5, helper, ready, stop, say);
+		if(!notStarted.isEmpty())
+			return finish(notStarted);
+		setProgress(tr("Encrypting…"), 0.1);
+		garlic::ClientOptions options;
+		options.cancel = stop;
+		auto shown = std::make_shared<double>(-1.0);
+		options.onTransfer = [this, shown](bool sendingFiles, uint64_t done, uint64_t total) {
+			const double part = total > 0 ? static_cast<double>(done) / static_cast<double>(total) : 0.0;
+			const double now = 0.1 + (sendingFiles ? part * 0.35 : 0.4 + part * 0.3);
+			if(now - *shown < 0.005 && done < total)
+				return;
+			*shown = now;
+			setProgress(tr("Encrypting…"), now);
+		};
+		const std::string outDir = QDir(work).filePath(QStringLiteral("encrypted")).toStdString();
+		QDir().mkpath(QString::fromStdString(outDir));
+		garlic::EncryptedSave encrypted;
+		if(!garlic::encryptDecryptedSave(ps5.address.toStdString(), garlic::kHelperPort, options, copy, dir, blocks,
+			   account, QDir(work).filePath(QStringLiteral("job")).toStdString(), outDir, &encrypted, &why))
+			return finish(stop() ? tr("Stopped.") : translateMessage(why));
+		// The helper decides from the save's own param.sfo. What it made must
+		// be what the folder is: a confirmed reading of the folder, and the
+		// game's title id (CUSA… a PS4 game, PPSA… a PS5 game), must not say
+		// the other kind. Otherwise nothing is kept: the files it sent back go
+		// with the work folder.
+		{
+			const char *made = encrypted.ps4 ? "PS4" : "PS5";
+			const bool folderDisagrees = (info.platform.isPs4() && !encrypted.ps4)
+				|| (info.platform.isPs5() && encrypted.ps4);
+			const PlatformSign sign = SavePlatformDetector::titleIdSign(info.titleId);
+			const bool titleDisagrees = (sign == PlatformSign::Ps4 && !encrypted.ps4)
+				|| (sign == PlatformSign::Ps5 && encrypted.ps4);
+			if(folderDisagrees || titleDisagrees)
+			{
+				logWarning("Saves: " + folder.toStdString() + " is a " + (encrypted.ps4 ? "PS5" : "PS4") + " save by "
+					+ (folderDisagrees ? "its own files" : "its title id " + info.titleId) + ", and the helper made a "
+					+ made + " one: not kept.");
+				return finish(folderDisagrees
+						? tr("The PS5's save helper made a %1 save, but this decrypted save is a %2 save by its own "
+							 "files: the result was not kept.").arg(QString::fromLatin1(made),
+							 QString::fromLatin1(encrypted.ps4 ? "PS5" : "PS4"))
+						: tr("The PS5's save helper made a %1 save, but the title id %2 is of a %3 game: the result "
+							 "was not kept.").arg(QString::fromLatin1(made), QString::fromStdString(info.titleId),
+							 QString::fromLatin1(encrypted.ps4 ? "PS5" : "PS4")));
+			}
+		}
+
+		// 3. Into the vault, as the latest backup of that save of the account.
+		step(2, tr("Keeping it in the vault…"), 0.75);
+		SaveVault::EncryptedImport import;
+		import.platform = encrypted.ps4 ? SavePlatform::Ps4 : SavePlatform::Ps5;
+		import.psid = SaveVault::psidOfAccountId(account);
+		import.titleId = info.titleId;
+		import.dir = dir;
+		import.image = encrypted.image;
+		import.key = encrypted.key;
+		import.decryptedFolder = copy;
+		import.encryptedBy = encryptedBy.toStdString();
+		SaveInfo made;
+		if(!vault.importEncrypted(import, &made, &why))
+			return finish(translateMessage(why));
+		outcome[QStringLiteral("ok")] = true;
+		outcome[QStringLiteral("platform")] = encrypted.ps4 ? QStringLiteral("ps4") : QStringLiteral("ps5");
+		outcome[QStringLiteral("versions")] = made.versions;
+		logInfo("Saves: " + folder.toStdString() + " prepared for use: encrypted by " + encryptedBy.toStdString()
+			+ ", kept as " + made.key() + ".");
+
+		// 4. Sending, as "Send to" sends a save of the vault.
+		if(sending && !stop())
+		{
+			step(3, tr("Sending…"), 0.85);
+			bool sendError = false;
+			const QString sent = sendSaves(here, vault, { made }, to, elsewhere, scratch, &sendError);
+			outcome[QStringLiteral("sent")] = !sendError;
+			outcome[QStringLiteral("sendTo")] = to.name;
+			outcome[QStringLiteral("sendMessage")] = sent;
+			*error = sendError;
+		}
+		step(4, QString(), 1.0);
+		return finish(QString());
+	});
+}
+
+void SavesController::renameDecrypted(const QString &folder, const QString &name)
+{
+	const QString root = decryptedFolder();
+	if(!directlyIn(root, folder))
+		return;
+	const QString problem = decryptedNameProblem(name);
+	if(!problem.isEmpty())
+	{
+		emit finished(problem, true);
+		return;
+	}
+	const QString target = QDir(root).filePath(name.trimmed());
+	runDecrypted(tr("Renaming…"), [folder, target](bool *error) -> QString {
+		std::error_code why;
+		std::filesystem::rename(fsPath(folder), fsPath(target), why);
+		*error = static_cast<bool>(why);
+		return why ? tr("Not renamed: %1").arg(QString::fromStdString(why.message()))
+				   : tr("Renamed to “%1”.").arg(QFileInfo(target).fileName());
+	});
+}
+
+void SavesController::deleteDecrypted(const QString &folder)
+{
+	// Only a folder of the Decrypted folder, never anything else.
+	if(!directlyIn(decryptedFolder(), folder) || QFileInfo(folder).isSymLink())
+		return;
+	runDecrypted(tr("Deleting…"), [folder](bool *error) -> QString {
+		// remove_all takes a link away without following it.
+		std::error_code why;
+		std::filesystem::remove_all(fsPath(folder), why);
+		*error = static_cast<bool>(why);
+		return why ? tr("Not everything was deleted: %1").arg(QString::fromStdString(why.message()))
+				   : tr("“%1” deleted from the PC.").arg(QFileInfo(folder).fileName());
+	});
+}
+
+void SavesController::openDecrypted(const QString &folder) const
+{
+	const QString path = folder.isEmpty() ? decryptedFolder() : folder;
+	QDir().mkpath(path);
+	QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+}
+
+void SavesController::exportDecrypted(const QString &folder, const QString &destination)
+{
+	const QString to = localPath(destination);
+	if(to.isEmpty())
+		return;
+	runDecrypted(tr("Exporting…"), [this, folder, to](bool *error) -> QString {
+		const QString target = QDir(to).filePath(freeName(to, QFileInfo(folder).fileName()));
+		std::string why;
+		DecryptedSaveLimits limits;
+		limits.cancel = [this]() { return autoStop_.load(); };
+		if(!duplicateDecryptedSave(folder.toStdString(), target.toStdString(), &why, limits))
+		{
+			*error = true;
+			return tr("Not exported: %1").arg(translateMessage(why));
+		}
+		return tr("Exported to %1.").arg(QDir::toNativeSeparators(target));
+	});
 }
 
 } // namespace orbislink

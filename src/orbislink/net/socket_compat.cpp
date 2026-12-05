@@ -69,4 +69,56 @@ std::string socketErrorString(int error)
 #endif
 }
 
+socket_t connectTcp(const std::string &host, uint16_t port, int timeoutMs)
+{
+	initSocketsOnce();
+	struct addrinfo hints {};
+	hints.ai_family = AF_UNSPEC;
+	hints.ai_socktype = SOCK_STREAM;
+	struct addrinfo *info = nullptr;
+	const std::string portText = std::to_string(port);
+	if(getaddrinfo(host.c_str(), portText.c_str(), &hints, &info) != 0 || !info)
+		return ORBISLINK_INVALID_SOCKET;
+
+	socket_t connected = ORBISLINK_INVALID_SOCKET;
+	for(struct addrinfo *it = info; it && connected == ORBISLINK_INVALID_SOCKET; it = it->ai_next)
+	{
+		socket_t sock = socket(it->ai_family, it->ai_socktype, it->ai_protocol);
+		if(sock == ORBISLINK_INVALID_SOCKET)
+			continue;
+		setSocketNonBlocking(sock, true);
+		bool ok = connect(sock, it->ai_addr, static_cast<int>(it->ai_addrlen)) == 0;
+		if(!ok)
+		{
+			fd_set writeSet;
+			FD_ZERO(&writeSet);
+			FD_SET(sock, &writeSet);
+			struct timeval tv {};
+			tv.tv_sec = timeoutMs / 1000;
+			tv.tv_usec = (timeoutMs % 1000) * 1000;
+			if(select(selectFirstArgument(sock), nullptr, &writeSet, nullptr, &tv) > 0)
+			{
+				int soError = 0;
+#ifdef _WIN32
+				int len = sizeof(soError);
+				getsockopt(sock, SOL_SOCKET, SO_ERROR, reinterpret_cast<char *>(&soError), &len);
+#else
+				socklen_t len = sizeof(soError);
+				getsockopt(sock, SOL_SOCKET, SO_ERROR, &soError, &len);
+#endif
+				ok = soError == 0;
+			}
+		}
+		if(ok)
+		{
+			setSocketNonBlocking(sock, false);
+			connected = sock;
+		}
+		else
+			closeSocketHandle(sock);
+	}
+	freeaddrinfo(info);
+	return connected;
+}
+
 } // namespace orbislink

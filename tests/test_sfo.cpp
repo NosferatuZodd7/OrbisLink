@@ -59,4 +59,58 @@ ORBISLINK_TEST(implausible_entry_count)
 	CHECK(!sfo.parse(data, &error));
 }
 
+// The save's owner, ACCOUNT_ID, rewritten in place: 8 bytes, nothing else
+// of the file changes.
+ORBISLINK_TEST(patches_the_account_id_in_place)
+{
+	const auto original = buildSfo({ { "ACCOUNT_ID_OLD", "zzzzzzz" }, { "MAINTITLE", "Orbis Racing" },
+		{ "ACCOUNT_ID", "ABCDEFG" }, { "SUBTITLE", "Slot 1" } });
+	auto data = original;
+	const std::vector<uint8_t> account = { 0xef, 0xcd, 0xab, 0x89, 0x67, 0x45, 0x23, 0x01 };
+	std::string error;
+	CHECK(patchSfoBytes(data, "ACCOUNT_ID", account, &error));
+	CHECK_EQ(data.size(), original.size());
+	Sfo sfo;
+	CHECK(sfo.parse(data, &error));
+	CHECK(sfo.find("ACCOUNT_ID")->value == account);
+	// A key that only starts the same is another key.
+	CHECK_EQ(sfo.stringValue("ACCOUNT_ID_OLD"), std::string("zzzzzzz"));
+	CHECK_EQ(sfo.stringValue("MAINTITLE"), std::string("Orbis Racing"));
+	CHECK_EQ(sfo.stringValue("SUBTITLE"), std::string("Slot 1"));
+	size_t changed = 0;
+	for(size_t i = 0; i < data.size(); ++i)
+		changed += data[i] != original[i];
+	CHECK(changed <= account.size());
+}
+
+ORBISLINK_TEST(refuses_a_patch_that_does_not_fit)
+{
+	const std::vector<uint8_t> account(8, 0x11);
+	std::string error;
+	// No such key.
+	auto data = buildSfo({ { "TITLE", "x" } });
+	const auto before = data;
+	CHECK(!patchSfoBytes(data, "ACCOUNT_ID", account, &error));
+	CHECK(data == before);
+	// A value too short for 8 bytes.
+	data = buildSfo({ { "ACCOUNT_ID", "abc" } });
+	CHECK(!patchSfoBytes(data, "ACCOUNT_ID", account, &error));
+	// A value said to run past the end of the file.
+	data = buildSfo({ { "ACCOUNT_ID", "ABCDEFGH" } });
+	putLE32(data, 0x14 + 0x0C, 0x7FFFFFF0);
+	const auto corrupt = data;
+	CHECK(!patchSfoBytes(data, "ACCOUNT_ID", account, &error));
+	CHECK(data == corrupt);
+	// A length over its room.
+	data = buildSfo({ { "ACCOUNT_ID", "ABCDEFGH" } });
+	putLE32(data, 0x14 + 0x04, 64);
+	CHECK(!patchSfoBytes(data, "ACCOUNT_ID", account, &error));
+	// Not a PARAM.SFO.
+	std::vector<uint8_t> junk(64, 0x41);
+	CHECK(!patchSfoBytes(junk, "ACCOUNT_ID", account, &error));
+	// The same key twice.
+	data = buildSfo({ { "ACCOUNT_ID", "ABCDEFGH" }, { "ACCOUNT_ID", "IJKLMNOP" } });
+	CHECK(!patchSfoBytes(data, "ACCOUNT_ID", account, &error));
+}
+
 TEST_MAIN()

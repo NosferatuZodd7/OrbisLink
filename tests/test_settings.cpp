@@ -261,7 +261,10 @@ ORBISLINK_TEST(console_list)
 	// unknown.
 	Settings withType;
 	withType.consoles = { { "Bedroom", "10.0.0.9", "ps5" } };
-	CHECK_EQ(Settings::fromJson(withType.toJson()).consoles[0].type, std::string("ps5"));
+	// Each read kept in a local: CHECK_EQ binds a reference, and one into a
+	// temporary's vector would dangle.
+	const Settings typed = Settings::fromJson(withType.toJson());
+	CHECK_EQ(typed.consoles[0].type, std::string("ps5"));
 	const Settings odd = Settings::fromJson(
 		R"({"consoles":[{"name":"X","address":"10.0.0.7","type":"xbox"}]})");
 	CHECK(odd.consoles[0].type.empty());
@@ -275,7 +278,7 @@ ORBISLINK_TEST(console_list)
 	CHECK_EQ(reloaded.consoles[0].accountId, std::string("CAcGBQQDAgE="));
 	CHECK_EQ(reloaded.consoles[1].accountId, std::string("AQIDBAUGBwg="));
 	// Without an Account ID nothing is stored, and reading returns empty.
-	CHECK(Settings::fromJson(withType.toJson()).consoles[0].accountId.empty());
+	CHECK(typed.consoles[0].accountId.empty());
 
 	// The host-id ties the console to its registration: it has to survive
 	// saving and reloading, and a console that never answered has none.
@@ -285,8 +288,9 @@ ORBISLINK_TEST(console_list)
 	entry.address = "10.0.0.3";
 	entry.hostId = "AABBCCDDEEFF";
 	withHost.consoles = { entry };
-	CHECK_EQ(Settings::fromJson(withHost.toJson()).consoles[0].hostId, std::string("AABBCCDDEEFF"));
-	CHECK(Settings::fromJson(withType.toJson()).consoles[0].hostId.empty());
+	const Settings hosted = Settings::fromJson(withHost.toJson());
+	CHECK_EQ(hosted.consoles[0].hostId, std::string("AABBCCDDEEFF"));
+	CHECK(typed.consoles[0].hostId.empty());
 
 	// The preferred start: FTP is kept; Remote Play is the default and
 	// reads back as empty.
@@ -296,8 +300,9 @@ ORBISLINK_TEST(console_list)
 	ftpOnly.address = "10.0.0.3";
 	ftpOnly.startMode = "ftp";
 	withStart.consoles = { ftpOnly };
-	CHECK_EQ(Settings::fromJson(withStart.toJson()).consoles[0].startMode, std::string("ftp"));
-	CHECK(Settings::fromJson(withType.toJson()).consoles[0].startMode.empty());
+	const Settings started = Settings::fromJson(withStart.toJson());
+	CHECK_EQ(started.consoles[0].startMode, std::string("ftp"));
+	CHECK(typed.consoles[0].startMode.empty());
 }
 
 ORBISLINK_TEST(saved_account_ids_round_trip_and_include_those_in_use)
@@ -474,6 +479,20 @@ ORBISLINK_TEST(install_storage_round_trip)
 	CHECK(ok);
 	// Anything else reads as the console's memory.
 	CHECK_EQ(Settings::fromJson(R"({"install_storage":"floppy"})", &ok).installStorage, std::string("internal"));
+}
+
+// The save helper kept on this PC: remembered where it is, nothing before
+// it was downloaded.
+ORBISLINK_TEST(save_helper_file_round_trip)
+{
+	CHECK(Settings().saveHelperFile.empty());
+	Settings settings;
+	settings.saveHelperFile = "/tmp/orbislink-test/garlic-local-worker.elf";
+	bool ok = false;
+	CHECK_EQ(Settings::fromJson(settings.toJson(), &ok).saveHelperFile,
+		std::string("/tmp/orbislink-test/garlic-local-worker.elf"));
+	CHECK(ok);
+	CHECK(Settings::fromJson("{}", &ok).saveHelperFile.empty());
 }
 
 ORBISLINK_TEST(overlay_opacity_round_trip_within_its_limits)

@@ -26,6 +26,9 @@ public:
 		std::function<bool(const std::string &line)> onLine;
 		// Set from another thread to stop waiting.
 		const std::atomic<bool> *cancel = nullptr;
+		// Asked between the short waits for the console's output: returning
+		// true stops waiting, as `cancel` does.
+		std::function<bool()> cancelled;
 	};
 
 	struct Result

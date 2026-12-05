@@ -266,6 +266,11 @@ struct Settings
 	std::string installStorage = "internal";
 	// The save vault on this PC (empty: Documents/OrbisLink/Saves).
 	std::string saveVaultFolder;
+	// The PS5 save helper used to re-sign saves (GarlicTransfer's
+	// garlic-local-worker.elf), once downloaded with the user's agreement and
+	// checked: where its copy is kept. Empty: never downloaded. Its size and
+	// SHA-256 are checked again before each use.
+	std::string saveHelperFile;
 	// The games page's shelf: the places added to it, and whether the usual
 	// ones (the Desktop, Downloads, Documents, the console's data/pkg) were
 	// put there once — taken off, they stay off.

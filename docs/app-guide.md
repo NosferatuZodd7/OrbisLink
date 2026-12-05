@@ -1003,8 +1003,10 @@ game's `savedata_meta` folder (its own `param.sfo` and icon), and sending puts
 them back: without them the console it goes to lists the save as *Unknown*,
 with no icon. A save backed up before this has none; backing it up again from
 the console it is on brings them. The saves read are PS4 games' (on a PS4 or a
-PS5, which keeps them in `/user/home/<user>/savedata`); a PS5 game's own saves
-(`savedata_prospero`) are not read yet.
+PS5, which keeps them in `/user/home/<user>/savedata`) and a PS5 game's own
+saves (`savedata_prospero`, one image each with its key inside, no listing
+data), which are kept apart and only go back over the same save already on
+the console.
 
 **Automatic backup** (off until turned on in Settings → Console in use, *Back
 up the saves by themselves when the console appears*): a few seconds after
@@ -1107,6 +1109,37 @@ What the consoles allow, and why the page works this way:
 - Saves are kept as the console has them: encrypted, for the account they
   came from. They go only to a console user of that account (the same PSID),
   on any console.
+
+### Save formats, re-signing and what works offline
+
+The backend facts behind the page are in [`docs/saves/`](saves/):
+
+| Page | What it covers |
+|---|---|
+| [SAVE_MANAGER_ARCHITECTURE.md](saves/SAVE_MANAGER_ARCHITECTURE.md) | The parts in the code and how a backup, a putting back and a re-sign flow through them |
+| [PS4_SAVE_FORMATS.md](saves/PS4_SAVE_FORMATS.md) | A PS4 game's save: image, sealed key, `param.sfo`, `PARAMS`, `savedata_meta`, the vault's layout |
+| [PS5_SAVE_FORMATS.md](saves/PS5_SAVE_FORMATS.md) | A PS5 game's save: `savedata_prospero`, the key inside the image, `PS5/SAVEDATA` in the vault |
+| [RESIGNING_PIPELINE.md](saves/RESIGNING_PIPELINE.md) | Offline metadata re-sign of a decrypted save; re-sign with a jailbroken PS5 (optional); "Prepare for use" (a decrypted save encrypted by a jailbroken PS5); why an encrypted save cannot be re-signed on the PC |
+| [OFFLINE_CAPABILITIES.md](saves/OFFLINE_CAPABILITIES.md) | Each operation, for PS4 and PS5 games' saves: offline or not, and what it needs |
+| [TESTING.md](saves/TESTING.md) | The tests, what each proves, and what still needs a real console |
+
+PS5 games' saves sit beside PS4 games' in the vault:
+
+```
+<vault>/PS5/SAVEDATA/<PSID>/<game>/<save>      the encrypted image (its key inside)
+<vault>/.vault/PS5/<PSID>/<game>/<save>/       names, dates, the 4 backups before
+```
+
+In the interface (being built), a save's actions are reached as *Save vault →
+Details*, *Decrypted saves* and *Re-sign with a jailbroken PS5 (optional)*.
+OrbisLink never decrypts or encrypts a save on the PC: a decrypted save
+re-signed here is "metadata only" and still has to be encrypted by a console,
+and the only full re-sign goes through GarlicTransfer's helper on a
+jailbroken PS5, downloaded only when the user agrees (GPL-3.0, see
+[`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)). *Prepare for use…*
+on a decrypted save has that PS5 encrypt a copy re-signed for an account,
+keeps the result in the vault ("Encrypted by" names the PS5) and can send it
+to a console afterwards.
 
 ## Homebrew store
 
@@ -1256,6 +1289,9 @@ then the work OrbisLink stands on, each with its licence.
 | Remote Play | yes | — | — | yes |
 | Save vault: back up, send to a console | yes | yes | — | — |
 | Save vault: see or delete what the PC holds | no | — | — | — |
+| Save vault: decrypted saves (inspect, duplicate, metadata re-sign) | no | — | — | — |
+| Save vault: re-sign with a jailbroken PS5 (optional) | a PS5 with an ELF loader (9021); internet once for the helper | — | — | — |
+| Save vault: "Prepare for use…" a decrypted save | a PS5 with an ELF loader (9021); internet once for the helper; FTP of the console it is sent to | — | — | — |
 | Homebrew store: look at the apps | no (internet) | — | — | — |
 | Homebrew store: install, update, remove an app folder (also from an archive of this PC) | a PS5 | yes | — | — |
 | Homebrew store: install a store's package | yes (the console in use) | as for any package | yes (waits for it) | — |

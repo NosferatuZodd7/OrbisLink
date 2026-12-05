@@ -91,7 +91,14 @@ Last review: v1.1.0.
 | ✅ | Nothing asks the console's FTP before it has answered the check: after a console switch the services count as being checked (no page tries the new console with the old one's state), a late answer about the console before is ignored, and the file list is read the moment FTP answers; Save vault and Payloads say *no FTP* in the navigation |
 | 🟡 | Save vault: saves a PS4 copied to a USB drive (`PS4/SAVEDATA`), on the console's drives (`/mnt/usbN`) or on a drive plugged into this PC, shown and backed up into the vault folder (the drive is only read); checked with the fake console and in the tests |
 | 🟡 | Save vault: each save's listing data and icon (its entries in `savedata_meta`) backed up with it and put back with it, so the console it goes to lists it by its name and icon instead of *Unknown*; tested against the fake console (a backup made before this has none: backing the save up again brings them) |
-| ⬜ | Save vault: a PS5 game's own saves (`/user/home/<user>/savedata_prospero/<PPSA…>`, one encrypted image per save) are not read yet; only PS4 games' saves (on a PS4 or a PS5) are |
+| 🟡 | Save vault: a PS5 game's own saves (`/user/home/<user>/savedata_prospero/<TITLE>/sdimg_<dir>`, one encrypted image with its key inside) read, backed up into `PS5/SAVEDATA/<PSID>/<TITLE>` (kept apart from PS4 games' saves of the same names) and put back only over the same save already on the console, the game closed, checked by size; layout from GarlicTransfer's and garlic-worker's source, tested against a fake console, not yet on a real PS5 ([docs/saves/PS5_SAVE_FORMATS.md](saves/PS5_SAVE_FORMATS.md)) |
+| ⬜ | Save vault: a PS5 game's save put on a console (or user) that does not have it: refused, since it also needs its row in `savedata_prospero`'s list of saves and adding one is not known to work |
+| 🟡 | Saves: PS4 or PS5 told apart from the files alone (the image's PFS version, where the sealed key is, `param.sfo`'s `FORMAT` and `ACCOUNT_ID` format; the title id and folder only as weak signs, never the game's name), *confirmed* only when two strong signs agree, *ambiguous* when any disagree, damage reported, every sign listed; the sealed key's keyset and the oldest PS4 firmware it needs read from its clear header. Tested on synthetic files, not yet on real saves |
+| 🟡 | Saves: decrypted save folders (as Apollo, HTOS or GarlicTransfer export them) inspected, duplicated safely, and their copy's `param.sfo` given a new owner (`ACCOUNT_ID`, and Apollo's `PARAMS` user id / OpenPSID HMAC / title id copy) with every other byte checked unchanged; always "metadata only": the result still has to be encrypted by a console. Unit-tested; a result encrypted by a console not yet tried in a game ([docs/saves/RESIGNING_PIPELINE.md](saves/RESIGNING_PIPELINE.md)) |
+| 🟡 | Saves: re-sign with a jailbroken PS5 (optional): a PS4 game's save from the vault re-signed for another PSN account by GarlicTransfer's helper (`garlic-local-worker.elf`, GPL-3.0, not shipped: downloaded on request from a pinned commit and kept only with its exact SHA-256, sent to the PS5's ELF loader on 9021, protocol `garlic-local-v1` on 9023), kept as a new save under the new PSID with its listing data; tested against a fake helper, not yet with the real one on a real PS5 |
+| 🟡 | Saves: "Prepare for use…" of a decrypted save: a copy re-signed for the account chosen is encrypted by a jailbroken PS5 (GarlicTransfer's helper, its `encrypt` job, the whole folder sent; the result checked as a PS4 image + 96-byte key or a PS5 image), kept in the vault as that account's latest backup with `encrypted_by` noted (shown in Details), and optionally sent to a console as *Send to* does; simple steps on screen, details in the log. Tested against a fake helper, a folder console and a stand-in helper in the app, not yet with the real helper on a real PS5 ([docs/saves/RESIGNING_PIPELINE.md](saves/RESIGNING_PIPELINE.md#3-prepare-for-use-a-decrypted-save-encrypted-by-a-jailbroken-ps5)) |
+| ⬜ | Saves: re-signing a PS5 game's save (refused for now: the helper job used is for PS4 games' saves) |
+| ➖ | Saves: re-signing (or decrypting, or encrypting) an encrypted save on the PC alone: decided not to, and not possible honestly. The sealed key that wraps a save's key opens only with keys inside the console (`savedatamasterkey`/`savedatamasterhashkey`), never published; every working tool does it on a console. OrbisLink uses no leaked or undocumented key ([docs/saves/OFFLINE_CAPABILITIES.md](saves/OFFLINE_CAPABILITIES.md)) |
 | 🟡 | Trophy vault (PS4): a user's trophies read over FTP from the console's own list (`trophy_local.db`, SQLite), each game with its icon, progress and trophies by grade, hidden ones kept hidden; each game's trophy files copied to this PC; another user picked; nothing written on the console. Checked with a fake console holding a list in the layout Apollo Save Tool reads; not yet on a real PS4 |
 
 ## 3. Remote Play
@@ -200,7 +207,7 @@ Last review: v1.1.0.
 
 ## 6. Tests
 
-39 automated suites, all running in CI:
+45 automated suites (as registered in this build's `ctest -N`), all running in CI:
 
 | | |
 |---|---|
@@ -216,6 +223,7 @@ Last review: v1.1.0.
 | ✅ | Remote Play discovery against a fake PS4, including the silent periodic check |
 | ✅ | Remote Play credentials (including a PS5 saved without the PS5 flag) |
 | ✅ | End-to-end integration against the mock console (install, FTP, download back, upload-and-install) |
+| ✅ | Saves: the vault against a folder standing in for the console (PS4 and PS5 games' saves, USB drives, listing data, re-signed copies), the console's list of saves, platform detection, sealed keys, PARAM.SFO editing and Apollo's `PARAMS` patches, decrypted folders, stored ZIP and the PS5 helper's protocol against a fake helper — all on synthetic bytes, no real save ([docs/saves/TESTING.md](saves/TESTING.md)) |
 | ✅ | Interface: the window opens and draws (smoke test) |
 | ✅ | Interface: drag and drop follows the cursor and accepts the file |
 | ✅ | Cheats and game patches: the repositories' lists (and the oddly named files in them), the cheat files of each format, a patch XML, etaHEN's lists and GoldHEN's patch switch hash (against values from game_patch's own code) |

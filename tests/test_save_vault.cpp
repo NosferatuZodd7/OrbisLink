@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/ftp/ftp_client.h"
+#include "orbislink/pkg/sfo_parser.h"
 #include "orbislink/saves/save_vault.h"
 
 #include "test_fixtures.h"
 #include "test_support.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
+#include <functional>
 #include <map>
 
 using namespace orbislink;
@@ -52,9 +56,66 @@ public:
 		// A transfer cut short that still says "done".
 		if(truncateUploads && !failure)
 			fs::resize_file(at(remote), fs::file_size(at(remote)) / 2);
+		// A transfer cut short that says so: half of it is there.
+		if(cutUploads && !failure)
+		{
+			fs::resize_file(at(remote), fs::file_size(at(remote)) / 2);
+			if(error)
+				*error = "connection lost";
+			return false;
+		}
+		if(!failure)
+			uploaded.push_back(remote);
 		return !failure;
 	}
 	bool truncateUploads = false;
+	bool cutUploads = false;
+	std::vector<std::string> uploaded;
+	bool rename(const std::string &from, const std::string &to, std::string *error) override
+	{
+		// Some servers do not rename over a file that is there.
+		if(refuseRenameOverExisting && fs::exists(at(to)))
+		{
+			if(error)
+				*error = "550 file exists";
+			return false;
+		}
+		if(refuseRename && refuseRename(from, to))
+		{
+			if(error)
+				*error = "550 refused";
+			return false;
+		}
+		std::error_code failure;
+		fs::rename(at(from), at(to), failure);
+		if(failure)
+		{
+			if(error)
+				*error = failure.message();
+			return false;
+		}
+		const auto stamp = written_.find(from);
+		if(stamp != written_.end())
+		{
+			written_[to] = stamp->second;
+			written_.erase(from);
+		}
+		return true;
+	}
+	bool refuseRenameOverExisting = false;
+	std::function<bool(const std::string &from, const std::string &to)> refuseRename;
+	bool removeFile(const std::string &path, std::string *error) override
+	{
+		std::error_code failure;
+		if(!fs::remove(at(path), failure))
+		{
+			if(error)
+				*error = failure ? failure.message() : std::string("550 no such file");
+			return false;
+		}
+		written_.erase(path);
+		return true;
+	}
 	// A file the console's game wrote, at that time.
 	void touch(const std::string &remote, const std::string &when) { written_[remote] = when; }
 	bool makeDirectory(const std::string &dir) override
@@ -237,7 +298,8 @@ ORBISLINK_TEST(a_lost_save_goes_back_whole)
 	TestConsole console(f.consoleRoot);
 	SaveVault vault((f.base / "vault").string());
 	std::string error;
-	SaveInfo save = *find(vault.scan(console, &error), "SAVE0");
+	const std::vector<SaveInfo> listed = vault.scan(console, &error);
+	SaveInfo save = *find(listed, "SAVE0");
 	CHECK(vault.backup(console, save, &error));
 
 	// Lost: files, game folder and all.
@@ -273,9 +335,11 @@ ORBISLINK_TEST(putting_back_checks_the_user_and_the_sizes)
 	TestConsole console(f.consoleRoot);
 	SaveVault vault((f.base / "vault").string());
 	std::string error;
-	SaveInfo save = *find(vault.scan(console, &error), "SAVE1");
+	const std::vector<SaveInfo> listed = vault.scan(console, &error);
+	SaveInfo save = *find(listed, "SAVE1");
 	CHECK(vault.backup(console, save, &error));
-	save = *find(vault.scan(console, &error), "SAVE1");
+	const std::vector<SaveInfo> listed2 = vault.scan(console, &error);
+	save = *find(listed2, "SAVE1");
 
 	CHECK(!vault.restore(console, save, "deadbeef", &error));
 	CHECK(error.find("deadbeef") != std::string::npos);
@@ -296,9 +360,11 @@ ORBISLINK_TEST(the_save_list_row_counts_blocks_of_32_kib)
 	SaveVault vault((f.base / "vault").string());
 	vault.setLinks({ { "3a7c5e91", "3f6a2c8e41d7b095" } });
 	std::string error;
-	SaveInfo save = *find(vault.scan(console, &error), "BIG");
+	const std::vector<SaveInfo> listed = vault.scan(console, &error);
+	SaveInfo save = *find(listed, "BIG");
 	CHECK(vault.backup(console, save, &error));
-	const SaveDbEntry row = vault.dbEntry(*find(vault.vaultSaves(), "BIG"), "3a7c5e91");
+	const std::vector<SaveInfo> listed2 = vault.vaultSaves();
+	const SaveDbEntry row = vault.dbEntry(*find(listed2, "BIG"), "3a7c5e91");
 	CHECK_EQ(row.blocks, static_cast<int64_t>(3));
 	CHECK_EQ(row.accountId, static_cast<int64_t>(0x3f6a2c8e41d7b095LL));
 }
@@ -388,7 +454,8 @@ ORBISLINK_TEST(a_save_goes_to_another_console_of_the_same_psid)
 	SaveVault vault((f.base / "vault").string());
 	vault.setLinks({ { "5a6b7c8d", kPsid }, { "6c7d8e9f", "3f6a2c8e41d7b095" } });
 	std::string error;
-	SaveInfo save = *find(vault.scan(ps4, &error), "SAVE0");
+	const std::vector<SaveInfo> listed = vault.scan(ps4, &error);
+	SaveInfo save = *find(listed, "SAVE0");
 	CHECK(vault.backup(ps4, save, &error));
 
 	// On the PS5, it is not there yet: it would go to the user with its PSID.
@@ -406,12 +473,14 @@ ORBISLINK_TEST(a_save_goes_to_another_console_of_the_same_psid)
 	CHECK(fs::exists(sentMeta / "icon0.png"));
 	CHECK_EQ(fs::file_size(sentMeta / "param.sfo"),
 		fs::file_size(f.home / "savedata_meta/user/CUSA00001/SAVE0/param.sfo"));
-	CHECK_EQ(find(vault.scan(ps5, &error), "SAVE0")->saveTitle, std::string("Slot SAVE0"));
+	const std::vector<SaveInfo> listed2 = vault.scan(ps5, &error);
+	CHECK_EQ(find(listed2, "SAVE0")->saveTitle, std::string("Slot SAVE0"));
 	// One save on both, the latest backup on both.
 	saves = vault.scan(ps5, &error);
 	CHECK(find(saves, "SAVE0")->sync() == SaveSync::Same);
 	CHECK_EQ(find(saves, "SAVE0")->key(), std::string(kPsid) + "/CUSA00001/SAVE0");
-	CHECK(find(vault.scan(ps4, &error), "SAVE0")->sync() == SaveSync::Same);
+	const std::vector<SaveInfo> listed3 = vault.scan(ps4, &error);
+	CHECK(find(listed3, "SAVE0")->sync() == SaveSync::Same);
 
 	// Played on the PS5, backed up from there: the PS4's copy is the earlier one.
 	writeBytes(ps5Home / "savedata/CUSA00001/sdimg_SAVE0", 4096, 'z');
@@ -426,8 +495,10 @@ ORBISLINK_TEST(a_save_goes_to_another_console_of_the_same_psid)
 	CHECK_EQ(save.versions, 2);
 	// Sent there too: the latest everywhere.
 	CHECK(vault.restore(ps4, save, save.account, &error));
-	CHECK(find(vault.scan(ps4, &error), "SAVE0")->sync() == SaveSync::Same);
-	CHECK(find(vault.scan(ps5, &error), "SAVE0")->sync() == SaveSync::Same);
+	const std::vector<SaveInfo> listed4 = vault.scan(ps4, &error);
+	CHECK(find(listed4, "SAVE0")->sync() == SaveSync::Same);
+	const std::vector<SaveInfo> listed5 = vault.scan(ps5, &error);
+	CHECK(find(listed5, "SAVE0")->sync() == SaveSync::Same);
 	std::ifstream in(f.home / "savedata/CUSA00001/sdimg_SAVE0", std::ios::binary);
 	CHECK_EQ(static_cast<char>(in.get()), 'z');
 
@@ -435,12 +506,15 @@ ORBISLINK_TEST(a_save_goes_to_another_console_of_the_same_psid)
 	// the PC's copy, which was never there.
 	writeBytes(f.home / "savedata/CUSA00002/sdimg_SAVE9", 4096, 'a');
 	writeBytes(f.home / "savedata/CUSA00002/SAVE9.bin", 96, 'b');
-	save = *find(vault.scan(ps4, &error), "SAVE9");
+	const std::vector<SaveInfo> listed6 = vault.scan(ps4, &error);
+	save = *find(listed6, "SAVE9");
 	CHECK(vault.backup(ps4, save, &error));
 	writeBytes(ps5Home / "savedata/CUSA00002/sdimg_SAVE9", 4096, 'c');
 	writeBytes(ps5Home / "savedata/CUSA00002/SAVE9.bin", 96, 'd');
-	CHECK(find(vault.scan(ps5, &error), "SAVE9")->sync() == SaveSync::Changed);
-	CHECK(find(vault.scan(ps4, &error), "SAVE9")->sync() == SaveSync::Same);
+	const std::vector<SaveInfo> listed7 = vault.scan(ps5, &error);
+	CHECK(find(listed7, "SAVE9")->sync() == SaveSync::Changed);
+	const std::vector<SaveInfo> listed8 = vault.scan(ps4, &error);
+	CHECK(find(listed8, "SAVE9")->sync() == SaveSync::Same);
 
 	// A user of another PSID is never given it.
 	vault.setLinks({ { "6c7d8e9f", "3f6a2c8e41d7b095" } });
@@ -489,16 +563,19 @@ ORBISLINK_TEST(a_short_download_is_reported)
 	const fs::path root = f.base / "vault";
 	SaveVault vault(root.string());
 	std::string error;
-	SaveInfo save = *find(vault.scan(console, &error), "SAVE0");
+	const std::vector<SaveInfo> listed = vault.scan(console, &error);
+	SaveInfo save = *find(listed, "SAVE0");
 	CHECK(vault.backup(console, save, &error));
 	writeBytes(f.home / "savedata/CUSA00001/sdimg_SAVE0", 8192, 'y');
 	console.truncateDownloads = true;
 	error.clear();
-	save = *find(vault.scan(console, &error), "SAVE0");
+	const std::vector<SaveInfo> listed2 = vault.scan(console, &error);
+	save = *find(listed2, "SAVE0");
 	CHECK(!vault.backup(console, save, &error));
 	CHECK(error.find("Incomplete") != std::string::npos);
 	CHECK_EQ(fs::file_size(root / "PS4/SAVEDATA" / kPsid / "CUSA00001/SAVE0"), static_cast<uintmax_t>(4096));
-	CHECK_EQ(find(vault.vaultSaves(), "SAVE0")->versions, 1);
+	const std::vector<SaveInfo> listed3 = vault.vaultSaves();
+	CHECK_EQ(find(listed3, "SAVE0")->versions, 1);
 }
 
 // A backup that gets only part of the save's listing data (here its
@@ -511,7 +588,8 @@ ORBISLINK_TEST(a_partial_listing_never_replaces_a_whole_one)
 	const fs::path root = f.base / "vault";
 	SaveVault vault(root.string());
 	std::string error;
-	SaveInfo save = *find(vault.scan(console, &error), "SAVE0");
+	const std::vector<SaveInfo> listed = vault.scan(console, &error);
+	SaveInfo save = *find(listed, "SAVE0");
 	CHECK(vault.backup(console, save, &error));
 	const fs::path kept = root / ".vault" / kPsid / "CUSA00001/SAVE0/.meta/SAVE0";
 	CHECK(fs::exists(kept / "param.sfo"));
@@ -519,15 +597,295 @@ ORBISLINK_TEST(a_partial_listing_never_replaces_a_whole_one)
 	fs::remove(f.home / "savedata_meta/user/CUSA00001/SAVE0/param.sfo");
 	writeBytes(f.home / "savedata/CUSA00001/sdimg_SAVE0", 4096, 'n');
 	console.touch("/user/home/3a7c5e91/savedata/CUSA00001/sdimg_SAVE0", "Oct 06 10:00");
-	save = *find(vault.scan(console, &error), "SAVE0");
+	const std::vector<SaveInfo> listed2 = vault.scan(console, &error);
+	save = *find(listed2, "SAVE0");
 	CHECK(vault.backup(console, save, &error));
 	CHECK(fs::exists(kept / "param.sfo"));
 	CHECK(fs::exists(kept / "icon0.png"));
 
 	// Put back over a console that lost it: the whole set goes.
 	fs::remove_all(f.home / "savedata_meta/user/CUSA00001/SAVE0");
-	CHECK(vault.restore(console, *find(vault.scan(console, &error), "SAVE0"), "3a7c5e91", &error));
+	const std::vector<SaveInfo> listed3 = vault.scan(console, &error);
+	CHECK(vault.restore(console, *find(listed3, "SAVE0"), "3a7c5e91", &error));
 	CHECK(fs::exists(f.home / "savedata_meta/user/CUSA00001/SAVE0/param.sfo"));
+}
+
+// A save re-signed for another PSN account is a new save of the vault,
+// under that account's PSID, with its listing data saying the new owner;
+// the original stays as it was. Done twice, the first copy becomes an
+// earlier backup; it then goes to a console user of that account.
+ORBISLINK_TEST(a_resigned_copy_is_a_new_save_of_the_other_account)
+{
+	Fixture f;
+	TestConsole console(f.consoleRoot);
+	const fs::path root = f.base / "vault";
+	SaveVault vault(root.string());
+	std::string error;
+	const std::vector<SaveInfo> scanned = vault.scan(console, &error);
+	SaveInfo save = *find(scanned, "SAVE0");
+	CHECK(vault.backup(console, save, &error));
+	const fs::path original = root / "PS4/SAVEDATA" / kPsid / "CUSA00001/SAVE0";
+	const std::string originalSfo = [&]() {
+		std::ifstream in(root / ".vault" / kPsid / "CUSA00001/SAVE0/.meta/SAVE0/param.sfo", std::ios::binary);
+		return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+	}();
+
+	// The "helper": another image, the same key.
+	int calls = 0;
+	char fill = 'R';
+	const SaveVault::Resigner resigner = [&](const std::string &image, const std::string &key,
+											 const std::string &outImage, const std::string &outKey, std::string *) {
+		++calls;
+		CHECK_EQ(fs::path(image), original);
+		writeBytes(outImage, static_cast<size_t>(fs::file_size(image)), fill);
+		fs::copy_file(key, outKey);
+		return true;
+	};
+	// Stored order 01 23 45 … ef; the PSID is those bytes the other way round.
+	const std::string account = "0123456789abcdef";
+	const std::string otherPsid = "efcdab8967452301";
+	SaveInfo copy;
+	const std::vector<SaveInfo> listed2 = vault.vaultSaves();
+	CHECK(vault.resignCopy(*find(listed2, "SAVE0"), account, resigner, &copy, &error));
+	CHECK_EQ(calls, 1);
+	CHECK_EQ(copy.psid, otherPsid);
+	CHECK_EQ(copy.accountId, account);
+	const fs::path made = root / "PS4/SAVEDATA" / otherPsid / "CUSA00001";
+	CHECK_EQ(fs::file_size(made / "SAVE0"), static_cast<uintmax_t>(4096));
+	CHECK_EQ(fs::file_size(made / "SAVE0.bin"), static_cast<uintmax_t>(96));
+	std::ifstream madeImage(made / "SAVE0", std::ios::binary);
+	CHECK_EQ(static_cast<char>(madeImage.get()), 'R');
+	// The original, untouched.
+	std::ifstream kept(original, std::ios::binary);
+	CHECK_EQ(static_cast<char>(kept.get()), 'x');
+	{
+		std::ifstream in(root / ".vault" / kPsid / "CUSA00001/SAVE0/.meta/SAVE0/param.sfo", std::ios::binary);
+		CHECK(std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()) == originalSfo);
+	}
+	// Its listing data names the new owner, and keeps the names.
+	{
+		std::ifstream in(root / ".vault" / otherPsid / "CUSA00001/SAVE0/.meta/SAVE0/param.sfo", std::ios::binary);
+		const std::vector<uint8_t> data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+		Sfo sfo;
+		CHECK(sfo.parse(data));
+		const std::vector<uint8_t> expected = { 0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef };
+		CHECK(std::vector<uint8_t>(sfo.find("ACCOUNT_ID")->value.begin(), sfo.find("ACCOUNT_ID")->value.begin() + 8)
+			== expected);
+		CHECK_EQ(sfo.stringValue("SUBTITLE"), std::string("Slot SAVE0"));
+	}
+	CHECK(fs::exists(root / ".vault" / otherPsid / "CUSA00001/SAVE0/.meta/SAVE0/icon0.png"));
+	CHECK(fs::exists(root / ".vault" / otherPsid / "CUSA00001/SAVE0/icon0.png"));
+	CHECK(!fs::exists(root / ".vault" / otherPsid / "CUSA00001/SAVE0/.incoming-resign"));
+
+	// Both in the vault: the original and the copy, each its account's.
+	std::vector<SaveInfo> saves = vault.vaultSaves();
+	CHECK_EQ(saves.size(), static_cast<size_t>(2));
+	const SaveInfo *listed = nullptr;
+	for(const SaveInfo &one : saves)
+		if(one.psid == otherPsid)
+			listed = &one;
+	CHECK(listed != nullptr);
+	CHECK_EQ(listed->accountId, account);
+	CHECK_EQ(listed->saveTitle, std::string("Slot SAVE0"));
+	CHECK_EQ(listed->gameTitle, std::string("Orbis Racing"));
+	CHECK_EQ(listed->versions, 1);
+
+	// Again: the one made before is kept as an earlier backup, not lost.
+	fill = 'S';
+	CHECK(vault.resignCopy(save, account, resigner, &copy, &error));
+	CHECK_EQ(copy.versions, 2);
+	int earlier = 0;
+	for(const auto &entry : fs::directory_iterator(root / ".vault" / otherPsid / "CUSA00001/SAVE0"))
+		if(entry.is_directory() && entry.path().filename().string().front() != '.')
+		{
+			std::ifstream before(entry.path() / "SAVE0", std::ios::binary);
+			CHECK_EQ(static_cast<char>(before.get()), 'R');
+			++earlier;
+		}
+	CHECK_EQ(earlier, 1);
+
+	// It goes to a console user of that account as any save does.
+	fs::create_directories(f.consoleRoot / "user/home/5e6f7a8b");
+	vault.setLinks({ { "5e6f7a8b", otherPsid } });
+	CHECK(vault.restore(console, copy, "5e6f7a8b", &error));
+	CHECK(fs::exists(f.consoleRoot / "user/home/5e6f7a8b/savedata/CUSA00001/sdimg_SAVE0"));
+	CHECK(fs::exists(f.consoleRoot / "user/home/5e6f7a8b/savedata_meta/user/CUSA00001/SAVE0/param.sfo"));
+}
+
+// A save encrypted by a console from a decrypted one: kept as the latest
+// backup of that PSID's save with the console that encrypted it noted, its
+// listing data from the decrypted folder; a second one keeps the first as an
+// earlier backup. It then goes to a console user of that PSID as any does.
+ORBISLINK_TEST(an_encrypted_save_from_a_decrypted_one_is_kept_and_goes_back)
+{
+	Fixture f;
+	TestConsole console(f.consoleRoot);
+	const fs::path root = f.base / "vault";
+	SaveVault vault(root.string());
+	std::string error;
+	// The decrypted folder (re-signed for the account) and what the PS5 made.
+	const fs::path decrypted = f.base / "decrypted";
+	writeData(decrypted / "sce_sys/param.sfo",
+		buildSfo({ { "MAINTITLE", "Orbis Racing" }, { "SUBTITLE", "Prepared slot" }, { "DETAIL", "Chapter 9" },
+			{ "ACCOUNT_ID", "ABCDEFGH" }, { "SAVEDATA_DIRECTORY", "SAVEDATA00" }, { "TITLE_ID", "CUSA00001" } }));
+	writePng(decrypted / "sce_sys/icon0.png");
+	writeBytes(decrypted / "data.bin", 100, 'd');
+	const fs::path made = f.base / "made";
+	auto encrypted = [&](char fill) {
+		writeData(made / "SAVEDATA00", std::vector<uint8_t> { 0x01, 0, 0, 0 });
+		std::ofstream(made / "SAVEDATA00", std::ios::binary | std::ios::app) << std::string(4092, fill);
+		writeBytes(made / "SAVEDATA00.bin", 96, 'k');
+	};
+	encrypted('E');
+	SaveVault::EncryptedImport import;
+	import.psid = kPsid;
+	import.titleId = "CUSA00001";
+	import.dir = "SAVEDATA00";
+	import.image = (made / "SAVEDATA00").string();
+	import.key = (made / "SAVEDATA00.bin").string();
+	import.decryptedFolder = decrypted.string();
+	import.encryptedBy = "Living room PS5 (192.168.1.50)";
+	SaveInfo kept;
+	CHECK(vault.importEncrypted(import, &kept, &error));
+	const fs::path images = root / "PS4/SAVEDATA" / kPsid / "CUSA00001";
+	const fs::path info = root / ".vault" / kPsid / "CUSA00001/SAVEDATA00";
+	CHECK_EQ(fs::file_size(images / "SAVEDATA00"), static_cast<uintmax_t>(4096));
+	CHECK_EQ(fs::file_size(images / "SAVEDATA00.bin"), static_cast<uintmax_t>(96));
+	CHECK(fs::exists(info / ".meta/SAVEDATA00/param.sfo"));
+	CHECK(fs::exists(info / ".meta/SAVEDATA00/icon0.png"));
+	CHECK(fs::exists(info / "icon0.png"));
+	CHECK(!fs::exists(info / ".incoming-encrypted"));
+	{
+		std::ifstream in(info / "info.json", std::ios::binary);
+		const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+		CHECK(text.find("\"encrypted_by\":\"Living room PS5 (192.168.1.50)\"") != std::string::npos);
+	}
+	CHECK_EQ(kept.saveTitle, std::string("Prepared slot"));
+	CHECK_EQ(kept.versions, 1);
+	// The vault lists it, with who encrypted it.
+	const std::vector<SaveInfo> all = vault.vaultSaves();
+	const SaveInfo *listed = find(all, "SAVEDATA00");
+	CHECK(listed != nullptr);
+	CHECK_EQ(listed->encryptedBy, std::string("Living room PS5 (192.168.1.50)"));
+	CHECK_EQ(listed->gameTitle, std::string("Orbis Racing"));
+	CHECK_EQ(listed->accountId, std::string("4142434445464748"));
+
+	// Again: the first is kept as an earlier backup, not overwritten.
+	encrypted('F');
+	CHECK(vault.importEncrypted(import, &kept, &error));
+	CHECK_EQ(kept.versions, 2);
+	int earlier = 0;
+	for(const auto &entry : fs::directory_iterator(info))
+		if(entry.is_directory() && entry.path().filename().string().front() != '.')
+		{
+			std::ifstream before(entry.path() / "SAVEDATA00", std::ios::binary);
+			before.seekg(4);
+			CHECK_EQ(static_cast<char>(before.get()), 'E');
+			++earlier;
+		}
+	CHECK_EQ(earlier, 1);
+
+	// To a console user with that PSID, with its listing data.
+	fs::create_directories(f.consoleRoot / "user/home/5e6f7a8b");
+	vault.setLinks({ { "5e6f7a8b", kPsid } });
+	CHECK(vault.restore(console, kept, "5e6f7a8b", &error));
+	const fs::path there = f.consoleRoot / "user/home/5e6f7a8b";
+	CHECK_EQ(fs::file_size(there / "savedata/CUSA00001/sdimg_SAVEDATA00"), static_cast<uintmax_t>(4096));
+	CHECK_EQ(fs::file_size(there / "savedata/CUSA00001/SAVEDATA00.bin"), static_cast<uintmax_t>(96));
+	CHECK(fs::exists(there / "savedata_meta/user/CUSA00001/SAVEDATA00/param.sfo"));
+	CHECK(fs::exists(there / "savedata_meta/user/CUSA00001/SAVEDATA00/icon0.png"));
+	const SaveDbEntry row = vault.dbEntry(kept, "5e6f7a8b");
+	CHECK_EQ(row.dir, std::string("SAVEDATA00"));
+	CHECK_EQ(row.subTitle, std::string("Prepared slot"));
+}
+
+// What is not an encrypted save of the kind said, or not whole, leaves
+// nothing in the vault; a PS5 game's save goes to the PS5 layout alone.
+ORBISLINK_TEST(an_encrypted_import_checks_what_it_keeps)
+{
+	Fixture f;
+	const fs::path root = f.base / "vault";
+	SaveVault vault(root.string());
+	std::string error;
+	const fs::path made = f.base / "made";
+	writeData(made / "SAVE1", std::vector<uint8_t>(4096, 0x02));
+	writeBytes(made / "SAVE1.bin", 96, 'k');
+	SaveVault::EncryptedImport import;
+	import.psid = kPsid;
+	import.titleId = "CUSA00001";
+	import.dir = "SAVE1";
+	import.image = (made / "SAVE1").string();
+	import.key = (made / "SAVE1.bin").string();
+	import.encryptedBy = "PS5 (10.0.0.2)";
+	// A PS5 image said to be a PS4 game's save.
+	CHECK(!vault.importEncrypted(import, nullptr, &error));
+	// A PS4 game's save without its key.
+	writeData(made / "SAVE1", std::vector<uint8_t>(4096, 0x01));
+	import.key = (made / "nothing.bin").string();
+	CHECK(!vault.importEncrypted(import, nullptr, &error));
+	// A name that leads elsewhere.
+	import.key = (made / "SAVE1.bin").string();
+	import.dir = "../SAVE1";
+	CHECK(!vault.importEncrypted(import, nullptr, &error));
+	CHECK(!fs::exists(root / "PS4"));
+	CHECK(!fs::exists(root / ".vault" / kPsid));
+
+	// A PS5 game's save: its image alone, in the PS5 layout.
+	writeData(made / "SAVE1", std::vector<uint8_t>(4096, 0x02));
+	import.platform = SavePlatform::Ps5;
+	import.titleId = "PPSA01234";
+	import.dir = "SAVE1";
+	import.key.clear();
+	SaveInfo kept;
+	CHECK(vault.importEncrypted(import, &kept, &error));
+	CHECK(kept.isPs5());
+	CHECK(fs::exists(root / "PS5/SAVEDATA" / kPsid / "PPSA01234/SAVE1"));
+	CHECK(!fs::exists(root / "PS5/SAVEDATA" / kPsid / "PPSA01234/SAVE1.bin"));
+	const std::vector<SaveInfo> all = vault.vaultSaves();
+	const SaveInfo *listed = find(all, "SAVE1");
+	CHECK(listed != nullptr && listed->isPs5());
+	CHECK_EQ(listed->encryptedBy, std::string("PS5 (10.0.0.2)"));
+}
+
+ORBISLINK_TEST(a_resign_that_cannot_be_done_leaves_nothing)
+{
+	Fixture f;
+	TestConsole console(f.consoleRoot);
+	const fs::path root = f.base / "vault";
+	SaveVault vault(root.string());
+	std::string error;
+	const std::vector<SaveInfo> listed = vault.scan(console, &error);
+	SaveInfo save = *find(listed, "SAVE1");
+	CHECK(vault.backup(console, save, &error));
+	const std::vector<SaveInfo> listed2 = vault.vaultSaves();
+	save = *find(listed2, "SAVE1");
+	const SaveVault::Resigner failing = [](const std::string &, const std::string &, const std::string &outImage,
+											const std::string &, std::string *why) {
+		writeBytes(outImage, 10, 'z');
+		*why = "The PS5's save helper could not do it: Failed to mount";
+		return false;
+	};
+	SaveInfo copy;
+	CHECK(!vault.resignCopy(save, "0123456789abcdef", failing, &copy, &error));
+	CHECK(error.find("Failed to mount") != std::string::npos);
+	CHECK(!fs::exists(root / "PS4/SAVEDATA/efcdab8967452301"));
+	CHECK(!fs::exists(root / ".vault/efcdab8967452301"));
+	// Its own account, a bad Account ID, a save not in the vault: refused
+	// before anything is asked of the helper.
+	int calls = 0;
+	const SaveVault::Resigner counting = [&calls](const std::string &, const std::string &, const std::string &,
+											  const std::string &, std::string *) {
+		++calls;
+		return false;
+	};
+	CHECK(!vault.resignCopy(save, save.accountId, counting, &copy, &error));
+	CHECK(!vault.resignCopy(save, "0123", counting, &copy, &error));
+	CHECK(!vault.resignCopy(save, "0000000000000000", counting, &copy, &error));
+	const std::vector<SaveInfo> listed3 = vault.scan(console, &error);
+	SaveInfo onlyOnConsole = *find(listed3, "SAVE0");
+	CHECK(!vault.resignCopy(onlyOnConsole, "0123456789abcdef", counting, &copy, &error));
+	CHECK_EQ(calls, 0);
+	CHECK_EQ(vault.vaultSaves().size(), static_cast<size_t>(1));
 }
 
 ORBISLINK_TEST(only_the_last_backups_are_kept)
@@ -537,7 +895,8 @@ ORBISLINK_TEST(only_the_last_backups_are_kept)
 	const fs::path root = f.base / "vault";
 	SaveVault vault(root.string());
 	std::string error;
-	SaveInfo save = *find(vault.scan(console, &error), "SAVE1");
+	const std::vector<SaveInfo> listed = vault.scan(console, &error);
+	SaveInfo save = *find(listed, "SAVE1");
 	for(int i = 0; i < SaveVault::kVersionsKept + 2; ++i)
 		CHECK(vault.backup(console, save, &error));
 	const std::vector<SaveInfo> kept = vault.vaultSaves();
@@ -716,4 +1075,626 @@ ORBISLINK_TEST(saves_on_the_consoles_usb_drive_are_backed_up_from_it)
 	CHECK_EQ(fs::file_size(root / "PS4/SAVEDATA" / kPsid / "CUSA00777/GAME0"), static_cast<uintmax_t>(5000));
 	saves = vault.scan(console, &error);
 	CHECK(find(saves, "GAME0")->sync() == SaveSync::VaultOnly);
+}
+
+namespace {
+
+// A PS5 game's save image: it starts with 0x02 (a PS4 game's with 0x01).
+void writePs5Image(const fs::path &path, size_t size, char fill)
+{
+	fs::create_directories(path.parent_path());
+	std::ofstream(path, std::ios::binary) << '\x02' << std::string(size - 1, fill);
+}
+
+char secondByte(const fs::path &path)
+{
+	std::ifstream in(path, std::ios::binary);
+	in.get();
+	return static_cast<char>(in.get());
+}
+
+const SaveInfo *findOn(const std::vector<SaveInfo> &saves, SavePlatform platform, const std::string &dir)
+{
+	for(const SaveInfo &save : saves)
+		if(save.platform == platform && save.dir == dir)
+			return &save;
+	return nullptr;
+}
+
+// A PS5 with one user: a PS5 game's saves in savedata_prospero, and a PS4
+// game's save of the very same game folder and name in savedata.
+struct Ps5Fixture
+{
+	fs::path base;
+	fs::path consoleRoot;
+	fs::path home;
+	fs::path prospero;
+	Ps5Fixture()
+	{
+		base = fs::temp_directory_path() / ("orbislink-vault-ps5-" + std::to_string(std::rand()));
+		fs::remove_all(base);
+		consoleRoot = base / "ps5";
+		home = consoleRoot / "user/home/5a6b7c8d";
+		prospero = home / "savedata_prospero/PPSA01234";
+		writePs5Image(prospero / "sdimg_SAVEDATA00", 8192, 'a');
+		writePs5Image(prospero / "sdimg_sce_sdmemory", 2048, 'm');
+		writeBytes(home / "savedata/PPSA01234/sdimg_SAVEDATA00", 4096, 'x');
+		writeBytes(home / "savedata/PPSA01234/SAVEDATA00.bin", 96, 'k');
+		writeData(consoleRoot / "user/appmeta/PPSA01234/param.sfo", buildSfo({ { "TITLE", "Astro Trail" } }));
+	}
+	~Ps5Fixture() { std::error_code ignored; fs::remove_all(base, ignored); }
+};
+
+} // namespace
+
+// A PS5 game's saves are found in savedata_prospero, one per image, named
+// by the game; a PS4 game's save of the same names is another save, in its
+// own folders of the vault.
+ORBISLINK_TEST(ps5_game_saves_are_scanned_and_kept_apart_from_ps4_ones)
+{
+	Ps5Fixture f;
+	TestConsole console(f.consoleRoot);
+	const fs::path root = f.base / "vault";
+	SaveVault vault(root.string());
+	vault.setLinks({ { "5a6b7c8d", kPsid } });
+	std::string error;
+	std::vector<SaveInfo> saves = vault.scan(console, &error);
+	CHECK_EQ(saves.size(), static_cast<size_t>(3));
+	const SaveInfo *ps5 = findOn(saves, SavePlatform::Ps5, "SAVEDATA00");
+	const SaveInfo *ps4 = findOn(saves, SavePlatform::Ps4, "SAVEDATA00");
+	CHECK(ps5 != nullptr && ps4 != nullptr);
+	CHECK(ps5->isPs5() && !ps4->isPs5());
+	CHECK(findOn(saves, SavePlatform::Ps5, "sce_sdmemory") != nullptr);
+	CHECK_EQ(ps5->titleId, std::string("PPSA01234"));
+	CHECK_EQ(ps5->account, std::string("5a6b7c8d"));
+	CHECK_EQ(ps5->psid, std::string(kPsid));
+	CHECK_EQ(ps5->gameTitle, std::string("Astro Trail"));
+	CHECK_EQ(ps5->consoleFiles.size(), static_cast<size_t>(1));
+	CHECK_EQ(ps5->consoleFiles[0].relative, std::string("savedata/sdimg_SAVEDATA00"));
+	CHECK_EQ(ps5->consoleBytes(), static_cast<int64_t>(8192));
+	CHECK(ps5->sync() == SaveSync::ConsoleOnly);
+	// The keys: a PS4 game's as it always was, a PS5 game's apart.
+	CHECK_EQ(ps4->key(), std::string(kPsid) + "/PPSA01234/SAVEDATA00");
+	CHECK_EQ(ps5->key(), "ps5:" + std::string(kPsid) + "/PPSA01234/SAVEDATA00");
+
+	SaveInfo one = *ps5;
+	SaveInfo other = *ps4;
+	CHECK(vault.backup(console, one, &error));
+	CHECK(vault.backup(console, other, &error));
+	CHECK_EQ(fs::file_size(root / "PS5/SAVEDATA" / kPsid / "PPSA01234/SAVEDATA00"), static_cast<uintmax_t>(8192));
+	CHECK(!fs::exists(root / "PS5/SAVEDATA" / kPsid / "PPSA01234/SAVEDATA00.bin"));
+	CHECK(fs::exists(root / ".vault/PS5" / kPsid / "PPSA01234/SAVEDATA00/info.json"));
+	CHECK_EQ(fs::file_size(root / "PS4/SAVEDATA" / kPsid / "PPSA01234/SAVEDATA00"), static_cast<uintmax_t>(4096));
+	CHECK(fs::exists(root / ".vault" / kPsid / "PPSA01234/SAVEDATA00/info.json"));
+
+	// Both in the vault, each its own, and the same as the console's.
+	saves = vault.vaultSaves();
+	CHECK_EQ(saves.size(), static_cast<size_t>(2));
+	CHECK_EQ(findOn(saves, SavePlatform::Ps5, "SAVEDATA00")->vaultBytes(), static_cast<int64_t>(8192));
+	CHECK_EQ(findOn(saves, SavePlatform::Ps4, "SAVEDATA00")->vaultBytes(), static_cast<int64_t>(4096 + 96));
+	saves = vault.scan(console, &error);
+	CHECK_EQ(saves.size(), static_cast<size_t>(3));
+	CHECK(findOn(saves, SavePlatform::Ps5, "SAVEDATA00")->sync() == SaveSync::Same);
+	CHECK(findOn(saves, SavePlatform::Ps4, "SAVEDATA00")->sync() == SaveSync::Same);
+	CHECK_EQ(findOn(saves, SavePlatform::Ps5, "SAVEDATA00")->gameTitle, std::string("Astro Trail"));
+
+	// The PS5 game's changed: the PS4 game's save is not.
+	writePs5Image(f.prospero / "sdimg_SAVEDATA00", 8192, 'b');
+	console.touch("/user/home/5a6b7c8d/savedata_prospero/PPSA01234/sdimg_SAVEDATA00", "Oct 07 12:00");
+	saves = vault.scan(console, &error);
+	CHECK(findOn(saves, SavePlatform::Ps5, "SAVEDATA00")->sync() == SaveSync::Changed);
+	CHECK(findOn(saves, SavePlatform::Ps4, "SAVEDATA00")->sync() == SaveSync::Same);
+
+	// Out of the vault: the PS5 game's alone goes.
+	CHECK(vault.removeFromVault(*findOn(saves, SavePlatform::Ps5, "SAVEDATA00"), &error));
+	saves = vault.vaultSaves();
+	CHECK_EQ(saves.size(), static_cast<size_t>(1));
+	CHECK(!saves[0].isPs5());
+	CHECK(!fs::exists(root / "PS5/SAVEDATA" / kPsid / "PPSA01234"));
+	CHECK(fs::exists(root / "PS4/SAVEDATA" / kPsid / "PPSA01234/SAVEDATA00.bin"));
+}
+
+// A PS5 game's save backed up, played on, and put back over itself: the
+// backup's image is on the console again, whole, and reads as the latest
+// backup. Earlier backups are kept as for a PS4 game's save.
+ORBISLINK_TEST(a_ps5_game_save_goes_back_over_itself)
+{
+	Ps5Fixture f;
+	TestConsole console(f.consoleRoot);
+	const fs::path root = f.base / "vault";
+	SaveVault vault(root.string());
+	vault.setLinks({ { "5a6b7c8d", kPsid } });
+	std::string error;
+	const std::vector<SaveInfo> listed = vault.scan(console, &error);
+	SaveInfo save = *findOn(listed, SavePlatform::Ps5, "SAVEDATA00");
+	CHECK(vault.backup(console, save, &error));
+
+	// Played on: a bigger image, written later.
+	writePs5Image(f.prospero / "sdimg_SAVEDATA00", 16384, 'c');
+	console.touch("/user/home/5a6b7c8d/savedata_prospero/PPSA01234/sdimg_SAVEDATA00", "Oct 07 12:00");
+	std::vector<SaveInfo> saves = vault.scan(console, &error);
+	CHECK(findOn(saves, SavePlatform::Ps5, "SAVEDATA00")->sync() == SaveSync::Changed);
+
+	// The backup goes back over it.
+	CHECK(vault.restore(console, *findOn(saves, SavePlatform::Ps5, "SAVEDATA00"), std::string(), &error));
+	CHECK_EQ(fs::file_size(f.prospero / "sdimg_SAVEDATA00"), static_cast<uintmax_t>(8192));
+	CHECK_EQ(secondByte(f.prospero / "sdimg_SAVEDATA00"), 'a');
+	// Nothing else written: no key, no listing data, no PS4 folders.
+	CHECK(!fs::exists(f.prospero / "SAVEDATA00.bin"));
+	CHECK(!fs::exists(f.home / "savedata_meta"));
+	saves = vault.scan(console, &error);
+	SaveInfo back = *findOn(saves, SavePlatform::Ps5, "SAVEDATA00");
+	if(back.sync() != SaveSync::Same)
+		describe(saves, "SAVEDATA00");
+	CHECK(back.sync() == SaveSync::Same);
+	CHECK_EQ(back.copies.size(), static_cast<size_t>(1));
+
+	// Backed up again after the game wrote: the one before is an earlier
+	// backup, its image alone.
+	writePs5Image(f.prospero / "sdimg_SAVEDATA00", 8192, 'd');
+	console.touch("/user/home/5a6b7c8d/savedata_prospero/PPSA01234/sdimg_SAVEDATA00", "Oct 08 12:00");
+	const std::vector<SaveInfo> listed2 = vault.scan(console, &error);
+	save = *findOn(listed2, SavePlatform::Ps5, "SAVEDATA00");
+	CHECK(vault.backup(console, save, &error));
+	CHECK_EQ(save.versions, 2);
+	int earlier = 0;
+	for(const auto &entry : fs::directory_iterator(root / ".vault/PS5" / kPsid / "PPSA01234/SAVEDATA00"))
+		if(entry.is_directory() && entry.path().filename().string().front() != '.')
+		{
+			++earlier;
+			CHECK_EQ(secondByte(entry.path() / "SAVEDATA00"), 'a');
+			CHECK(!fs::exists(entry.path() / "SAVEDATA00.bin"));
+		}
+	CHECK_EQ(earlier, 1);
+	const std::vector<SaveInfo> listed3 = vault.vaultSaves();
+	CHECK_EQ(findOn(listed3, SavePlatform::Ps5, "SAVEDATA00")->versions, 2);
+
+	// What does not arrive whole is an error.
+	console.truncateUploads = true;
+	error.clear();
+	CHECK(!vault.restore(console, save, std::string(), &error));
+	CHECK(error.find("whole") != std::string::npos);
+}
+
+// A PS5 game's save the console does not have is not put there: adding one
+// to the console's list of saves is not known to be safe. Nothing is written.
+ORBISLINK_TEST(a_ps5_game_save_is_not_put_where_the_console_lacks_it)
+{
+	Ps5Fixture f;
+	TestConsole console(f.consoleRoot);
+	const fs::path root = f.base / "vault";
+	SaveVault vault(root.string());
+	vault.setLinks({ { "5a6b7c8d", kPsid }, { "6c7d8e9f", "3f6a2c8e41d7b095" } });
+	fs::create_directories(f.consoleRoot / "user/home/6c7d8e9f");
+	std::string error;
+	const std::vector<SaveInfo> listed = vault.scan(console, &error);
+	SaveInfo save = *findOn(listed, SavePlatform::Ps5, "SAVEDATA00");
+	CHECK(vault.backup(console, save, &error));
+
+	// The console lost it: shown as the vault's, for its user.
+	fs::remove(f.prospero / "sdimg_SAVEDATA00");
+	std::vector<SaveInfo> saves = vault.scan(console, &error);
+	const SaveInfo *lost = findOn(saves, SavePlatform::Ps5, "SAVEDATA00");
+	CHECK(lost->sync() == SaveSync::VaultOnly);
+	CHECK_EQ(lost->account, std::string("5a6b7c8d"));
+	error.clear();
+	CHECK(!vault.restore(console, *lost, std::string(), &error));
+	CHECK(error.find("same save") != std::string::npos);
+	CHECK(!fs::exists(f.prospero / "sdimg_SAVEDATA00"));
+
+	// Nor to another user, whose game folder is not even there.
+	error.clear();
+	CHECK(!vault.restore(console, *lost, "6c7d8e9f", &error));
+	CHECK(error.find("same save") != std::string::npos);
+	CHECK(!fs::exists(f.consoleRoot / "user/home/6c7d8e9f/savedata_prospero"));
+	CHECK_EQ(console.redundantMakeDirectory, 0);
+
+	// Back on the console (the game made it again): it goes over it.
+	writePs5Image(f.prospero / "sdimg_SAVEDATA00", 1024, 'n');
+	CHECK(vault.restore(console, *lost, std::string(), &error));
+	CHECK_EQ(fs::file_size(f.prospero / "sdimg_SAVEDATA00"), static_cast<uintmax_t>(8192));
+
+	// An image in the vault that is not a PS5 game's save never goes over one.
+	writeBytes(root / "PS5/SAVEDATA" / kPsid / "PPSA01234/SAVEDATA00", 8192, 'x');
+	error.clear();
+	CHECK(!vault.restore(console, *lost, std::string(), &error));
+	CHECK(error.find("PS5") != std::string::npos);
+	CHECK_EQ(secondByte(f.prospero / "sdimg_SAVEDATA00"), 'a');
+}
+
+// Re-signing is for PS4 games' saves: a PS5 game's is refused before the
+// helper is asked anything, and nothing is made.
+ORBISLINK_TEST(a_ps5_game_save_is_not_resigned)
+{
+	Ps5Fixture f;
+	TestConsole console(f.consoleRoot);
+	const fs::path root = f.base / "vault";
+	SaveVault vault(root.string());
+	vault.setLinks({ { "5a6b7c8d", kPsid } });
+	std::string error;
+	const std::vector<SaveInfo> listed = vault.scan(console, &error);
+	SaveInfo save = *findOn(listed, SavePlatform::Ps5, "SAVEDATA00");
+	CHECK(vault.backup(console, save, &error));
+	int calls = 0;
+	const SaveVault::Resigner counting = [&calls](const std::string &, const std::string &, const std::string &,
+											  const std::string &, std::string *) {
+		++calls;
+		return true;
+	};
+	SaveInfo copy;
+	error.clear();
+	const std::vector<SaveInfo> listed2 = vault.vaultSaves();
+	CHECK(!vault.resignCopy(*findOn(listed2, SavePlatform::Ps5, "SAVEDATA00"), "0123456789abcdef",
+		counting, &copy, &error));
+	CHECK_EQ(calls, 0);
+	CHECK(error.find("PS4 games") != std::string::npos);
+	CHECK(!fs::exists(root / "PS5/SAVEDATA/efcdab8967452301"));
+	CHECK(!fs::exists(root / "PS4/SAVEDATA/efcdab8967452301"));
+	CHECK_EQ(vault.vaultSaves().size(), static_cast<size_t>(1));
+}
+
+namespace {
+
+// The earlier backups in a save's info folder (its dot-named folders are not).
+std::vector<std::string> earlierVersions(const fs::path &info)
+{
+	std::vector<std::string> names;
+	std::error_code ignored;
+	for(const auto &entry : fs::directory_iterator(info, ignored))
+		if(entry.is_directory() && entry.path().filename().string().front() != '.')
+			names.push_back(entry.path().filename().string());
+	std::sort(names.begin(), names.end());
+	return names;
+}
+
+char byteAt(const fs::path &path, std::streamoff at)
+{
+	std::ifstream in(path, std::ios::binary);
+	in.seekg(at);
+	return static_cast<char>(in.get());
+}
+
+std::string readText(const fs::path &path)
+{
+	std::ifstream in(path, std::ios::binary);
+	return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+}
+
+bool endsWithText(const std::string &text, const std::string &end)
+{
+	return text.size() >= end.size() && text.compare(text.size() - end.size(), end.size(), end) == 0;
+}
+
+// What the PS5's save helper makes from a decrypted save: a PS4 game's image
+// (first byte 0x01, then `fill`) and its key, ready to import as SAVE0.
+struct EncryptedFixture
+{
+	fs::path decrypted;
+	fs::path made;
+	SaveVault::EncryptedImport import;
+	explicit EncryptedFixture(const fs::path &base, const std::string &dir = "SAVE0")
+	{
+		decrypted = base / "decrypted";
+		writeData(decrypted / "sce_sys/param.sfo",
+			buildSfo({ { "MAINTITLE", "Orbis Racing" }, { "SUBTITLE", "Prepared slot" }, { "ACCOUNT_ID", "ABCDEFGH" },
+				{ "SAVEDATA_DIRECTORY", dir }, { "TITLE_ID", "CUSA00001" } }));
+		writeBytes(decrypted / "data.bin", 100, 'd');
+		made = base / "made";
+		import.psid = kPsid;
+		import.titleId = "CUSA00001";
+		import.dir = dir;
+		import.image = (made / dir).string();
+		import.key = (made / (dir + ".bin")).string();
+		import.decryptedFolder = decrypted.string();
+		import.encryptedBy = "PS5 (192.168.1.50)";
+	}
+	void encrypt(char fill)
+	{
+		writeData(made / import.dir, std::vector<uint8_t> { 0x01, 0, 0, 0 });
+		std::ofstream(made / import.dir, std::ios::binary | std::ios::app) << std::string(4092, fill);
+		writeBytes(made / (import.dir + ".bin"), 96, 'k');
+	}
+};
+
+// Undoes the rename fault whatever the test's outcome.
+struct RenameFault
+{
+	explicit RenameFault(std::function<bool(const std::string &, const std::string &)> fault)
+	{
+		save_vault_testing::setRenameFault(std::move(fault));
+	}
+	~RenameFault() { save_vault_testing::setRenameFault({}); }
+};
+
+} // namespace
+
+// Versions made on this PC (here, saves encrypted from a decrypted one) are
+// kept apart from the backups made from a console: making many of them never
+// pushes a console's backup out, only the oldest made on the PC.
+ORBISLINK_TEST(pc_made_versions_never_push_console_backups_out)
+{
+	Fixture f;
+	TestConsole console(f.consoleRoot);
+	const fs::path root = f.base / "vault";
+	SaveVault vault(root.string());
+	std::string error;
+	// Two backups from the console.
+	for(int i = 0; i < 2; ++i)
+	{
+		const std::vector<SaveInfo> scanned = vault.scan(console, &error);
+		SaveInfo save = *find(scanned, "SAVE0");
+		CHECK(vault.backup(console, save, &error));
+	}
+	const fs::path info = root / ".vault" / kPsid / "CUSA00001/SAVE0";
+	CHECK_EQ(earlierVersions(info).size(), static_cast<size_t>(1));
+
+	EncryptedFixture e(f.base);
+	SaveInfo made;
+	for(int i = 0; i < 6; ++i)
+	{
+		e.encrypt(static_cast<char>('A' + i));
+		CHECK(vault.importEncrypted(e.import, &made, &error));
+	}
+	// Both console backups are still there (the latest of them became an
+	// earlier one at the first import); of the PC-made ones the latest and
+	// four before it.
+	int fromConsole = 0;
+	int fromPc = 0;
+	for(const std::string &name : earlierVersions(info))
+	{
+		if(endsWithText(name, "-pc") || name.find("-pc-") != std::string::npos)
+		{
+			++fromPc;
+			CHECK(byteAt(info / name / "SAVE0", 0) == '\x01');
+		}
+		else
+		{
+			++fromConsole;
+			CHECK_EQ(byteAt(info / name / "SAVE0", 0), 'x');
+		}
+	}
+	CHECK_EQ(fromConsole, 2);
+	CHECK_EQ(fromPc, SaveVault::kVersionsKept - 1);
+	CHECK_EQ(made.versions, 1 + 2 + SaveVault::kVersionsKept - 1);
+	// The oldest PC-made one went ('A'); the latest is the last made ('F').
+	CHECK_EQ(byteAt(root / "PS4/SAVEDATA" / kPsid / "CUSA00001/SAVE0", 4), 'F');
+	for(const std::string &name : earlierVersions(info))
+		CHECK(byteAt(info / name / "SAVE0", 4) != 'A');
+}
+
+// A latest image whose key is missing is still moved aside as an earlier
+// backup (what there is of it), never overwritten by the new one.
+ORBISLINK_TEST(a_latest_image_without_its_key_is_moved_aside_not_overwritten)
+{
+	Fixture f;
+	const fs::path root = f.base / "vault";
+	SaveVault vault(root.string());
+	std::string error;
+	EncryptedFixture e(f.base);
+	SaveInfo made;
+	e.encrypt('E');
+	CHECK(vault.importEncrypted(e.import, &made, &error));
+	const fs::path images = root / "PS4/SAVEDATA" / kPsid / "CUSA00001";
+	fs::remove(images / "SAVE0.bin");
+
+	e.encrypt('F');
+	CHECK(vault.importEncrypted(e.import, &made, &error));
+	CHECK_EQ(byteAt(images / "SAVE0", 4), 'F');
+	CHECK(fs::exists(images / "SAVE0.bin"));
+	const fs::path info = root / ".vault" / kPsid / "CUSA00001/SAVE0";
+	const std::vector<std::string> earlier = earlierVersions(info);
+	CHECK_EQ(earlier.size(), static_cast<size_t>(1));
+	CHECK_EQ(byteAt(info / earlier[0] / "SAVE0", 4), 'E');
+	CHECK(!fs::exists(info / earlier[0] / "SAVE0.bin"));
+}
+
+// When the latest backup cannot be moved aside, or the new files cannot take
+// its place, nothing is lost: the vault is as it was, and the error says so.
+ORBISLINK_TEST(a_refused_move_leaves_the_vault_as_it_was)
+{
+	Fixture f;
+	const fs::path root = f.base / "vault";
+	SaveVault vault(root.string());
+	std::string error;
+	EncryptedFixture e(f.base);
+	SaveInfo made;
+	e.encrypt('E');
+	CHECK(vault.importEncrypted(e.import, &made, &error));
+	const fs::path images = root / "PS4/SAVEDATA" / kPsid / "CUSA00001";
+	const fs::path info = root / ".vault" / kPsid / "CUSA00001/SAVE0";
+	const std::string infoBefore = readText(info / "info.json");
+	const std::string latestImage = (images / "SAVE0").string();
+	const std::string latestKey = (images / "SAVE0.bin").string();
+
+	auto unchanged = [&]() {
+		CHECK_EQ(byteAt(images / "SAVE0", 4), 'E');
+		CHECK_EQ(fs::file_size(images / "SAVE0.bin"), static_cast<uintmax_t>(96));
+		CHECK(earlierVersions(info).empty());
+		CHECK(!fs::exists(info / ".incoming-encrypted"));
+		CHECK(readText(info / "info.json") == infoBefore);
+		CHECK_EQ(vault.vaultSaves().size(), static_cast<size_t>(1));
+	};
+	const std::vector<std::function<bool(const std::string &, const std::string &)>> faults = {
+		// The latest image cannot be moved aside.
+		[&](const std::string &from, const std::string &) { return from == latestImage; },
+		// Its key cannot, after the image was.
+		[&](const std::string &from, const std::string &) { return from == latestKey; },
+		// The new key cannot take its place, after the new image did.
+		[&](const std::string &from, const std::string &to) {
+			return from.find(".incoming") != std::string::npos && to == latestKey;
+		},
+		// The new listing data cannot take its place.
+		[&](const std::string &from, const std::string &to) {
+			return from.find(".incoming") != std::string::npos && to == (info / ".meta").string();
+		},
+	};
+	char fill = 'F';
+	for(const auto &fault : faults)
+	{
+		RenameFault refused(fault);
+		e.encrypt(fill++);
+		error.clear();
+		CHECK(!vault.importEncrypted(e.import, &made, &error));
+		CHECK(error.find("left as it was") != std::string::npos);
+		unchanged();
+	}
+	// Without a fault, it goes in, and the one before is kept.
+	e.encrypt('Z');
+	CHECK(vault.importEncrypted(e.import, &made, &error));
+	CHECK_EQ(byteAt(images / "SAVE0", 4), 'Z');
+	CHECK_EQ(earlierVersions(info).size(), static_cast<size_t>(1));
+}
+
+// The files and their info.json go together: when info.json cannot be
+// written, the new files go and the ones before come back.
+ORBISLINK_TEST(an_info_json_that_cannot_be_written_rolls_the_vault_back)
+{
+	Fixture f;
+	TestConsole console(f.consoleRoot);
+	const fs::path root = f.base / "vault";
+	SaveVault vault(root.string());
+	std::string error;
+	EncryptedFixture e(f.base);
+	SaveInfo made;
+	e.encrypt('E');
+	CHECK(vault.importEncrypted(e.import, &made, &error));
+	const fs::path images = root / "PS4/SAVEDATA" / kPsid / "CUSA00001";
+	const fs::path info = root / ".vault" / kPsid / "CUSA00001/SAVE0";
+	const std::string infoBefore = readText(info / "info.json");
+
+	// The temporary info.json cannot be made: a folder is in its way.
+	fs::create_directories(info / ".info.json.new");
+	e.encrypt('F');
+	error.clear();
+	CHECK(!vault.importEncrypted(e.import, &made, &error));
+	CHECK(error.find("info.json") != std::string::npos);
+	CHECK_EQ(byteAt(images / "SAVE0", 4), 'E');
+	CHECK(fs::exists(images / "SAVE0.bin"));
+	CHECK(earlierVersions(info).empty());
+	CHECK(readText(info / "info.json") == infoBefore);
+	fs::remove_all(info / ".info.json.new");
+
+	// It is written, but cannot replace the one there.
+	{
+		const std::string target = (info / "info.json").string();
+		RenameFault refused([&](const std::string &, const std::string &to) { return to == target; });
+		error.clear();
+		CHECK(!vault.importEncrypted(e.import, &made, &error));
+		CHECK_EQ(byteAt(images / "SAVE0", 4), 'E');
+		CHECK(earlierVersions(info).empty());
+		CHECK(readText(info / "info.json") == infoBefore);
+		CHECK(!fs::exists(info / ".info.json.new"));
+	}
+
+	// A backup from the console is rolled back the same way.
+	const std::vector<SaveInfo> scanned = vault.scan(console, &error);
+	SaveInfo save = *find(scanned, "SAVE0");
+	fs::create_directories(info / ".info.json.new");
+	error.clear();
+	CHECK(!vault.backup(console, save, &error));
+	CHECK(error.find("info.json") != std::string::npos);
+	CHECK_EQ(byteAt(images / "SAVE0", 4), 'E');
+	CHECK(earlierVersions(info).empty());
+	CHECK(readText(info / "info.json") == infoBefore);
+	CHECK(!fs::exists(info / ".incoming"));
+	fs::remove_all(info / ".info.json.new");
+	CHECK(vault.backup(console, save, &error));
+	CHECK_EQ(byteAt(images / "SAVE0", 4), 'x');
+	CHECK_EQ(earlierVersions(info).size(), static_cast<size_t>(1));
+}
+
+// Putting a save back goes through temporary names: an upload cut short, or
+// one that arrives in part, leaves the console's own save as it was, and
+// nothing of the attempt behind. A server that does not rename over a file
+// gets the old one moved aside and deleted once the new one is in place.
+ORBISLINK_TEST(a_cut_upload_leaves_the_consoles_save_intact)
+{
+	Fixture f;
+	TestConsole console(f.consoleRoot);
+	SaveVault vault((f.base / "vault").string());
+	std::string error;
+	const std::vector<SaveInfo> scanned = vault.scan(console, &error);
+	SaveInfo save = *find(scanned, "SAVE0");
+	CHECK(vault.backup(console, save, &error));
+	const fs::path folder = f.home / "savedata/CUSA00001";
+	// The console's save changed since (the game wrote it).
+	writeBytes(folder / "sdimg_SAVE0", 5000, 'c');
+	writeBytes(folder / "SAVE0.bin", 96, 'q');
+	auto intact = [&]() {
+		CHECK_EQ(fs::file_size(folder / "sdimg_SAVE0"), static_cast<uintmax_t>(5000));
+		CHECK_EQ(byteAt(folder / "sdimg_SAVE0", 0), 'c');
+		CHECK_EQ(byteAt(folder / "SAVE0.bin", 0), 'q');
+	};
+	auto noLeftovers = [&]() {
+		for(const auto &entry : fs::directory_iterator(folder))
+			CHECK(entry.path().filename().string().find(".orbislink-") == std::string::npos);
+	};
+
+	console.cutUploads = true;
+	error.clear();
+	CHECK(!vault.restore(console, save, std::string(), &error));
+	CHECK(error.find("connection lost") != std::string::npos);
+	intact();
+	noLeftovers();
+	console.cutUploads = false;
+
+	console.truncateUploads = true;
+	error.clear();
+	CHECK(!vault.restore(console, save, std::string(), &error));
+	CHECK(error.find("whole") != std::string::npos);
+	intact();
+	noLeftovers();
+	console.truncateUploads = false;
+
+	// The new file cannot take the old one's place at all: the old one,
+	// moved aside for it, comes back.
+	console.refuseRename = [](const std::string &from, const std::string &to) {
+		return from.find(".orbislink-part-sdimg_SAVE0") != std::string::npos && endsWithText(to, "/sdimg_SAVE0");
+	};
+	error.clear();
+	CHECK(!vault.restore(console, save, std::string(), &error));
+	intact();
+	noLeftovers();
+	console.refuseRename = nullptr;
+
+	// A server that does not rename over a file: put back all the same.
+	console.refuseRenameOverExisting = true;
+	error.clear();
+	CHECK(vault.restore(console, save, std::string(), &error));
+	CHECK_EQ(fs::file_size(folder / "sdimg_SAVE0"), static_cast<uintmax_t>(4096));
+	CHECK_EQ(byteAt(folder / "sdimg_SAVE0", 0), 'x');
+	CHECK_EQ(byteAt(folder / "SAVE0.bin", 0), 'k');
+	noLeftovers();
+	const std::vector<SaveInfo> after = vault.scan(console, &error);
+	CHECK(find(after, "SAVE0")->sync() == SaveSync::Same);
+}
+
+// Only a title id ever becomes a folder of the vault.
+ORBISLINK_TEST(only_a_real_title_id_becomes_a_vault_folder)
+{
+	CHECK(SaveVault::validTitleId("CUSA00001"));
+	CHECK(SaveVault::validTitleId("PPSA01234"));
+	CHECK(!SaveVault::validTitleId("cusa00001"));
+	CHECK(!SaveVault::validTitleId("CUSA0001"));
+	CHECK(!SaveVault::validTitleId("CUSA000011"));
+	CHECK(!SaveVault::validTitleId("../A00001"));
+	CHECK(!SaveVault::validTitleId("CUSA0000X"));
+	CHECK(!SaveVault::validTitleId(""));
+
+	Fixture f;
+	const fs::path root = f.base / "vault";
+	SaveVault vault(root.string());
+	std::string error;
+	EncryptedFixture e(f.base);
+	e.encrypt('E');
+	e.import.titleId = "CUSA..001";
+	SaveInfo made;
+	CHECK(!vault.importEncrypted(e.import, &made, &error));
+	CHECK(!fs::exists(root / "PS4"));
+	// A folder on the console that is not a title id is not read as a game.
+	writeBytes(f.home / "savedata/NOTATITLE/sdimg_SAVE0", 4096, 'x');
+	writeBytes(f.home / "savedata/NOTATITLE/SAVE0.bin", 96, 'k');
+	TestConsole console(f.consoleRoot);
+	for(const SaveInfo &save : vault.scan(console, &error))
+		CHECK(save.titleId != "NOTATITLE");
 }

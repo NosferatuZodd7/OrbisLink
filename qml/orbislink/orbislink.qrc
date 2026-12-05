@@ -14,6 +14,9 @@
         <file alias="JobCard.qml">JobCard.qml</file>
         <file alias="GamesView.qml">GamesView.qml</file>
         <file alias="SavesView.qml">SavesView.qml</file>
+        <file alias="SaveDetailsDialog.qml">SaveDetailsDialog.qml</file>
+        <file alias="DecryptedSavesPanel.qml">DecryptedSavesPanel.qml</file>
+        <file alias="PrepareSaveDialog.qml">PrepareSaveDialog.qml</file>
         <file alias="CapturesView.qml">CapturesView.qml</file>
         <file alias="PayloadsView.qml">PayloadsView.qml</file>
         <file alias="ShelfView.qml">ShelfView.qml</file>

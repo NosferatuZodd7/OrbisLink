@@ -26,6 +26,16 @@ Item {
     // "all", "console" (not backed up: on the console, or only on a USB
     // drive), "changed" (and older), "vault" (only on the PC).
     property string filter: "all"
+    // Which console's games: "all", "ps4" or "ps5".
+    property string platformFilter: "all"
+    // The search box: matched against the game's name, its title ID and the
+    // save's own name and detail.
+    property string query: ""
+    // "name", "date" (newest backup first) or "size" (largest first).
+    property string sortBy: "name"
+    // What the page shows: the vault's saves ("vault") or the decrypted
+    // saves kept beside them ("decrypted").
+    property string area: "vault"
     property var selected: ({})
     // Whose saves are shown: an owner's PSID, or "user:<folder>" for a
     // console user whose PSID is not known yet; "" everyone's.
@@ -87,6 +97,10 @@ Item {
         return s.userName
     }
     readonly property int selectedCount: Object.keys(selected).length
+    // Too short for the hero's figures and a list worth the name.
+    readonly property bool shortWindow: height < 600
+    // A filter, the platform or the search leaves saves out.
+    readonly property bool narrowed: filter !== "all" || platformFilter !== "all" || query.trim().length > 0
 
     readonly property var counts: {
         var c = { all: 0, same: 0, changed: 0, older: 0, console: 0, vault: 0, usb: 0, missing: 0 }
@@ -113,15 +127,61 @@ Item {
         return filter === "all" || s.sync === filter || (filter === "changed" && s.sync === "older")
             || (filter === "console" && s.sync === "usb")
     }
-    readonly property var shown: {
-        var list = []
+    function matchesPlatform(s) {
+        return platformFilter === "all" || s.platform === platformFilter
+    }
+    function matchesQuery(s) {
+        var q = query.trim().toLowerCase()
+        if (q.length === 0)
+            return true
+        return s.gameTitle.toLowerCase().indexOf(q) >= 0 || s.titleId.toLowerCase().indexOf(q) >= 0
+            || s.saveTitle.toLowerCase().indexOf(q) >= 0 || (s.detail || "").toLowerCase().indexOf(q) >= 0
+    }
+    // The tabs' figures: the owner shown, with the platform and the search
+    // applied (the hero's figures are the owner's, whatever is searched).
+    readonly property var tabCounts: {
+        var c = { all: 0, same: 0, changed: 0, older: 0, console: 0, vault: 0, usb: 0, ps4: 0, ps5: 0, any: 0 }
         for (var i = 0; i < saves.saves.length; ++i) {
             var s = saves.saves[i]
-            if (matchesFilter(s) && inGroup(s))
-                list.push(s)
+            if (!root.inGroup(s) || !root.matchesQuery(s))
+                continue
+            c.any++
+            c[s.platform]++
+            if (!root.matchesPlatform(s))
+                continue
+            c.all++
+            c[s.sync]++
         }
+        return c
+    }
+    readonly property var shown: {
+        var list = []
+        // Each game's place in the list: by its name, its newest backup or
+        // the size of its saves; its saves are kept together under it.
+        var games = {}
+        for (var i = 0; i < saves.saves.length; ++i) {
+            var s = saves.saves[i]
+            if (!matchesFilter(s) || !inGroup(s) || !matchesPlatform(s) || !matchesQuery(s))
+                continue
+            list.push(s)
+            var g = games[s.titleId]
+            if (g === undefined)
+                g = games[s.titleId] = { date: "", bytes: 0 }
+            if (s.backedUpAt > g.date)
+                g.date = s.backedUpAt
+            g.bytes += s.bytes || 0
+        }
+        var by = sortBy
         list.sort(function (a, b) {
-            if (a.gameTitle !== b.gameTitle) return a.gameTitle.localeCompare(b.gameTitle)
+            if (a.titleId !== b.titleId) {
+                var ga = games[a.titleId], gb = games[b.titleId]
+                if (by === "date" && ga.date !== gb.date) return ga.date > gb.date ? -1 : 1
+                if (by === "size" && ga.bytes !== gb.bytes) return gb.bytes - ga.bytes
+                if (a.gameTitle !== b.gameTitle) return a.gameTitle.localeCompare(b.gameTitle)
+                return a.titleId < b.titleId ? -1 : 1
+            }
+            if (by === "date" && a.backedUpAt !== b.backedUpAt) return a.backedUpAt > b.backedUpAt ? -1 : 1
+            if (by === "size" && a.bytes !== b.bytes) return (b.bytes || 0) - (a.bytes || 0)
             if (a.group !== b.group) return a.group < b.group ? -1 : 1
             return a.saveTitle.localeCompare(b.saveTitle)
         })
@@ -139,7 +199,7 @@ Item {
             if (s.titleId !== last) {
                 last = s.titleId
                 out.push({ header: true, titleId: s.titleId, gameTitle: s.gameTitle,
-                           gameIcon: s.gameIcon || "" })
+                           gameIcon: s.gameIcon || "", platform: s.platform })
             }
             out.push(s)
         }
@@ -318,6 +378,7 @@ Item {
             return
         probeConsoles()
         saves.refreshIfStale()
+        saves.refreshDecrypted()
     }
     // Shown from the start (a page opened by --demo-view).
     Component.onCompleted: if (visible) visibleChanged()
@@ -334,6 +395,8 @@ Item {
             root.selected = next
         }
         function onFinished(message, error) { toast.show(message, error) }
+        // Another vault: its decrypted saves.
+        function onVaultFolderChanged() { saves.refreshDecrypted() }
         function onBusyChanged() {
             if (saves.busy)
                 return
@@ -464,8 +527,11 @@ Item {
             visible: root.framed
             eyebrow: qsTr("Backups")
             title: qsTr("Save vault")
-            subtitle: saves.busy && saves.status.length > 0 ? saves.status
-                    : qsTr("The saves of %1 beside the copies kept on this PC.").arg(saves.sourceName)
+            subtitle: root.area === "decrypted"
+                      ? (saves.decryptedBusy && saves.decryptedStatus.length > 0 ? saves.decryptedStatus
+                         : qsTr("Decrypted saves kept on this PC, as tools like Apollo export them."))
+                      : saves.busy && saves.status.length > 0 ? saves.status
+                      : qsTr("The saves of %1 beside the copies kept on this PC.").arg(saves.sourceName)
 
             // The page's actions sit here; over Remote Play, where the
             // overlay's own header names the page, on the line below.
@@ -498,10 +564,38 @@ Item {
             parent: root.framed ? headerSlot : overlaySlot
             spacing: 8
 
+            // The vault's saves, or the decrypted ones kept beside them.
+            TabBar {
+                id: areaTabs
+                anchors.verticalCenter: parent.verticalCenter
+                padding: 3
+                spacing: 2
+                currentIndex: root.area === "decrypted" ? 1 : 0
+                background: ShelfTile.TabTrack {}
+                StyledTab {
+                    width: implicitWidth
+                    leftPadding: 12
+                    rightPadding: 12
+                    text: qsTr("Vault")
+                    onClicked: root.area = "vault"
+                }
+                StyledTab {
+                    width: implicitWidth
+                    leftPadding: 12
+                    rightPadding: 12
+                    text: saves.decryptedSaves.length > 0 ? qsTr("Decrypted") + "  " + saves.decryptedSaves.length
+                                                          : qsTr("Decrypted")
+                    onClicked: {
+                        root.area = "decrypted"
+                        saves.refreshDecrypted()
+                    }
+                }
+            }
             // Whose saves these are: the console read. Another one with
             // FTP is a click away.
             StyledButton {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: root.area === "vault"
                 id: sourceChip
                 chip: true
                 iconName: "gamepad"
@@ -521,6 +615,7 @@ Item {
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Read the console again")
                 Accessible.name: ToolTip.text
+                visible: root.area === "vault"
                 onClicked: { root.probeConsoles(); saves.refresh() }
             }
         }
@@ -533,6 +628,7 @@ Item {
         // of the console is backed up.
         Plate {
             id: hero
+            visible: root.area === "vault"
             ornate: true
             Layout.fillWidth: true
             implicitHeight: heroColumn.implicitHeight + 32
@@ -611,6 +707,40 @@ Item {
                         ToolTip.text: qsTr("Send to another console")
                         Accessible.name: ToolTip.text
                         onClicked: targetMenu.popup(sendButton, 0, sendButton.height + 4)
+                    }
+                }
+                // A copy for another PSN account, made by a jailbroken PS5:
+                // PS4 games' saves only. Disabled for PS5 games' saves, with
+                // the reason under the mouse (a disabled button hears no
+                // hover, so the item around it does).
+                Item {
+                    id: resignSlot
+                    visible: root.selectedCount > 0 && !saves.busy
+                    readonly property int ps4InVault: root.countWhere(function (s) { return s.inVault && s.platform !== "ps5" })
+                    readonly property int ps5Picked: root.countWhere(function (s) { return s.platform === "ps5" })
+                    implicitWidth: resignButton.implicitWidth
+                    implicitHeight: resignButton.implicitHeight
+                    HoverHandler { id: resignHover }
+                    ToolTip.visible: resignHover.hovered
+                    ToolTip.text: resignSlot.ps5Picked > 0 && resignSlot.ps4InVault === 0
+                                  ? qsTr("Not for PS5 games' saves: the PS5's save helper only re-signs PS4 games' saves.")
+                                  : resignSlot.ps5Picked > 0
+                                    ? qsTr("Re-sign for another account with a jailbroken PS5 (optional)… PS5 games' saves are left out.")
+                                    : qsTr("Re-sign for another account with a jailbroken PS5 (optional)…")
+                    StyledToolButton {
+                        id: resignButton
+                        iconName: "id-card"
+                        enabled: resignSlot.ps4InVault > 0
+                        Accessible.name: resignSlot.ToolTip.text
+                        onClicked: {
+                            var keys = []
+                            for (var i = 0; i < saves.saves.length; ++i) {
+                                var s = saves.saves[i]
+                                if (root.selected[s.key] && s.platform !== "ps5")
+                                    keys.push(s.key)
+                            }
+                            resignDialog.ask(keys, resignSlot.ps5Picked)
+                        }
                     }
                 }
                 StyledToolButton {
@@ -755,15 +885,16 @@ Item {
             }
 
             // The figures: on the console, on this PC, without a backup, and
-            // how much of the console is backed up, as a bar that fills.
+            // how much of the console is backed up, as a bar that fills. Left
+            // out in a short window, where the list needs the room more.
             Rectangle {
-                visible: root.selectedCount === 0 || saves.busy
+                visible: (root.selectedCount === 0 || saves.busy) && !root.shortWindow
                 Layout.fillWidth: true
                 implicitHeight: 1
                 color: Theme.alpha(Theme.brass, 0.25)
             }
             RowLayout {
-                visible: root.selectedCount === 0 || saves.busy
+                visible: (root.selectedCount === 0 || saves.busy) && !root.shortWindow
                 Layout.fillWidth: true
                 spacing: 18
                 Figure {
@@ -829,7 +960,7 @@ Item {
         // ── whose saves: one pill per owner (PSID), and its link to an Account ID
         RowLayout {
             Layout.fillWidth: true
-            visible: root.groups.length > 0
+            visible: root.groups.length > 0 && root.area === "vault"
             spacing: 14
             Eyebrow {
                 Layout.alignment: Qt.AlignTop
@@ -881,76 +1012,196 @@ Item {
             }
         }
 
-        // ── filters as a segmented row of tabs, and the selection
-        RowLayout {
+        // ── filters as a segmented row of tabs, the platform, the search, the
+        // order, and the selection. In a narrow window (or beside the
+        // transfers panel) all but the tabs go on a line of their own.
+        ColumnLayout {
+            id: filterBar
+            visible: root.area === "vault"
             Layout.fillWidth: true
-            spacing: 12
-            TabBar {
-                id: filterTabs
-                readonly property var ids: ["all", "console", "changed", "vault"]
-                Layout.fillWidth: false
-                padding: 3
-                spacing: 2
-                currentIndex: Math.max(0, ids.indexOf(root.filter))
-                background: ShelfTile.TabTrack {}
-                Repeater {
-                    model: [
-                        { id: "all", label: qsTr("All"), n: root.counts.all },
-                        { id: "console", label: qsTr("Not backed up"), n: root.counts.console + root.counts.usb },
-                        { id: "changed", label: qsTr("Changed"), n: root.counts.changed + root.counts.older },
-                        { id: "vault", label: qsTr("Only on the PC"), n: root.counts.vault }
-                    ]
-                    StyledTab {
-                        required property var modelData
-                        width: implicitWidth
-                        leftPadding: 12
-                        rightPadding: 12
-                        text: modelData.label + "  " + modelData.n
-                        onClicked: { root.filter = modelData.id; root.selected = ({}) }
+            spacing: 8
+            // All on one line takes the tabs, the buttons and a search box
+            // of at least 160 pixels.
+            readonly property real needed: filterTabs.implicitWidth + platformButton.implicitWidth
+                                           + sortButton.implicitWidth + pickButton.implicitWidth + 160 + 12 * 2 + 8 * 3 + 2
+            readonly property bool roomy: width >= needed
+            // Its width is the page's: what it holds never widens the page.
+            Layout.minimumWidth: 0
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                TabBar {
+                    id: filterTabs
+                    readonly property var ids: ["all", "console", "changed", "vault"]
+                    Layout.fillWidth: false
+                    padding: 3
+                    spacing: 2
+                    currentIndex: Math.max(0, ids.indexOf(root.filter))
+                    background: ShelfTile.TabTrack {}
+                    Repeater {
+                        model: [
+                            { id: "all", label: qsTr("All"), n: root.tabCounts.all },
+                            { id: "console", label: qsTr("Not backed up"), n: root.tabCounts.console + root.tabCounts.usb },
+                            { id: "changed", label: qsTr("Changed"), n: root.tabCounts.changed + root.tabCounts.older },
+                            { id: "vault", label: qsTr("Only on the PC"), n: root.tabCounts.vault }
+                        ]
+                        StyledTab {
+                            required property var modelData
+                            width: implicitWidth
+                            leftPadding: 12
+                            rightPadding: 12
+                            text: modelData.label + "  " + modelData.n
+                            onClicked: { root.filter = modelData.id; root.selected = ({}) }
+                        }
                     }
+                }
+                Item { Layout.fillWidth: true }
+                Item {
+                    id: filterSlot1
+                    visible: filterBar.roomy
+                    implicitWidth: childrenRect.width
+                    implicitHeight: childrenRect.height
                 }
             }
-            Item { Layout.fillWidth: true }
-            // The box says what is selected, as a checkbox does: empty
-            // (none: a click selects all), ticked (all: a click selects
-            // none), a dash (some: how many, and a choice of all or none).
-            StyledButton {
-                id: pickButton
-                chip: true
-                readonly property bool none: root.shownPicked === 0
-                iconName: root.allShownPicked ? "square-check" : none ? "square" : "square-minus"
-                text: root.allShownPicked ? qsTr("Select none")
-                    : none ? qsTr("Select all")
-                    : qsTr("%n selected", "", root.shownPicked)
-                enabled: root.shown.length > 0
-                onClicked: {
-                    if (root.allShownPicked)
-                        root.selected = ({})
-                    else if (none)
-                        root.pickAll(root.shown)
-                    else
-                        pickMenu.popup(pickButton, pickButton.width - 200, pickButton.height + 4)
+            Item {
+                id: filterSlot2
+                visible: !filterBar.roomy
+                Layout.fillWidth: true
+                implicitHeight: childrenRect.height
+            }
+            Row {
+                id: filterExtras
+                parent: filterBar.roomy ? filterSlot1 : filterSlot2
+                spacing: 8
+                // Which console's games: PS4, PS5 or both.
+                StyledButton {
+                    id: platformButton
+                    height: filterTabs.height
+                    chip: true
+                    iconName: "gamepad"
+                    text: root.platformFilter === "ps4" ? qsTr("PS4 games  %1").arg(root.tabCounts.ps4)
+                        : root.platformFilter === "ps5" ? qsTr("PS5 games  %1").arg(root.tabCounts.ps5)
+                        : qsTr("PS4 and PS5")
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Which console's games: a PS4 game's saves go to a PS4 or a PS5, a PS5 game's only to a PS5")
+                    ToolTip.delay: 500
+                    onClicked: platformMenu.popup(platformButton, 0, platformButton.height + 4)
+                    Menu {
+                        id: platformMenu
+                        topPadding: 8
+                        bottomPadding: 8
+                        background: ShelfTile.MenuGlass { implicitWidth: 230 }
+                        StyledMenuItem {
+                            text: qsTr("PS4 and PS5 games  %1").arg(root.tabCounts.any)
+                            iconName: root.platformFilter === "all" ? "check" : ""
+                            onTriggered: { root.platformFilter = "all"; root.selected = ({}) }
+                        }
+                        StyledMenuItem {
+                            text: qsTr("PS4 games  %1").arg(root.tabCounts.ps4)
+                            iconName: root.platformFilter === "ps4" ? "check" : ""
+                            onTriggered: { root.platformFilter = "ps4"; root.selected = ({}) }
+                        }
+                        StyledMenuItem {
+                            text: qsTr("PS5 games  %1").arg(root.tabCounts.ps5)
+                            iconName: root.platformFilter === "ps5" ? "check" : ""
+                            onTriggered: { root.platformFilter = "ps5"; root.selected = ({}) }
+                        }
+                    }
                 }
-                Menu {
-                    id: pickMenu
-                    topPadding: 6
-                    bottomPadding: 6
-                    background: Plate {
-                        implicitWidth: 200
-                        level: "secondary"
-                        radius: 16
-                        color: Theme.menuFill
-                        border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
+                StyledField {
+                    id: searchField
+                    width: filterBar.roomy ? Math.min(260, 160 + filterBar.width - filterBar.needed)
+                         : Math.max(120, filterSlot2.width - platformButton.width - sortButton.width - pickButton.width
+                                    - filterExtras.spacing * 3)
+                    height: filterTabs.height
+                    leftPadding: 34
+                    placeholderText: qsTr("Game, title ID or save")
+                    text: root.query
+                    onTextEdited: { root.query = text; root.selected = ({}) }
+                    Keys.onEscapePressed: { text = ""; root.query = "" }
+                    Accessible.name: qsTr("Search the saves")
+                    Icon {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "search"
+                        size: 15
+                        color: Theme.textSecondary
                     }
-                    StyledMenuItem {
-                        text: qsTr("Select all")
-                        iconName: "square-check"
-                        onTriggered: root.pickAll(root.shown)
+                }
+                StyledButton {
+                    id: sortButton
+                    height: filterTabs.height
+                    chip: true
+                    iconName: "arrow-up-down"
+                    text: root.sortBy === "date" ? qsTr("Date") : root.sortBy === "size" ? qsTr("Size") : qsTr("Name")
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Order of the games and their saves")
+                    onClicked: sortMenu.popup(sortButton, 0, sortButton.height + 4)
+                    Menu {
+                        id: sortMenu
+                        topPadding: 8
+                        bottomPadding: 8
+                        background: ShelfTile.MenuGlass { implicitWidth: 230 }
+                        StyledMenuItem {
+                            text: qsTr("By game name")
+                            iconName: root.sortBy === "name" ? "check" : ""
+                            onTriggered: root.sortBy = "name"
+                        }
+                        StyledMenuItem {
+                            text: qsTr("Newest backup first")
+                            iconName: root.sortBy === "date" ? "check" : ""
+                            onTriggered: root.sortBy = "date"
+                        }
+                        StyledMenuItem {
+                            text: qsTr("Largest first")
+                            iconName: root.sortBy === "size" ? "check" : ""
+                            onTriggered: root.sortBy = "size"
+                        }
                     }
-                    StyledMenuItem {
-                        text: qsTr("Select none")
-                        iconName: "square"
-                        onTriggered: root.selected = ({})
+                }
+                // The box says what is selected, as a checkbox does: empty
+                // (none: a click selects all), ticked (all: a click selects
+                // none), a dash (some: how many, and a choice of all or none).
+                StyledButton {
+                    id: pickButton
+                    height: filterTabs.height
+                    chip: true
+                    readonly property bool none: root.shownPicked === 0
+                    iconName: root.allShownPicked ? "square-check" : none ? "square" : "square-minus"
+                    text: root.allShownPicked ? qsTr("Select none")
+                        : none ? qsTr("Select all")
+                        : qsTr("%n selected", "", root.shownPicked)
+                    enabled: root.shown.length > 0
+                    onClicked: {
+                        if (root.allShownPicked)
+                            root.selected = ({})
+                        else if (none)
+                            root.pickAll(root.shown)
+                        else
+                            pickMenu.popup(pickButton, pickButton.width - 200, pickButton.height + 4)
+                    }
+                    Menu {
+                        id: pickMenu
+                        topPadding: 6
+                        bottomPadding: 6
+                        background: Plate {
+                            implicitWidth: 200
+                            level: "secondary"
+                            radius: 16
+                            color: Theme.menuFill
+                            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
+                        }
+                        StyledMenuItem {
+                            text: qsTr("Select all")
+                            iconName: "square-check"
+                            onTriggered: root.pickAll(root.shown)
+                        }
+                        StyledMenuItem {
+                            text: qsTr("Select none")
+                            iconName: "square"
+                            onTriggered: root.selected = ({})
+                        }
                     }
                 }
             }
@@ -959,6 +1210,7 @@ Item {
         // ── the saves, by game: a card of glass for each game, its heading
         // over its saves
         Item {
+            visible: root.area === "vault"
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.topMargin: -8
@@ -1076,6 +1328,14 @@ Item {
                                     font.pixelSize: Theme.fontCardTitle
                                     font.weight: Font.Bold
                                     font.letterSpacing: -0.2
+                                }
+                                // Which console's game: a PS5 game's saves go
+                                // only to a PS5, over the same save.
+                                Tag {
+                                    text: entry.modelData.platform === "ps5" ? "PS5" : "PS4"
+                                    tone: entry.modelData.platform === "ps5" ? "accent" : "neutral"
+                                    Accessible.name: entry.modelData.platform === "ps5" ? qsTr("PS5 game")
+                                                                                       : qsTr("PS4 game")
                                 }
                                 Tag {
                                     text: entry.modelData.titleId
@@ -1275,6 +1535,15 @@ Item {
                                                   .arg(row.modelData.backedUpAt)
                                     HoverHandler { id: badgeHover }
                                 }
+                                // What its files say about it, read only.
+                                StyledToolButton {
+                                    iconName: "info"
+                                    iconSize: 16
+                                    ToolTip.visible: hovered
+                                    ToolTip.text: qsTr("Details")
+                                    Accessible.name: qsTr("Details of %1").arg(row.modelData.saveTitle)
+                                    onClicked: detailsDialog.ask(row.modelData)
+                                }
                             }
                         }
                     }
@@ -1321,7 +1590,7 @@ Item {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
-                    text: root.filter !== "all" ? qsTr("Nothing here.")
+                    text: root.narrowed ? qsTr("Nothing here.")
                         : root.online ? qsTr("No saves on the console or on the PC.")
                         : qsTr("No console to read")
                     color: Theme.ink
@@ -1334,7 +1603,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
                     visible: text.length > 0 && emptySaves.room > 170
-                    text: root.filter !== "all" ? qsTr("No save of this kind for the owner shown.")
+                    text: root.narrowed ? qsTr("No save of this kind for the owner shown.")
                         : root.online ? qsTr("Saves the console's users make show up here once it is read again.")
                         : qsTr("Connect to a console with FTP (GoldHEN, etaHEN) to see its saves.")
                     color: Theme.textSecondary
@@ -1343,7 +1612,7 @@ Item {
                 StyledButton {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.topMargin: 6
-                    visible: root.filter === "all" && emptySaves.room > 120
+                    visible: !root.narrowed && emptySaves.room > 120
                     iconName: "refresh"
                     text: qsTr("Read the console again")
                     onClicked: { root.probeConsoles(); saves.refresh() }
@@ -1351,22 +1620,36 @@ Item {
                 StyledButton {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.topMargin: 6
-                    visible: root.filter !== "all"
+                    visible: root.narrowed
                     text: qsTr("Show all")
-                    onClicked: { root.filter = "all"; root.selected = ({}) }
+                    onClicked: {
+                        root.filter = "all"
+                        root.platformFilter = "all"
+                        root.query = ""
+                        root.selected = ({})
+                    }
                 }
             }
         }
 
         // The one thing to know, said quietly, under a hairline, beside the
         // folder the vault is in.
+        // ── the decrypted saves: their own area, in place of the vault's
+        DecryptedSavesPanel {
+            visible: root.area === "decrypted"
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+        }
+
         Rectangle {
+            visible: root.area === "vault"
             Layout.fillWidth: true
             Layout.topMargin: -8
             implicitHeight: 1
             color: Theme.glassEdge
         }
         RowLayout {
+            visible: root.area === "vault"
             Layout.fillWidth: true
             Layout.topMargin: -6
             spacing: 8
@@ -1419,6 +1702,11 @@ Item {
                 onClicked: vaultFolderDialog.open()
             }
         }
+    }
+
+    // What a save's files say about it, read only.
+    SaveDetailsDialog {
+        id: detailsDialog
     }
 
     FolderDialog {
@@ -1565,11 +1853,20 @@ Item {
                     list.push(users[i])
             return list
         }
+        // PS5 games' saves among those sent, and PS4 games' ones.
+        readonly property int ps5Saves: {
+            var n = 0
+            for (var i = 0; i < saves.saves.length; ++i)
+                if (keys.indexOf(saves.saves[i].key) >= 0 && saves.saves[i].platform === "ps5")
+                    ++n
+            return n
+        }
+        readonly property int ps4Saves: keys.length - ps5Saves
         readonly property int missing: {
             var n = 0
             for (var i = 0; i < saves.saves.length; ++i)
                 if (keys.indexOf(saves.saves[i].key) >= 0 && (saves.saves[i].inVault || saves.saves[i].onUsb)
-                        && (!here || !saves.saves[i].onConsole))
+                        && (!here || !saves.saves[i].onConsole) && saves.saves[i].platform !== "ps5")
                     ++n
             return n
         }
@@ -1722,8 +2019,35 @@ Item {
                     }
                 }
             }
+            // A PS5 game's save: only over the same save there, game closed.
+            RowLayout {
+                visible: confirmSend.ps5Saves > 0
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.dialogMargin
+                Layout.rightMargin: Theme.dialogMargin
+                spacing: 10
+                Icon {
+                    Layout.alignment: Qt.AlignTop
+                    Layout.topMargin: 2
+                    name: "warning"
+                    size: 14
+                    color: Theme.warn
+                }
+                Text {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    color: Theme.text
+                    font.pixelSize: 12
+                    text: (confirmSend.targetConsole !== null && confirmSend.targetConsole.type === "ps4"
+                           ? qsTr("%n PS5 game save(s): a PS4 cannot take them.", "", confirmSend.ps5Saves)
+                           : qsTr("%n PS5 game save(s): close the game first. A PS5 save only goes back where that "
+                                  + "same save (same user, game and name) already exists on the console; one the "
+                                  + "console does not have is refused.", "", confirmSend.ps5Saves))
+                }
+            }
             RowLayout {
                 visible: confirmSend.targetConsole !== null && confirmSend.targetConsole.type === "ps5"
+                         && confirmSend.ps4Saves > 0
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -1787,6 +2111,9 @@ Item {
                     primary: true
                     enabled: !saves.busy && confirmSend.ready && confirmSend.reachable
                              && confirmSend.unplaced < confirmSend.keys.length
+                             // Only PS5 games' saves, to a PS4: nothing can go.
+                             && !(confirmSend.ps4Saves === 0 && confirmSend.targetConsole !== null
+                                  && confirmSend.targetConsole.type === "ps4")
                     onClicked: { saves.send(confirmSend.keys, confirmSend.address); confirmSend.close() }
                 }
             }
@@ -1940,6 +2267,398 @@ Item {
                 StyledButton {
                     text: qsTr("Close")
                     onClicked: linkDialog.close()
+                }
+            }
+        }
+    }
+
+    // Re-signing: a copy of each save for another PSN account, made by a
+    // jailbroken PS5 with GarlicTransfer's save helper. Asks for the
+    // account, the PS5 and, the first time, the helper's download.
+    Dialog {
+        id: resignDialog
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(580, parent.width - 32)
+        height: Math.min(implicitHeight, parent.height - 32)
+        modal: true
+        padding: 0
+        property var keys: []
+        // PS5 games' saves of the selection, left out.
+        property int leftOut: 0
+        // The account chosen (base64), or "typed" for the field below.
+        property string account: ""
+        property string address: ""
+        readonly property var helper: saves.resignHelper
+        readonly property var consoles: saves.resignConsoles
+        readonly property int inVault: {
+            var n = 0
+            for (var i = 0; i < saves.saves.length; ++i)
+                if (keys.indexOf(saves.saves[i].key) >= 0 && saves.saves[i].inVault)
+                    n++
+            return n
+        }
+        readonly property string chosenAccount: account === "typed" ? typedAccount.base64 : account
+        readonly property bool canStart: inVault > 0 && chosenAccount.length > 0 && address.length > 0
+                                         && (helper.ready === true || agree.checked)
+
+        function ask(list, ps5) {
+            keys = list
+            leftOut = ps5 || 0
+            account = app.accounts.length > 0 ? app.accounts[0].accountId : "typed"
+            address = consoles.length > 0 ? consoles[0].address : ""
+            agree.checked = false
+            open()
+        }
+        function accountShown(accountId) {
+            if (typeof stream !== "undefined" && stream) {
+                var forms = stream.accountIdForms(accountId)
+                if (forms.valid)
+                    return forms.decimal
+            }
+            return accountId
+        }
+
+        Overlay.modal: Rectangle { color: Theme.scrim }
+        background: ShelfTile.DialogGlass {}
+        header: DialogHeader {
+            eyebrow: qsTr("Re-sign with a jailbroken PS5 (optional)")
+            title: qsTr("Re-sign %n save(s) for another account", "", resignDialog.inVault)
+            dialog: resignDialog
+        }
+        contentItem: ScrollView {
+            id: resignScroll
+            clip: true
+            contentWidth: availableWidth
+            ColumnLayout {
+                width: resignScroll.availableWidth
+                spacing: 8
+                Text {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Theme.dialogMargin
+                    Layout.rightMargin: Theme.dialogMargin
+                    Layout.topMargin: 6
+                    wrapMode: Text.WordWrap
+                    color: Theme.textSecondary
+                    font.pixelSize: 13
+                    text: qsTr("Optional: this path needs a jailbroken PS5 with an ELF loader (port 9021), which "
+                               + "does the re-signing. A copy of each save's latest backup is made for the account "
+                               + "chosen and kept in the vault under its PSID; the save itself is not changed. Only "
+                               + "saves of PS4 games.")
+                }
+                Text {
+                    visible: resignDialog.inVault < resignDialog.keys.length
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Theme.dialogMargin
+                    Layout.rightMargin: Theme.dialogMargin
+                    wrapMode: Text.WordWrap
+                    color: Theme.warn
+                    font.pixelSize: 12
+                    text: qsTr("%n of the selected saves are not in the vault: back them up first.", "",
+                               resignDialog.keys.length - resignDialog.inVault)
+                }
+                Text {
+                    visible: resignDialog.leftOut > 0
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Theme.dialogMargin
+                    Layout.rightMargin: Theme.dialogMargin
+                    wrapMode: Text.WordWrap
+                    color: Theme.warn
+                    font.pixelSize: 12
+                    text: qsTr("%n PS5 game save(s) left out: the PS5's save helper only re-signs PS4 games' saves.", "",
+                               resignDialog.leftOut)
+                }
+
+                Eyebrow {
+                    Layout.leftMargin: Theme.dialogMargin
+                    Layout.topMargin: 6
+                    text: qsTr("For the account")
+                }
+                Repeater {
+                    model: app.accounts
+                    Rectangle {
+                        required property var modelData
+                        readonly property bool current: resignDialog.account === modelData.accountId
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Theme.dialogMargin
+                        Layout.rightMargin: Theme.dialogMargin
+                        implicitHeight: 44
+                        radius: 10
+                        color: current ? Theme.accentFill : accountPick.containsMouse ? Theme.controlHover : Theme.panelAltFill
+                        border.width: 1
+                        border.color: current ? Theme.alpha(Theme.accent, 0.6) : Theme.glassEdge
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            spacing: 10
+                            Icon {
+                                name: parent.parent.current ? "check" : "user"
+                                size: 15
+                                color: parent.parent.current ? Theme.accent : Theme.textSecondary
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                text: parent.parent.modelData.label
+                                color: Theme.text
+                                font.pixelSize: 13
+                                font.weight: Font.Medium
+                            }
+                            Text {
+                                text: resignDialog.accountShown(parent.parent.modelData.accountId)
+                                color: Theme.textSecondary
+                                font.family: Theme.fontMono
+                                font.pixelSize: 12
+                            }
+                        }
+                        MouseArea {
+                            id: accountPick
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: resignDialog.account = parent.modelData.accountId
+                        }
+                    }
+                }
+                Rectangle {
+                    readonly property bool current: resignDialog.account === "typed"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Theme.dialogMargin
+                    Layout.rightMargin: Theme.dialogMargin
+                    implicitHeight: 44
+                    radius: 10
+                    color: current ? Theme.accentFill : typedPick.containsMouse ? Theme.controlHover : Theme.panelAltFill
+                    border.width: 1
+                    border.color: current ? Theme.alpha(Theme.accent, 0.6) : Theme.glassEdge
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 10
+                        Icon {
+                            name: parent.parent.current ? "check" : "pencil"
+                            size: 15
+                            color: parent.parent.current ? Theme.accent : Theme.textSecondary
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: qsTr("Another Account ID")
+                            color: Theme.text
+                            font.pixelSize: 13
+                            font.weight: Font.Medium
+                        }
+                    }
+                    MouseArea {
+                        id: typedPick
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: resignDialog.account = "typed"
+                    }
+                }
+                AccountIdField {
+                    id: typedAccount
+                    visible: resignDialog.account === "typed"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Theme.dialogMargin
+                    Layout.rightMargin: Theme.dialogMargin
+                }
+
+                Eyebrow {
+                    Layout.leftMargin: Theme.dialogMargin
+                    Layout.topMargin: 6
+                    text: qsTr("Re-signed by")
+                }
+                Text {
+                    visible: resignDialog.consoles.length === 0
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Theme.dialogMargin
+                    Layout.rightMargin: Theme.dialogMargin
+                    wrapMode: Text.WordWrap
+                    color: Theme.warn
+                    font.pixelSize: 12
+                    text: qsTr("No PS5 in the app's list of consoles. Re-signing needs a jailbroken PS5 with an ELF "
+                               + "loader: a PS4 alone cannot do it here.")
+                }
+                StyledCombo {
+                    visible: resignDialog.consoles.length > 0
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Theme.dialogMargin
+                    Layout.rightMargin: Theme.dialogMargin
+                    model: resignDialog.consoles.map(function (c) {
+                        return c.active ? qsTr("%1 (in use)").arg(c.name) : c.name
+                    })
+                    currentIndex: {
+                        for (var i = 0; i < resignDialog.consoles.length; ++i)
+                            if (resignDialog.consoles[i].address === resignDialog.address)
+                                return i
+                        return 0
+                    }
+                    onActivated: (index) => resignDialog.address = resignDialog.consoles[index].address
+                }
+
+                // The first time: what is downloaded, from where, under which licence.
+                Rectangle {
+                    visible: resignDialog.helper.ready !== true
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Theme.dialogMargin
+                    Layout.rightMargin: Theme.dialogMargin
+                    Layout.topMargin: 6
+                    radius: 10
+                    color: Theme.panelAltFill
+                    border.width: 1
+                    border.color: Theme.glassEdge
+                    implicitHeight: helperColumn.implicitHeight + 24
+                    ColumnLayout {
+                        id: helperColumn
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 6
+                        Text {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            color: Theme.text
+                            font.pixelSize: 12
+                            text: qsTr("This needs GarlicTransfer's save helper, %1 (%2), by earthonion. It is not "
+                                       + "part of OrbisLink: it is downloaded once, from %3 (commit %4), kept on this "
+                                       + "PC, and only used if its SHA-256 is %5. It is then sent to the PS5's ELF "
+                                       + "loader, where it runs until the console restarts.")
+                                  .arg(resignDialog.helper.name).arg(resignDialog.helper.license)
+                                  .arg(resignDialog.helper.source).arg(String(resignDialog.helper.commit).substring(0, 12))
+                                  .arg(resignDialog.helper.sha256)
+                        }
+                        StyledCheck {
+                            id: agree
+                            text: qsTr("Download it (%1)").arg(resignDialog.helper.size)
+                        }
+                    }
+                }
+                Item { implicitHeight: 4 }
+            }
+        }
+        footer: Item {
+            implicitHeight: Theme.dialogFooter
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: Theme.dialogInner
+                anchors.leftMargin: Theme.dialogMargin
+                anchors.rightMargin: Theme.dialogMargin
+                spacing: 8
+                Item { Layout.fillWidth: true }
+                StyledButton {
+                    text: qsTr("Cancel")
+                    onClicked: resignDialog.close()
+                }
+                StyledButton {
+                    text: qsTr("Re-sign")
+                    iconName: "id-card"
+                    primary: true
+                    enabled: resignDialog.canStart && !saves.busy
+                    onClicked: {
+                        saves.resign(resignDialog.keys, resignDialog.chosenAccount, resignDialog.address,
+                                     agree.checked)
+                        resignDialog.close()
+                        resignProgress.open()
+                    }
+                }
+            }
+        }
+    }
+
+    // While it runs: where it is, and what the helper says.
+    Dialog {
+        id: resignProgress
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(600, parent.width - 32)
+        modal: true
+        padding: 0
+        closePolicy: saves.resigning ? Popup.NoAutoClose : Popup.CloseOnEscape
+
+        Overlay.modal: Rectangle { color: Theme.scrim }
+        background: ShelfTile.DialogGlass {}
+        header: DialogHeader {
+            title: saves.resigning ? qsTr("Re-signing…") : qsTr("Re-signing finished")
+            dialog: resignProgress
+        }
+        contentItem: ColumnLayout {
+            spacing: 8
+            Text {
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.dialogMargin
+                Layout.rightMargin: Theme.dialogMargin
+                Layout.topMargin: 6
+                wrapMode: Text.WordWrap
+                color: Theme.textSecondary
+                font.pixelSize: 13
+                text: saves.resigning ? saves.status : qsTr("The outcome is in the notice; the copies made are in the vault.")
+            }
+            Rectangle {
+                visible: saves.resigning
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.dialogMargin
+                Layout.rightMargin: Theme.dialogMargin
+                implicitHeight: 4
+                radius: 2
+                color: Theme.panelAltFill
+                Rectangle {
+                    width: parent.width * Math.max(0.03, Math.min(1, saves.progress))
+                    height: parent.height
+                    radius: 2
+                    color: Theme.accent
+                }
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.dialogMargin
+                Layout.rightMargin: Theme.dialogMargin
+                Layout.bottomMargin: 6
+                implicitHeight: 200
+                radius: 10
+                color: Theme.panelAltFill
+                border.width: 1
+                border.color: Theme.glassEdge
+                ListView {
+                    id: resignLines
+                    anchors.fill: parent
+                    anchors.margins: 10
+                    clip: true
+                    model: saves.resignLog
+                    onCountChanged: positionViewAtEnd()
+                    delegate: Text {
+                        required property string modelData
+                        width: resignLines.width
+                        wrapMode: Text.WrapAnywhere
+                        text: modelData
+                        color: Theme.text
+                        font.family: Theme.fontMono
+                        font.pixelSize: 11
+                    }
+                }
+            }
+        }
+        footer: Item {
+            implicitHeight: Theme.dialogFooter
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: Theme.dialogInner
+                anchors.leftMargin: Theme.dialogMargin
+                anchors.rightMargin: Theme.dialogMargin
+                spacing: 8
+                Item { Layout.fillWidth: true }
+                StyledButton {
+                    visible: saves.resigning
+                    text: qsTr("Stop")
+                    onClicked: saves.cancelResign()
+                }
+                StyledButton {
+                    visible: !saves.resigning
+                    text: qsTr("Close")
+                    onClicked: resignProgress.close()
                 }
             }
         }

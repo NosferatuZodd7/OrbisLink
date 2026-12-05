@@ -17,6 +17,12 @@ set(ORBISLINK_TESTS
 	test_update
 	test_pcm_convert
 	test_save_vault
+	test_stored_zip
+	test_garlic_helper
+	test_save_platform
+	test_save_sealed_key
+	test_save_sfo_edit
+	test_save_decrypted
 	test_payload
 	test_library
 	test_shelf
