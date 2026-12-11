@@ -23,6 +23,13 @@ bool NovaDeviceCredential::valid() const
 	return true;
 }
 
+bool NovaDeviceCredential::isFor(const std::string &id, const std::string &where) const
+{
+	if(!consoleId.empty() && !id.empty())
+		return consoleId == id;
+	return address == where;
+}
+
 NovaCredentialStore::NovaCredentialStore(std::string path) : path_(std::move(path)) {}
 
 std::string NovaCredentialStore::defaultPath()
@@ -47,6 +54,7 @@ std::vector<NovaDeviceCredential> NovaCredentialStore::all() const
 	for(const Json &entry : root.items())
 	{
 		NovaDeviceCredential credential;
+		credential.consoleId = entry["console_id"].toString();
 		credential.address = entry["address"].toString();
 		credential.deviceId = entry["device_id"].toString();
 		credential.deviceSecret = entry["device_secret"].toString();
@@ -59,10 +67,15 @@ std::vector<NovaDeviceCredential> NovaCredentialStore::all() const
 	return out;
 }
 
-NovaDeviceCredential NovaCredentialStore::load(const std::string &address) const
+NovaDeviceCredential NovaCredentialStore::load(const std::string &consoleId, const std::string &address) const
 {
-	for(const NovaDeviceCredential &credential : all())
-		if(credential.address == address)
+	const std::vector<NovaDeviceCredential> stored = all();
+	// Its own host-id wins over an entry that only shares the address.
+	for(const NovaDeviceCredential &credential : stored)
+		if(!consoleId.empty() && credential.consoleId == consoleId)
+			return credential;
+	for(const NovaDeviceCredential &credential : stored)
+		if(credential.isFor(consoleId, address))
 			return credential;
 	return NovaDeviceCredential();
 }
@@ -72,24 +85,21 @@ bool NovaCredentialStore::save(const NovaDeviceCredential &credential)
 	if(!credential.valid())
 		return false;
 	std::vector<NovaDeviceCredential> stored = all();
-	bool replaced = false;
-	for(NovaDeviceCredential &existing : stored)
-		if(existing.address == credential.address)
-		{
-			existing = credential;
-			replaced = true;
-		}
-	if(!replaced)
-		stored.push_back(credential);
+	stored.erase(std::remove_if(stored.begin(), stored.end(),
+					 [&credential](const NovaDeviceCredential &c) {
+						 return c.isFor(credential.consoleId, credential.address);
+					 }),
+		stored.end());
+	stored.push_back(credential);
 	return write(stored);
 }
 
-bool NovaCredentialStore::forget(const std::string &address)
+bool NovaCredentialStore::forget(const std::string &consoleId, const std::string &address)
 {
 	std::vector<NovaDeviceCredential> stored = all();
 	const size_t before = stored.size();
 	stored.erase(std::remove_if(stored.begin(), stored.end(),
-					 [&address](const NovaDeviceCredential &c) { return c.address == address; }),
+					 [&](const NovaDeviceCredential &c) { return c.isFor(consoleId, address); }),
 		stored.end());
 	return stored.size() != before && write(stored);
 }
@@ -100,6 +110,7 @@ bool NovaCredentialStore::write(const std::vector<NovaDeviceCredential> &credent
 	for(const NovaDeviceCredential &c : credentials)
 	{
 		Json entry = Json::makeObject();
+		entry.set("console_id", Json::fromString(c.consoleId));
 		entry.set("address", Json::fromString(c.address));
 		entry.set("device_id", Json::fromString(c.deviceId));
 		entry.set("device_secret", Json::fromString(c.deviceSecret));
@@ -113,15 +124,11 @@ bool NovaCredentialStore::write(const std::vector<NovaDeviceCredential> &credent
 	const std::filesystem::path parent = std::filesystem::path(path_).parent_path();
 	if(!parent.empty())
 		SettingsStore::ensureDirectory(parent.string());
-	if(!writeFileReplacing(path_, root.dump() + "\n"))
+	if(!writeFileReplacing(path_, root.dump() + "\n", true))
 	{
 		logError("Could not save the NOVA Bridge credentials to " + path_);
 		return false;
 	}
-	// Only this user reads it, where the file system has such permissions.
-	std::error_code ignored;
-	std::filesystem::permissions(path_, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write,
-		std::filesystem::perm_options::replace, ignored);
 	return true;
 }
 

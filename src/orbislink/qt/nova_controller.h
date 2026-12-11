@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#pragma once
+
+#include "orbislink/nova/nova_credentials.h"
+#include "orbislink/qt/lifeline.h"
+
+#include <QObject>
+#include <QString>
+#include <QStringList>
+#include <QVariantList>
+
+#include <memory>
+#include <vector>
+
+namespace orbislink {
+
+class NovaLink;
+
+// Pairing this PC with a console's NOVA Bridge and reading what it grants
+// (docs/NOVA_INTEGRATION.md). The pairing is kept in nova-devices.json, next
+// to the Remote Play registrations; the secret never reaches QML or the log.
+// A console is its Remote Play host-id (the console list's `hostId`), or its
+// address while that is not known; the address kept is updated on login.
+// In a build without NOVA (ORBISLINK_WITH_NOVA off) `built` is false and every
+// call only says so.
+class NovaController : public QObject
+{
+	Q_OBJECT
+	Q_PROPERTY(bool built READ built CONSTANT)
+	Q_PROPERTY(bool busy READ busy NOTIFY changed)
+	// The console shows a code and waits for it.
+	Q_PROPERTY(bool waitingForCode READ waitingForCode NOTIFY changed)
+	Q_PROPERTY(QString message READ message NOTIFY changed)
+	Q_PROPERTY(bool messageIsError READ messageIsError NOTIFY changed)
+	// The addresses of the paired consoles; pairedWith() tells one console.
+	Q_PROPERTY(QStringList pairedConsoles READ pairedConsoles NOTIFY changed)
+	// The last login's manifest, for `sessionAddress` ("" before one worked).
+	Q_PROPERTY(QString sessionAddress READ sessionAddress NOTIFY changed)
+	Q_PROPERTY(QString bridgeVersion READ bridgeVersion NOTIFY changed)
+	Q_PROPERTY(QStringList grantedScopes READ grantedScopes NOTIFY changed)
+	// {id, supported, available, granted, usable, permission, limitations}
+	Q_PROPERTY(QVariantList capabilities READ capabilities NOTIFY changed)
+
+public:
+	explicit NovaController(QObject *parent = nullptr);
+	~NovaController() override;
+
+	static bool built();
+	bool busy() const { return busy_; }
+	bool waitingForCode() const { return pairLink_ != nullptr && !busy_; }
+	QString message() const { return message_; }
+	bool messageIsError() const { return messageIsError_; }
+	QStringList pairedConsoles() const { return paired_; }
+	QString sessionAddress() const { return sessionAddress_; }
+	QString bridgeVersion() const { return bridgeVersion_; }
+	QStringList grantedScopes() const { return grantedScopes_; }
+	QVariantList capabilities() const { return capabilities_; }
+
+	Q_INVOKABLE bool pairedWith(const QString &consoleId, const QString &address) const;
+	// Asks the console to show a 6-digit code.
+	Q_INVOKABLE void beginPairing(const QString &consoleId, const QString &address, int port);
+	Q_INVOKABLE void completePairing(const QString &code);
+	Q_INVOKABLE void cancelPairing();
+	// Drops this PC's pairing with that console (here only: the console
+	// keeps the device until it is removed there).
+	Q_INVOKABLE void forget(const QString &consoleId, const QString &address);
+	// Logs in with the stored pairing and reads the manifest again.
+	Q_INVOKABLE void refresh(const QString &consoleId, const QString &address, int port);
+	// What the status check saw (port 0: no Bridge answered). Logs in once
+	// per console and port when it is paired; refresh() asks again.
+	Q_INVOKABLE void noticeBridge(const QString &consoleId, const QString &address, int port);
+
+signals:
+	void changed();
+
+private:
+	void say(const QString &text, bool error);
+	void loadPaired();
+	void clearSession();
+
+	LifelinePtr lifeline_ = std::make_shared<Lifeline>(this);
+	bool busy_ = false;
+	int generation_ = 0;
+	std::shared_ptr<NovaLink> pairLink_;
+#ifdef ORBISLINK_HAS_NOVA
+	QString pairConsoleId_;
+	QString pairAddress_;
+	int pairPort_ = 0;
+	int tries_ = 0; // wrong codes so far
+#endif
+	QString message_;
+	bool messageIsError_ = false;
+	QStringList paired_;
+	std::vector<NovaDeviceCredential> pairings_; // without their secrets
+	QString noticed_;
+	QString sessionAddress_;
+	QString bridgeVersion_;
+	QStringList grantedScopes_;
+	QVariantList capabilities_;
+};
+
+} // namespace orbislink

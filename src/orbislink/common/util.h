@@ -39,7 +39,10 @@ bool directoryExists(const std::string &path);
 // Writes `content` to path + ".tmp" and then renames it over `path`, so a
 // crash or a full disk never leaves the old file cut short. `path` is in the
 // narrow encoding std::ofstream takes (the ANSI code page on Windows).
-bool writeFileReplacing(const std::string &path, const std::string &content);
+// `ownerOnly` (secrets): on POSIX the temporary file is created 0600 before a
+// byte is written, so no other user can open it at any point; on Windows the
+// data folder's own permissions apply.
+bool writeFileReplacing(const std::string &path, const std::string &content, bool ownerOnly = false);
 
 std::string humanBytes(int64_t bytes);
 std::string humanDuration(int64_t seconds);

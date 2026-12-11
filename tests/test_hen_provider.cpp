@@ -212,8 +212,9 @@ ORBISLINK_TEST(nova_bridge_wraps_what_it_runs_on)
 	CHECK_EQ(info.version, std::string("0.1.0"));
 	CHECK(info.detectedBy.find("goldhen") != std::string::npos);
 	CHECK(statusOf(*provider, "nova_bridge") == CapabilityStatus::Available);
-	// Not paired yet: unavailable, never a fake success.
+	// A build without NOVA cannot pair: unavailable, never a fake success.
 	CHECK(statusOf(*provider, "nova_pairing") == CapabilityStatus::Unavailable);
+	CHECK(provider->capabilities().find("nova_pairing")->reason.find("no NOVA support") != std::string::npos);
 	// GoldHEN's own services stay as found.
 	CHECK(statusOf(*provider, "rpi_install") == CapabilityStatus::Available);
 	CHECK_EQ(provider->capabilities().find("elf_loader")->port, static_cast<uint16_t>(9090));
@@ -223,6 +224,15 @@ ORBISLINK_TEST(nova_bridge_wraps_what_it_runs_on)
 	const auto moved = detectProvider(facts);
 	CHECK_EQ(moved->capabilities().find("nova_bridge")->port, static_cast<uint16_t>(17710));
 	CHECK(moved->info().detectedBy.find("17710") != std::string::npos);
+
+	// Built with NOVA and a Bridge answered: pairing is offered on its port.
+	facts.novaPairingBuilt = true;
+	const auto pairable = detectProvider(facts);
+	CHECK(statusOf(*pairable, "nova_pairing") == CapabilityStatus::Available);
+	CHECK_EQ(pairable->capabilities().find("nova_pairing")->port, static_cast<uint16_t>(17710));
+	// Without a Bridge, being built with NOVA offers nothing.
+	facts.nova = NovaHello();
+	CHECK(statusOf(*detectProvider(facts), "nova_pairing") == CapabilityStatus::Unsupported);
 }
 
 ORBISLINK_TEST(hello_must_be_the_bridge_s)

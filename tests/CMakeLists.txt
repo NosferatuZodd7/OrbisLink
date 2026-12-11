@@ -153,6 +153,23 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	add_test(NAME test_ftp_model COMMAND test_ftp_model)
 endif()
 
+# The pairing as the window drives it; against the SDK's mock Bridge when
+# built with NOVA, else the "no NOVA support" answer.
+if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
+	add_executable(test_nova_controller
+		test_nova_controller.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/nova_controller.cpp)
+	set_target_properties(test_nova_controller PROPERTIES AUTOMOC ON)
+	target_link_libraries(test_nova_controller PRIVATE orbislink_core Qt6::Core)
+	target_include_directories(test_nova_controller PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	if(TARGET orbislink_nova AND TARGET nova::mock_bridge)
+		target_link_libraries(test_nova_controller PRIVATE orbislink_nova nova::mock_bridge)
+		target_compile_definitions(test_nova_controller PRIVATE
+			NOVA_SDK_FIXTURES="${ORBISLINK_NOVA_SDK_SOURCE}/fixtures")
+	endif()
+	add_test(NAME test_nova_controller COMMAND test_nova_controller)
+endif()
+
 # Keyboard as controller: the key swap rules live on the Qt side
 # (the codes are Qt::Key) and use chiaki's buttons.
 if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET orbislink_stream)
@@ -173,11 +190,15 @@ endforeach()
 
 # Integration test with the fake console (tools/mock-console).
 find_package(Python3 COMPONENTS Interpreter)
+if(TARGET orbislink_nova)
+	set(nova_built_flag --nova-built)
+endif()
 if(Python3_Interpreter_FOUND AND ORBISLINK_BUILD_CLI)
 	add_test(NAME integration_mock_console
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_integration.py
 			--cli $<TARGET_FILE:orbislink-cli>
-			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
+			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py
+			${nova_built_flag})
 	set_tests_properties(integration_mock_console PROPERTIES TIMEOUT 180)
 endif()
 

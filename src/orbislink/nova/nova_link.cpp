@@ -18,6 +18,9 @@ NovaLinkResult failure(const nova::Result<T> &result)
 	NovaLinkResult out;
 	out.code = std::string(nova::protocol::to_string(result.code()));
 	out.message = result.error().message;
+	const auto wait = result.error().details.find("retry_after_ms");
+	if(wait != result.error().details.end() && wait->is_number_integer())
+		out.retryAfterMs = wait->template get<int64_t>();
 	return out;
 }
 
@@ -124,8 +127,9 @@ NovaLinkResult NovaLink::completePairing(const std::string &code, NovaDeviceCred
 		await(impl_->client->pair_complete(impl_->ticket, code), impl_->timeoutMs);
 	if(!paired)
 	{
-		// A wrong code leaves the pairing open on the console (3 tries).
-		if(paired.code() != nova::ErrorCode::Unauthenticated)
+		// A wrong code leaves the pairing open on the console (3 tries), and
+		// so does a request to wait; anything else ends it.
+		if(paired.code() != nova::ErrorCode::Unauthenticated && paired.code() != nova::ErrorCode::RateLimited)
 			close();
 		return failure(paired);
 	}

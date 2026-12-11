@@ -31,6 +31,68 @@ Plate {
         app.ftpState; app.installerState; app.remotePlayState; app.ftpSpace; app.jailbreaks
         return app.consoleStatusDetails()
     }
+    readonly property bool hasNova: typeof nova !== "undefined" && nova !== null
+    // The console's identity for its NOVA pairing: its Remote Play host-id, once it answered.
+    readonly property string consoleId: {
+        for (var i = 0; i < app.consoles.length; ++i)
+            if (app.consoles[i].address === address)
+                return app.consoles[i].hostId
+        return ""
+    }
+    function capabilityOf(id) {
+        var items = (details.environment || {}).capabilities || []
+        for (var i = 0; i < items.length; ++i)
+            if (items[i].id === id)
+                return items[i]
+        return null
+    }
+    // Where the Bridge answered (0: it did not), and whether this build can pair with it.
+    readonly property int novaPort: {
+        var bridge = capabilityOf("nova_bridge")
+        return bridge && bridge.status === "available" ? bridge.port : 0
+    }
+    readonly property bool novaPairable: {
+        var pairing = capabilityOf("nova_pairing")
+        return pairing !== null && pairing.status === "available"
+    }
+    readonly property bool novaPaired: hasNova && (nova.pairedConsoles, nova.pairedWith(consoleId, address))
+    // Logs in once the Bridge answers on a paired console, to show what it grants.
+    function noticeBridge() {
+        if (hasNova)
+            nova.noticeBridge(consoleId, address, novaPort)
+    }
+    onNovaPortChanged: noticeBridge()
+    onAddressChanged: noticeBridge()
+    onConsoleIdChanged: noticeBridge()
+    Component.onCompleted: noticeBridge()
+
+    // The Bridge's own manifest after login: what this PC may use.
+    function novaNote() {
+        if (!hasNova)
+            return ""
+        if (nova.sessionAddress !== address)
+            return nova.messageIsError ? nova.message : ""
+        var usable = [], refused = [], missing = []
+        var items = nova.capabilities
+        for (var i = 0; i < items.length; ++i) {
+            var item = items[i]
+            if (item.usable)
+                usable.push(item.id)
+            else if (item.supported && item.available)
+                refused.push(qsTr("%1 (needs %2)").arg(item.id).arg(item.permission))
+            else
+                missing.push(item.supported ? qsTr("%1 (not available now)").arg(item.id)
+                                            : qsTr("%1 (not supported)").arg(item.id))
+        }
+        var lines = [qsTr("Granted: %1").arg(nova.grantedScopes.join(", "))]
+        if (usable.length > 0)
+            lines.push(qsTr("Usable: %1").arg(usable.join(", ")))
+        if (refused.length > 0)
+            lines.push(qsTr("Not granted: %1").arg(refused.join(", ")))
+        if (missing.length > 0)
+            lines.push(qsTr("Not usable: %1").arg(missing.join(", ")))
+        return lines.join("\n")
+    }
 
     function capabilityName(id) {
         switch (id) {
@@ -97,6 +159,16 @@ Plate {
                    value: environment.name ? environment.name + (environment.version ? " " + environment.version : "")
                                            : qsTr("not known yet"),
                    note: environment.name ? environmentNote(environment) : "" })
+        // The NOVA pairing, when a Bridge answered or this PC is paired.
+        if (novaPort > 0 || novaPaired) {
+            var session = hasNova && nova.sessionAddress === address
+            out.push({ label: qsTr("NOVA"), state: "",
+                       value: !novaPaired ? (novaPairable ? qsTr("not paired") : qsTr("this build cannot pair"))
+                            : session ? qsTr("paired · Bridge %1").arg(nova.bridgeVersion)
+                            : nova.busy ? qsTr("paired · logging in…")
+                            : novaPort > 0 ? qsTr("paired") : qsTr("paired · the Bridge does not answer"),
+                       note: novaPaired ? novaNote() : "" })
+        }
         // Remote Play and what its discovery says.
         out.push({ label: qsTr("Remote Play"), state: app.remotePlayState,
                    value: stateWord(app.remotePlayState),
@@ -252,5 +324,33 @@ Plate {
                 }
             }
         }
+
+        // NOVA pairing: plain positioners, as above.
+        Row {
+            visible: panel.hasNova && nova.built && (panel.novaPairable || panel.novaPaired)
+            spacing: 8
+            topPadding: 4
+            StyledButton {
+                visible: panel.novaPairable && !panel.novaPaired
+                text: qsTr("Pair with NOVA…")
+                iconName: "link"
+                onClicked: pairDialog.start(panel.consoleId, panel.address, panel.novaPort)
+            }
+            StyledButton {
+                visible: panel.novaPaired && panel.novaPort > 0
+                enabled: !nova.busy
+                text: qsTr("Check again")
+                onClicked: nova.refresh(panel.consoleId, panel.address, panel.novaPort)
+            }
+            StyledButton {
+                visible: panel.novaPaired
+                enabled: !nova.busy
+                danger: true
+                text: qsTr("Forget the pairing")
+                onClicked: nova.forget(panel.consoleId, panel.address)
+            }
+        }
     }
+
+    NovaPairDialog { id: pairDialog }
 }

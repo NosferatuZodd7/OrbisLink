@@ -77,6 +77,7 @@ struct ProviderFacts
 	std::string installerKind; // RpiClient::kindName(): "rpi", "dpi_v2", "prospero", "nexhen", ""
 	std::string henFolder;     // the enabler's folder found in /data over FTP ("GoldHEN", "etaHEN"), or ""
 	NovaHello nova;
+	bool novaPairingBuilt = false; // this build pairs with the Bridge (ORBISLINK_WITH_NOVA)
 };
 
 // The facts a console's status carries; `henFolder` comes from the FTP listing.

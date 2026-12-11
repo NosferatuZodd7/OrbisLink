@@ -11,6 +11,11 @@
 #include <fstream>
 #include <sys/stat.h>
 
+#ifndef _WIN32
+#include <fcntl.h>
+#include <unistd.h>
+#endif
+
 namespace orbislink {
 
 namespace {
@@ -275,13 +280,27 @@ bool directoryExists(const std::string &path)
 #endif
 }
 
-bool writeFileReplacing(const std::string &path, const std::string &content)
+bool writeFileReplacing(const std::string &path, const std::string &content, bool ownerOnly)
 {
 	namespace fs = std::filesystem;
 	const fs::path target(path);
 	fs::path temporary = target;
 	temporary += ".tmp";
 	std::error_code ec;
+#ifndef _WIN32
+	if(ownerOnly)
+	{
+		// A file of its own, made 0600 (O_EXCL: not one left behind with
+		// wider permissions, which someone may still hold open).
+		fs::remove(temporary, ec);
+		const int fd = ::open(temporary.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+		if(fd < 0)
+			return false;
+		::close(fd);
+	}
+#else
+	(void)ownerOnly;
+#endif
 	{
 		std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
 		if(!file)

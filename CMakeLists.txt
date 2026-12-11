@@ -306,6 +306,7 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/notifier.cpp
 			src/orbislink/qt/window_chrome.cpp
 			src/orbislink/qt/web_remote_controller.cpp
+			src/orbislink/qt/nova_controller.cpp
 			$<$<BOOL:${ORBISLINK_ENABLE_STREAM}>:${CMAKE_CURRENT_SOURCE_DIR}/src/orbislink/qt/audio_output.cpp>
 			$<$<BOOL:${ORBISLINK_ENABLE_STREAM}>:${CMAKE_CURRENT_SOURCE_DIR}/src/orbislink/qt/audio_input.cpp>
 			$<$<BOOL:${ORBISLINK_ENABLE_STREAM}>:${CMAKE_CURRENT_SOURCE_DIR}/src/orbislink/qt/gamepad.cpp>

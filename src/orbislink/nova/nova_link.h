@@ -28,6 +28,7 @@ struct NovaLinkResult
 	bool ok = false;
 	std::string code;    // the protocol's error code ("UNAUTHENTICATED", "TRANSPORT_ERROR", …), "" on success
 	std::string message; // what the SDK or the Bridge said (English, for the log and the dialog)
+	int64_t retryAfterMs = 0; // RATE_LIMITED: how long the Bridge asks to wait
 };
 
 struct NovaSessionInfo
@@ -54,7 +55,8 @@ public:
 	NovaLinkResult beginPairing(const std::string &host, uint16_t port, const std::string &clientName,
 		int timeoutMs = 5000);
 	// The code the console shows; on success `out` holds the credential (its
-	// address is the host paired with) and the connection is closed.
+	// address is the host paired with) and the connection is closed. A wrong
+	// code or RATE_LIMITED keeps the pairing (it lives on this connection).
 	NovaLinkResult completePairing(const std::string &code, NovaDeviceCredential *out);
 	bool pairing() const;
 

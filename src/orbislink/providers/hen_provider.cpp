@@ -267,8 +267,8 @@ public:
 class NovaProvider : public IHenProvider
 {
 public:
-	NovaProvider(NovaHello hello, std::unique_ptr<IHenProvider> inner)
-		: hello_(std::move(hello)), inner_(std::move(inner))
+	NovaProvider(NovaHello hello, bool pairingBuilt, std::unique_ptr<IHenProvider> inner)
+		: hello_(std::move(hello)), pairingBuilt_(pairingBuilt), inner_(std::move(inner))
 	{
 	}
 
@@ -294,11 +294,16 @@ public:
 				item.port = hello_.port;
 				item.reason.clear();
 			}
+			else if(item.id == "nova_pairing" && pairingBuilt_)
+			{
+				item.status = CapabilityStatus::Available;
+				item.port = hello_.port;
+				item.reason.clear();
+			}
 			else if(item.id == "nova_pairing")
 			{
 				item.status = CapabilityStatus::Unavailable;
-				item.reason = QT_TRANSLATE_NOOP("Messages", "Pairing with the NOVA Bridge is not in this version "
-					"of OrbisLink yet.");
+				item.reason = QT_TRANSLATE_NOOP("Messages", "This build of OrbisLink has no NOVA support.");
 			}
 		}
 		return manifest;
@@ -306,6 +311,7 @@ public:
 
 private:
 	NovaHello hello_;
+	bool pairingBuilt_;
 	std::unique_ptr<IHenProvider> inner_;
 };
 
@@ -317,7 +323,7 @@ std::unique_ptr<IHenProvider> detectProvider(const ProviderFacts &facts)
 	{
 		ProviderFacts underneath = facts;
 		underneath.nova = NovaHello();
-		return std::make_unique<NovaProvider>(facts.nova, detectProvider(underneath));
+		return std::make_unique<NovaProvider>(facts.nova, facts.novaPairingBuilt, detectProvider(underneath));
 	}
 	if(facts.installerKind == "nexhen")
 		return std::make_unique<NexHenProvider>(facts);

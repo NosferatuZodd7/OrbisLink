@@ -82,6 +82,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--cli", required=True)
     parser.add_argument("--mock", required=True)
+    parser.add_argument("--nova-built", action="store_true", help="the CLI was built with ORBISLINK_WITH_NOVA")
     arguments = parser.parse_args()
 
     runner = Runner(arguments.cli)
@@ -289,7 +290,11 @@ def main() -> int:
         runner.check("nexhen_install: available" in services.stdout
                      and "rpi_install: unsupported" in services.stdout,
                      "nexHEN installs, without the Remote Package Installer API")
-        runner.check("nova_pairing: unavailable" in services.stdout, "pairing is not offered yet")
+        if arguments.nova_built:
+            runner.check("nova_pairing: available" in services.stdout, "pairing is offered: built with NOVA")
+        else:
+            runner.check("nova_pairing: unavailable" in services.stdout and "no NOVA support" in services.stdout,
+                         "pairing is not offered: built without NOVA")
         install = runner.run("install", *common, "--http-port", str(free_port()),
                              "--bind", "127.0.0.1", "--timeout", "120", pkg_path)
         runner.check(install.returncode == 0 and "Done" in install.stdout,

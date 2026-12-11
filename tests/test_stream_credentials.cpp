@@ -8,6 +8,7 @@
 #include "test_support.h"
 
 #include <cstdio>
+#include <filesystem>
 #include <string>
 
 using namespace orbislink;
@@ -92,6 +93,11 @@ ORBISLINK_TEST(saves_and_reads_a_console)
 	CHECK_EQ(loaded.rpKeyHex, std::string("000102030405060708090A0B0C0D0E0F"));
 	CHECK_EQ(int(loaded.rpKeyType), 2);
 	CHECK_EQ(loaded.target, 1000);
+#ifndef _WIN32
+	// The registration key authenticates this PC: no other user reads it.
+	CHECK(std::filesystem::status(path).permissions()
+		== (std::filesystem::perms::owner_read | std::filesystem::perms::owner_write));
+#endif
 
 	std::remove(path.c_str());
 }

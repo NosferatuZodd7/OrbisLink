@@ -7,6 +7,7 @@
 #include "orbislink/qt/captures_controller.h"
 #include "orbislink/qt/klog_controller.h"
 #include "orbislink/qt/trophies_controller.h"
+#include "orbislink/qt/nova_controller.h"
 #include "orbislink/qt/web_remote_controller.h"
 #include "orbislink/qt/cheats_controller.h"
 #include "orbislink/qt/cover_provider.h"
@@ -357,6 +358,7 @@ int main(int argc, char **argv)
 	// The phone page (off until turned on in Settings): the queue from a
 	// phone on the same network.
 	auto webRemote = std::make_unique<WebRemoteController>(controller.get());
+	auto nova = std::make_unique<NovaController>();
 
 	QQmlApplicationEngine engine;
 	QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
@@ -378,6 +380,7 @@ int main(int argc, char **argv)
 	engine.rootContext()->setContextProperty(QStringLiteral("trophies"), trophies.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("klog"), klog.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("webRemote"), webRemote.get());
+	engine.rootContext()->setContextProperty(QStringLiteral("nova"), nova.get());
 #ifdef ORBISLINK_HAS_STORE
 	engine.rootContext()->setContextProperty(QStringLiteral("store"), store.get());
 #else

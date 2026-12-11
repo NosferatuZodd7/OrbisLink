@@ -1660,7 +1660,11 @@ QVariantMap AppController::consoleStatusDetails() const
 	// The homebrew environment, from what the checks above found (providers/).
 	const std::string henFolder =
 		jailbreaks_.value(QString::fromStdString(settings_.consoleAddress)).toString().toStdString();
-	const auto provider = detectProvider(providerFactsFrom(status_, activeIsPs5(), settings_.installerPort, henFolder));
+	ProviderFacts facts = providerFactsFrom(status_, activeIsPs5(), settings_.installerPort, henFolder);
+#ifdef ORBISLINK_HAS_NOVA
+	facts.novaPairingBuilt = true;
+#endif
+	const auto provider = detectProvider(facts);
 	const ProviderInfo info = provider->info();
 	QVariantMap environment;
 	environment[QStringLiteral("id")] = QString::fromLatin1(providerIdName(info.id));

@@ -258,7 +258,11 @@ int commandServices(const Options &options)
 			  << (status.installer.detail.empty() ? status.installer.hint : status.installer.detail)
 			  << "\n";
 	// The environment, from what answered (no folder listing here).
-	const auto provider = detectProvider(providerFactsFrom(status, false, settings.installerPort, std::string()));
+	ProviderFacts facts = providerFactsFrom(status, false, settings.installerPort, std::string());
+#ifdef ORBISLINK_HAS_NOVA
+	facts.novaPairingBuilt = true;
+#endif
+	const auto provider = detectProvider(facts);
 	const ProviderInfo info = provider->info();
 	std::cout << "Environment: " << info.name << (info.version.empty() ? "" : " " + info.version) << " ["
 			  << providerIdName(info.id) << "] — " << info.detectedBy << "\n";
@@ -323,7 +327,8 @@ int commandNovaPair(const Options &options)
 int commandNovaStatus(const Options &options)
 {
 	const std::string host = options.get("host");
-	const NovaDeviceCredential credential = novaStore(options).load(host);
+	// No console list here: the console is its address (the app adds its host-id).
+	const NovaDeviceCredential credential = novaStore(options).load(std::string(), host);
 	if(!credential.valid())
 	{
 		std::cerr << "This PC is not paired with the NOVA Bridge on " << host << " (nova-pair first).\n";
