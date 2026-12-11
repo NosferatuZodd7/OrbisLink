@@ -103,6 +103,59 @@ jobs:
           name: orbislink-screenshots
           path: screenshots/*.png
 
+  # Pairing with a NOVA Bridge (ORBISLINK_WITH_NOVA, off in every other job
+  # and in the published packages). NOVA-SDK is checked out beside this
+  # repository, at the commit NOVA_SDK_COMMIT names in CMakeLists.txt; the
+  # pairing tests run against its mock Bridge.
+  linux-nova:
+    name: Linux — NOVA pairing (NOVA-SDK)
+    runs-on: ubuntu-latest
+    env:
+      NOVA_SDK_REF: 608526daa9376204b559a0aade52294fc8539c94
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: OrbisLink
+          submodules: recursive
+      - uses: actions/checkout@v4
+        with:
+          repository: NosferatuZodd7/NOVA-SDK
+          ref: ${{ env.NOVA_SDK_REF }}
+          path: nova-sdk
+      - name: Same NOVA-SDK commit as CMakeLists.txt
+        run: |
+          grep -q "set(NOVA_SDK_COMMIT \"$NOVA_SDK_REF\")" OrbisLink/CMakeLists.txt \
+            || { echo "NOVA_SDK_REF differs from NOVA_SDK_COMMIT in CMakeLists.txt." >&2; exit 1; }
+      - name: Install dependencies
+        run: |
+          echo 'Acquire::Retries "5"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' \
+            | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build libcurl4-openssl-dev \
+            libopus-dev libjson-c-dev libminiupnpc-dev libevent-dev libssl-dev \
+            libavcodec-dev libavutil-dev libavformat-dev protobuf-compiler python3-protobuf \
+            qt6-multimedia-dev qml6-module-qtmultimedia libsdl2-dev \
+            qt6-base-dev qt6-declarative-dev qml6-module-qtquick \
+            qml6-module-qtquick-controls qml6-module-qtquick-layouts \
+            qml6-module-qtquick-window qml6-module-qtquick-templates \
+            qml6-module-qtqml-workerscript qml6-module-qtquick-dialogs \
+            qml6-module-qtquick-shapes libqt6sql6-sqlite
+      - name: Configure
+        run: |
+          cmake -S OrbisLink -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DORBISLINK_WARNINGS_AS_ERRORS=ON -DORBISLINK_ENABLE_STREAM=ON \
+            -DORBISLINK_WITH_NOVA=ON -DNOVA_SDK_DIR="$PWD/nova-sdk"
+      - name: Build
+        run: cmake --build build
+      - name: Confirm that NOVA pairing was built
+        run: |
+          # Without the SDK's mock Bridge the pairing tests would silently disappear.
+          test -f build/liborbislink_nova.a && test -x build/tests/test_nova_link \
+            && test -x build/tests/test_nova_controller \
+            || { echo "NOVA pairing or its tests were not built in this job." >&2; exit 1; }
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
   windows-gui:
     name: Windows x64 — graphical interface (Qt 6 + MSVC)
     runs-on: windows-latest

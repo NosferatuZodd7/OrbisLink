@@ -66,8 +66,11 @@ verified and is left unknown.
 
 Pairing needs NOVA-SDK's client and is built only with
 `-DORBISLINK_WITH_NOVA=ON` (off by default until the SDK has a release tag):
-`-DNOVA_SDK_DIR=<checkout>` uses a local copy, otherwise CMake fetches it
-pinned to the full commit in `NOVA_SDK_COMMIT`. Without it, `nova_pairing`
+`-DNOVA_SDK_DIR=<checkout>` uses a local copy (CMake warns when it is not at
+the pinned commit), otherwise CMake fetches it pinned to the full commit in
+`NOVA_SDK_COMMIT`. NOVA-HEN pins the same commit: a client and a Bridge built
+on different SDK commits may not accept each other's message signatures, so
+the pin moves in NOVA-HEN first. Without it, `nova_pairing`
 is `unavailable` ("This build of OrbisLink has no NOVA support") wherever a
 Bridge answers; with it, `nova_pairing` is `available` only when a Bridge
 said hello. Never a pairing that did not happen.
@@ -122,6 +125,7 @@ FTP and installing on the console.
 | Unit tests | `tests/test_hen_provider.cpp` (detection and manifests from made-up facts, hello parsing, the probe against an in-process fake Bridge, the time box), `tests/test_rpi_protocol.cpp` (nexHEN API and the non-JSON message against a fake HTTP server) |
 | Integration | `tests/integration/run_integration.py` with `tools/mock-console/mock_console.py --nexhen --nova-port 0`: the CLI names the NOVA Bridge, sees nexHEN's installer, and installs a package end to end through the fake nexHEN |
 | Pairing (NOVA builds) | `tests/test_nova_credentials.cpp` (per console, host-id before address, 0600 from the start), `tests/test_nova_link.cpp` and `tests/test_nova_controller.cpp` against NOVA-SDK's mock Bridge (pairing, wrong code, three wrong codes, expiry, rate limit, login, address update, forgetting); `tests/integration/run_nova_bridge.py` pairs `orbislink-cli` with NOVA-HEN's `nova-bridge-host` on its simulated platform when `-DORBISLINK_NOVA_BRIDGE_HOST=<binary>` is given |
+| CI | the `linux-nova` job checks out NOVA-SDK beside the repository at the pinned commit (`NOVA_SDK_REF`, checked against `NOVA_SDK_COMMIT`), builds with NOVA on and warnings as errors, and runs every test; the other jobs build without NOVA |
 | Real hardware | **not tested**: no real PS4/PS5 with nexHEN or a NOVA Bridge was available. The nexHEN API was taken from its source code (read as a reference, not copied). |
 
 ## Pending (later increments)
@@ -129,7 +133,12 @@ FTP and installing on the console.
 - The operating system's secret store (Keychain, Credential Manager, Secret
   Service) for the device secret; today it is a 0600 file, like the Remote
   Play registrations.
-- NOVA features beyond detection (system info, library, jobs, events).
+- NOVA features beyond detection and pairing (system info, library, jobs,
+  events).
+- When the Bridge reports whether the current screen can be streamed over
+  Remote Play (an `events.read` signal, not in the SDK yet), clear the
+  "not streaming this screen" notice from that event instead of from the
+  video's heuristic (`stream/display_block.h`).
 - Using the provider layer to route installs and payloads (today it only
   describes; the existing code paths still decide).
 - Looking for nexHEN's package server on a PS5's port 9090 automatically

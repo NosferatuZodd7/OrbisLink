@@ -18,7 +18,8 @@ repeated here:
   (`qml/orbislink/AboutPage.qml`).
 
 The rest of this file covers the **save features** (save vault, platform
-detection, decrypted saves, re-signing).
+detection, decrypted saves, re-signing) and what the optional **NOVA
+pairing** build links.
 
 ## Code ported into OrbisLink
 
@@ -47,6 +48,20 @@ list.
 GPL-3.0 code may be combined with code under the GNU AGPL-3.0 (section 13 of
 each licence); the combined work is distributed under the AGPL-3.0, with the
 GPL-3.0 terms applying to the ported parts.
+
+## Linked only in builds with NOVA pairing
+
+Builds configured with `-DORBISLINK_WITH_NOVA=ON` (off by default, and off in
+the published packages) link NOVA-SDK's client statically. A binary built that
+way carries the two MIT notices below with the AGPL-3.0; MIT code may be
+combined with code under the AGPL-3.0.
+
+| | |
+|---|---|
+| Project | [NOVA-SDK](https://github.com/NosferatuZodd7/NOVA-SDK), MIT (`LICENSE` at its root), Copyright (c) 2026 NosferatuZodd7 and NOVA-SDK contributors |
+| Commit | the one `NOVA_SDK_COMMIT` names in `CMakeLists.txt` |
+| Used | the client library (`nova::client`) and its protocol code, in `orbislink-gui` and `orbislink-cli`; its mock Bridge in the tests only |
+| Brings | [nlohmann/json](https://github.com/nlohmann/json) 3.11.3, MIT, Copyright (c) 2013-2023 Niels Lohmann (header-only, `third_party/nlohmann/` in NOVA-SDK) |
 
 ## Downloaded at run time, not shipped
 

@@ -14,6 +14,7 @@
 #include <QVariantMap>
 
 #include <chrono>
+#include <cstdio>
 #include <functional>
 #include <thread>
 
@@ -35,12 +36,19 @@ bool waitFor(const std::function<bool()> &done)
 	return done();
 }
 
+// Each test starts with no pairing stored.
+void freshStore()
+{
+	std::remove(NovaCredentialStore::defaultPath().c_str());
+}
+
 } // namespace
 
 #ifdef ORBISLINK_HAS_NOVA
 
 ORBISLINK_TEST(pairs_logs_in_and_forgets)
 {
+	freshStore();
 	nova::mock::MockBridgeConfig config;
 	config.fixtures_dir = NOVA_SDK_FIXTURES;
 	config.pairing_code = "246810";
@@ -116,6 +124,7 @@ ORBISLINK_TEST(pairs_logs_in_and_forgets)
 
 ORBISLINK_TEST(three_wrong_codes_end_the_pairing)
 {
+	freshStore();
 	nova::mock::MockBridgeConfig config;
 	config.fixtures_dir = NOVA_SDK_FIXTURES;
 	config.pairing_code = "246810";
@@ -140,6 +149,7 @@ ORBISLINK_TEST(three_wrong_codes_end_the_pairing)
 
 ORBISLINK_TEST(an_expired_pairing_asks_for_a_new_code)
 {
+	freshStore();
 	nova::mock::MockBridgeConfig config;
 	config.fixtures_dir = NOVA_SDK_FIXTURES;
 	config.pairing_code = "246810";
@@ -162,6 +172,7 @@ ORBISLINK_TEST(an_expired_pairing_asks_for_a_new_code)
 
 ORBISLINK_TEST(too_many_tries_show_the_wait)
 {
+	freshStore();
 	nova::mock::MockBridgeConfig config;
 	config.fixtures_dir = NOVA_SDK_FIXTURES;
 	config.pairing_code = "246810";
@@ -192,6 +203,7 @@ ORBISLINK_TEST(too_many_tries_show_the_wait)
 
 ORBISLINK_TEST(no_bridge_is_an_error_not_a_pairing)
 {
+	freshStore();
 	NovaController nova;
 	nova.beginPairing("", "127.0.0.1", 1);
 	CHECK(waitFor([&]() { return !nova.busy(); }));
@@ -204,6 +216,7 @@ ORBISLINK_TEST(no_bridge_is_an_error_not_a_pairing)
 
 ORBISLINK_TEST(a_build_without_nova_says_so)
 {
+	freshStore();
 	NovaController nova;
 	CHECK(!NovaController::built());
 	nova.beginPairing("", "192.0.2.10", 7710);

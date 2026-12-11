@@ -31,8 +31,11 @@ option(ORBISLINK_ENABLE_STREAM "Build Remote Play (needs the chiaki-ng submodule
 # Bridge (providers/nova_probe), it does not talk to one.
 option(ORBISLINK_WITH_NOVA "Pair with a NOVA Bridge (needs NOVA-SDK)" OFF)
 set(NOVA_SDK_DIR "" CACHE PATH "A NOVA-SDK checkout; empty: fetched at NOVA_SDK_COMMIT")
-set(NOVA_SDK_COMMIT "95ebb7f3de7bce2e9189fd4a8d65a78bdb5af364" CACHE STRING
-	"NOVA-SDK commit fetched when NOVA_SDK_DIR is empty (a full SHA, never a branch)")
+# The NOVA-SDK commit this tree is tested with (a full SHA, never a branch);
+# NOVA-HEN pins the same one, since a Bridge and a client on different SDKs may
+# not accept each other's message signatures. Keep NOVA_SDK_REF in
+# .github/workflows/ci.yml equal. Not a cache entry: a bump here moves every build.
+set(NOVA_SDK_COMMIT "608526daa9376204b559a0aade52294fc8539c94")
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 find_package(CURL REQUIRED)
@@ -147,10 +150,15 @@ if(ORBISLINK_WITH_NOVA)
 	if(NOVA_SDK_DIR)
 		add_subdirectory(${NOVA_SDK_DIR} ${CMAKE_BINARY_DIR}/nova-sdk EXCLUDE_FROM_ALL)
 		set(ORBISLINK_NOVA_SDK_SOURCE ${NOVA_SDK_DIR})
+		execute_process(COMMAND git -C "${NOVA_SDK_DIR}" describe --always --dirty --abbrev=40 --exclude=*
+			OUTPUT_VARIABLE nova_sdk_head OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+		if(nova_sdk_head AND NOT nova_sdk_head STREQUAL NOVA_SDK_COMMIT)
+			message(WARNING "NOVA-SDK checkout is at ${nova_sdk_head}; OrbisLink is tested with ${NOVA_SDK_COMMIT}")
+		endif()
 	else()
 		include(FetchContent)
 		FetchContent_Declare(nova_sdk
-			GIT_REPOSITORY https://github.com/NosferatuZodd7/nova-sdk.git
+			GIT_REPOSITORY https://github.com/NosferatuZodd7/NOVA-SDK.git
 			GIT_TAG ${NOVA_SDK_COMMIT})
 		FetchContent_GetProperties(nova_sdk)
 		if(NOT nova_sdk_POPULATED)
