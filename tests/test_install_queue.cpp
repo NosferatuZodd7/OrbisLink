@@ -25,6 +25,8 @@ class FakeInstaller : public IInstallerBackend
 public:
 	std::atomic<bool> available { true };
 	std::atomic<bool> alreadyInstalled { false };
+	// Cannot say what is installed (nexHEN's package server).
+	std::atomic<bool> existsUnknown { false };
 	std::atomic<int> failWithCode { 0 };
 	// The first installs answer "task duplicated", as when an earlier try
 	// left its task in the console's downloads.
@@ -91,6 +93,8 @@ public:
 
 	InstallerResult isExists(const std::string &, bool *exists, int64_t *size) override
 	{
+		if(existsUnknown)
+			return InstallerResult::failure("cannot say");
 		if(exists)
 			*exists = alreadyInstalled.load();
 		if(size)
@@ -224,6 +228,14 @@ ORBISLINK_TEST(an_installed_title_is_removed_before_its_new_version_and_only_the
 	// The console refuses: the failure is reported, nothing claimed removed.
 	installer.uninstallFails = true;
 	CHECK(!removeInstalledTitle(installer, "CUSA00001", &removed).ok);
+	CHECK(!removed);
+	// It cannot say: nothing is tried unless the caller knows it is there,
+	// and then the refusal is reported instead of an install that conflicts.
+	installer.existsUnknown = true;
+	CHECK(removeInstalledTitle(installer, "CUSA00001", &removed).ok);
+	CHECK_EQ(installer.uninstallGameCalls.load(), 2);
+	CHECK(!removeInstalledTitle(installer, "CUSA00001", &removed, true).ok);
+	CHECK_EQ(installer.uninstallGameCalls.load(), 3);
 	CHECK(!removed);
 }
 

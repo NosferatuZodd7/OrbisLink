@@ -805,7 +805,14 @@ void StoreController::refresh()
 					std::string bytes;
 					Sfo sfo;
 					if(readWhole(local, &bytes) && sfo.parse(std::vector<uint8_t>(bytes.begin(), bytes.end())))
-						packages[id] = trim(sfo.stringValue("APP_VER", sfo.stringValue("VERSION")));
+					{
+						// Homebrew does not always raise APP_VER: the higher of the two is what is installed.
+						const std::string app = trim(sfo.stringValue("APP_VER"));
+						const std::string master = trim(sfo.stringValue("VERSION"));
+						packages[id] = app.empty() || store::compareLooseVersions(master, app) > 0 ? master : app;
+						if(app != master)
+							logInfo("Store: " + id + " on the console: APP_VER " + app + ", VERSION " + master + ".");
+					}
 				}
 				fs::remove(fs::u8path(local), ignored);
 			}
@@ -1516,7 +1523,8 @@ QString StoreController::removeInstalledPackage(const RpiClient::Config &config,
 	setProgress(QStringLiteral("remove"), 0, 0);
 	RpiClient installer(config);
 	bool gone = false;
-	const InstallerResult removed = removeInstalledTitle(installer, titleId, &gone);
+	// Called only for what the console's param.sfo says is installed.
+	const InstallerResult removed = removeInstalledTitle(installer, titleId, &gone, true);
 	if(!removed.ok)
 	{
 		logWarning("Store: the installed " + titleId + " could not be removed before the update — " + removed.message);

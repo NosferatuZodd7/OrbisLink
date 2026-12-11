@@ -113,13 +113,17 @@ public:
 // Takes an installed title off the console so that a new version of its
 // package can go on: the console does not install a package over itself (BGFT
 // TASK_DUPLICATED). Only what the console says is installed is removed; when it
-// cannot say, nothing is done. *removed tells whether something came off.
-inline InstallerResult removeInstalledTitle(IInstallerBackend &installer, const std::string &titleId, bool *removed)
+// cannot say (nexHEN), `knownInstalled` (what the caller read elsewhere)
+// decides. *removed tells whether something came off.
+inline InstallerResult removeInstalledTitle(IInstallerBackend &installer, const std::string &titleId, bool *removed,
+	bool knownInstalled = false)
 {
 	if(removed)
 		*removed = false;
 	bool exists = false;
-	if(!installer.isExists(titleId, &exists, nullptr).ok || !exists)
+	if(!installer.isExists(titleId, &exists, nullptr).ok)
+		exists = knownInstalled;
+	if(!exists)
 		return InstallerResult::success();
 	installer.uninstallPatch(titleId); // its update, if it has one; none is fine
 	const InstallerResult result = installer.uninstallGame(titleId);
