@@ -217,6 +217,12 @@ ORBISLINK_TEST(nova_bridge_wraps_what_it_runs_on)
 	// GoldHEN's own services stay as found.
 	CHECK(statusOf(*provider, "rpi_install") == CapabilityStatus::Available);
 	CHECK_EQ(provider->capabilities().find("elf_loader")->port, static_cast<uint16_t>(9090));
+
+	// Asked on another port, it reports that one, not the default.
+	facts.nova.port = 17710;
+	const auto moved = detectProvider(facts);
+	CHECK_EQ(moved->capabilities().find("nova_bridge")->port, static_cast<uint16_t>(17710));
+	CHECK(moved->info().detectedBy.find("17710") != std::string::npos);
 }
 
 ORBISLINK_TEST(hello_must_be_the_bridge_s)
@@ -239,6 +245,7 @@ ORBISLINK_TEST(probe_reads_the_hello_after_the_upgrade)
 	const NovaHello hello = probeNovaBridge("127.0.0.1", bridge.port(), 1500);
 	CHECK(hello.found);
 	CHECK_EQ(hello.bridgeVersion, std::string("0.1.0"));
+	CHECK_EQ(hello.port, bridge.port());
 	CHECK(bridge.request().find("GET /nova/v1 HTTP/1.1") == 0);
 	CHECK(bridge.request().find("Upgrade: websocket") != std::string::npos);
 	CHECK(bridge.request().find("Sec-WebSocket-Key: ") != std::string::npos);

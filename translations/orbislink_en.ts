@@ -5709,7 +5709,7 @@
         <translation>Its hello event</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/hen_provider.cpp" line="299"/>
+        <location filename="../src/orbislink/providers/hen_provider.cpp" line="300"/>
         <source>Pairing with the NOVA Bridge is not in this version of OrbisLink yet.</source>
         <translation>Pairing with the NOVA Bridge is not in this version of OrbisLink yet.</translation>
     </message>

@@ -91,6 +91,7 @@ bool parseNovaHello(const std::string &json, NovaHello *out)
 NovaHello probeNovaBridge(const std::string &host, uint16_t port, int timeoutMs)
 {
 	NovaHello hello;
+	hello.port = port;
 	const int64_t deadline = monotonicMillis() + timeoutMs;
 	const socket_t sock = connectTcp(host, port, timeoutMs);
 	if(sock == ORBISLINK_INVALID_SOCKET)

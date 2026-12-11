@@ -279,7 +279,7 @@ public:
 		info.name = "NOVA Bridge";
 		info.version = hello_.bridgeVersion;
 		info.detectedBy = std::string(QT_TRANSLATE_NOOP("Messages", "Its hello event")) + " (port "
-			+ std::to_string(kNovaBridgePort) + (hello_.provider.empty() ? "" : ", " + hello_.provider) + ")";
+			+ std::to_string(hello_.port) + (hello_.provider.empty() ? "" : ", " + hello_.provider) + ")";
 		return info;
 	}
 
@@ -291,6 +291,7 @@ public:
 			if(item.id == "nova_bridge")
 			{
 				item.status = CapabilityStatus::Available;
+				item.port = hello_.port;
 				item.reason.clear();
 			}
 			else if(item.id == "nova_pairing")

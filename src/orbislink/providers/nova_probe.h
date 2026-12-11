@@ -20,6 +20,7 @@ struct NovaHello
 	std::string provider;      // payload.provider, when it is a string
 	std::string version;       // the envelope's protocol version ("1.0")
 	std::string detail;        // what happened, for the log and the status panel
+	uint16_t port = kNovaBridgePort; // where it was asked
 };
 
 // True when `json` is the Bridge's `hello` event: protocol "nova.bridge",
