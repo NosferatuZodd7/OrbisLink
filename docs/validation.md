@@ -42,8 +42,11 @@ files.**
 
 On the PS5, etaHEN's FTP server listens on **1337** and is off by default
 (`FTP=1` in `config.ini`); its DPI v2 installer listens on **12800**
-(`DPI_v2=1`) and takes `POST /api/install` with a list of package URLs, like
-the PS4 installer below.
+(`DPI_v2=1`) and takes a form `POST /` with `url=` (an address, or a path on
+the console) and answers `SUCCESS: …` or `FAILED: … (0x…)` in plain text: it is
+not the API below. (Corrected on 2026-12-11 from etaHEN's
+`DirectPKGInstaller.cpp`; every payload OrbisLink installs through is in
+[PROVIDERS.md](PROVIDERS.md).)
 
 ## 4. Remote Package Installer API (flatz), port 12800
 

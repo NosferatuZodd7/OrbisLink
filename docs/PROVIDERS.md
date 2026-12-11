@@ -1,0 +1,220 @@
+# Console providers
+
+OrbisLink talks to a console's homebrew payloads through **providers**: one
+adapter per payload, behind one interface. NOVA is one of them, independent
+of the others. The user picks the provider per console; the default,
+Automatic, picks the best one for each action. The interface follows NOVA-SDK's
+`ConsoleProvider` shape. Only the adapter for a payload knows that payload's
+ports, endpoints and reply formats.
+
+This page starts as the read-first study the adapters are built on: what each
+payload exposes, what OrbisLink uses of it, and what it deliberately leaves
+alone. Every entry was read in the payload's public source at the commit
+given. Nothing was copied, and nothing here was run on a console.
+Talking to a payload's documented network service is interoperability. No
+payload code is reused.
+
+## Vocabulary
+
+The words are NOVA-SDK's (`docs/PROVIDER.md` there is canonical; OrbisLink's
+local interface is replaced by the SDK's once it is published):
+
+- Capabilities: `install`, `uninstall`, `installQueue`, `status`, `events`,
+  `restMode`, `klog`, `saves`, `files`, `notify`.
+- Support of each: `supported`, `unsupported`, `untested` (the payload's
+  version is not one checked).
+- Errors: `notSupported`, `versionUntested`, `unreachable`, `authRequired`,
+  `providerChanged`, `failed` (with the payload's own words).
+
+What each payload offers, as read in its source (— : not offered, or
+deliberately not used):
+
+| Provider | install | uninstall | installQueue | status | events | restMode | klog | saves | files | notify |
+|---|---|---|---|---|---|---|---|---|---|---|
+| NOVA | — | — | — | ✓ | ✓ | — | — | — | — | — |
+| nexHEN | ✓ URL or path | — | ✓ progress | — | — | — | ✓ 3232 | — | ✓ FTP 2121 | — |
+| GoldHEN · Remote Package Installer | ✓ URL | ✓ | ✓ progress, pause, resume, stop | — | — | — | ✓ 3232 | — | ✓ FTP 2121 | — |
+| etaHEN | ✓ URL or path | — | — | — | — | — | ✓ 9081 | — | ✓ FTP 1337 | — |
+| Prospero Manager | ✓ URL or path | — | — | — | — | — | — | — | — | — |
+| Generic | by hand (FTP) | — | — | — | — | — | ✓ the Logs page's port | — | ✓ FTP | — |
+
+Rest mode stays with Remote Play, and the save vault works over `files`; neither
+goes through a payload. The fallback for an action is NOVA, then any provider
+that offers it (the one that offers most of it first), then Generic: send the
+package over FTP and install it on the console.
+
+## Supported versions
+
+"Checked" means the replies OrbisLink relies on were read in that version's
+source and recorded as test fixtures. A payload that reports its version is
+used only at a checked version. For an unchecked version, only the actions
+that depend on that version are marked **Untested** and switched off; the
+rest of the provider keeps working. A payload that does not report its
+version is told apart by the shape of its replies, and the shape is what the
+fixtures pin.
+
+| Provider | Payload | Versions checked | How the version is known |
+|---|---|---|---|
+| NOVA | NOVA Bridge (NOVA-HEN) | protocol 1.x, NOVA-SDK `608526d` | the Bridge's `hello` event (`bridge` and `protocol`) |
+| nexHEN | nexHEN's package server | v1.05 (PS4 build 63, PS5 build 30), commit `0b15de9` | not reported over the network: the replies' shape (`/state`) |
+| GoldHEN · Remote Package Installer | flatz's Remote Package Installer, with GoldHEN on a PS4 | commit `f128341` (the last, 2019); GoldHEN 2.3 (README) | the installer reports none: the replies' shape; GoldHEN's own, from its FTP greeting when it names itself |
+| etaHEN | etaHEN's DPI v2 | etaHEN 2.5B, commit `dafa13b` | not reported over the network: DPI v2's page (`etaHEN DPIv2`) |
+| Prospero Manager | Prospero Manager's package API | 1.1, 1.2, 1.2.1 (tags `v1.1`, `v1.2`, commit `231363b`) | `GET /api/status` → `"version"` |
+| Generic | any FTP server, and the console's own installer by hand | — | — |
+
+## NOVA Bridge
+
+Source: NOVA-SDK `docs/PROTOCOL.md` (the single source of truth), pinned at
+`608526d`. See [NOVA_INTEGRATION.md](NOVA_INTEGRATION.md) for detection and
+pairing.
+
+- Port 7710, WebSocket path `/nova/v1`; a read-only `hello` probe tells it
+  apart. Pairing and login only in builds with `ORBISLINK_WITH_NOVA`.
+- Capabilities in protocol v1: `status` (from `system.status`) and `events`
+  (from `events.*`). Everything else is unsupported: `install`, `uninstall`,
+  `installQueue` (v1 has no package-install method), `restMode`, `klog`
+  (`diagnostics.getLogs` is the Bridge's own redacted log, not the kernel
+  log), `saves`, `files` and `notify` (`notifications.*` is the Runtime's own
+  inbox, not an on-screen notification). NOVA comes first in the fallback
+  order for any action it offers.
+- The adapter delegates to NOVA-SDK (its client today, its `NovaProvider`
+  once published) and never carries a protocol or crypto implementation of
+  its own. *Provider changed* means `system.getInfo`'s `provider.id` or the
+  protocol's major version differs from what was recorded at detection or
+  login.
+
+## nexHEN (PS4 and PS5)
+
+Source: `github.com/ItsJokerZz/nexHEN`, commit `0b15de9` (v1.05), GPL-3.0.
+Files: `source/daemon/source/pkg_server.cpp`, `source/common/headers/ipc.h`,
+`source/daemon/source/ipc_server.cpp`, `source/common/headers/globals.h`,
+`docs/configuration.md`. The full study is in [NEXHEN_STUDY.md](NEXHEN_STUDY.md).
+
+Used:
+
+| What | Where | Request → reply |
+|---|---|---|
+| Install | package server, PS4 12800, PS5 9090 | `POST /api/install` `{"target":"<http(s) URL or absolute .pkg path>"}` → 200 `{"status":"success","message":…,"already_queued":bool}`, or 400 with a text message |
+| Progress | same | `GET /state` → `{"deleteAfter":bool,"items":[{"id","label","target","state","sent","size","pct","msg"}]}`, `state` ∈ `waiting paused uploading installing done error`; an install is matched by its `target` (no task id) |
+| Kernel log | klogsrv, 3232 | a plain text stream (read only) |
+
+Refusals the adapter words for the user:
+
+- any other route with GET → 405 `This request must be a POST`;
+- an unknown POST route → 404 `not found`;
+- a request whose `Origin` header is not `http://<Host>` → 403. OrbisLink sends no `Origin`.
+
+The PS5 port is not knocked on by itself. On a PS5, 9090 can also be etaHEN's
+optional DPI v1, a raw JSON socket that shows a notification on the console
+for every connection. So a PS5 with nexHEN needs the installer port set to
+9090, as before; the console panel says so.
+
+Not used:
+
+- The daemon IPC: TCP 9028 on every interface (9030 local), unauthenticated.
+  Its `INSTALL_PKG` takes a package, a folder of packages or a URL, and
+  installs too. Beside it are `ACTION`, `EXIT_APP`, `SET_SETTING`,
+  `SET_PAYLOAD`, `SET_PLUGIN`, `LIST` (`LIST_VERSIONS` lists the games'
+  versions, not nexHEN's) and the jail/unjail requests homebrew apps use. It
+  is a privileged control channel, so OrbisLink does not use it.
+- The package server's other routes: `/add`, `/upload`, `/clear`, `/remove`,
+  `/retry`, `/pause`, `/resume`, `/cancel`, `/toggle-delete`.
+- The shell (2323), debugger (2159), Discord RPC (8000) and web server
+  (8080). The first three are off by default.
+
+Version: `v1.05` with a build number, shown on the console and written to
+the kernel log at boot (`[Boot] nexHEN PS4 v1.05 build 63 starting`). The
+package server does not report it.
+
+## GoldHEN and flatz's Remote Package Installer (PS4)
+
+Sources: `github.com/flatz/ps4_remote_pkg_installer`, commit `f128341`
+(`server.c`, `main.c`, `README`). GoldHEN is closed source. Its
+`github.com/GoldHEN/GoldHEN` README and changelog at `3bb36e7` (v2.3) list
+its services. The Remote Package Installer is a separate app, open in the
+foreground on the console. The full endpoint table is in
+[validation.md](validation.md) §4.
+
+Used:
+
+| What | Where | Request → reply |
+|---|---|---|
+| Install | 12800 | `POST /api/install` `{"type":"direct","packages":[urls]}` or `{"type":"ref_pkg_url","url":…}` → `{"status":"success","task_id":N,"title":…}` |
+| Installed check | same | `POST /api/is_exists` `{"title_id"}` → `{"status":"success","exists":"true"\|"false"[,"size":0x…]}` |
+| Progress | same | `POST /api/get_task_progress` `{"task_id"}` → twelve counters (`bits`, `error`, `length`, `transferred`, `length_total`, `transferred_total`, `num_index`, `num_total`, `rest_sec`, `rest_sec_total`, `preparing_percent`, `local_copy_percent`) |
+| Task control | same | `POST /api/find_task`, `start_task`, `stop_task`, `pause_task`, `resume_task`, `unregister_task` |
+| Uninstall | same | `POST /api/uninstall_game`, `uninstall_patch` (`title_id`), `uninstall_ac`, `uninstall_theme` (`content_id`) |
+| Kernel log | GoldHEN, 3232 | a plain text stream |
+| Payload loader | GoldHEN BinLoader, 9090 | the payload's bytes |
+
+Notes:
+
+- Numbers come in hexadecimal without quotes, and `exists` is a string.
+  The replies are therefore not strict JSON; OrbisLink's parser is tolerant.
+- Failures: `{"status":"fail","error_code":0x…}` (a console error code) or
+  `{"status":"fail","error":"…"}`. A method or route it does not serve gets
+  HTTP 400 `{"status":"fail","error":"Unsupported method"}`.
+- Not used: `GET /static/`. `reregister_task_patch` is disabled in its source.
+
+## etaHEN (PS5)
+
+Source: `github.com/etaHEN/etaHEN`, commit `dafa13b` (etaHEN 2.5B).
+Files: `Source Code/util/source/DirectPKGInstaller.cpp`, `klog.c`,
+`ftp.c`, `shellui/include/defs.h`, `README.md`. Only the installer, kernel log
+and loader parts were read.
+
+Used:
+
+| What | Where | Request → reply |
+|---|---|---|
+| Install (a URL, or a path on the console) | DPI v2, 12800 (`DPI_v2=1`) | `POST /` form `url=<url or path>` → 200 text `SUCCESS: Direct install console Task started for URL: …` or `FAILED: Install failed with error <name>, code <n> (0x<hex>) for URL: …` |
+| Told apart | same | `GET /` → its page, titled `etaHEN DPIv2` |
+| Kernel log | 9081 | a plain text stream, no banner |
+| Payload loader | 9021 | ELF |
+
+DPI v2 has no progress endpoint and no task id, so an install is followed by
+what the console downloads from this PC.
+
+Version: `2.5` (`etaHEN_VERSION`), shown on the console only. Neither DPI v2,
+klog nor its FTP server says it; the FTP server greets as
+`FTP server 1.0A for PS5 by LM` or as ftpsrv.
+
+Not used:
+
+- DPI v1 (9090, a raw JSON socket) and `POST /cleartmp`.
+- DPI v2's `GET` of `/data/…`, `/user/…`, `/system/…` and `/mnt/…`: it
+  serves the console's files without authentication.
+- Discord RPC (8000), the daemon's jailbreak IPC, and PS5Debug.
+
+## Prospero Manager (PS5)
+
+Source: `github.com/notmaj0r/ProsperoMgr`, commit `231363b` (1.2.1), compared
+with tags `v1.1` and `v1.2`, GPL-3.0. Files:
+`source/backend/src/api_routes.cpp`, `source/backend/include/config.hpp`,
+`source/backend/include/http_server.hpp`. Port 7070 (`kHttpPort`).
+
+Used:
+
+| What | Request → reply |
+|---|---|
+| Name and version | `GET /api/status` → `{"name":"Prospero Manager","version":"1.2.1",…}` (also `author`, `http_port`, `ftp_port`, `elfldr_port`, `uptime_seconds`, `instance_id`, `privileged`) |
+| Install (a URL, or a path on the console) | `POST /api/pkg/install` `{"url"}` or `{"path"}` → 200 `{"ok":true,"started":true}`; 400 `{"error":"missing 'path' or 'url'"}`; 409 `{"error":"a PKG install is already in progress"}` |
+| Progress until the console has it queued | `GET /api/pkg/status` → `{"phase","loaded","total","speed_bps","content_id","title","error","has_staged_file"}`, `phase` ∈ `idle downloading installing queued error` |
+
+These three routes and their fields are the same in 1.1, 1.2 and 1.2.1.
+
+Not used: everything else it serves, including files, processes, payloads,
+accounts, the fan and saves. That includes `GET /api/pkg/installed`, which
+could answer the installed check later.
+
+## Generic
+
+Always there. It stands for what any jailbroken console with an FTP server
+offers:
+
+- send a package over FTP (to `/data/pkg` by default) and install it on the
+  console by hand;
+- the kernel log on the port set in the Logs page;
+- a payload loader chosen by the file's kind.
+
+It is the last step of every fallback.

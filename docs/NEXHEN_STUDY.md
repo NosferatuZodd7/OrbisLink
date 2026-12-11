@@ -1,8 +1,10 @@
 # nexHEN — reference study (task A3)
 
 Source studied: `github.com/ItsJokerZz/nexHEN`, default branch at commit `0b15de9`
-(release line v1.05), read on 2026-12-11. Only the public source and docs were
-read; nothing was built or run, and nothing was tested on a console.
+(release line v1.05), read on 2026-12-11 and again for the provider adapter
+(still `0b15de9`). Only the public source and docs were read; nothing was
+built or run, and nothing was tested on a console. What OrbisLink's nexHEN
+adapter uses, beside the other payloads, is in [PROVIDERS.md](PROVIDERS.md).
 
 nexHEN is **GPL-3.0-or-later** (`LICENSE`, `REUSE.toml`; some files are
 GPL-3.0-or-later from etaHEN / LightningMods and John Törnblom, one BSD-2-Clause
@@ -58,7 +60,12 @@ libc++ step needs Clang ≥ 21 (`docs/building.md`).
   from `/state`.
 - `POST /add`, `/upload`, `/clear`, `/remove?id=`, `/retry?id=`, `/pause?id=`,
   `/resume?id=`, `/cancel?id=`, `/toggle-delete`.
-- A request whose `Origin` header differs from `http://<Host>` is rejected.
+- A request with an `Origin` header other than `http://<Host>` is refused with
+  **403** "Cross-origin request rejected" (`/` and `/state` are answered
+  before that check). A client that sends no `Origin`, as OrbisLink, is not
+  affected.
+- The port is `NEXHEN_PKG_PORT` (`globals.h`): 12800 on the PS4, 9090 on the
+  PS5, on every interface.
 
 Consequence for OrbisLink (bug A5): the Remote Package Installer (RPI) flow
 probes `GET /api/is_exists` (→ 405 here) and reads progress from RPI-only
@@ -68,13 +75,28 @@ endpoints (→ 404 "not found"); parsing that text as JSON gives
 
 ## 4. Daemon IPC (`source/common/headers/ipc.h`)
 
-TCP 9028 (local 9030). Commands: `ACTION` (restart ShellUI/daemon, update, clock
-sync, prepare rest, cheats…), `EXIT_APP`, `INSTALL_PKG` (path, folder or URL),
+TCP 9028 on every interface (`listen_on(INADDR_ANY, PORT…)` in
+`ipc_server.cpp`), and 9030 on the console itself only. Commands: `ACTION`
+(restart ShellUI/daemon, update, clock sync, prepare rest, cheats, launch
+payload, payload order, remove from the package queue), `EXIT_APP`,
+`INSTALL_PKG` (one string: "a package, folder of packages, or url"),
 `SET_SETTING`, `SET_PAYLOAD`, `SET_PLUGIN`, `LIST` (payloads, plugins, pkgs,
-queue, cheats, versions), plus etaHEN-compatible jail/unjail requests used by
-homebrew apps. This is a privileged local control channel with no
-authentication described in the docs; NOVA clients do **not** use it, and NOVA's
-Bridge deliberately exposes no equivalent of the jail/unjail or shell commands.
+queue, cheats, versions — `LIST_VERSIONS` is the installed games' versions,
+not nexHEN's), plus etaHEN-compatible jail/unjail requests used by homebrew
+apps. It is a privileged control channel reachable from the network with no
+authentication. `INSTALL_PKG` would install too, but OrbisLink and NOVA
+clients do **not** use this channel: installs go through the package server
+(§3), which does only that. NOVA's Bridge deliberately exposes no equivalent of
+the jail/unjail or shell commands.
+
+## 4a. Version
+
+`source/common/source/version.cpp`: `VERSION_NAME "v1.05"`, build 63 (PS4) and
+30 (PS5). It is shown on the console (toolbox, welcome notification) and
+written to the kernel log at boot (`[Boot] nexHEN PS4 v1.05 build 63
+starting`, `[Daemon] v1.05 build 63 starting; IPC ports …`). Neither the
+package server nor FTP reports it, so the adapter cannot read it: the shape
+of `/state` is what tells this API apart (and what the test fixtures pin).
 
 ## 5. Files (`docs/configuration.md`)
 
@@ -107,7 +129,13 @@ files.
 
 | Step | PS4 | PS5 | Status |
 |---|---|---|---|
-| Detect nexHEN (non-JSON on `/api/is_exists`, then `/state` JSON shape) | 12800 | 9090 (set the installer port by hand) | done, mock console only (`src/orbislink/providers/`) |
+| Detect nexHEN (non-JSON on `/api/is_exists`, then `/state` JSON shape) | 12800 | 9090 (set the installer port by hand: see below) | done, mock console only (`src/orbislink/providers/`) |
 | Install over `/api/install` + `/state` progress | yes | yes (same API) | done, mock console only (`rpi_client.cpp`) |
 | klog on 3232, FTP on 2121, ELF loader on 9021 | reuse existing clients | same | existing code paths |
+| Its own provider adapter: install, install from a path on the console, progress, kernel log — nothing else (no IPC 9028, shell, debugger or RPC) | yes | yes | in progress ([PROVIDERS.md](PROVIDERS.md)) |
 | Validation on a console | needed | needed (never tested on PS5) | pending hardware |
+
+The PS5's 9090 is not looked at by itself: on a PS5 the same port can be
+etaHEN's optional DPI v1, a raw JSON socket that shows a notification on the
+console for every connection it takes. The installer port setting points at
+it instead.

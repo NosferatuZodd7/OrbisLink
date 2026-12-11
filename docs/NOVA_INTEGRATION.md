@@ -141,5 +141,7 @@ FTP and installing on the console.
   video's heuristic (`stream/display_block.h`).
 - Using the provider layer to route installs and payloads (today it only
   describes; the existing code paths still decide).
-- Looking for nexHEN's package server on a PS5's port 9090 automatically
-  (today the installer port setting must point at it).
+- nexHEN's package server on a PS5's port 9090 is not looked for by itself,
+  on purpose: the same port can be etaHEN's optional DPI v1, which shows a
+  notification on the console for every connection. The installer port
+  setting points at it ([PROVIDERS.md](PROVIDERS.md)).
