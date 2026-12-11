@@ -66,6 +66,11 @@ ORBISLINK_TEST(pairs_with_the_code_then_logs_in_and_reads_the_manifest)
 	CHECK(!session.capabilities.empty());
 	CHECK(has(session.grantedScopes, "MANAGE_JOBS")); // desktop default grant
 	CHECK(!has(session.grantedScopes, "ADMIN_OPERATIONS")); // never by default
+	// Who answered (PROVIDER.md §6.5): the hello's provider, and
+	// system.getInfo's, which this pairing may call (READ_SYSTEM).
+	CHECK_EQ(session.identity.helloProvider, std::string("mock"));
+	CHECK_EQ(session.identity.infoProvider, std::string("mock"));
+	CHECK_EQ(session.identity.protocolMajor, 1);
 	// The manifest says supported, available and granted apart: at least one
 	// capability is usable, and none is called usable without all three.
 	bool anyUsable = false;
@@ -105,6 +110,7 @@ ORBISLINK_TEST(a_credential_the_bridge_does_not_know_is_refused)
 	const NovaLinkResult result = link.login("127.0.0.1", mock.port, stranger, &session);
 	CHECK(!result.ok);
 	CHECK_EQ(result.code, std::string("UNAUTHENTICATED"));
+	CHECK(result.kind == provider::ErrorKind::AuthRequired); // PROVIDER.md §6.4
 	CHECK(session.capabilities.empty());
 }
 
@@ -114,6 +120,7 @@ ORBISLINK_TEST(no_bridge_is_a_transport_error)
 	const NovaLinkResult result = link.beginPairing("127.0.0.1", 1, "OrbisLink test", 1000);
 	CHECK(!result.ok);
 	CHECK_EQ(result.code, std::string("TRANSPORT_ERROR"));
+	CHECK(result.kind == provider::ErrorKind::Unreachable);
 	CHECK(!link.pairing());
 	NovaDeviceCredential credential;
 	CHECK(!link.completePairing("246810", &credential).ok);

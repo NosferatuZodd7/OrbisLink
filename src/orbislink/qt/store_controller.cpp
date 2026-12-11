@@ -5,7 +5,6 @@
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 #include "orbislink/ftp/ftp_client.h"
-#include "orbislink/installer/rpi_client.h"
 #include "orbislink/net/http_client.h"
 #include "orbislink/net/payload_sender.h"
 #include "orbislink/payloads/payload_layout.h"
@@ -1426,13 +1425,10 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 	// (BGFT TASK_DUPLICATED), so the old version goes first, once the new one
 	// is here and checked.
 	const bool replace = installedPackages_.count(app.titleId) > 0;
-	RpiClient::Config installerConfig;
-	installerConfig.host = target().toStdString();
-	installerConfig.port = app_->settings().installerPort;
-	installerConfig.ps5 = app_->installsFromConsole();
+	const std::shared_ptr<provider::ProviderRouter> installer = app_->installerRouter();
 	logInfo("Store: downloading " + app.titleId + " from " + source.url);
 	startWork(titleId, tr("Getting %1 from %2…").arg(name, storeName), QStringLiteral("download"),
-		[this, app, name, console, storeName, file, replace, installerConfig]() {
+		[this, app, name, console, storeName, file, replace, installer]() {
 			auto finish = [this](const QString &message, bool error, const QString &queued) {
 				QMetaObject::invokeMethod(this, [this, message, error, queued]() {
 					// The console installs it from the queue, beside the rest.
@@ -1506,7 +1502,7 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 			}
 			if(replace && !cancel_)
 			{
-				const QString why = removeInstalledPackage(installerConfig, app.titleId, name);
+				const QString why = removeInstalledPackage(*installer, app.titleId, name);
 				if(!why.isEmpty())
 					return finish(why, true, QString());
 			}
@@ -1517,11 +1513,10 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 		});
 }
 
-QString StoreController::removeInstalledPackage(const RpiClient::Config &config, const std::string &titleId,
+QString StoreController::removeInstalledPackage(IInstallerBackend &installer, const std::string &titleId,
 	const QString &name)
 {
 	setProgress(QStringLiteral("remove"), 0, 0);
-	RpiClient installer(config);
 	bool gone = false;
 	// Called only for what the console's param.sfo says is installed.
 	const InstallerResult removed = removeInstalledTitle(installer, titleId, &gone, true);

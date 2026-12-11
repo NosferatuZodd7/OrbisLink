@@ -1,0 +1,82 @@
+{
+  "provider": "nexhen",
+  "payload": "nexHEN package server (PS4 12800, PS5 9090)",
+  "checked": "v1.05 (0b15de9)",
+  "note": "Interface facts only (routes, request and reply shapes, status codes), transcribed from the payload's public source and documentation as listed in docs/PROVIDERS.md. Every value is made up; no console was recorded. Addresses use 192.0.2.0/24 (documentation range). Refusals are plain text; only these two routes are used (docs/NEXHEN_STUDY.md).",
+  "routes": [
+    {
+      "name": "state_empty",
+      "method": "GET",
+      "path": "/state",
+      "status": 200,
+      "body": "{\"deleteAfter\":false,\"items\":[]}"
+    },
+    {
+      "name": "state_uploading",
+      "method": "GET",
+      "path": "/state",
+      "status": 200,
+      "body": "{\"deleteAfter\":false,\"items\":[{\"id\":1,\"label\":\"game.pkg\",\"target\":\"http://192.0.2.10:8765/f/abc/game.pkg\",\"state\":\"uploading\",\"sent\":40,\"size\":100,\"pct\":0.4,\"msg\":\"\"}]}"
+    },
+    {
+      "name": "state_done",
+      "method": "GET",
+      "path": "/state",
+      "status": 200,
+      "body": "{\"deleteAfter\":false,\"items\":[{\"id\":1,\"label\":\"game.pkg\",\"target\":\"http://192.0.2.10:8765/f/abc/game.pkg\",\"state\":\"done\",\"sent\":100,\"size\":100,\"pct\":1,\"msg\":\"\"}]}"
+    },
+    {
+      "name": "state_error",
+      "method": "GET",
+      "path": "/state",
+      "status": 200,
+      "body": "{\"deleteAfter\":false,\"items\":[{\"id\":1,\"label\":\"game.pkg\",\"target\":\"http://192.0.2.10:8765/f/abc/game.pkg\",\"state\":\"error\",\"sent\":0,\"size\":100,\"pct\":0,\"msg\":\"install failed 0x80990085\"}]}"
+    },
+    {
+      "name": "state_other_shape",
+      "method": "GET",
+      "path": "/state",
+      "status": 200,
+      "body": "{\"deleteAfter\":false,\"items\":[{\"id\":1,\"label\":\"game.pkg\",\"progress\":0.4}]}"
+    },
+    {
+      "name": "install",
+      "method": "POST",
+      "path": "/api/install",
+      "status": 200,
+      "body": "{\"status\":\"success\",\"message\":\"Queued\",\"already_queued\":false}"
+    },
+    {
+      "name": "install_refused",
+      "method": "POST",
+      "path": "/api/install",
+      "status": 400,
+      "type": "text/plain",
+      "body": "example refusal text"
+    },
+    {
+      "name": "page",
+      "method": "GET",
+      "path": "/",
+      "status": 200,
+      "type": "text/html",
+      "body": "<html></html>"
+    },
+    {
+      "name": "get_refused",
+      "method": "GET",
+      "path": "*",
+      "status": 405,
+      "type": "text/plain",
+      "body": "This request must be a POST"
+    },
+    {
+      "name": "post_unknown",
+      "method": "POST",
+      "path": "*",
+      "status": 404,
+      "type": "text/plain",
+      "body": "not found"
+    }
+  ]
+}

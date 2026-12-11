@@ -122,7 +122,8 @@ uint16_t closedPort()
 	return port;
 }
 
-const char *kHttpOk = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}";
+// The Remote Package Installer's answer to its probe (POST /api/is_exists).
+const char *kHttpOk = "HTTP/1.1 200 OK\r\nContent-Length: 37\r\n\r\n{\"status\":\"success\",\"exists\":\"false\"}";
 
 } // namespace
 

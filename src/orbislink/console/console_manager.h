@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "orbislink/providers/console_provider.h"
 #include "orbislink/providers/nova_probe.h"
 #include "orbislink/settings/settings_store.h"
 
@@ -92,8 +93,9 @@ struct ConsoleStatus
 	// port (empty until that happened).
 	std::vector<PortAnswer> ftpSearch;
 	int64_t ftpSearchAtMs = -1;
-	// Which installer answered (RpiClient::kindName()), "" when not told apart.
-	std::string installerKind;
+	// What each console provider found, in makeConsoleProviders' order
+	// (empty until the first check).
+	std::vector<provider::ProviderReport> providers;
 	// What the NOVA Bridge's port said the last time it was asked.
 	NovaHello nova;
 
@@ -114,19 +116,28 @@ struct ProbeResult
 	// for it said.
 	uint16_t ftpPort = 0;
 	std::vector<PortAnswer> ftpPorts;
-	std::string installerKind; // RpiClient::kindName()
+	std::vector<provider::ProviderReport> providers; // in makeConsoleProviders' order
 	bool anyOk() const { return ftpOk || installerOk; }
 	bool allOk() const { return ftpOk && installerOk; }
 };
 
-// Connects to the console and returns what answered. `timeoutMs` is the FTP
-// limit; the installer gets one more second because it is a full HTTP request.
-// FTP is looked for on `ftpPort` and, at the same time, on `otherFtpPorts`.
-// On a PS5 (`ps5`), with no installer on `installerPort`, Prospero Manager's
-// package API counts as the installer.
+// Connects to the console and returns what answered: probeFtp, then
+// detectProviders. `timeoutMs` is the FTP limit. `known`: what the other
+// checks found (NOVA's hello, the enabler's folder, the Logs page's port).
 ProbeResult probeConsoleServices(const std::string &address, uint16_t ftpPort,
 	uint16_t installerPort, int timeoutMs = 2000, const std::vector<uint16_t> &otherFtpPorts = {},
-	bool ps5 = false);
+	bool ps5 = false, const provider::ProviderFacts &known = {});
+
+// FTP: looked for on `ftpPort` and, at the same time, on `otherFtpPorts`.
+ProbeResult probeFtp(const std::string &address, uint16_t ftpPort, int timeoutMs,
+	const std::vector<uint16_t> &otherFtpPorts = {});
+
+// Every console provider knocks on its own ports, side by side (each request
+// gets one second more than `timeoutMs`), with FTP's facts from `result`.
+// The installer answers when a provider installs: `installerDetail` says
+// which, or why none does.
+void detectProviders(ProbeResult &result, const std::string &address, uint16_t installerPort, int timeoutMs,
+	bool ps5, provider::ProviderFacts known);
 
 // Remote Play state as chiaki-ng reports it.
 // Direct: it does not answer the network search, but has taken a direct
@@ -172,6 +183,14 @@ public:
 		novaPort_ = port;
 	}
 
+	// The enabler's folder found in /data over FTP ("GoldHEN", "etaHEN"),
+	// for the providers' detection.
+	void setHenFolder(const std::string &folder)
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		henFolder_ = folder;
+	}
+
 	void setFtpAnsweredAt(std::function<int64_t()> answeredAt)
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -195,6 +214,7 @@ private:
 	int64_t lastFtpGreetingMs_ = -1;
 	std::function<int64_t()> ftpAnsweredAt_;
 	uint16_t novaPort_ = kNovaBridgePort;
+	std::string henFolder_;
 	// The NOVA Bridge is asked at most once a minute, and again when the
 	// address changes.
 	int64_t lastNovaProbeMs_ = -1;

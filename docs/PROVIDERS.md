@@ -16,8 +16,9 @@ payload code is reused.
 
 ## Vocabulary
 
-The words are NOVA-SDK's (`docs/PROVIDER.md` there is canonical; OrbisLink's
-local interface is replaced by the SDK's once it is published):
+The words and rules are NOVA-SDK's (`docs/PROVIDER.md` there is canonical).
+OrbisLink mirrors them in a local interface until the SDK's v1 freeze, when
+the SDK's header replaces it:
 
 - Capabilities: `install`, `uninstall`, `installQueue`, `status`, `events`,
   `restMode`, `klog`, `saves`, `files`, `notify`.
@@ -42,6 +43,57 @@ Rest mode stays with Remote Play, and the save vault works over `files`; neither
 goes through a payload. The fallback for an action is NOVA, then any provider
 that offers it (the one that offers most of it first), then Generic: send the
 package over FTP and install it on the console.
+
+## In OrbisLink
+
+The code is in `src/orbislink/providers/`:
+
+- `provider_vocabulary.h` and `console_provider.h`: the vocabulary, the
+  interface, and each provider's report (whether it is there, its version,
+  how it was told apart, and the support of each of the ten capabilities
+  with the port and why not). A report reads the payload's own ports once,
+  in parallel with the others: it is `detect()`, `version()` and
+  `capabilities()` of PROVIDER.md §1 in one pass. Each provider that
+  installs also has an installer (the install queue's interface, which
+  keeps the Remote Package Installer's pause, resume and stop).
+- One adapter per payload: `nova_provider.cpp`, `goldhen_rpi_provider.cpp`,
+  `nexhen_provider.cpp`, `etahen_provider.cpp`, `prospero_provider.cpp`,
+  `generic_provider.cpp`. Only the adapter knows its payload's ports, routes
+  and formats.
+- `provider_router.*`: what the queue, the Library and the Store talk to.
+  **Automatic** (the default) takes, for each action, the first provider in
+  the order NOVA, GoldHEN · Remote Package Installer, nexHEN, etaHEN, Prospero
+  Manager, Generic that offers it; a fixed provider is that one only.
+  Progress and task commands go to the provider that started the install.
+- `nova_rules.h`: PROVIDER.md §6.2 (the tri-state from the login manifest),
+  §6.4 (NOVA error code → error kind) and §6.5 (who answered a login).
+
+Rules, as PROVIDER.md has them:
+
+- Support describes the provider, not the moment: an installer that does not
+  answer now is still `supported` (shown as not answering, and the queue
+  waits for it). `untested` is only for a version not in the checked list;
+  only that action is off.
+- Before an action, in this order: nothing there or not answering →
+  `unreachable`; `unsupported` → `notSupported`; `untested` →
+  `versionUntested`. None of these asks the console. Then the request.
+- A reply that is not the payload's (a 404 or 405 page, plain text where its
+  JSON was, a queue in another shape) is `providerChanged`: a readable
+  sentence, never a parser's words, and Automatic tries the next provider.
+  A refusal by the console (`failed`, with its code described) is not
+  handed to another provider.
+- NOVA: status and events are what the Bridge's manifest says at login
+  (until this PC logs in they are not known); after every login the hello's
+  `provider`, `system.getInfo`'s `provider.id` and the protocol major must be
+  those of the first login to that console since the app started, otherwise
+  the session is dropped as *provider changed* and detected anew.
+
+Tests: `tests/test_providers.cpp` runs each adapter against its payload's
+recorded interface in `tests/fixtures/providers/` (routes, request and reply
+shapes, status codes; made-up values, documentation addresses), plus the
+router and the NOVA rules; `tests/test_nova_probe.cpp` the Bridge's hello;
+the integration test drives `orbislink-cli` against the fake console as
+GoldHEN and as nexHEN. Nothing here was run on a real PS4 or PS5.
 
 ## Supported versions
 
@@ -79,9 +131,9 @@ pairing.
   order for any action it offers.
 - The adapter delegates to NOVA-SDK (its client today, its `NovaProvider`
   once published) and never carries a protocol or crypto implementation of
-  its own. *Provider changed* means `system.getInfo`'s `provider.id` or the
-  protocol's major version differs from what was recorded at detection or
-  login.
+  its own. Its tri-state comes from the manifest read at login (PROVIDER.md
+  §6.2); *provider changed* means the hello's `provider`, `system.getInfo`'s
+  `provider.id` or the protocol major differs from the first login's (§6.5).
 
 ## nexHEN (PS4 and PS5)
 

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "orbislink/providers/provider_vocabulary.h"
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -15,9 +17,13 @@ struct InstallerResult
 	std::string message;      // message already worded for the user
 	long httpStatus = 0;
 	std::string rawBody;      // raw reply, for the log/diagnostics
+	// Why it failed, in the providers' words (Failed: the console or the
+	// payload refused, in `message`).
+	provider::ErrorKind kind = provider::ErrorKind::Failed;
+
 	// Nothing answered: the installer is not running (not a refusal). The
 	// queue then waits for it instead of failing the task.
-	bool unavailable = false;
+	bool unavailable() const { return !ok && kind == provider::ErrorKind::Unreachable; }
 
 	static InstallerResult success() { InstallerResult r; r.ok = true; return r; }
 	static InstallerResult failure(const std::string &message, uint32_t code = 0)
@@ -25,6 +31,12 @@ struct InstallerResult
 		InstallerResult r;
 		r.message = message;
 		r.errorCode = code;
+		return r;
+	}
+	static InstallerResult error(provider::ErrorKind kind, const std::string &message)
+	{
+		InstallerResult r = failure(message);
+		r.kind = kind;
 		return r;
 	}
 };
@@ -69,7 +81,9 @@ struct TaskProgress
 // Task sub-types /api/find_task takes (the installer's README).
 enum class TaskSubType { Game = 6, AdditionalContent = 7, Patch = 8, License = 9 };
 
-// Abstract interface (§5.4): lets the installer be swapped without touching the UI.
+// Abstract interface (§5.4): lets the installer be swapped without touching
+// the UI. Each provider that installs has one (providers/), and the router
+// that picks among them is one too.
 class IInstallerBackend
 {
 public:

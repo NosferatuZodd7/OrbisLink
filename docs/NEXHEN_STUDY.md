@@ -129,10 +129,10 @@ files.
 
 | Step | PS4 | PS5 | Status |
 |---|---|---|---|
-| Detect nexHEN (non-JSON on `/api/is_exists`, then `/state` JSON shape) | 12800 | 9090 (set the installer port by hand: see below) | done, mock console only (`src/orbislink/providers/`) |
-| Install over `/api/install` + `/state` progress | yes | yes (same API) | done, mock console only (`rpi_client.cpp`) |
+| Detect nexHEN (`/state` answers with a queue in its shape) | 12800 | 9090 (set the installer port by hand: see below) | done, fixtures and mock console only (`src/orbislink/providers/`) |
+| Install over `/api/install` + `/state` progress | yes | yes (same API) | done, fixtures and mock console only (`nexhen_provider.cpp`) |
 | klog on 3232, FTP on 2121, ELF loader on 9021 | reuse existing clients | same | existing code paths |
-| Its own provider adapter: install, install from a path on the console, progress, kernel log — nothing else (no IPC 9028, shell, debugger or RPC) | yes | yes | in progress ([PROVIDERS.md](PROVIDERS.md)) |
+| Its own provider adapter: install, install from a path on the console, progress, kernel log — nothing else (no IPC 9028, shell, debugger or RPC) | yes | yes | done, fixtures and mock console only ([PROVIDERS.md](PROVIDERS.md)) |
 | Validation on a console | needed | needed (never tested on PS5) | pending hardware |
 
 The PS5's 9090 is not looked at by itself: on a PS5 the same port can be

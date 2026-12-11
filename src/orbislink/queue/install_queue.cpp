@@ -643,8 +643,7 @@ void InstallQueue::finishTask(QueueTask task)
 
 bool InstallQueue::installerAway(const InstallerResult &result)
 {
-	return result.errorCode == 0
-		&& (result.unavailable || startsWith(result.message, "Remote installer unavailable"));
+	return result.errorCode == 0 && result.unavailable();
 }
 
 std::string InstallQueue::waitingReason(const InstallerResult &result) const

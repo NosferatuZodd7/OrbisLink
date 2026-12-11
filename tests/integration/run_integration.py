@@ -124,10 +124,13 @@ def main() -> int:
         runner.check(services.returncode == 0, "services returns success")
         runner.check("🟢" in services.stdout, "services shows at least one available service")
         runner.check(services.stdout.count("🟢") == 2, "FTP and installer are both available")
-        # Nothing on the NOVA Bridge's port: the environment is GoldHEN's, from its greeting.
+        # Nothing on the NOVA Bridge's port: installs go through GoldHEN's installer.
         no_nova = runner.run("services", *common, "--nova-port", str(free_port()))
-        runner.check("Environment: GoldHEN [goldhen]" in no_nova.stdout, "services names GoldHEN")
-        runner.check("nova_bridge: unsupported" in no_nova.stdout, "no NOVA Bridge where none answers")
+        runner.check("Installer " + str(info["api_port"]) + " — GoldHEN · Remote Package Installer"
+                     in no_nova.stdout, "installs go through GoldHEN's Remote Package Installer")
+        runner.check("[goldhen] GoldHEN · Remote Package Installer — Its installer's API answered."
+                     in no_nova.stdout, "services lists the GoldHEN provider")
+        runner.check("[nova] NOVA Bridge — not found" in no_nova.stdout, "no NOVA Bridge where none answers")
 
         # 2. pkg metadata
         inspect = runner.run("inspect", pkg_path)
@@ -284,16 +287,17 @@ def main() -> int:
         common = ["--host", "127.0.0.1", "--ftp-port", str(info["ftp_port"]),
                   "--installer-port", str(info["api_port"])]
         services = runner.run("services", *common, "--nova-port", str(info["nova_port"]))
-        runner.check("nexHEN package server" in services.stdout, "the installer is told to be nexHEN's")
-        runner.check("Environment: NOVA Bridge 0.0.0-mock [nova]" in services.stdout,
-                     "the NOVA Bridge's hello names the environment")
-        runner.check("nexhen_install: available" in services.stdout
-                     and "rpi_install: unsupported" in services.stdout,
+        runner.check("Installer " + str(info["api_port"]) + " — nexHEN" in services.stdout,
+                     "installs go through nexHEN's package server")
+        runner.check("[nova] NOVA Bridge 0.0.0-mock — Its hello event" in services.stdout,
+                     "the NOVA Bridge's hello names the NOVA provider")
+        runner.check("[nexhen] nexHEN — Its package server answered." in services.stdout
+                     and "[goldhen] GoldHEN · Remote Package Installer — not found" in services.stdout,
                      "nexHEN installs, without the Remote Package Installer API")
         if arguments.nova_built:
-            runner.check("nova_pairing: available" in services.stdout, "pairing is offered: built with NOVA")
+            runner.check("NOVA pairing: this build pairs" in services.stdout, "pairing is offered: built with NOVA")
         else:
-            runner.check("nova_pairing: unavailable" in services.stdout and "no NOVA support" in services.stdout,
+            runner.check("NOVA pairing: this build has no NOVA support" in services.stdout,
                          "pairing is not offered: built without NOVA")
         install = runner.run("install", *common, "--http-port", str(free_port()),
                              "--bind", "127.0.0.1", "--timeout", "120", pkg_path)

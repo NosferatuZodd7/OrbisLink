@@ -10,14 +10,13 @@
 #include "orbislink/ftp/ftp_client.h"
 #include "orbislink/ftp/remote_move.h"
 #include "orbislink/http/local_http_server.h"
-#include "orbislink/installer/rpi_client.h"
 #include "orbislink/net/net_utils.h"
 #ifdef ORBISLINK_HAS_NOVA
 #include "orbislink/nova/nova_link.h"
 #endif
 #include "orbislink/pkg/pkg_inspector.h"
 #include "orbislink/pkg/pkg_parts.h"
-#include "orbislink/providers/hen_provider.h"
+#include "orbislink/providers/provider_router.h"
 #include "orbislink/queue/install_queue.h"
 #include "orbislink/settings/settings_store.h"
 
@@ -95,13 +94,15 @@ Commands:
                                        header first, written as <file>.part and named
                                        only once complete (default: name.pkg beside them).
   services --host <ip>                 Checks FTP (2121), the installer (12800) and the
-                                       NOVA Bridge (7710), and names the environment.
+                                       NOVA Bridge (7710), and lists what each console
+                                       provider offers (docs/PROVIDERS.md).
   serve --host <ip> <file.pkg>         Serves a pkg and prints the URL (does not install).
   install --host <ip> <file...>        Direct install: serves and installs through the queue.
                                        With --ftp it uploads over FTP instead of installing;
                                        add --install-after-upload to do both.
-  nova-pair --host <ip>                Pairs this PC with the console's NOVA Bridge: the
-                                       console shows a 6-digit code, typed here (stdin).
+  nova-pair --host <ip>                Pairs this PC with the console's NOVA Bridge: type
+                                       the 6-digit code the NOVA Runtime prints (in the
+                                       output of the tool that loaded it) here (stdin).
   nova-status --host <ip>              Logs in to the NOVA Bridge with the stored pairing
                                        and lists its capabilities.
                                        (Both only in builds with ORBISLINK_WITH_NOVA.)
@@ -257,19 +258,32 @@ int commandServices(const Options &options)
 			  << settings.installerPort << " — "
 			  << (status.installer.detail.empty() ? status.installer.hint : status.installer.detail)
 			  << "\n";
-	// The environment, from what answered (no folder listing here).
-	ProviderFacts facts = providerFactsFrom(status, false, settings.installerPort, std::string());
+	// The console providers, from what answered (no folder listing here).
+	std::cout << "Providers:\n";
+	for(const provider::ProviderReport &report : status.providers)
+	{
+		std::cout << "  [" << report.id << "] " << report.name << (report.version.empty() ? "" : " " + report.version)
+				  << " — " << (report.present ? report.detectedBy : std::string("not found")) << "\n";
+		if(!report.present)
+			continue;
+		if(!report.capabilitiesUnknown.empty())
+			std::cout << "    " << report.capabilitiesUnknown << "\n";
+		for(provider::Capability capability : provider::kAllCapabilities)
+		{
+			const provider::CapabilityInfo &item = report.info(capability);
+			if(item.support == provider::Support::Unsupported && item.note.empty())
+				continue;
+			std::cout << "    " << provider::toString(capability) << ": " << provider::toString(item.support)
+					  << (item.reach == provider::Reach::NotChecked ? "" : std::string(", ") + provider::toString(item.reach))
+					  << (item.port ? " (port " + std::to_string(item.port) + ")" : std::string())
+					  << (item.note.empty() ? std::string() : " — " + item.note) << "\n";
+		}
+	}
 #ifdef ORBISLINK_HAS_NOVA
-	facts.novaPairingBuilt = true;
+	std::cout << "NOVA pairing: this build pairs with the Bridge\n";
+#else
+	std::cout << "NOVA pairing: this build has no NOVA support\n";
 #endif
-	const auto provider = detectProvider(facts);
-	const ProviderInfo info = provider->info();
-	std::cout << "Environment: " << info.name << (info.version.empty() ? "" : " " + info.version) << " ["
-			  << providerIdName(info.id) << "] — " << info.detectedBy << "\n";
-	for(const Capability &item : provider->capabilities().items)
-		std::cout << "  " << item.id << ": " << capabilityStatusName(item.status)
-				  << (item.port ? " (port " + std::to_string(item.port) + ")" : std::string())
-				  << (item.reason.empty() ? std::string() : " — " + item.reason) << "\n";
 	return (status.canUseFtp() || status.canInstallDirectly()) ? 0 : 1;
 }
 
@@ -298,7 +312,7 @@ int commandNovaPair(const Options &options)
 	// The console may allow a few tries with the same pairing.
 	for(int attempt = 0; attempt < 3; ++attempt)
 	{
-		std::cout << "Type the 6-digit code the console shows: " << std::flush;
+		std::cout << "Enter the 6-digit code printed by the NOVA Runtime (in the output of the tool you used to load it): " << std::flush;
 		std::string code;
 		if(!std::getline(std::cin, code))
 			return 1;
@@ -343,7 +357,7 @@ int commandNovaStatus(const Options &options)
 		std::cerr << "Login refused: " << result.code << ": " << result.message << "\n";
 		return 1;
 	}
-	std::cout << "NOVA Bridge " << session.bridgeVersion << " (" << session.provider << "); granted:";
+	std::cout << "NOVA Bridge " << session.bridgeVersion << " (" << session.identity.helloProvider << "); granted:";
 	for(const std::string &scope : session.grantedScopes)
 		std::cout << " " << scope;
 	std::cout << "\n";
@@ -425,10 +439,10 @@ int commandInstall(const Options &options)
 		return 1;
 	}
 
-	RpiClient::Config rpiConfig;
-	rpiConfig.host = settings.consoleAddress;
-	rpiConfig.port = settings.installerPort;
-	RpiClient installer(rpiConfig);
+	provider::ProviderTarget target;
+	target.host = settings.consoleAddress;
+	target.installerPort = settings.installerPort;
+	provider::ProviderRouter installer(target);
 
 	FtpClient ftp(ftpConfigFrom(settings));
 	const bool byFtp = options.has("ftp");
@@ -440,11 +454,11 @@ int commandInstall(const Options &options)
 		std::string detail;
 		if(!installer.probe(&detail))
 		{
-			std::cerr << "Remote installer unavailable. Open Remote Package Installer on the console. ("
-					  << detail << ")\n";
+			std::cerr << detail << "\n";
 			server.stop();
 			return 1;
 		}
+		std::cout << "Installing through " << detail << "\n";
 	}
 
 	InstallQueue::Dependencies deps;

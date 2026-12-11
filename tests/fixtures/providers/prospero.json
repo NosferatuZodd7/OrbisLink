@@ -1,0 +1,64 @@
+{
+  "provider": "prospero",
+  "payload": "Prospero Manager (PS5, port 7070)",
+  "checked": "1.1, 1.2, 1.2.1 (the same routes in each)",
+  "note": "Interface facts only (routes, request and reply shapes, status codes), transcribed from the payload's public source and documentation as listed in docs/PROVIDERS.md. Every value is made up; no console was recorded. Addresses use 192.0.2.0/24 (documentation range).",
+  "routes": [
+    {
+      "name": "status",
+      "method": "GET",
+      "path": "/api/status",
+      "status": 200,
+      "body": "{\"name\":\"Prospero Manager\",\"version\":\"1.2.1\",\"author\":\"example\",\"http_port\":7070,\"ftp_port\":2121,\"elfldr_port\":9021,\"uptime_seconds\":42,\"instance_id\":\"00000000\",\"privileged\":true}"
+    },
+    {
+      "name": "status_unchecked_version",
+      "method": "GET",
+      "path": "/api/status",
+      "status": 200,
+      "body": "{\"name\":\"Prospero Manager\",\"version\":\"9.0\",\"author\":\"example\",\"http_port\":7070,\"ftp_port\":2121,\"elfldr_port\":9021,\"uptime_seconds\":42,\"instance_id\":\"00000000\",\"privileged\":true}"
+    },
+    {
+      "name": "pkg_idle",
+      "method": "GET",
+      "path": "/api/pkg/status",
+      "status": 200,
+      "body": "{\"phase\":\"idle\",\"loaded\":0,\"total\":0,\"speed_bps\":0,\"content_id\":\"\",\"title\":\"\",\"error\":\"\",\"has_staged_file\":false}"
+    },
+    {
+      "name": "pkg_queued",
+      "method": "GET",
+      "path": "/api/pkg/status",
+      "status": 200,
+      "body": "{\"phase\":\"queued\",\"loaded\":0,\"total\":0,\"speed_bps\":0,\"content_id\":\"EP0000-PPSA00000_00-EXAMPLE000000000\",\"title\":\"Example Game\",\"error\":\"\",\"has_staged_file\":false}"
+    },
+    {
+      "name": "pkg_error",
+      "method": "GET",
+      "path": "/api/pkg/status",
+      "status": 200,
+      "body": "{\"phase\":\"error\",\"loaded\":0,\"total\":0,\"speed_bps\":0,\"content_id\":\"\",\"title\":\"\",\"error\":\"the PKG service could not queue the install (error:install:0x80990015)\",\"has_staged_file\":false}"
+    },
+    {
+      "name": "install",
+      "method": "POST",
+      "path": "/api/pkg/install",
+      "status": 200,
+      "body": "{\"ok\":true,\"started\":true}"
+    },
+    {
+      "name": "install_missing",
+      "method": "POST",
+      "path": "/api/pkg/install",
+      "status": 400,
+      "body": "{\"error\":\"missing 'path' or 'url'\"}"
+    },
+    {
+      "name": "install_busy",
+      "method": "POST",
+      "path": "/api/pkg/install",
+      "status": 409,
+      "body": "{\"error\":\"a PKG install is already in progress\"}"
+    }
+  ]
+}

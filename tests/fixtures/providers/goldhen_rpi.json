@@ -1,0 +1,78 @@
+{
+  "provider": "goldhen",
+  "payload": "Remote Package Installer (flatz), as loaded with GoldHEN",
+  "checked": "f128341",
+  "note": "Interface facts only (routes, request and reply shapes, status codes), transcribed from the payload's public source and documentation as listed in docs/PROVIDERS.md. Every value is made up; no console was recorded. Addresses use 192.0.2.0/24 (documentation range). Numbers are hexadecimal without quotes and \"exists\" is a string, as its server.c writes them.",
+  "routes": [
+    {
+      "name": "is_exists",
+      "method": "POST",
+      "path": "/api/is_exists",
+      "status": 200,
+      "body": "{ \"status\": \"success\", \"exists\": \"true\", \"size\": 0x1A2B3C }"
+    },
+    {
+      "name": "install",
+      "method": "POST",
+      "path": "/api/install",
+      "status": 200,
+      "body": "{ \"status\": \"success\", \"task_id\": 0x7, \"title\": \"Example Game\" }"
+    },
+    {
+      "name": "install_no_space",
+      "method": "POST",
+      "path": "/api/install",
+      "status": 200,
+      "body": "{ \"status\": \"fail\", \"error_code\": 0x8002001C }"
+    },
+    {
+      "name": "install_duplicated",
+      "method": "POST",
+      "path": "/api/install",
+      "status": 200,
+      "body": "{ \"status\": \"fail\", \"error_code\": 0x80990015 }"
+    },
+    {
+      "name": "install_bad_request",
+      "method": "POST",
+      "path": "/api/install",
+      "status": 200,
+      "body": "{ \"status\": \"fail\", \"error\": \"example error text\" }"
+    },
+    {
+      "name": "progress",
+      "method": "POST",
+      "path": "/api/get_task_progress",
+      "status": 200,
+      "body": "{ \"status\": \"success\", \"bits\": 0x1, \"error\": 0, \"length\": 0x100000, \"transferred\": 0x80000, \"length_total\": 0x100000, \"transferred_total\": 0x80000, \"num_index\": 0, \"num_total\": 1, \"rest_sec\": 30, \"rest_sec_total\": 30, \"preparing_percent\": 100, \"local_copy_percent\": 0 }"
+    },
+    {
+      "name": "find_task",
+      "method": "POST",
+      "path": "/api/find_task",
+      "status": 200,
+      "body": "{ \"status\": \"success\", \"task_id\": 3 }"
+    },
+    {
+      "name": "uninstall_game_unknown_code",
+      "method": "POST",
+      "path": "/api/uninstall_game",
+      "status": 200,
+      "body": "{ \"status\": \"fail\", \"error_code\": 0x80FF1234 }"
+    },
+    {
+      "name": "task_command",
+      "method": "POST",
+      "path": "*",
+      "status": 200,
+      "body": "{ \"status\": \"success\" }"
+    },
+    {
+      "name": "get_refused",
+      "method": "GET",
+      "path": "*",
+      "status": 400,
+      "body": "{ \"status\": \"fail\", \"error\": \"Unsupported method\" }"
+    }
+  ]
+}

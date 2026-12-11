@@ -9,7 +9,7 @@ set(ORBISLINK_TESTS
 	test_web_remote_server
 	test_install_queue
 	test_ftp_listing
-	test_rpi_protocol
+	test_providers
 	test_settings
 	test_console_probe
 	test_link_rate
@@ -29,7 +29,7 @@ set(ORBISLINK_TESTS
 	test_organizer
 	test_cheats
 	test_klog_client
-	test_hen_provider
+	test_nova_probe
 	test_display_block
 	test_nova_credentials
 )
@@ -187,6 +187,8 @@ foreach(test_name ${ORBISLINK_TESTS})
 	target_include_directories(${test_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	add_test(NAME ${test_name} COMMAND ${test_name})
 endforeach()
+# Each payload's recorded interface (anonymized).
+target_compile_definitions(test_providers PRIVATE PROVIDER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/providers")
 
 # Integration test with the fake console (tools/mock-console).
 find_package(Python3 COMPONENTS Interpreter)

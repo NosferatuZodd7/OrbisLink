@@ -2,12 +2,15 @@
 #pragma once
 
 #include "orbislink/nova/nova_credentials.h"
+#include "orbislink/providers/nova_rules.h"
 #include "orbislink/qt/lifeline.h"
 
+#include <QHash>
 #include <QObject>
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
+#include <QVariantMap>
 
 #include <memory>
 #include <vector>
@@ -28,7 +31,7 @@ class NovaController : public QObject
 	Q_OBJECT
 	Q_PROPERTY(bool built READ built CONSTANT)
 	Q_PROPERTY(bool busy READ busy NOTIFY changed)
-	// The console shows a code and waits for it.
+	// The NOVA Runtime printed a code and waits for it.
 	Q_PROPERTY(bool waitingForCode READ waitingForCode NOTIFY changed)
 	Q_PROPERTY(QString message READ message NOTIFY changed)
 	Q_PROPERTY(bool messageIsError READ messageIsError NOTIFY changed)
@@ -40,6 +43,9 @@ class NovaController : public QObject
 	Q_PROPERTY(QStringList grantedScopes READ grantedScopes NOTIFY changed)
 	// {id, supported, available, granted, usable, permission, limitations}
 	Q_PROPERTY(QVariantList capabilities READ capabilities NOTIFY changed)
+	// The NOVA provider's ten after that login ({"status": "supported", …}:
+	// PROVIDER.md §6.2); empty before one worked.
+	Q_PROPERTY(QVariantMap providerSupport READ providerSupport NOTIFY changed)
 
 public:
 	explicit NovaController(QObject *parent = nullptr);
@@ -55,9 +61,10 @@ public:
 	QString bridgeVersion() const { return bridgeVersion_; }
 	QStringList grantedScopes() const { return grantedScopes_; }
 	QVariantList capabilities() const { return capabilities_; }
+	QVariantMap providerSupport() const { return providerSupport_; }
 
 	Q_INVOKABLE bool pairedWith(const QString &consoleId, const QString &address) const;
-	// Asks the console to show a 6-digit code.
+	// Asks for a 6-digit code (the NOVA Runtime prints it in its output).
 	Q_INVOKABLE void beginPairing(const QString &consoleId, const QString &address, int port);
 	Q_INVOKABLE void completePairing(const QString &code);
 	Q_INVOKABLE void cancelPairing();
@@ -97,6 +104,10 @@ private:
 	QString bridgeVersion_;
 	QStringList grantedScopes_;
 	QVariantList capabilities_;
+	QVariantMap providerSupport_;
+	// Who answered the first login to each console (its id and address) since
+	// the app started; a later login must match it (PROVIDER.md §6.5).
+	QHash<QString, provider::NovaIdentity> identities_;
 };
 
 } // namespace orbislink

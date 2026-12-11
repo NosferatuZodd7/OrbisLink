@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Pairing this PC with the console's NOVA Bridge: the console shows a
-// 6-digit code and this PC's name, and the code is typed here. The console
+// Pairing this PC with the console's NOVA Bridge: the NOVA Runtime prints a
+// 6-digit code in its output (that of the tool that loaded it, not on the TV),
+// and the code is typed here. The console
 // then trusts this PC for what it grants. What the pairing keeps (a device id
 // and its secret) stays in the controller: nothing of it reaches this page.
 import QtQuick
@@ -73,8 +74,8 @@ Dialog {
             wrapMode: Text.WordWrap
             color: Theme.textSecondary
             font.pixelSize: 13
-            text: qsTr("The console at %1 shows a 6-digit code and the name OrbisLink. Type the code here: "
-                       + "after three wrong codes the console cancels the pairing.").arg(dialog.address)
+            text: qsTr("Enter the 6-digit code printed by the NOVA Runtime on %1 (in the output of the tool you used to "
+                       + "load it). After three wrong codes the pairing is cancelled.").arg(dialog.address)
         }
         StyledField {
             id: field

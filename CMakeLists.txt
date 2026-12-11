@@ -75,7 +75,6 @@ add_library(orbislink_core STATIC
 	src/orbislink/http/local_http_server.cpp
 	src/orbislink/http/web_remote_server.cpp
 	src/orbislink/installer/error_codes.cpp
-	src/orbislink/installer/rpi_client.cpp
 	src/orbislink/library/archive_set.cpp
 	src/orbislink/library/console_library.cpp
 	src/orbislink/library/folder_package.cpp
@@ -96,8 +95,15 @@ add_library(orbislink_core STATIC
 	src/orbislink/pkg/pkg_inspector.cpp
 	src/orbislink/pkg/pkg_parts.cpp
 	src/orbislink/pkg/sfo_parser.cpp
-	src/orbislink/providers/hen_provider.cpp
+	src/orbislink/providers/console_provider.cpp
+	src/orbislink/providers/etahen_provider.cpp
+	src/orbislink/providers/generic_provider.cpp
+	src/orbislink/providers/goldhen_rpi_provider.cpp
+	src/orbislink/providers/nexhen_provider.cpp
 	src/orbislink/providers/nova_probe.cpp
+	src/orbislink/providers/nova_provider.cpp
+	src/orbislink/providers/prospero_provider.cpp
+	src/orbislink/providers/provider_router.cpp
 	src/orbislink/queue/install_queue.cpp
 	src/orbislink/saves/garlic_helper.cpp
 	src/orbislink/saves/save_decrypted.cpp

@@ -59,7 +59,7 @@ public:
 	InstallerResult installDirect(const std::vector<std::string> &urls, InstallTaskHandle *handle) override
 	{
 		if(!available.load())
-			return InstallerResult::failure("Remote installer unavailable. Open Remote Package Installer on the console.");
+			return InstallerResult::error(provider::ErrorKind::Unreachable, "Remote installer unavailable. Open Remote Package Installer on the console.");
 		if(duplicatedTimes.load() > 0)
 		{
 			--duplicatedTimes;
@@ -105,7 +105,7 @@ public:
 	InstallerResult taskProgress(int, TaskProgress *progress) override
 	{
 		if(!available.load())
-			return InstallerResult::failure("Remote installer unavailable. Open Remote Package Installer on the console.");
+			return InstallerResult::error(provider::ErrorKind::Unreachable, "Remote installer unavailable. Open Remote Package Installer on the console.");
 		const int64_t total = totalBytes.load();
 		int64_t done = transferred.load() + stepBytes.load();
 		if(done > total)

@@ -13,7 +13,7 @@
 │   ConsoleManager   service checks                          │
 │   PkgInspector     PKG header + PARAM.SFO + ICON0          │
 │   LocalHttpServer  serves pkg files to the console (Range) │
-│   IInstallerBackend ← RpiClient (API on 12800)             │
+│   IInstallerBackend ← ProviderRouter ← console providers   │
 │   FtpClient        libcurl, GoldHEN / etaHEN FTP           │
 │   InstallQueue     sequential queue, persistence           │
 │   SettingsStore    JSON in the data folder                 │
@@ -71,15 +71,15 @@ file.pkg
    ▼
 InstallQueue.enqueue()                 orders gd → gp → ac by TITLE_ID
    │
-   ├─ (optional) RpiClient.isExists()  "Reinstall / Skip"
+   ├─ (optional) installer.isExists()  "Reinstall / Skip"
    │
    ├─ LocalHttpServer.registerFile()   random token → /f/<token>/<name>.pkg
    │
-   ├─ RpiClient.installDirect([url])   POST /api/install  → task_id
+   ├─ installer.installDirect([url])   the provider picked (RPI: POST /api/install → task_id)
    │
    ├─ the console sends HEAD + GET with Range to the local server
    │
-   ├─ RpiClient.taskProgress(task_id)  POST every second → bytes, ETA, error
+   ├─ installer.taskProgress(task_id)  every second, to the provider that took it → bytes, ETA, error
    │     · 0 bytes served after 20 s  → "the console cannot reach the PC"
    │     · installer down             → queue paused, task back to Pending
    │
@@ -112,12 +112,14 @@ deleted afterwards.
 * `redactSensitive()` strips the Account ID, registration keys, tokens and
   passwords from everything that goes into the log.
 
-## Homebrew environment (`src/orbislink/providers/`)
+## Console providers (`src/orbislink/providers/`)
 
-Which environment the console runs (GoldHEN, etaHEN, nexHEN, NOVA Bridge or
-unknown) and a manifest of the capabilities seen working, built from what the
-service checks already found plus a read-only NOVA Bridge hello. It describes;
-it does not route anything yet. See [`NOVA_INTEGRATION.md`](NOVA_INTEGRATION.md).
+One adapter per payload (NOVA, GoldHEN's Remote Package Installer, nexHEN,
+etaHEN's DPI v2, Prospero Manager, and Generic: FTP and install by hand)
+behind one interface with NOVA-SDK's vocabulary. Each status check runs their
+detection side by side; `ProviderRouter` sends each install, uninstall and
+queue call to the best provider for it and falls back to the next. See
+[`PROVIDERS.md`](PROVIDERS.md) and [`NOVA_INTEGRATION.md`](NOVA_INTEGRATION.md).
 
 ## Status
 

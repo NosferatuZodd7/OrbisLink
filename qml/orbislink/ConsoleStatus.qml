@@ -39,22 +39,9 @@ Plate {
                 return app.consoles[i].hostId
         return ""
     }
-    function capabilityOf(id) {
-        var items = (details.environment || {}).capabilities || []
-        for (var i = 0; i < items.length; ++i)
-            if (items[i].id === id)
-                return items[i]
-        return null
-    }
     // Where the Bridge answered (0: it did not), and whether this build can pair with it.
-    readonly property int novaPort: {
-        var bridge = capabilityOf("nova_bridge")
-        return bridge && bridge.status === "available" ? bridge.port : 0
-    }
-    readonly property bool novaPairable: {
-        var pairing = capabilityOf("nova_pairing")
-        return pairing !== null && pairing.status === "available"
-    }
+    readonly property int novaPort: details.novaPort || 0
+    readonly property bool novaPairable: novaPort > 0 && hasNova && nova.built
     readonly property bool novaPaired: hasNova && (nova.pairedConsoles, nova.pairedWith(consoleId, address))
     // Logs in once the Bridge answers on a paired console, to show what it grants.
     function noticeBridge() {
@@ -96,40 +83,47 @@ Plate {
 
     function capabilityName(id) {
         switch (id) {
-        case "ftp": return qsTr("FTP")
-        case "rpi_install": return qsTr("Remote Package Installer")
-        case "etahen_dpi_install": return qsTr("etaHEN DPI v2")
-        case "nexhen_install": return qsTr("nexHEN package server")
+        case "install": return qsTr("install")
+        case "uninstall": return qsTr("uninstall")
+        case "installQueue": return qsTr("install queue")
+        case "status": return qsTr("status")
+        case "events": return qsTr("events")
+        case "restMode": return qsTr("rest mode")
         case "klog": return qsTr("kernel log")
-        case "elf_loader": return qsTr("payload loader")
-        case "nova_bridge": return qsTr("NOVA Bridge")
-        case "nova_pairing": return qsTr("NOVA pairing")
+        case "saves": return qsTr("saves")
+        case "files": return qsTr("files")
+        case "notify": return qsTr("notifications")
         }
         return id
     }
 
-    // The environment's line: what was seen working, the ports known but not
-    // knocked on, and what is not available (NOVA's features always, with why).
-    function environmentNote(environment) {
-        var verified = [], unchecked = [], missing = []
-        var items = environment.capabilities || []
+    // A provider's line: what it offers, what is not answering, and what its
+    // version was not checked for (that action only is off). NOVA's status
+    // and events are its manifest's, once this PC logged in.
+    function providerNote(provider) {
+        var session = provider.id === "nova" && hasNova && nova.sessionAddress === address
+        var offered = [], silent = [], untested = []
+        var items = provider.capabilities || []
         for (var i = 0; i < items.length; ++i) {
             var item = items[i]
+            var support = session && nova.providerSupport[item.id] ? nova.providerSupport[item.id] : item.support
             var name = capabilityName(item.id)
-            if (item.status === "available")
-                verified.push(item.port > 0 ? qsTr("%1 (port %2)").arg(name).arg(item.port) : name)
-            else if (item.status === "unchecked" && item.port > 0)
-                unchecked.push(qsTr("%1 (port %2)").arg(name).arg(item.port))
-            else if (item.status === "unavailable" || item.id.indexOf("nova_") === 0)
-                missing.push(name + ": " + item.reason)
+            if (support === "supported" && item.reach !== "silent")
+                offered.push(item.port > 0 ? qsTr("%1 (port %2)").arg(name).arg(item.port) : name)
+            else if (support === "supported")
+                silent.push(name + ": " + item.note)
+            else if (support === "untested")
+                untested.push(name + ": " + item.note)
         }
-        var lines = [qsTr("Told apart by: %1").arg(environment.detectedBy)]
-        if (verified.length > 0)
-            lines.push(qsTr("Verified: %1").arg(verified.join(", ")))
-        if (unchecked.length > 0)
-            lines.push(qsTr("Known, not checked: %1").arg(unchecked.join(", ")))
-        if (missing.length > 0)
-            lines.push(qsTr("Not available: %1").arg(missing.join("  ·  ")))
+        var lines = [qsTr("Told apart by: %1").arg(provider.detectedBy)]
+        if (offered.length > 0)
+            lines.push(qsTr("Offers: %1").arg(offered.join(", ")))
+        if (!session && provider.capabilitiesUnknown.length > 0)
+            lines.push(provider.capabilitiesUnknown)
+        if (silent.length > 0)
+            lines.push(qsTr("Not answering: %1").arg(silent.join("  ·  ")))
+        if (untested.length > 0)
+            lines.push(qsTr("Version not checked: %1").arg(untested.join("  ·  ")))
         return lines.join("\n")
     }
 
@@ -153,12 +147,24 @@ Plate {
 
     readonly property var rows: {
         var out = []
-        // The homebrew environment (GoldHEN, etaHEN, nexHEN, NOVA Bridge or unknown).
-        var environment = details.environment || {}
-        out.push({ label: qsTr("Environment"), state: "",
-                   value: environment.name ? environment.name + (environment.version ? " " + environment.version : "")
-                                           : qsTr("not known yet"),
-                   note: environment.name ? environmentNote(environment) : "" })
+        // The console providers found (NOVA, GoldHEN, nexHEN, etaHEN, Prospero
+        // Manager); FTP and install by hand when none is.
+        var providers = details.providers || []
+        var found = 0
+        for (var p = 0; p < providers.length; ++p) {
+            var provider = providers[p]
+            if (!provider.present || provider.id === "generic")
+                continue
+            ++found
+            out.push({ label: qsTr("Provider"), state: "",
+                       value: provider.name + (provider.version.length > 0 ? " " + provider.version : ""),
+                       note: providerNote(provider) })
+        }
+        if (found === 0)
+            out.push({ label: qsTr("Provider"), state: "",
+                       value: providers.length > 0 ? qsTr("none told apart: FTP and install by hand")
+                                                   : qsTr("not known yet"),
+                       note: "" })
         // The NOVA pairing, when a Bridge answered or this PC is paired.
         if (novaPort > 0 || novaPaired) {
             var session = hasNova && nova.sessionAddress === address
@@ -225,11 +231,12 @@ Plate {
                         : qsTr("not known yet: open a disk in Files"),
                    note: "" })
         // The installer.
+        // The installer: the provider installs go through now.
+        var via = details.installVia || {}
         out.push({ label: qsTr("Installer"), state: app.installerState,
                    value: app.installerState === "available"
-                          ? (details.installerDetail.indexOf("Prospero") === 0 || details.installerDetail.indexOf("nexHEN") === 0
-                             ? details.installerDetail
-                                                                              : qsTr("answers on port %1").arg(details.installerPort))
+                          ? (via.name ? qsTr("%1 · port %2").arg(via.name).arg(via.port)
+                                      : qsTr("answers on port %1").arg(details.installerPort))
                           : stateWord(app.installerState),
                    note: app.installerState === "available" ? "" : app.installerHint })
         if (ps5 && details.titanCore.length > 0)

@@ -1,0 +1,775 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The console providers (src/orbislink/providers): each adapter against its
+// payload's recorded interface (tests/fixtures/providers, anonymized), the
+// router's choice and fallback, and the NovaProvider rules of NOVA-SDK's
+// docs/PROVIDER.md. A payload whose answers change makes these fail here, not
+// on the user's console. No real console is involved.
+
+#include "fake_http_server.h"
+#include "orbislink/common/json.h"
+#include "orbislink/installer/error_codes.h"
+#include "orbislink/providers/nova_rules.h"
+#include "orbislink/providers/provider_router.h"
+#include "test_support.h"
+
+#include <mutex>
+#include <string>
+#include <vector>
+
+using namespace orbislink;
+using namespace orbislink::provider;
+using orbislink::test::FakeHttpServer;
+using orbislink::test::closedPort;
+
+namespace {
+
+std::string fixture(const std::string &name)
+{
+	return std::string(PROVIDER_FIXTURES) + "/" + name;
+}
+
+ProviderTarget targetAt(uint16_t port, bool ps5 = false)
+{
+	ProviderTarget target;
+	target.host = "127.0.0.1";
+	target.ps5 = ps5;
+	target.installerPort = port;
+	target.timeoutMs = 2000;
+	target.probeTimeoutMs = 1500;
+	target.maxAttempts = 1;
+	return target;
+}
+
+bool contains(const std::string &text, const std::string &part)
+{
+	return text.find(part) != std::string::npos;
+}
+
+// A provider whose report and answers the test sets.
+class ScriptedInstaller : public InstallOnlyBackend
+{
+public:
+	ScriptedInstaller() : InstallOnlyBackend("not offered") {}
+	std::string name() const override { return "scripted"; }
+	std::string endpoint() const override { return std::string(); }
+	bool probe(std::string *) override { return true; }
+	InstallerResult installDirect(const std::vector<std::string> &, InstallTaskHandle *) override
+	{
+		++installs;
+		return answer;
+	}
+	InstallerResult taskProgress(int, TaskProgress *) override
+	{
+		++progress;
+		return InstallerResult::success();
+	}
+	bool followsTasks() const override { return follows; }
+
+	InstallerResult answer = InstallerResult::success();
+	int installs = 0;
+	int progress = 0;
+	bool follows = true;
+};
+
+class ScriptedProvider : public ConsoleProvider
+{
+public:
+	ScriptedProvider(std::string id, Support install, Reach reach = Reach::Answered) : id_(std::move(id))
+	{
+		report = emptyReport(id_, id_);
+		report.present = true;
+		report.version = "1.0";
+		CapabilityInfo &item = report.capabilities[Capability::Install];
+		item.support = install;
+		item.reach = reach;
+		item.note = install == Support::Untested ? "not a version checked" : reach == Reach::Silent ? "silent" : "";
+	}
+	std::string id() const override { return id_; }
+	std::string displayName() const override { return id_; }
+	std::string versionsChecked() const override { return "1.0"; }
+	ProviderReport detect(const ProviderFacts &) override { return report; }
+	IInstallerBackend *installer() override { return &scripted; }
+
+	ProviderReport report;
+	ScriptedInstaller scripted;
+
+private:
+	std::string id_;
+};
+
+} // namespace
+
+// ── vocabulary and the NovaProvider rules (PROVIDER.md) ──────────────────
+
+ORBISLINK_TEST(vocabulary_is_the_sdk_s)
+{
+	CHECK_EQ(kAllCapabilities.size(), static_cast<size_t>(10));
+	const char *names[] = { "install", "uninstall", "installQueue", "status", "events", "restMode", "klog", "saves",
+		"files", "notify" };
+	for(size_t i = 0; i < kAllCapabilities.size(); ++i)
+		CHECK_EQ(std::string(toString(kAllCapabilities[i])), std::string(names[i]));
+	CHECK_EQ(std::string(toString(Support::Untested)), std::string("untested"));
+	CHECK_EQ(std::string(toString(ErrorKind::NotSupported)), std::string("notSupported"));
+	CHECK_EQ(std::string(toString(ErrorKind::VersionUntested)), std::string("versionUntested"));
+	CHECK_EQ(std::string(toString(ErrorKind::ProviderChanged)), std::string("providerChanged"));
+	CHECK_EQ(std::string(toString(ErrorKind::AuthRequired)), std::string("authRequired"));
+}
+
+ORBISLINK_TEST(nova_tri_state_comes_from_the_manifest_only)
+{
+	// §6.2: absent or supported:false → unsupported; available and granted
+	// are not even asked.
+	CapabilityMap map = novaSupport({ { "system.status", true }, { "events", false } }, "0.1.0");
+	CHECK_EQ(map.size(), static_cast<size_t>(10));
+	CHECK(map[Capability::Status] == Support::Supported);
+	CHECK(map[Capability::Events] == Support::Unsupported);
+	CHECK(map[Capability::Install] == Support::Unsupported);
+	CHECK(map[Capability::Klog] == Support::Unsupported);
+	CHECK(novaSupport({}, "0.1.0")[Capability::Status] == Support::Unsupported);
+	// A tested list without its version: untested; with it, or no list: supported.
+	CHECK(novaSupport({ { "system.status", true } }, "0.1.0", { "0.2.0" })[Capability::Status] == Support::Untested);
+	CHECK(novaSupport({ { "system.status", true } }, "0.2.0", { "0.2.0" })[Capability::Status] == Support::Supported);
+	CHECK(novaSupport({ { "system.status", false } }, "0.1.0", { "0.2.0" })[Capability::Status]
+		== Support::Unsupported);
+}
+
+ORBISLINK_TEST(nova_error_codes_map_to_kinds)
+{
+	// §6.4.
+	CHECK(novaErrorKind("METHOD_NOT_FOUND") == ErrorKind::NotSupported);
+	CHECK(novaErrorKind("CAPABILITY_UNSUPPORTED") == ErrorKind::NotSupported);
+	CHECK(novaErrorKind("UNAUTHENTICATED") == ErrorKind::AuthRequired);
+	CHECK(novaErrorKind("PERMISSION_DENIED") == ErrorKind::AuthRequired);
+	CHECK(novaErrorKind("SESSION_EXPIRED") == ErrorKind::AuthRequired);
+	CHECK(novaErrorKind("TRANSPORT_ERROR") == ErrorKind::Unreachable);
+	CHECK(novaErrorKind("CANCELLED") == ErrorKind::Unreachable);
+	CHECK(novaErrorKind("PROTOCOL_ERROR") == ErrorKind::ProviderChanged);
+	CHECK(novaErrorKind("UNSUPPORTED_VERSION") == ErrorKind::ProviderChanged);
+	CHECK(novaErrorKind("REPLAY_DETECTED") == ErrorKind::ProviderChanged);
+	CHECK(novaErrorKind("CAPABILITY_UNAVAILABLE") == ErrorKind::Failed);
+	CHECK(novaErrorKind("RATE_LIMITED") == ErrorKind::Failed);
+	CHECK(novaErrorKind("DEADLINE_EXCEEDED") == ErrorKind::Failed);
+}
+
+ORBISLINK_TEST(nova_identity_is_checked_after_every_login)
+{
+	// §6.5: each value compared only when both are known.
+	NovaIdentity first { "goldhen", "nova-runtime", 1 };
+	CHECK(novaIdentityChange(first, first).empty());
+	CHECK(novaIdentityChange(first, { "goldhen", "", 0 }).empty());
+	CHECK(contains(novaIdentityChange(first, { "etahen", "nova-runtime", 1 }), "hello provider"));
+	CHECK(contains(novaIdentityChange(first, { "goldhen", "other", 1 }), "provider.id"));
+	CHECK(contains(novaIdentityChange(first, { "goldhen", "nova-runtime", 2 }), "protocol major"));
+	CHECK_EQ(novaVersionMajor("1.0"), 1);
+	CHECK_EQ(novaVersionMajor("12"), 12);
+	CHECK_EQ(novaVersionMajor("1a.0"), 0);
+	CHECK_EQ(novaVersionMajor(""), 0);
+}
+
+ORBISLINK_TEST(providers_come_in_the_router_s_order)
+{
+	const auto providers = makeConsoleProviders(targetAt(12800));
+	std::vector<std::string> ids;
+	for(const auto &provider : providers)
+		ids.push_back(provider->id());
+	CHECK(ids == std::vector<std::string>({ "nova", "goldhen", "nexhen", "etahen", "prospero", "generic" }));
+	for(const auto &provider : providers)
+		CHECK(!provider->displayName().empty());
+}
+
+// ── GoldHEN · Remote Package Installer (goldhen_rpi.json) ────────────────
+
+ORBISLINK_TEST(rpi_install_sends_the_expected_body)
+{
+	FakeHttpServer server;
+	CHECK(server.serveFixture(fixture("goldhen_rpi.json")));
+	CHECK(server.start());
+	auto provider = makeGoldHenRpiProvider(targetAt(server.port()));
+	IInstallerBackend &rpi = *provider->installer();
+	InstallTaskHandle handle;
+	CHECK(rpi.installDirect({ "http://192.0.2.10:8765/f/abc/game.pkg" }, &handle).ok);
+	CHECK_EQ(handle.taskId, 7);
+	CHECK_EQ(handle.title, std::string("Example Game"));
+	CHECK_EQ(server.lastPath(), std::string("/api/install"));
+	const Json sent = Json::parse(server.lastBody());
+	CHECK_EQ(sent["type"].toString(), std::string("direct"));
+	CHECK_EQ(sent["packages"].size(), static_cast<size_t>(1));
+	CHECK_EQ(sent["packages"].at(0).toString(), std::string("http://192.0.2.10:8765/f/abc/game.pkg"));
+	CHECK(rpi.followsTasks());
+	CHECK(!rpi.installsFromConsole());
+}
+
+ORBISLINK_TEST(rpi_console_errors_are_described)
+{
+	FakeHttpServer server;
+	CHECK(server.serveFixture(fixture("goldhen_rpi.json")));
+	CHECK(server.start());
+	auto provider = makeGoldHenRpiProvider(targetAt(server.port()));
+	IInstallerBackend &rpi = *provider->installer();
+	InstallTaskHandle handle;
+
+	server.prefer("install_no_space");
+	InstallerResult result = rpi.installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle);
+	CHECK(!result.ok);
+	CHECK(result.kind == ErrorKind::Failed);
+	CHECK_EQ(result.errorCode, 0x8002001Cu);
+	CHECK(contains(result.message, "Not enough space"));
+	CHECK(isOutOfSpaceError(result.errorCode));
+
+	FakeHttpServer duplicated;
+	CHECK(duplicated.serveFixture(fixture("goldhen_rpi.json")));
+	duplicated.prefer("install_duplicated");
+	CHECK(duplicated.start());
+	auto other = makeGoldHenRpiProvider(targetAt(duplicated.port()));
+	result = other->installer()->installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle);
+	CHECK_EQ(result.errorCode, kBgftTaskDuplicated);
+	CHECK(contains(result.message, "TASK_DUPLICATED"));
+	CHECK(contains(result.message, "0x80990015"));
+	CHECK(!isOutOfSpaceError(result.errorCode));
+
+	// An unknown code shows in hexadecimal.
+	result = rpi.uninstallGame("CUSA00001");
+	CHECK(!result.ok);
+	CHECK(contains(result.message, "0x80FF1234"));
+	CHECK_EQ(server.lastPath(), std::string("/api/uninstall_game"));
+
+	// The other failure shape: its own words.
+	FakeHttpServer bad;
+	CHECK(bad.serveFixture(fixture("goldhen_rpi.json")));
+	bad.prefer("install_bad_request");
+	CHECK(bad.start());
+	auto third = makeGoldHenRpiProvider(targetAt(bad.port()));
+	result = third->installer()->installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle);
+	CHECK_EQ(result.message, std::string("example error text"));
+}
+
+ORBISLINK_TEST(rpi_reads_hexadecimal_replies)
+{
+	FakeHttpServer server;
+	CHECK(server.serveFixture(fixture("goldhen_rpi.json")));
+	CHECK(server.start());
+	auto provider = makeGoldHenRpiProvider(targetAt(server.port()));
+	IInstallerBackend &rpi = *provider->installer();
+
+	bool exists = false;
+	int64_t size = -1;
+	CHECK(rpi.isExists("CUSA00001", &exists, &size).ok);
+	CHECK(exists);
+	CHECK_EQ(size, 0x1A2B3C);
+	CHECK_EQ(Json::parse(server.lastBody())["title_id"].toString(), std::string("CUSA00001"));
+
+	TaskProgress progress;
+	CHECK(rpi.taskProgress(7, &progress).ok);
+	CHECK_EQ(progress.lengthTotal, 0x100000);
+	CHECK_EQ(progress.transferredTotal, 0x80000);
+	CHECK_EQ(progress.restSecTotal, 30u);
+	CHECK(!progress.finished());
+	CHECK_EQ(server.lastPath(), std::string("/api/get_task_progress"));
+	CHECK_EQ(Json::parse(server.lastBody())["task_id"].toInt(), 7);
+
+	int taskId = -1;
+	CHECK(rpi.findTask("EP0000-CUSA00001_00-EXAMPLE000000000", TaskSubType::Game, &taskId).ok);
+	CHECK_EQ(taskId, 3);
+	CHECK_EQ(Json::parse(server.lastBody())["sub_type"].toInt(), 6); // Game, in its README
+
+	CHECK(rpi.pauseTask(1).ok);
+	CHECK_EQ(server.lastPath(), std::string("/api/pause_task"));
+	CHECK(rpi.resumeTask(1).ok);
+	CHECK_EQ(server.lastPath(), std::string("/api/resume_task"));
+	CHECK(rpi.stopTask(1).ok);
+	CHECK_EQ(server.lastPath(), std::string("/api/stop_task"));
+	CHECK(rpi.unregisterTask(1).ok);
+	CHECK_EQ(server.lastPath(), std::string("/api/unregister_task"));
+	CHECK(rpi.uninstallPatch("CUSA00001").ok);
+	CHECK_EQ(server.lastPath(), std::string("/api/uninstall_patch"));
+	CHECK(rpi.uninstallAdditionalContent("EP0000-CUSA00001_00-EXAMPLEDLC000001").ok);
+	CHECK_EQ(server.lastPath(), std::string("/api/uninstall_ac"));
+}
+
+ORBISLINK_TEST(a_reply_that_is_not_the_rpi_api_is_explained_not_parsed)
+{
+	// The A5 report: an installer port answering 405/404 in plain text (here
+	// nexHEN's package server) gave "invalid literal (position 0)". It is a
+	// readable "does not offer the API", and the provider has changed.
+	FakeHttpServer server;
+	CHECK(server.serveFixture(fixture("nexhen.json")));
+	CHECK(server.start());
+	auto provider = makeGoldHenRpiProvider(targetAt(server.port()));
+	bool exists = true;
+	const InstallerResult result = provider->installer()->isExists("CUSA00001", &exists, nullptr);
+	CHECK(!result.ok);
+	CHECK(result.kind == ErrorKind::ProviderChanged);
+	CHECK(contains(result.message, "does not offer the Remote Package Installer API"));
+	CHECK(contains(result.message, "(HTTP 404)"));
+	CHECK(!contains(result.message, "invalid literal"));
+	CHECK(!contains(result.message, "position 0"));
+
+	// The same with a 405 to the probe.
+	FakeHttpServer refusing;
+	refusing.setHandler([](const std::string &, const std::string &, const std::string &) {
+		return FakeHttpServer::Answer { 405, "This request must be a POST", "text/plain", false };
+	});
+	CHECK(refusing.start());
+	auto other = makeGoldHenRpiProvider(targetAt(refusing.port()));
+	TaskProgress progress;
+	const InstallerResult polled = other->installer()->taskProgress(3, &progress);
+	CHECK(polled.kind == ErrorKind::ProviderChanged);
+	CHECK(contains(polled.message, "(HTTP 405)"));
+	CHECK(!other->detect(ProviderFacts()).present);
+}
+
+ORBISLINK_TEST(rpi_not_answering_is_unreachable)
+{
+	auto provider = makeGoldHenRpiProvider(targetAt(closedPort()));
+	const InstallerResult result = provider->installer()->isExists("CUSA00001", nullptr, nullptr);
+	CHECK(!result.ok);
+	CHECK(result.unavailable());
+	CHECK(contains(result.message, "Remote installer unavailable"));
+	CHECK(!provider->installer()->probe(nullptr));
+}
+
+ORBISLINK_TEST(goldhen_is_detected_by_its_api_or_by_what_ftp_says)
+{
+	FakeHttpServer server;
+	CHECK(server.serveFixture(fixture("goldhen_rpi.json")));
+	CHECK(server.start());
+	ProviderFacts facts;
+	facts.ftpOk = true;
+	facts.ftpPort = 2121;
+	facts.ftpGreeting = "220 GoldHEN v2.4b18 FTP Server ready.";
+
+	ProviderReport report = makeGoldHenRpiProvider(targetAt(server.port()))->detect(facts);
+	CHECK(report.present);
+	CHECK_EQ(report.version, std::string("2.4b18"));
+	CHECK(report.offers(Capability::Install));
+	CHECK(report.offers(Capability::Uninstall));
+	CHECK(report.offers(Capability::InstallQueue));
+	CHECK_EQ(report.info(Capability::Install).port, server.port());
+	CHECK_EQ(report.info(Capability::Klog).port, static_cast<uint16_t>(3232));
+	CHECK(report.info(Capability::Files).reach == Reach::Answered);
+	CHECK(report.info(Capability::Notify).support == Support::Unsupported);
+	CHECK_EQ(report.capabilities.size(), static_cast<size_t>(10));
+
+	// Its installer closed: still GoldHEN (its greeting), the install supported
+	// but silent, and why.
+	report = makeGoldHenRpiProvider(targetAt(closedPort()))->detect(facts);
+	CHECK(report.present);
+	CHECK(report.info(Capability::Install).support == Support::Supported);
+	CHECK(report.info(Capability::Install).reach == Reach::Silent);
+	CHECK(!report.offers(Capability::Install));
+	CHECK(contains(report.info(Capability::Install).note, "open it on the console"));
+
+	// Something else on its port.
+	FakeHttpServer nexHen;
+	CHECK(nexHen.serveFixture(fixture("nexhen.json")));
+	CHECK(nexHen.start());
+	report = makeGoldHenRpiProvider(targetAt(nexHen.port()))->detect(facts);
+	CHECK(contains(report.info(Capability::Install).note, "Another installer answers"));
+
+	// Its folder in /data says it when the greeting does not.
+	facts.ftpGreeting = "220 FTP ready";
+	facts.henFolder = "GoldHEN";
+	report = makeGoldHenRpiProvider(targetAt(closedPort()))->detect(facts);
+	CHECK(report.present);
+	CHECK(contains(report.detectedBy, "folder"));
+
+	// Nothing: not there.
+	facts.henFolder.clear();
+	CHECK(!makeGoldHenRpiProvider(targetAt(closedPort()))->detect(facts).present);
+}
+
+// ── nexHEN (nexhen.json) ──────────────────────────────────────────────────
+
+ORBISLINK_TEST(nexhen_installs_by_target_and_follows_its_queue)
+{
+	FakeHttpServer server;
+	CHECK(server.serveFixture(fixture("nexhen.json")));
+	CHECK(server.start());
+	auto provider = makeNexHenProvider(targetAt(server.port()));
+
+	const ProviderReport report = provider->detect(ProviderFacts());
+	CHECK(report.present);
+	CHECK(report.version.empty()); // it does not say it
+	CHECK(report.offers(Capability::Install));
+	CHECK(report.offers(Capability::InstallQueue));
+	CHECK(report.info(Capability::Uninstall).support == Support::Unsupported);
+	CHECK(contains(report.info(Capability::Uninstall).note, "does not offer the Remote Package Installer API"));
+
+	IInstallerBackend &nexHen = *provider->installer();
+	InstallTaskHandle handle;
+	CHECK(nexHen.installDirect({ "http://192.0.2.10:8765/f/abc/game.pkg" }, &handle).ok);
+	CHECK_EQ(handle.taskId, -1);
+	CHECK_EQ(server.lastPath(), std::string("/api/install"));
+	CHECK_EQ(Json::parse(server.lastBody())["target"].toString(), std::string("http://192.0.2.10:8765/f/abc/game.pkg"));
+	CHECK(nexHen.followsTasks());
+
+	server.prefer("state_uploading");
+	TaskProgress progress;
+	CHECK(nexHen.taskProgress(-1, &progress).ok);
+	CHECK_EQ(progress.transferredTotal, static_cast<int64_t>(40));
+	CHECK_EQ(progress.lengthTotal, static_cast<int64_t>(100));
+	CHECK(!progress.finished());
+
+	server.prefer("state_done");
+	progress = TaskProgress();
+	CHECK(nexHen.taskProgress(-1, &progress).ok);
+	CHECK(progress.finished());
+	CHECK(progress.errorText.empty());
+
+	// What it does not do is said at once, without asking it (PROVIDER.md §3).
+	const int asked = server.requests();
+	const InstallerResult exists = nexHen.isExists("CUSA00001", nullptr, nullptr);
+	CHECK(exists.kind == ErrorKind::NotSupported);
+	CHECK(contains(exists.message, "nexHEN does not offer the Remote Package Installer API"));
+	CHECK_EQ(server.requests(), asked);
+}
+
+ORBISLINK_TEST(nexhen_errors_are_its_own_words)
+{
+	FakeHttpServer server;
+	CHECK(server.serveFixture(fixture("nexhen.json")));
+	server.prefer("install_refused");
+	server.prefer("state_error");
+	CHECK(server.start());
+	auto provider = makeNexHenProvider(targetAt(server.port()));
+	InstallTaskHandle handle;
+	const InstallerResult refused = provider->installer()->installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle);
+	CHECK(!refused.ok);
+	CHECK(refused.kind == ErrorKind::Failed);
+	CHECK_EQ(refused.message, std::string("nexHEN refused the install: example refusal text"));
+}
+
+ORBISLINK_TEST(nexhen_install_error_reaches_the_progress)
+{
+	FakeHttpServer server;
+	CHECK(server.serveFixture(fixture("nexhen.json")));
+	CHECK(server.start());
+	auto provider = makeNexHenProvider(targetAt(server.port()));
+	InstallTaskHandle handle;
+	CHECK(provider->installer()->installDirect({ "http://192.0.2.10:8765/f/abc/game.pkg" }, &handle).ok);
+	server.prefer("state_error");
+	TaskProgress progress;
+	CHECK(provider->installer()->taskProgress(-1, &progress).ok);
+	CHECK(contains(progress.errorText, "install failed 0x80990085"));
+}
+
+ORBISLINK_TEST(nexhen_queue_in_another_shape_is_another_provider)
+{
+	FakeHttpServer server;
+	CHECK(server.serveFixture(fixture("nexhen.json")));
+	server.prefer("state_other_shape");
+	CHECK(server.start());
+	auto provider = makeNexHenProvider(targetAt(server.port()));
+	// Not detected (§1: the answer is not this provider)...
+	CHECK(!provider->detect(ProviderFacts()).present);
+	// ...and at call time a changed provider, in words.
+	TaskProgress progress;
+	const InstallerResult polled = provider->installer()->taskProgress(-1, &progress);
+	CHECK(polled.kind == ErrorKind::ProviderChanged);
+	CHECK(contains(polled.message, "not nexHEN's package server"));
+}
+
+// ── etaHEN's DPI v2 (etahen_dpi_v2.json) ─────────────────────────────────
+
+ORBISLINK_TEST(etahen_dpi_v2_installs_with_a_form)
+{
+	FakeHttpServer server;
+	CHECK(server.serveFixture(fixture("etahen_dpi_v2.json")));
+	CHECK(server.start());
+	auto provider = makeEtaHenProvider(targetAt(server.port(), true));
+	ProviderFacts facts;
+	facts.ftpOk = true;
+	facts.ftpPort = 1337;
+	const ProviderReport report = provider->detect(facts);
+	CHECK(report.present);
+	CHECK(report.offers(Capability::Install));
+	CHECK(!report.offers(Capability::InstallQueue));
+	CHECK_EQ(report.info(Capability::Klog).port, static_cast<uint16_t>(9081));
+	CHECK_EQ(report.info(Capability::Files).port, static_cast<uint16_t>(1337));
+
+	IInstallerBackend &dpi = *provider->installer();
+	CHECK(dpi.installsFromConsole());
+	CHECK(!dpi.followsTasks());
+	InstallTaskHandle handle;
+	CHECK(dpi.installDirect({ "/data/pkg/Example Game.pkg" }, &handle).ok);
+	CHECK_EQ(handle.taskId, -1);
+	CHECK_EQ(server.lastPath(), std::string("/"));
+	CHECK_EQ(server.lastBody(), std::string("url=/data/pkg/Example%20Game.pkg"));
+	CHECK(contains(server.lastHeaders(), "application/x-www-form-urlencoded"));
+
+	server.prefer("install_duplicated");
+	InstallerResult refused = dpi.installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle);
+	CHECK(!refused.ok);
+	CHECK_EQ(refused.errorCode, kBgftTaskDuplicated);
+	CHECK(contains(refused.message, "TASK_DUPLICATED"));
+
+	FakeHttpServer changed;
+	CHECK(changed.serveFixture(fixture("etahen_dpi_v2.json")));
+	changed.prefer("install_other_words");
+	CHECK(changed.start());
+	auto other = makeEtaHenProvider(targetAt(changed.port(), true));
+	refused = other->installer()->installDirect({ "/data/pkg/x.pkg" }, &handle);
+	CHECK(refused.kind == ErrorKind::ProviderChanged);
+
+	const int asked = server.requests();
+	CHECK(dpi.isExists("PPSA00001", nullptr, nullptr).kind == ErrorKind::NotSupported);
+	CHECK_EQ(server.requests(), asked);
+}
+
+ORBISLINK_TEST(etahen_is_not_asked_on_a_ps4)
+{
+	FakeHttpServer server;
+	CHECK(server.serveFixture(fixture("etahen_dpi_v2.json")));
+	CHECK(server.start());
+	CHECK(!makeEtaHenProvider(targetAt(server.port(), false))->detect(ProviderFacts()).present);
+	CHECK_EQ(server.requests(), 0);
+	// On a PS5 with DPI v2 off, its greeting still names it, and why it does not install.
+	ProviderFacts facts;
+	facts.ftpOk = true;
+	facts.ftpGreeting = "220 etaHEN FTP Server";
+	const ProviderReport report = makeEtaHenProvider(targetAt(closedPort(), true))->detect(facts);
+	CHECK(report.present);
+	CHECK(report.info(Capability::Install).reach == Reach::Silent);
+	CHECK(contains(report.info(Capability::Install).note, "DPI_v2=1"));
+}
+
+// ── Prospero Manager (prospero.json) ─────────────────────────────────────
+
+ORBISLINK_TEST(prospero_installs_when_its_version_was_checked)
+{
+	FakeHttpServer server;
+	CHECK(server.serveFixture(fixture("prospero.json")));
+	server.prefer("pkg_queued");
+	CHECK(server.start());
+	auto provider = makeProsperoProvider(targetAt(closedPort(), true), server.port(), 10000);
+	const ProviderReport report = provider->detect(ProviderFacts());
+	CHECK(report.present);
+	CHECK_EQ(report.version, std::string("1.2.1"));
+	CHECK(report.offers(Capability::Install));
+	CHECK_EQ(report.info(Capability::Install).port, server.port());
+
+	IInstallerBackend &prospero = *provider->installer();
+	InstallTaskHandle handle;
+	CHECK(prospero.installDirect({ "/data/pkg/Example Game.pkg" }, &handle).ok);
+	CHECK_EQ(handle.taskId, -1);
+	CHECK(!prospero.followsTasks());
+	CHECK_EQ(server.lastMethod(), std::string("GET")); // followed to "queued"
+
+	// Not on a PS4.
+	CHECK(!makeProsperoProvider(targetAt(closedPort(), false), server.port(), 1000)->detect(ProviderFacts()).present);
+}
+
+ORBISLINK_TEST(prospero_version_not_checked_is_untested_and_not_used)
+{
+	FakeHttpServer server;
+	CHECK(server.serveFixture(fixture("prospero.json")));
+	server.prefer("status_unchecked_version");
+	CHECK(server.start());
+	const ProviderTarget target = targetAt(closedPort(), true);
+	std::vector<std::unique_ptr<ConsoleProvider>> providers;
+	providers.push_back(makeProsperoProvider(target, server.port(), 1000));
+	ProviderRouter router(std::move(providers), true, "prospero");
+	const ProviderReport report = router.reports().front();
+	CHECK(report.present);
+	CHECK_EQ(report.version, std::string("9.0"));
+	CHECK(report.info(Capability::Install).support == Support::Untested);
+	CHECK(contains(report.info(Capability::Install).note, "1.1, 1.2, 1.2.1"));
+
+	// Only that action is off, and the console is not asked to install.
+	InstallTaskHandle handle;
+	const InstallerResult result = router.installDirect({ "/data/pkg/x.pkg" }, &handle);
+	CHECK(result.kind == ErrorKind::VersionUntested);
+	CHECK(contains(result.message, "9.0"));
+	CHECK(server.lastPath() != "/api/pkg/install");
+}
+
+ORBISLINK_TEST(prospero_waits_while_busy_and_reports_the_console_s_code)
+{
+	std::mutex mutex;
+	std::string phase = "idle";
+	int busyOnce = 1;
+	int polls = 0;
+	FakeHttpServer server;
+	const std::vector<orbislink::test::FixtureRoute> routes = orbislink::test::loadFixture(fixture("prospero.json"));
+	auto body = [&routes](const std::string &name) {
+		for(const auto &route : routes)
+			if(route.name == name)
+				return route.body;
+		return std::string();
+	};
+	server.setHandler([&](const std::string &method, const std::string &path, const std::string &) {
+		std::lock_guard<std::mutex> lock(mutex);
+		if(method == "GET" && path == "/api/status")
+			return FakeHttpServer::Answer { 200, body("status") };
+		if(method == "GET" && path == "/api/pkg/status")
+		{
+			if(phase == "installing" && ++polls >= 2)
+				phase = "error";
+			return FakeHttpServer::Answer { 200, body(phase == "error" ? "pkg_error" : "pkg_idle") };
+		}
+		if(method == "POST" && path == "/api/pkg/install")
+		{
+			if(busyOnce-- > 0)
+				return FakeHttpServer::Answer { 409, body("install_busy") };
+			phase = "installing";
+			return FakeHttpServer::Answer { 200, body("install") };
+		}
+		return FakeHttpServer::Answer { 404, R"({"error":"not found"})" };
+	});
+	CHECK(server.start());
+	auto provider = makeProsperoProvider(targetAt(closedPort(), true), server.port(), 10000);
+	InstallTaskHandle handle;
+	const InstallerResult refused = provider->installer()->installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle);
+	CHECK(!refused.ok);
+	CHECK_EQ(refused.errorCode, kBgftTaskDuplicated);
+	server.stop();
+	// Gone: unreachable, and the queue waits for it.
+	CHECK(provider->installer()->installDirect({ "/data/pkg/x.pkg" }, &handle).unavailable());
+}
+
+// ── Generic ──────────────────────────────────────────────────────────────
+
+ORBISLINK_TEST(generic_is_always_there)
+{
+	ProviderFacts facts;
+	facts.ftpOk = true;
+	facts.ftpPort = 2121;
+	facts.ftpGreeting = "220 GoldHEN v2.4b18 FTP Server ready.";
+	facts.klogPort = 9081;
+	const ProviderReport report = makeGenericProvider(targetAt(12800))->detect(facts);
+	CHECK(report.present);
+	CHECK_EQ(report.version, std::string("GoldHEN 2.4b18"));
+	CHECK(report.offers(Capability::Files));
+	CHECK_EQ(report.info(Capability::Klog).port, static_cast<uint16_t>(9081));
+	CHECK(report.info(Capability::Install).support == Support::Unsupported);
+	CHECK(contains(report.info(Capability::Install).note, "over FTP"));
+	CHECK(makeGenericProvider(targetAt(12800))->installer() == nullptr);
+	facts.ftpOk = false;
+	CHECK(!makeGenericProvider(targetAt(12800))->detect(facts).offers(Capability::Files));
+}
+
+// ── the router ───────────────────────────────────────────────────────────
+
+ORBISLINK_TEST(router_falls_back_and_keeps_the_install_with_its_provider)
+{
+	auto first = std::make_unique<ScriptedProvider>("first", Support::Supported);
+	auto second = std::make_unique<ScriptedProvider>("second", Support::Supported);
+	ScriptedProvider *a = first.get();
+	ScriptedProvider *b = second.get();
+	a->scripted.answer = InstallerResult::error(ErrorKind::ProviderChanged, "changed");
+	std::vector<std::unique_ptr<ConsoleProvider>> providers;
+	providers.push_back(std::move(first));
+	providers.push_back(std::move(second));
+	ProviderRouter router(std::move(providers), false);
+	CHECK_EQ(router.choice(), std::string("auto"));
+	CHECK_EQ(router.pick(Capability::Install), std::string()); // not checked yet: nothing asked
+	CHECK_EQ(router.reports().size(), static_cast<size_t>(2));
+	CHECK_EQ(router.pick(Capability::Install), std::string("first"));
+
+	InstallTaskHandle handle;
+	CHECK(router.installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle).ok);
+	CHECK_EQ(a->scripted.installs, 1);
+	CHECK_EQ(b->scripted.installs, 1);
+	// Progress goes to the one that took it.
+	TaskProgress progress;
+	CHECK(router.taskProgress(1, &progress).ok);
+	CHECK_EQ(b->scripted.progress, 1);
+	CHECK_EQ(a->scripted.progress, 0);
+
+	// A refusal by the console is not another provider's to try.
+	a->scripted.answer = InstallerResult::failure("refused");
+	CHECK(!router.installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle).ok);
+	CHECK_EQ(b->scripted.installs, 1);
+}
+
+ORBISLINK_TEST(router_follows_the_choice)
+{
+	auto first = std::make_unique<ScriptedProvider>("first", Support::Supported);
+	auto second = std::make_unique<ScriptedProvider>("second", Support::Supported);
+	ScriptedProvider *a = first.get();
+	ScriptedProvider *b = second.get();
+	b->scripted.follows = false;
+	std::vector<std::unique_ptr<ConsoleProvider>> providers;
+	providers.push_back(std::move(first));
+	providers.push_back(std::move(second));
+	ProviderRouter router(std::move(providers), true, "second");
+	CHECK_EQ(router.choice(), std::string("second"));
+	CHECK(router.installsFromConsole());
+	router.reports();
+	CHECK_EQ(router.pick(Capability::Install), std::string("second"));
+	CHECK(!router.followsTasks());
+	InstallTaskHandle handle;
+	CHECK(router.installDirect({ "/data/pkg/x.pkg" }, &handle).ok);
+	CHECK_EQ(a->scripted.installs, 0);
+	CHECK_EQ(b->scripted.installs, 1);
+	// Switched without a restart; an unknown one is Automatic.
+	router.setChoice("first");
+	CHECK_EQ(router.pick(Capability::Install), std::string("first"));
+	router.setChoice("nothing-like-it");
+	CHECK_EQ(router.choice(), std::string("auto"));
+}
+
+ORBISLINK_TEST(router_says_why_nothing_can)
+{
+	{
+		// Supported but silent: unreachable (the queue waits), with its note.
+		std::vector<std::unique_ptr<ConsoleProvider>> providers;
+		providers.push_back(std::make_unique<ScriptedProvider>("quiet", Support::Supported, Reach::Silent));
+		ProviderRouter router(std::move(providers), false);
+		InstallTaskHandle handle;
+		const InstallerResult result = router.installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle);
+		CHECK(result.unavailable());
+		CHECK_EQ(result.message, std::string("quiet: silent"));
+	}
+	{
+		// Untested: that action only, with the version.
+		std::vector<std::unique_ptr<ConsoleProvider>> providers;
+		providers.push_back(std::make_unique<ScriptedProvider>("new", Support::Untested));
+		ProviderRouter router(std::move(providers), false);
+		InstallTaskHandle handle;
+		const InstallerResult result = router.installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle);
+		CHECK(result.kind == ErrorKind::VersionUntested);
+		CHECK_EQ(result.message, std::string("new 1.0: not a version checked"));
+	}
+	{
+		// Nothing installs: what to do by hand.
+		std::vector<std::unique_ptr<ConsoleProvider>> providers;
+		providers.push_back(std::make_unique<ScriptedProvider>("none", Support::Unsupported));
+		ProviderRouter router(std::move(providers), false);
+		std::string why;
+		router.reports();
+		CHECK_EQ(router.pick(Capability::Install, &why), std::string());
+		CHECK(contains(why, "over FTP"));
+		CHECK(router.uninstallGame("CUSA00001").kind == ErrorKind::NotSupported);
+		CHECK(!router.probe(nullptr));
+	}
+}
+
+ORBISLINK_TEST(router_on_a_nexhen_console_explains_what_it_lacks)
+{
+	// End to end with the real adapters: nexHEN on the installer port of a
+	// PS4, nothing else.
+	FakeHttpServer server;
+	CHECK(server.serveFixture(fixture("nexhen.json")));
+	CHECK(server.start());
+	ProviderRouter router(targetAt(server.port()));
+	std::string detail;
+	CHECK(router.probe(&detail));
+	CHECK(contains(detail, "nexHEN"));
+	CHECK_EQ(router.pick(Capability::Install), std::string("nexhen"));
+	CHECK(router.followsTasks());
+	bool exists = true;
+	const InstallerResult result = router.isExists("CUSA00001", &exists, nullptr);
+	CHECK(result.kind == ErrorKind::NotSupported);
+	CHECK(contains(result.message, "nexHEN does not offer the Remote Package Installer API"));
+	CHECK(!contains(result.message, "invalid literal"));
+	InstallTaskHandle handle;
+	CHECK(router.installDirect({ "http://192.0.2.10:8765/f/abc/game.pkg" }, &handle).ok);
+	server.prefer("state_done");
+	TaskProgress progress;
+	CHECK(router.taskProgress(-1, &progress).ok);
+	CHECK(progress.finished());
+}
+
+TEST_MAIN()

@@ -445,7 +445,8 @@ src/orbislink/
   net/        sockets, HTTP client (libcurl), local interface choice
   pkg/        PkgInspector, PARAM.SFO parser
   http/       LocalHttpServer (Range/206, tokens, IP restriction)
-  installer/  IInstallerBackend, RpiClient, error code descriptions
+  installer/  IInstallerBackend, error code descriptions
+  providers/  console providers (one adapter per payload) and their router
   ftp/        FtpClient (libcurl)
   queue/      InstallQueue with persistence
   settings/   SettingsStore

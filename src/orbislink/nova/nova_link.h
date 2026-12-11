@@ -2,6 +2,7 @@
 #pragma once
 
 #include "orbislink/nova/nova_credentials.h"
+#include "orbislink/providers/nova_rules.h"
 
 #include <cstdint>
 #include <memory>
@@ -27,6 +28,7 @@ struct NovaLinkResult
 {
 	bool ok = false;
 	std::string code;    // the protocol's error code ("UNAUTHENTICATED", "TRANSPORT_ERROR", …), "" on success
+	provider::ErrorKind kind = provider::ErrorKind::Failed; // the code's kind (PROVIDER.md §6.4)
 	std::string message; // what the SDK or the Bridge said (English, for the log and the dialog)
 	int64_t retryAfterMs = 0; // RATE_LIMITED: how long the Bridge asks to wait
 };
@@ -34,7 +36,9 @@ struct NovaLinkResult
 struct NovaSessionInfo
 {
 	std::string bridgeVersion;
-	std::string provider;
+	// Who answered: the hello's provider, and system.getInfo's provider.id
+	// and protocol major when this pairing may call it (PROVIDER.md §6.5).
+	provider::NovaIdentity identity;
 	std::vector<std::string> grantedScopes;
 	std::vector<NovaCapability> capabilities;
 };
@@ -50,17 +54,19 @@ public:
 	NovaLink(const NovaLink &) = delete;
 	NovaLink &operator=(const NovaLink &) = delete;
 
-	// Opens an anonymous connection and asks the console to show a 6-digit
-	// code. The connection stays open for completePairing().
+	// Opens an anonymous connection and asks for a 6-digit code, which the
+	// NOVA Runtime prints in its output (that of the tool that loaded it).
+	// The connection stays open for completePairing().
 	NovaLinkResult beginPairing(const std::string &host, uint16_t port, const std::string &clientName,
 		int timeoutMs = 5000);
-	// The code the console shows; on success `out` holds the credential (its
+	// The code the NOVA Runtime printed; on success `out` holds the credential (its
 	// address is the host paired with) and the connection is closed. A wrong
 	// code or RATE_LIMITED keeps the pairing (it lives on this connection).
 	NovaLinkResult completePairing(const std::string &code, NovaDeviceCredential *out);
 	bool pairing() const;
 
-	// Logs in with a stored credential, reads the manifest and closes.
+	// Logs in with a stored credential, reads the manifest and who answered
+	// (system.getInfo when the pairing may call it), and closes.
 	NovaLinkResult login(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 		NovaSessionInfo *out, int timeoutMs = 5000);
 

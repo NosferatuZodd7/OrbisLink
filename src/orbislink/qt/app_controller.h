@@ -4,8 +4,8 @@
 #include "orbislink/console/console_manager.h"
 #include "orbislink/ftp/ftp_client.h"
 #include "orbislink/http/local_http_server.h"
-#include "orbislink/installer/rpi_client.h"
 #include "orbislink/net/console_locator.h"
+#include "orbislink/providers/provider_router.h"
 #include "orbislink/qt/ftp_model.h"
 #include "orbislink/qt/lifeline.h"
 #include "orbislink/qt/queue_model.h"
@@ -175,6 +175,11 @@ public:
 	bool canUseFtp() const;
 	// The console in use is a PS5 (by the type that was stored).
 	bool activeIsPs5() const;
+	// What the last check found, as the console providers read it.
+	provider::ProviderFacts providerFacts() const;
+	// A provider router for the console in use that knows what the last
+	// check found: for a page's own action, off the GUI thread.
+	std::shared_ptr<provider::ProviderRouter> installerRouter() const;
 	// The Files tab's pinned folders of the console in use: a PS4's or a PS5's.
 	std::vector<std::string> &pinnedFolders();
 	const std::vector<std::string> &pinnedFolders() const;
@@ -419,9 +424,11 @@ public:
 	Q_INVOKABLE QString diagnosticsReport() const;
 	// The console in use as this app last found it, read-only and only from
 	// what it already talks to (see ConsoleStatus.qml): { ftpPort,
-	// ftpGreeting, ftpServer, ftpServerVersion, installerPort,
-	// installerDetail, freeSpace: [{ disk, bytes }], freeSpaceRefused,
-	// titanCore }. Nothing is asked of the console for it.
+	// ftpGreeting, ftpServer, ftpServerVersion, installerPort, freeSpace:
+	// [{ disk, bytes }], freeSpaceRefused, titanCore, providers: [{ id, name,
+	// present, version, detectedBy, capabilitiesUnknown, capabilities: [{ id,
+	// support, reach, port, note }] }], novaPort, installVia: { id, name,
+	// port, why } }. Nothing is asked of the console for it.
 	Q_INVOKABLE QVariantMap consoleStatusDetails() const;
 	Q_INVOKABLE QString exportDiagnostics(const QString &directory = QString());
 	Q_INVOKABLE void copyDiagnosticsToClipboard();
@@ -644,7 +651,8 @@ private:
 	// console keeps its client alive when the services are rebuilt.
 	std::shared_ptr<ConsoleManager> console_;
 	std::unique_ptr<LocalHttpServer> httpServer_;
-	std::unique_ptr<RpiClient> installer_;
+	// Installs go through the console providers (Automatic: the best one for each action).
+	std::shared_ptr<provider::ProviderRouter> installer_;
 	std::shared_ptr<FtpClient> ftp_;
 	std::unique_ptr<InstallQueue> queue_;
 

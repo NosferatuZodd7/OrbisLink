@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#pragma once
+
+#include "orbislink/installer/installer_backend.h"
+#include "orbislink/providers/nova_probe.h"
+#include "orbislink/providers/provider_vocabulary.h"
+
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace orbislink::provider {
+
+// The console the providers talk to. Each payload's own ports, routes and
+// formats are known only to its adapter (docs/PROVIDERS.md).
+struct ProviderTarget
+{
+	std::string host;
+	bool ps5 = false;
+	// The user's installer port: where flatz's installer, etaHEN's DPI v2
+	// and nexHEN's package server are asked.
+	uint16_t installerPort = 12800;
+	int timeoutMs = 10000;     // one request
+	int probeTimeoutMs = 4000; // one detection request
+	int maxAttempts = 3;       // a request nothing answers is sent again after 1 s, 2 s, 4 s
+	int backoffBaseMs = 1000;
+};
+
+// What the app's other checks found; no provider asks for it again.
+struct ProviderFacts
+{
+	bool ftpOk = false;
+	uint16_t ftpPort = 0;
+	std::string ftpGreeting;
+	std::string henFolder; // the enabler's folder in /data, over FTP ("GoldHEN", "etaHEN"), or ""
+	NovaHello nova;
+	uint16_t klogPort = 3232;      // the Logs page's port
+};
+
+// Whether what stands behind a capability answered when it was detected.
+enum class Reach : uint8_t { Answered, Silent, NotChecked };
+const char *toString(Reach reach); // "answered", "silent", "not-checked"
+
+struct CapabilityInfo
+{
+	Support support = Support::Unsupported;
+	Reach reach = Reach::NotChecked;
+	uint16_t port = 0;
+	std::string note; // why not, or how (English, marked for translation)
+};
+
+struct ProviderReport
+{
+	std::string id;   // "nova", "goldhen", "nexhen", "etahen", "prospero", "generic"
+	std::string name; // what the panel calls it
+	bool present = false;
+	std::string version;    // as the payload reports it; "" when it does not
+	std::string detectedBy; // English, marked for translation
+	std::map<Capability, CapabilityInfo> capabilities; // all ten
+	// Set when some cannot be known yet, and why (NOVA before this PC logs
+	// in: PROVIDER.md §6.2); those stay Unsupported here until then.
+	std::string capabilitiesUnknown;
+
+	const CapabilityInfo &info(Capability capability) const;
+	CapabilityMap supportMap() const;
+	// Present, supported, and not known to be silent.
+	bool offers(Capability capability) const;
+};
+
+class ConsoleProvider
+{
+public:
+	virtual ~ConsoleProvider() = default;
+	virtual std::string id() const = 0;
+	virtual std::string displayName() const = 0;
+	// The payload versions this adapter was checked against, as the docs
+	// give them (docs/PROVIDERS.md, "Supported versions").
+	virtual std::string versionsChecked() const = 0;
+	// Knocks on its own ports only, never with credentials, and reads the
+	// facts it knows. Blocks: call it off the GUI thread.
+	virtual ProviderReport detect(const ProviderFacts &facts) = 0;
+	// Its install, uninstall and installQueue operations; nullptr when it
+	// has none.
+	virtual IInstallerBackend *installer() { return nullptr; }
+};
+
+// For an installer that only installs: every other call answers
+// NotSupported with `notOffered` (English, marked for translation), without
+// asking the console.
+class InstallOnlyBackend : public IInstallerBackend
+{
+public:
+	explicit InstallOnlyBackend(std::string notOffered) : notOffered_(std::move(notOffered)) {}
+
+	InstallerResult installFromReferenceJson(const std::string &, InstallTaskHandle *) override { return no(); }
+	InstallerResult isExists(const std::string &, bool *, int64_t *) override { return no(); }
+	InstallerResult taskProgress(int, TaskProgress *) override { return no(); }
+	InstallerResult findTask(const std::string &, TaskSubType, int *) override { return no(); }
+	InstallerResult startTask(int) override { return no(); }
+	InstallerResult stopTask(int) override { return no(); }
+	InstallerResult pauseTask(int) override { return no(); }
+	InstallerResult resumeTask(int) override { return no(); }
+	InstallerResult unregisterTask(int) override { return no(); }
+	InstallerResult uninstallGame(const std::string &) override { return no(); }
+	InstallerResult uninstallPatch(const std::string &) override { return no(); }
+	InstallerResult uninstallAdditionalContent(const std::string &) override { return no(); }
+	InstallerResult uninstallTheme(const std::string &) override { return no(); }
+
+protected:
+	InstallerResult no() const { return InstallerResult::error(ErrorKind::NotSupported, notOffered_); }
+
+private:
+	std::string notOffered_;
+};
+
+// A report with all ten capabilities unsupported, for an adapter to fill.
+ProviderReport emptyReport(const std::string &id, const std::string &name);
+// Whether `version` is in `checked` (exact match).
+bool versionChecked(const std::string &version, const std::vector<std::string> &checked);
+
+std::unique_ptr<ConsoleProvider> makeNovaProvider(const ProviderTarget &target);
+std::unique_ptr<ConsoleProvider> makeGoldHenRpiProvider(const ProviderTarget &target);
+std::unique_ptr<ConsoleProvider> makeNexHenProvider(const ProviderTarget &target);
+std::unique_ptr<ConsoleProvider> makeEtaHenProvider(const ProviderTarget &target);
+// Prospero Manager listens on 7070; `waitMs`: how long an install may take
+// to be queued by the console.
+std::unique_ptr<ConsoleProvider> makeProsperoProvider(const ProviderTarget &target, uint16_t port = 7070,
+	int waitMs = 120000);
+std::unique_ptr<ConsoleProvider> makeGenericProvider(const ProviderTarget &target);
+
+// Every provider, in the order the router tries them: NOVA first; then by
+// how much of an install each follows (task control, then progress, then
+// started only); Generic last.
+std::vector<std::unique_ptr<ConsoleProvider>> makeConsoleProviders(const ProviderTarget &target);
+
+// Every provider's detect(), side by side, in the same order.
+std::vector<ProviderReport> detectAll(const std::vector<std::unique_ptr<ConsoleProvider>> &providers,
+	const ProviderFacts &facts);
+
+
+} // namespace orbislink::provider

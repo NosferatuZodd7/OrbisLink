@@ -12,7 +12,7 @@
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/games_controller.h"
 #include "orbislink/qt/shadowmount_control.h"
-#include "orbislink/installer/rpi_client.h"
+#include "orbislink/providers/provider_router.h"
 #include "orbislink/qt/translate_message.h"
 #include "orbislink/settings/settings_store.h"
 #ifdef ORBISLINK_HAS_FPKG
@@ -661,10 +661,7 @@ void LibraryController::uninstall(const QVariantMap &item, bool updateOnly)
 	const QString title = item.value(QStringLiteral("title")).toString();
 	if(titleId.isEmpty())
 		return;
-	RpiClient::Config config;
-	config.host = app_->settings().consoleAddress;
-	config.port = app_->settings().installerPort;
-	config.ps5 = app_->installsFromConsole();
+	const std::shared_ptr<provider::ProviderRouter> installer = app_->installerRouter();
 	QStringList addons;
 	bool hasUpdate = false;
 	for(const QVariant &entry : item.value(QStringLiteral("parts")).toList())
@@ -677,12 +674,11 @@ void LibraryController::uninstall(const QVariantMap &item, bool updateOnly)
 	QVariantMap card = item;
 	card[QStringLiteral("icon")] = item.value(QStringLiteral("picture"));
 	runAction(updateOnly ? tr("Uninstalling the update of %1…").arg(title) : tr("Uninstalling %1…").arg(title),
-		[config, titleId, title, addons, hasUpdate, updateOnly](FtpClient &ftp, bool *error) {
-			RpiClient installer(config);
+		[installer, titleId, title, addons, hasUpdate, updateOnly](FtpClient &ftp, bool *error) {
 			const std::string id = titleId.toStdString();
 			if(updateOnly)
 			{
-				const InstallerResult removed = installer.uninstallPatch(id);
+				const InstallerResult removed = installer->uninstallPatch(id);
 				if(!removed.ok)
 				{
 					*error = true;
@@ -698,13 +694,13 @@ void LibraryController::uninstall(const QVariantMap &item, bool updateOnly)
 				if(!ftp.read(path.toStdString(), 0x40, 36, &header).ok || header.size() < 36)
 					continue;
 				const std::string contentId(header.begin(), header.begin() + 36);
-				const InstallerResult removed = installer.uninstallAdditionalContent(contentId);
+				const InstallerResult removed = installer->uninstallAdditionalContent(contentId);
 				if(!removed.ok)
 					logWarning("Library: add-on " + contentId + " not uninstalled — " + removed.message);
 			}
 			if(hasUpdate)
-				installer.uninstallPatch(id);
-			const InstallerResult removed = installer.uninstallGame(id);
+				installer->uninstallPatch(id);
+			const InstallerResult removed = installer->uninstallGame(id);
 			if(!removed.ok)
 			{
 				*error = true;

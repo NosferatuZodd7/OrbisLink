@@ -25,7 +25,7 @@ QString explain(const NovaLinkResult &result, bool pairing)
 {
 	const QString detail = QString::fromStdString(result.message);
 	if(result.code == "UNAUTHENTICATED")
-		return pairing ? NovaController::tr("That is not the code the console shows. Type it again.")
+		return pairing ? NovaController::tr("That is not the code the NOVA Runtime printed. Type it again.")
 					   : NovaController::tr("The console no longer knows this PC: pair it again.");
 	if(result.code == "RATE_LIMITED")
 	{
@@ -105,6 +105,7 @@ void NovaController::clearSession()
 	bridgeVersion_.clear();
 	grantedScopes_.clear();
 	capabilities_.clear();
+	providerSupport_.clear();
 }
 
 void NovaController::beginPairing(const QString &consoleId, const QString &address, int port)
@@ -130,7 +131,7 @@ void NovaController::beginPairing(const QString &consoleId, const QString &addre
 			if(result.ok)
 			{
 				pairLink_ = link;
-				say(tr("Type the 6-digit code the console shows."), false);
+				say(tr("Enter the 6-digit code printed by the NOVA Runtime (in the output of the tool you used to load it)."), false);
 			}
 			else
 				say(explain(result, false), true);
@@ -239,7 +240,7 @@ void NovaController::refresh(const QString &consoleId, const QString &address, i
 	noticed_ = consoleId + QLatin1Char('|') + address + QLatin1Char(':') + QString::number(port);
 	const int generation = ++generation_;
 	emit changed();
-	std::thread([this, life = lifeline_, generation, id = consoleId.toStdString(), address, port]() {
+	std::thread([this, life = lifeline_, generation, id = consoleId.toStdString(), consoleId, address, port]() {
 		const std::string host = address.toStdString();
 		NovaDeviceCredential credential = store().load(id, host);
 		NovaSessionInfo session;
@@ -255,7 +256,7 @@ void NovaController::refresh(const QString &consoleId, const QString &address, i
 				credential.consoleId = id;
 			moved = store().save(credential);
 		}
-		life->post([this, generation, address, result, session, moved]() {
+		life->post([this, generation, consoleId, address, result, session, moved]() {
 			if(moved)
 				loadPaired();
 			if(generation != generation_)
@@ -272,6 +273,22 @@ void NovaController::refresh(const QString &consoleId, const QString &address, i
 				say(explain(result, false), true);
 				return;
 			}
+			// The provider that answered the first login must answer every
+			// later one; another one is dropped and detected anew.
+			const QString who = consoleId + QLatin1Char('|') + address;
+			const auto known = identities_.constFind(who);
+			const std::string change =
+				known == identities_.constEnd() ? std::string() : provider::novaIdentityChange(*known, session.identity);
+			if(!change.empty())
+			{
+				identities_.remove(who);
+				if(sessionAddress_ == address)
+					clearSession();
+				say(tr("What answers on the NOVA port of %1 is no longer what this PC logged in to (%2). Check "
+					"again to detect it anew.").arg(address, QString::fromStdString(change)), true);
+				return;
+			}
+			identities_.insert(who, session.identity);
 			sessionAddress_ = address;
 			bridgeVersion_ = QString::fromStdString(session.bridgeVersion);
 			grantedScopes_.clear();
@@ -293,6 +310,13 @@ void NovaController::refresh(const QString &consoleId, const QString &address, i
 				row[QStringLiteral("limitations")] = limitations;
 				capabilities_.append(row);
 			}
+			std::map<std::string, bool> manifest;
+			for(const NovaCapability &capability : session.capabilities)
+				manifest[capability.id] = capability.supported;
+			providerSupport_.clear();
+			for(const auto &[capability, support] : provider::novaSupport(manifest, session.bridgeVersion))
+				providerSupport_[QString::fromLatin1(provider::toString(capability))] =
+					QString::fromLatin1(provider::toString(support));
 			// "Paired." stays; an earlier failure does not.
 			if(messageIsError_)
 				say(QString(), false);

@@ -1,0 +1,40 @@
+{
+  "provider": "etahen",
+  "payload": "etaHEN DPI v2 (PS5, installer port 12800)",
+  "checked": "etaHEN 2.5B (dafa13b)",
+  "note": "Interface facts only (routes, request and reply shapes, status codes), transcribed from the payload's public source and documentation as listed in docs/PROVIDERS.md. Every value is made up; no console was recorded. Addresses use 192.0.2.0/24 (documentation range). The page is cut down to the title that tells it apart.",
+  "routes": [
+    {
+      "name": "page",
+      "method": "GET",
+      "path": "/",
+      "status": 200,
+      "type": "text/html",
+      "body": "<html><head><title>etaHEN DPIv2</title></head><body></body></html>"
+    },
+    {
+      "name": "install",
+      "method": "POST",
+      "path": "/",
+      "status": 200,
+      "type": "text/plain",
+      "body": "SUCCESS: Direct install console Task started for URL: /data/pkg/Example Game.pkg"
+    },
+    {
+      "name": "install_duplicated",
+      "method": "POST",
+      "path": "/",
+      "status": 200,
+      "type": "text/plain",
+      "body": "FAILED: Install failed with error SCE_BGFT_ERROR_TASK_DUPLICATED, code -2137456619 (0x80990015) for URL: http://192.0.2.10:8765/x.pkg"
+    },
+    {
+      "name": "install_other_words",
+      "method": "POST",
+      "path": "/",
+      "status": 200,
+      "type": "text/plain",
+      "body": "OK"
+    }
+  ]
+}

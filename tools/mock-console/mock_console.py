@@ -655,7 +655,8 @@ class ShadowMountHandler(http.server.BaseHTTPRequestHandler):
 class ProsperoManagerHandler(http.server.BaseHTTPRequestHandler):
     """Answers like the Prospero Manager payload's package API (port 7070):
     POST /api/pkg/install with {"path"} or {"url"} starts one install at a
-    time; GET /api/pkg/status says how it went."""
+    time; GET /api/pkg/status says how it went; GET /api/status names it and
+    its version."""
     protocol_version = "HTTP/1.1"
     root = ""
     lock = threading.Lock()
@@ -683,6 +684,11 @@ class ProsperoManagerHandler(http.server.BaseHTTPRequestHandler):
         if self.path.split("?")[0] == "/api/pkg/status":
             with ProsperoManagerHandler.lock:
                 self._json(dict(ProsperoManagerHandler.job))
+            return
+        if self.path.split("?")[0] == "/api/status":
+            self._json({"name": "Prospero Manager", "version": "1.2.1", "author": "mock",
+                        "http_port": self.server.server_address[1], "ftp_port": 0, "elfldr_port": 0,
+                        "uptime_seconds": 1, "instance_id": "mock", "privileged": True})
             return
         self._json({"error": "not found"}, 404)
 

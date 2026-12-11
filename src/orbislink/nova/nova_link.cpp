@@ -17,6 +17,7 @@ NovaLinkResult failure(const nova::Result<T> &result)
 {
 	NovaLinkResult out;
 	out.code = std::string(nova::protocol::to_string(result.code()));
+	out.kind = provider::novaErrorKind(out.code);
 	out.message = result.error().message;
 	const auto wait = result.error().details.find("retry_after_ms");
 	if(wait != result.error().details.end() && wait->is_number_integer())
@@ -28,6 +29,7 @@ NovaLinkResult failure(const std::string &code, const std::string &message)
 {
 	NovaLinkResult out;
 	out.code = code;
+	out.kind = provider::novaErrorKind(code);
 	out.message = message;
 	return out;
 }
@@ -115,7 +117,7 @@ NovaLinkResult NovaLink::beginPairing(const std::string &host, uint16_t port, co
 	impl_->clientName = clientName;
 	impl_->timeoutMs = timeoutMs;
 	impl_->pairing = true;
-	logInfo("NOVA Bridge: pairing started with " + host + ":" + std::to_string(port) + "; the console shows a code.");
+	logInfo("NOVA Bridge: pairing started with " + host + ":" + std::to_string(port) + "; the NOVA Runtime prints a code.");
 	return success();
 }
 
@@ -163,14 +165,37 @@ NovaLinkResult NovaLink::login(const std::string &host, uint16_t port, const Nov
 		close();
 		return result;
 	}
+	NovaSessionInfo session;
+	if(const std::optional<nova::ServerHello> hello = impl_->client->hello())
+	{
+		session.bridgeVersion = hello->bridge_version;
+		session.identity.helloProvider = hello->provider;
+	}
+	// Who answered, for the check after every login (PROVIDER.md §6.5).
+	bool infoUsable = false;
+	for(const nova::Capability &capability : impl_->client->capabilities())
+		infoUsable = infoUsable
+			|| (capability.id == "system.info" && capability.supported && capability.available && capability.granted);
+	if(infoUsable)
+	{
+		const nova::Result<nova::SystemInfo> info = await(impl_->client->system().get_info(), timeoutMs);
+		if(!info)
+		{
+			NovaLinkResult result = failure(info);
+			close();
+			return result;
+		}
+		session.identity.protocolMajor = provider::novaVersionMajor(info->protocol_version);
+		if(!info->provider || info->provider->id.empty() || session.identity.protocolMajor == 0)
+		{
+			close();
+			return failure("PROTOCOL_ERROR", "system.getInfo did not say its provider and protocol version");
+		}
+		session.identity.infoProvider = info->provider->id;
+	}
 	if(out)
 	{
-		*out = NovaSessionInfo();
-		if(const std::optional<nova::ServerHello> hello = impl_->client->hello())
-		{
-			out->bridgeVersion = hello->bridge_version;
-			out->provider = hello->provider;
-		}
+		*out = session;
 		out->grantedScopes = impl_->client->granted_scopes().to_strings();
 		for(const nova::Capability &capability : impl_->client->capabilities())
 		{

@@ -20,7 +20,6 @@
 #include "orbislink/net/lan_scan.h"
 #include "orbislink/net/net_utils.h"
 #include "orbislink/pkg/pkg_inspector.h"
-#include "orbislink/providers/hen_provider.h"
 #include "orbislink/update/sha256.h"
 #include "orbislink/update/update_checker.h"
 
@@ -197,6 +196,7 @@ void AppController::rebuildBackends()
 	Settings effective = settings_;
 	effective.ftpPort = activeFtpPort();
 	console_ = std::make_shared<ConsoleManager>(effective);
+	console_->setHenFolder(jailbreaks_.value(QString::fromStdString(settings_.consoleAddress)).toString().toStdString());
 	// The new manager is born knowing nothing about Remote Play; give it
 	// what was already known, otherwise the indicator goes blank mid-session.
 	if(!lastRemotePlayState_.isEmpty())
@@ -216,6 +216,11 @@ void AppController::rebuildBackends()
 				return;
 			const bool ftpWas = status_.canUseFtp();
 			status_ = status;
+			if(installer_)
+			{
+				installer_->setFacts(providerFacts());
+				installer_->adopt(status.providers);
+			}
 			if(status.canUseFtp() && status.ftpPort != 0 && status.ftpPort != activeFtpPort())
 				adoptFtpPort(status.ftpPort);
 			emit statusChanged();
@@ -268,11 +273,7 @@ void AppController::rebuildBackends()
 		setStatusMessage(tr("The local HTTP server did not start: %1").arg(QString::fromStdString(httpError)));
 
 	qInfo("Services: remote installer and FTP");
-	RpiClient::Config rpiConfig;
-	rpiConfig.host = settings_.consoleAddress;
-	rpiConfig.port = settings_.installerPort;
-	rpiConfig.ps5 = activeIsPs5();
-	installer_ = std::make_unique<RpiClient>(rpiConfig);
+	installer_ = installerRouter();
 
 	FtpClient::Config ftpConfig;
 	ftpConfig.host = settings_.consoleAddress;
@@ -783,6 +784,9 @@ void AppController::probeFtp(const QStringList &addresses)
 					ftpReachable_ = merged;
 					jailbreaks_ = jailbreaks;
 					henVersions_ = henVersions;
+					if(console_)
+						console_->setHenFolder(
+							jailbreaks_.value(QString::fromStdString(settings_.consoleAddress)).toString().toStdString());
 					emit ftpReachableChanged();
 				}
 			});
@@ -997,7 +1001,11 @@ QString AppController::installerState() const
 }
 QString AppController::installerHint() const
 {
-	if(activeIsPs5() && status_.installer.state != ServiceState::Available)
+	// A provider that installs was found but cannot now: its own reason.
+	bool told = false;
+	for(const provider::ProviderReport &report : status_.providers)
+		told = told || (report.present && report.info(provider::Capability::Install).support != provider::Support::Unsupported);
+	if(activeIsPs5() && status_.installer.state != ServiceState::Available && !told)
 		return tr("No installer is running on the console: in Payloads, press ▶ on Prospero Manager "
 			"(port 7070), or turn on etaHEN's DPI v2 (DPI_v2=1 in config.ini, port %1).")
 			.arg(settings_.installerPort);
@@ -1641,8 +1649,6 @@ QVariantMap AppController::consoleStatusDetails() const
 	details[QStringLiteral("ftpServer")] = QString::fromStdString(server.name);
 	details[QStringLiteral("ftpServerVersion")] = QString::fromStdString(server.version);
 	details[QStringLiteral("installerPort")] = static_cast<int>(settings_.installerPort);
-	details[QStringLiteral("installerDetail")] = status_.installer.state == ServiceState::Available
-		? QString::fromStdString(status_.installer.detail) : QString();
 	// The room left on each disk the file list has asked about (AVBL), when
 	// the server said it.
 	QVariantList space;
@@ -1657,33 +1663,73 @@ QVariantMap AppController::consoleStatusDetails() const
 	details[QStringLiteral("freeSpace")] = space;
 	details[QStringLiteral("freeSpaceRefused")] = ftp_ && ftp_->refusedFreeSpace();
 	details[QStringLiteral("titanCore")] = titanCoreReport_;
-	// The homebrew environment, from what the checks above found (providers/).
-	const std::string henFolder =
-		jailbreaks_.value(QString::fromStdString(settings_.consoleAddress)).toString().toStdString();
-	ProviderFacts facts = providerFactsFrom(status_, activeIsPs5(), settings_.installerPort, henFolder);
-#ifdef ORBISLINK_HAS_NOVA
-	facts.novaPairingBuilt = true;
-#endif
-	const auto provider = detectProvider(facts);
-	const ProviderInfo info = provider->info();
-	QVariantMap environment;
-	environment[QStringLiteral("id")] = QString::fromLatin1(providerIdName(info.id));
-	environment[QStringLiteral("name")] = translateMessage(info.name);
-	environment[QStringLiteral("version")] = QString::fromStdString(info.version);
-	environment[QStringLiteral("detectedBy")] = translateMessage(info.detectedBy);
-	QVariantList capabilities;
-	for(const Capability &item : provider->capabilities().items)
+	// The console providers, from what the last check found (providers/);
+	// nothing is asked of the console here.
+	QVariantList providers;
+	for(const provider::ProviderReport &report : status_.providers)
 	{
-		QVariantMap capability;
-		capability[QStringLiteral("id")] = QString::fromStdString(item.id);
-		capability[QStringLiteral("status")] = QString::fromLatin1(capabilityStatusName(item.status));
-		capability[QStringLiteral("port")] = static_cast<int>(item.port);
-		capability[QStringLiteral("reason")] = translateMessage(item.reason);
-		capabilities << capability;
+		QVariantMap item;
+		item[QStringLiteral("id")] = QString::fromStdString(report.id);
+		item[QStringLiteral("name")] = translateMessage(report.name);
+		item[QStringLiteral("present")] = report.present;
+		item[QStringLiteral("version")] = QString::fromStdString(report.version);
+		item[QStringLiteral("detectedBy")] = translateMessage(report.detectedBy);
+		item[QStringLiteral("capabilitiesUnknown")] = translateMessage(report.capabilitiesUnknown);
+		QVariantList capabilities;
+		for(provider::Capability capability : provider::kAllCapabilities)
+		{
+			const provider::CapabilityInfo &info = report.info(capability);
+			QVariantMap entry;
+			entry[QStringLiteral("id")] = QString::fromLatin1(provider::toString(capability));
+			entry[QStringLiteral("support")] = QString::fromLatin1(provider::toString(info.support));
+			entry[QStringLiteral("reach")] = QString::fromLatin1(provider::toString(info.reach));
+			entry[QStringLiteral("port")] = static_cast<int>(info.port);
+			entry[QStringLiteral("note")] = translateMessage(info.note);
+			capabilities << entry;
+		}
+		item[QStringLiteral("capabilities")] = capabilities;
+		providers << item;
 	}
-	environment[QStringLiteral("capabilities")] = capabilities;
-	details[QStringLiteral("environment")] = environment;
+	details[QStringLiteral("providers")] = providers;
+	details[QStringLiteral("novaPort")] = status_.nova.found ? static_cast<int>(status_.nova.port) : 0;
+	// Which provider an install goes through now, or why none.
+	std::string why;
+	const std::string via = installer_ ? installer_->pick(provider::Capability::Install, &why) : std::string();
+	QVariantMap install;
+	install[QStringLiteral("id")] = QString::fromStdString(via);
+	install[QStringLiteral("why")] = translateMessage(why);
+	for(const provider::ProviderReport &report : status_.providers)
+		if(report.id == via)
+		{
+			install[QStringLiteral("name")] = translateMessage(report.name);
+			install[QStringLiteral("port")] = static_cast<int>(report.info(provider::Capability::Install).port);
+		}
+	details[QStringLiteral("installVia")] = install;
 	return details;
+}
+
+provider::ProviderFacts AppController::providerFacts() const
+{
+	provider::ProviderFacts facts;
+	facts.ftpOk = status_.canUseFtp();
+	facts.ftpPort = facts.ftpOk ? status_.ftpPort : 0;
+	facts.ftpGreeting = facts.ftpOk ? status_.ftp.detail : std::string();
+	facts.henFolder = jailbreaks_.value(QString::fromStdString(settings_.consoleAddress)).toString().toStdString();
+	facts.nova = status_.nova;
+	facts.klogPort = settings_.klogPort;
+	return facts;
+}
+
+std::shared_ptr<provider::ProviderRouter> AppController::installerRouter() const
+{
+	provider::ProviderTarget target;
+	target.host = settings_.consoleAddress;
+	target.ps5 = activeIsPs5();
+	target.installerPort = settings_.installerPort;
+	auto router = std::make_shared<provider::ProviderRouter>(target);
+	router->setFacts(providerFacts());
+	router->adopt(status_.providers);
+	return router;
 }
 
 QString AppController::consoleFirmware() const
@@ -3742,7 +3788,7 @@ void AppController::probeConsole(const QString &address, int ftpPort, int instal
 		// other FTP ports are asked at the same time, so it takes no longer.
 		const ProbeResult probe = probeConsoleServices(host, ftp, rpi, 1200, ftpPortCandidates(ftp, ps5), ps5);
 		const QString detail =
-			QString::fromStdString(probe.ftpOk ? probe.ftpDetail : probe.installerDetail);
+			probe.ftpOk ? QString::fromStdString(probe.ftpDetail) : translateMessage(probe.installerDetail);
 		const int foundPort = probe.ftpPort;
 		life->post(
 			[this, address, probe, detail, foundPort, generation]() {

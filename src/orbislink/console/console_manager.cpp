@@ -4,8 +4,8 @@
 #include "orbislink/common/log.h"
 #include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
-#include "orbislink/installer/rpi_client.h"
 #include "orbislink/net/net_utils.h"
+#include "orbislink/providers/provider_router.h"
 
 #include <algorithm>
 #include <cctype>
@@ -164,7 +164,17 @@ FtpServerInfo ftpServerFromGreeting(const std::string &greeting)
 }
 
 ProbeResult probeConsoleServices(const std::string &address, uint16_t ftpPort,
-	uint16_t installerPort, int timeoutMs, const std::vector<uint16_t> &otherFtpPorts, bool ps5)
+	uint16_t installerPort, int timeoutMs, const std::vector<uint16_t> &otherFtpPorts, bool ps5,
+	const provider::ProviderFacts &known)
+{
+	ProbeResult result = probeFtp(address, ftpPort, timeoutMs, otherFtpPorts);
+	if(!trim(address).empty())
+		detectProviders(result, address, installerPort, timeoutMs, ps5, known);
+	return result;
+}
+
+ProbeResult probeFtp(const std::string &address, uint16_t ftpPort, int timeoutMs,
+	const std::vector<uint16_t> &otherFtpPorts)
 {
 	ProbeResult result;
 	if(trim(address).empty())
@@ -187,20 +197,25 @@ ProbeResult probeConsoleServices(const std::string &address, uint16_t ftpPort,
 	for(const PortAnswer &answer : result.ftpPorts)
 		if(answer.port == shown)
 			result.ftpDetail = result.ftpOk && answer.greeting.empty() ? "connected, no banner" : answer.greeting;
-
-	// Installer: any HTTP reply on 12800 counts as available.
-	RpiClient::Config rpiConfig;
-	rpiConfig.host = address;
-	rpiConfig.port = installerPort;
-	rpiConfig.timeoutMs = timeoutMs + 1000;
-	rpiConfig.maxAttempts = 1;
-	rpiConfig.ps5 = ps5;
-	RpiClient installer(rpiConfig);
-	std::string detail;
-	result.installerOk = installer.probe(&detail);
-	result.installerDetail = detail;
-	result.installerKind = installer.kindName();
 	return result;
+}
+
+void detectProviders(ProbeResult &result, const std::string &address, uint16_t installerPort, int timeoutMs,
+	bool ps5, provider::ProviderFacts known)
+{
+	provider::ProviderTarget target;
+	target.host = address;
+	target.ps5 = ps5;
+	target.installerPort = installerPort;
+	target.probeTimeoutMs = timeoutMs + 1000;
+	target.maxAttempts = 1;
+	known.ftpOk = result.ftpOk;
+	known.ftpPort = result.ftpPort;
+	known.ftpGreeting = result.ftpOk ? result.ftpDetail : std::string();
+	provider::ProviderRouter router(target);
+	router.setFacts(known);
+	result.installerOk = router.probe(&result.installerDetail);
+	result.providers = router.reports();
 }
 
 ConsoleManager::ConsoleManager(Settings settings) : settings_(std::move(settings))
@@ -309,7 +324,7 @@ ConsoleStatus ConsoleManager::checkNow()
 		result.installer.detail = "no console address";
 		result.ftp.checkedAtMs = result.installer.checkedAtMs = now;
 		result.ftpPort = 0;
-		result.installerKind.clear();
+		result.providers.clear();
 		result.nova = NovaHello();
 	}
 	else
@@ -331,8 +346,7 @@ ConsoleStatus ConsoleManager::checkNow()
 		if(novaPort != 0)
 			novaThread = std::thread([&nova, &cfg, novaPort]() { nova = probeNovaBridge(cfg.consoleAddress, novaPort, 1500); });
 
-		ProbeResult probe = probeConsoleServices(cfg.consoleAddress, cfg.ftpPort, cfg.installerPort, 2000, {},
-			activeConsoleIsPs5(cfg));
+		ProbeResult probe = probeFtp(cfg.consoleAddress, cfg.ftpPort, 2000);
 		if(novaThread.joinable())
 		{
 			novaThread.join();
@@ -341,7 +355,6 @@ ConsoleStatus ConsoleManager::checkNow()
 								   : "NOVA Bridge: " + nova.detail);
 		}
 		result.nova = nova;
-		result.installerKind = probe.installerKind;
 
 		// The set port does not greet as FTP: once a minute at most, the
 		// other ports FTP servers use are asked too, and FTP is used where
@@ -408,13 +421,21 @@ ConsoleStatus ConsoleManager::checkNow()
 				"enabled.");
 		result.ftp.checkedAtMs = now;
 
+		// The providers, once FTP and NOVA are known: what they found is
+		// theirs to read.
+		provider::ProviderFacts known;
+		known.nova = nova;
+		known.klogPort = cfg.klogPort;
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			known.henFolder = henFolder_;
+		}
+		detectProviders(probe, cfg.consoleAddress, cfg.installerPort, 2000, activeConsoleIsPs5(cfg), known);
+		result.providers = probe.providers;
 		result.installer.state =
 			probe.installerOk ? ServiceState::Available : ServiceState::Unavailable;
 		result.installer.detail = probe.installerDetail;
-		result.installer.hint = probe.installerOk
-			? std::string()
-			: QT_TRANSLATE_NOOP("Messages", "Remote installer unavailable. Open Remote Package Installer "
-				"on the console.");
+		result.installer.hint = probe.installerOk ? std::string() : probe.installerDetail;
 		result.installer.checkedAtMs = now;
 	}
 
@@ -425,7 +446,7 @@ ConsoleStatus ConsoleManager::checkNow()
 		status_.ftpPort = result.ftpPort;
 		status_.ftpSearch = result.ftpSearch;
 		status_.ftpSearchAtMs = result.ftpSearchAtMs;
-		status_.installerKind = result.installerKind;
+		status_.providers = result.providers;
 		status_.nova = result.nova;
 		result = status_;
 	}
