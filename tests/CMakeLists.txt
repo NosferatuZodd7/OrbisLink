@@ -31,6 +31,7 @@ set(ORBISLINK_TESTS
 	test_klog_client
 	test_hen_provider
 	test_display_block
+	test_nova_credentials
 )
 
 # The Remote Play tests need the stream library.
@@ -52,6 +53,15 @@ if(TARGET orbislink_capture)
 	target_link_libraries(test_stream_recorder PRIVATE orbislink_capture)
 	target_include_directories(test_stream_recorder PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	add_test(NAME test_stream_recorder COMMAND test_stream_recorder)
+endif()
+
+# Pairing and login with NOVA-SDK, against its mock Bridge.
+if(TARGET orbislink_nova AND TARGET nova::mock_bridge)
+	add_executable(test_nova_link test_nova_link.cpp)
+	target_link_libraries(test_nova_link PRIVATE orbislink_nova nova::mock_bridge)
+	target_include_directories(test_nova_link PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	target_compile_definitions(test_nova_link PRIVATE NOVA_SDK_FIXTURES="${ORBISLINK_NOVA_SDK_SOURCE}/fixtures")
+	add_test(NAME test_nova_link COMMAND test_nova_link)
 endif()
 
 # The fake PKG builder, when OpenSSL is there to build it.
@@ -169,4 +179,14 @@ if(Python3_Interpreter_FOUND AND ORBISLINK_BUILD_CLI)
 			--cli $<TARGET_FILE:orbislink-cli>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
 	set_tests_properties(integration_mock_console PROPERTIES TIMEOUT 180)
+endif()
+
+# Pairing with NOVA-HEN's nova-bridge-host (simulated platform), when built.
+set(ORBISLINK_NOVA_BRIDGE_HOST "" CACHE FILEPATH "NOVA-HEN's nova-bridge-host, for the NOVA pairing integration test")
+if(Python3_Interpreter_FOUND AND ORBISLINK_BUILD_CLI AND TARGET orbislink_nova AND ORBISLINK_NOVA_BRIDGE_HOST)
+	add_test(NAME integration_nova_bridge
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_nova_bridge.py
+			--cli $<TARGET_FILE:orbislink-cli>
+			--bridge ${ORBISLINK_NOVA_BRIDGE_HOST})
+	set_tests_properties(integration_nova_bridge PROPERTIES TIMEOUT 120)
 endif()

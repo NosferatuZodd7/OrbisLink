@@ -12,6 +12,9 @@
 #include "orbislink/http/local_http_server.h"
 #include "orbislink/installer/rpi_client.h"
 #include "orbislink/net/net_utils.h"
+#ifdef ORBISLINK_HAS_NOVA
+#include "orbislink/nova/nova_link.h"
+#endif
 #include "orbislink/pkg/pkg_inspector.h"
 #include "orbislink/pkg/pkg_parts.h"
 #include "orbislink/providers/hen_provider.h"
@@ -97,6 +100,11 @@ Commands:
   install --host <ip> <file...>        Direct install: serves and installs through the queue.
                                        With --ftp it uploads over FTP instead of installing;
                                        add --install-after-upload to do both.
+  nova-pair --host <ip>                Pairs this PC with the console's NOVA Bridge: the
+                                       console shows a 6-digit code, typed here (stdin).
+  nova-status --host <ip>              Logs in to the NOVA Bridge with the stored pairing
+                                       and lists its capabilities.
+                                       (Both only in builds with ORBISLINK_WITH_NOVA.)
   ftp-ls --host <ip> [path]            Lists a folder on the console.
   ftp-put --host <ip> <local> [remote] Uploads a file over FTP.
   ftp-get --host <ip> <remote> <local> Downloads a file over FTP.
@@ -110,6 +118,7 @@ Common options:
   --ftp-port <n>        (default 2121)
   --installer-port <n>  (default 12800)
   --nova-port <n>       NOVA Bridge (default 7710)
+  --nova-store <file>   Where the NOVA pairing is kept (default: the app's data folder)
   --http-port <n>       (default 8765)
   --bind <ip>           Local HTTP server interface (default: the one facing the console)
   --remote-dir <path>   Destination folder on FTP (default /data/pkg/)
@@ -259,6 +268,90 @@ int commandServices(const Options &options)
 				  << (item.reason.empty() ? std::string() : " — " + item.reason) << "\n";
 	return (status.canUseFtp() || status.canInstallDirectly()) ? 0 : 1;
 }
+
+#ifdef ORBISLINK_HAS_NOVA
+NovaCredentialStore novaStore(const Options &options)
+{
+	return NovaCredentialStore(options.get("nova-store", NovaCredentialStore::defaultPath()));
+}
+
+int commandNovaPair(const Options &options)
+{
+	const std::string host = options.get("host");
+	if(host.empty())
+	{
+		std::cerr << "Missing --host.\n";
+		return 2;
+	}
+	const uint16_t port = static_cast<uint16_t>(options.getInt("nova-port", kNovaBridgePort));
+	NovaLink link;
+	const NovaLinkResult begun = link.beginPairing(host, port, "OrbisLink CLI");
+	if(!begun.ok)
+	{
+		std::cerr << "Pairing could not start: " << begun.code << ": " << begun.message << "\n";
+		return 1;
+	}
+	// The console may allow a few tries with the same pairing.
+	for(int attempt = 0; attempt < 3; ++attempt)
+	{
+		std::cout << "Type the 6-digit code the console shows: " << std::flush;
+		std::string code;
+		if(!std::getline(std::cin, code))
+			return 1;
+		NovaDeviceCredential credential;
+		const NovaLinkResult paired = link.completePairing(trim(code), &credential);
+		if(paired.ok)
+		{
+			if(!novaStore(options).save(credential))
+			{
+				std::cerr << "Paired, but the pairing could not be stored.\n";
+				return 1;
+			}
+			std::cout << "Paired as device " << credential.deviceId << "; granted:";
+			for(const std::string &scope : credential.grantedScopes)
+				std::cout << " " << scope;
+			std::cout << "\n";
+			return 0;
+		}
+		std::cerr << "Not paired: " << paired.code << ": " << paired.message << "\n";
+		if(!link.pairing())
+			return 1;
+	}
+	return 1;
+}
+
+int commandNovaStatus(const Options &options)
+{
+	const std::string host = options.get("host");
+	const NovaDeviceCredential credential = novaStore(options).load(host);
+	if(!credential.valid())
+	{
+		std::cerr << "This PC is not paired with the NOVA Bridge on " << host << " (nova-pair first).\n";
+		return 1;
+	}
+	NovaLink link;
+	NovaSessionInfo session;
+	const NovaLinkResult result = link.login(host,
+		static_cast<uint16_t>(options.getInt("nova-port", kNovaBridgePort)), credential, &session);
+	if(!result.ok)
+	{
+		std::cerr << "Login refused: " << result.code << ": " << result.message << "\n";
+		return 1;
+	}
+	std::cout << "NOVA Bridge " << session.bridgeVersion << " (" << session.provider << "); granted:";
+	for(const std::string &scope : session.grantedScopes)
+		std::cout << " " << scope;
+	std::cout << "\n";
+	for(const NovaCapability &capability : session.capabilities)
+		std::cout << "  " << capability.id << ": "
+				  << (capability.usable() ? "usable"
+						 : !capability.supported ? "unsupported"
+						 : !capability.available ? "unavailable"
+												 : "not granted (" + capability.permission + ")")
+				  << "\n";
+	return 0;
+}
+#endif
 
 std::string bindAddressFor(const Options &options, const std::string &consoleAddress)
 {
@@ -556,6 +649,15 @@ int main(int argc, char **argv)
 		return commandInstall(options);
 	if(startsWith(command, "ftp-"))
 		return commandFtp(command, options);
+	if(command == "nova-pair" || command == "nova-status")
+	{
+#ifdef ORBISLINK_HAS_NOVA
+		return command == "nova-pair" ? commandNovaPair(options) : commandNovaStatus(options);
+#else
+		std::cerr << "This build has no NOVA Bridge support (configure with -DORBISLINK_WITH_NOVA=ON).\n";
+		return 2;
+#endif
+	}
 	if(command == "--help" || command == "-h" || command == "help")
 	{
 		printUsage();

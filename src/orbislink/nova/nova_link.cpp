@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#include "orbislink/nova/nova_link.h"
+
+#include "orbislink/common/log.h"
+
+#include <nova/client.hpp>
+
+#include <chrono>
+#include <future>
+
+namespace orbislink {
+
+namespace {
+
+template <typename T>
+NovaLinkResult failure(const nova::Result<T> &result)
+{
+	NovaLinkResult out;
+	out.code = std::string(nova::protocol::to_string(result.code()));
+	out.message = result.error().message;
+	return out;
+}
+
+NovaLinkResult failure(const std::string &code, const std::string &message)
+{
+	NovaLinkResult out;
+	out.code = code;
+	out.message = message;
+	return out;
+}
+
+NovaLinkResult success()
+{
+	NovaLinkResult out;
+	out.ok = true;
+	return out;
+}
+
+// Waits for a future within the time box; the client's own deadline also
+// applies, this only keeps a stuck connection from holding the caller.
+template <typename T>
+nova::Result<T> await(nova::Future<T> future, int timeoutMs)
+{
+	if(future.wait_for(std::chrono::milliseconds(timeoutMs + 1000)) != std::future_status::ready)
+		return nova::make_error(nova::ErrorCode::DeadlineExceeded, "no answer in time");
+	return future.get();
+}
+
+nova::ConnectionOptions options(const std::string &host, uint16_t port, int timeoutMs)
+{
+	nova::ConnectionOptions options;
+	options.endpoint.host = host;
+	options.endpoint.port = port;
+	options.client_kind = nova::ClientKind::Desktop;
+	options.client_name = "OrbisLink";
+	options.connect_timeout = std::chrono::milliseconds(timeoutMs);
+	options.request_timeout = std::chrono::milliseconds(timeoutMs);
+	options.reconnect.enabled = false; // one-off exchanges: nothing to resume
+	return options;
+}
+
+} // namespace
+
+struct NovaLink::Impl
+{
+	std::unique_ptr<nova::Client> client;
+	std::string host;
+	std::string clientName;
+	nova::PairingTicket ticket;
+	int timeoutMs = 5000;
+	bool pairing = false;
+};
+
+NovaLink::NovaLink() : impl_(std::make_unique<Impl>()) {}
+
+NovaLink::~NovaLink() { close(); }
+
+void NovaLink::close()
+{
+	if(impl_->client)
+		impl_->client->disconnect();
+	impl_->client.reset();
+	impl_->pairing = false;
+}
+
+bool NovaLink::pairing() const { return impl_->pairing; }
+
+NovaLinkResult NovaLink::beginPairing(const std::string &host, uint16_t port, const std::string &clientName,
+	int timeoutMs)
+{
+	close();
+	impl_->client = std::make_unique<nova::Client>();
+	nova::ConnectionOptions connection = options(host, port, timeoutMs);
+	connection.client_name = clientName;
+	const nova::Result<void> connected = impl_->client->connect(connection);
+	if(!connected)
+	{
+		NovaLinkResult out = failure(std::string(nova::protocol::to_string(connected.code())), connected.error().message);
+		close();
+		return out;
+	}
+	const nova::Result<nova::PairingTicket> ticket =
+		await(impl_->client->pair_begin(clientName, nova::ClientKind::Desktop), timeoutMs);
+	if(!ticket)
+	{
+		NovaLinkResult out = failure(ticket);
+		close();
+		return out;
+	}
+	impl_->ticket = ticket.value();
+	impl_->host = host;
+	impl_->clientName = clientName;
+	impl_->timeoutMs = timeoutMs;
+	impl_->pairing = true;
+	logInfo("NOVA Bridge: pairing started with " + host + ":" + std::to_string(port) + "; the console shows a code.");
+	return success();
+}
+
+NovaLinkResult NovaLink::completePairing(const std::string &code, NovaDeviceCredential *out)
+{
+	if(!impl_->pairing || !impl_->client)
+		return failure("CONFLICT", "no pairing in progress");
+	const nova::Result<nova::PairingResult> paired =
+		await(impl_->client->pair_complete(impl_->ticket, code), impl_->timeoutMs);
+	if(!paired)
+	{
+		// A wrong code leaves the pairing open on the console (3 tries).
+		if(paired.code() != nova::ErrorCode::Unauthenticated)
+			close();
+		return failure(paired);
+	}
+	if(out)
+	{
+		out->address = impl_->host;
+		out->deviceId = paired->credentials.device_id;
+		out->deviceSecret = paired->credentials.device_secret;
+		out->clientName = impl_->clientName;
+		out->grantedScopes = paired->granted_scopes.to_strings();
+	}
+	logInfo("NOVA Bridge: paired with " + impl_->host + " as device " + paired->credentials.device_id + ".");
+	close();
+	return success();
+}
+
+NovaLinkResult NovaLink::login(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+	NovaSessionInfo *out, int timeoutMs)
+{
+	close();
+	impl_->client = std::make_unique<nova::Client>();
+	nova::ConnectionOptions connection = options(host, port, timeoutMs);
+	connection.credentials = nova::DeviceCredentials { credential.deviceId, credential.deviceSecret };
+	if(!credential.clientName.empty())
+		connection.client_name = credential.clientName;
+	// connect() logs in when credentials are given.
+	const nova::Result<void> connected = impl_->client->connect(connection);
+	if(!connected)
+	{
+		NovaLinkResult result = failure(std::string(nova::protocol::to_string(connected.code())), connected.error().message);
+		close();
+		return result;
+	}
+	if(out)
+	{
+		*out = NovaSessionInfo();
+		if(const std::optional<nova::ServerHello> hello = impl_->client->hello())
+		{
+			out->bridgeVersion = hello->bridge_version;
+			out->provider = hello->provider;
+		}
+		out->grantedScopes = impl_->client->granted_scopes().to_strings();
+		for(const nova::Capability &capability : impl_->client->capabilities())
+		{
+			NovaCapability row;
+			row.id = capability.id;
+			row.supported = capability.supported;
+			row.available = capability.available;
+			row.granted = capability.granted;
+			if(capability.permission_required)
+				row.permission = std::string(nova::protocol::to_string(*capability.permission_required));
+			row.limitations = capability.limitations;
+			out->capabilities.push_back(std::move(row));
+		}
+	}
+	close();
+	return success();
+}
+
+} // namespace orbislink

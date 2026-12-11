@@ -26,6 +26,13 @@ option(ORBISLINK_BUILD_GUI "Build the graphical interface (needs Qt 6)" ON)
 option(ORBISLINK_BUILD_CLI "Build the command-line tool" ON)
 option(ORBISLINK_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
 option(ORBISLINK_ENABLE_STREAM "Build Remote Play (needs the chiaki-ng submodule)" ON)
+# Pairing with and logging in to a console's NOVA Bridge, through NOVA-SDK.
+# Off until NOVA-SDK has a release tag; without it the app only detects a
+# Bridge (providers/nova_probe), it does not talk to one.
+option(ORBISLINK_WITH_NOVA "Pair with a NOVA Bridge (needs NOVA-SDK)" OFF)
+set(NOVA_SDK_DIR "" CACHE PATH "A NOVA-SDK checkout; empty: fetched at NOVA_SDK_COMMIT")
+set(NOVA_SDK_COMMIT "95ebb7f3de7bce2e9189fd4a8d65a78bdb5af364" CACHE STRING
+	"NOVA-SDK commit fetched when NOVA_SDK_DIR is empty (a full SHA, never a branch)")
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 find_package(CURL REQUIRED)
@@ -79,6 +86,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/net/link_rate.cpp
 	src/orbislink/net/net_utils.cpp
 	src/orbislink/net/payload_sender.cpp
+	src/orbislink/nova/nova_credentials.cpp
 	src/orbislink/payloads/payload_catalog.cpp
 	src/orbislink/payloads/payload_layout.cpp
 	src/orbislink/net/socket_compat.cpp
@@ -125,6 +133,45 @@ if(ORBISLINK_ENABLE_STREAM)
 	)
 	target_include_directories(orbislink_capture PUBLIC src)
 	target_link_libraries(orbislink_capture PUBLIC orbislink_core FFMPEG::avformat FFMPEG::avcodec FFMPEG::avutil)
+endif()
+
+if(ORBISLINK_WITH_NOVA)
+	# Only the client library (and the mock Bridge for the tests); NOVA-SDK's
+	# own tests, examples, C API and install rules stay out of this build.
+	set(NOVA_BUILD_CLIENT ON)
+	set(NOVA_BUILD_C_API OFF)
+	set(NOVA_BUILD_MOCK_BRIDGE ${ORBISLINK_BUILD_TESTS})
+	set(NOVA_BUILD_TESTS OFF)
+	set(NOVA_BUILD_EXAMPLES OFF)
+	set(NOVA_INSTALL OFF)
+	if(NOVA_SDK_DIR)
+		add_subdirectory(${NOVA_SDK_DIR} ${CMAKE_BINARY_DIR}/nova-sdk EXCLUDE_FROM_ALL)
+		set(ORBISLINK_NOVA_SDK_SOURCE ${NOVA_SDK_DIR})
+	else()
+		include(FetchContent)
+		FetchContent_Declare(nova_sdk
+			GIT_REPOSITORY https://github.com/NosferatuZodd7/nova-sdk.git
+			GIT_TAG ${NOVA_SDK_COMMIT})
+		FetchContent_GetProperties(nova_sdk)
+		if(NOT nova_sdk_POPULATED)
+			FetchContent_Populate(nova_sdk)
+			add_subdirectory(${nova_sdk_SOURCE_DIR} ${nova_sdk_BINARY_DIR} EXCLUDE_FROM_ALL)
+		endif()
+		set(ORBISLINK_NOVA_SDK_SOURCE ${nova_sdk_SOURCE_DIR})
+	endif()
+	add_library(orbislink_nova STATIC src/orbislink/nova/nova_link.cpp)
+	target_include_directories(orbislink_nova PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+	target_link_libraries(orbislink_nova PUBLIC orbislink_core PRIVATE nova::client)
+	target_compile_definitions(orbislink_nova PUBLIC ORBISLINK_HAS_NOVA=1)
+	if(MSVC)
+		target_compile_options(orbislink_nova PRIVATE /W4)
+	else()
+		target_compile_options(orbislink_nova PRIVATE -Wall -Wextra)
+		if(ORBISLINK_WARNINGS_AS_ERRORS)
+			target_compile_options(orbislink_nova PRIVATE -Werror)
+		endif()
+	endif()
+	message(STATUS "OrbisLink: NOVA Bridge pairing enabled (NOVA-SDK from ${ORBISLINK_NOVA_SDK_SOURCE})")
 endif()
 
 # PS1/PS2 discs into PS4 packages: the fake PKG builder (ported from
@@ -205,6 +252,9 @@ if(ORBISLINK_BUILD_CLI)
 	add_executable(orbislink-cli tools/cli/main.cpp
 		$<$<BOOL:${WIN32}>:${CMAKE_CURRENT_SOURCE_DIR}/src/icons/orbislink.rc>)
 	target_link_libraries(orbislink-cli PRIVATE orbislink_core)
+	if(TARGET orbislink_nova)
+		target_link_libraries(orbislink-cli PRIVATE orbislink_nova)
+	endif()
 	if(WIN32 AND CMAKE_VERSION VERSION_GREATER_EQUAL 3.21)
 		add_custom_command(TARGET orbislink-cli POST_BUILD
 			COMMAND ${CMAKE_COMMAND} -E
@@ -278,6 +328,9 @@ if(ORBISLINK_BUILD_GUI)
 			orbislink_core Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Sql)
 		if(TARGET orbislink_fpkg)
 			target_link_libraries(orbislink-gui PRIVATE orbislink_fpkg)
+		endif()
+		if(TARGET orbislink_nova)
+			target_link_libraries(orbislink-gui PRIVATE orbislink_nova)
 		endif()
 		# The desktop's notifications on Linux and the like (org.freedesktop.Notifications).
 		# Optional: without Qt D-Bus the window flashes instead.
