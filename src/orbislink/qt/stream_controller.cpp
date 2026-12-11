@@ -98,9 +98,8 @@ StreamController::StreamController(QObject *parent)
 		QMetaObject::invokeMethod(
 			this,
 			[this, blocked]() {
-				if(cantDisplay_ == blocked)
+				if(!display_.setBlocked(blocked))
 					return;
-				cantDisplay_ = blocked;
 				logInfo(blocked ? "Remote Play: the console is showing something it does not stream."
 								: "Remote Play: the console is streaming the picture again.");
 				emit sessionChanged();
@@ -210,6 +209,12 @@ StreamController::StreamController(QObject *parent)
 		measuredFps_ = static_cast<int>(now - lastFrameCount_);
 		lastFrameCount_ = now;
 		emit videoChanged();
+		// The picture is back even when chiaki never says so.
+		if(display_.framesInSecond(measuredFps_))
+		{
+			logInfo("Remote Play: frames are coming again; the console is streaming the picture.");
+			emit sessionChanged();
+		}
 		sampleNet();
 	});
 }
@@ -298,7 +303,7 @@ void StreamController::handleSessionState(SessionState state, const QString &mes
 		microphone_.stop();
 		session_->stopMicrophone();
 		emit microphoneChanged();
-		cantDisplay_ = false;
+		display_.reset();
 		audio_.stop();
 		video_.clear();
 		frameWidth_ = frameHeight_ = 0;
@@ -1426,6 +1431,16 @@ void StreamController::stopStream()
 		emit sessionChanged();
 	}
 	stopSession();
+}
+
+void StreamController::restConsole()
+{
+	if(!demo_ && !session_->gotoBed())
+	{
+		emit notify(tr("Rest mode"), tr("There is no connected session to send the request through."), true);
+		return;
+	}
+	stopStream();
 }
 
 void StreamController::stopSession()

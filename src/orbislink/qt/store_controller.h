@@ -2,6 +2,7 @@
 #pragma once
 
 #include "orbislink/ftp/ftp_client.h"
+#include "orbislink/installer/rpi_client.h"
 #include "orbislink/settings/settings_store.h"
 #include "orbislink/store/hb_store.h"
 #include "orbislink/store/store_catalog.h"
@@ -225,6 +226,9 @@ private:
 	static std::string hbStoreDir(const std::string &cacheDir, const std::string &base);
 	// Downloads a store's package to this PC and queues it to install.
 	void installPackage(const QString &titleId, const StoreSource &source, const store::HbStoreApp &app);
+	// Takes an installed package off the console before its new version is
+	// queued; an empty answer means it is gone or was never there.
+	QString removeInstalledPackage(const RpiClient::Config &config, const std::string &titleId, const QString &name);
 	// What can or cannot go from a store to the console apps go to.
 	QVariantMap sourceFor(const StoreSource &source, const store::StoreApp *folder,
 		const store::HbStoreApp *package) const;

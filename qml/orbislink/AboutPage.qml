@@ -209,11 +209,11 @@ ColumnLayout {
                     spacing: 10
                     Image {
                         Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredWidth: 150
+                        Layout.preferredWidth: 260
                         Layout.preferredHeight: 120
                         fillMode: Image.PreserveAspectFit
-                        source: Theme.light ? "qrc:/icons/team-ink.png" : "qrc:/icons/team-ivory.png"
-                        sourceSize.width: 300
+                        source: "qrc:/icons/creator-wordmark.png"
+                        sourceSize.width: 780
                         smooth: true
                         mipmap: true
                     }
@@ -298,18 +298,34 @@ ColumnLayout {
 
         Repeater {
             model: [
-                { name: "chiaki-ng", what: qsTr("Remote Play · AGPL-3.0") },
-                { name: "Qt 6", what: qsTr("The interface · LGPL-3.0") },
-                { name: "LibOrbisPkg (maxton)", what: qsTr("The fake package builder, ported to C++ · LGPL-3.0") },
-                { name: "PS4 PKG Tool (pearlxcore)", what: qsTr("Package checks and organising · GPL-3.0") },
-                { name: "easy-ps2-fpkg · PS Classics fPKG Builder", what: qsTr("How PS1/PS2 packages are made") },
-                { name: "GoldHEN · etaHEN", what: qsTr("The consoles' homebrew enablers and their cheats") },
-                { name: "Apollo Save Tool (bucanero)", what: qsTr("param.sfo PARAMS patches and the keyset to firmware table, ported · GPL-3.0") },
-                { name: "GarlicTransfer (earthonion)", what: qsTr("The PS5 save helper: downloaded when asked, not part of OrbisLink · GPL-3.0") },
-                { name: "homebrew.page · PKG-Zone", what: qsTr("The homebrew stores") },
-                { name: "Figtree · JetBrains Mono", what: qsTr("Typefaces · SIL OFL 1.1") },
-                { name: "Lucide", what: qsTr("Icons · ISC") },
-                { name: "FFmpeg · SDL2 · libcurl · OpenSSL", what: qsTr("Video, controllers and the network") }
+                // version: what OrbisLink actually uses (a submodule pin, a commit read for a port, a
+                // download pin); empty where there is no version to give (services, references).
+                // Keep chiaki-ng in step with the submodule and GarlicTransfer with saves/garlic_helper.h.
+                { name: "chiaki-ng", what: qsTr("Remote Play · AGPL-3.0"), version: "v1.10.1 · f30da0a",
+                  url: "https://github.com/streetpea/chiaki-ng/tree/f30da0aaeb96fc0026cc03683153f682352e7d7c" },
+                { name: "Qt 6", what: qsTr("The interface · LGPL-3.0"), version: app.qtVersion,
+                  url: "https://www.qt.io/" },
+                { name: "LibOrbisPkg (maxton)", what: qsTr("The fake package builder, ported to C++ · LGPL-3.0"),
+                  version: "", url: "https://github.com/maxton/LibOrbisPkg" },
+                { name: "PS4 PKG Tool (pearlxcore)", what: qsTr("Package checks and organising · GPL-3.0"),
+                  version: "", url: "https://github.com/pearlxcore/PS4PKGTool" },
+                { name: "easy-ps2-fpkg · PS Classics fPKG Builder", what: qsTr("How PS1/PS2 packages are made"),
+                  version: "PS Classics v1", url: "https://github.com/SvenGDK/PS-Classics-fPKG-Builder/releases/tag/v1" },
+                { name: "GoldHEN · etaHEN", what: qsTr("The consoles' homebrew enablers and their cheats"),
+                  version: "", url: "https://github.com/GoldHEN/GoldHEN" },
+                { name: "Apollo Save Tool (bucanero)", what: qsTr("param.sfo PARAMS patches and the keyset to firmware table, ported · GPL-3.0"),
+                  version: "83e9912",
+                  url: "https://github.com/bucanero/apollo-ps4/tree/83e9912b31fa06ad59cbc24dd17ba31e06cb406d" },
+                { name: "GarlicTransfer (earthonion)", what: qsTr("The PS5 save helper: downloaded when asked, not part of OrbisLink · GPL-3.0"),
+                  version: "44126f8",
+                  url: "https://github.com/earthonion/GarlicTransfer/tree/44126f8eb4167804335894c8558e6e6302daed0f" },
+                { name: "homebrew.page · PKG-Zone", what: qsTr("The homebrew stores"), version: "",
+                  url: "https://homebrew.page/" },
+                { name: "Figtree · JetBrains Mono", what: qsTr("Typefaces · SIL OFL 1.1"), version: "",
+                  url: "https://github.com/erikdkennedy/figtree" },
+                { name: "Lucide", what: qsTr("Icons · ISC"), version: "", url: "https://lucide.dev/" },
+                { name: "FFmpeg · SDL2 · libcurl · OpenSSL", what: qsTr("Video, controllers and the network"),
+                  version: "", url: "https://ffmpeg.org/" }
             ]
             delegate: Plate {
                 id: credit
@@ -320,6 +336,13 @@ ColumnLayout {
                 implicitHeight: creditColumn.implicitHeight + 28
                 radius: Theme.radiusSmall + 2
                 hoverable: true
+                // Each card opens what OrbisLink uses: the repository, release or commit.
+                TapHandler {
+                    onTapped: Qt.openUrlExternally(credit.modelData.url)
+                }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                Accessible.role: Accessible.Link
+                Accessible.name: credit.modelData.name
 
                 ColumnLayout {
                     id: creditColumn
@@ -342,6 +365,15 @@ ColumnLayout {
                         wrapMode: Text.WordWrap
                         text: credit.modelData.what
                         color: Theme.textSecondary
+                        font.pixelSize: Theme.fontSmall
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        visible: credit.modelData.version.length > 0
+                        elide: Text.ElideRight
+                        text: credit.modelData.version
+                        color: Theme.accent
+                        font.family: Theme.fontMono
                         font.pixelSize: Theme.fontSmall
                     }
                 }

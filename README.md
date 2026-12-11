@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/logo.png" alt="OrbisLink logo" width="160"></p>
+
 # OrbisLink
 
 I created this repo to make a jailbroken PS4/PS5 easier to use: a mix of Remote Play and FileZilla. Thanks to everyone who shared their code online — this repo exists because of you. Special thanks to CHIAKI and to all the devs who helped build the jailbreak. The app was built ENTIRELY by CLAUDE on the PRO plan. Use it, change it, have fun :p

@@ -14,6 +14,7 @@
 #include "orbislink/net/net_utils.h"
 #include "orbislink/pkg/pkg_inspector.h"
 #include "orbislink/pkg/pkg_parts.h"
+#include "orbislink/providers/hen_provider.h"
 #include "orbislink/queue/install_queue.h"
 #include "orbislink/settings/settings_store.h"
 
@@ -90,7 +91,8 @@ Commands:
                                        name_1.pkg…) into one: checked against its
                                        header first, written as <file>.part and named
                                        only once complete (default: name.pkg beside them).
-  services --host <ip>                 Checks FTP (2121) and the installer (12800).
+  services --host <ip>                 Checks FTP (2121), the installer (12800) and the
+                                       NOVA Bridge (7710), and names the environment.
   serve --host <ip> <file.pkg>         Serves a pkg and prints the URL (does not install).
   install --host <ip> <file...>        Direct install: serves and installs through the queue.
                                        With --ftp it uploads over FTP instead of installing;
@@ -107,6 +109,7 @@ Commands:
 Common options:
   --ftp-port <n>        (default 2121)
   --installer-port <n>  (default 12800)
+  --nova-port <n>       NOVA Bridge (default 7710)
   --http-port <n>       (default 8765)
   --bind <ip>           Local HTTP server interface (default: the one facing the console)
   --remote-dir <path>   Destination folder on FTP (default /data/pkg/)
@@ -237,6 +240,7 @@ int commandServices(const Options &options)
 		return 2;
 	}
 	ConsoleManager manager(settings);
+	manager.setNovaPort(static_cast<uint16_t>(options.getInt("nova-port", kNovaBridgePort)));
 	const ConsoleStatus status = manager.checkNow();
 	std::cout << serviceStateSymbol(status.ftp.state) << " FTP " << settings.ftpPort << " — "
 			  << (status.ftp.detail.empty() ? status.ftp.hint : status.ftp.detail) << "\n"
@@ -244,6 +248,15 @@ int commandServices(const Options &options)
 			  << settings.installerPort << " — "
 			  << (status.installer.detail.empty() ? status.installer.hint : status.installer.detail)
 			  << "\n";
+	// The environment, from what answered (no folder listing here).
+	const auto provider = detectProvider(providerFactsFrom(status, false, settings.installerPort, std::string()));
+	const ProviderInfo info = provider->info();
+	std::cout << "Environment: " << info.name << (info.version.empty() ? "" : " " + info.version) << " ["
+			  << providerIdName(info.id) << "] — " << info.detectedBy << "\n";
+	for(const Capability &item : provider->capabilities().items)
+		std::cout << "  " << item.id << ": " << capabilityStatusName(item.status)
+				  << (item.port ? " (port " + std::to_string(item.port) + ")" : std::string())
+				  << (item.reason.empty() ? std::string() : " — " + item.reason) << "\n";
 	return (status.canUseFtp() || status.canInstallDirectly()) ? 0 : 1;
 }
 

@@ -13,14 +13,21 @@ The replies copy those of the original installer (flatz), including the
 quirks that are not valid JSON: hexadecimal numbers without quotes and the
 "exists" field as text.
 
+With --nexhen the API port answers like nexHEN's package server instead,
+and --nova-port adds a NOVA Bridge that only says hello (see nova-sdk's
+docs/PROTOCOL.md).
+
 Usage:
     python3 mock_console.py [--ftp-port 2121] [--api-port 12800]
                             [--root FOLDER] [--klog-port 3232] [--print-ports]
+                            [--nexhen] [--nova-port 7710]
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import http.server
 import json
 import os
@@ -890,6 +897,143 @@ class InstallerApiHandler(http.server.BaseHTTPRequestHandler):
             self.send_error(404, "Not Found")
 
 
+class NexHenHandler(http.server.BaseHTTPRequestHandler):
+    """Answers like nexHEN's package server (its pkg_server.cpp): GET /state
+    lists the queue, every other route wants a POST (405), an unknown POST is
+    404 "not found", and POST /api/install takes {"target"} (or the first of
+    "packages") and queues it, with no task id."""
+
+    state: InstallerState = None  # type: ignore[assignment]
+    protocol_version = "HTTP/1.1"
+    targets: dict[int, str] = {}
+
+    def log_message(self, *args) -> None:
+        pass
+
+    def _send(self, status: int, body: str, kind: str = "text/plain") -> None:
+        payload = body.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def _queue(self) -> str:
+        items = []
+        state = NexHenHandler.state
+        with state.lock:
+            for task_id, task in state.tasks.items():
+                phase = ("error" if task["error"] else "done" if task.get("path")
+                         else "uploading" if task["transferred"] else "waiting")
+                size = task["length"]
+                items.append({"id": task_id, "label": task["title"], "target": NexHenHandler.targets.get(task_id, ""),
+                              "state": phase, "sent": task["transferred"], "size": size,
+                              "pct": (100.0 * task["transferred"] / size) if size else 0.0,
+                              "msg": task.get("message", "")})
+        return json.dumps({"deleteAfter": False, "items": items})
+
+    def do_GET(self) -> None:  # noqa: N802
+        path = self.path.split("?")[0]
+        if path == "/":
+            self._send(200, "<!DOCTYPE html><html><head><title>nexHEN</title></head></html>", "text/html")
+        elif path == "/state":
+            self._send(200, self._queue(), "application/json")
+        else:
+            self._send(405, "This request must be a POST")
+
+    def do_POST(self) -> None:  # noqa: N802
+        length = int(self.headers.get("Content-Length", "0"))
+        raw = self.rfile.read(length).decode("utf-8") if length else ""
+        path = self.path.split("?")[0]
+        if path == "/state":
+            self._send(200, self._queue(), "application/json")
+            return
+        if path != "/api/install":
+            self._send(404, "not found")
+            return
+        try:
+            request = json.loads(raw)
+        except json.JSONDecodeError:
+            request = {}
+        target = request.get("target") or next(iter(request.get("packages") or []), "")
+        if not (target.startswith("http://") or target.startswith("https://")):
+            self._send(400, "target must be an absolute .pkg path or an http(s) URL")
+            return
+        task_id, _ = NexHenHandler.state.start_install([target])
+        NexHenHandler.targets[task_id] = target
+        self._send(200, json.dumps({"status": "success", "message": "Queued", "already_queued": False}),
+                   "application/json")
+
+
+class NovaBridge:
+    """A NOVA Bridge that only says hello: the WebSocket upgrade on /nova/v1,
+    then the `hello` event (nova-sdk's docs/PROTOCOL.md, §4.3). Nothing else
+    of the protocol (no pairing, no requests)."""
+
+    def __init__(self, port: int, host: str = "127.0.0.1") -> None:
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.sock.bind((host, port))
+        self.sock.listen(4)
+        self.port = self.sock.getsockname()[1]
+        self.running = True
+
+    def start(self) -> None:
+        threading.Thread(target=self._loop, daemon=True).start()
+
+    def stop(self) -> None:
+        self.running = False
+        try:
+            self.sock.close()
+        except OSError:
+            pass
+
+    def _loop(self) -> None:
+        while self.running:
+            try:
+                conn, _ = self.sock.accept()
+            except OSError:
+                return
+            threading.Thread(target=self._serve, args=(conn,), daemon=True).start()
+
+    @staticmethod
+    def _serve(conn: socket.socket) -> None:
+        with conn:
+            conn.settimeout(5)
+            request = b""
+            try:
+                while b"\r\n\r\n" not in request:
+                    chunk = conn.recv(1024)
+                    if not chunk:
+                        return
+                    request += chunk
+            except OSError:
+                return
+            lines = request.decode("latin-1").split("\r\n")
+            headers = {line.split(":", 1)[0].strip().lower(): line.split(":", 1)[1].strip()
+                       for line in lines[1:] if ":" in line}
+            key = headers.get("sec-websocket-key", "")
+            if not lines[0].startswith("GET /nova/v1 ") or headers.get("upgrade", "").lower() != "websocket" or not key:
+                conn.sendall(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                return
+            accept = base64.b64encode(hashlib.sha1(
+                (key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()).decode()
+            hello = json.dumps({
+                "protocol": "nova.bridge", "version": "1.0", "type": "event", "event": "hello",
+                "event_id": "e-mock-1", "schema": "1.0", "ts": "2026-12-11T10:00:00.000Z", "seq": 1,
+                "source": "nova",
+                "payload": {"server_nonce": os.urandom(16).hex(), "bridge_version": "0.0.0-mock",
+                            "protocol_versions": ["1.0"], "provider": "mock"}}).encode()
+            header = bytes([0x81, len(hello)]) if len(hello) < 126 else struct.pack("!BBH", 0x81, 126, len(hello))
+            conn.sendall(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                          f"Sec-WebSocket-Accept: {accept}\r\n\r\n").encode() + header + hello)
+            try:
+                conn.recv(1024)  # the client's close frame, or its going
+            except OSError:
+                pass
+
+
 class ThreadingHttpServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
@@ -1124,6 +1268,11 @@ def main() -> int:
                         help="takes payloads on this port and answers like the PS5's ELF loader")
     parser.add_argument("--dpi-v2", action="store_true",
                         help="answer on the API port like etaHEN's DPI v2 (PS5)")
+    parser.add_argument("--nexhen", action="store_true",
+                        help="answer on the API port like nexHEN's package server (no Remote Package Installer API)")
+    parser.add_argument("--nova-port", type=int, default=-1, metavar="PORT",
+                        help="a NOVA Bridge that answers the WebSocket upgrade and says hello (7710 is the real "
+                             "one); 0 picks a free port")
     parser.add_argument("--no-api", action="store_true",
                         help="no installer on the API port (a PS5 without etaHEN's DPI v2)")
     parser.add_argument("--prospero-port", type=int, default=-1, metavar="PORT",
@@ -1162,10 +1311,17 @@ def main() -> int:
     InstallerApiHandler.state = InstallerState(downloads, chunk_delay=arguments.slow)
     InstallerApiHandler.dpi_v2 = arguments.dpi_v2
     InstallerApiHandler.root = root
+    NexHenHandler.state = InstallerApiHandler.state
     api = None
     if not arguments.no_api:
-        api = ThreadingHttpServer((arguments.host, arguments.api_port), InstallerApiHandler)
+        api = ThreadingHttpServer((arguments.host, arguments.api_port),
+                                  NexHenHandler if arguments.nexhen else InstallerApiHandler)
         threading.Thread(target=api.serve_forever, daemon=True).start()
+
+    nova = None
+    if arguments.nova_port >= 0:
+        nova = NovaBridge(arguments.nova_port, arguments.host)
+        nova.start()
 
     prospero = None
     if arguments.prospero_port >= 0:
@@ -1214,6 +1370,8 @@ def main() -> int:
         info["discovery_port"] = discovery.port
     if klog:
         info["klog_port"] = klog.port
+    if nova:
+        info["nova_port"] = nova.port
     if arguments.print_ports:
         print(json.dumps(info), flush=True)
     else:
@@ -1241,6 +1399,8 @@ def main() -> int:
             loader.stop()
         if klog:
             klog.stop()
+        if nova:
+            nova.stop()
     return 0
 
 

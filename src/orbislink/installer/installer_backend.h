@@ -51,6 +51,8 @@ struct TaskProgress
 	uint32_t restSecTotal = 0;
 	int32_t preparingPercent = 0;
 	int32_t localCopyPercent = 0;
+	// An error the installer gave in words instead of a code (nexHEN).
+	std::string errorText;
 
 	// 0..100 based on the total transferred.
 	double percent() const
@@ -107,5 +109,23 @@ public:
 	// there (the PS5's installers can; the PS4's takes only http://).
 	virtual bool installsFromConsole() const { return false; }
 };
+
+// Takes an installed title off the console so that a new version of its
+// package can go on: the console does not install a package over itself (BGFT
+// TASK_DUPLICATED). Only what the console says is installed is removed; when it
+// cannot say, nothing is done. *removed tells whether something came off.
+inline InstallerResult removeInstalledTitle(IInstallerBackend &installer, const std::string &titleId, bool *removed)
+{
+	if(removed)
+		*removed = false;
+	bool exists = false;
+	if(!installer.isExists(titleId, &exists, nullptr).ok || !exists)
+		return InstallerResult::success();
+	installer.uninstallPatch(titleId); // its update, if it has one; none is fine
+	const InstallerResult result = installer.uninstallGame(titleId);
+	if(result.ok && removed)
+		*removed = true;
+	return result;
+}
 
 } // namespace orbislink

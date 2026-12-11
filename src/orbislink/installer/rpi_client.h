@@ -4,6 +4,7 @@
 #include "orbislink/installer/installer_backend.h"
 
 #include <atomic>
+#include <mutex>
 #include <string>
 
 namespace orbislink {
@@ -19,6 +20,13 @@ namespace orbislink {
 // port (7070), whose package API takes {"path"} or {"url"} at
 // /api/pkg/install and says at /api/pkg/status when the console has queued
 // the install (ProsperoMgr's api_routes.cpp and pkg_installer.cpp).
+//
+// nexHEN's package server (PS4 12800, PS5 9090) answers on the same port
+// with an API of its own: POST /api/install {"target"} queues an install,
+// GET /state lists the queue, and every other route refuses a GET with 405 and
+// an unknown POST with 404 "not found" (nexHEN's pkg_server.cpp, read as a
+// reference). The client tells it apart and speaks it; tested against the
+// fake console only, not a real console.
 //
 // Every endpoint, field and format was confirmed in the installer's source
 // code (server.c) and its README — see docs/validation.md. Note: the replies
@@ -69,6 +77,10 @@ public:
 
 	const Config &config() const { return config_; }
 
+	// Which installer answered, once known: "rpi", "dpi_v2", "prospero",
+	// "nexhen", or "" while it was not told apart.
+	std::string kindName() const;
+
 	bool followsTasks() const override
 	{
 		const int known = protocol_.load();
@@ -83,6 +95,7 @@ private:
 		Rpi,
 		DpiV2,
 		ProsperoMgr,
+		NexHen,
 	};
 	// Which installer answers (asked once, then remembered).
 	Protocol protocol();
@@ -93,6 +106,10 @@ private:
 	// One package (a path on the console or an http:// address), followed
 	// until the console has queued it.
 	InstallerResult installProspero(const std::string &target);
+	// nexHEN's package server answers GET /state with its queue.
+	bool nexHenAnswers();
+	InstallerResult installNexHen(const std::string &target);
+	InstallerResult nexHenProgress(TaskProgress *progress);
 
 	// Sends the POST with retries and returns the already validated body.
 	InstallerResult call(const std::string &path, const std::string &jsonBody, std::string *body);
@@ -100,6 +117,9 @@ private:
 
 	Config config_;
 	std::atomic<int> protocol_ { 0 };
+	// What nexHEN was last asked to install: its queue is matched by target.
+	std::mutex nexHenMutex_;
+	std::string nexHenTarget_;
 };
 
 } // namespace orbislink

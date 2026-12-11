@@ -503,4 +503,147 @@ ORBISLINK_TEST(without_server_the_message_is_the_requirement)
 	CHECK(!client.probe(nullptr));
 }
 
+namespace {
+
+// Answers like nexHEN's package server (pkg_server.cpp): its page at "/",
+// its queue at /state, 405 for any other GET, 404 "not found" for an unknown
+// POST, and POST /api/install with {"target"} queues the install.
+struct FakeNexHen
+{
+	std::mutex mutex;
+	std::string state = "waiting";
+	int64_t sent = 0;
+	std::string message;
+	std::string target;
+	bool listsQueue = true;
+
+	FakeInstallerServer::Handler handler()
+	{
+		return [this](const std::string &method, const std::string &path, const std::string &body) {
+			std::lock_guard<std::mutex> lock(mutex);
+			if(path == "/state" && listsQueue)
+			{
+				std::string items;
+				if(!target.empty())
+					items = R"({"id":1,"label":"game.pkg","target":")" + target + R"(","state":")" + state
+						+ R"(","sent":)" + std::to_string(sent) + R"(,"size":100,"pct":0.5,"msg":")" + message + R"("})";
+				return std::make_pair(200, R"({"deleteAfter":false,"items":[)" + items + "]}");
+			}
+			if(method != "POST")
+				return std::make_pair(path == "/" ? 200 : 405, std::string(path == "/" ? "<html></html>"
+																		: "This request must be a POST"));
+			if(path == "/api/install")
+			{
+				const std::string wanted = Json::parse(body)["target"].toString();
+				if(wanted.empty())
+					return std::make_pair(400, std::string("missing target"));
+				target = wanted;
+				return std::make_pair(200,
+					std::string(R"({"status":"success","message":"Queued","already_queued":false})"));
+			}
+			return std::make_pair(404, std::string("not found"));
+		};
+	}
+};
+
+} // namespace
+
+ORBISLINK_TEST(nexhen_is_told_apart_and_installs_by_target)
+{
+	FakeNexHen nexHen;
+	FakeInstallerServer server;
+	server.setHandler(nexHen.handler());
+	CHECK(server.start());
+
+	RpiClient probing = makeClient(server.port());
+	std::string detail;
+	CHECK(probing.probe(&detail));
+	CHECK(detail.find("nexHEN") != std::string::npos);
+	CHECK_EQ(probing.kindName(), std::string("nexhen"));
+
+	RpiClient client = makeClient(server.port());
+	InstallTaskHandle handle;
+	const InstallerResult started = client.installDirect({ "http://192.0.2.10:8765/f/abc/game.pkg" }, &handle);
+	CHECK(started.ok);
+	CHECK_EQ(handle.taskId, -1);
+	CHECK_EQ(client.kindName(), std::string("nexhen"));
+	CHECK_EQ(server.lastPath(), std::string("/api/install"));
+	CHECK_EQ(Json::parse(server.lastBody())["target"].toString(), std::string("http://192.0.2.10:8765/f/abc/game.pkg"));
+	CHECK(client.followsTasks());
+
+	// Followed through /state, by its target.
+	{
+		std::lock_guard<std::mutex> lock(nexHen.mutex);
+		nexHen.state = "uploading";
+		nexHen.sent = 40;
+	}
+	TaskProgress progress;
+	CHECK(client.taskProgress(-1, &progress).ok);
+	CHECK_EQ(progress.transferredTotal, static_cast<int64_t>(40));
+	CHECK_EQ(progress.lengthTotal, static_cast<int64_t>(100));
+	CHECK(!progress.finished());
+	{
+		std::lock_guard<std::mutex> lock(nexHen.mutex);
+		nexHen.state = "done";
+	}
+	progress = TaskProgress();
+	CHECK(client.taskProgress(-1, &progress).ok);
+	CHECK(progress.finished());
+	CHECK(progress.errorText.empty());
+	{
+		std::lock_guard<std::mutex> lock(nexHen.mutex);
+		nexHen.state = "error";
+		nexHen.message = "install failed 0x80990085";
+	}
+	progress = TaskProgress();
+	CHECK(client.taskProgress(-1, &progress).ok);
+	CHECK(progress.errorText.find("install failed 0x80990085") != std::string::npos);
+
+	// The Remote Package Installer's own calls: said plainly, not a parse error.
+	const InstallerResult exists = client.isExists("CUSA12345", nullptr, nullptr);
+	CHECK(!exists.ok);
+	CHECK(exists.message.find("nexHEN does not offer the Remote Package Installer API") != std::string::npos);
+	server.stop();
+}
+
+ORBISLINK_TEST(nexhen_refusals_are_its_own_words)
+{
+	FakeNexHen nexHen;
+	FakeInstallerServer server;
+	server.setHandler(nexHen.handler());
+	CHECK(server.start());
+	RpiClient client = makeClient(server.port());
+	InstallTaskHandle handle;
+	const InstallerResult refused = client.installDirect({ "" }, &handle);
+	CHECK(!refused.ok);
+	CHECK(refused.message.find("nexHEN refused the install: missing target") == 0);
+	server.stop();
+}
+
+ORBISLINK_TEST(a_reply_that_is_not_the_api_is_explained_not_parsed)
+{
+	// The A5 report: a payload whose installer answers 405/404 in plain text
+	// gave "Unexpected response from the remote installer (invalid literal
+	// (position 0))". Without nexHEN's queue it is not told apart, and the
+	// message says what to do instead.
+	FakeNexHen other;
+	other.listsQueue = false;
+	FakeInstallerServer server;
+	server.setHandler(other.handler());
+	CHECK(server.start());
+	RpiClient client = makeClient(server.port());
+	CHECK_EQ(client.kindName(), std::string());
+	bool exists = true;
+	const InstallerResult result = client.isExists("CUSA12345", &exists, nullptr);
+	CHECK(!result.ok);
+	CHECK(result.message.find("invalid literal") == std::string::npos);
+	CHECK(result.message.find("does not offer the Remote Package Installer API") != std::string::npos);
+	CHECK(result.message.find("(HTTP 404)") != std::string::npos);
+	TaskProgress progress;
+	const InstallerResult polled = client.taskProgress(3, &progress);
+	CHECK(!polled.ok);
+	CHECK(polled.message.find("position 0") == std::string::npos);
+	server.stop();
+}
+
 TEST_MAIN()

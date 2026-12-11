@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "orbislink/providers/nova_probe.h"
 #include "orbislink/settings/settings_store.h"
 
 #include <atomic>
@@ -91,6 +92,10 @@ struct ConsoleStatus
 	// port (empty until that happened).
 	std::vector<PortAnswer> ftpSearch;
 	int64_t ftpSearchAtMs = -1;
+	// Which installer answered (RpiClient::kindName()), "" when not told apart.
+	std::string installerKind;
+	// What the NOVA Bridge's port said the last time it was asked.
+	NovaHello nova;
 
 	bool canInstallDirectly() const { return installer.state == ServiceState::Available; }
 	bool canUseFtp() const { return ftp.state == ServiceState::Available; }
@@ -109,6 +114,7 @@ struct ProbeResult
 	// for it said.
 	uint16_t ftpPort = 0;
 	std::vector<PortAnswer> ftpPorts;
+	std::string installerKind; // RpiClient::kindName()
 	bool anyOk() const { return ftpOk || installerOk; }
 	bool allOk() const { return ftpOk && installerOk; }
 };
@@ -159,6 +165,13 @@ public:
 
 	// When this app's own FTP client last got an answer (a transfer
 	// keeping the server busy): also keeps a silent port counted as FTP.
+	// Where the NOVA Bridge is asked for (its default port; tests use another).
+	void setNovaPort(uint16_t port)
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		novaPort_ = port;
+	}
+
 	void setFtpAnsweredAt(std::function<int64_t()> answeredAt)
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -181,6 +194,11 @@ private:
 	// open with nothing behind it.
 	int64_t lastFtpGreetingMs_ = -1;
 	std::function<int64_t()> ftpAnsweredAt_;
+	uint16_t novaPort_ = kNovaBridgePort;
+	// The NOVA Bridge is asked at most once a minute, and again when the
+	// address changes.
+	int64_t lastNovaProbeMs_ = -1;
+	std::string lastNovaAddress_;
 	std::function<void(const ConsoleStatus &)> listener_;
 
 	std::atomic<bool> running_ { false };

@@ -103,6 +103,11 @@ public:
 	// nothing without a connected session.
 	void requestKeyframe();
 
+	// Asks the console to enter rest mode. The request is only queued here;
+	// the caller ends the session afterwards. False without a connected
+	// session.
+	bool gotoBed();
+
 	// Controller state sent to the console. The buttons are chiaki's mask
 	// (ChiakiControllerButton); the axes range from -32768 to 32767 and the
 	// triggers from 0 to 255.

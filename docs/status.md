@@ -47,6 +47,8 @@ Last review: v1.1.0.
 | ✅ | Updates and add-ons in this PC's places that an installed title lacks (a newer version than installed, add-ons it does not have; the same package by size is not offered): on the card, in the details, a filter, and installed in one click |
 | ✅ | A game installed on a console copied to another (a PS4 game to any, a PS5 game to a PS5): copied to this PC with its update and add-ons, that console made the one in use and the packages queued there |
 | 🟡 | Installing on a PS5 through Prospero Manager (port 7070) when there is no DPI v2: its package API (`/api/pkg/install` with a path or an address, `/api/pkg/status` until *queued*), checked against its source and the fake console, not yet on a real PS5 |
+| 🟡 | Installing through nexHEN's package server (PS4 12800, PS5 9090): told apart by its queue at `GET /state` (its other routes refuse a GET with 405), the install asked with `POST /api/install {"target"}` and followed in `/state` by that target (done, error and its message). Checked against nexHEN's source (read as a reference) and the fake console (`--nexhen`), not yet on a real console |
+| ✅ | An installer that answers but is not the Remote Package Installer API (a 404/405 page, plain text): a plain message with what to do instead (GoldHEN's or etaHEN's installer, or FTP and installing on the console), never the JSON parser's own words ("invalid literal (position 0)"); tested |
 | ✅ | Error 0x80990015 (a task left by an earlier try): the task is removed and the install asked again |
 | ✅ | Official (store) packages told apart from fake ones (the header's type field at 0x04, as PS4 PKG Tool does), and a warning before one goes: it installs only with its licence |
 | ✅ | The firmware a package needs (PUBTOOLINFO's sdk_ver, else SYSTEM_VER), shown on the queue card and in the library's details, with a warning when a game or update needs more than the PS4 in use runs (its firmware from Remote Play discovery) |
@@ -123,6 +125,8 @@ Last review: v1.1.0.
 | ✅ | Keyboard as a controller, with chiaki-ng's default map; every key can be changed on the map and is saved |
 | ✅ | Physical controller through SDL (DualShock, DualSense and others) |
 | ✅ | Account sign-in PIN, when the console asks for it |
+| 🟡 | Rest mode from the stream bar (chiaki-ng's goto-bed request), with a confirmation; the flow is checked in the demo session, not yet on a real console |
+| 🟡 | chiaki-ng v1.10.1 (f30da0a): the lib builds unchanged and every test passes; not yet streamed on hardware with this version |
 | ✅ | Session end reasons in words, instead of a code |
 | ✅ | Discovery, registration, video and sound confirmed on a real PS4 and a real PS5 (1080p at 60 fps) |
 | ✅ | Step-by-step log of each attempt (discovery → registration → prepare → connect → first frame), with timings and the exact reason for each failure |
@@ -139,15 +143,17 @@ Last review: v1.1.0.
 | 🟡 | Remote Play on one console while another is the console in use (FTP, installer, pages): the session keeps its console, the others can be chosen from the top bar, a page's console button or Settings → Consoles over the picture; the session's console is locked until it ends. The stream bar changes resolution and fps (the session starts again) and shows the connection (this PC's interface towards the console, the picture's share, the ping). Checked with the demo session (`--demo-stream`) and the fake console; not yet with two real consoles |
 | 🟡 | Games, store, save vault and payloads as a page over the picture while a session is on screen, with an opacity slider (70–100 %, kept) and the keyboard the page's while it is open; checked with the demo stage, not yet over a real session |
 | ✅ | Choosing resolution, fps and bitrate in the settings |
+| 🟡 | "The console is not streaming this screen" (a video app): shown on chiaki's word, and gone again when chiaki says so or when real frames come back after the picture went quiet (two seconds in a row of 10+ fps), because chiaki-ng does not always report the end; the state logic is unit-tested, not yet seen on a real PS5 |
 | ➖ | Remote Play over PSN: decided not to. It needs the official Remote Play app's OAuth client ID and secret (Sony's, which OrbisLink does not ship), a PSN login kept by the app, a libcurl with WebSockets and chiaki-ng's hole punching (some 6,300 lines), and could not be tried here |
 
 ## 4. Interface
 
 | | |
 |---|---|
+| 🟡 | The console's homebrew environment in its status panel (Settings → Consoles): GoldHEN, etaHEN, nexHEN, NOVA Bridge or unknown, how it was told apart, the capabilities seen working, the known ports not knocked on, and what is not available with why (NOVA's pairing is not in this version yet). Read from the existing checks plus one read-only NOVA Bridge hello on port 7710 (at most once a minute, 1.5 s). See [NOVA_INTEGRATION.md](NOVA_INTEGRATION.md). Tested with made-up results and the fake console, not on a real console |
 | ✅ | Single window: stream in the middle, queue and FTP in the side panel |
 | 🟡 | The Liquid Glass look: Graphite (dark), Ambient (glass) and Daylight (light) appearances — frosted panes over a soft, warm, out-of-focus room, champagne for what is chosen, a cool accent for what is active; Figtree throughout, technical values in JetBrains Mono; the window as floating panes (navigation with the orb as the way home, toolbar with the console selector, the page, the transfers) and every page, card and dialog redrawn in it; the new orb as the app icon. Checked with the fake consoles in both appearances; not yet on Windows at other DPI scales |
-| ✅ | About OrbisLink (Settings, under Update check): emblem, version, channel, licence, the team's mark (by theme) and Claude, and the work it stands on |
+| ✅ | About OrbisLink (Settings, under Update check): emblem, version, channel, licence, the creator's NosferatuZodd7 wordmark and Claude, and the work it stands on |
 | ✅ | Buttons, fields and tabs in the app's style instead of Qt's grey |
 | ✅ | Service indicators (Remote Play, FTP, installer) with the reason when they are down; on a PS5 without a jailbreak they are grey and say what is needed |
 | ✅ | Automatic check of the IP address while typing |
@@ -207,7 +213,7 @@ Last review: v1.1.0.
 
 ## 6. Tests
 
-45 automated suites (as registered in this build's `ctest -N`), all running in CI:
+47 automated suites (as registered in this build's `ctest -N`), all running in CI:
 
 | | |
 |---|---|
@@ -224,6 +230,7 @@ Last review: v1.1.0.
 | ✅ | Remote Play credentials (including a PS5 saved without the PS5 flag) |
 | ✅ | End-to-end integration against the mock console (install, FTP, download back, upload-and-install) |
 | ✅ | Saves: the vault against a folder standing in for the console (PS4 and PS5 games' saves, USB drives, listing data, re-signed copies), the console's list of saves, platform detection, sealed keys, PARAM.SFO editing and Apollo's `PARAMS` patches, decrypted folders, stored ZIP and the PS5 helper's protocol against a fake helper — all on synthetic bytes, no real save ([docs/saves/TESTING.md](saves/TESTING.md)) |
+| ✅ | Homebrew environment (GoldHEN, etaHEN, nexHEN, NOVA Bridge, unknown) and its capability list from made-up check results; the NOVA Bridge's hello read over a WebSocket from a fake Bridge, in the unit test and the integration test (`mock_console.py --nova-port`) |
 | ✅ | Interface: the window opens and draws (smoke test) |
 | ✅ | Interface: drag and drop follows the cursor and accepts the file |
 | ✅ | Cheats and game patches: the repositories' lists (and the oddly named files in them), the cheat files of each format, a patch XML, etaHEN's lists and GoldHEN's patch switch hash (against values from game_patch's own code) |

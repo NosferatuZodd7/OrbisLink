@@ -29,6 +29,8 @@ set(ORBISLINK_TESTS
 	test_organizer
 	test_cheats
 	test_klog_client
+	test_hen_provider
+	test_display_block
 )
 
 # The Remote Play tests need the stream library.

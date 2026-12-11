@@ -5,6 +5,7 @@
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 #include "orbislink/ftp/ftp_client.h"
+#include "orbislink/installer/rpi_client.h"
 #include "orbislink/net/http_client.h"
 #include "orbislink/net/payload_sender.h"
 #include "orbislink/payloads/payload_layout.h"
@@ -13,6 +14,7 @@
 #include "orbislink/qt/hb_store_db.h"
 #include "orbislink/qt/payloads_controller.h"
 #include "orbislink/qt/shadowmount_control.h"
+#include "orbislink/qt/translate_message.h"
 #include "orbislink/store/shadowmount_log.h"
 #include "orbislink/store/store_installer.h"
 #include "orbislink/update/sha256.h"
@@ -334,6 +336,7 @@ void StoreController::setProgress(const QString &stage, int64_t done, int64_t to
 		emit progressChanged();
 		const QString stageText = stage == QLatin1String("download") ? tr("Downloading…")
 			: stage == QLatin1String("verify") ? tr("Checking the download…")
+			: stage == QLatin1String("remove") ? tr("Removing the old version…")
 			: stage == QLatin1String("unpack") ? tr("Copying to the PS5…")
 			: stage == QLatin1String("finish") ? tr("Putting it in place…")
 			: stage == QLatin1String("shadowmount") ? tr("Starting ShadowMountPlus again…")
@@ -1412,9 +1415,17 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 	const QString storeName = QString::fromStdString(source.name);
 	const std::string folder = QDir::toNativeSeparators(localFolder()).toStdString();
 	const std::string file = joinPath(folder, store::hbStorePackageName(app));
+	// Installed already: the console will not install a package over itself
+	// (BGFT TASK_DUPLICATED), so the old version goes first, once the new one
+	// is here and checked.
+	const bool replace = installedPackages_.count(app.titleId) > 0;
+	RpiClient::Config installerConfig;
+	installerConfig.host = target().toStdString();
+	installerConfig.port = app_->settings().installerPort;
+	installerConfig.ps5 = app_->installsFromConsole();
 	logInfo("Store: downloading " + app.titleId + " from " + source.url);
 	startWork(titleId, tr("Getting %1 from %2…").arg(name, storeName), QStringLiteral("download"),
-		[this, app, name, console, storeName, file]() {
+		[this, app, name, console, storeName, file, replace, installerConfig]() {
 			auto finish = [this](const QString &message, bool error, const QString &queued) {
 				QMetaObject::invokeMethod(this, [this, message, error, queued]() {
 					// The console installs it from the queue, beside the rest.
@@ -1486,11 +1497,36 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 				if(ignored)
 					return finish(tr("%1 could not be put in %2.").arg(name, QString::fromStdString(file)), true, QString());
 			}
+			if(replace && !cancel_)
+			{
+				const QString why = removeInstalledPackage(installerConfig, app.titleId, name);
+				if(!why.isEmpty())
+					return finish(why, true, QString());
+			}
 			const QString path = QString::fromStdString(file);
 			finish(tr("%1 was downloaded to %2 and is in the queue, to install on %3.")
 					   .arg(name, QFileInfo(path).dir().dirName(), console),
 				false, path);
 		});
+}
+
+QString StoreController::removeInstalledPackage(const RpiClient::Config &config, const std::string &titleId,
+	const QString &name)
+{
+	setProgress(QStringLiteral("remove"), 0, 0);
+	RpiClient installer(config);
+	bool gone = false;
+	const InstallerResult removed = removeInstalledTitle(installer, titleId, &gone);
+	if(!removed.ok)
+	{
+		logWarning("Store: the installed " + titleId + " could not be removed before the update — " + removed.message);
+		return tr("The installed version of %1 could not be removed, so the new one cannot go on (the console "
+			"does not install a package over itself): %2. Delete it on the console, then try again.")
+			.arg(name, translateMessage(removed.message));
+	}
+	if(gone)
+		logInfo("Store: removed the installed " + titleId + " to put the new version on.");
+	return QString();
 }
 
 // ── the stores ───────────────────────────────────────────────────────────

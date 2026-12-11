@@ -16,6 +16,7 @@ surface.
 """
 import pathlib
 import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -70,8 +71,33 @@ def main():
                         f"writing over the video, not inside a dialog"
                     )
 
+    # The credits name the exact versions OrbisLink uses: they must follow the
+    # chiaki-ng submodule and the GarlicTransfer helper pin.
+    about = (ROOT / "qml/orbislink/AboutPage.qml").read_text(encoding="utf-8")
+    pins = []
+    helper = re.search(r'kHelperCommit = "([0-9a-f]{40})"',
+                       (ROOT / "src/orbislink/saves/garlic_helper.h").read_text(encoding="utf-8"))
+    if helper:
+        pins.append(("GarlicTransfer (saves/garlic_helper.h)", helper.group(1)))
+    try:
+        # The commit checked out in the submodule (what is built), else the one recorded.
+        checked_out = subprocess.run(["git", "-C", str(ROOT / "third-party/chiaki-ng"), "rev-parse", "HEAD"],
+                                     capture_output=True, text=True)
+        commit = checked_out.stdout.strip() if checked_out.returncode == 0 else ""
+        if not re.fullmatch(r"[0-9a-f]{40}", commit):
+            tree = subprocess.run(["git", "-C", str(ROOT), "ls-tree", "HEAD", "third-party/chiaki-ng"],
+                                  capture_output=True, text=True, check=True).stdout.split()
+            commit = tree[2] if len(tree) >= 3 else ""
+        if commit:
+            pins.append(("chiaki-ng (submodule)", commit))
+    except (OSError, subprocess.CalledProcessError):
+        pass  # not a git checkout: nothing to compare with
+    for what, commit in pins:
+        if commit not in about:
+            problems.append(f"AboutPage.qml credits do not name {what} at {commit[:7]}: update its version and link")
+
     if problems:
-        print("QML: found surfaces that would come out white:\n", file=sys.stderr)
+        print("QML: problems found:\n", file=sys.stderr)
         for p in problems:
             print(f"  {p}", file=sys.stderr)
         return 1

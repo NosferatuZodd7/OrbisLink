@@ -131,6 +131,14 @@ Item {
     }
     // Installing: straight away from the one store that can, else asking.
     function installApp(app) {
+        // A package already on the console has to come off before the new one
+        // goes on (the console does not install a package over itself): asked first.
+        if (app.installedAs === "pkg")
+            replaceDialog.ask(app)
+        else
+            chooseSource(app)
+    }
+    function chooseSource(app) {
         var ready = readySources(app)
         if (ready.length === 1)
             store.install(app.titleId, ready[0].store)
@@ -159,6 +167,7 @@ Item {
     function stageText(stage) {
         return stage === "download" ? qsTr("Downloading…")
              : stage === "verify" ? qsTr("Checking the download…")
+             : stage === "remove" ? qsTr("Removing the old version…")
              : stage === "unpack" ? qsTr("Copying to the PS5…")
              : stage === "finish" ? qsTr("Putting it in place…")
              : stage === "shadowmount" ? qsTr("Starting ShadowMountPlus again…")
@@ -1526,6 +1535,62 @@ Item {
     }
 
     // ── which store an app in more than one comes from
+    // Updating or installing again a package that is on the console: its old
+    // version is removed first, after the new one is downloaded and checked.
+    Dialog {
+        id: replaceDialog
+        property var app: ({})
+        function ask(app) {
+            replaceDialog.app = app
+            open()
+        }
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(480, parent.width - 32)
+        modal: true
+        padding: 0
+        Overlay.modal: Rectangle { color: Theme.scrim }
+        background: ShelfTile.DialogGlass {}
+        header: DialogHeader {
+            title: qsTr("Replace %1?").arg(replaceDialog.app.name !== undefined ? replaceDialog.app.name : "")
+            dialog: replaceDialog
+        }
+        contentItem: Text {
+            leftPadding: Theme.dialogMargin
+            rightPadding: Theme.dialogMargin
+            wrapMode: Text.WordWrap
+            text: qsTr("%1 is installed on %2, and the console does not install a package over itself. "
+                       + "Once the new version is downloaded and checked, OrbisLink removes the installed one "
+                       + "(with its update, if it has one), then installs the new one. If the app keeps "
+                       + "saved data, back it up first.")
+                  .arg(replaceDialog.app.name !== undefined ? replaceDialog.app.name : "").arg(store.targetName)
+            color: Theme.textSecondary
+            font.pixelSize: 13
+        }
+        footer: Item {
+            implicitHeight: Theme.dialogFooter
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: Theme.dialogInner
+                anchors.leftMargin: Theme.dialogMargin
+                anchors.rightMargin: Theme.dialogMargin
+                Item { Layout.fillWidth: true }
+                StyledButton {
+                    text: qsTr("Cancel")
+                    onClicked: replaceDialog.close()
+                }
+                StyledButton {
+                    primary: true
+                    text: qsTr("Replace")
+                    onClicked: {
+                        replaceDialog.close()
+                        root.chooseSource(replaceDialog.app)
+                    }
+                }
+            }
+        }
+    }
+
     Dialog {
         id: sourceDialog
         property var app: ({})

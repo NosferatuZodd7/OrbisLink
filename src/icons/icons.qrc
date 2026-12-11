@@ -5,9 +5,8 @@
         <file alias="mark.png">orbisDDM.png</file>
         <!-- The emblem's orb, large, for the empty pages and About. -->
         <file>planet.png</file>
-        <!-- The team's mark: dark ink for the light appearance, ivory for the dark. -->
-        <file>team-ink.png</file>
-        <file>team-ivory.png</file>
+        <!-- The creator's wordmark (cream with a dark outline: reads on both appearances). -->
+        <file>creator-wordmark.png</file>
         <!-- The room the glass floats in, painted out of focus (scripts/make-room.py). -->
         <file>caustics.png</file>
         <file>room-dark.jpg</file>

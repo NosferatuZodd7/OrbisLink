@@ -18,6 +18,8 @@ namespace {
 constexpr int64_t kFtpSearchEveryMs = 60 * 1000;
 // How long after its last greeting a silent FTP port still counts as FTP.
 constexpr int64_t kFtpSilentGraceMs = 30 * 1000;
+// How often the NOVA Bridge's port is asked again.
+constexpr int64_t kNovaProbeEveryMs = 60 * 1000;
 
 bool activeConsoleIsPs5(const Settings &settings)
 {
@@ -197,6 +199,7 @@ ProbeResult probeConsoleServices(const std::string &address, uint16_t ftpPort,
 	std::string detail;
 	result.installerOk = installer.probe(&detail);
 	result.installerDetail = detail;
+	result.installerKind = installer.kindName();
 	return result;
 }
 
@@ -306,11 +309,39 @@ ConsoleStatus ConsoleManager::checkNow()
 		result.installer.detail = "no console address";
 		result.ftp.checkedAtMs = result.installer.checkedAtMs = now;
 		result.ftpPort = 0;
+		result.installerKind.clear();
+		result.nova = NovaHello();
 	}
 	else
 	{
+		// The NOVA Bridge, side by side with the other checks (at most 1.5 s).
+		uint16_t novaPort = 0;
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			if(lastNovaProbeMs_ < 0 || now - lastNovaProbeMs_ >= kNovaProbeEveryMs
+				|| lastNovaAddress_ != cfg.consoleAddress)
+			{
+				novaPort = novaPort_;
+				lastNovaProbeMs_ = now;
+				lastNovaAddress_ = cfg.consoleAddress;
+			}
+		}
+		NovaHello nova = result.nova;
+		std::thread novaThread;
+		if(novaPort != 0)
+			novaThread = std::thread([&nova, &cfg, novaPort]() { nova = probeNovaBridge(cfg.consoleAddress, novaPort, 1500); });
+
 		ProbeResult probe = probeConsoleServices(cfg.consoleAddress, cfg.ftpPort, cfg.installerPort, 2000, {},
 			activeConsoleIsPs5(cfg));
+		if(novaThread.joinable())
+		{
+			novaThread.join();
+			if(nova.found != result.nova.found)
+				logInfo(nova.found ? "NOVA Bridge found: " + nova.detail + " (bridge " + nova.bridgeVersion + ")"
+								   : "NOVA Bridge: " + nova.detail);
+		}
+		result.nova = nova;
+		result.installerKind = probe.installerKind;
 
 		// The set port does not greet as FTP: once a minute at most, the
 		// other ports FTP servers use are asked too, and FTP is used where
@@ -394,6 +425,8 @@ ConsoleStatus ConsoleManager::checkNow()
 		status_.ftpPort = result.ftpPort;
 		status_.ftpSearch = result.ftpSearch;
 		status_.ftpSearchAtMs = result.ftpSearchAtMs;
+		status_.installerKind = result.installerKind;
+		status_.nova = result.nova;
 		result = status_;
 	}
 	publish(result);

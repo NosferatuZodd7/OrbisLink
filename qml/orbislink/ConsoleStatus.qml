@@ -28,8 +28,47 @@ Plate {
     }
     // Read again whenever a service or the file list's totals change.
     readonly property var details: {
-        app.ftpState; app.installerState; app.remotePlayState; app.ftpSpace
+        app.ftpState; app.installerState; app.remotePlayState; app.ftpSpace; app.jailbreaks
         return app.consoleStatusDetails()
+    }
+
+    function capabilityName(id) {
+        switch (id) {
+        case "ftp": return qsTr("FTP")
+        case "rpi_install": return qsTr("Remote Package Installer")
+        case "etahen_dpi_install": return qsTr("etaHEN DPI v2")
+        case "nexhen_install": return qsTr("nexHEN package server")
+        case "klog": return qsTr("kernel log")
+        case "elf_loader": return qsTr("payload loader")
+        case "nova_bridge": return qsTr("NOVA Bridge")
+        case "nova_pairing": return qsTr("NOVA pairing")
+        }
+        return id
+    }
+
+    // The environment's line: what was seen working, the ports known but not
+    // knocked on, and what is not available (NOVA's features always, with why).
+    function environmentNote(environment) {
+        var verified = [], unchecked = [], missing = []
+        var items = environment.capabilities || []
+        for (var i = 0; i < items.length; ++i) {
+            var item = items[i]
+            var name = capabilityName(item.id)
+            if (item.status === "available")
+                verified.push(item.port > 0 ? qsTr("%1 (port %2)").arg(name).arg(item.port) : name)
+            else if (item.status === "unchecked" && item.port > 0)
+                unchecked.push(qsTr("%1 (port %2)").arg(name).arg(item.port))
+            else if (item.status === "unavailable" || item.id.indexOf("nova_") === 0)
+                missing.push(name + ": " + item.reason)
+        }
+        var lines = [qsTr("Told apart by: %1").arg(environment.detectedBy)]
+        if (verified.length > 0)
+            lines.push(qsTr("Verified: %1").arg(verified.join(", ")))
+        if (unchecked.length > 0)
+            lines.push(qsTr("Known, not checked: %1").arg(unchecked.join(", ")))
+        if (missing.length > 0)
+            lines.push(qsTr("Not available: %1").arg(missing.join("  ·  ")))
+        return lines.join("\n")
     }
 
     function sizeText(bytes) {
@@ -52,6 +91,12 @@ Plate {
 
     readonly property var rows: {
         var out = []
+        // The homebrew environment (GoldHEN, etaHEN, nexHEN, NOVA Bridge or unknown).
+        var environment = details.environment || {}
+        out.push({ label: qsTr("Environment"), state: "",
+                   value: environment.name ? environment.name + (environment.version ? " " + environment.version : "")
+                                           : qsTr("not known yet"),
+                   note: environment.name ? environmentNote(environment) : "" })
         // Remote Play and what its discovery says.
         out.push({ label: qsTr("Remote Play"), state: app.remotePlayState,
                    value: stateWord(app.remotePlayState),
@@ -110,7 +155,8 @@ Plate {
         // The installer.
         out.push({ label: qsTr("Installer"), state: app.installerState,
                    value: app.installerState === "available"
-                          ? (details.installerDetail.indexOf("Prospero") === 0 ? details.installerDetail
+                          ? (details.installerDetail.indexOf("Prospero") === 0 || details.installerDetail.indexOf("nexHEN") === 0
+                             ? details.installerDetail
                                                                               : qsTr("answers on port %1").arg(details.installerPort))
                           : stateWord(app.installerState),
                    note: app.installerState === "available" ? "" : app.installerHint })

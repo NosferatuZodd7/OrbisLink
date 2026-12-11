@@ -61,6 +61,7 @@
         <file alias="Theme.qml">Theme.qml</file>
         <file alias="Icon.qml">Icon.qml</file>
         <file alias="UploadConflictDialog.qml">UploadConflictDialog.qml</file>
+        <file alias="DiscDropDialog.qml">DiscDropDialog.qml</file>
         <file alias="ArchivePasswordDialog.qml">ArchivePasswordDialog.qml</file>
         <file alias="TrophiesView.qml">TrophiesView.qml</file>
         <file alias="TrophyGlyph.qml">TrophyGlyph.qml</file>

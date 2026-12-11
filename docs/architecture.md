@@ -112,6 +112,13 @@ deleted afterwards.
 * `redactSensitive()` strips the Account ID, registration keys, tokens and
   passwords from everything that goes into the log.
 
+## Homebrew environment (`src/orbislink/providers/`)
+
+Which environment the console runs (GoldHEN, etaHEN, nexHEN, NOVA Bridge or
+unknown) and a manifest of the capabilities seen working, built from what the
+service checks already found plus a read-only NOVA Bridge hello. It describes;
+it does not route anything yet. See [`NOVA_INTEGRATION.md`](NOVA_INTEGRATION.md).
+
 ## Status
 
 What is done and what is missing, item by item, is in [`status.md`](status.md).

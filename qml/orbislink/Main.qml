@@ -715,12 +715,19 @@ ApplicationWindow {
     }
     FirstRunWizard { id: firstRunWizard }
     UpdateDialog { id: updateDialog }
+    DiscDropDialog { id: discDropDialog }
 
     Connections {
         target: app
         function onUpdateAvailable(version) { updateDialog.open() }
         function onUploadConflicts(conflicts) { uploadConflictDialog.begin(conflicts) }
         function onServiceHelp(kind, title, text) { serviceHelpDialog.begin(kind, title, text) }
+        // PS1/PS2 disc images dropped to install: converted once confirmed.
+        function onDiscsDropped(paths) {
+            var discs = games.discsIn(paths)
+            if (discs.length > 0)
+                discDropDialog.begin(discs)
+        }
         // Files were queued: show where they can be followed.
         function onShowPanel(which) {
             window.panelVisible = true

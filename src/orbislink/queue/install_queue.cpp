@@ -902,13 +902,13 @@ void InstallQueue::runDirectInstall(QueueTask task)
 		}
 		consecutiveProgressFailures = 0;
 
-		if(progress.errorResult != 0)
+		if(progress.errorResult != 0 || !progress.errorText.empty())
 		{
 			const uint32_t code = static_cast<uint32_t>(progress.errorResult);
 			deps_.httpServer->unregisterFile(task.httpToken);
 			task.httpToken.clear();
 			task.errorCode = code;
-			task.message = describeConsoleError(code);
+			task.message = progress.errorText.empty() ? describeConsoleError(code) : progress.errorText;
 			task.state = TaskState::Error;
 			finishTask(task);
 			return;

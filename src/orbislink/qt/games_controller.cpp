@@ -46,6 +46,7 @@
 #include <algorithm>
 #include <chrono>
 #include <map>
+#include <set>
 #include <vector>
 
 #ifdef Q_OS_UNIX
@@ -787,6 +788,43 @@ void GamesController::ensureOutputFolder()
 		.filePath(QStringLiteral("OrbisLink/Packages"));
 	QDir().mkpath(fallback);
 	app_->updateSettings([&](Settings &s) { s.convertOutputFolder = QDir::toNativeSeparators(fallback).toStdString(); });
+}
+
+QVariantList GamesController::discsIn(const QStringList &paths) const
+{
+	QVariantList found;
+#ifdef ORBISLINK_HAS_FPKG
+	std::set<std::string> seen; // a .cue and its .bin dropped together are one disc
+	auto add = [&](const fpkg::DiscInfo &disc, const QString &dropped) {
+		if(!disc.path.empty() && !seen.insert(disc.path).second)
+			return;
+		QVariantMap item;
+		item[QStringLiteral("path")] = disc.listedPath.empty() ? dropped : QString::fromStdString(disc.listedPath);
+		item[QStringLiteral("fileName")] = QFileInfo(item.value(QStringLiteral("path")).toString()).fileName();
+		item[QStringLiteral("platform")] = QString::fromStdString(disc.platform);
+		item[QStringLiteral("titleId")] = QString::fromStdString(disc.titleId);
+		const QString known = classicTitle(QString::fromStdString(disc.platform), QString::fromStdString(disc.titleId));
+		item[QStringLiteral("title")] = !known.isEmpty() ? known : QString::fromStdString(disc.title);
+		item[QStringLiteral("problem")] = disc.platform.empty()
+			? (disc.problem.empty() ? tr("Not a PS1/PS2 disc this can convert.") : QString::fromStdString(disc.problem))
+			: QString();
+		found << item;
+	};
+	for(const QString &path : paths)
+	{
+		if(QFileInfo(path).isDir())
+		{
+			for(const fpkg::DiscInfo &disc : fpkg::scanFolder(path.toStdString()))
+				if(!disc.platform.empty())
+					add(disc, path);
+		}
+		else
+			add(fpkg::inspectDisc(path.toStdString()), path);
+	}
+#else
+	Q_UNUSED(paths);
+#endif
+	return found;
 }
 
 void GamesController::convertFile(const QString &path, bool install)

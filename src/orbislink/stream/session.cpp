@@ -536,6 +536,26 @@ void StreamSession::requestKeyframe()
 		logWarning(std::string("Could not ask the console for a keyframe: ") + chiaki_error_string(result));
 }
 
+bool StreamSession::gotoBed()
+{
+	if(!impl_->sessionStarted.load())
+		return false;
+	// stop() clears `active` under this lock before chiaki_session_fini, so
+	// the session exists while we hold it. chiaki only queues the message for
+	// its ctrl thread (under its own lock), so nothing else is needed here.
+	std::lock_guard<std::mutex> lock(impl_->mutex);
+	if(!impl_->active.load())
+		return false;
+	const ChiakiErrorCode result = chiaki_session_goto_bed(&impl_->session);
+	if(result != CHIAKI_ERR_SUCCESS)
+	{
+		logWarning(std::string("Could not ask the console to enter rest mode: ") + chiaki_error_string(result));
+		return false;
+	}
+	logInfo("Asked the console to enter rest mode.");
+	return true;
+}
+
 int StreamSession::startTouch(uint16_t x, uint16_t y)
 {
 	if(!impl_->sessionStarted)

@@ -34,8 +34,20 @@ bool RpiClient::probe(std::string *detail)
 	const HttpResponse response = client.get(endpoint() + "/api/is_exists");
 	if(response.transportOk)
 	{
+		// Which one, when the reply itself says it; nexHEN's refuses the GET
+		// (405), and its queue at /state tells it apart.
+		std::string what = "HTTP " + std::to_string(response.status);
+		if(Json::parse(response.body).isObject())
+			protocol_.store(static_cast<int>(Protocol::Rpi));
+		else if(response.body.find("DPIv2") != std::string::npos)
+			protocol_.store(static_cast<int>(Protocol::DpiV2));
+		else if(nexHenAnswers())
+		{
+			protocol_.store(static_cast<int>(Protocol::NexHen));
+			what = "nexHEN package server, " + what;
+		}
 		if(detail)
-			*detail = "HTTP " + std::to_string(response.status);
+			*detail = what;
 		return true;
 	}
 	// A PS5 with no installer there may have Prospero Manager running.
@@ -51,6 +63,110 @@ std::string RpiClient::prosperoEndpoint() const
 	return "http://" + config_.host + ":" + std::to_string(config_.prosperoPort);
 }
 
+std::string RpiClient::kindName() const
+{
+	switch(static_cast<Protocol>(protocol_.load()))
+	{
+		case Protocol::Rpi: return "rpi";
+		case Protocol::DpiV2: return "dpi_v2";
+		case Protocol::ProsperoMgr: return "prospero";
+		case Protocol::NexHen: return "nexhen";
+		case Protocol::Unknown: break;
+	}
+	return std::string();
+}
+
+bool RpiClient::nexHenAnswers()
+{
+	HttpClient client(config_.timeoutMs < 4000 ? config_.timeoutMs : 4000);
+	const HttpResponse response = client.get(endpoint() + "/state");
+	return response.transportOk && response.status == 200 && Json::parse(response.body)["items"].isArray();
+}
+
+InstallerResult RpiClient::installNexHen(const std::string &target)
+{
+	HttpClient client(config_.timeoutMs);
+	Json request = Json::makeObject();
+	request.set("target", Json::fromString(target));
+	const HttpResponse response = client.post(endpoint() + "/api/install", request.dump());
+	if(!response.transportOk)
+	{
+		protocol_.store(static_cast<int>(Protocol::Unknown));
+		InstallerResult result = InstallerResult::failure(std::string(QT_TRANSLATE_NOOP("Messages",
+			"nexHEN's package server is not answering: check that nexHEN is running.")) + " (" + response.error + ")");
+		result.unavailable = true;
+		return result;
+	}
+	InstallerResult result;
+	result.httpStatus = response.status;
+	result.rawBody = response.body;
+	if(response.status == 200 && Json::parse(response.body)["status"].toString() == "success")
+	{
+		std::lock_guard<std::mutex> lock(nexHenMutex_);
+		nexHenTarget_ = target;
+		result.ok = true;
+		return result;
+	}
+	// Refusals come as plain text with HTTP 400.
+	std::string why = trim(response.body.substr(0, 200));
+	if(why.empty())
+		why = "HTTP " + std::to_string(response.status);
+	result.message = std::string(QT_TRANSLATE_NOOP("Messages", "nexHEN refused the install")) + ": " + why;
+	logError("Remote installer (nexHEN): " + target + " -> " + why);
+	return result;
+}
+
+InstallerResult RpiClient::nexHenProgress(TaskProgress *progress)
+{
+	std::string target;
+	{
+		std::lock_guard<std::mutex> lock(nexHenMutex_);
+		target = nexHenTarget_;
+	}
+	HttpClient client(config_.timeoutMs);
+	const HttpResponse response = client.get(endpoint() + "/state");
+	if(!response.transportOk)
+	{
+		protocol_.store(static_cast<int>(Protocol::Unknown));
+		InstallerResult result = InstallerResult::failure(std::string(QT_TRANSLATE_NOOP("Messages",
+			"nexHEN's package server is not answering: check that nexHEN is running.")) + " (" + response.error + ")");
+		result.unavailable = true;
+		return result;
+	}
+	const Json state = Json::parse(response.body);
+	for(const Json &item : state["items"].items())
+	{
+		if(item["target"].toString() != target)
+			continue;
+		InstallerResult result = InstallerResult::success();
+		result.rawBody = response.body;
+		if(!progress)
+			return result;
+		const std::string phase = item["state"].toString();
+		const int64_t size = item["size"].toInt(0);
+		progress->lengthTotal = progress->length = size;
+		progress->transferredTotal = progress->transferred = item["sent"].toInt(0);
+		if(phase == "done")
+		{
+			// Finished, whatever the byte counts say.
+			progress->lengthTotal = progress->length = size > 0 ? size : 1;
+			progress->transferredTotal = progress->transferred = progress->lengthTotal;
+		}
+		else if(phase == "error")
+		{
+			const std::string message = item["msg"].toString();
+			progress->errorText = message.empty()
+				? std::string(QT_TRANSLATE_NOOP("Messages", "nexHEN could not install the package."))
+				: std::string(QT_TRANSLATE_NOOP("Messages", "nexHEN could not install the package")) + ": " + message;
+		}
+		return result;
+	}
+	InstallerResult result = InstallerResult::failure(QT_TRANSLATE_NOOP("Messages",
+		"nexHEN's package server no longer lists this install."));
+	result.rawBody = response.body;
+	return result;
+}
+
 bool RpiClient::prosperoAnswers(std::string *detail)
 {
 	HttpClient client(config_.timeoutMs < 4000 ? config_.timeoutMs : 4000);
@@ -64,8 +180,6 @@ bool RpiClient::prosperoAnswers(std::string *detail)
 
 RpiClient::Protocol RpiClient::protocol()
 {
-	if(!config_.ps5)
-		return Protocol::Rpi;
 	const int known = protocol_.load();
 	if(known != static_cast<int>(Protocol::Unknown))
 		return static_cast<Protocol>(known);
@@ -79,6 +193,15 @@ RpiClient::Protocol RpiClient::protocol()
 		protocol_.store(static_cast<int>(Protocol::Rpi));
 		return Protocol::Rpi;
 	}
+	// nexHEN refuses the route (404 "not found", text) and lists its queue.
+	if(api.transportOk && nexHenAnswers())
+	{
+		logInfo("Installer: nexHEN's package server answers on " + endpoint() + ".");
+		protocol_.store(static_cast<int>(Protocol::NexHen));
+		return Protocol::NexHen;
+	}
+	if(!config_.ps5)
+		return Protocol::Rpi;
 	const HttpResponse page = client.get(endpoint() + "/");
 	if(page.transportOk && page.body.find("DPIv2") != std::string::npos)
 	{
@@ -212,6 +335,9 @@ InstallerResult RpiClient::call(const std::string &path, const std::string &json
 	if(spoken == Protocol::ProsperoMgr)
 		return InstallerResult::failure(QT_TRANSLATE_NOOP("Messages",
 			"Prospero Manager only starts installs here: this is not something it does."));
+	if(spoken == Protocol::NexHen)
+		return InstallerResult::failure(QT_TRANSLATE_NOOP("Messages",
+			"nexHEN does not offer the Remote Package Installer API: its package server only installs."));
 
 	HttpClient client(config_.timeoutMs);
 	const std::string url = endpoint() + path;
@@ -249,9 +375,15 @@ InstallerResult RpiClient::call(const std::string &path, const std::string &json
 	const Json json = Json::parse(response.body, &parseError);
 	if(json.isNull() || !json.isObject())
 	{
+		// Not the API at all (a 404/405 page, plain text): what runs there
+		// does not offer it. The parser's words only go to the log.
+		logError("Remote installer: " + path + " -> HTTP " + std::to_string(response.status)
+			+ ", not JSON (" + parseError + "): " + response.body.substr(0, 200));
 		InstallerResult result = InstallerResult::failure(
-			std::string(QT_TRANSLATE_NOOP("Messages", "Unexpected response from the remote installer"))
-			+ " (" + parseError + ").");
+			std::string(QT_TRANSLATE_NOOP("Messages", "What answers on the installer port does not offer the "
+				"Remote Package Installer API. Load GoldHEN's or etaHEN's installer, or upload the package over "
+				"FTP and install it on the console"))
+			+ " (HTTP " + std::to_string(response.status) + ").");
 		result.httpStatus = response.status;
 		result.rawBody = response.body;
 		return result;
@@ -291,13 +423,16 @@ InstallerResult RpiClient::installDirect(const std::vector<std::string> &package
 		return InstallerResult::failure(QT_TRANSLATE_NOOP("Messages", "No package given to install."));
 
 	const Protocol spoken = protocol();
-	if(spoken == Protocol::DpiV2 || spoken == Protocol::ProsperoMgr)
+	if(spoken == Protocol::DpiV2 || spoken == Protocol::ProsperoMgr || spoken == Protocol::NexHen)
 	{
-		// One install per request; no task to follow.
+		// One install per request; no task id (nexHEN's is followed by its
+		// target in /state).
 		InstallerResult result = InstallerResult::success();
 		for(const std::string &url : packageUrls)
 		{
-			result = spoken == Protocol::DpiV2 ? installDpiV2(url) : installProspero(url);
+			result = spoken == Protocol::DpiV2 ? installDpiV2(url)
+				: spoken == Protocol::NexHen   ? installNexHen(url)
+											   : installProspero(url);
 			if(!result.ok)
 				break;
 		}
@@ -362,6 +497,9 @@ InstallerResult RpiClient::isExists(const std::string &titleId, bool *exists, in
 
 InstallerResult RpiClient::taskProgress(int taskId, TaskProgress *progress)
 {
+	if(protocol_.load() == static_cast<int>(Protocol::NexHen))
+		return nexHenProgress(progress);
+
 	Json request = Json::makeObject();
 	request.set("task_id", Json::fromInt(taskId));
 

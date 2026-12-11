@@ -7,8 +7,8 @@
 
 #include "orbislink/qt/backdrop.h"
 #include "orbislink/qt/diagnostics.h"
-#ifdef ORBISLINK_HAS_STREAM
 #include "orbislink/qt/translate_message.h"
+#ifdef ORBISLINK_HAS_STREAM
 #include "orbislink/stream/chiaki_log_bridge.h"
 #endif
 
@@ -20,6 +20,7 @@
 #include "orbislink/net/lan_scan.h"
 #include "orbislink/net/net_utils.h"
 #include "orbislink/pkg/pkg_inspector.h"
+#include "orbislink/providers/hen_provider.h"
 #include "orbislink/update/sha256.h"
 #include "orbislink/update/update_checker.h"
 
@@ -1547,6 +1548,14 @@ QString AppController::uploadDirectory() const
 		settings_.ftpUploadDirectory.empty() ? std::string("/data/pkg/") : settings_.ftpUploadDirectory));
 }
 
+bool AppController::isDiscImageName(const QString &fileName)
+{
+	// What the PS1/PS2 converter reads (fpkg/disc_scanner.cpp).
+	const QString suffix = QFileInfo(fileName).suffix().toLower();
+	return suffix == QLatin1String("iso") || suffix == QLatin1String("bin") || suffix == QLatin1String("img")
+		|| suffix == QLatin1String("cue");
+}
+
 QStringList AppController::collectPkgFiles(const QStringList &paths)
 {
 	QStringList result;
@@ -1648,6 +1657,28 @@ QVariantMap AppController::consoleStatusDetails() const
 	details[QStringLiteral("freeSpace")] = space;
 	details[QStringLiteral("freeSpaceRefused")] = ftp_ && ftp_->refusedFreeSpace();
 	details[QStringLiteral("titanCore")] = titanCoreReport_;
+	// The homebrew environment, from what the checks above found (providers/).
+	const std::string henFolder =
+		jailbreaks_.value(QString::fromStdString(settings_.consoleAddress)).toString().toStdString();
+	const auto provider = detectProvider(providerFactsFrom(status_, activeIsPs5(), settings_.installerPort, henFolder));
+	const ProviderInfo info = provider->info();
+	QVariantMap environment;
+	environment[QStringLiteral("id")] = QString::fromLatin1(providerIdName(info.id));
+	environment[QStringLiteral("name")] = translateMessage(info.name);
+	environment[QStringLiteral("version")] = QString::fromStdString(info.version);
+	environment[QStringLiteral("detectedBy")] = translateMessage(info.detectedBy);
+	QVariantList capabilities;
+	for(const Capability &item : provider->capabilities().items)
+	{
+		QVariantMap capability;
+		capability[QStringLiteral("id")] = QString::fromStdString(item.id);
+		capability[QStringLiteral("status")] = QString::fromLatin1(capabilityStatusName(item.status));
+		capability[QStringLiteral("port")] = static_cast<int>(item.port);
+		capability[QStringLiteral("reason")] = translateMessage(item.reason);
+		capabilities << capability;
+	}
+	environment[QStringLiteral("capabilities")] = capabilities;
+	details[QStringLiteral("environment")] = environment;
 	return details;
 }
 
@@ -1999,10 +2030,29 @@ void AppController::addPaths(const QStringList &paths, int mode, const QString &
 		if(loose.isEmpty())
 			return;
 	}
+	// To install, PS1/PS2 disc images (and folders that may hold some) are
+	// for the converter: the window asks before converting them.
+	QStringList discs;
+	if(transferMode == TransferMode::DirectInstall)
+	{
+		QStringList rest;
+		for(const QString &path : loose)
+		{
+			const QFileInfo info(path);
+			if(info.isDir() || isDiscImageName(info.fileName()))
+				discs << path;
+			if(!isDiscImageName(info.fileName()))
+				rest << path;
+		}
+		loose = rest;
+		if(!discs.isEmpty())
+			emit discsDropped(discs);
+	}
 	const QStringList files = collectPkgFiles(loose);
 	if(files.isEmpty())
 	{
-		setStatusMessage(tr("None of the dropped files can be used."));
+		if(discs.isEmpty())
+			setStatusMessage(tr("None of the dropped files can be used."));
 		return;
 	}
 
@@ -2013,7 +2063,7 @@ void AppController::addPaths(const QStringList &paths, int mode, const QString &
 		if(transferMode == TransferMode::DirectInstall
 			&& QFileInfo(file).suffix().toLower() != QStringLiteral("pkg"))
 		{
-			setStatusMessage(tr("%1 is not a .pkg — only the FTP zone takes it.")
+			setStatusMessage(tr("%1 is neither a .pkg nor a PS1/PS2 disc image — only the FTP zone takes it.")
 					.arg(QFileInfo(file).fileName()));
 			continue;
 		}

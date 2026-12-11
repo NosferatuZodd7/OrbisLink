@@ -1,0 +1,94 @@
+# NOVA integration and the provider layer
+
+OrbisLink talks to consoles running different homebrew environments
+(GoldHEN, etaHEN, nexHEN, and later the NOVA Bridge). This page describes the
+first increment of the provider layer: how the environment is told apart,
+what is verified, and what is still to come.
+
+The NOVA Bridge wire format is defined in nova-sdk's `docs/PROTOCOL.md`
+(single source of truth); nothing of it is copied here beyond what the
+detection reads.
+
+## Provider model (`src/orbislink/providers/`)
+
+| Type | What it is |
+|---|---|
+| `ProviderId` | `nova`, `goldhen`, `etahen`, `nexhen`, `generic` |
+| `ProviderInfo` | id, display name, version (only when something said it), and *how* it was detected |
+| `Capability` | id, status, port (when known), reason |
+| `CapabilityStatus` | `available` (checked, it answered), `unavailable` (the environment has it, it did not answer or is not usable yet), `unsupported` (this environment does not offer it), `unchecked` (known to exist, but the status check does not knock on it) |
+| `CapabilityManifest` | the list of capabilities |
+| `CapabilityResult` | what `IHenProvider::require(id)` returns: `Ok` only when the manifest has it available; otherwise `Unsupported`, `Unavailable` or `Unchecked` with the reason. Never a success the environment did not show. |
+| `IHenProvider` | `info()`, `capabilities()`, `require()` |
+| `ProviderFacts` | the only input of detection: what the existing checks found |
+| `detectProvider(facts)` | picks the adapter |
+
+Capability ids in this increment: `ftp`, `rpi_install`, `etahen_dpi_install`,
+`nexhen_install`, `klog`, `elf_loader`, `nova_bridge`, `nova_pairing`.
+
+Adapters: GoldHEN, etaHEN, nexHEN, generic (unknown) and NOVA. The NOVA
+adapter wraps the adapter of the environment it runs on: that environment's
+services (FTP, installer, ports) stay as found, and the Bridge's own rows are
+added on top.
+
+## Detection
+
+Detection reuses the existing checks (`ConsoleManager::checkNow()` every
+10 s on its own thread, and the FTP folder listing that already tells
+GoldHEN and etaHEN apart). The only new network traffic is the NOVA probe.
+
+| Environment | Told apart by |
+|---|---|
+| NOVA Bridge | a TCP connection to port 7710, a WebSocket upgrade to `/nova/v1`, and a first frame that is the `hello` event (`"protocol":"nova.bridge"`, version `1.x`, `"type":"event"`, `"event":"hello"`). Read-only: nothing is sent after the upgrade except a close frame; no pairing, no login. Time-boxed to 1.5 s, run on the console manager's thread beside the other checks, at most once a minute (and again when the address changes). `Sec-WebSocket-Accept` is not verified (the core has no SHA-1); the hello's content is what identifies the Bridge. |
+| nexHEN | its package server on the installer port: `GET /state` answers with its queue (`{"items":[…]}`), and a GET on any other route is refused with 405 (which is what `GET /api/is_exists` gets). Its other services (klogsrv 3232, ftpsrv 2121, websrv 8080) are shared with other payloads, so they are not used to tell it apart. |
+| etaHEN | its FTP greeting, its `/data/etaHEN` folder over FTP, or its DPI v2 installer |
+| GoldHEN | its FTP greeting or its `/data/GoldHEN` folder over FTP |
+| Unknown | anything else; an `ftpsrv` greeting alone does not say which enabler runs it |
+
+Ports in the manifest come from what the code already uses: klog 3232
+(GoldHEN, klogsrv) or 9081 (etaHEN), payload loader 9090 (GoldHEN's
+BinLoader) or 9021 (PS5 ELF loader). They are `unchecked`: the Logs and
+Payloads pages connect to them when used. nexHEN's loader port is not
+verified and is left unknown.
+
+## Where it shows
+
+- Settings → Consoles → *Status of the console in use*: an **Environment**
+  line (GoldHEN / etaHEN / nexHEN / NOVA Bridge / Unknown, with the version
+  when known), how it was told apart, the capabilities verified, the known
+  ports not checked, and what is not available with the reason (the NOVA
+  rows always show, with why). Exposed through
+  `AppController::consoleStatusDetails()["environment"]`.
+- `orbislink-cli services --host <ip> [--nova-port <n>]` prints the same
+  environment and capability list.
+
+## nexHEN installs
+
+`RpiClient` speaks nexHEN's own API when it finds it (see
+`installer/rpi_client.h`): `POST /api/install {"target": <url>}` (200
+`{"status":"success",…}` with no task id, or HTTP 400 with a text reason),
+progress by polling `GET /state` and matching the item whose `target` is the
+URL that was sent (`done`, `error` and its `msg`). The Remote Package
+Installer's other calls (`is_exists`, task control) are answered with a
+plain "nexHEN does not offer the Remote Package Installer API" instead of a
+JSON parse error. Any other installer that answers with something that is
+not JSON gets a plain message suggesting GoldHEN's or etaHEN's installer, or
+FTP and installing on the console.
+
+## What is verified, and how
+
+| | |
+|---|---|
+| Unit tests | `tests/test_hen_provider.cpp` (detection and manifests from made-up facts, hello parsing, the probe against an in-process fake Bridge, the time box), `tests/test_rpi_protocol.cpp` (nexHEN API and the non-JSON message against a fake HTTP server) |
+| Integration | `tests/integration/run_integration.py` with `tools/mock-console/mock_console.py --nexhen --nova-port 0`: the CLI names the NOVA Bridge, sees nexHEN's installer, and installs a package end to end through the fake nexHEN |
+| Real hardware | **not tested**: no real PS4/PS5 with nexHEN or a NOVA Bridge was available. The nexHEN API was taken from its source code (read as a reference, not copied). |
+
+## Pending (later increments)
+
+- Pairing UI (6-digit code, device secret in secure storage) and login, via
+  nova-sdk.
+- NOVA features beyond detection (system info, library, jobs, events).
+- Using the provider layer to route installs and payloads (today it only
+  describes; the existing code paths still decide).
+- Looking for nexHEN's package server on a PS5's port 9090 automatically
+  (today the installer port setting must point at it).

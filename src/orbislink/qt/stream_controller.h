@@ -11,6 +11,7 @@
 #include "orbislink/net/link_rate.h"
 #include "orbislink/stream/credentials.h"
 #include "orbislink/stream/discovery.h"
+#include "orbislink/stream/display_block.h"
 #include "orbislink/stream/registration.h"
 #include "orbislink/settings/settings_store.h"
 #include "orbislink/stream/session.h"
@@ -165,7 +166,7 @@ public:
 	QString sessionState() const { return sessionState_; }
 	QString sessionDetail() const { return sessionDetail_; }
 	bool streaming() const { return streaming_; }
-	bool cantDisplay() const { return cantDisplay_; }
+	bool cantDisplay() const { return display_.blocked(); }
 	int frameWidth() const { return frameWidth_; }
 	int frameHeight() const { return frameHeight_; }
 	int measuredFps() const { return measuredFps_; }
@@ -253,6 +254,10 @@ public:
 	Q_INVOKABLE void cancelOneClick();
 	QString connectStage() const { return connectStage_; }
 	Q_INVOKABLE void stopStream();
+	// Asks the console to enter rest mode, then ends the session (the
+	// console would end it anyway). Without a connected session it only
+	// says so.
+	Q_INVOKABLE void restConsole();
 	// Asks the console for another picture: the session in course ends and
 	// starts again with these (the console only takes them when connecting).
 	// The caller keeps them in the settings.
@@ -372,7 +377,8 @@ private:
 	QString sessionDetail_;
 	bool registering_ = false;
 	bool streaming_ = false;
-	bool cantDisplay_ = false;
+	// The "not streaming this screen" notice (chiaki's word, or the picture's).
+	DisplayBlock display_;
 	int frameWidth_ = 0;
 	int frameHeight_ = 0;
 	// The size of the last session's picture, kept for the diagnostics.

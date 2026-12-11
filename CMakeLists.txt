@@ -85,6 +85,8 @@ add_library(orbislink_core STATIC
 	src/orbislink/pkg/pkg_inspector.cpp
 	src/orbislink/pkg/pkg_parts.cpp
 	src/orbislink/pkg/sfo_parser.cpp
+	src/orbislink/providers/hen_provider.cpp
+	src/orbislink/providers/nova_probe.cpp
 	src/orbislink/queue/install_queue.cpp
 	src/orbislink/saves/garlic_helper.cpp
 	src/orbislink/saves/save_decrypted.cpp

@@ -158,6 +158,10 @@ public:
 	// A disc anywhere on this PC (not only in the games folder): converted
 	// and, when asked, sent and installed.
 	Q_INVOKABLE void convertFile(const QString &path, bool install);
+	// The PS1/PS2 discs in dropped paths: a disc image is read as it is (with
+	// `problem` set when it is not a disc this converts), a folder is
+	// searched. Each entry: path, fileName, title, titleId, platform, problem.
+	Q_INVOKABLE QVariantList discsIn(const QStringList &paths) const;
 	// A PS4 app or game folder on this PC (what a converter leaves before
 	// packing): made into a package, following its .gp4 when it has one,
 	// and, when asked, sent and installed (library/folder_package.h).

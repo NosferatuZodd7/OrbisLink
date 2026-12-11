@@ -237,6 +237,7 @@ The picture fills the stage. Moving the mouse shows the toolbar:
 | 📷 | A screenshot of the picture (F12): a PNG at the stream's full size, in the captures folder (Settings → Remote Play; *Pictures/OrbisLink* when empty). Right-click opens the folder. |
 | ● Record | Records the stream (F10) into an MKV file in the same folder, exactly as it arrives (H.264 picture and Opus sound, nothing re-encoded): its quality is the resolution and bitrate asked for. Red with the time while recording; the dot blinks while it waits for the console's next full picture to start the file. Stops by itself when the session ends, when less than 1 GB is left on the disk or when the file cannot be written, the file finished either way. With two sessions, F10 and F12 act on the picture played. |
 | Full screen | Full screen on / off (F11; Esc leaves the session). |
+| ☾ | Puts the console in rest mode, after a confirmation: the session ends and the console enters rest mode, as from its own power menu. Wake it again from its card. |
 | **End the session** | Disconnects. |
 
 **Pages over the picture.** While a session is on screen, the navigation's
@@ -1273,8 +1274,8 @@ Under the sections, **Update check** looks for a new version now, and
 **About OrbisLink** opens the About section in the same window: the app's
 emblem, its version, the update channel and the licence (AGPL-3.0-or-later);
 **Check for updates**, and — in the builds made by CI, which know their
-repository — **Source code** and **Releases**; **Made by**: the team's mark
-(indigo on the light theme, ivory on the dark ones) and Claude, side by side;
+repository — **Source code** and **Releases**; **Made by**: the creator's
+NosferatuZodd7 wordmark (the same on every theme) and Claude, side by side;
 then the work OrbisLink stands on, each with its licence.
 
 ## What needs what

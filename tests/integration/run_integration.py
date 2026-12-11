@@ -123,6 +123,10 @@ def main() -> int:
         runner.check(services.returncode == 0, "services returns success")
         runner.check("🟢" in services.stdout, "services shows at least one available service")
         runner.check(services.stdout.count("🟢") == 2, "FTP and installer are both available")
+        # Nothing on the NOVA Bridge's port: the environment is GoldHEN's, from its greeting.
+        no_nova = runner.run("services", *common, "--nova-port", str(free_port()))
+        runner.check("Environment: GoldHEN [goldhen]" in no_nova.stdout, "services names GoldHEN")
+        runner.check("nova_bridge: unsupported" in no_nova.stdout, "no NOVA Bridge where none answers")
 
         # 2. pkg metadata
         inspect = runner.run("inspect", pkg_path)
@@ -262,6 +266,46 @@ def main() -> int:
             mock.wait(timeout=10)
         except subprocess.TimeoutExpired:
             mock.kill()
+
+    # 8. A console running nexHEN (its own package server, no Remote Package
+    # Installer API) with a NOVA Bridge that says hello.
+    nex_root = os.path.join(workspace, "nexhen")
+    os.makedirs(nex_root)
+    nex = subprocess.Popen(
+        [sys.executable, arguments.mock, "--ftp-port", str(free_port()), "--api-port", str(free_port()),
+         "--root", nex_root, "--print-ports", "--nexhen", "--nova-port", "0",
+         "--ftp-greeting", "220-Welcome to ftpsrv.elf running on pid 77"],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        encoding="utf-8", errors="replace", env=child_env())
+    try:
+        info = json.loads(nex.stdout.readline())
+        print(f"fake nexHEN console: {info}", flush=True)
+        common = ["--host", "127.0.0.1", "--ftp-port", str(info["ftp_port"]),
+                  "--installer-port", str(info["api_port"])]
+        services = runner.run("services", *common, "--nova-port", str(info["nova_port"]))
+        runner.check("nexHEN package server" in services.stdout, "the installer is told to be nexHEN's")
+        runner.check("Environment: NOVA Bridge 0.0.0-mock [nova]" in services.stdout,
+                     "the NOVA Bridge's hello names the environment")
+        runner.check("nexhen_install: available" in services.stdout
+                     and "rpi_install: unsupported" in services.stdout,
+                     "nexHEN installs, without the Remote Package Installer API")
+        runner.check("nova_pairing: unavailable" in services.stdout, "pairing is not offered yet")
+        install = runner.run("install", *common, "--http-port", str(free_port()),
+                             "--bind", "127.0.0.1", "--timeout", "120", pkg_path)
+        runner.check(install.returncode == 0 and "Done" in install.stdout,
+                     "an install through nexHEN's package server finishes")
+        runner.check("invalid literal" not in install.stdout + install.stderr,
+                     "and no JSON parse error reaches the user")
+        downloads = os.path.join(nex_root, "data", "downloads")
+        received = [os.path.join(downloads, name) for name in os.listdir(downloads)]
+        runner.check(len(received) == 1 and digest(received[0]) == pkg_digest,
+                     "the fake nexHEN received the pkg intact")
+    finally:
+        nex.terminate()
+        try:
+            nex.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            nex.kill()
 
     if runner.failures:
         print(f"\n{len(runner.failures)} check(s) failed:", flush=True)

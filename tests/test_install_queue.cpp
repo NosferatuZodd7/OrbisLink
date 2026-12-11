@@ -132,8 +132,19 @@ public:
 	InstallerResult pauseTask(int) override { return InstallerResult::success(); }
 	InstallerResult resumeTask(int) override { return InstallerResult::success(); }
 	InstallerResult unregisterTask(int) override { ++unregisterCalls; return InstallerResult::success(); }
-	InstallerResult uninstallGame(const std::string &) override { return InstallerResult::success(); }
-	InstallerResult uninstallPatch(const std::string &) override { return InstallerResult::success(); }
+	std::atomic<int> uninstallGameCalls { 0 };
+	std::atomic<int> uninstallPatchCalls { 0 };
+	std::atomic<bool> uninstallFails { false };
+	InstallerResult uninstallGame(const std::string &) override
+	{
+		++uninstallGameCalls;
+		return uninstallFails.load() ? InstallerResult::failure("simulated uninstall error") : InstallerResult::success();
+	}
+	InstallerResult uninstallPatch(const std::string &) override
+	{
+		++uninstallPatchCalls;
+		return InstallerResult::success();
+	}
 	InstallerResult uninstallAdditionalContent(const std::string &) override { return InstallerResult::success(); }
 	InstallerResult uninstallTheme(const std::string &) override { return InstallerResult::success(); }
 	bool followsTasks() const override { return !onlyStarts.load(); }
@@ -195,6 +206,26 @@ InstallQueue::Tuning fastTuning()
 }
 
 } // namespace
+
+ORBISLINK_TEST(an_installed_title_is_removed_before_its_new_version_and_only_then)
+{
+	FakeInstaller installer;
+	bool removed = true;
+	// Not on the console: nothing is removed.
+	CHECK(removeInstalledTitle(installer, "CUSA00001", &removed).ok);
+	CHECK(!removed);
+	CHECK_EQ(installer.uninstallGameCalls.load(), 0);
+	// On the console: its update and the app come off.
+	installer.alreadyInstalled = true;
+	CHECK(removeInstalledTitle(installer, "CUSA00001", &removed).ok);
+	CHECK(removed);
+	CHECK_EQ(installer.uninstallGameCalls.load(), 1);
+	CHECK_EQ(installer.uninstallPatchCalls.load(), 1);
+	// The console refuses: the failure is reported, nothing claimed removed.
+	installer.uninstallFails = true;
+	CHECK(!removeInstalledTitle(installer, "CUSA00001", &removed).ok);
+	CHECK(!removed);
+}
 
 ORBISLINK_TEST(orders_game_patch_dlc_of_the_same_title_id)
 {

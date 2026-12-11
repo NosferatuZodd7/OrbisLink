@@ -1186,6 +1186,11 @@ Item {
                 tip: window.streamFullscreen ? qsTr("Leave full screen") : qsTr("Full screen")
                 onClicked: window.setStreamFullscreen(!window.streamFullscreen)
             }
+            HudButton {
+                iconName: "moon"
+                tip: qsTr("Put the console in rest mode")
+                onClicked: restDialog.ask(root.cur)
+            }
             Item { implicitWidth: 4 }
             StyledButton {
                 // In a narrow bar, its icon alone, the words in the tip.
@@ -1461,6 +1466,62 @@ Item {
             for (var i = 0; i < items.length; ++i)
                 all.push(items[i].address)
             app.probeFtp(all)
+        }
+    }
+
+    // Rest mode ends the session and the console stops answering until it
+    // is woken, so it asks first.
+    Dialog {
+        id: restDialog
+        // The session the request goes through (the focused one with two).
+        property var ctrl: null
+        function ask(ctrl) {
+            restDialog.ctrl = ctrl
+            open()
+        }
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(440, parent ? parent.width - 32 : 440)
+        modal: true
+        padding: 0
+        Overlay.modal: Rectangle { color: Theme.scrim }
+        background: ShelfTile.DialogGlass {}
+        header: DialogHeader {
+            eyebrow: qsTr("Remote Play")
+            title: qsTr("Put the console in rest mode?")
+            dialog: restDialog
+        }
+        contentItem: Text {
+            leftPadding: Theme.dialogMargin
+            rightPadding: Theme.dialogMargin
+            wrapMode: Text.WordWrap
+            text: qsTr("The session ends and the console enters rest mode, like choosing it in its power menu. "
+                       + "Anything unsaved in the game is lost. Wake it again from its card.")
+            color: Theme.textSecondary
+            font.pixelSize: 13
+        }
+        footer: Item {
+            implicitHeight: Theme.dialogFooter
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: Theme.dialogInner
+                anchors.leftMargin: Theme.dialogMargin
+                anchors.rightMargin: Theme.dialogMargin
+                Item { Layout.fillWidth: true }
+                StyledButton {
+                    text: qsTr("Cancel")
+                    onClicked: restDialog.close()
+                }
+                StyledButton {
+                    primary: true
+                    text: qsTr("Rest mode")
+                    onClicked: {
+                        restDialog.close()
+                        if (restDialog.ctrl)
+                            restDialog.ctrl.restConsole()
+                    }
+                }
+            }
         }
     }
 

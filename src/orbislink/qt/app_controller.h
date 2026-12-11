@@ -48,6 +48,8 @@ class AppController : public QObject
 	Q_PROPERTY(bool canInstallDirectly READ canInstallDirectly NOTIFY statusChanged)
 	// A PS5: a package already on it installs by its path there.
 	Q_PROPERTY(bool installsFromConsole READ installsFromConsole NOTIFY settingsChanged)
+	// The Qt the app runs on, for the credits.
+	Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
 	// How opaque a page shown over Remote Play is (overlayMinOpacity to 1).
 	Q_PROPERTY(double overlayOpacity READ overlayOpacity NOTIFY settingsChanged)
 	Q_PROPERTY(double overlayMinOpacity READ overlayMinOpacity CONSTANT)
@@ -163,6 +165,7 @@ public:
 	QString installerHint() const;
 	bool canInstallDirectly() const;
 	bool installsFromConsole() const { return activeIsPs5(); }
+	QString qtVersion() const { return QString::fromLatin1(qVersion()); }
 	double overlayOpacity() const { return settings_.overlayOpacity; }
 	// Below this a page over the picture can no longer be read.
 	static double overlayMinOpacity() { return Settings::kOverlayMinOpacity; }
@@ -581,6 +584,9 @@ signals:
 	// A feature needs the installer ("installer" on a PS5, "rpi" on a PS4)
 	// or FTP ("ftp") and it is not running: what to do, for a window to show.
 	void serviceHelp(const QString &kind, const QString &title, const QString &text);
+	// Disc images, or folders that may hold some, dropped to install: the
+	// window looks for PS1/PS2 discs in them (games.discsIn) and asks.
+	void discsDropped(const QStringList &paths);
 	// `ftpPort` is where FTP answered (0 when it did not): another port
 	// than the one asked for when FTP turned up there.
 	void consoleProbed(const QString &address, bool ftpOk, bool installerOk,
@@ -611,6 +617,8 @@ private:
 	void setStatusMessage(const QString &message);
 	void setFtpBusy(bool busy);
 	static QStringList collectPkgFiles(const QStringList &paths);
+	// .iso, .bin, .img or .cue: a disc image the PS1/PS2 converter may take.
+	static bool isDiscImageName(const QString &fileName);
 	// Reads each queued package's icon, and what to know about it (its
 	// firmware, an official package), on a worker thread.
 	void readPackageFacts(const QStringList &paths, const QStringList &taskIds);
