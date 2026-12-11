@@ -3,6 +3,9 @@
 
 #include <QImage>
 #include <QString>
+#include <optional>
+
+#include "orbislink/stream/display_block.h"
 
 QT_BEGIN_NAMESPACE
 class QVideoFrame;
@@ -21,5 +24,9 @@ QImage imageFromVideoFrame(const QVideoFrame &frame);
 // The same frame saved as PNG. False, with the reason, when the frame
 // cannot be read or the file written.
 bool saveVideoFrameAsPng(const QVideoFrame &frame, const QString &path, QString *error = nullptr);
+
+// The frame's brightness grid (see samplePicture), read from its luma plane
+// without converting it. Nothing when the frame cannot be read.
+std::optional<PictureSample> pictureSampleFromVideoFrame(const QVideoFrame &frame);
 
 } // namespace orbislink

@@ -6,6 +6,7 @@
 #include "orbislink/net/net_utils.h"
 #include "orbislink/stream/discovery.h"
 
+#include "orbislink/qt/frame_image.h"
 #include "orbislink/qt/translate_message.h"
 #include "orbislink/stream/account_id.h"
 #include "orbislink/stream/stream_trace.h"
@@ -209,8 +210,11 @@ StreamController::StreamController(QObject *parent)
 		measuredFps_ = static_cast<int>(now - lastFrameCount_);
 		lastFrameCount_ = now;
 		emit videoChanged();
-		// The picture is back even when chiaki never says so.
-		if(display_.framesInSecond(measuredFps_))
+		// The picture is back even when chiaki never says so. The picture is
+		// only read while the notice is up.
+		const std::optional<PictureSample> picture
+			= display_.blocked() ? pictureSampleFromVideoFrame(video_.lastFrame()) : std::nullopt;
+		if(display_.framesInSecond(measuredFps_, picture ? &*picture : nullptr))
 		{
 			logInfo("Remote Play: frames are coming again; the console is streaming the picture.");
 			emit sessionChanged();

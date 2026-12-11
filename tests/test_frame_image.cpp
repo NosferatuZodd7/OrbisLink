@@ -117,4 +117,16 @@ ORBISLINK_TEST(no_picture_no_file)
 	CHECK(!QFile::exists(path));
 }
 
+ORBISLINK_TEST(the_picture_grid_reads_the_luma_plane)
+{
+	// What the "not streaming this screen" notice compares once a second.
+	const int white[3] = { 235, 128, 128 };
+	const int red[3] = { 81, 90, 240 };
+	const std::optional<PictureSample> sample = pictureSampleFromVideoFrame(twoColourFrame(32, 16, white, red));
+	CHECK(sample.has_value());
+	CHECK_EQ(int((*sample)[0]), 235);
+	CHECK_EQ(int((*sample)[7]), 81);
+	CHECK(!pictureSampleFromVideoFrame(QVideoFrame()).has_value());
+}
+
 TEST_MAIN()

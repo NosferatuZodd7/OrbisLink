@@ -100,6 +100,23 @@ QImage imageFromVideoFrame(const QVideoFrame &source)
 	return image;
 }
 
+std::optional<PictureSample> pictureSampleFromVideoFrame(const QVideoFrame &source)
+{
+	QVideoFrame frame(source);
+	if(!frame.isValid() || frame.width() <= 0 || frame.height() <= 0)
+		return std::nullopt;
+	const QVideoFrameFormat::PixelFormat format = frame.pixelFormat();
+	if(format != QVideoFrameFormat::Format_YUV420P && format != QVideoFrameFormat::Format_NV12
+		&& format != QVideoFrameFormat::Format_P010)
+		return std::nullopt;
+	if(!frame.map(QVideoFrame::ReadOnly))
+		return std::nullopt;
+	const PictureSample sample = samplePicture(frame.bits(0), frame.bytesPerLine(0), frame.width(),
+		frame.height(), format == QVideoFrameFormat::Format_P010 ? 2 : 1);
+	frame.unmap();
+	return sample;
+}
+
 bool saveVideoFrameAsPng(const QVideoFrame &frame, const QString &path, QString *error)
 {
 	const QImage image = imageFromVideoFrame(frame);

@@ -124,10 +124,10 @@ logs in and records it anew. A NOVA error code keeps its kind
   Play registrations.
 - NOVA features beyond detection and pairing (system info, library, jobs,
   events).
-- When the Bridge reports whether the current screen can be streamed over
-  Remote Play (an `events.read` signal, not in the SDK yet), clear the
-  "not streaming this screen" notice from that event instead of from the
-  video's heuristic (`stream/display_block.h`).
+- NOVA protocol v1 does not say whether the current screen can be streamed
+  over Remote Play. The "not streaming this screen" notice ends from the
+  video itself (`stream/display_block.h`); if the Bridge ever reports it as
+  an event, that event would end the notice too.
 - Choosing the provider per console (Automatic or a fixed one) in the
   console's settings; today it is always Automatic.
 - Replacing the local interface with NOVA-SDK's header, and the NOVA adapter
