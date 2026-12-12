@@ -188,7 +188,8 @@ ORBISLINK_TEST(hash_is_the_downloaded_files_one)
 	  "assets": [
 	    { "name": "OrbisLink-1.0.0-setup.exe", "browser_download_url": "https://x/setup.exe", "size": 10 }
 	  ]}])";
-	CHECK_EQ(UpdateChecker::parseReleases(withNotes, "-setup.exe")[0].assetSha256,
+	const auto withNotesReleases = UpdateChecker::parseReleases(withNotes, "-setup.exe"); // CHECK_EQ binds a reference: keep the vector alive
+	CHECK_EQ(withNotesReleases[0].assetSha256,
 		std::string("096da89a3a9f3624311e907d24af4c9b907b9bfabcd0af7dec2f5fdc935f2777"));
 
 	// Without the file's own .sha256, another's is not used.
