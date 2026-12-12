@@ -19,6 +19,9 @@
 #ifdef ORBISLINK_HAS_STORE
 #include "orbislink/qt/store_controller.h"
 #endif
+#ifdef ORBISLINK_HAS_TRANSFER
+#include "orbislink/qt/transfer_controller.h"
+#endif
 #include "orbislink/settings/settings_store.h"
 #include "orbislink/qt/ftp_model.h"
 #include "orbislink/qt/queue_model.h"
@@ -359,6 +362,10 @@ int main(int argc, char **argv)
 	// phone on the same network.
 	auto webRemote = std::make_unique<WebRemoteController>(controller.get());
 	auto nova = std::make_unique<NovaController>();
+#ifdef ORBISLINK_HAS_TRANSFER
+	// Sending a Remote Play registration to OrbisLinkTV (orbislink-transfer/1).
+	auto transfer = std::make_unique<TransferController>(controller.get());
+#endif
 
 	QQmlApplicationEngine engine;
 	QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
@@ -381,6 +388,11 @@ int main(int argc, char **argv)
 	engine.rootContext()->setContextProperty(QStringLiteral("klog"), klog.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("webRemote"), webRemote.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("nova"), nova.get());
+#ifdef ORBISLINK_HAS_TRANSFER
+	engine.rootContext()->setContextProperty(QStringLiteral("transfer"), transfer.get());
+#else
+	engine.rootContext()->setContextProperty(QStringLiteral("transfer"), QVariant());
+#endif
 #ifdef ORBISLINK_HAS_STORE
 	engine.rootContext()->setContextProperty(QStringLiteral("store"), store.get());
 #else

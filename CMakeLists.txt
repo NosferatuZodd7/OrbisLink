@@ -241,6 +241,30 @@ if(TARGET orbislink_fpkg)
 	endif()
 endif()
 
+# orbislink-transfer/1, the sender: hands a Remote Play registration to
+# OrbisLinkTV over the LAN (P-256, HKDF and AES-GCM through OpenSSL).
+if(OpenSSL_FOUND)
+	add_library(orbislink_transfer STATIC
+		src/orbislink/transfer/strict_json.cpp
+		src/orbislink/transfer/transfer_names.cpp
+		src/orbislink/transfer/transfer_crypto.cpp
+		src/orbislink/transfer/transfer_protocol.cpp
+		src/orbislink/transfer/transfer_payload.cpp
+		src/orbislink/transfer/transfer_client.cpp
+	)
+	target_include_directories(orbislink_transfer PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+	target_link_libraries(orbislink_transfer PUBLIC orbislink_core OpenSSL::Crypto Threads::Threads)
+	target_compile_definitions(orbislink_transfer PUBLIC ORBISLINK_HAS_TRANSFER=1)
+	if(MSVC)
+		target_compile_options(orbislink_transfer PRIVATE /W4)
+	else()
+		target_compile_options(orbislink_transfer PRIVATE -Wall -Wextra)
+		if(ORBISLINK_WARNINGS_AS_ERRORS)
+			target_compile_options(orbislink_transfer PRIVATE -Werror)
+		endif()
+	endif()
+endif()
+
 target_compile_definitions(orbislink_core PUBLIC
 	ORBISLINK_REPOSITORY_STRING="${ORBISLINK_REPOSITORY}")
 target_include_directories(orbislink_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -355,6 +379,10 @@ if(ORBISLINK_BUILD_GUI)
 				target_link_libraries(orbislink-gui PRIVATE Qt6::DBus)
 				target_compile_definitions(orbislink-gui PRIVATE ORBISLINK_HAS_DBUS=1)
 			endif()
+		endif()
+		if(TARGET orbislink_transfer)
+			target_sources(orbislink-gui PRIVATE src/orbislink/qt/transfer_controller.cpp)
+			target_link_libraries(orbislink-gui PRIVATE orbislink_transfer)
 		endif()
 		if(TARGET orbislink_store)
 			target_sources(orbislink-gui PRIVATE src/orbislink/qt/store_controller.cpp

@@ -191,6 +191,9 @@ struct Settings
 	// Screenshots and recordings of the Remote Play picture on this PC
 	// (empty: Pictures/OrbisLink).
 	std::string streamCapturesFolder;
+	// This PC's name as a TV shows it when the registration is sent to it
+	// (orbislink-transfer/1, spec 7: 1..96 bytes, no digits).
+	std::string pcName = "OrbisLink PC";
 	std::string streamAccountId;     // the last accepted Account ID, in base64 (for new consoles)
 	// The saved Account IDs. Each console's accountId is one of these.
 	std::vector<SavedAccount> accounts;

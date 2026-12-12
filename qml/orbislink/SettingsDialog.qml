@@ -55,6 +55,8 @@ Dialog {
     readonly property bool sessionActive: window.inSession(app.consoleAddress)
 
     property var values: ({})
+    // Sending a registration to OrbisLinkTV is built in (it needs OpenSSL).
+    readonly property bool canTransfer: typeof transfer !== "undefined" && transfer !== null
 
     // The first-run wizard lives in Main.qml; from here we only ask for it
     // to appear again.
@@ -186,6 +188,7 @@ Dialog {
         hapticsBox.checked = values.streamHaptics
         touchpadBox.checked = values.streamTouchpadFromMouse
         capturesFolderField.text = values.streamCapturesFolder || ""
+        pcNameField.text = values.pcName || "OrbisLink PC"
         languageBox.currentIndex = languageToIndex(values.language)
         uploadDirField.text = values.ftpUploadDirectory
         existsBox.checked = values.checkAlreadyInstalled
@@ -251,6 +254,7 @@ Dialog {
             "streamHaptics": hapticsBox.checked,
             "streamTouchpadFromMouse": touchpadBox.checked,
             "streamCapturesFolder": capturesFolderField.text.trim(),
+            "pcName": pcNameField.text.trim(),
             "language": ["en", "pt_PT"][languageBox.currentIndex]
         })
         close()
@@ -1041,6 +1045,29 @@ Dialog {
                             SwitchRow {
                                 id: touchpadBox
                                 label: qsTr("Mouse acts as the touchpad while streaming")
+                            }
+                        }
+
+                        // The name a TV shows when this PC sends it a registration.
+                        GroupTitle {
+                            visible: dialog.canTransfer
+                            text: qsTr("Sending to a TV")
+                        }
+                        SettingsGroup {
+                            visible: dialog.canTransfer
+                            SettingRow {
+                                label: qsTr("This PC's name")
+                                description: pcNameField.ok
+                                    ? qsTr("Shown on the TV when you send it a registration. No digits.")
+                                    : qsTr("Not saved: use 1 to 96 bytes with a letter, and no digits or control characters.")
+                                controlWidth: 260
+                                StyledField {
+                                    id: pcNameField
+                                    readonly property bool ok: !dialog.canTransfer || transfer.pcNameOk(text.trim())
+                                    Layout.fillWidth: true
+                                    placeholderText: "OrbisLink PC"
+                                    maximumLength: 96
+                                }
                             }
                         }
 

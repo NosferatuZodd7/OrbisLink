@@ -158,6 +158,7 @@ std::string Settings::toJson() const
 	root.set("stream_haptics", Json::fromBool(streamHaptics));
 	root.set("stream_touchpad_from_mouse", Json::fromBool(streamTouchpadFromMouse));
 	root.set("stream_captures_folder", Json::fromString(streamCapturesFolder));
+	root.set("pc_name", Json::fromString(pcName));
 	root.set("stream_account_id", Json::fromString(streamAccountId));
 	Json savedAccounts = Json::makeArray();
 	for(const SavedAccount &account : accounts)
@@ -395,6 +396,7 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 	settings.streamTouchpadFromMouse =
 		root["stream_touchpad_from_mouse"].toLooseBool(settings.streamTouchpadFromMouse);
 	settings.streamCapturesFolder = root["stream_captures_folder"].toString(settings.streamCapturesFolder);
+	settings.pcName = root["pc_name"].toString(settings.pcName);
 	settings.streamAccountId = root["stream_account_id"].toString(settings.streamAccountId);
 	if(root["accounts"].isArray())
 	{

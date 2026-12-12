@@ -23,6 +23,7 @@ ORBISLINK_TEST(settings_round_trip)
 	settings.ftpAdvancedMode = true;
 	settings.language = "en";
 	settings.keepConvertedPackages = true;
+	settings.pcName = "Desk PC";
 
 	bool ok = false;
 	const Settings restored = Settings::fromJson(settings.toJson(), &ok);
@@ -37,6 +38,7 @@ ORBISLINK_TEST(settings_round_trip)
 	CHECK(restored.ftpAdvancedMode);
 	CHECK_EQ(restored.language, std::string("en"));
 	CHECK(restored.keepConvertedPackages);
+	CHECK_EQ(restored.pcName, std::string("Desk PC"));
 }
 
 ORBISLINK_TEST(stable_becomes_the_channel_once_then_a_choice_stays)
@@ -68,6 +70,7 @@ ORBISLINK_TEST(defaults_follow_the_specification)
 	CHECK(!settings.keepConvertedPackages);
 	CHECK(!settings.ftpAdvancedMode);
 	CHECK(!settings.debugLogging);
+	CHECK_EQ(settings.pcName, std::string("OrbisLink PC"));
 	CHECK(settings.checkForUpdates);
 	CHECK_EQ(settings.ftpMaxConnections, 1);
 	// Remote Play

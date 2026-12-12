@@ -144,6 +144,7 @@ Last review: v1.1.0.
 | 🟡 | Games, store, save vault and payloads as a page over the picture while a session is on screen, with an opacity slider (70–100 %, kept) and the keyboard the page's while it is open; checked with the demo stage, not yet over a real session |
 | ✅ | Choosing resolution, fps and bitrate in the settings |
 | 🟡 | "The console is not streaming this screen" (a video app): shown on chiaki's word, and gone again when chiaki says so or when the picture comes back, because chiaki-ng does not always report the end. The app learns the block screen from the video (it goes quiet, or a still picture keeps coming at full rate) and ends the notice after two seconds in a row of 10+ fps with a different picture; the state logic and the picture grid are unit-tested, not yet seen on a real PS4/PS5. This is the permanent answer: no NOVA signal will report it (no public way to ask the system, [NOVA_INTEGRATION.md](NOVA_INTEGRATION.md#not-a-nova-matter-not-streaming-this-screen)) |
+| 🟡 | Sending a registration to OrbisLinkTV (orbislink-transfer/1, the PC side, NOVA-SDK `docs/REGISTRATION_TRANSFER.md`): from the console chip's menu, *Send the registration to a TV…* picks a registration made with an Account ID, a TV heard on UDP 7720 (listed by its address) or a typed address, the 6-digit code the TV shows, then shows the code to confirm on the TV and its answer; the passcode only when ticked (off each time). P-256, HKDF and AES-GCM through OpenSSL; this PC's name is in Settings → Remote Play. Every PC section of the NOVA-SDK vectors passes byte for byte, and whole sessions run over TCP against a test double of the TV; not yet tried with a real OrbisLinkTV |
 | ➖ | Remote Play over PSN: decided not to. It needs the official Remote Play app's OAuth client ID and secret (Sony's, which OrbisLink does not ship), a PSN login kept by the app, a libcurl with WebSockets and chiaki-ng's hole punching (some 6,300 lines), and could not be tried here |
 
 ## 4. Interface
@@ -238,6 +239,7 @@ Last review: v1.1.0.
 | ✅ | Interface: drag and drop follows the cursor and accepts the file |
 | ✅ | Cheats and game patches: the repositories' lists (and the oddly named files in them), the cheat files of each format, a patch XML, etaHEN's lists and GoldHEN's patch switch hash (against values from game_patch's own code) |
 | ✅ | Homebrew stores: a store's addresses, its MD5 answer, versions as the stores write them, which console an app is for, how many times an app was downloaded (the store's answer), and reading a `store.db` laid out as PKG-Zone's |
+| ✅ | orbislink-transfer/1, the PC side: every PC section of NOVA-SDK's `transfer-v1.json` (names, announcements, codes, payload names and rules, address hints, the five sessions byte for byte, the PC's negative cases) and whole sessions over TCP on loopback against a test double of the TV (saved, declined, wrong code, cancel, timeouts, a busy TV, the TV aborting) |
 | ⬜ | Remote Play session with synthetic video — a test that does not need a console is missing |
 
 ---

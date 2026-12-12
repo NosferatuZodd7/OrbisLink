@@ -63,6 +63,18 @@ combined with code under the AGPL-3.0.
 | Used | the client library (`nova::client`) and its protocol code, in `orbislink-gui` and `orbislink-cli`; its mock Bridge in the tests only |
 | Brings | [nlohmann/json](https://github.com/nlohmann/json) 3.11.3, MIT, Copyright (c) 2013-2023 Niels Lohmann (header-only, `third_party/nlohmann/` in NOVA-SDK) |
 
+## In the tests only
+
+`tests/fixtures/transfer/transfer-v1.json`, the orbislink-transfer/1 test
+vectors, copied unchanged from NOVA-SDK (`protocol/testvectors/`); provenance
+and checksum in `tests/fixtures/transfer/README.md`. It is not built into any
+binary or package.
+
+| | |
+|---|---|
+| Project | [NOVA-SDK](https://github.com/NosferatuZodd7/NOVA-SDK), Apache License 2.0 |
+| Used | read by `tests/test_transfer.cpp` |
+
 ## Downloaded at run time, not shipped
 
 ### GarlicTransfer's local save helper — earthonion, GPL-3.0

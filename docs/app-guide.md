@@ -95,7 +95,7 @@ Across the top of the page:
 
 | Item | What it shows | Click |
 |---|---|---|
-| **Console** selector | The console every action goes to: its kind (PS4, PS5) in a ring, its name, its address and firmware (as Remote Play's discovery reports it, "9.00"; the last one reported is kept with the console, so it shows while the console does not answer the search) and its jailbreak in champagne with its version when its FTP greeting gives one ("GoldHEN 2.4b18"). | A list of the saved consoles — one click makes another the console in use, also during a Remote Play session (the session's console is marked *Remote Play* and keeps streaming) — with **Check the services now** and **Show the consoles** (the cards; during a session, Settings → Consoles over the picture). |
+| **Console** selector | The console every action goes to: its kind (PS4, PS5) in a ring, its name, its address and firmware (as Remote Play's discovery reports it, "9.00"; the last one reported is kept with the console, so it shows while the console does not answer the search) and its jailbreak in champagne with its version when its FTP greeting gives one ("GoldHEN 2.4b18"). | A list of the saved consoles — one click makes another the console in use, also during a Remote Play session (the session's console is marked *Remote Play* and keeps streaming) — with **Check the services now**, **Show the consoles** (the cards; during a session, Settings → Consoles over the picture) and **Send the registration to a TV…** (below). |
 | 🎮 · **FTP** · 📦 | Remote Play, FTP and the installer, each with a dot at the corner: green available, amber checking (it breathes), red not answering, grey not applicable. Hover: a small card with the name, the state in its colour and, when something is off, what to do. | — |
 | ⟳ | | Checks the three services now. |
 | 🗎 | | Log and diagnostics (Ctrl+L). |
@@ -296,6 +296,31 @@ Video apps (YouTube, Netflix…) and other protected screens are not sent over
 Remote Play. While the console shows one, the picture stays dark with a
 notice saying so; the session carries on, and the picture comes back once
 the console goes back to a game or the home screen (PS button).
+
+### Sending a registration to a TV
+
+**Send the registration to a TV…** (the console selector's list) hands a
+Remote Play registration made on this PC to OrbisLinkTV on the same network,
+so the TV streams without registering with a PIN of its own
+(orbislink-transfer/1, NOVA-SDK `docs/REGISTRATION_TRANSFER.md`).
+
+1. Choose the console and account: only registrations made with an Account
+   ID are offered. **Include the passcode** is off each time the dialog
+   opens, and greyed out when no 4-digit passcode is saved for the console
+   or its account.
+2. Choose a TV: those announcing on the network are listed by their address
+   and port, with the name they announce under it (unverified); a TV that
+   is not listed is reached by typing the address it shows (`192.0.2.20`, or
+   with a port, `192.0.2.20:7722`).
+3. Type the 6-digit code the TV shows. Until it matches, the TV is named by
+   its address only; after three wrong codes the sending is cancelled.
+4. Type the 4-digit code shown here on the TV, and confirm there. The dialog
+   says whether the TV saved it, declined it, or gave no valid answer (then
+   look on the TV).
+
+This PC's name, as the TV shows it, is in Settings → Remote Play (*This PC's
+name*, no digits). Nothing about a sending goes to the log but that it
+happened and how it ended.
 
 ## Transfers
 

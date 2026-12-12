@@ -22,6 +22,9 @@
 #include "orbislink/pkg/pkg_inspector.h"
 #include "orbislink/update/sha256.h"
 #include "orbislink/update/update_checker.h"
+#ifdef ORBISLINK_HAS_TRANSFER
+#	include "orbislink/transfer/transfer_names.h"
+#endif
 
 #include <QClipboard>
 #include <QCryptographicHash>
@@ -4198,6 +4201,7 @@ QVariantMap AppController::settingsMap() const
 	map[QStringLiteral("streamHaptics")] = settings_.streamHaptics;
 	map[QStringLiteral("streamTouchpadFromMouse")] = settings_.streamTouchpadFromMouse;
 	map[QStringLiteral("streamCapturesFolder")] = QString::fromStdString(settings_.streamCapturesFolder);
+	map[QStringLiteral("pcName")] = QString::fromStdString(settings_.pcName);
 	// The settings show the one for the console in use, which is what goes
 	// to it on the next registration.
 	map[QStringLiteral("streamAccountId")] = QString::fromStdString(activeAccountId());
@@ -4291,6 +4295,14 @@ void AppController::applySettings(const QVariantMap &values)
 					console.accountId = after;
 		}
 	}
+#ifdef ORBISLINK_HAS_TRANSFER
+	{
+		// Kept only when spec 7 allows it as a pc_name (no digits).
+		const std::string name = trim(stringOr("pcName", settings_.pcName));
+		if(transfer::deviceNameOk(name))
+			settings_.pcName = name;
+	}
+#endif
 	normaliseAccounts(settings_);
 	settings_.debugLogging = boolOr("debugLogging", settings_.debugLogging);
 	settings_.language = stringOr("language", settings_.language);

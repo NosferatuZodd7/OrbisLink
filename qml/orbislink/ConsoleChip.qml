@@ -230,5 +230,15 @@ Item {
             iconName: "monitor"
             onTriggered: chip.showConsoles()
         }
+        // A registration made here, handed to OrbisLinkTV over the LAN.
+        StyledMenuItem {
+            visible: typeof transfer !== "undefined" && transfer !== null
+            height: visible ? implicitHeight : 0
+            text: qsTr("Send the registration to a TV…")
+            iconName: "cast"
+            onTriggered: transferDialog.open()
+        }
     }
+
+    TransferDialog { id: transferDialog }
 }
