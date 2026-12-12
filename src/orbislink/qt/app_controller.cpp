@@ -386,6 +386,8 @@ QVariantList AppController::consoles() const
 		input[QStringLiteral("startMode")] = console.startMode == "ftp"
 			? QStringLiteral("ftp") : QStringLiteral("remoteplay");
 		input[QStringLiteral("accountId")] = QString::fromStdString(console.accountId);
+		input[QStringLiteral("provider")] = console.provider.empty() ? QStringLiteral("auto")
+			: QString::fromStdString(console.provider);
 		input[QStringLiteral("remotePlayPin")] = QString::fromStdString(console.remotePlayPin);
 		input[QStringLiteral("connectsDirectly")] = console.connectsDirectly;
 		QString accountLabel;
@@ -673,6 +675,52 @@ void AppController::setConsoleStartMode(const QString &address, const QString &s
 		emit settingsChanged();
 		return;
 	}
+}
+
+void AppController::setConsoleProvider(const QString &address, const QString &providerId)
+{
+	const std::string trimmedAddress = address.trimmed().toStdString();
+	std::string id;
+	for(const provider::ProviderListing &known : provider::listConsoleProviders())
+		if(providerId.toStdString() == known.id)
+			id = known.id;
+	for(ConsoleEntry &console : settings_.consoles)
+	{
+		if(console.address != trimmedAddress || console.provider == id)
+			continue;
+		console.provider = id;
+		store_.save(settings_);
+		if(trimmedAddress == settings_.consoleAddress)
+		{
+			if(installer_)
+				installer_->setChoice(activeProviderChoice(settings_));
+			if(console_)
+			{
+				Settings effective = settings_;
+				effective.ftpPort = activeFtpPort();
+				console_->setSettings(effective);
+			}
+			// The installer's state follows the new choice at once.
+			checkServices(false);
+			emit statusChanged();
+		}
+		emit settingsChanged();
+		return;
+	}
+}
+
+QVariantList AppController::consoleProviders() const
+{
+	QVariantList items;
+	for(const provider::ProviderListing &known : provider::listConsoleProviders())
+	{
+		QVariantMap item;
+		item[QStringLiteral("id")] = QString::fromStdString(known.id);
+		item[QStringLiteral("name")] = translateMessage(known.name);
+		item[QStringLiteral("versions")] = QString::fromStdString(known.versionsChecked);
+		items << item;
+	}
+	return items;
 }
 
 bool AppController::setConsolePin(const QString &address, const QString &pin)
@@ -1691,6 +1739,7 @@ QVariantMap AppController::consoleStatusDetails() const
 		providers << item;
 	}
 	details[QStringLiteral("providers")] = providers;
+	details[QStringLiteral("providerChoice")] = QString::fromStdString(activeProviderChoice(settings_));
 	details[QStringLiteral("novaPort")] = status_.nova.found ? static_cast<int>(status_.nova.port) : 0;
 	// Which provider an install goes through now, or why none.
 	std::string why;
@@ -1726,7 +1775,7 @@ std::shared_ptr<provider::ProviderRouter> AppController::installerRouter() const
 	target.host = settings_.consoleAddress;
 	target.ps5 = activeIsPs5();
 	target.installerPort = settings_.installerPort;
-	auto router = std::make_shared<provider::ProviderRouter>(target);
+	auto router = std::make_shared<provider::ProviderRouter>(target, activeProviderChoice(settings_));
 	router->setFacts(providerFacts());
 	router->adopt(status_.providers);
 	return router;

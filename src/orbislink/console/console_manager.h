@@ -134,10 +134,10 @@ ProbeResult probeFtp(const std::string &address, uint16_t ftpPort, int timeoutMs
 
 // Every console provider knocks on its own ports, side by side (each request
 // gets one second more than `timeoutMs`), with FTP's facts from `result`.
-// The installer answers when a provider installs: `installerDetail` says
-// which, or why none does.
+// The installer answers when a provider installs (`choice`: "auto" or the
+// one chosen for the console): `installerDetail` says which, or why none does.
 void detectProviders(ProbeResult &result, const std::string &address, uint16_t installerPort, int timeoutMs,
-	bool ps5, provider::ProviderFacts known);
+	bool ps5, provider::ProviderFacts known, const std::string &choice = "auto");
 
 // Remote Play state as chiaki-ng reports it.
 // Direct: it does not answer the network search, but has taken a direct

@@ -131,6 +131,15 @@ def main() -> int:
         runner.check("[goldhen] GoldHEN · Remote Package Installer — Its installer's API answered."
                      in no_nova.stdout, "services lists the GoldHEN provider")
         runner.check("[nova] NOVA Bridge — not found" in no_nova.stdout, "no NOVA Bridge where none answers")
+        # A provider chosen for the console is the only one used.
+        chosen = runner.run("services", *common, "--nova-port", str(free_port()), "--provider", "nexhen",
+                            expect=None)
+        runner.check("Provider chosen: nexhen" in chosen.stdout
+                     and "Chosen for this console, and it did not answer" in chosen.stdout,
+                     "with --provider nexhen, GoldHEN's installer is not used")
+        unknown = runner.run("services", *common, "--provider", "nothing-like-it", expect=2)
+        runner.check(unknown.returncode == 2 and "Unknown provider" in unknown.stderr,
+                     "an unknown --provider is refused")
 
         # 2. pkg metadata
         inspect = runner.run("inspect", pkg_path)

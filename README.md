@@ -299,6 +299,14 @@ on Remote Play. A console with a jailbreak is drawn in gold, with a badge
 saying which one it runs (GoldHEN, etaHEN, or HEN for any other) — the app
 tells from the folder each one keeps in `/data`.
 
+Consoles → Edit → **Provider** chooses what installs go through on that
+console: **Automatic** (the default) uses the first console provider that
+answers and offers it (NOVA Bridge, GoldHEN's Remote Package Installer,
+nexHEN, etaHEN's DPI v2, Prospero Manager) and falls back to FTP and
+installing by hand; a fixed one is the only one used. The choice is kept per
+console and applies at once. `orbislink-cli` takes the same with
+`--provider <id>` (and `--ps5` for a PS5). See [docs/PROVIDERS.md](docs/PROVIDERS.md).
+
 Settings → **Account IDs (PSID)** keeps the PSN Account IDs saved on this PC,
 each under a username so they are easy to tell apart. They can be added,
 edited and removed there, and each console picks the one it registers with

@@ -93,6 +93,22 @@ ColumnLayout {
         return out
     }
 
+    // The console providers installs can go through: Automatic, or one only.
+    readonly property var providerChoices: {
+        var out = [{ id: "auto", name: qsTr("Automatic"), versions: "" }]
+        var items = app.consoleProviders()
+        for (var i = 0; i < items.length; ++i)
+            out.push(items[i])
+        return out
+    }
+
+    function providerIndex(id) {
+        for (var i = 0; i < providerChoices.length; ++i)
+            if (providerChoices[i].id === id)
+                return i
+        return 0
+    }
+
     function accountIndex(accountId) {
         for (var i = 0; i < accountChoices.length; ++i)
             if (accountChoices[i].accountId === accountId)
@@ -112,13 +128,14 @@ ColumnLayout {
     // The Remote Play PINs are not here: the console's own PIN is asked for
     // when it is needed — the 8-digit one in registration, the 4-digit
     // passcode while connecting — and the passcode is remembered then.
-    function saveEdit(oldAddress, name, address, accountId, startMode) {
+    function saveEdit(oldAddress, name, address, accountId, startMode, providerId) {
         var target = address.trim()
         if (!app.updateConsole(oldAddress, name, target))
             return
         editing = ""
         app.setConsoleAccount(target, accountId)
         app.setConsoleStartMode(target, startMode)
+        app.setConsoleProvider(target, providerId)
     }
 
     function confirmForget(key, hostId) {
@@ -350,6 +367,7 @@ ColumnLayout {
                             accountBox.currentIndex = manager.accountIndex(row.modelData.accountId)
                             startBox.currentIndex = row.modelData.startMode === "ftp"
                                                     && manager.ftpOk(row.modelData) ? 1 : 0
+                            providerBox.currentIndex = manager.providerIndex(row.modelData.provider)
                             manager.editing = row.modelData.address
                         }
                     }
@@ -436,6 +454,29 @@ ColumnLayout {
                         font.pixelSize: 11
                     }
 
+                    // Which console provider installs go through.
+                    Text { text: qsTr("Provider"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall }
+                    StyledCombo {
+                        id: providerBox
+                        Layout.fillWidth: true
+                        model: manager.providerChoices.map(function (p) { return p.name })
+                    }
+
+                    Item { implicitWidth: 1 }
+                    Text {
+                        readonly property var chosen: manager.providerChoices[providerBox.currentIndex] || {}
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: providerBox.currentIndex === 0
+                              ? qsTr("Installs go through the first provider on the console that offers them; "
+                                     + "without one, send the package over FTP and install it on the console.")
+                              : chosen.versions.length > 0
+                              ? qsTr("Only this provider is used. Versions checked: %1").arg(chosen.versions)
+                              : qsTr("Only this provider is used.")
+                        color: Theme.textSecondary
+                        font.pixelSize: 11
+                    }
+
                     Item { implicitWidth: 1 }
                     RowLayout {
                         Layout.fillWidth: true
@@ -453,7 +494,8 @@ ColumnLayout {
                                 manager.accountChoices[accountBox.currentIndex].accountId,
                                 // Locked: what was chosen before stays stored, for when FTP appears.
                                 startBox.enabled ? (startBox.currentIndex === 1 ? "ftp" : "remoteplay")
-                                                 : row.modelData.startMode)
+                                                 : row.modelData.startMode,
+                                manager.providerChoices[providerBox.currentIndex].id)
                         }
                     }
                 }

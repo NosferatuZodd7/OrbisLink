@@ -110,6 +110,14 @@ std::vector<std::unique_ptr<ConsoleProvider>> makeConsoleProviders(const Provide
 	return providers;
 }
 
+std::vector<ProviderListing> listConsoleProviders()
+{
+	std::vector<ProviderListing> listing;
+	for(const auto &provider : makeConsoleProviders(ProviderTarget()))
+		listing.push_back({ provider->id(), provider->displayName(), provider->versionsChecked() });
+	return listing;
+}
+
 std::vector<ProviderReport> detectAll(const std::vector<std::unique_ptr<ConsoleProvider>> &providers,
 	const ProviderFacts &facts)
 {

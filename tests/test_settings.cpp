@@ -303,6 +303,27 @@ ORBISLINK_TEST(console_list)
 	const Settings started = Settings::fromJson(withStart.toJson());
 	CHECK_EQ(started.consoles[0].startMode, std::string("ftp"));
 	CHECK(typed.consoles[0].startMode.empty());
+
+	// The provider: kept per console; Automatic reads back as empty, and so
+	// does anything that is not an id.
+	Settings withProviders;
+	ConsoleEntry fixed;
+	fixed.address = "192.0.2.10";
+	fixed.provider = "nexhen";
+	ConsoleEntry automatic;
+	automatic.address = "192.0.2.11";
+	withProviders.consoles = { fixed, automatic };
+	withProviders.consoleAddress = "192.0.2.10";
+	const Settings chosen = Settings::fromJson(withProviders.toJson());
+	CHECK_EQ(chosen.consoles[0].provider, std::string("nexhen"));
+	CHECK(chosen.consoles[1].provider.empty());
+	CHECK_EQ(activeProviderChoice(chosen), std::string("nexhen"));
+	withProviders.consoleAddress = "192.0.2.11";
+	CHECK_EQ(activeProviderChoice(withProviders), std::string("auto"));
+	const Settings unusual = Settings::fromJson(R"({"consoles":[{"address":"192.0.2.12","provider":"auto"},
+		{"address":"192.0.2.13","provider":"../x"}]})");
+	CHECK(unusual.consoles[0].provider.empty());
+	CHECK(unusual.consoles[1].provider.empty());
 }
 
 ORBISLINK_TEST(saved_account_ids_round_trip_and_include_those_in_use)

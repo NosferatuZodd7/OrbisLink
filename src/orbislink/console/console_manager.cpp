@@ -201,7 +201,7 @@ ProbeResult probeFtp(const std::string &address, uint16_t ftpPort, int timeoutMs
 }
 
 void detectProviders(ProbeResult &result, const std::string &address, uint16_t installerPort, int timeoutMs,
-	bool ps5, provider::ProviderFacts known)
+	bool ps5, provider::ProviderFacts known, const std::string &choice)
 {
 	provider::ProviderTarget target;
 	target.host = address;
@@ -212,7 +212,7 @@ void detectProviders(ProbeResult &result, const std::string &address, uint16_t i
 	known.ftpOk = result.ftpOk;
 	known.ftpPort = result.ftpPort;
 	known.ftpGreeting = result.ftpOk ? result.ftpDetail : std::string();
-	provider::ProviderRouter router(target);
+	provider::ProviderRouter router(target, choice);
 	router.setFacts(known);
 	result.installerOk = router.probe(&result.installerDetail);
 	result.providers = router.reports();
@@ -430,7 +430,8 @@ ConsoleStatus ConsoleManager::checkNow()
 			std::lock_guard<std::mutex> lock(mutex_);
 			known.henFolder = henFolder_;
 		}
-		detectProviders(probe, cfg.consoleAddress, cfg.installerPort, 2000, activeConsoleIsPs5(cfg), known);
+		detectProviders(probe, cfg.consoleAddress, cfg.installerPort, 2000, activeConsoleIsPs5(cfg), known,
+			activeProviderChoice(cfg));
 		result.providers = probe.providers;
 		result.installer.state =
 			probe.installerOk ? ServiceState::Available : ServiceState::Unavailable;

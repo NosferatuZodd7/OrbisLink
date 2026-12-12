@@ -100,6 +100,15 @@ Plate {
     // A provider's line: what it offers, what is not answering, and what its
     // version was not checked for (that action only is off). NOVA's status
     // and events are its manifest's, once this PC logged in.
+    // Each provider's checked versions, by id (docs/PROVIDERS.md).
+    readonly property var providerVersions: {
+        var out = {}
+        var items = app.consoleProviders()
+        for (var i = 0; i < items.length; ++i)
+            out[items[i].id] = items[i].versions
+        return out
+    }
+
     function providerNote(provider) {
         var session = provider.id === "nova" && hasNova && nova.sessionAddress === address
         var offered = [], silent = [], untested = []
@@ -124,6 +133,8 @@ Plate {
             lines.push(qsTr("Not answering: %1").arg(silent.join("  ·  ")))
         if (untested.length > 0)
             lines.push(qsTr("Version not checked: %1").arg(untested.join("  ·  ")))
+        if (providerVersions[provider.id])
+            lines.push(qsTr("Versions checked: %1").arg(providerVersions[provider.id]))
         return lines.join("\n")
     }
 
@@ -238,7 +249,9 @@ Plate {
                           ? (via.name ? qsTr("%1 · port %2").arg(via.name).arg(via.port)
                                       : qsTr("answers on port %1").arg(details.installerPort))
                           : stateWord(app.installerState),
-                   note: app.installerState === "available" ? "" : app.installerHint })
+                   note: app.installerState !== "available" ? app.installerHint
+                         : details.providerChoice && details.providerChoice !== "auto"
+                         ? qsTr("Chosen in this console's settings: only this provider is used.") : "" })
         if (ps5 && details.titanCore.length > 0)
             out.push({ label: qsTr("Titan Core"), state: "", value: details.titanCore, note: "" })
         // Where it is.

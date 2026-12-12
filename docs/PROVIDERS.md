@@ -65,6 +65,12 @@ The code is in `src/orbislink/providers/`:
   the order NOVA, GoldHEN · Remote Package Installer, nexHEN, etaHEN, Prospero
   Manager, Generic that offers it; a fixed provider is that one only.
   Progress and task commands go to the provider that started the install.
+  The choice is kept per console (Settings → Consoles → Edit → Provider;
+  Automatic by default) and applies at once, without restarting; an install
+  under way keeps its provider. `orbislink-cli services|install --provider
+  <id>` does the same from the command line (`--ps5` for a PS5); an unknown
+  id is refused. `listConsoleProviders()` gives each provider's id, name and
+  checked versions to the settings, the status panel and the credits.
 - `nova_rules.h`: PROVIDER.md §6.2 (the tri-state from the login manifest),
   §6.4 (NOVA error code → error kind) and §6.5 (who answered a login).
 

@@ -128,8 +128,6 @@ logs in and records it anew. A NOVA error code keeps its kind
   over Remote Play. The "not streaming this screen" notice ends from the
   video itself (`stream/display_block.h`); if the Bridge ever reports it as
   an event, that event would end the notice too.
-- Choosing the provider per console (Automatic or a fixed one) in the
-  console's settings; today it is always Automatic.
 - Replacing the local interface with NOVA-SDK's header, and the NOVA adapter
   with the SDK's `NovaProvider`, at the SDK's v1 freeze.
 - nexHEN's package server on a PS5's port 9090 is not looked for by itself,

@@ -176,6 +176,15 @@ ORBISLINK_TEST(providers_come_in_the_router_s_order)
 	CHECK(ids == std::vector<std::string>({ "nova", "goldhen", "nexhen", "etahen", "prospero", "generic" }));
 	for(const auto &provider : providers)
 		CHECK(!provider->displayName().empty());
+	// The listing the settings and the credits show: the same order, and the
+	// versions checked for each payload (Generic has none).
+	const std::vector<ProviderListing> listing = listConsoleProviders();
+	CHECK_EQ(listing.size(), ids.size());
+	for(size_t i = 0; i < listing.size(); ++i)
+	{
+		CHECK_EQ(listing[i].id, ids[i]);
+		CHECK_EQ(listing[i].versionsChecked.empty(), listing[i].id == "generic");
+	}
 }
 
 // ── GoldHEN · Remote Package Installer (goldhen_rpi.json) ────────────────

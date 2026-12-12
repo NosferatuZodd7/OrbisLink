@@ -478,6 +478,13 @@ public:
 		const QString &startMode = QString());
 	// Chooses what a click on the console's card starts: "remoteplay" or "ftp".
 	Q_INVOKABLE void setConsoleStartMode(const QString &address, const QString &startMode);
+	// The console provider the console's installs go through: "auto" or a
+	// provider's id. For the console in use it applies at once, without a
+	// restart (an install under way keeps its provider).
+	Q_INVOKABLE void setConsoleProvider(const QString &address, const QString &providerId);
+	// Every console provider, in the order Automatic tries them: id, name
+	// and the versions checked. Asks the console nothing.
+	Q_INVOKABLE QVariantList consoleProviders() const;
 	// The console's own Remote Play PIN: 8 digits (the pairing PIN it shows,
 	// filled in when registering), 4 (the passcode it asks for when
 	// connecting), or empty for none (then the account's is used). Returns

@@ -135,6 +135,16 @@ std::unique_ptr<ConsoleProvider> makeGenericProvider(const ProviderTarget &targe
 // started only); Generic last.
 std::vector<std::unique_ptr<ConsoleProvider>> makeConsoleProviders(const ProviderTarget &target);
 
+// Each provider's id, name and checked versions, in the same order, for
+// choosing one and for the credits. Asks the console nothing.
+struct ProviderListing
+{
+	std::string id;
+	std::string name;
+	std::string versionsChecked;
+};
+std::vector<ProviderListing> listConsoleProviders();
+
 // Every provider's detect(), side by side, in the same order.
 std::vector<ProviderReport> detectAll(const std::vector<std::unique_ptr<ConsoleProvider>> &providers,
 	const ProviderFacts &facts);

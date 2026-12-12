@@ -115,6 +115,8 @@ std::string Settings::toJson() const
 			input.set("connects_directly", Json::fromBool(true));
 		if(console.firmware > 0)
 			input.set("firmware", Json::fromInt(console.firmware));
+		if(!console.provider.empty())
+			input.set("provider", Json::fromString(console.provider));
 		items.push(input);
 	}
 	root.set("consoles", items);
@@ -317,6 +319,11 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 			entry.connectsDirectly = input["connects_directly"].toLooseBool(false);
 			const int64_t firmware = input["firmware"].toInt(0);
 			entry.firmware = firmware > 0 && firmware <= 0xFFFF ? static_cast<int>(firmware) : 0;
+			// An id is lowercase letters; anything else (or "auto") is Automatic.
+			const std::string chosen = input["provider"].toString();
+			if(!chosen.empty() && chosen != "auto" && chosen.size() <= 32
+				&& std::all_of(chosen.begin(), chosen.end(), [](char c) { return c >= 'a' && c <= 'z'; }))
+				entry.provider = chosen;
 			settings.consoles.push_back(entry);
 		}
 	}
@@ -591,6 +598,14 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 	if(ok)
 		*ok = true;
 	return settings;
+}
+
+std::string activeProviderChoice(const Settings &settings)
+{
+	for(const ConsoleEntry &console : settings.consoles)
+		if(console.address == settings.consoleAddress)
+			return console.provider.empty() ? "auto" : console.provider;
+	return "auto";
 }
 
 void normaliseConsoles(Settings &settings)

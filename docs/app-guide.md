@@ -1263,7 +1263,7 @@ release publishes, when the list does not have it.
 
 | Section | Holds |
 |---|---|
-| Consoles | Saved consoles: name, IP, type; add / remove; **Use** makes one the console in use — also during a Remote Play session, which stays on its own console (that one is locked until the session ends). Under them, **Status of the console in use**: what its services already said (Remote Play, firmware, running title, FTP server and jailbreak from its greeting, free space where the server gives it, installer, Titan Core), each unknown one with its reason. Read-only. |
+| Consoles | Saved consoles: name, IP, type; add / remove; **Use** makes one the console in use — also during a Remote Play session, which stays on its own console (that one is locked until the session ends). **Edit → Provider**: which console provider installs go through — **Automatic** (the default: the first one on the console that offers it, then the next, then FTP and installing by hand) or one only (NOVA Bridge, GoldHEN · Remote Package Installer, nexHEN, etaHEN, Prospero Manager, or FTP and install by hand), with the versions it was checked at. Kept per console and used at once, without restarting; an install under way keeps its provider. Under them, **Status of the console in use**: what its services already said (the providers found, what each offers and the versions checked, Remote Play, firmware, running title, FTP server and jailbreak from its greeting, free space where the server gives it, the installer and the provider installs go through, Titan Core), each unknown one with its reason. Read-only. |
 | Account IDs (PSID) | PSN accounts for Remote Play: name, Account ID and its own **Remote Play PIN** (optional: 4 digits, the account's passcode, sent when the console asks for it; 8 digits, the pairing PIN, filled in when the account registers — the console shows a new one each time). Each row says which consoles the account is registered on. Editing one account's PIN never changes another's. |
 | Console in use | Which console; FTP port, user, upload folder, connections, advanced mode (protected system folders); installer port and install options (and the automatic backup of the saves, see Save vault); local HTTP server. While the address is typed the console is checked; when FTP answers on another port than the typed one, a line says which, with **Use port N**. **Phone page**: a web page on its own port (8800) for a phone on the same network, off until turned on; it shows the address and a pairing code the phone enters once, then the queue live (cancel, pause, retry) and files or folders sent from the phone, which land in a folder of this PC and are then installed or sent over FTP. **New code**, **Disconnect devices**, the folder and the largest file allowed. Nothing else can be done from the phone: no settings, payloads or deleting on the console. |
 | Remote Play | Resolution, frame rate, bitrate, hardware decoding, rumble, DualSense adaptive triggers and PS5 haptics as rumble (a PS5 only), touchpad from the mouse, full screen on connect, the folder for screenshots and recordings. |
@@ -1276,7 +1276,8 @@ emblem, its version, the update channel and the licence (AGPL-3.0-or-later);
 **Check for updates**, and — in the builds made by CI, which know their
 repository — **Source code** and **Releases**; **Made by**: the creator's
 NosferatuZodd7 wordmark (the same on every theme) and Claude, side by side;
-then the work OrbisLink stands on, each with its licence.
+then the work OrbisLink stands on, each with its licence, and the console
+providers it talks to, each with the versions its interface was checked at.
 
 ## What needs what
 

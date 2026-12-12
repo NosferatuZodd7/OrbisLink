@@ -63,6 +63,9 @@ struct ConsoleEntry
 	// The last system software it reported (Remote Play's search; 0x0900 is
 	// 9.00), kept so it shows while the console does not answer.
 	int firmware = 0;
+	// The console provider its installs go through: a provider's id
+	// (providers/console_provider.h), or empty for Automatic.
+	std::string provider;
 };
 
 // A place on the games page's shelf: a folder of this PC (a drive's root
@@ -316,6 +319,9 @@ struct Settings
 // and that the list has no empty or repeated addresses. This is what carries
 // over settings from before the list existed, which only had one console.
 void normaliseConsoles(Settings &settings);
+
+// The provider chosen for the console in use: its id, or "auto".
+std::string activeProviderChoice(const Settings &settings);
 
 // Makes sure every Account ID a console uses, and the last accepted one,
 // is in the saved list, with no empty or repeated entries. Settings from

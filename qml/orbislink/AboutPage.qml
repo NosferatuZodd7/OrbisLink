@@ -24,6 +24,30 @@ ColumnLayout {
     readonly property string repositoryUrl: repository.length > 0 ? "https://github.com/" + repository : ""
     readonly property bool testing: settings.updateChannel === "testing"
 
+    // The console providers OrbisLink talks to, each with the versions its
+    // interface was checked at (docs/PROVIDERS.md). Generic is OrbisLink's own.
+    readonly property var providerCredits: {
+        var urls = {
+            nova: "https://github.com/NosferatuZodd7/NOVA-SDK",
+            goldhen: "https://github.com/flatz/ps4_remote_pkg_installer",
+            nexhen: "https://github.com/ItsJokerZz/nexHEN",
+            etahen: "https://github.com/etaHEN/etaHEN",
+            prospero: "https://github.com/notmaj0r/ProsperoMgr"
+        }
+        var out = []
+        var items = app.consoleProviders()
+        for (var i = 0; i < items.length; ++i) {
+            var id = items[i].id
+            if (!urls[id])
+                continue
+            out.push({ name: items[i].name, url: urls[id], version: items[i].versions,
+                       what: id === "nova"
+                             ? qsTr("Console provider: the NOVA Bridge's protocol, through NOVA-SDK's client · MIT")
+                             : qsTr("Console provider: its interface, for interoperability; none of its code is in OrbisLink") })
+        }
+        return out
+    }
+
     // ── The hero: the orb, the name, the version, where it lives. Not on a
     // pane: it is the page's title, and the one ornate pane below is kept for
     // the makers.
@@ -326,7 +350,7 @@ ColumnLayout {
                 { name: "Lucide", what: qsTr("Icons · ISC"), version: "", url: "https://lucide.dev/" },
                 { name: "FFmpeg · SDL2 · libcurl · OpenSSL", what: qsTr("Video, controllers and the network"),
                   version: "", url: "https://ffmpeg.org/" }
-            ]
+            ].concat(about.providerCredits)
             delegate: Plate {
                 id: credit
                 required property var modelData
@@ -370,7 +394,7 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth: true
                         visible: credit.modelData.version.length > 0
-                        elide: Text.ElideRight
+                        wrapMode: Text.WordWrap
                         text: credit.modelData.version
                         color: Theme.accent
                         font.family: Theme.fontMono

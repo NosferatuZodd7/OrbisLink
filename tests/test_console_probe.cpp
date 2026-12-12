@@ -143,6 +143,22 @@ ORBISLINK_TEST(returns_both_services_when_both_answer)
 	CHECK(result.ftpDetail.find("220") != std::string::npos);
 }
 
+ORBISLINK_TEST(a_provider_chosen_for_the_console_is_the_only_one_asked_to_install)
+{
+	FakeService ftp("220 GoldHEN FTP Server\r\n");
+	FakeService installer(kHttpOk, true);
+	CHECK(ftp.start());
+	CHECK(installer.start());
+	ProbeResult chosen = probeFtp("127.0.0.1", ftp.port(), 1500);
+	detectProviders(chosen, "127.0.0.1", installer.port(), 1500, false, {}, "goldhen");
+	CHECK(chosen.installerOk);
+	// nexHEN is not there: the Remote Package Installer that is goes unused.
+	ProbeResult other = probeFtp("127.0.0.1", ftp.port(), 1500);
+	detectProviders(other, "127.0.0.1", installer.port(), 1500, false, {}, "nexhen");
+	CHECK(!other.installerOk);
+	CHECK(other.installerDetail.find("Chosen for this console") != std::string::npos);
+}
+
 ORBISLINK_TEST(tells_apart_only_one_service_answering)
 {
 	FakeService ftp("220 GoldHEN FTP Server\r\n");

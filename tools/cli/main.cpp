@@ -59,7 +59,7 @@ Options parseOptions(int argc, char **argv, int from)
 	// Switches: never followed by a value, so what comes after them is not
 	// taken for one ("ftp-rm --recursive /data/pkg/old").
 	static const std::set<std::string> switches { "debug", "advanced", "ftp", "install-after-upload",
-		"delete-after-install", "recursive" };
+		"delete-after-install", "recursive", "ps5" };
 	Options options;
 	for(int i = from; i < argc; ++i)
 	{
@@ -118,6 +118,11 @@ Commands:
 Common options:
   --ftp-port <n>        (default 2121)
   --installer-port <n>  (default 12800)
+  --ps5                 The console is a PS5 (etaHEN and Prospero Manager are looked for
+                        only on a PS5)
+  --provider <id>       For "services" and "install": auto (default) tries each console
+                        provider in turn; nova, goldhen, nexhen, etahen, prospero or
+                        generic uses that one only
   --nova-port <n>       NOVA Bridge (default 7710)
   --nova-store <file>   Where the NOVA pairing is kept (default: the app's data folder)
   --http-port <n>       (default 8765)
@@ -156,7 +161,33 @@ Settings settingsFromOptions(const Options &options)
 	settings.checkAlreadyInstalled = !options.has("no-exists-check");
 	settings.installAfterUpload = options.has("install-after-upload");
 	settings.deleteFromConsoleAfterInstall = options.has("delete-after-install");
+	// The console: its kind and the provider chosen for it (checked in main).
+	if(!settings.consoleAddress.empty())
+	{
+		ConsoleEntry console;
+		console.address = settings.consoleAddress;
+		console.type = options.has("ps5") ? "ps5" : "";
+		const std::string chosen = options.get("provider", "auto");
+		console.provider = chosen == "auto" ? std::string() : chosen;
+		settings.consoles.push_back(console);
+	}
 	return settings;
+}
+
+// --provider: "auto" or a provider's id.
+bool providerOptionOk(const Options &options)
+{
+	const std::string chosen = options.get("provider", "auto");
+	std::string known = "auto";
+	bool ok = chosen == "auto";
+	for(const provider::ProviderListing &listing : provider::listConsoleProviders())
+	{
+		ok = ok || chosen == listing.id;
+		known += ", " + listing.id;
+	}
+	if(!ok)
+		std::cerr << "Unknown provider: " << chosen << " (one of: " << known << ").\n";
+	return ok;
 }
 
 FtpClient::Config ftpConfigFrom(const Settings &settings)
@@ -258,6 +289,8 @@ int commandServices(const Options &options)
 			  << settings.installerPort << " — "
 			  << (status.installer.detail.empty() ? status.installer.hint : status.installer.detail)
 			  << "\n";
+	if(activeProviderChoice(settings) != "auto")
+		std::cout << "Provider chosen: " << activeProviderChoice(settings) << " (only this one is used)\n";
 	// The console providers, from what answered (no folder listing here).
 	std::cout << "Providers:\n";
 	for(const provider::ProviderReport &report : status.providers)
@@ -441,8 +474,9 @@ int commandInstall(const Options &options)
 
 	provider::ProviderTarget target;
 	target.host = settings.consoleAddress;
+	target.ps5 = options.has("ps5");
 	target.installerPort = settings.installerPort;
-	provider::ProviderRouter installer(target);
+	provider::ProviderRouter installer(target, activeProviderChoice(settings));
 
 	FtpClient ftp(ftpConfigFrom(settings));
 	const bool byFtp = options.has("ftp");
@@ -654,6 +688,8 @@ int main(int argc, char **argv)
 
 	const std::string command = argv[1];
 	const Options options = parseOptions(argc, argv, 2);
+	if(!providerOptionOk(options))
+		return 2;
 	Logger::instance().setLevel(options.has("debug") ? LogLevel::Debug : LogLevel::Warning);
 
 	if(command == "inspect")
