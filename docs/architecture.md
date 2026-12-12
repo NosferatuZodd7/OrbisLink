@@ -118,8 +118,11 @@ One adapter per payload (NOVA, GoldHEN's Remote Package Installer, nexHEN,
 etaHEN's DPI v2, Prospero Manager, and Generic: FTP and install by hand)
 behind one interface with NOVA-SDK's vocabulary. Each status check runs their
 detection side by side; `ProviderRouter` sends each install, uninstall and
-queue call to the best provider for it and falls back to the next. See
-[`PROVIDERS.md`](PROVIDERS.md) and [`NOVA_INTEGRATION.md`](NOVA_INTEGRATION.md).
+queue call to the best provider for it and falls back to the next
+(Automatic), or to the one provider chosen for the console
+(`ConsoleEntry::provider`, applied with `ProviderRouter::setChoice` without a
+restart). See [`PROVIDERS.md`](PROVIDERS.md) and
+[`NOVA_INTEGRATION.md`](NOVA_INTEGRATION.md).
 
 ## Status
 

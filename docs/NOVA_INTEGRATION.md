@@ -24,7 +24,8 @@ in a local interface (`console_provider.h`) until the SDK's v1 freeze, when
 the SDK's header replaces it and the NOVA adapter delegates to the SDK's
 `NovaProvider`. Each status check runs every provider's detection side by
 side (`ConsoleManager::checkNow()`, every 10 s on its own thread); installs,
-uninstalls and the queue go through `ProviderRouter`.
+uninstalls and the queue go through `ProviderRouter`, Automatic or the one
+provider chosen for the console (Settings → Consoles → Edit → Provider).
 
 The NOVA adapter (`nova_provider.cpp`) reads only the Bridge's hello: NOVA v1
 maps `status` (`system.status`) and `events`, and nothing else (no package
@@ -117,6 +118,17 @@ logs in and records it anew. A NOVA error code keeps its kind
 | CI | the `linux-nova` job checks out NOVA-SDK beside the repository at the pinned commit (`NOVA_SDK_REF`, checked against `NOVA_SDK_COMMIT`), builds with NOVA on and warnings as errors, and runs every test; the other jobs build without NOVA |
 | Real hardware | **not tested**: no real PS4/PS5 with nexHEN or a NOVA Bridge was available. The nexHEN API was taken from its source code (read as a reference, not copied). |
 
+## Not a NOVA matter: "not streaming this screen"
+
+Whether the screen on the console can be streamed over Remote Play is not
+something NOVA reports, and it will not be: the NOVA Runtime's feasibility
+study rates such a signal C on the PS4 and the PS5, because the system
+software has no public way to ask it. The notice that the console is not
+streaming its screen (a video app) is ended from the video itself
+(`stream/display_block.h`: the picture goes quiet, or the console streams a
+still block screen, and then a different picture comes at full rate). That is
+the permanent answer, not a stand-in for a NOVA event.
+
 ## Pending (later increments)
 
 - The operating system's secret store (Keychain, Credential Manager, Secret
@@ -124,10 +136,6 @@ logs in and records it anew. A NOVA error code keeps its kind
   Play registrations.
 - NOVA features beyond detection and pairing (system info, library, jobs,
   events).
-- NOVA protocol v1 does not say whether the current screen can be streamed
-  over Remote Play. The "not streaming this screen" notice ends from the
-  video itself (`stream/display_block.h`); if the Bridge ever reports it as
-  an event, that event would end the notice too.
 - Replacing the local interface with NOVA-SDK's header, and the NOVA adapter
   with the SDK's `NovaProvider`, at the SDK's v1 freeze.
 - nexHEN's package server on a PS5's port 9090 is not looked for by itself,

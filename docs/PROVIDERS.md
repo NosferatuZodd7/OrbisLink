@@ -111,6 +111,11 @@ rest of the provider keeps working. A payload that does not report its
 version is told apart by the shape of its replies, and the shape is what the
 fixtures pin.
 
+NOVA-SDK's `allowUntested` ("try anyway") is not offered: OrbisLink never
+sends an action marked Untested, and there is no setting or option to make
+it. The way on is a payload at a checked version, another provider (Settings
+→ Consoles → Edit → Provider), or FTP and installing by hand.
+
 | Provider | Payload | Versions checked | How the version is known |
 |---|---|---|---|
 | NOVA | NOVA Bridge (NOVA-HEN) | protocol 1.x, NOVA-SDK `608526d` | the Bridge's `hello` event (`bridge` and `protocol`) |
