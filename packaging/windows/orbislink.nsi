@@ -222,6 +222,13 @@ Section "Firewall rule for the local HTTP server" SEC_FIREWALL
     dir=in action=allow program="$INSTDIR\gui\orbislink-gui.exe" enable=yes \
     profile=private protocol=TCP localport=any'
   Pop $1
+  ; The TVs announce themselves on UDP 7720 while their "Receive from PC" window is open.
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="OrbisLink (TV discovery)"'
+  Pop $1
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="OrbisLink (TV discovery)" \
+    dir=in action=allow program="$INSTDIR\gui\orbislink-gui.exe" enable=yes \
+    profile=private protocol=UDP localport=7720'
+  Pop $1
 !endif
   ${If} $0 != 0
     DetailPrint "Could not create the firewall rule (code $0). \
@@ -248,7 +255,7 @@ LangString DESC_SHORTCUTS ${LANG_ENGLISH} "Start Menu shortcuts."
 LangString DESC_GUI ${LANG_ENGLISH} "The OrbisLink window, with drag and drop and the queue."
 !endif
 LangString DESC_FIREWALL ${LANG_ENGLISH} \
-  "Allows inbound connections to OrbisLink on private networks. Without it the console cannot download packages from the PC."
+  "Allows inbound connections to OrbisLink on private networks. Without it the console cannot download packages from the PC, and TVs do not appear in Send the registration to a TV."
 LangString DESC_PATH ${LANG_ENGLISH} "Lets you run orbislink-cli from any folder."
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
@@ -265,6 +272,8 @@ Section "Uninstall"
   nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="OrbisLink"'
   Pop $0
   nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="OrbisLink (interface)"'
+  Pop $0
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="OrbisLink (TV discovery)"'
   Pop $0
 
   RMDir /r "$INSTDIR\gui"
