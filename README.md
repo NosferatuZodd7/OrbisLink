@@ -6,12 +6,17 @@ I created this repo to make a jailbroken PS4/PS5 easier to use: a mix of Remote 
 
 A desktop app that brings together, in one window, **Remote Play** for a PS4
 or PS5, **installing .pkg files by drag and drop**, and an **FTP client** for
-the console.
+the console. It is the desktop member of the NOVA ecosystem, with
+[OrbisLinkTV](https://github.com/NosferatuZodd7/OrbisLinkTV) (Android TV) and
+the [NOVA Runtime](https://github.com/NosferatuZodd7/NOVA-HEN), a services
+payload for a console already in homebrew state
+([docs/ECOSYSTEM.md](docs/ECOSYSTEM.md)).
 
 > **Status:** stable **v1.4.3**. Remote Play works on real PS4 and PS5
 > consoles (discovery, registration, 1080p/60 video, sound, microphone,
-> controller and keyboard). Installing pkg files and FTP need a PS4 with
-> GoldHEN, or a PS5 with a jailbreak that provides them (etaHEN). Besides
+> controller and keyboard). Installing pkg files and FTP need a jailbroken
+> console that runs an installer and an FTP server: GoldHEN on a PS4; etaHEN,
+> or ftpsrv and Prospero Manager, on a PS5. Besides
 > those: a games library, the PS1/PS2 converter, a homebrew store of several
 > stores, a save vault and a payload manager — some of it still to be
 > confirmed on real consoles, as
@@ -91,6 +96,19 @@ Releases page.
 
 Nothing yet: what was in the beta is the stable v1.4.3 above. New work
 lands in the beta first, and shows here.
+
+### In development (not in a build yet)
+
+On the development branch and checked only by automated tests (the mock
+console, the mock NOVA Bridge, recorded replies); none of it is in the beta
+yet, and none of it has run on a real console.
+
+| Feature | PS4 | PS5 |
+|---|---|---|
+| **Console providers**: one interface for each service a console may run — the NOVA Runtime's Bridge, GoldHEN's Remote Package Installer, nexHEN, etaHEN's DPI v2, Prospero Manager; an install goes through the first one that answers and offers installing, else FTP and installing by hand; each provider's checked versions shown in the status panel and the credits | 🧪 | 🧪 |
+| The provider chosen per console (Consoles → Edit → **Provider**, *Automatic* by default), switched without restarting; `orbislink-cli --provider` | 🧪 | 🧪 |
+| Pairing with the [NOVA Runtime](https://github.com/NosferatuZodd7/NOVA-HEN)'s Bridge (a 6-digit code printed where the payload was loaded) for the console's status and live events; builds with `ORBISLINK_WITH_NOVA` only | 🧪 | 🧪 |
+| The *not streaming this screen* notice also ends when the console keeps streaming a still picture and the picture then changes | 🧪 | 🧪 |
 
 Everything still missing, and why, is in
 [What is missing, and why](#what-is-missing-and-why).
@@ -483,6 +501,12 @@ translations/         Portuguese translation (the source language is English)
 * [`docs/architecture.md`](docs/architecture.md) — modules, threads and flows.
 * [`docs/status.md`](docs/status.md) — what is done and what is missing,
   item by item.
+* [`docs/PROVIDERS.md`](docs/PROVIDERS.md) — the console providers: what each
+  one offers, the versions checked, and the order *Automatic* tries them in.
+* [`docs/NOVA_INTEGRATION.md`](docs/NOVA_INTEGRATION.md) — pairing with the
+  NOVA Runtime's Bridge.
+* [`docs/ECOSYSTEM.md`](docs/ECOSYSTEM.md) — how OrbisLink, OrbisLinkTV,
+  NOVA-SDK and the NOVA Runtime fit together.
 
 ## If something does not work
 
