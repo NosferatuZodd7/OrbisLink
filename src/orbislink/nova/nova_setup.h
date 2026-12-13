@@ -19,29 +19,36 @@ namespace orbislink {
 //   connection; the pairing code is read there. A Bridge started some other
 //   way cannot show this PC a code: the console has to be restarted and NOVA
 //   connected from the app.
-// - The ELF comes only from NOVA-HEN's GitHub Releases, at the URL and SHA-256
-//   pinned below; a file whose hash was not checked is never sent.
+// - A downloaded ELF comes only from NOVA-HEN's GitHub Releases, at the URL
+//   and SHA-256 pinned in nova_setup.cpp; a download whose hash was not
+//   checked is never sent. Until NOVA-HEN publishes a release (none is pinned
+//   yet), the user picks a NOVA ELF on this PC instead: it must start like an
+//   ELF, is sent as it is, and its SHA-256 goes to the log (testing builds
+//   only, marked experimental).
 // - LAN access is turned on by merging `bridge.lan_enabled` into the
 //   console's /data/nova/config.json over FTP (backup first, validated before
 //   the upload, never the whole file replaced), and only once the user has
 //   accepted that the traffic is not encrypted (home network only).
 // Every call blocks: run it off the GUI thread.
 
-// The NOVA-HEN release the app sends. Empty until NOVA-HEN publishes one:
-// then Connect NOVA stays off.
+// The NOVA ELF the app sends: NOVA-HEN's release pinned in this build (empty
+// until NOVA-HEN publishes one), or a file the user picked on this PC.
 struct NovaElfRelease
 {
 	std::string url;     // https://github.com/NosferatuZodd7/NOVA-HEN/releases/download/<tag>/<file>.elf
 	std::string sha256;  // 64 lowercase hex digits of that file
 	std::string version; // the Bridge version it reports in its hello ("0.1.0")
-	bool usable() const;
+	std::string localFile; // a NOVA ELF on this PC (UTF-8 path): used instead of url, no pinned hash
+	bool pinned() const;   // url and sha256 are a NOVA-HEN release
+	bool usable() const;   // pinned, or a local file was picked
 };
 NovaElfRelease pinnedNovaElf(bool ps5);
 
 enum class NovaSetupError
 {
 	None,
-	NotPublished,     // no NOVA-HEN release pinned in this build
+	NotPublished,     // no NOVA-HEN release pinned in this build, and no file picked
+	LocalFile,        // the picked file could not be read or is not an ELF: not sent
 	Download,         // the ELF could not be downloaded
 	HashMismatch,     // it was, but its SHA-256 is not the pinned one: not sent
 	LanNotConfirmed,  // the unencrypted-traffic warning was not accepted

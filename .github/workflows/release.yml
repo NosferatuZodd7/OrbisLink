@@ -117,6 +117,8 @@ jobs:
       # "Send the registration to a TV" (experimental) only in testing builds;
       # stables stay without it.
       ORBISLINK_WITH_TRANSFER: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
+      # NOVA pairing and Connect NOVA (experimental) likewise: testing builds only.
+      ORBISLINK_WITH_NOVA: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
       # The vcpkg libraries, the same in ci.yml and release.yml: the cache
       # key is made from them.
       VCPKG_PORTS: curl opus json-c miniupnpc libevent openssl sdl2 protobuf pkgconf
@@ -281,6 +283,7 @@ jobs:
             -DPKG_CONFIG_EXECUTABLE="${env:PKG_CONFIG_EXE}" `
             -DORBISLINK_BUILD_TESTS=OFF `
             -DORBISLINK_WITH_TRANSFER="${env:ORBISLINK_WITH_TRANSFER}" `
+            -DORBISLINK_WITH_NOVA="${env:ORBISLINK_WITH_NOVA}" `
             -DORBISLINK_VERSION_NAME="${env:ORBISLINK_RELEASE_VERSION}" `
             -DORBISLINK_REPOSITORY="${env:GITHUB_REPOSITORY}" 
       - name: Build
@@ -466,6 +469,8 @@ jobs:
       # "Send the registration to a TV" (experimental) only in testing builds;
       # stables stay without it.
       ORBISLINK_WITH_TRANSFER: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
+      # NOVA pairing and Connect NOVA (experimental) likewise: testing builds only.
+      ORBISLINK_WITH_NOVA: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
     steps:
       - uses: actions/checkout@v4
       - name: Fetch the graphical interface built by the previous job
@@ -522,6 +527,8 @@ jobs:
       # "Send the registration to a TV" (experimental) only in testing builds;
       # stables stay without it.
       ORBISLINK_WITH_TRANSFER: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
+      # NOVA pairing and Connect NOVA (experimental) likewise: testing builds only.
+      ORBISLINK_WITH_NOVA: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
@@ -558,6 +565,8 @@ jobs:
       # "Send the registration to a TV" (experimental) only in testing builds;
       # stables stay without it.
       ORBISLINK_WITH_TRANSFER: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
+      # NOVA pairing and Connect NOVA (experimental) likewise: testing builds only.
+      ORBISLINK_WITH_NOVA: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -661,9 +670,12 @@ jobs:
             builds only, not in the stables. The TV must be an OrbisLink TV
             build with receiving turned on (its published APKs leave it off).
 
-            **Experimental, off in this build:** pairing with a NOVA Bridge.
-            It is only in builds configured with
-            `-DORBISLINK_WITH_NOVA=ON -DNOVA_SDK_DIR=<a NOVA-SDK checkout>`.
+            **Experimental, on in this build:** NOVA (console panel →
+            *Connect NOVA… · Experimental*). Until NOVA-HEN publishes a
+            release, it asks for a NOVA ELF you pick on this PC, sends it to
+            the jailbreak's ELF loader and pairs through that connection;
+            the file is sent as it is, with no checksum the app knows. Not
+            yet tried on a console; testing builds only, not in the stables.
       # Only the latest testing builds matter; without this the releases
       # page would fill up with one per push. Any whose commit is no longer
       # in this branch's history is deleted too (after the history is

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Connect NOVA (NovaController::connectNova, nova/nova_setup.h): the app
-// sends NOVA-HEN's release, checked against the SHA-256 pinned in this build,
+// Connect NOVA (NovaController::connectNova, nova/nova_setup.h), experimental:
+// the app sends NOVA-HEN's release, checked against the SHA-256 pinned in this
+// build, or, while no release is pinned, a NOVA ELF the user picks on this PC,
 // to the jailbreak's ELF loader and pairs this PC through that loader's
 // connection. LAN access is turned on in NOVA's settings on the console only
 // once the warning below is accepted. The same dialog asks before "Remove
@@ -10,6 +11,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import QtQuick.Dialogs
 
 Dialog {
     id: dialog
@@ -21,6 +23,10 @@ Dialog {
     property string mode: "connect"
     readonly property bool ready: typeof nova !== "undefined" && nova !== null && nova.built
     readonly property bool available: ready && nova.setupAvailable(ps5)
+    // No NOVA-HEN release pinned in this build: the user picks the ELF.
+    readonly property bool picksFile: ready && !nova.releasePinned(ps5)
+    property string elfFile: ""
+    readonly property string elfName: elfFile.length > 0 ? decodeURIComponent(elfFile.split("/").pop()) : ""
     readonly property bool removing: mode === "remove"
     property bool started: false
 
@@ -31,6 +37,7 @@ Dialog {
         ps5 = isPs5
         ftpPort = port
         lanBox.checked = false
+        elfFile = ""
         started = false
         open()
     }
@@ -44,7 +51,7 @@ Dialog {
     background: ShelfTile.DialogGlass {}
 
     header: ShelfTile.DialogHead {
-        eyebrow: qsTr("NOVA")
+        eyebrow: qsTr("NOVA") + "  ·  " + qsTr("Experimental")
         title: dialog.removing ? qsTr("Remove NOVA and forget devices") : qsTr("Connect NOVA")
         dialog: dialog
     }
@@ -62,6 +69,10 @@ Dialog {
                   ? qsTr("This deletes the list of paired devices on %1 (this PC, and any phone or TV), turns NOVA's "
                          + "LAN access off and forgets the pairing here. Every device will have to pair again. "
                          + "Restart the console afterwards.").arg(dialog.address)
+                  : dialog.picksFile
+                  ? qsTr("The jailbreak must be running on %1. The app sends the NOVA file you choose to the "
+                         + "jailbreak's ELF loader (port 9021), and pairs this PC through that loader's "
+                         + "connection.").arg(dialog.address)
                   : qsTr("The jailbreak must be running on %1. The app sends NOVA, from NOVA-HEN's releases and checked "
                          + "against the checksum this app knows, to the jailbreak's ELF loader (port 9021), and "
                          + "pairs this PC through that loader's connection.").arg(dialog.address)
@@ -70,11 +81,32 @@ Dialog {
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
-            visible: !dialog.removing && !dialog.available
+            visible: !dialog.removing && dialog.picksFile
             wrapMode: Text.WordWrap
             color: Theme.warn
             font.pixelSize: 13
-            text: qsTr("Not available yet: NOVA-HEN has not published a release that this app can check.")
+            text: qsTr("Experimental. NOVA-HEN has not published a release yet, so there is no checksum this app "
+                       + "knows: the file is sent as it is. Use only a NOVA ELF you built or trust.")
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: Theme.dialogMargin
+            Layout.rightMargin: Theme.dialogMargin
+            visible: !dialog.removing && dialog.picksFile
+            spacing: 8
+            Text {
+                Layout.fillWidth: true
+                elide: Text.ElideMiddle
+                color: dialog.elfFile.length > 0 ? Theme.text : Theme.textSecondary
+                font.pixelSize: 13
+                text: dialog.elfFile.length > 0 ? dialog.elfName : qsTr("No file chosen")
+            }
+            StyledButton {
+                text: qsTr("Choose the NOVA file…")
+                iconName: "folder-open"
+                enabled: dialog.ready && !nova.busy
+                onClicked: elfDialog.open()
+            }
         }
         Text {
             Layout.fillWidth: true
@@ -138,9 +170,11 @@ Dialog {
                 iconName: "link"
                 solid: true
                 enabled: dialog.available && lanBox.checked && !nova.busy
+                         && (!dialog.picksFile || dialog.elfFile.length > 0)
                 onClicked: {
                     dialog.started = true
-                    nova.connectNova(dialog.consoleId, dialog.address, dialog.ps5, dialog.ftpPort, lanBox.checked)
+                    nova.connectNova(dialog.consoleId, dialog.address, dialog.ps5, dialog.ftpPort, lanBox.checked,
+                                     dialog.picksFile ? dialog.elfFile : "")
                 }
             }
             StyledButton {
@@ -154,5 +188,13 @@ Dialog {
                 }
             }
         }
+    }
+
+    FileDialog {
+        id: elfDialog
+        title: qsTr("The NOVA file to send")
+        fileMode: FileDialog.OpenFile
+        nameFilters: [qsTr("NOVA (*.elf)"), qsTr("All files (*)")]
+        onAccepted: dialog.elfFile = selectedFile.toString()
     }
 }

@@ -10,7 +10,9 @@
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
+#include <QFile>
 #include <QTemporaryDir>
+#include <QUrl>
 #include <QVariantMap>
 
 #include <chrono>
@@ -212,17 +214,32 @@ ORBISLINK_TEST(no_bridge_is_an_error_not_a_pairing)
 	CHECK(nova.pairedConsoles().isEmpty());
 }
 
-ORBISLINK_TEST(connect_nova_stays_off_until_a_release_is_pinned)
+ORBISLINK_TEST(connect_nova_asks_for_a_file_until_a_release_is_pinned)
 {
-	// No NOVA-HEN release yet: nothing is downloaded or sent, and it says why.
+	// No NOVA-HEN release yet: offered (experimental), but without a file
+	// nothing is downloaded or sent, and it says why.
 	freshStore();
 	NovaController nova;
-	CHECK(!nova.setupAvailable(false));
-	CHECK(!nova.setupAvailable(true));
+	CHECK(nova.setupAvailable(false));
+	CHECK(nova.setupAvailable(true));
+	CHECK(!nova.releasePinned(false));
+	CHECK(!nova.releasePinned(true));
 	nova.connectNova("", "127.0.0.1", true, 2121, true);
 	CHECK(waitFor([&]() { return !nova.busy(); }));
 	CHECK(nova.messageIsError());
-	CHECK(nova.message().contains("not available yet"));
+	CHECK(nova.message().contains("Choose a NOVA file first"));
+	CHECK(nova.pairedConsoles().isEmpty());
+	// A picked file that is not an ELF is refused before anything is sent.
+	QTemporaryDir folder;
+	const QString notElf = folder.filePath("nova.elf");
+	QFile file(notElf);
+	CHECK(file.open(QIODevice::WriteOnly));
+	file.write("not an elf at all");
+	file.close();
+	nova.connectNova("", "127.0.0.1", true, 2121, true, QUrl::fromLocalFile(notElf).toString());
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	CHECK(nova.messageIsError());
+	CHECK(nova.message().contains("not an ELF"));
 	CHECK(nova.pairedConsoles().isEmpty());
 	// Removing needs its confirmation first.
 	nova.removeNova("", "127.0.0.1", 2121, false);
@@ -248,6 +265,7 @@ ORBISLINK_TEST(a_build_without_nova_says_so)
 	CHECK(nova.sessionAddress().isEmpty());
 	// Connect NOVA is not there at all.
 	CHECK(!nova.setupAvailable(true));
+	CHECK(!nova.releasePinned(true));
 	nova.connectNova("", "192.0.2.10", true, 2121, true);
 	CHECK(!nova.busy());
 	CHECK(nova.message().contains("no NOVA support"));

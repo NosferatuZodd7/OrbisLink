@@ -21,6 +21,7 @@
 #include <atomic>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -253,9 +254,11 @@ nlohmann::json configOf(const Files &files)
 
 ORBISLINK_TEST(no_release_pinned_means_connect_nova_stays_off)
 {
-	// This build: NOVA-HEN has published no release, so nothing can be sent.
+	// This build: NOVA-HEN has published no release, so nothing is downloaded
+	// (the constants are empty) and, without a picked file, nothing is sent.
 	CHECK(!pinnedNovaElf(false).usable());
 	CHECK(!pinnedNovaElf(true).usable());
+	CHECK(pinnedNovaElf(true).url.empty() && pinnedNovaElf(true).sha256.empty());
 	Setup setup;
 	const NovaSetupResult result = connectNova(setup.target, NovaElfRelease(), true, setup.deps());
 	CHECK(result.error == NovaSetupError::NotPublished);
@@ -267,6 +270,57 @@ ORBISLINK_TEST(no_release_pinned_means_connect_nova_stays_off)
 	other = testRelease();
 	other.sha256.pop_back();
 	CHECK(!other.usable());
+}
+
+// A file on this PC, removed with the test.
+struct LocalFile
+{
+	std::string path;
+	explicit LocalFile(const std::vector<uint8_t> &bytes)
+	{
+		path = (std::filesystem::temp_directory_path()
+			/ ("orbislink-nova-elf-" + std::to_string(::getpid()) + "-" + std::to_string(Setup::counter()++) + ".elf"))
+			.string();
+		std::ofstream out(path, std::ios::binary);
+		out.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+	}
+	~LocalFile() { std::remove(path.c_str()); }
+};
+
+ORBISLINK_TEST(a_nova_elf_picked_on_this_pc_is_sent_and_paired_without_a_download)
+{
+	// No release pinned (this build): the user's own file stands in for it.
+	NovaElfRelease picked = pinnedNovaElf(true);
+	CHECK(!picked.pinned());
+	LocalFile elf(kElf);
+	picked.localFile = elf.path;
+	CHECK(picked.usable());
+	Setup setup;
+	FakeLoader loader(setup.target.bridgePort, true);
+	setup.target.loaderPort = loader.port;
+	const NovaSetupResult result = connectNova(setup.target, picked, true, setup.deps());
+	CHECK(result.ok());
+	CHECK_EQ(setup.downloads, 0);
+	CHECK(loader.received() == kElf);
+	CHECK(setup.paired());
+	CHECK(configOf(setup.console)["bridge"]["lan_enabled"] == true);
+}
+
+ORBISLINK_TEST(a_picked_file_that_is_not_an_elf_is_never_sent)
+{
+	Setup setup;
+	FakeLoader loader(setup.target.bridgePort, true);
+	setup.target.loaderPort = loader.port;
+	NovaElfRelease picked;
+	LocalFile notElf(std::vector<uint8_t>{ 'M', 'Z', 0, 0, 'n', 'o', 't', ' ', 'e', 'l', 'f' });
+	picked.localFile = notElf.path;
+	CHECK(connectNova(setup.target, picked, true, setup.deps()).error == NovaSetupError::LocalFile);
+	picked.localFile = notElf.path + ".missing";
+	CHECK(connectNova(setup.target, picked, true, setup.deps()).error == NovaSetupError::LocalFile);
+	CHECK_EQ(setup.downloads, 0);
+	CHECK_EQ(setup.console.writes, 0);
+	CHECK_EQ(loader.connections(), 0);
+	CHECK(!setup.paired());
 }
 
 ORBISLINK_TEST(nothing_happens_before_the_lan_warning_is_accepted)

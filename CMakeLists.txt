@@ -26,9 +26,11 @@ option(ORBISLINK_BUILD_GUI "Build the graphical interface (needs Qt 6)" ON)
 option(ORBISLINK_BUILD_CLI "Build the command-line tool" ON)
 option(ORBISLINK_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
 option(ORBISLINK_ENABLE_STREAM "Build Remote Play (needs the chiaki-ng submodule)" ON)
-# Pairing with and logging in to a console's NOVA Bridge, through NOVA-SDK.
-# Off until NOVA-SDK has a release tag; without it the app only detects a
-# Bridge (providers/nova_probe), it does not talk to one.
+# Pairing with and logging in to a console's NOVA Bridge, through NOVA-SDK,
+# and Connect NOVA. Off by default and in the stable releases; the testing
+# builds (release.yml, beta) turn it on, marked experimental, with NOVA-SDK
+# fetched at NOVA_SDK_COMMIT. Without it the app only detects a Bridge
+# (providers/nova_probe), it does not talk to one.
 option(ORBISLINK_WITH_NOVA "Pair with a NOVA Bridge (needs NOVA-SDK)" OFF)
 # "Send the registration to a TV" (orbislink-transfer/1) in the app. Off by
 # default and in the stable releases until it has been tried with a real

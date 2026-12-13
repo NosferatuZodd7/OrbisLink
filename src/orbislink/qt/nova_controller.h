@@ -80,13 +80,17 @@ public:
 	// per console and port when it is paired; refresh() asks again.
 	Q_INVOKABLE void noticeBridge(const QString &consoleId, const QString &address, int port);
 
-	// Connect NOVA (nova/nova_setup.h): sends the NOVA-HEN release pinned in
-	// this build through the jailbreak's ELF loader and pairs through its
-	// output. Available only in NOVA builds, once a release is pinned.
+	// Connect NOVA (nova/nova_setup.h, experimental): sends a NOVA ELF through
+	// the jailbreak's ELF loader and pairs through its output. Available in
+	// NOVA builds; the ELF is NOVA-HEN's release pinned in this build, or,
+	// while none is (releasePinned() false), a file the user picks (elfFile:
+	// a path or a file: URL).
 	Q_INVOKABLE bool setupAvailable(bool ps5) const;
+	Q_INVOKABLE bool releasePinned(bool ps5) const;
 	Q_INVOKABLE void connectNova(const QString &consoleId, const QString &address, bool ps5, int ftpPort,
-		bool lanConfirmed);
-	// After the console restarted: the ELF again, and a login with the pairing.
+		bool lanConfirmed, const QString &elfFile = QString());
+	// After the console restarted: the pinned ELF again, and a login with the
+	// pairing. Without a pinned release, Connect NOVA with the file does it.
 	Q_INVOKABLE void reconnectNova(const QString &consoleId, const QString &address, bool ps5);
 	// Deletes the console's devices.json, turns LAN access off, forgets here.
 	Q_INVOKABLE void removeNova(const QString &consoleId, const QString &address, int ftpPort, bool confirmed);

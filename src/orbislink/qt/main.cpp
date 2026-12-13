@@ -665,6 +665,8 @@ int main(int argc, char **argv)
 				  : offered  ? "Send the registration to a TV: offered\n"
 							 : "Send the registration to a TV: not in this build\n",
 				stdout);
+			// Connect NOVA (ORBISLINK_WITH_NOVA, experimental); tests/CMakeLists.txt checks this line.
+			fputs(NovaController::built() ? "Connect NOVA: offered\n" : "Connect NOVA: not in this build\n", stdout);
 			QCoreApplication::quit();
 		});
 	}

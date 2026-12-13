@@ -9,6 +9,7 @@
 #include "orbislink/providers/nova_probe.h"
 #endif
 
+#include <QUrl>
 #include <QVariantMap>
 
 #include <algorithm>
@@ -51,8 +52,11 @@ QString explainSetup(const NovaSetupResult &result, int loaderPort)
 	{
 	case NovaSetupError::None: return QString();
 	case NovaSetupError::NotPublished:
-		return NovaController::tr("Connect NOVA is not available yet: NOVA-HEN has not published a release that this "
-								  "app can check.");
+		return NovaController::tr("Choose a NOVA file first: NOVA-HEN has not published a release that this app can "
+								  "check.");
+	case NovaSetupError::LocalFile:
+		return NovaController::tr("The chosen file could not be read or is not an ELF, so nothing was sent to the "
+								  "console.");
 	case NovaSetupError::Download:
 		return NovaController::tr("NOVA could not be downloaded from NOVA-HEN's releases. Check this PC's internet "
 								  "connection and try again.");
@@ -311,8 +315,14 @@ void NovaController::forget(const QString &consoleId, const QString &address)
 
 bool NovaController::setupAvailable(bool ps5) const
 {
+	Q_UNUSED(ps5)
+	return built();
+}
+
+bool NovaController::releasePinned(bool ps5) const
+{
 #ifdef ORBISLINK_HAS_NOVA
-	return pinnedNovaElf(ps5).usable();
+	return pinnedNovaElf(ps5).pinned();
 #else
 	Q_UNUSED(ps5)
 	return false;
@@ -356,16 +366,22 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 #endif
 
 void NovaController::connectNova(const QString &consoleId, const QString &address, bool ps5, int ftpPort,
-	bool lanConfirmed)
+	bool lanConfirmed, const QString &elfFile)
 {
 #ifdef ORBISLINK_HAS_NOVA
 	if(ftpPort <= 0 || ftpPort > 65535)
 		return;
-	runSetup(consoleId, address, [target = setupTarget(consoleId, address), ps5, ftpPort, lanConfirmed](
+	NovaElfRelease release = pinnedNovaElf(ps5);
+	if(!elfFile.isEmpty())
+	{
+		const QUrl url(elfFile);
+		release.localFile = (url.isLocalFile() ? url.toLocalFile() : elfFile).toStdString();
+	}
+	runSetup(consoleId, address, [target = setupTarget(consoleId, address), release, ftpPort, lanConfirmed](
 										 NovaSetupDeps &deps) {
 		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort));
 		deps.download = novaDownload;
-		return orbislink::connectNova(target, pinnedNovaElf(ps5), lanConfirmed, deps);
+		return orbislink::connectNova(target, release, lanConfirmed, deps);
 	}, tr("NOVA is connected. After the console restarts, use \"Reconnect NOVA\"."), true);
 #else
 	Q_UNUSED(consoleId)
@@ -373,6 +389,7 @@ void NovaController::connectNova(const QString &consoleId, const QString &addres
 	Q_UNUSED(ps5)
 	Q_UNUSED(ftpPort)
 	Q_UNUSED(lanConfirmed)
+	Q_UNUSED(elfFile)
 	say(tr("This build of OrbisLink has no NOVA support."), true);
 #endif
 }

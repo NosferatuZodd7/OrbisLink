@@ -103,10 +103,10 @@ jobs:
           name: orbislink-screenshots
           path: screenshots/*.png
 
-  # Pairing with a NOVA Bridge (ORBISLINK_WITH_NOVA, off in every other job
-  # and in the published packages), and sending a registration to a TV
-  # (ORBISLINK_WITH_TRANSFER, off in the other jobs and the stables, on in
-  # the testing builds), so their interface still builds.
+  # Pairing with a NOVA Bridge and Connect NOVA (ORBISLINK_WITH_NOVA), and
+  # sending a registration to a TV (ORBISLINK_WITH_TRANSFER): both off in the
+  # other jobs and the stables, on in the testing builds, so their interface
+  # still builds.
   # NOVA-SDK is checked out beside this repository, at the commit
   # NOVA_SDK_COMMIT names in CMakeLists.txt; the pairing tests run against its
   # mock Bridge.

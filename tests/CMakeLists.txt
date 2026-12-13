@@ -212,6 +212,17 @@ if(TARGET orbislink-gui)
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home};XDG_CONFIG_HOME=${gui_home}/config"
 		PASS_REGULAR_EXPRESSION "Send the registration to a TV: ${send_to_tv}\n"
 		TIMEOUT 60)
+	# Connect NOVA likewise: exactly when ORBISLINK_WITH_NOVA is on (the testing builds).
+	if(TARGET orbislink_nova)
+		set(connect_nova "offered")
+	else()
+		set(connect_nova "not in this build")
+	endif()
+	add_test(NAME gui_connect_nova COMMAND orbislink-gui --software --print-diagnostics)
+	set_tests_properties(gui_connect_nova PROPERTIES
+		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-nova;XDG_CONFIG_HOME=${gui_home}-nova/config"
+		PASS_REGULAR_EXPRESSION "Connect NOVA: ${connect_nova}\n"
+		TIMEOUT 60)
 endif()
 
 foreach(test_name ${ORBISLINK_TESTS})

@@ -297,6 +297,26 @@ Remote Play. While the console shows one, the picture stays dark with a
 notice saying so; the session carries on, and the picture comes back once
 the console goes back to a game or the home screen (PS button).
 
+### Connecting NOVA
+
+**Connect NOVA… · Experimental** (Settings → Consoles, the status of the
+console in use) puts the NOVA Runtime on a console whose jailbreak is
+running and pairs this PC with it. Like sending a registration to a TV, it is
+only in the testing builds (`-DORBISLINK_WITH_NOVA=ON`), not in the stable
+releases, and it has not yet been tried on a console.
+
+NOVA-HEN has not published a release yet, so the dialog asks for the NOVA
+ELF to send: **Choose the NOVA file…** picks one on this PC (one you built or
+trust: there is no checksum the app knows, so it is sent as it is; a file
+that is not an ELF is refused). Tick that you understand NOVA's traffic is
+not encrypted (home network only), then **Connect NOVA**: the app turns on
+NOVA's LAN access on the console over FTP (keeping a backup of its
+settings), sends the file to the jailbreak's ELF loader (port 9021) and pairs
+through that loader's connection, with no code to type. After the console
+restarts, **Reconnect NOVA** opens the same dialog for the file and logs in
+with the saved pairing. Once NOVA-HEN publishes a release, the app downloads
+it and checks its SHA-256 instead of asking for a file.
+
 ### Sending a registration to a TV
 
 **Send the registration to a TV…** (the console selector's list) hands a

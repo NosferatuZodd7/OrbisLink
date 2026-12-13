@@ -57,10 +57,41 @@ bool cancelled(const NovaSetupDeps &deps)
 	return deps.cancel && deps.cancel->load();
 }
 
-// Downloads the pinned ELF and checks it; the bytes only leave here checked.
+// A NOVA ELF the user picked: read whole, and only if it starts like an ELF.
+NovaSetupResult readLocalElf(const std::string &path, std::vector<uint8_t> *elf)
+{
+	constexpr std::uintmax_t kMaxElf = 64u * 1024 * 1024;
+	std::error_code error;
+	const std::filesystem::path file = std::filesystem::u8path(path);
+	const std::uintmax_t size = std::filesystem::file_size(file, error);
+	if(error || size < 4 || size > kMaxElf)
+		return fail(NovaSetupError::LocalFile, "the chosen file is missing, empty or larger than 64 MiB");
+	std::ifstream in(file, std::ios::binary);
+	elf->assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+	if(elf->size() != size)
+	{
+		elf->clear();
+		return fail(NovaSetupError::LocalFile, "the chosen file could not be read");
+	}
+	if((*elf)[0] != 0x7f || (*elf)[1] != 'E' || (*elf)[2] != 'L' || (*elf)[3] != 'F')
+	{
+		elf->clear();
+		return fail(NovaSetupError::LocalFile, "the chosen file is not an ELF");
+	}
+	Sha256 hash;
+	hash.update(elf->data(), elf->size());
+	logInfo("Connect NOVA: sending a NOVA ELF picked on this PC, SHA-256 " + hash.hex() + ", "
+		+ std::to_string(elf->size()) + " bytes.");
+	return NovaSetupResult();
+}
+
+// The ELF to send: the picked file, or the pinned release downloaded and
+// checked; the bytes only leave here checked.
 NovaSetupResult fetchElf(const NovaElfRelease &release, const NovaSetupDeps &deps, std::vector<uint8_t> *elf)
 {
-	if(!release.usable())
+	if(!release.localFile.empty())
+		return readLocalElf(release.localFile, elf);
+	if(!release.pinned())
 		return fail(NovaSetupError::NotPublished, "no NOVA-HEN release is pinned in this build");
 	stage(deps, NovaSetupStage::Downloading);
 	std::string why;
@@ -238,19 +269,34 @@ NovaSetupResult checkRunning(const NovaSetupTarget &target, const NovaElfRelease
 
 } // namespace
 
-bool NovaElfRelease::usable() const
+bool NovaElfRelease::pinned() const
 {
 	return url.rfind(kReleasePrefix, 0) == 0 && url.size() > std::string(kReleasePrefix).size()
 		&& isLowerHex64(sha256);
 }
 
+bool NovaElfRelease::usable() const
+{
+	return pinned() || !localFile.empty();
+}
+
 NovaElfRelease pinnedNovaElf(bool ps5)
 {
-	// NOVA-HEN has published no release yet. When it does, put here the asset
-	// URL (kReleasePrefix + "<tag>/<file>.elf"), its SHA-256 and the Bridge
-	// version it reports; until then Connect NOVA stays off.
-	(void)ps5;
-	return NovaElfRelease();
+	// NOVA-HEN has published no release yet, so these are empty and disabled:
+	// Connect NOVA asks for a file picked on this PC instead. When it does,
+	// put here each asset's URL (kReleasePrefix + "<tag>/<file>.elf"), the
+	// SHA-256 of that exact file and the Bridge version it reports; from then
+	// on the app downloads it and sends it only if the hash matches.
+	static constexpr const char *kPs4Url = "";
+	static constexpr const char *kPs4Sha256 = "";
+	static constexpr const char *kPs5Url = "";
+	static constexpr const char *kPs5Sha256 = "";
+	static constexpr const char *kBridgeVersion = "";
+	NovaElfRelease release;
+	release.url = ps5 ? kPs5Url : kPs4Url;
+	release.sha256 = ps5 ? kPs5Sha256 : kPs4Sha256;
+	release.version = kBridgeVersion;
+	return release;
 }
 
 bool mergeNovaLanSetting(const std::string &current, bool lanEnabled, std::string *merged, std::string *why)
@@ -441,7 +487,7 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const NovaElfRelease 
 	const NovaSetupDeps &deps)
 {
 	if(!release.usable())
-		return fail(NovaSetupError::NotPublished, "no NOVA-HEN release is pinned in this build");
+		return fail(NovaSetupError::NotPublished, "no NOVA-HEN release is pinned in this build and no file was chosen");
 	if(!lanConfirmed)
 		return fail(NovaSetupError::LanNotConfirmed, "the unencrypted-traffic warning was not accepted");
 
