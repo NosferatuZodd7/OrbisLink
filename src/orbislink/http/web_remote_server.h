@@ -163,7 +163,7 @@ public:
 	// zero-width spaces) or names Windows would act on (desktop.ini,
 	// shortcuts: .lnk, .url, .scf).
 	static bool sanitizeRelativePath(const std::string &relative, std::vector<std::string> *parts);
-	// "Host: 192.168.1.10:8800" names this server bound at that address.
+	// "Host: 192.0.2.10:8800" names this server bound at that address.
 	static bool hostMatches(const std::string &host, const std::string &bindAddress, uint16_t port);
 
 private:

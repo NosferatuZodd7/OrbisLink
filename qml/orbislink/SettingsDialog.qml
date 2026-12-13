@@ -108,7 +108,7 @@ Dialog {
     }
 
     // Only worth connecting when the address is complete: a full IPv4
-    // (otherwise "192.168.1." would be checked on every key) or a host name.
+    // (otherwise "192.0.2." would be checked on every key) or a host name.
     function addressLooksComplete(text) {
         var value = (text || "").trim()
         if (value.length === 0)
@@ -695,7 +695,7 @@ Dialog {
                                     ToolTip.text: qsTr("End the Remote Play session first: it is running on "
                                                        + "the console in use.")
                                     HoverHandler { id: addressHover }
-                                    placeholderText: "192.168.1.42"
+                                    placeholderText: "192.0.2.42"
                                     onTextChanged: dialog.scheduleProbe()
                                 }
                             }

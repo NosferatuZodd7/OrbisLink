@@ -450,9 +450,9 @@ The same run happens automatically in `ctest -R integration_mock_console`.
 ## With a real console
 
 ```bash
-./build/orbislink-cli services --host 192.168.1.42
-./build/orbislink-cli install  --host 192.168.1.42 "/path/Game.pkg" "/path/Patch.pkg"
-./build/orbislink-cli ftp-put  --host 192.168.1.42 "/path/Game.pkg" /data/pkg/Game.pkg
+./build/orbislink-cli services --host 192.0.2.42
+./build/orbislink-cli install  --host 192.0.2.42 "/path/Game.pkg" "/path/Patch.pkg"
+./build/orbislink-cli ftp-put  --host 192.0.2.42 "/path/Game.pkg" /data/pkg/Game.pkg
 ```
 
 The local HTTP server binds by default to the interface whose subnet contains

@@ -54,24 +54,24 @@ the Windows firewall does not usually get in the way.
 USING THE COMMAND LINE
 
 Open the Start menu > OrbisLink > "OrbisLink (command line)".
-In the examples, replace 192.168.1.42 with your console's IP.
+In the examples, replace 192.0.2.42 with your console's IP.
 
   Check that the services answer:
-    orbislink-cli.exe services --host 192.168.1.42
+    orbislink-cli.exe services --host 192.0.2.42
 
   See what is inside a pkg:
     orbislink-cli.exe inspect "D:\games\Game.pkg"
 
   Install (the PC serves the file, the console downloads and installs it):
-    orbislink-cli.exe install --host 192.168.1.42 "D:\games\Game.pkg"
+    orbislink-cli.exe install --host 192.0.2.42 "D:\games\Game.pkg"
 
   Several at once (the game > patch > DLC order is automatic):
-    orbislink-cli.exe install --host 192.168.1.42 "Game.pkg" "Patch.pkg" "DLC.pkg"
+    orbislink-cli.exe install --host 192.0.2.42 "Game.pkg" "Patch.pkg" "DLC.pkg"
 
   FTP:
-    orbislink-cli.exe ftp-ls  --host 192.168.1.42 /data/pkg
-    orbislink-cli.exe ftp-put --host 192.168.1.42 "D:\games\Game.pkg" /data/pkg/Game.pkg
-    orbislink-cli.exe ftp-get --host 192.168.1.42 /data/pkg/Game.pkg "D:\Game.pkg"
+    orbislink-cli.exe ftp-ls  --host 192.0.2.42 /data/pkg
+    orbislink-cli.exe ftp-put --host 192.0.2.42 "D:\games\Game.pkg" /data/pkg/Game.pkg
+    orbislink-cli.exe ftp-get --host 192.0.2.42 /data/pkg/Game.pkg "D:\Game.pkg"
 
   Full list of commands:
     orbislink-cli.exe --help

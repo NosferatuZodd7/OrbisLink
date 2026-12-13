@@ -421,7 +421,7 @@ ColumnLayout {
                         id: addressEdit
                         Layout.fillWidth: true
                         font.family: Theme.fontMono
-                        placeholderText: "192.168.1.42"
+                        placeholderText: "192.0.2.42"
                     }
 
                     Text { text: qsTr("Account ID"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall }

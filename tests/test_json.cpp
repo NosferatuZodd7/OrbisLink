@@ -63,13 +63,13 @@ ORBISLINK_TEST(arrays_and_round_trip)
 	Json root = Json::makeObject();
 	root.set("type", Json::fromString("direct"));
 	Json packages = Json::makeArray();
-	packages.push(Json::fromString("http://192.168.1.10:8765/f/abc/x.pkg"));
+	packages.push(Json::fromString("http://192.0.2.10:8765/f/abc/x.pkg"));
 	root.set("packages", packages);
 
 	const Json reparsed = Json::parse(root.dump());
 	CHECK_EQ(reparsed["packages"].size(), static_cast<size_t>(1));
 	CHECK_EQ(reparsed["packages"].at(0).toString(),
-		std::string("http://192.168.1.10:8765/f/abc/x.pkg"));
+		std::string("http://192.0.2.10:8765/f/abc/x.pkg"));
 }
 
 ORBISLINK_TEST(invalid_input_does_not_crash)

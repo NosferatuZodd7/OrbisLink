@@ -279,9 +279,9 @@ ORBISLINK_TEST(a_search_asks_every_interfaces_network)
 {
 	std::vector<LocalInterface> interfaces;
 	interfaces.push_back({ "lo", "127.0.0.1", "255.0.0.0", true });
-	interfaces.push_back({ "wifi", "192.168.1.20", "255.255.255.0", false });
+	interfaces.push_back({ "wifi", "10.0.0.20", "255.255.255.0", false });
 	// Cable and Wi-Fi on the same network: asked once.
-	interfaces.push_back({ "eth", "192.168.1.21", "255.255.255.0", false });
+	interfaces.push_back({ "eth", "10.0.0.21", "255.255.255.0", false });
 	// A VPN's big network: its broadcast only.
 	interfaces.push_back({ "vpn", "10.8.0.5", "255.255.0.0", false });
 	// A public address: its broadcast, never a sweep.
@@ -291,15 +291,15 @@ ORBISLINK_TEST(a_search_asks_every_interfaces_network)
 	const LanTargets targets = lanTargets(interfaces);
 	CHECK_EQ(targets.broadcasts.size(), static_cast<size_t>(4));
 	CHECK_EQ(targets.broadcasts[0], std::string("255.255.255.255"));
-	CHECK_EQ(targets.broadcasts[1], std::string("192.168.1.255"));
+	CHECK_EQ(targets.broadcasts[1], std::string("10.0.0.255"));
 	CHECK_EQ(targets.broadcasts[2], std::string("10.8.255.255"));
 	CHECK_EQ(targets.broadcasts[3], std::string("203.0.113.255"));
-	// 192.168.1.1 to .254 but the PC's own two.
+	// 10.0.0.1 to .254 but the PC's own two.
 	CHECK_EQ(targets.hosts.size(), static_cast<size_t>(252));
-	CHECK_EQ(targets.hosts.front(), std::string("192.168.1.1"));
-	CHECK_EQ(targets.hosts.back(), std::string("192.168.1.254"));
+	CHECK_EQ(targets.hosts.front(), std::string("10.0.0.1"));
+	CHECK_EQ(targets.hosts.back(), std::string("10.0.0.254"));
 	for(const std::string &host : targets.hosts)
-		CHECK(host != "192.168.1.20" && host != "192.168.1.21");
+		CHECK(host != "10.0.0.20" && host != "10.0.0.21");
 	CHECK_EQ(lanTargets(interfaces, 10).hosts.size(), static_cast<size_t>(10));
 	CHECK(privateIPv4(0xAC1F0001)); // 172.31.0.1
 	CHECK(!privateIPv4(0xAC200001)); // 172.32.0.1

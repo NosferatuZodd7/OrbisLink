@@ -75,7 +75,7 @@ ORBISLINK_TEST(protected_system_areas)
 	CHECK(!FtpClient::isProtectedPath("/mnt/usb0"));
 
 	FtpClient::Config config;
-	config.host = "192.168.1.10";
+	config.host = "192.0.2.10";
 	FtpClient client(config);
 	CHECK(!client.isWriteAllowed("/system/x"));
 	CHECK(client.isWriteAllowed("/data/pkg/x.pkg"));
@@ -88,11 +88,11 @@ ORBISLINK_TEST(protected_system_areas)
 ORBISLINK_TEST(writes_correct_ftp_urls)
 {
 	FtpClient::Config config;
-	config.host = "192.168.1.10";
+	config.host = "192.0.2.10";
 	config.port = 2121;
 	FtpClient client(config);
 	CHECK_EQ(client.urlFor("/data/pkg/game test.pkg"),
-		std::string("ftp://192.168.1.10:2121/data/pkg/game%20test.pkg"));
+		std::string("ftp://192.0.2.10:2121/data/pkg/game%20test.pkg"));
 }
 
 ORBISLINK_TEST(suggested_shortcuts)

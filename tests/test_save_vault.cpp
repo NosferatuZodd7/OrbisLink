@@ -744,7 +744,7 @@ ORBISLINK_TEST(an_encrypted_save_from_a_decrypted_one_is_kept_and_goes_back)
 	import.image = (made / "SAVEDATA00").string();
 	import.key = (made / "SAVEDATA00.bin").string();
 	import.decryptedFolder = decrypted.string();
-	import.encryptedBy = "Living room PS5 (192.168.1.50)";
+	import.encryptedBy = "Living room PS5 (192.0.2.50)";
 	SaveInfo kept;
 	CHECK(vault.importEncrypted(import, &kept, &error));
 	const fs::path images = root / "PS4/SAVEDATA" / kPsid / "CUSA00001";
@@ -758,7 +758,7 @@ ORBISLINK_TEST(an_encrypted_save_from_a_decrypted_one_is_kept_and_goes_back)
 	{
 		std::ifstream in(info / "info.json", std::ios::binary);
 		const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-		CHECK(text.find("\"encrypted_by\":\"Living room PS5 (192.168.1.50)\"") != std::string::npos);
+		CHECK(text.find("\"encrypted_by\":\"Living room PS5 (192.0.2.50)\"") != std::string::npos);
 	}
 	CHECK_EQ(kept.saveTitle, std::string("Prepared slot"));
 	CHECK_EQ(kept.versions, 1);
@@ -766,7 +766,7 @@ ORBISLINK_TEST(an_encrypted_save_from_a_decrypted_one_is_kept_and_goes_back)
 	const std::vector<SaveInfo> all = vault.vaultSaves();
 	const SaveInfo *listed = find(all, "SAVEDATA00");
 	CHECK(listed != nullptr);
-	CHECK_EQ(listed->encryptedBy, std::string("Living room PS5 (192.168.1.50)"));
+	CHECK_EQ(listed->encryptedBy, std::string("Living room PS5 (192.0.2.50)"));
 	CHECK_EQ(listed->gameTitle, std::string("Orbis Racing"));
 	CHECK_EQ(listed->accountId, std::string("4142434445464748"));
 
@@ -1386,7 +1386,7 @@ struct EncryptedFixture
 		import.image = (made / dir).string();
 		import.key = (made / (dir + ".bin")).string();
 		import.decryptedFolder = decrypted.string();
-		import.encryptedBy = "PS5 (192.168.1.50)";
+		import.encryptedBy = "PS5 (192.0.2.50)";
 	}
 	void encrypt(char fill)
 	{

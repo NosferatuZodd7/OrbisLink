@@ -14,7 +14,7 @@ ORBISLINK_TEST(settings_round_trip)
 {
 	Settings settings;
 	settings.consoleName = "Living room PS4";
-	settings.consoleAddress = "192.168.1.42";
+	settings.consoleAddress = "192.0.2.42";
 	settings.defaultMode = TransferMode::FtpUpload;
 	settings.ftpUploadDirectory = "/mnt/usb0/pkg/";
 	settings.httpPort = 9000;
@@ -29,7 +29,7 @@ ORBISLINK_TEST(settings_round_trip)
 	const Settings restored = Settings::fromJson(settings.toJson(), &ok);
 	CHECK(ok);
 	CHECK_EQ(restored.consoleName, std::string("Living room PS4"));
-	CHECK_EQ(restored.consoleAddress, std::string("192.168.1.42"));
+	CHECK_EQ(restored.consoleAddress, std::string("192.0.2.42"));
 	CHECK(restored.defaultMode == TransferMode::FtpUpload);
 	CHECK_EQ(restored.ftpUploadDirectory, std::string("/mnt/usb0/pkg/"));
 	CHECK_EQ(restored.httpPort, static_cast<uint16_t>(9000));

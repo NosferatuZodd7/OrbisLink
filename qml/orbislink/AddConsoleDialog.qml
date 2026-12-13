@@ -247,7 +247,7 @@ Dialog {
                 id: addressInput
                 Layout.fillWidth: true
                 font.family: Theme.fontMono
-                placeholderText: qsTr("IP address, e.g. 192.168.1.50")
+                placeholderText: qsTr("IP address, e.g. 192.0.2.50")
                 onAccepted: if (text.trim().length > 0) dialog.add(consoleNameField.text, text)
             }
             StyledButton {

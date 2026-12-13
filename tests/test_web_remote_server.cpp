@@ -350,7 +350,7 @@ ORBISLINK_TEST(off_by_default_and_never_every_interface)
 
 ORBISLINK_TEST(lan_filter_accepts_only_local_networks)
 {
-	CHECK(WebRemoteServer::isLanClient("192.168.1.20"));
+	CHECK(WebRemoteServer::isLanClient("10.0.0.20"));
 	CHECK(WebRemoteServer::isLanClient("10.0.0.5"));
 	CHECK(WebRemoteServer::isLanClient("172.16.0.1"));
 	CHECK(WebRemoteServer::isLanClient("172.31.255.254"));
@@ -371,14 +371,14 @@ ORBISLINK_TEST(lan_filter_accepts_only_local_networks)
 
 ORBISLINK_TEST(host_header_must_name_this_server)
 {
-	CHECK(WebRemoteServer::hostMatches("192.168.1.10:8800", "192.168.1.10", 8800));
-	CHECK(!WebRemoteServer::hostMatches("192.168.1.10:8801", "192.168.1.10", 8800));
-	CHECK(!WebRemoteServer::hostMatches("192.168.1.10", "192.168.1.10", 8800));
-	CHECK(!WebRemoteServer::hostMatches("attacker.example:8800", "192.168.1.10", 8800));
-	CHECK(!WebRemoteServer::hostMatches("localhost:8800", "192.168.1.10", 8800));
+	CHECK(WebRemoteServer::hostMatches("192.0.2.10:8800", "192.0.2.10", 8800));
+	CHECK(!WebRemoteServer::hostMatches("192.0.2.10:8801", "192.0.2.10", 8800));
+	CHECK(!WebRemoteServer::hostMatches("192.0.2.10", "192.0.2.10", 8800));
+	CHECK(!WebRemoteServer::hostMatches("attacker.example:8800", "192.0.2.10", 8800));
+	CHECK(!WebRemoteServer::hostMatches("localhost:8800", "192.0.2.10", 8800));
 	CHECK(WebRemoteServer::hostMatches("localhost:8800", "127.0.0.1", 8800));
-	CHECK(!WebRemoteServer::hostMatches("", "192.168.1.10", 8800));
-	CHECK(!WebRemoteServer::hostMatches("[::1]:8800", "192.168.1.10", 8800));
+	CHECK(!WebRemoteServer::hostMatches("", "192.0.2.10", 8800));
+	CHECK(!WebRemoteServer::hostMatches("[::1]:8800", "192.0.2.10", 8800));
 
 	Fixture fixture("host");
 	fixture.pair();

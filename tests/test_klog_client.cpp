@@ -307,7 +307,7 @@ ORBISLINK_TEST(inbox_ignores_a_stale_pickup)
 
 ORBISLINK_TEST(ip_literals_need_no_lookup)
 {
-	CHECK(KlogClient::isAddressLiteral("192.168.1.20"));
+	CHECK(KlogClient::isAddressLiteral("192.0.2.20"));
 	CHECK(KlogClient::isAddressLiteral("127.0.0.1"));
 	CHECK(KlogClient::isAddressLiteral("::1"));
 	CHECK(KlogClient::isAddressLiteral("fe80::1"));

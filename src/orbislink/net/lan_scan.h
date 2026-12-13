@@ -21,7 +21,7 @@ namespace orbislink {
 
 struct LanTargets
 {
-	// 255.255.255.255 first, then each interface's (192.168.1.255…).
+	// 255.255.255.255 first, then each interface's (192.0.2.255…).
 	std::vector<std::string> broadcasts;
 	// Every other address of the interfaces' networks that are private
 	// (10/8, 172.16/12, 192.168/16) and small (a /23 or smaller): at most

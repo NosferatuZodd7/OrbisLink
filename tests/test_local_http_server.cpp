@@ -234,7 +234,7 @@ ORBISLINK_TEST(token_expires_when_removed)
 
 ORBISLINK_TEST(unauthorised_ip_returns_403)
 {
-	ServerFixture fixture(kPayload, /*allowLoopback=*/false, /*allowedClient=*/"192.168.1.50");
+	ServerFixture fixture(kPayload, /*allowLoopback=*/false, /*allowedClient=*/"192.0.2.50");
 	const std::string url = "/f/" + fixture.token + "/x.pkg";
 	CHECK_EQ(rawRequest(fixture.server.port(), fixture.get(url)).status, 403);
 }

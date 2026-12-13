@@ -401,7 +401,7 @@ Dialog {
                         id: addressInput
                         Layout.fillWidth: true
                         font.family: Theme.fontMono
-                        placeholderText: "192.168.1.42"
+                        placeholderText: "192.0.2.42"
                         onTextChanged: wizard.scheduleCheck()
                     }
                     FormLabel { text: qsTr("Name") }
