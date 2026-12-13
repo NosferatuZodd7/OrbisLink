@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <functional>
+#include <map>
 #include <mutex>
 #include <set>
 #include <sstream>
@@ -152,6 +153,13 @@ public:
 	std::string lastPath() const { std::lock_guard<std::mutex> lock(mutex_); return lastPath_; }
 	std::string lastBody() const { std::lock_guard<std::mutex> lock(mutex_); return lastBody_; }
 	std::string lastHeaders() const { std::lock_guard<std::mutex> lock(mutex_); return lastHeaders_; }
+	// The body of the last request to `path` ("" when there was none).
+	std::string lastBodyTo(const std::string &path) const
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		const auto found = bodies_.find(path);
+		return found == bodies_.end() ? std::string() : found->second;
+	}
 	int requests() const { return requests_.load(); }
 
 private:
@@ -239,6 +247,7 @@ private:
 				lastPath_ = path;
 				lastBody_ = body;
 				lastHeaders_ = request.substr(0, headerEnd);
+				bodies_[path] = body;
 			}
 			++requests_;
 			const Answer answer = handler_ ? handler_(method, path, body) : fromFixture(method, path);
@@ -264,6 +273,7 @@ private:
 	std::vector<FixtureRoute> routes_;
 	std::set<std::string> preferred_;
 	std::string lastMethod_, lastPath_, lastBody_, lastHeaders_;
+	std::map<std::string, std::string> bodies_;
 };
 
 // A port nobody listens on: opened and closed to get one the system just freed.

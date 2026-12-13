@@ -65,6 +65,9 @@ struct TaskProgress
 	int32_t localCopyPercent = 0;
 	// An error the installer gave in words instead of a code (nexHEN).
 	std::string errorText;
+	// 0..100 as an installer that counts no bytes says it (nexHEN, for an
+	// install by address or path); -1 when it does not.
+	double reportedPercent = -1;
 
 	// 0..100 based on the total transferred.
 	double percent() const
@@ -75,7 +78,7 @@ struct TaskProgress
 		return value < 0.0 ? 0.0 : (value > 100.0 ? 100.0 : value);
 	}
 
-	bool finished() const { return lengthTotal > 0 && transferredTotal >= lengthTotal; }
+	bool finished() const { return (lengthTotal > 0 && transferredTotal >= lengthTotal) || reportedPercent >= 100; }
 };
 
 // Task sub-types /api/find_task takes (the installer's README).

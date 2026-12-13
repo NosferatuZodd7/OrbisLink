@@ -43,6 +43,9 @@ public:
 	std::atomic<int64_t> transferred { 0 };
 	std::atomic<int> stepBytes { 4096 };
 	std::vector<std::string> lastUrls;
+	// Like nexHEN: an error in words, or only a percentage (set before start).
+	std::string errorText;
+	std::atomic<bool> percentOnly { false };
 
 	// Like a PS5's installer (etaHEN, Prospero Manager).
 	std::atomic<bool> ps5 { false };
@@ -118,6 +121,12 @@ public:
 			progress->length = total;
 			progress->transferred = done;
 			progress->restSecTotal = done >= total ? 0 : 5;
+			progress->errorText = errorText;
+			if(percentOnly)
+			{
+				progress->lengthTotal = progress->length = progress->transferredTotal = progress->transferred = 0;
+				progress->reportedPercent = total > 0 ? 100.0 * static_cast<double>(done) / static_cast<double>(total) : 0;
+			}
 		}
 		return InstallerResult::success();
 	}
@@ -699,6 +708,48 @@ ORBISLINK_TEST(installs_a_package_already_on_the_console)
 	CHECK_EQ(task.doneBytes, task.totalBytes);
 	// The console was given the path, not an address on this PC.
 	CHECK_EQ(installer.lastUrls.at(0), std::string("/mnt/usb0/OrbisLinkFPKG/game.pkg"));
+	removeTempFile(local);
+}
+
+ORBISLINK_TEST(a_console_install_followed_by_a_percentage_or_failing_in_words)
+{
+	// nexHEN, installing a package by its path: a percentage, no bytes; an
+	// error as text, not a code.
+	PkgOptions options = gameOptions("CUSA00019", "Percent Install");
+	const std::string local = writeTempFile("percent-game.pkg", buildPkg(options));
+	const PkgInfo info = PkgInspector().inspect(local);
+	for(const bool fails : { false, true })
+	{
+		FakeInstaller installer;
+		installer.totalBytes.store(info.fileSize);
+		installer.stepBytes.store(static_cast<int>(info.fileSize / 4 + 1));
+		installer.percentOnly.store(true);
+		if(fails)
+			installer.errorText = "nexHEN could not install the package: example message";
+		InstallQueue::Dependencies deps;
+		deps.installer = &installer;
+		InstallQueue queue(deps, Settings {}, fastTuning());
+		const std::string id = queue.enqueueConsoleInstall("/data/pkg/percent.pkg", info);
+		queue.start();
+		CHECK(waitFor([&]() {
+			QueueTask task;
+			return queue.task(id, &task) && task.isTerminal();
+		}));
+		queue.stop();
+		QueueTask task;
+		CHECK(queue.task(id, &task));
+		if(fails)
+		{
+			CHECK(task.state == TaskState::Error);
+			CHECK_EQ(task.message, installer.errorText);
+		}
+		else
+		{
+			CHECK(task.state == TaskState::Completed);
+			CHECK_EQ(task.doneBytes, task.totalBytes);
+			CHECK(task.message.find("notifications") == std::string::npos);
+		}
+	}
 	removeTempFile(local);
 }
 

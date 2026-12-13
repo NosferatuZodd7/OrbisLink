@@ -48,15 +48,19 @@ libc++ step needs Clang ≥ 21 (`docs/building.md`).
 ## 3. Package server HTTP API (`source/daemon/source/pkg_server.cpp`)
 
 - `GET /` → HTML upload page.
+- (v1.10, `b27d091`, read on 2026-12-13 for the queue commands: the same routes and
+  shapes; `pct` is 0–100 with one decimal, and an install by address or path has
+  `sent` and `size` 0, so only `pct` moves. Refusals are JSON
+  `{"status":"fail","error":…}`.)
 - `/state` (any method) → JSON
   `{"deleteAfter":bool,"items":[{"id","label","target","state","sent","size","pct","msg"}]}`
   with `state` ∈ `waiting | paused | uploading | installing | done | error`.
-- Every other route needs `POST`, otherwise **HTTP 405** "This request must be a POST".
+- Every other route needs `POST`, otherwise **HTTP 405** `{"status":"fail","error":"This request must be a POST"}`.
   Unknown `POST` routes → **404** `text/plain` "not found".
 - `POST /api/install` body JSON: the string after `"target"`, or failing that the
   first string after `"packages"`. The target must be an absolute `.pkg` path or an
   `http(s)` URL. 200 `{"status":"success","message":…,"already_queued":bool}`;
-  400 with a text message on failure. **No task id** is returned; progress is read
+  400 `{"status":"fail","error":…}` on failure. **No task id** is returned; progress is read
   from `/state`.
 - `POST /add`, `/upload`, `/clear`, `/remove?id=`, `/retry?id=`, `/pause?id=`,
   `/resume?id=`, `/cancel?id=`, `/toggle-delete`.
@@ -67,7 +71,8 @@ libc++ step needs Clang ≥ 21 (`docs/building.md`).
 - The port is `NEXHEN_PKG_PORT` (`globals.h`): 12800 on the PS4, 9090 on the
   PS5, on every interface.
 
-Consequence for OrbisLink (bug A5): the Remote Package Installer (RPI) flow
+Consequence for OrbisLink (bug A5, fixed; a regression test sends every call
+of every adapter and of the router to a server that refuses such GETs): the Remote Package Installer (RPI) flow
 probes `GET /api/is_exists` (→ 405 here) and reads progress from RPI-only
 endpoints (→ 404 "not found"); parsing that text as JSON gives
 "invalid literal (position 0)". OrbisLink needs a dedicated nexHEN install path:
@@ -95,8 +100,11 @@ the jail/unjail or shell commands.
 30 (PS5). It is shown on the console (toolbox, welcome notification) and
 written to the kernel log at boot (`[Boot] nexHEN PS4 v1.05 build 63
 starting`, `[Daemon] v1.05 build 63 starting; IPC ports …`). Neither the
-package server nor FTP reports it, so the adapter cannot read it: the shape
-of `/state` is what tells this API apart (and what the test fixtures pin).
+package server nor FTP's greeting reports it. Its own log files do
+(`/data/nexHEN/logs/daemon.txt`, and the PS4's `bootstrapper.txt`, with the same
+lines): the adapter reads the last such line there over FTP, read only, at most
+once a minute, and only shows it; the shape of `/state` is what tells this API
+apart (and what the test fixtures pin).
 
 ## 5. Files (`docs/configuration.md`)
 
@@ -133,6 +141,7 @@ files.
 | Install over `/api/install` + `/state` progress | yes | yes (same API) | done, fixtures and mock console only (`nexhen_provider.cpp`) |
 | klog on 3232, FTP on 2121, ELF loader on 9021 | reuse existing clients | same | existing code paths |
 | Its own provider adapter: install, install from a path on the console, progress, kernel log — nothing else (no IPC 9028, shell, debugger or RPC) | yes | yes | done, fixtures and mock console only ([PROVIDERS.md](PROVIDERS.md)) |
+| Its queue's commands per item (pause, resume, cancel, retry, remove, clear), followed by item id; its version from its log over FTP | yes | yes | done, fixtures and mock console only |
 | Validation on a console | needed | needed (never tested on PS5) | pending hardware |
 
 The PS5's 9090 is not looked at by itself: on a PS5 the same port can be

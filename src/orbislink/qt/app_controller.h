@@ -142,6 +142,11 @@ class AppController : public QObject
 	// On the testing channel: a stable version newer than the one in use
 	// (empty when there is none), offered apart from the test builds.
 	Q_PROPERTY(QString stableUpdateVersion READ stableUpdateVersion NOTIFY updateChanged)
+	// nexHEN's own queue on the console in use (its package server), as
+	// maps { id, label, target, state, percent, message }: read while the
+	// installs panel shows it (refreshNexHenQueue).
+	Q_PROPERTY(QVariantList nexHenQueue READ nexHenQueue NOTIFY nexHenQueueChanged)
+	Q_PROPERTY(bool nexHenPresent READ nexHenPresent NOTIFY statusChanged)
 
 public:
 	explicit AppController(QObject *parent = nullptr);
@@ -350,6 +355,14 @@ public:
 	Q_INVOKABLE void cancelTask(const QString &id);
 	Q_INVOKABLE void retryTask(const QString &id);
 	Q_INVOKABLE void removeTask(const QString &id);
+	QVariantList nexHenQueue() const { return nexHenQueue_; }
+	// nexHEN's package server answered at the last check.
+	bool nexHenPresent() const;
+	// Reads nexHEN's queue again, off the GUI thread.
+	Q_INVOKABLE void refreshNexHenQueue();
+	// "pause", "resume", "cancel", "retry" or "remove" for its item `id`, or
+	// "clear" (its finished items).
+	Q_INVOKABLE void nexHenQueueAction(const QString &action, int id);
 	// Every finished task (installed, sent, failed, cancelled) off the panel.
 	Q_INVOKABLE void clearFinishedTasks();
 	// Folders pinned at the top of the Files tab (ftpShortcuts).
@@ -568,6 +581,7 @@ signals:
 	// this to show what happens in real time.
 	void logLine(const QString &level, const QString &text);
 	void statusChanged();
+	void nexHenQueueChanged();
 	void consoleFirmwareChanged();
 	void queueStateChanged();
 	void statusMessageChanged();
@@ -691,6 +705,8 @@ private:
 	QVariantMap ftpReachable_;
 	QVariantMap jailbreaks_;
 	QVariantMap henVersions_;
+	QVariantList nexHenQueue_;
+	std::atomic<bool> nexHenAsking_ { false };
 	QVariantMap transfers_;
 	// The console whose files the list shows: when the console in use
 	// changes, the previous one's listing must not stay on screen.

@@ -1064,10 +1064,10 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 			if(polled.ok)
 			{
 				failures = 0;
-				if(progress.errorResult != 0)
+				if(progress.errorResult != 0 || !progress.errorText.empty())
 				{
 					task.errorCode = static_cast<uint32_t>(progress.errorResult);
-					task.message = describeConsoleError(task.errorCode);
+					task.message = progress.errorText.empty() ? describeConsoleError(task.errorCode) : progress.errorText;
 					task.state = TaskState::Error;
 					finishTask(task);
 					return;
@@ -1075,6 +1075,9 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 				if(progress.lengthTotal > 0)
 					task.totalBytes = progress.lengthTotal;
 				done = progress.transferredTotal;
+				// Only a percentage (nexHEN): of the package's size.
+				if(progress.lengthTotal <= 0 && progress.reportedPercent > 0 && task.totalBytes > 0)
+					done = static_cast<int64_t>(static_cast<double>(task.totalBytes) * progress.reportedPercent / 100.0);
 				finished = progress.finished();
 			}
 			// The task is gone: it finished.

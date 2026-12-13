@@ -143,6 +143,9 @@ class FtpSession(threading.Thread):
     def run(self) -> None:
         try:
             self.send(FtpSession.greeting)
+            # A long greeting ("220-…") ends with a "220 " line, as RFC 959 has it.
+            if FtpSession.greeting.startswith("220-"):
+                self.send("220 Ready")
             buffer = b""
             while True:
                 chunk = self.conn.recv(4096)
@@ -904,14 +907,18 @@ class InstallerApiHandler(http.server.BaseHTTPRequestHandler):
 
 
 class NexHenHandler(http.server.BaseHTTPRequestHandler):
-    """Answers like nexHEN's package server (its pkg_server.cpp): GET /state
-    lists the queue, every other route wants a POST (405), an unknown POST is
-    404 "not found", and POST /api/install takes {"target"} (or the first of
-    "packages") and queues it, with no task id."""
+    """Answers like nexHEN's package server (its pkg_server.cpp): /state lists
+    the queue, every other route wants a POST (405, a JSON refusal), an
+    unknown POST is 404 "not found", POST /api/install takes {"target"} (or
+    the first of "packages") and queues it, with no task id, and POST /pause,
+    /resume, /cancel, /retry, /remove (?id=) and /clear act on the queue and
+    answer with it (an unknown id is ignored). GETs it refused are counted in
+    `refused_gets`."""
 
     state: InstallerState = None  # type: ignore[assignment]
     protocol_version = "HTTP/1.1"
     targets: dict[int, str] = {}
+    refused_gets: list[str] = []
 
     def log_message(self, *args) -> None:
         pass
@@ -931,6 +938,7 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
         with state.lock:
             for task_id, task in state.tasks.items():
                 phase = ("error" if task["error"] else "done" if task.get("path")
+                         else "paused" if task["paused"]
                          else "uploading" if task["transferred"] else "waiting")
                 size = task["length"]
                 items.append({"id": task_id, "label": task["title"], "target": NexHenHandler.targets.get(task_id, ""),
@@ -946,7 +954,40 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
         elif path == "/state":
             self._send(200, self._queue(), "application/json")
         else:
-            self._send(405, "This request must be a POST")
+            NexHenHandler.refused_gets.append(path)
+            print(f"nexHEN mock: refused GET {path}", file=sys.stderr, flush=True)
+            self._send(405, json.dumps({"status": "fail", "error": "This request must be a POST"}),
+                       "application/json")
+
+    def _act(self, path: str) -> bool:
+        """The queue's commands; False when `path` is not one."""
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        try:
+            item = int((query.get("id") or ["0"])[0])
+        except ValueError:
+            item = 0
+        state = NexHenHandler.state
+        with state.lock:
+            task = state.tasks.get(item)
+            finished = bool(task and (task["error"] or task.get("path")))
+            if path == "/pause" and task and not finished:
+                task["paused"] = True
+            elif path == "/resume" and task:
+                task["paused"] = False
+            elif path in ("/cancel", "/remove") and task:
+                task["stopped"] = True
+                task["paused"] = False
+                del state.tasks[item]
+            elif path == "/retry" and task and task["error"]:
+                task["error"] = 0
+                task["message"] = ""
+            elif path == "/clear":
+                for key in [key for key, value in state.tasks.items() if value["error"] or value.get("path")]:
+                    del state.tasks[key]
+            elif path not in ("/pause", "/resume", "/cancel", "/remove", "/retry"):
+                return False
+        self._send(200, self._queue(), "application/json")
+        return True
 
     def do_POST(self) -> None:  # noqa: N802
         length = int(self.headers.get("Content-Length", "0"))
@@ -954,6 +995,8 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path == "/state":
             self._send(200, self._queue(), "application/json")
+            return
+        if self._act(path):
             return
         if path != "/api/install":
             self._send(404, "not found")
@@ -964,7 +1007,8 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
             request = {}
         target = request.get("target") or next(iter(request.get("packages") or []), "")
         if not (target.startswith("http://") or target.startswith("https://")):
-            self._send(400, "target must be an absolute .pkg path or an http(s) URL")
+            self._send(400, json.dumps({"status": "fail", "error": "Expected an absolute .pkg path or an http(s) link"}),
+                       "application/json")
             return
         task_id, _ = NexHenHandler.state.start_install([target])
         NexHenHandler.targets[task_id] = target
@@ -1313,6 +1357,14 @@ def main() -> int:
     FtpSession.greeting = arguments.ftp_greeting
     ftp = FtpServer(arguments.ftp_port, root, arguments.host)
     ftp.start()
+
+    if arguments.nexhen:
+        # Its folder, and the daemon's log with its version line (made-up values).
+        logs = os.path.join(root, "data", "nexHEN", "logs")
+        os.makedirs(logs, exist_ok=True)
+        with open(os.path.join(logs, "daemon.txt"), "w", encoding="utf-8") as log:
+            log.write("[Daemon] v1.10 build 75 starting; IPC ports 9028 and 9030 (local)\n"
+                      "[PKG] Package server listening\n")
 
     InstallerApiHandler.state = InstallerState(downloads, chunk_delay=arguments.slow)
     InstallerApiHandler.dpi_v2 = arguments.dpi_v2

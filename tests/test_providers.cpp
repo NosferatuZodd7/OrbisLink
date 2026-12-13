@@ -9,6 +9,7 @@
 #include "fake_http_server.h"
 #include "orbislink/common/json.h"
 #include "orbislink/installer/error_codes.h"
+#include "orbislink/providers/nexhen_queue.h"
 #include "orbislink/providers/nova_rules.h"
 #include "orbislink/providers/provider_router.h"
 #include "test_support.h"
@@ -456,9 +457,9 @@ ORBISLINK_TEST(nexhen_installs_by_target_and_follows_its_queue)
 	IInstallerBackend &nexHen = *provider->installer();
 	InstallTaskHandle handle;
 	CHECK(nexHen.installDirect({ "http://192.0.2.10:8765/f/abc/game.pkg" }, &handle).ok);
-	CHECK_EQ(handle.taskId, -1);
-	CHECK_EQ(server.lastPath(), std::string("/api/install"));
-	CHECK_EQ(Json::parse(server.lastBody())["target"].toString(), std::string("http://192.0.2.10:8765/f/abc/game.pkg"));
+	CHECK_EQ(handle.taskId, -1); // its queue does not list it yet: followed by its target
+	CHECK_EQ(Json::parse(server.lastBodyTo("/api/install"))["target"].toString(),
+		std::string("http://192.0.2.10:8765/f/abc/game.pkg"));
 	CHECK(nexHen.followsTasks());
 
 	server.prefer("state_uploading");
@@ -525,6 +526,178 @@ ORBISLINK_TEST(nexhen_queue_in_another_shape_is_another_provider)
 	const InstallerResult polled = provider->installer()->taskProgress(-1, &progress);
 	CHECK(polled.kind == ErrorKind::ProviderChanged);
 	CHECK(contains(polled.message, "not nexHEN's package server"));
+}
+
+ORBISLINK_TEST(nexhen_follows_an_install_by_its_id)
+{
+	// nexHEN's reply to /api/install has no id: the item is found by target
+	// once, then followed by its id, even when a later answer leaves the
+	// target out. An install by address counts no bytes, only pct.
+	FakeHttpServer server;
+	CHECK(server.serveFixture(fixture("nexhen.json")));
+	server.prefer("state_installing_by_url");
+	CHECK(server.start());
+	auto provider = makeNexHenProvider(targetAt(server.port()));
+	IInstallerBackend &nexHen = *provider->installer();
+	InstallTaskHandle handle;
+	CHECK(nexHen.installDirect({ "http://192.0.2.10:8765/f/abc/game.pkg" }, &handle).ok);
+	CHECK_EQ(handle.taskId, 7);
+
+	TaskProgress progress;
+	CHECK(nexHen.taskProgress(7, &progress).ok);
+	CHECK_EQ(progress.lengthTotal, static_cast<int64_t>(0));
+	CHECK(progress.reportedPercent > 37.4 && progress.reportedPercent < 37.6);
+	CHECK(!progress.finished());
+
+	server.prefer("state_id_only");
+	progress = TaskProgress();
+	CHECK(nexHen.taskProgress(7, &progress).ok);
+	CHECK(progress.reportedPercent > 49.9 && progress.reportedPercent < 50.1);
+
+	// A state it may add later: not an error, not finished.
+	server.prefer("state_unknown_state");
+	progress = TaskProgress();
+	CHECK(nexHen.taskProgress(7, &progress).ok);
+	CHECK(progress.errorText.empty());
+	CHECK(!progress.finished());
+
+	server.prefer("state_done_by_url");
+	progress = TaskProgress();
+	CHECK(nexHen.taskProgress(7, &progress).ok);
+	CHECK(progress.finished());
+
+	// Another id is not this install.
+	CHECK(!nexHen.taskProgress(8, &progress).ok);
+}
+
+ORBISLINK_TEST(nexhen_queue_commands_are_posts_by_id)
+{
+	FakeHttpServer server;
+	CHECK(server.serveFixture(fixture("nexhen.json")));
+	CHECK(server.start());
+	const ProviderTarget target = targetAt(server.port());
+	auto provider = makeNexHenProvider(target);
+	IInstallerBackend &nexHen = *provider->installer();
+	const std::vector<std::pair<InstallerResult (IInstallerBackend::*)(int), std::string>> commands = {
+		{ &IInstallerBackend::pauseTask, "/pause?id=7" }, { &IInstallerBackend::resumeTask, "/resume?id=7" },
+		{ &IInstallerBackend::stopTask, "/cancel?id=7" }, { &IInstallerBackend::startTask, "/retry?id=7" },
+		{ &IInstallerBackend::unregisterTask, "/remove?id=7" },
+	};
+	for(const auto &command : commands)
+	{
+		CHECK((nexHen.*command.first)(7).ok);
+		CHECK_EQ(server.lastMethod(), std::string("POST"));
+		CHECK_EQ(server.lastPath(), command.second);
+	}
+
+	// The queue as it answers.
+	NexHenQueue queue;
+	CHECK(nexHenQueueAction(target, "pause", 7, &queue).ok);
+	CHECK_EQ(queue.items.size(), static_cast<size_t>(1));
+	CHECK_EQ(queue.items[0].state, std::string("paused"));
+	CHECK(nexHenQueueAction(target, "clear", -1, &queue).ok);
+	CHECK_EQ(server.lastPath(), std::string("/clear"));
+	CHECK(nexHenQueueAction(target, "remove", 7, &queue).ok);
+	CHECK(queue.items.empty());
+
+	// Nothing else is sent.
+	const int asked = server.requests();
+	CHECK(nexHenQueueAction(target, "toggle-delete", 7, &queue).kind == ErrorKind::NotSupported);
+	CHECK_EQ(server.requests(), asked);
+}
+
+ORBISLINK_TEST(nexhen_is_never_sent_a_get_it_refuses)
+{
+	// Its server refuses a GET to anything but / and /state with 405: no
+	// call of the app, through its adapter or the router, may send one.
+	std::mutex mutex;
+	std::vector<std::string> refused;
+	FakeHttpServer server;
+	server.setHandler([&](const std::string &method, const std::string &path, const std::string &) {
+		const std::string state = R"({"deleteAfter":false,"items":[{"id":7,"label":"game.pkg",)"
+			R"("target":"http://192.0.2.10:8765/f/abc/game.pkg","state":"installing","sent":0,"size":0,"pct":10.0,"msg":""}]})";
+		if(path == "/state")
+			return FakeHttpServer::Answer { 200, state };
+		if(method == "GET" && path != "/")
+		{
+			std::lock_guard<std::mutex> lock(mutex);
+			refused.push_back(path);
+			return FakeHttpServer::Answer { 405, R"({"status":"fail","error":"This request must be a POST"})" };
+		}
+		if(method == "GET")
+			return FakeHttpServer::Answer { 200, "<html></html>", "text/html" };
+		if(path == "/api/install")
+			return FakeHttpServer::Answer { 200, R"({"status":"success","message":"Queued","already_queued":false})" };
+		for(const char *route : { "/pause", "/resume", "/cancel", "/retry", "/remove", "/clear" })
+			if(path.rfind(route, 0) == 0)
+				return FakeHttpServer::Answer { 200, state };
+		return FakeHttpServer::Answer { 404, "not found", "text/plain" };
+	});
+	CHECK(server.start());
+	for(const bool ps5 : { false, true })
+	{
+		const ProviderTarget target = targetAt(server.port(), ps5);
+		ProviderRouter router(target);
+		CHECK(router.probe(nullptr));
+		CHECK_EQ(router.pick(Capability::Install), std::string("nexhen"));
+		InstallTaskHandle handle;
+		CHECK(router.installDirect({ "http://192.0.2.10:8765/f/abc/game.pkg" }, &handle).ok);
+		CHECK_EQ(handle.taskId, 7);
+		TaskProgress progress;
+		CHECK(router.taskProgress(handle.taskId, &progress).ok);
+		bool exists = false;
+		router.isExists("CUSA00001", &exists, nullptr);
+		CHECK(router.pauseTask(7).ok);
+		CHECK(router.resumeTask(7).ok);
+		CHECK(router.stopTask(7).ok);
+		CHECK(router.unregisterTask(7).ok);
+		CHECK(router.startTask(7).ok);
+		NexHenQueue queue;
+		CHECK(readNexHenQueue(target, &queue).ok);
+		CHECK(nexHenQueueAction(target, "clear", -1, &queue).ok);
+	}
+	std::lock_guard<std::mutex> lock(mutex);
+	for(const std::string &path : refused)
+		std::fprintf(stderr, "  refused GET %s\n", path.c_str());
+	CHECK(refused.empty());
+}
+
+ORBISLINK_TEST(nexhen_queue_fields_are_optional_but_id_and_state)
+{
+	NexHenQueue queue;
+	CHECK(parseNexHenQueue(R"({"items":[]})", &queue));
+	CHECK(parseNexHenQueue(R"({"items":[{"id":3,"state":"something new"}]})", &queue));
+	CHECK_EQ(queue.items.at(0).state, std::string("something new"));
+	CHECK(queue.items.at(0).target.empty());
+	CHECK(!parseNexHenQueue(R"({"items":[{"label":"x","state":"done"}]})", &queue));
+	CHECK(!parseNexHenQueue(R"({"items":[{"id":1,"progress":0.4}]})", &queue));
+	CHECK(!parseNexHenQueue("This request must be a POST", &queue));
+	CHECK(!parseNexHenQueue(R"({"status":"fail","error":"x"})", &queue));
+}
+
+ORBISLINK_TEST(nexhen_version_is_read_from_its_log_lines)
+{
+	CHECK_EQ(nexHenVersionInLog("[12:00:00] [Boot] nexHEN PS4 v1.05 build 63 starting\n"), std::string("v1.05 build 63"));
+	CHECK_EQ(nexHenVersionInLog("[Daemon] v1.05 build 63 starting; IPC ports 9028 and 9030 (local)\n"
+								"other line\n[Daemon] v1.10 build 75 starting; IPC ports 9028 and 9030 (local)\n"),
+		std::string("v1.10 build 75"));
+	CHECK(nexHenVersionInLog("[PKG] Queued /data/pkg/game.pkg\n").empty());
+	CHECK(nexHenVersionInLog("").empty());
+}
+
+ORBISLINK_TEST(nexhen_found_by_its_folder_says_which_port)
+{
+	// On a PS5, its package server is on 9090, not the usual 12800: its
+	// folder in /data says nexHEN runs, and the panel says where to look.
+	auto provider = makeNexHenProvider(targetAt(closedPort(), true));
+	ProviderFacts facts;
+	facts.henFolder = "nexHEN";
+	const ProviderReport report = provider->detect(facts);
+	CHECK(report.present);
+	CHECK(report.info(Capability::Install).reach == Reach::Silent);
+	CHECK(!report.offers(Capability::Install));
+	CHECK(contains(report.info(Capability::Install).note, "9090"));
+	CHECK(!makeNexHenProvider(targetAt(closedPort(), true))->detect(ProviderFacts()).present);
 }
 
 // ── etaHEN's DPI v2 (etahen_dpi_v2.json) ─────────────────────────────────

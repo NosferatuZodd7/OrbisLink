@@ -20,6 +20,7 @@
 #include "orbislink/net/lan_scan.h"
 #include "orbislink/net/net_utils.h"
 #include "orbislink/pkg/pkg_inspector.h"
+#include "orbislink/providers/nexhen_queue.h"
 #include "orbislink/update/sha256.h"
 #include "orbislink/update/update_checker.h"
 #ifdef ORBISLINK_HAS_TRANSFER
@@ -752,8 +753,8 @@ bool AppController::setConsolePin(const QString &address, const QString &pin)
 	return false;
 }
 
-// GoldHEN keeps /data/GoldHEN and etaHEN /data/etaHEN; anything else with
-// an FTP server is some other HEN.
+// GoldHEN keeps /data/GoldHEN, etaHEN /data/etaHEN and nexHEN /data/nexHEN;
+// anything else with an FTP server is some other HEN.
 std::string AppController::detectJailbreak(const std::string &address, uint16_t port,
 	const std::string &greeting, std::string *version)
 {
@@ -771,7 +772,7 @@ std::string AppController::detectJailbreak(const std::string &address, uint16_t 
 	for(const FtpEntry &entry : entries)
 	{
 		const std::string name = toLower(entry.name);
-		for(const char *hen : { "GoldHEN", "etaHEN" })
+		for(const char *hen : { "GoldHEN", "etaHEN", "nexHEN" })
 			if(name == toLower(hen))
 			{
 				*version = henVersionInGreeting(greeting, hen);
@@ -1782,6 +1783,73 @@ std::shared_ptr<provider::ProviderRouter> AppController::installerRouter() const
 	router->setFacts(providerFacts());
 	router->adopt(status_.providers);
 	return router;
+}
+
+bool AppController::nexHenPresent() const
+{
+	for(const provider::ProviderReport &report : status_.providers)
+		if(report.id == "nexhen" && report.offers(provider::Capability::InstallQueue))
+			return true;
+	return false;
+}
+
+void AppController::refreshNexHenQueue()
+{
+	nexHenQueueAction(QString(), -1);
+}
+
+void AppController::nexHenQueueAction(const QString &action, int id)
+{
+	if(!nexHenPresent())
+	{
+		if(!nexHenQueue_.isEmpty())
+		{
+			nexHenQueue_.clear();
+			emit nexHenQueueChanged();
+		}
+		return;
+	}
+	// A read while one is out is dropped; a command never is.
+	if(action.isEmpty() && nexHenAsking_.exchange(true))
+		return;
+	provider::ProviderTarget target;
+	target.host = settings_.consoleAddress;
+	target.ps5 = activeIsPs5();
+	target.installerPort = settings_.installerPort;
+	target.timeoutMs = 4000;
+	const std::string command = action.toStdString();
+	std::thread([this, life = lifeline_, target, command, id]() {
+		provider::NexHenQueue queue;
+		const InstallerResult result = command.empty() ? provider::readNexHenQueue(target, &queue)
+													   : provider::nexHenQueueAction(target, command, id, &queue);
+		if(!command.empty())
+			logInfo("nexHEN: " + command + (command == "clear" ? std::string() : " " + std::to_string(id)) + " -> "
+				+ (result.ok ? std::string("done") : result.message));
+		QVariantList items;
+		for(const provider::NexHenItem &item : queue.items)
+			items.append(QVariantMap { { QStringLiteral("id"), item.id },
+				{ QStringLiteral("label"), QString::fromStdString(item.label.empty() ? item.target : item.label) },
+				{ QStringLiteral("target"), QString::fromStdString(item.target) },
+				{ QStringLiteral("state"), QString::fromStdString(item.state) },
+				{ QStringLiteral("percent"), item.size > 0 && item.state == "uploading"
+						? 100.0 * static_cast<double>(item.sent) / static_cast<double>(item.size) : item.pct },
+				{ QStringLiteral("message"), QString::fromStdString(item.msg) } });
+		const bool read = command.empty();
+		const bool ok = result.ok;
+		const QString why = translateMessage(result.message);
+		life->post([this, items, read, ok, why]() {
+			if(read)
+				nexHenAsking_ = false;
+			else if(!ok)
+				setStatusMessage(tr("nexHEN did not take the command: %1").arg(why));
+			// A read that failed keeps what was shown.
+			if(ok && items != nexHenQueue_)
+			{
+				nexHenQueue_ = items;
+				emit nexHenQueueChanged();
+			}
+		});
+	}).detach();
 }
 
 QString AppController::consoleFirmware() const

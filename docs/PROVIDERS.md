@@ -33,7 +33,7 @@ deliberately not used):
 | Provider | install | uninstall | installQueue | status | events | restMode | klog | saves | files | notify |
 |---|---|---|---|---|---|---|---|---|---|---|
 | NOVA | — | — | — | ✓ | ✓ | — | — | — | — | — |
-| nexHEN | ✓ URL or path | — | ✓ progress | — | — | — | ✓ 3232 | — | ✓ FTP 2121 | — |
+| nexHEN | ✓ URL or path | — | ✓ progress, pause, resume, cancel, retry, remove, clear | — | — | — | ✓ 3232 | — | ✓ FTP 2121 | — |
 | GoldHEN · Remote Package Installer | ✓ URL | ✓ | ✓ progress, pause, resume, stop | — | — | — | ✓ 3232 | — | ✓ FTP 2121 | — |
 | etaHEN | ✓ URL or path | — | — | — | — | — | ✓ 9081 | — | ✓ FTP 1337 | — |
 | Prospero Manager | ✓ URL or path | — | — | — | — | — | — | — | — | — |
@@ -119,7 +119,7 @@ it. The way on is a payload at a checked version, another provider (Settings
 | Provider | Payload | Versions checked | How the version is known |
 |---|---|---|---|
 | NOVA | NOVA Bridge (NOVA-HEN) | protocol 1.x, NOVA-SDK `127d6fb` | the Bridge's `hello` event (`bridge` and `protocol`) |
-| nexHEN | nexHEN's package server | v1.05 (PS4 build 63, PS5 build 30), commit `0b15de9` | not reported over the network: the replies' shape (`/state`) |
+| nexHEN | nexHEN's package server | v1.05 (PS4 build 63, PS5 build 30), commit `0b15de9`; v1.10 (PS4 build 75, PS5 build 80), commit `b27d091` | not over the network: the version line of its own log (`/data/nexHEN/logs/daemon.txt`, then `bootstrapper.txt`), read over FTP at most once a minute and shown only; the API is told apart by the shape of `/state` |
 | GoldHEN · Remote Package Installer | flatz's Remote Package Installer, with GoldHEN on a PS4 | commit `f128341` (the last, 2019); GoldHEN 2.3 (README) | the installer reports none: the replies' shape; GoldHEN's own, from its FTP greeting when it names itself |
 | etaHEN | etaHEN's DPI v2 | etaHEN 2.5B, commit `dafa13b` | not reported over the network: DPI v2's page (`etaHEN DPIv2`) |
 | Prospero Manager | Prospero Manager's package API | 1.1, 1.2, 1.2.1 (tags `v1.1`, `v1.2`, commit `231363b`) | `GET /api/status` → `"version"` |
@@ -148,7 +148,8 @@ pairing.
 
 ## nexHEN (PS4 and PS5)
 
-Source: `github.com/ItsJokerZz/nexHEN`, commit `0b15de9` (v1.05), GPL-3.0.
+Source: `github.com/ItsJokerZz/nexHEN`, commits `0b15de9` (v1.05) and `b27d091` (v1.10), GPL-3.0, read as a
+reference for its protocol only (no code taken).
 Files: `source/daemon/source/pkg_server.cpp`, `source/common/headers/ipc.h`,
 `source/daemon/source/ipc_server.cpp`, `source/common/headers/globals.h`,
 `docs/configuration.md`. The full study is in [NEXHEN_STUDY.md](NEXHEN_STUDY.md).
@@ -157,13 +158,15 @@ Used:
 
 | What | Where | Request → reply |
 |---|---|---|
-| Install | package server, PS4 12800, PS5 9090 | `POST /api/install` `{"target":"<http(s) URL or absolute .pkg path>"}` → 200 `{"status":"success","message":…,"already_queued":bool}`, or 400 with a text message |
-| Progress | same | `GET /state` → `{"deleteAfter":bool,"items":[{"id","label","target","state","sent","size","pct","msg"}]}`, `state` ∈ `waiting paused uploading installing done error`; an install is matched by its `target` (no task id) |
+| Install | package server, PS4 12800, PS5 9090 | `POST /api/install` `{"target":"<http(s) URL or absolute .pkg path>"}` → 200 `{"status":"success","message":…,"already_queued":bool}`, or 400 `{"status":"fail","error":…}` (the `error` is shown) |
+| Progress | same | `GET /state` → `{"deleteAfter":bool,"items":[{"id","label","target","state","sent","size","pct","msg"}]}`, `state` ∈ `waiting paused uploading installing done error` (another state is shown as it comes); the install's reply has no id, so its item is found by `target` once and followed by its `id` from then on. An install by address or path counts no bytes (`sent` and `size` stay 0): its `pct` (0–100) is used. Only `id` and `state` are required in an item |
+| Queue commands | same | `POST /pause`, `/resume`, `/cancel`, `/retry`, `/remove` with `?id=<id>`, and `POST /clear` (the finished items) → 200 with the queue as `/state`; an unknown id is ignored, so the answer is what tells. The installs panel lists nexHEN's queue (whatever put the items there) with these commands; the queue's cancel and stop use `/cancel` and `/remove` |
 | Kernel log | klogsrv, 3232 | a plain text stream (read only) |
 
 Refusals the adapter words for the user:
 
-- any other route with GET → 405 `This request must be a POST`;
+- any other route with GET → 405 `{"status":"fail","error":"This request must be a POST"}` (OrbisLink sends
+  only `GET /` and `GET /state`; `tests/test_providers.cpp` and the integration test check that nothing else is sent as a GET);
 - an unknown POST route → 404 `not found`;
 - a request whose `Origin` header is not `http://<Host>` → 403. OrbisLink sends no `Origin`.
 
@@ -180,14 +183,18 @@ Not used:
   `SET_PAYLOAD`, `SET_PLUGIN`, `LIST` (`LIST_VERSIONS` lists the games'
   versions, not nexHEN's) and the jail/unjail requests homebrew apps use. It
   is a privileged control channel, so OrbisLink does not use it.
-- The package server's other routes: `/add`, `/upload`, `/clear`, `/remove`,
-  `/retry`, `/pause`, `/resume`, `/cancel`, `/toggle-delete`.
+- The package server's other routes: `/add` (a plain-text target), `/upload?name=` (the package as the body),
+  `/toggle-delete`.
 - The shell (2323), debugger (2159), Discord RPC (8000) and web server
   (8080). The first three are off by default.
 
-Version: `v1.05` with a build number, shown on the console and written to
-the kernel log at boot (`[Boot] nexHEN PS4 v1.05 build 63 starting`). The
-package server does not report it.
+Version: `v1.05` or `v1.10` with a build number, shown on the console and written to the kernel log and its
+own log files at boot (`[Boot] nexHEN PS4 v1.10 build 75 starting`, `[Daemon] v1.10 build 75 starting; …`). The
+package server does not report it; OrbisLink reads the last such line in `/data/nexHEN/logs/` over FTP, read
+only, and shows nothing when there is none.
+
+Found without its port: its folder `/data/nexHEN` over FTP marks nexHEN as there; when its package server
+does not answer on the installer port, the panel says to set it to 12800 (PS4) or 9090 (PS5).
 
 ## GoldHEN and flatz's Remote Package Installer (PS4)
 

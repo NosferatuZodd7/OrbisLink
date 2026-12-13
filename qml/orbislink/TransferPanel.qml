@@ -326,6 +326,17 @@ Item {
              : job.itemKind === "folder" ? "folder" : "package"
     }
 
+    // nexHEN's states in words; one it adds later, as it says it.
+    function nexHenStateText(state) {
+        return state === "waiting" ? qsTr("Waiting")
+             : state === "paused" ? qsTr("Paused")
+             : state === "uploading" ? qsTr("Receiving")
+             : state === "installing" ? qsTr("Installing")
+             : state === "done" ? qsTr("Installed")
+             : state === "error" ? qsTr("Failed")
+             : state
+    }
+
     // Every finished card, of every kind, off the panel.
     function clearFinished() {
         app.clearFinishedTasks()
@@ -560,6 +571,121 @@ Item {
                     chip: true
                     text: app.waitingForInstaller ? qsTr("Try now") : qsTr("Resume")
                     onClicked: app.resumeQueue()
+                }
+            }
+        }
+
+        // nexHEN's own queue on the console (its package server): what it
+        // lists, from this PC or anywhere else, with its own commands.
+        // Read every 2 s while the panel shows and nexHEN answers.
+        Timer {
+            running: root.visible && app.nexHenPresent
+            interval: 2000
+            repeat: true
+            triggeredOnStart: true
+            onTriggered: app.refreshNexHenQueue()
+        }
+        Plate {
+            Layout.fillWidth: true
+            Layout.topMargin: 8
+            Layout.bottomMargin: 4
+            visible: app.nexHenPresent && app.nexHenQueue.length > 0
+            radius: 16
+            implicitHeight: nexHenColumn.implicitHeight + 20
+
+            ColumnLayout {
+                id: nexHenColumn
+                anchors.fill: parent
+                anchors.margins: 10
+                anchors.leftMargin: 14
+                spacing: 6
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Eyebrow {
+                        Layout.fillWidth: true
+                        text: qsTr("nexHEN's queue on the console")
+                        color: Theme.textSecondary
+                    }
+                    StyledButton {
+                        chip: true
+                        text: qsTr("Clear finished")
+                        onClicked: app.nexHenQueueAction("clear", -1)
+                    }
+                }
+
+                Repeater {
+                    model: app.nexHenQueue
+                    delegate: ColumnLayout {
+                        required property var modelData
+                        readonly property string st: modelData.state || ""
+                        readonly property bool over: st === "done" || st === "error"
+                        Layout.fillWidth: true
+                        spacing: 2
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Text {
+                                Layout.fillWidth: true
+                                text: modelData.label || ""
+                                color: Theme.ink
+                                font.pixelSize: Theme.fontSmall
+                                elide: Text.ElideMiddle
+                            }
+                            // Its own word for a state this app does not know.
+                            Tag {
+                                text: root.nexHenStateText(st)
+                                tone: st === "done" ? "ok" : st === "error" ? "error" : st === "paused" ? "warn"
+                                    : st === "waiting" ? "neutral" : "accent"
+                            }
+                            Text {
+                                text: (modelData.percent || 0).toFixed(1) + "%"
+                                color: Theme.text
+                                font.family: Theme.fontMono
+                                font.pixelSize: Theme.fontCaption
+                            }
+                            RowButton {
+                                iconName: "pause"
+                                hint: qsTr("Pause")
+                                visible: st === "waiting" || st === "installing"
+                                onClicked: app.nexHenQueueAction("pause", modelData.id)
+                            }
+                            RowButton {
+                                iconName: "play"
+                                hint: qsTr("Resume")
+                                visible: st === "paused"
+                                onClicked: app.nexHenQueueAction("resume", modelData.id)
+                            }
+                            RowButton {
+                                iconName: "rotate-ccw"
+                                hint: qsTr("Try again")
+                                visible: over
+                                onClicked: app.nexHenQueueAction("retry", modelData.id)
+                            }
+                            RowButton {
+                                iconName: "close"
+                                danger: true
+                                hint: qsTr("Cancel")
+                                visible: !over
+                                onClicked: app.nexHenQueueAction("cancel", modelData.id)
+                            }
+                            RowButton {
+                                iconName: "trash"
+                                hint: qsTr("Remove from nexHEN's list")
+                                onClicked: app.nexHenQueueAction("remove", modelData.id)
+                            }
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            visible: (modelData.message || "").length > 0
+                            text: modelData.message || ""
+                            color: st === "error" ? (Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error)
+                                                  : Theme.textSecondary
+                            font.pixelSize: Theme.fontCaption
+                            wrapMode: Text.WordWrap
+                        }
+                    }
                 }
             }
         }

@@ -300,7 +300,9 @@ def main() -> int:
                      "installs go through nexHEN's package server")
         runner.check("[nova] NOVA Bridge 0.0.0-mock — Its hello event" in services.stdout,
                      "the NOVA Bridge's hello names the NOVA provider")
-        runner.check("[nexhen] nexHEN — Its package server answered." in services.stdout
+        runner.check("[nexhen] nexHEN v1.10 build 75 — Its package server answered." in services.stdout,
+                     "nexHEN's version is read from its log over FTP")
+        runner.check("[nexhen] nexHEN v1.10 build 75 — Its package server answered." in services.stdout
                      and "[goldhen] GoldHEN · Remote Package Installer — not found" in services.stdout,
                      "nexHEN installs, without the Remote Package Installer API")
         if arguments.nova_built:
@@ -324,6 +326,8 @@ def main() -> int:
             nex.wait(timeout=10)
         except subprocess.TimeoutExpired:
             nex.kill()
+    refused = nex.stderr.read() if nex.stderr else ""
+    runner.check("refused GET" not in refused, "nothing sent nexHEN a GET it refuses (405)")
 
     if runner.failures:
         print(f"\n{len(runner.failures)} check(s) failed:", flush=True)
