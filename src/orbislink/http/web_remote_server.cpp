@@ -78,6 +78,22 @@ int receiveBefore(socket_t sock, char *buffer, size_t size, int64_t deadlineMs)
 	return received < 0 ? -1 : received;
 }
 
+// receiveBefore in slices of 250 ms, so that stop() is not held up: on
+// Windows a shutdown does not wake a WSAPoll that is waiting. -3 when the
+// server is stopping.
+int receiveUnlessStopping(socket_t sock, char *buffer, size_t size, int64_t deadlineMs,
+	const std::atomic<bool> &stopping)
+{
+	for(;;)
+	{
+		const int received = receiveBefore(sock, buffer, size, std::min(deadlineMs, monotonicMillis() + 250));
+		if(received != -2 || monotonicMillis() >= deadlineMs)
+			return received;
+		if(stopping.load())
+			return -3;
+	}
+}
+
 bool sendAll(socket_t sock, const char *data, size_t size)
 {
 	size_t sent = 0;
@@ -353,7 +369,7 @@ enum class HeadResult { Ok, Closed, Timeout, TooLarge, Malformed };
 // Reads and checks the request head. Strict on purpose: whatever a browser
 // would never send is refused rather than guessed at.
 HeadResult readHead(socket_t sock, const WebRemoteServer::Config &config, std::string *rawHead,
-	std::string *rest)
+	std::string *rest, const std::atomic<bool> &stopping)
 {
 	const int64_t deadline = monotonicMillis() + config.headerTimeoutMs;
 	std::string buffer;
@@ -372,9 +388,11 @@ HeadResult readHead(socket_t sock, const WebRemoteServer::Config &config, std::s
 		if(buffer.size() >= config.maxHeaderBytes)
 			return HeadResult::TooLarge;
 		const size_t want = std::min(sizeof(chunk), config.maxHeaderBytes + 4 - buffer.size());
-		const int received = receiveBefore(sock, chunk, want, deadline);
+		const int received = receiveUnlessStopping(sock, chunk, want, deadline, stopping);
 		if(received == -2)
 			return HeadResult::Timeout;
+		if(received == -3)
+			return HeadResult::Closed;
 		if(received <= 0)
 			return buffer.empty() ? HeadResult::Closed : HeadResult::Malformed;
 		buffer.append(chunk, static_cast<size_t>(received));
@@ -502,7 +520,7 @@ int64_t contentLength(const std::string &value)
 // head. 0 when whole, 408 when it stalls or is not whole by `deadlineMs`
 // (monotonic), -1 when the other side went away.
 int readBody(socket_t sock, const std::string &start, int64_t length, int idleTimeoutMs, int64_t deadlineMs,
-	std::string *text)
+	std::string *text, const std::atomic<bool> &stopping)
 {
 	*text = start.substr(0, static_cast<size_t>(length));
 	char chunk[4096];
@@ -511,9 +529,9 @@ int readBody(socket_t sock, const std::string &start, int64_t length, int idleTi
 		// Each read waits for the idle limit at most, and never past the
 		// deadline for the whole request: a byte now and then does not keep
 		// a connection forever.
-		const int received = receiveBefore(sock, chunk,
+		const int received = receiveUnlessStopping(sock, chunk,
 			std::min(sizeof(chunk), static_cast<size_t>(length) - text->size()),
-			std::min(monotonicMillis() + idleTimeoutMs, deadlineMs));
+			std::min(monotonicMillis() + idleTimeoutMs, deadlineMs), stopping);
 		if(received == -2)
 			return 408;
 		if(received <= 0)
@@ -931,7 +949,7 @@ void WebRemoteServer::handleConnection(socket_t client, const std::string &peerA
 	std::string head;
 	Request request;
 	request.startedMs = monotonicMillis();
-	switch(readHead(client, config_, &head, &request.bodyStart))
+	switch(readHead(client, config_, &head, &request.bodyStart, stopping_))
 	{
 		case HeadResult::Closed: return;
 		case HeadResult::Timeout: sendResponse(client, config_, 408, "request too slow"); return;
@@ -1084,7 +1102,7 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 		}
 		std::string text;
 		const int read = readBody(client, request.bodyStart, length, config_.bodyIdleTimeoutMs,
-			request.startedMs + config_.smallRequestTimeoutMs, &text);
+			request.startedMs + config_.smallRequestTimeoutMs, &text, stopping_);
 		if(read != 0)
 		{
 			if(read == 408)
@@ -1171,7 +1189,7 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 		}
 		std::string text;
 		const int read = readBody(client, request.bodyStart, length, config_.bodyIdleTimeoutMs,
-			request.startedMs + config_.smallRequestTimeoutMs, &text);
+			request.startedMs + config_.smallRequestTimeoutMs, &text, stopping_);
 		if(read != 0)
 		{
 			if(read == 408)
@@ -1577,14 +1595,17 @@ void WebRemoteServer::handleUpload(socket_t client, Request &request, Response *
 	}
 	const fs::path finalPath = directory / pathOf(name);
 	const fs::path tempPath = incoming / pathOf(kTempPrefix + randomToken(12) + ".part");
+	std::ofstream out;
 	auto release = [&]() {
+		// Closed first: Windows does not delete a file that is still open.
+		out.close();
 		std::error_code ignored;
 		fs::remove(tempPath, ignored);
 		std::lock_guard<std::mutex> lock(mutex_);
 		claimed_.erase(utf8Of(finalPath));
 	};
 
-	std::ofstream out(tempPath, std::ios::binary | std::ios::trunc);
+	out.open(tempPath, std::ios::binary | std::ios::trunc);
 	if(!out)
 	{
 		release();
