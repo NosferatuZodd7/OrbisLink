@@ -62,6 +62,12 @@ if(TARGET orbislink_nova AND TARGET nova::mock_bridge)
 	target_include_directories(test_nova_link PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	target_compile_definitions(test_nova_link PRIVATE NOVA_SDK_FIXTURES="${ORBISLINK_NOVA_SDK_SOURCE}/fixtures")
 	add_test(NAME test_nova_link COMMAND test_nova_link)
+	# Connect NOVA: the mock Bridge behind a fake ELF loader.
+	add_executable(test_nova_setup test_nova_setup.cpp)
+	target_link_libraries(test_nova_setup PRIVATE orbislink_nova nova::mock_bridge)
+	target_include_directories(test_nova_setup PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	target_compile_definitions(test_nova_setup PRIVATE NOVA_SDK_FIXTURES="${ORBISLINK_NOVA_SDK_SOURCE}/fixtures")
+	add_test(NAME test_nova_setup COMMAND test_nova_setup)
 endif()
 
 # The fake PKG builder, when OpenSSL is there to build it.

@@ -101,6 +101,48 @@ a Bridge said hello. Never a pairing that did not happen.
   reads the code from standard input; `orbislink-cli nova-status` logs in and
   prints the manifest.
 
+### Connect NOVA (NOVA builds, off until a NOVA-HEN release is pinned)
+
+**Connect NOVA…** in the status panel puts the NOVA Runtime on a console that
+already has a jailbreak and pairs this PC with it in one go
+(`src/orbislink/nova/nova_setup.*`, `NovaController::connectNova`,
+`NovaConnectDialog.qml`). The maintainer's rules it follows:
+
+- The ELF comes only from NOVA-HEN's GitHub Releases, at the URL and SHA-256
+  pinned in `pinnedNovaElf()`; a file whose hash does not match is never
+  sent. NOVA-HEN has published no release yet, so both are empty and the
+  button only says that it is not available yet.
+- Rule L3 (PROTOCOL.md §4.4): NOVA pairs only through the loader's output. The
+  ELF goes to the jailbreak's ELF loader (nexHEN's `elfldr`, port 9021),
+  which hands the payload's stdout back on the same connection; the app reads
+  `NOVA pairing code for 'OrbisLink': <code>` there, completes the pairing
+  and closes that connection. If a Bridge already answers that this PC is not
+  paired with, it was started some other way: the app says to restart the
+  console and connect NOVA from the app.
+- LAN access (`bridge.lan_enabled`) is merged into `/data/nova/config.json`
+  over the jailbreak's FTP server: the old file is copied to
+  `config.json.orbislink-backup` first, the merge keeps every other key, the
+  result is validated before the upload (it reads back, schema 2, only that
+  key changed), and a file that is not a schema-2 JSON object is left alone.
+  This happens only after the user accepts that the traffic is not encrypted
+  (home network only).
+- **Reconnect NOVA** (paired, no Bridge answering, e.g. after a restart) sends
+  the pinned ELF again and logs in with the saved pairing; no new code. A
+  refusal is shown, never answered with a new pairing by itself (L2).
+- **Remove NOVA and forget devices…** asks first, then deletes
+  `/data/nova/devices.json`, turns LAN access off (merged, with a backup) and
+  forgets the pairing here; the console is restarted afterwards.
+- Errors in plain words: jailbreak not active (no FTP answer), port closed or
+  console not answering (a refused connect and, on Windows, the timeout it
+  turns into after about 2 s, are the same message), wrong loader (the file
+  was taken but no Bridge came up), old ELF (the Bridge is older than the
+  pinned release), no pairing code, checksum mismatch.
+
+Tested in `tests/test_nova_setup.cpp` against NOVA-SDK's mock Bridge behind a
+fake ELF loader, with the console's files in memory; the FTP and download
+code paths and the screens are build verified only. Nothing of it has run on
+a console.
+
 After every login, the hello's `provider`, and `system.getInfo`'s
 `provider.id` and protocol major when the pairing may call it, must be those
 of the first login to that console since the app started (PROVIDER.md §6.5):
@@ -114,6 +156,7 @@ logs in and records it anew. A NOVA error code keeps its kind
 |---|---|
 | Unit tests | `tests/test_nova_probe.cpp` (hello parsing, the probe against an in-process fake Bridge, the time box, the NOVA adapter's report), `tests/test_providers.cpp` (every adapter against its payload's recorded interface, the router, and the NOVA rules of PROVIDER.md §6.2, §6.4 and §6.5) |
 | Integration | `tests/integration/run_integration.py` with `tools/mock-console/mock_console.py --nexhen --nova-port 0`: the CLI lists the NOVA Bridge and nexHEN, routes the install to nexHEN's package server, and installs a package end to end through it |
+| Connect NOVA (NOVA builds) | `tests/test_nova_setup.cpp`: the checked ELF to a fake loader, pairing from the loader's output, LAN merge with backup, hash mismatch never sent, closed port, wrong loader, a Bridge started elsewhere, old ELF, reconnect without a new code, removal with confirmation; `tests/test_nova_controller.cpp`: off while no release is pinned |
 | Pairing (NOVA builds) | `tests/test_nova_credentials.cpp` (per console, host-id before address, 0600 from the start), `tests/test_nova_link.cpp` and `tests/test_nova_controller.cpp` against NOVA-SDK's mock Bridge (pairing, wrong code, three wrong codes, expiry, rate limit, login, address update, forgetting); `tests/integration/run_nova_bridge.py` pairs `orbislink-cli` with NOVA-HEN's `nova-bridge-host` on its simulated platform when `-DORBISLINK_NOVA_BRIDGE_HOST=<binary>` is given |
 | CI | the `linux-nova` job checks out NOVA-SDK beside the repository at the pinned commit (`NOVA_SDK_REF`, checked against `NOVA_SDK_COMMIT`), builds with NOVA on and warnings as errors, and runs every test; the other jobs build without NOVA |
 | Real hardware | **not tested**: no real PS4/PS5 with nexHEN or a NOVA Bridge was available. The nexHEN API was taken from its source code (read as a reference, not copied). |

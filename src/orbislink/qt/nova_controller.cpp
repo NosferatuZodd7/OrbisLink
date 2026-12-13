@@ -5,6 +5,8 @@
 
 #ifdef ORBISLINK_HAS_NOVA
 #include "orbislink/nova/nova_link.h"
+#include "orbislink/nova/nova_setup.h"
+#include "orbislink/providers/nova_probe.h"
 #endif
 
 #include <QVariantMap>
@@ -40,6 +42,82 @@ QString explain(const NovaLinkResult &result, bool pairing)
 	if(result.code == "TRANSPORT_ERROR" || result.code == "DEADLINE_EXCEEDED")
 		return NovaController::tr("The NOVA Bridge did not answer: %1").arg(detail);
 	return NovaController::tr("The NOVA Bridge refused it (%1): %2").arg(QString::fromStdString(result.code), detail);
+}
+
+// Connect NOVA's outcomes, in plain words (the detail goes to the log only).
+QString explainSetup(const NovaSetupResult &result, int loaderPort)
+{
+	switch(result.error)
+	{
+	case NovaSetupError::None: return QString();
+	case NovaSetupError::NotPublished:
+		return NovaController::tr("Connect NOVA is not available yet: NOVA-HEN has not published a release that this "
+								  "app can check.");
+	case NovaSetupError::Download:
+		return NovaController::tr("NOVA could not be downloaded from NOVA-HEN's releases. Check this PC's internet "
+								  "connection and try again.");
+	case NovaSetupError::HashMismatch:
+		return NovaController::tr("The downloaded NOVA file is not the one this app expects (its checksum differs), "
+								  "so it was not sent to the console.");
+	case NovaSetupError::LanNotConfirmed:
+		return NovaController::tr("First confirm that NOVA's traffic is not encrypted and that you will use it only "
+								  "on your home network.");
+	case NovaSetupError::JailbreakInactive:
+		return NovaController::tr("The console does not answer over FTP: the jailbreak is not active. Run it on the "
+								  "console (nexHEN, GoldHEN, etaHEN…) and try again.");
+	case NovaSetupError::ConfigRefused:
+		return NovaController::tr("NOVA's settings file on the console could not be changed safely, so it was left "
+								  "as it is.");
+	case NovaSetupError::Files:
+		return NovaController::tr("NOVA's files on the console could not be changed over FTP. Try again.");
+	case NovaSetupError::PortClosed:
+		return NovaController::tr("Port %1 is closed or the console is not answering. Check that the jailbreak's "
+								  "ELF loader is running (nexHEN: port 9021).").arg(loaderPort);
+	case NovaSetupError::WrongLoader:
+		return NovaController::tr("The console took the file but NOVA did not start. What listens on port %1 may "
+								  "not be an ELF loader: use your jailbreak's ELF loader (nexHEN: port 9021).")
+			.arg(loaderPort);
+	case NovaSetupError::StartedElsewhere:
+		return NovaController::tr("NOVA is already running on the console, but it was not started by this app, so "
+								  "it cannot pair here. Restart the console, run the jailbreak again, then connect "
+								  "NOVA from this app.");
+	case NovaSetupError::OldElf:
+		return NovaController::tr("The NOVA running on the console is older than this app's. Restart the console, "
+								  "then connect NOVA again so the app sends the current version.");
+	case NovaSetupError::NoCode:
+		return NovaController::tr("NOVA started but did not hand this app a pairing code. Restart the console and "
+								  "try again.");
+	case NovaSetupError::Pairing:
+		return NovaController::tr("NOVA did not accept this PC. If it was removed on the console, use \"Remove NOVA "
+								  "and forget devices\", then connect again.");
+	case NovaSetupError::NotConfirmed:
+		return NovaController::tr("First confirm that NOVA's devices should be removed from the console.");
+	}
+	return QString();
+}
+
+QString stageText(NovaSetupStage stage)
+{
+	switch(stage)
+	{
+	case NovaSetupStage::Checking: return NovaController::tr("Checking what runs on the console…");
+	case NovaSetupStage::Downloading: return NovaController::tr("Downloading NOVA and checking it…");
+	case NovaSetupStage::EnablingLan: return NovaController::tr("Turning on NOVA's LAN access…");
+	case NovaSetupStage::Sending: return NovaController::tr("Sending NOVA to the console's ELF loader…");
+	case NovaSetupStage::Starting: return NovaController::tr("Waiting for NOVA to start…");
+	case NovaSetupStage::Pairing: return NovaController::tr("Pairing this PC with NOVA…");
+	case NovaSetupStage::LoggingIn: return NovaController::tr("Logging in to NOVA…");
+	case NovaSetupStage::Removing: return NovaController::tr("Removing NOVA's devices from the console…");
+	}
+	return QString();
+}
+
+NovaSetupTarget setupTarget(const QString &consoleId, const QString &address)
+{
+	NovaSetupTarget target;
+	target.consoleId = consoleId.toStdString();
+	target.host = address.toStdString();
+	return target;
 }
 #endif
 
@@ -229,6 +307,108 @@ void NovaController::forget(const QString &consoleId, const QString &address)
 		clearSession();
 	noticed_.clear();
 	say(tr("This PC no longer uses the pairing with %1. Remove the device on the console too.").arg(address), false);
+}
+
+bool NovaController::setupAvailable(bool ps5) const
+{
+#ifdef ORBISLINK_HAS_NOVA
+	return pinnedNovaElf(ps5).usable();
+#else
+	Q_UNUSED(ps5)
+	return false;
+#endif
+}
+
+#ifdef ORBISLINK_HAS_NOVA
+void NovaController::runSetup(const QString &consoleId, const QString &address,
+	std::function<NovaSetupResult(NovaSetupDeps &)> job, const QString &success, bool login)
+{
+	if(busy_ || address.isEmpty())
+		return;
+	cancelPairing();
+	busy_ = true;
+	const int generation = ++generation_;
+	say(stageText(NovaSetupStage::Checking), false);
+	std::thread([this, life = lifeline_, generation, job = std::move(job), success, login, consoleId, address]() {
+		NovaSetupDeps deps;
+		deps.credentialsPath = NovaCredentialStore::defaultPath();
+		deps.stage = [this, life, generation](NovaSetupStage stage) {
+			life->post([this, generation, stage]() {
+				if(generation == generation_)
+					say(stageText(stage), false);
+			});
+		};
+		const NovaSetupResult result = job(deps);
+		life->post([this, generation, result, success, login, consoleId, address]() {
+			if(generation != generation_)
+				return;
+			busy_ = false;
+			loadPaired();
+			noticed_.clear();
+			if(sessionAddress_ == address)
+				clearSession();
+			say(result.ok() ? success : explainSetup(result, NovaSetupTarget().loaderPort), !result.ok());
+			if(result.ok() && login)
+				refresh(consoleId, address, kNovaBridgePort);
+		});
+	}).detach();
+}
+#endif
+
+void NovaController::connectNova(const QString &consoleId, const QString &address, bool ps5, int ftpPort,
+	bool lanConfirmed)
+{
+#ifdef ORBISLINK_HAS_NOVA
+	if(ftpPort <= 0 || ftpPort > 65535)
+		return;
+	runSetup(consoleId, address, [target = setupTarget(consoleId, address), ps5, ftpPort, lanConfirmed](
+										 NovaSetupDeps &deps) {
+		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort));
+		deps.download = novaDownload;
+		return orbislink::connectNova(target, pinnedNovaElf(ps5), lanConfirmed, deps);
+	}, tr("NOVA is connected. After the console restarts, use \"Reconnect NOVA\"."), true);
+#else
+	Q_UNUSED(consoleId)
+	Q_UNUSED(address)
+	Q_UNUSED(ps5)
+	Q_UNUSED(ftpPort)
+	Q_UNUSED(lanConfirmed)
+	say(tr("This build of OrbisLink has no NOVA support."), true);
+#endif
+}
+
+void NovaController::reconnectNova(const QString &consoleId, const QString &address, bool ps5)
+{
+#ifdef ORBISLINK_HAS_NOVA
+	runSetup(consoleId, address, [target = setupTarget(consoleId, address), ps5](NovaSetupDeps &deps) {
+		deps.download = novaDownload;
+		return orbislink::reconnectNova(target, pinnedNovaElf(ps5), deps);
+	}, tr("NOVA is connected again."), true);
+#else
+	Q_UNUSED(consoleId)
+	Q_UNUSED(address)
+	Q_UNUSED(ps5)
+	say(tr("This build of OrbisLink has no NOVA support."), true);
+#endif
+}
+
+void NovaController::removeNova(const QString &consoleId, const QString &address, int ftpPort, bool confirmed)
+{
+#ifdef ORBISLINK_HAS_NOVA
+	if(ftpPort <= 0 || ftpPort > 65535)
+		return;
+	runSetup(consoleId, address, [target = setupTarget(consoleId, address), ftpPort, confirmed](NovaSetupDeps &deps) {
+		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort));
+		return orbislink::removeNova(target, confirmed, deps);
+	}, tr("NOVA's devices were removed from the console and its LAN access is off. Restart the console to finish."),
+		false);
+#else
+	Q_UNUSED(consoleId)
+	Q_UNUSED(address)
+	Q_UNUSED(ftpPort)
+	Q_UNUSED(confirmed)
+	say(tr("This build of OrbisLink has no NOVA support."), true);
+#endif
 }
 
 void NovaController::refresh(const QString &consoleId, const QString &address, int port)

@@ -41,6 +41,8 @@ Plate {
     }
     // Where the Bridge answered (0: it did not), and whether this build can pair with it.
     readonly property int novaPort: details.novaPort || 0
+    // The console's FTP server (the jailbreak's), where NOVA's files are: where it answered, else the setting.
+    readonly property int ftpPort: details.ftpPort || app.settingsMap().ftpPort || 2121
     readonly property bool novaPairable: novaPort > 0 && hasNova && nova.built
     readonly property bool novaPaired: hasNova && (nova.pairedConsoles, nova.pairedWith(consoleId, address))
     // Logs in once the Bridge answers on a paired console, to show what it grants.
@@ -347,9 +349,23 @@ Plate {
 
         // NOVA pairing: plain positioners, as above.
         Row {
-            visible: panel.hasNova && nova.built && (panel.novaPairable || panel.novaPaired)
+            visible: panel.hasNova && nova.built
             spacing: 8
             topPadding: 4
+            // Connect NOVA: off until NOVA-HEN publishes a release this build pins.
+            StyledButton {
+                visible: !panel.novaPaired
+                enabled: !nova.busy
+                text: qsTr("Connect NOVA…")
+                iconName: "link"
+                onClicked: connectDialog.start("connect", panel.consoleId, panel.address, panel.ps5, panel.ftpPort)
+            }
+            StyledButton {
+                visible: panel.novaPaired && panel.novaPort === 0
+                enabled: !nova.busy && nova.setupAvailable(panel.ps5)
+                text: qsTr("Reconnect NOVA")
+                onClicked: nova.reconnectNova(panel.consoleId, panel.address, panel.ps5)
+            }
             StyledButton {
                 visible: panel.novaPairable && !panel.novaPaired
                 text: qsTr("Pair with NOVA…")
@@ -369,8 +385,16 @@ Plate {
                 text: qsTr("Forget the pairing")
                 onClicked: nova.forget(panel.consoleId, panel.address)
             }
+            StyledButton {
+                visible: panel.novaPaired
+                enabled: !nova.busy
+                danger: true
+                text: qsTr("Remove NOVA and forget devices…")
+                onClicked: connectDialog.start("remove", panel.consoleId, panel.address, panel.ps5, panel.ftpPort)
+            }
         }
     }
 
     NovaPairDialog { id: pairDialog }
+    NovaConnectDialog { id: connectDialog }
 }

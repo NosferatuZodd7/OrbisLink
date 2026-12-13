@@ -1380,363 +1380,378 @@
 <context>
     <name>ConsoleStatus</name>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="143"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="145"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="144"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="146"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="149"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="151"/>
         <source>answers</source>
         <translation>answers</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="151"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="153"/>
         <source>checking…</source>
         <translation>checking…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="153"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="155"/>
         <source>does not answer</source>
         <translation>does not answer</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="155"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="157"/>
         <source>not running</source>
         <translation>not running</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="156"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="158"/>
         <source>not asked yet</source>
         <translation>not asked yet</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="190"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="192"/>
         <source>Remote Play</source>
         <translation>Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="193"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="195"/>
         <source>Firmware</source>
         <translation>Firmware</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="195"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="197"/>
         <source>not known: Remote Play&apos;s search has not answered</source>
         <translation>not known: Remote Play&apos;s search has not answered</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="199"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="201"/>
         <source>Running</source>
         <translation>Running</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="201"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="203"/>
         <source>nothing (home screen)</source>
         <translation>nothing (home screen)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="202"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="204"/>
         <source>not known: only Remote Play&apos;s search says it</source>
         <translation>not known: only Remote Play&apos;s search says it</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="206"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="208"/>
         <source>FTP</source>
         <translation>FTP</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="69"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="71"/>
         <source>%1 (needs %2)</source>
         <translation>%1 (needs %2)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="71"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="73"/>
         <source>%1 (not available now)</source>
         <translation>%1 (not available now)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="72"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="74"/>
         <source>%1 (not supported)</source>
         <translation>%1 (not supported)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="74"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="76"/>
         <source>Granted: %1</source>
         <translation>Granted: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="76"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="78"/>
         <source>Usable: %1</source>
         <translation>Usable: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="78"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="80"/>
         <source>Not granted: %1</source>
         <translation>Not granted: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="80"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="82"/>
         <source>Not usable: %1</source>
         <translation>Not usable: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="92"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="94"/>
         <source>kernel log</source>
         <translation>kernel log</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="121"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="123"/>
         <source>%1 (port %2)</source>
         <translation>%1 (port %2)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="127"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="129"/>
         <source>Told apart by: %1</source>
         <translation>Told apart by: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="86"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="88"/>
         <source>install</source>
         <translation>install</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="87"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="89"/>
         <source>uninstall</source>
         <translation>uninstall</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="88"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="90"/>
         <source>install queue</source>
         <translation>install queue</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="89"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="91"/>
         <source>status</source>
         <translation>status</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="90"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="92"/>
         <source>events</source>
         <translation>events</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="91"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="93"/>
         <source>rest mode</source>
         <translation>rest mode</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="93"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="95"/>
         <source>saves</source>
         <translation>saves</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="94"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="96"/>
         <source>files</source>
         <translation>files</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="95"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="97"/>
         <source>notifications</source>
         <translation>notifications</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="129"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="131"/>
         <source>Offers: %1</source>
         <translation>Offers: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="133"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="135"/>
         <source>Not answering: %1</source>
         <translation>Not answering: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="135"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="137"/>
         <source>Version not checked: %1</source>
         <translation>Version not checked: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="137"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="139"/>
         <source>Versions checked: %1</source>
         <translation>Versions checked: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="170"/>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="175"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="172"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="177"/>
         <source>Provider</source>
         <translation>Provider</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="176"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="178"/>
         <source>none told apart: FTP and install by hand</source>
         <translation>none told apart: FTP and install by hand</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="177"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="179"/>
         <source>not known yet</source>
         <translation>not known yet</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="182"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="184"/>
         <source>NOVA</source>
         <translation>NOVA</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="183"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="185"/>
         <source>not paired</source>
         <translation>not paired</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="183"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="185"/>
         <source>this build cannot pair</source>
         <translation>this build cannot pair</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="184"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="186"/>
         <source>paired · Bridge %1</source>
         <translation>paired · Bridge %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="185"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="187"/>
         <source>paired · logging in…</source>
         <translation>paired · logging in…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="186"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="188"/>
         <source>paired</source>
         <translation>paired</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="186"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="188"/>
         <source>paired · the Bridge does not answer</source>
         <translation>paired · the Bridge does not answer</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="207"/>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="250"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="209"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="252"/>
         <source>answers on port %1</source>
         <translation>answers on port %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="213"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="215"/>
         <source>not named in its greeting</source>
         <translation>not named in its greeting</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="213"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="215"/>
         <source>no greeting</source>
         <translation>no greeting</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="214"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="216"/>
         <source>FTP server</source>
         <translation>FTP server</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="223"/>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="230"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="225"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="232"/>
         <source>Jailbreak</source>
         <translation>Jailbreak</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="224"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="226"/>
         <source>not looked at yet</source>
         <translation>not looked at yet</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="225"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="227"/>
         <source>not told apart: no GoldHEN or etaHEN folder found in /data</source>
         <translation>not told apart: no GoldHEN or etaHEN folder found in /data</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="227"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="229"/>
         <source>%1 (its greeting gives no version)</source>
         <translation>%1 (its greeting gives no version)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="231"/>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="240"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="233"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="242"/>
         <source>not known: it is read through FTP</source>
         <translation>not known: it is read through FTP</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="237"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="239"/>
         <source>%1 free on %2</source>
         <translation>%1 free on %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="238"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="240"/>
         <source>Free space</source>
         <translation>Free space</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="241"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="243"/>
         <source>not available on this console: its FTP server does not say it (AVBL)</source>
         <translation>not available on this console: its FTP server does not say it (AVBL)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="242"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="244"/>
         <source>not known yet: open a disk in Files</source>
         <translation>not known yet: open a disk in Files</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="247"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="249"/>
         <source>Installer</source>
         <translation>Installer</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="249"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="251"/>
         <source>%1 · port %2</source>
         <translation>%1 · port %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="254"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="256"/>
         <source>Chosen in this console&apos;s settings: only this provider is used.</source>
         <translation>Chosen in this console&apos;s settings: only this provider is used.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="256"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="258"/>
         <source>Titan Core</source>
         <translation>Titan Core</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="260"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="262"/>
         <source>host-id %1</source>
         <translation>host-id %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="261"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="263"/>
         <source>Address</source>
         <translation>Address</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="285"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="287"/>
         <source>Status of the console in use</source>
         <translation>Status of the console in use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="291"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="293"/>
         <source>What its services said, read-only. A console has no common place to ask for more.</source>
         <translation>What its services said, read-only. A console has no common place to ask for more.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="355"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="359"/>
+        <source>Connect NOVA…</source>
+        <translation>Connect NOVA…</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="366"/>
+        <source>Reconnect NOVA</source>
+        <translation>Reconnect NOVA</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="371"/>
         <source>Pair with NOVA…</source>
         <translation>Pair with NOVA…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="362"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="378"/>
         <source>Check again</source>
         <translation>Check again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="369"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="385"/>
         <source>Forget the pairing</source>
         <translation>Forget the pairing</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="392"/>
+        <source>Remove NOVA and forget devices…</source>
+        <translation>Remove NOVA and forget devices…</translation>
     </message>
 </context>
 <context>
@@ -5889,6 +5904,65 @@
         <location filename="../src/orbislink/providers/provider_router.cpp" line="143"/>
         <source>Nothing on this console offers it.</source>
         <translation>Nothing on this console offers it.</translation>
+    </message>
+</context>
+<context>
+    <name>NovaConnectDialog</name>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="47"/>
+        <source>NOVA</source>
+        <translation>NOVA</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="48"/>
+        <source>Remove NOVA and forget devices</source>
+        <translation>Remove NOVA and forget devices</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="48"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="137"/>
+        <source>Connect NOVA</source>
+        <translation>Connect NOVA</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="62"/>
+        <source>This deletes the list of paired devices on %1 (this PC, and any phone or TV), turns NOVA&apos;s LAN access off and forgets the pairing here. Every device will have to pair again. Restart the console afterwards.</source>
+        <translation>This deletes the list of paired devices on %1 (this PC, and any phone or TV), turns NOVA&apos;s LAN access off and forgets the pairing here. Every device will have to pair again. Restart the console afterwards.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="65"/>
+        <source>The jailbreak must be running on %1. The app sends NOVA, from NOVA-HEN&apos;s releases and checked against the checksum this app knows, to the jailbreak&apos;s ELF loader (port 9021), and pairs this PC through that loader&apos;s connection.</source>
+        <translation>The jailbreak must be running on %1. The app sends NOVA, from NOVA-HEN&apos;s releases and checked against the checksum this app knows, to the jailbreak&apos;s ELF loader (port 9021), and pairs this PC through that loader&apos;s connection.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="77"/>
+        <source>Not available yet: NOVA-HEN has not published a release that this app can check.</source>
+        <translation>Not available yet: NOVA-HEN has not published a release that this app can check.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="87"/>
+        <source>To reach NOVA from this PC, the app turns on its LAN access on the console. NOVA&apos;s traffic is not encrypted: anyone on the same network can watch it. Use it only on your home network.</source>
+        <translation>To reach NOVA from this PC, the app turns on its LAN access on the console. NOVA&apos;s traffic is not encrypted: anyone on the same network can watch it. Use it only on your home network.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="96"/>
+        <source>I understand: the traffic is not encrypted, home network only</source>
+        <translation>I understand: the traffic is not encrypted, home network only</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="131"/>
+        <source>Close</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="131"/>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="148"/>
+        <source>Remove</source>
+        <translation>Remove</translation>
     </message>
 </context>
 <context>
@@ -13876,17 +13950,17 @@ The install waits in the queue and goes on by itself once one of them answers. T
 <context>
     <name>orbislink::NovaController</name>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="28"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="30"/>
         <source>That is not the code the NOVA Runtime printed. Type it again.</source>
         <translation>That is not the code the NOVA Runtime printed. Type it again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="29"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="31"/>
         <source>The console no longer knows this PC: pair it again.</source>
         <translation>The console no longer knows this PC: pair it again.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="34"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="36"/>
         <source>Too many wrong tries: the console asks to wait %n second(s) before the next.</source>
         <translation>
             <numerusform>Too many wrong tries: the console asks to wait %n second before the next.</numerusform>
@@ -13894,72 +13968,200 @@ The install waits in the queue and goes on by itself once one of them answers. T
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="36"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="38"/>
         <source>Too many wrong tries: the console asks to wait before the next.</source>
         <translation>Too many wrong tries: the console asks to wait before the next.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="39"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="41"/>
         <source>The pairing expired on the console. Ask for a new code.</source>
         <translation>The pairing expired on the console. Ask for a new code.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="41"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="43"/>
         <source>The NOVA Bridge did not answer: %1</source>
         <translation>The NOVA Bridge did not answer: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="42"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="44"/>
         <source>The NOVA Bridge refused it (%1): %2</source>
         <translation>The NOVA Bridge refused it (%1): %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="123"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="54"/>
+        <source>Connect NOVA is not available yet: NOVA-HEN has not published a release that this app can check.</source>
+        <translation>Connect NOVA is not available yet: NOVA-HEN has not published a release that this app can check.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="57"/>
+        <source>NOVA could not be downloaded from NOVA-HEN&apos;s releases. Check this PC&apos;s internet connection and try again.</source>
+        <translation>NOVA could not be downloaded from NOVA-HEN&apos;s releases. Check this PC&apos;s internet connection and try again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="60"/>
+        <source>The downloaded NOVA file is not the one this app expects (its checksum differs), so it was not sent to the console.</source>
+        <translation>The downloaded NOVA file is not the one this app expects (its checksum differs), so it was not sent to the console.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="63"/>
+        <source>First confirm that NOVA&apos;s traffic is not encrypted and that you will use it only on your home network.</source>
+        <translation>First confirm that NOVA&apos;s traffic is not encrypted and that you will use it only on your home network.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="66"/>
+        <source>The console does not answer over FTP: the jailbreak is not active. Run it on the console (nexHEN, GoldHEN, etaHEN…) and try again.</source>
+        <translation>The console does not answer over FTP: the jailbreak is not active. Run it on the console (nexHEN, GoldHEN, etaHEN…) and try again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="69"/>
+        <source>NOVA&apos;s settings file on the console could not be changed safely, so it was left as it is.</source>
+        <translation>NOVA&apos;s settings file on the console could not be changed safely, so it was left as it is.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="72"/>
+        <source>NOVA&apos;s files on the console could not be changed over FTP. Try again.</source>
+        <translation>NOVA&apos;s files on the console could not be changed over FTP. Try again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="74"/>
+        <source>Port %1 is closed or the console is not answering. Check that the jailbreak&apos;s ELF loader is running (nexHEN: port 9021).</source>
+        <translation>Port %1 is closed or the console is not answering. Check that the jailbreak&apos;s ELF loader is running (nexHEN: port 9021).</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="77"/>
+        <source>The console took the file but NOVA did not start. What listens on port %1 may not be an ELF loader: use your jailbreak&apos;s ELF loader (nexHEN: port 9021).</source>
+        <translation>The console took the file but NOVA did not start. What listens on port %1 may not be an ELF loader: use your jailbreak&apos;s ELF loader (nexHEN: port 9021).</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="81"/>
+        <source>NOVA is already running on the console, but it was not started by this app, so it cannot pair here. Restart the console, run the jailbreak again, then connect NOVA from this app.</source>
+        <translation>NOVA is already running on the console, but it was not started by this app, so it cannot pair here. Restart the console, run the jailbreak again, then connect NOVA from this app.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="85"/>
+        <source>The NOVA running on the console is older than this app&apos;s. Restart the console, then connect NOVA again so the app sends the current version.</source>
+        <translation>The NOVA running on the console is older than this app&apos;s. Restart the console, then connect NOVA again so the app sends the current version.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="88"/>
+        <source>NOVA started but did not hand this app a pairing code. Restart the console and try again.</source>
+        <translation>NOVA started but did not hand this app a pairing code. Restart the console and try again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="91"/>
+        <source>NOVA did not accept this PC. If it was removed on the console, use &quot;Remove NOVA and forget devices&quot;, then connect again.</source>
+        <translation>NOVA did not accept this PC. If it was removed on the console, use &quot;Remove NOVA and forget devices&quot;, then connect again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="94"/>
+        <source>First confirm that NOVA&apos;s devices should be removed from the console.</source>
+        <translation>First confirm that NOVA&apos;s devices should be removed from the console.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="103"/>
+        <source>Checking what runs on the console…</source>
+        <translation>Checking what runs on the console…</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="104"/>
+        <source>Downloading NOVA and checking it…</source>
+        <translation>Downloading NOVA and checking it…</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="105"/>
+        <source>Turning on NOVA&apos;s LAN access…</source>
+        <translation>Turning on NOVA&apos;s LAN access…</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="106"/>
+        <source>Sending NOVA to the console&apos;s ELF loader…</source>
+        <translation>Sending NOVA to the console&apos;s ELF loader…</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="107"/>
+        <source>Waiting for NOVA to start…</source>
+        <translation>Waiting for NOVA to start…</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="108"/>
+        <source>Pairing this PC with NOVA…</source>
+        <translation>Pairing this PC with NOVA…</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="109"/>
+        <source>Logging in to NOVA…</source>
+        <translation>Logging in to NOVA…</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="110"/>
+        <source>Removing NOVA&apos;s devices from the console…</source>
+        <translation>Removing NOVA&apos;s devices from the console…</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="201"/>
         <source>Asking the console for a code…</source>
         <translation>Asking the console for a code…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="134"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="212"/>
         <source>Enter the 6-digit code printed by the NOVA Runtime (in the output of the tool you used to load it).</source>
         <translation>Enter the 6-digit code printed by the NOVA Runtime (in the output of the tool you used to load it).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="287"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="369"/>
+        <source>NOVA is connected. After the console restarts, use &quot;Reconnect NOVA&quot;.</source>
+        <translation>NOVA is connected. After the console restarts, use &quot;Reconnect NOVA&quot;.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="386"/>
+        <source>NOVA is connected again.</source>
+        <translation>NOVA is connected again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="403"/>
+        <source>NOVA&apos;s devices were removed from the console and its LAN access is off. Restart the console to finish.</source>
+        <translation>NOVA&apos;s devices were removed from the console and its LAN access is off. Restart the console to finish.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="467"/>
         <source>What answers on the NOVA port of %1 is no longer what this PC logged in to (%2). Check again to detect it anew.</source>
         <translation>What answers on the NOVA port of %1 is no longer what this PC logged in to (%2). Check again to detect it anew.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="144"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="222"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="376"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="391"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="410"/>
         <source>This build of OrbisLink has no NOVA support.</source>
         <translation>This build of OrbisLink has no NOVA support.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="156"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="234"/>
         <source>The code has 6 digits.</source>
         <translation>The code has 6 digits.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="161"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="239"/>
         <source>Checking the code…</source>
         <translation>Checking the code…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="179"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="257"/>
         <source>Paired, but the pairing could not be stored on this PC.</source>
         <translation>Paired, but the pairing could not be stored on this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="182"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="260"/>
         <source>Paired.</source>
         <translation>Paired.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="197"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="275"/>
         <source>The console cancelled the pairing after three wrong codes. Ask for a new code.</source>
         <translation>The console cancelled the pairing after three wrong codes. Ask for a new code.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="231"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="309"/>
         <source>This PC no longer uses the pairing with %1. Remove the device on the console too.</source>
         <translation>This PC no longer uses the pairing with %1. Remove the device on the console too.</translation>
     </message>

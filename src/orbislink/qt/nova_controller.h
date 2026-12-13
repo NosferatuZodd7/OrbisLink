@@ -12,12 +12,15 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include <functional>
 #include <memory>
 #include <vector>
 
 namespace orbislink {
 
 class NovaLink;
+struct NovaSetupDeps;
+struct NovaSetupResult;
 
 // Pairing this PC with a console's NOVA Bridge and reading what it grants
 // (docs/NOVA_INTEGRATION.md). The pairing is kept in nova-devices.json, next
@@ -77,10 +80,27 @@ public:
 	// per console and port when it is paired; refresh() asks again.
 	Q_INVOKABLE void noticeBridge(const QString &consoleId, const QString &address, int port);
 
+	// Connect NOVA (nova/nova_setup.h): sends the NOVA-HEN release pinned in
+	// this build through the jailbreak's ELF loader and pairs through its
+	// output. Available only in NOVA builds, once a release is pinned.
+	Q_INVOKABLE bool setupAvailable(bool ps5) const;
+	Q_INVOKABLE void connectNova(const QString &consoleId, const QString &address, bool ps5, int ftpPort,
+		bool lanConfirmed);
+	// After the console restarted: the ELF again, and a login with the pairing.
+	Q_INVOKABLE void reconnectNova(const QString &consoleId, const QString &address, bool ps5);
+	// Deletes the console's devices.json, turns LAN access off, forgets here.
+	Q_INVOKABLE void removeNova(const QString &consoleId, const QString &address, int ftpPort, bool confirmed);
+
 signals:
 	void changed();
 
 private:
+#ifdef ORBISLINK_HAS_NOVA
+	// Runs one Connect NOVA step off the GUI thread; `job` gets the stage
+	// reporting and the pairing store filled in.
+	void runSetup(const QString &consoleId, const QString &address,
+		std::function<NovaSetupResult(NovaSetupDeps &)> job, const QString &success, bool login);
+#endif
 	void say(const QString &text, bool error);
 	void loadPaired();
 	void clearSession();
