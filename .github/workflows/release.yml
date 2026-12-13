@@ -640,6 +640,12 @@ jobs:
             (Settings → Updates). Nobody else has tried it yet — if
             something goes wrong, the **Stable** channel goes back to the
             latest final version once it is newer than this one.
+
+            **Experimental, off in this build:** sending a Remote Play
+            registration to OrbisLink TV, and pairing with a NOVA Bridge.
+            They are only in builds configured with
+            `-DORBISLINK_WITH_TRANSFER=ON` or with
+            `-DORBISLINK_WITH_NOVA=ON -DNOVA_SDK_DIR=<a NOVA-SDK checkout>`.
       # Only the latest testing builds matter; without this the releases
       # page would fill up with one per push. Any whose commit is no longer
       # in this branch's history is deleted too (after the history is
