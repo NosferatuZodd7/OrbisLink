@@ -302,7 +302,14 @@ the console goes back to a game or the home screen (PS button).
 **Send the registration to a TV…** (the console selector's list) hands a
 Remote Play registration made on this PC to OrbisLinkTV on the same network,
 so the TV streams without registering with a PIN of its own
-(orbislink-transfer/1, NOVA-SDK `docs/REGISTRATION_TRANSFER.md`).
+(orbislink-transfer/1, NOVA-SDK `docs/REGISTRATION_TRANSFER.md`). It is
+only in builds configured with `-DORBISLINK_WITH_TRANSFER=ON` (off by default
+and in the published packages, until it has been tried with a real
+OrbisLinkTV), and it only sends, from this PC to a TV.
+
+The TV shares this PC's registration: the console sees both as the same
+device, and removing that device on the console cuts off this PC and the TV
+alike. The dialog says so before anything is sent.
 
 1. Choose the console and account: only registrations made with an Account
    ID are offered. **Include the passcode** is off each time the dialog

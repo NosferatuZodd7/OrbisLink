@@ -11360,72 +11360,77 @@
         <translation>Nenhum registo pode ser enviado: é preciso um registo de Remote Play feito com um Account ID.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="99"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="89"/>
+        <source>The TV will share this PC&apos;s registration: the console sees both as the same device. Removing that device on the console cuts off this PC and the TV alike. Send it only to your own TV.</source>
+        <translation>A TV vai partilhar o registo deste PC: a consola vê os dois como o mesmo dispositivo. Remover esse dispositivo na consola corta o acesso a este PC e à TV. Envie-o só para a sua própria TV.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="112"/>
         <source>Include the passcode</source>
         <translation>Incluir o código de acesso</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="101"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="114"/>
         <source>No 4-digit passcode is saved for this console or account.</source>
         <translation>Não há um código de acesso de 4 algarismos guardado para esta consola ou conta.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="106"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="119"/>
         <source>TVs on this network</source>
         <translation>TVs nesta rede</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="116"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="129"/>
         <source>Looking for TVs… Open the receiving screen on the TV, or type the address it shows below.</source>
         <translation>À procura de TVs… Abre o ecrã de receção na TV, ou escreve abaixo o endereço que ela mostra.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="150"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="163"/>
         <source>announced as &quot;%1&quot;</source>
         <translation>anunciada como &quot;%1&quot;</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="172"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="185"/>
         <source>Or type the address the TV shows</source>
         <translation>Ou escreve o endereço que a TV mostra</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="188"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="201"/>
         <source>Connecting…</source>
         <translation>A ligar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="199"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="212"/>
         <source>6-digit code</source>
         <translation>Código de 6 algarismos</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="238"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="251"/>
         <source>Cancelling…</source>
         <translation>A cancelar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="238"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="251"/>
         <source>Waiting for the TV&apos;s answer…</source>
         <translation>À espera da resposta da TV…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="277"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="290"/>
         <source>Close</source>
         <translation>Fechar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="277"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="290"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="283"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="296"/>
         <source>Send</source>
         <translation>Enviar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="291"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="304"/>
         <source>Check</source>
         <translation>Verificar</translation>
     </message>

@@ -30,6 +30,11 @@ option(ORBISLINK_ENABLE_STREAM "Build Remote Play (needs the chiaki-ng submodule
 # Off until NOVA-SDK has a release tag; without it the app only detects a
 # Bridge (providers/nova_probe), it does not talk to one.
 option(ORBISLINK_WITH_NOVA "Pair with a NOVA Bridge (needs NOVA-SDK)" OFF)
+# "Send the registration to a TV" (orbislink-transfer/1) in the app. Off by
+# default and in the published packages until it has been tried with a real
+# OrbisLinkTV: the registration it hands over opens console sessions. The
+# library and its tests are built either way.
+option(ORBISLINK_WITH_TRANSFER "Offer sending a Remote Play registration to OrbisLinkTV" OFF)
 set(NOVA_SDK_DIR "" CACHE PATH "A NOVA-SDK checkout; empty: fetched at NOVA_SDK_COMMIT")
 # The NOVA-SDK commit this tree is tested with (a full SHA, never a branch);
 # NOVA-HEN pins the same one, since a Bridge and a client on different SDKs may
@@ -380,7 +385,7 @@ if(ORBISLINK_BUILD_GUI)
 				target_compile_definitions(orbislink-gui PRIVATE ORBISLINK_HAS_DBUS=1)
 			endif()
 		endif()
-		if(TARGET orbislink_transfer)
+		if(TARGET orbislink_transfer AND ORBISLINK_WITH_TRANSFER)
 			target_sources(orbislink-gui PRIVATE src/orbislink/qt/transfer_controller.cpp)
 			target_link_libraries(orbislink-gui PRIVATE orbislink_transfer)
 		endif()

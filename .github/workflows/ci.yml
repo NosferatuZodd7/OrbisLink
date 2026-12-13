@@ -104,9 +104,11 @@ jobs:
           path: screenshots/*.png
 
   # Pairing with a NOVA Bridge (ORBISLINK_WITH_NOVA, off in every other job
-  # and in the published packages). NOVA-SDK is checked out beside this
-  # repository, at the commit NOVA_SDK_COMMIT names in CMakeLists.txt; the
-  # pairing tests run against its mock Bridge.
+  # and in the published packages), and sending a registration to a TV
+  # (ORBISLINK_WITH_TRANSFER, off likewise), so their interface still builds.
+  # NOVA-SDK is checked out beside this repository, at the commit
+  # NOVA_SDK_COMMIT names in CMakeLists.txt; the pairing tests run against its
+  # mock Bridge.
   linux-nova:
     name: Linux — NOVA pairing (NOVA-SDK)
     runs-on: ubuntu-latest
@@ -144,7 +146,8 @@ jobs:
         run: |
           cmake -S OrbisLink -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DORBISLINK_WARNINGS_AS_ERRORS=ON -DORBISLINK_ENABLE_STREAM=ON \
-            -DORBISLINK_WITH_NOVA=ON -DNOVA_SDK_DIR="$PWD/nova-sdk"
+            -DORBISLINK_WITH_NOVA=ON -DNOVA_SDK_DIR="$PWD/nova-sdk" \
+            -DORBISLINK_WITH_TRANSFER=ON
       - name: Build
         run: cmake --build build
       - name: Confirm that NOVA pairing was built

@@ -77,6 +77,19 @@ Dialog {
             font.pixelSize: 13
             text: qsTr("No registration can be sent: it takes a Remote Play registration made with an Account ID.")
         }
+        // Spec 10.3: the TV gets this PC's registration, not a new one of its own.
+        Text {
+            Layout.fillWidth: true
+            Layout.leftMargin: Theme.dialogMargin
+            Layout.rightMargin: Theme.dialogMargin
+            visible: dialog.picking && dialog.registrations.length > 0
+            wrapMode: Text.WordWrap
+            color: Theme.warn
+            font.pixelSize: 12
+            text: qsTr("The TV will share this PC's registration: the console sees both as the same device. "
+                       + "Removing that device on the console cuts off this PC and the TV alike. Send it only to "
+                       + "your own TV.")
+        }
         StyledCombo {
             id: registrationBox
             Layout.fillWidth: true
