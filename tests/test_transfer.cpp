@@ -13,11 +13,14 @@
 #include "orbislink/transfer/transfer_payload.h"
 #include "orbislink/transfer/transfer_protocol.h"
 
+#include <atomic>
+#include <chrono>
 #include <cstring>
 #include <fstream>
 #include <memory>
 #include <sstream>
 #include <thread>
+#include <vector>
 
 using namespace orbislink;
 using namespace orbislink::transfer;
@@ -364,8 +367,13 @@ ORBISLINK_TEST(success_vectors_byte_for_byte)
 		CHECK(session.onReveal(r).ok);
 		const SessionKeys &k = session.keys();
 		CHECK_EQ(toHex(k.th), str(v, "th"));
-		CHECK_EQ(toHex(k.z), str(v, "z"));
-		CHECK_EQ(toHex(k.prk), str(v, "prk"));
+		// Z and PRK are wiped once the keys are expanded: recomputed here.
+		CHECK(k.z.empty());
+		CHECK(k.prk.empty());
+		Bytes z;
+		CHECK(fixedKey(str(v, "pc_private_key"))->sharedSecret(hex(str(v, "tv_public_key")), &z));
+		CHECK_EQ(toHex(z), str(v, "z"));
+		CHECK_EQ(toHex(hkdfExtract(k.th, z)), str(v, "prk"));
 		CHECK_EQ(toHex(k.kPc), str(v, "k_pc"));
 		CHECK_EQ(toHex(k.kTv), str(v, "k_tv"));
 		CHECK_EQ(toHex(k.sas8), str(v, "sas8"));
@@ -374,7 +382,7 @@ ORBISLINK_TEST(success_vectors_byte_for_byte)
 		CHECK_EQ(k.conf, str(v, "conf"));
 		if(const StrictJson *pitfalls = v.member("pitfalls"))
 		{
-			CHECK_EQ(toHex(hkdfExtract(k.z, k.th)), str(*pitfalls, "prk_if_salt_and_ikm_swapped"));
+			CHECK_EQ(toHex(hkdfExtract(z, k.th)), str(*pitfalls, "prk_if_salt_and_ikm_swapped"));
 			CHECK(k.sas != str(*pitfalls, "sas_if_sas8_read_little_endian"));
 		}
 
@@ -530,8 +538,55 @@ ORBISLINK_TEST(announcement_listener_lists_each_tv_once)
 	CHECK_EQ(tvs[0].name, std::string("Living Room TV"));
 	std::this_thread::sleep_for(std::chrono::milliseconds(3200));
 	CHECK(listener.current().empty()); // not heard for 3 s
+
+	// Spoofed announcements from many sources do not grow the list without bound.
+	for(int i = 0; i < 40; ++i)
+		send("{\"oltr\":1,\"name\":\"TV\",\"port\":" + std::to_string(7730 + i) + "}");
+	std::this_thread::sleep_for(std::chrono::milliseconds(400));
+	tvs = listener.current();
+	CHECK_EQ(tvs.size(), AnnouncementListener::kMaxTvs);
+	CHECK_EQ(tvs.front().port, 7730); // the first ones heard stay
 	closeSocketHandle(sock);
 	listener.stop();
+}
+
+ORBISLINK_TEST(connecting_sees_a_cancel)
+{
+	initSocketsOnce();
+	std::atomic<bool> cancel { true };
+	// Cancelled before: nothing is tried, even where something listens.
+	const socket_t listener = ::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+	struct sockaddr_in addr {};
+	addr.sin_family = AF_INET;
+	addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+	CHECK(::bind(listener, reinterpret_cast<const sockaddr *>(&addr), sizeof addr) == 0);
+	CHECK(::listen(listener, 0) == 0);
+	socklen_t length = sizeof addr;
+	::getsockname(listener, reinterpret_cast<sockaddr *>(&addr), &length);
+	const uint16_t port = ntohs(addr.sin_port);
+	CHECK(connectTcp("127.0.0.1", port, 2000, &cancel) == ORBISLINK_INVALID_SOCKET);
+
+	// Cancelled while waiting: given up at once, not after the 10 s limit.
+	// The listener's queue is filled first so that a further connect waits
+	// (Linux drops the SYN); where it does not wait, it connects at once.
+	std::vector<socket_t> filling;
+	for(int i = 0; i < 4; ++i)
+		filling.push_back(connectTcp("127.0.0.1", port, 300));
+	cancel = false;
+	std::thread canceller([&cancel] {
+		std::this_thread::sleep_for(std::chrono::milliseconds(200));
+		cancel = true;
+	});
+	const auto started = std::chrono::steady_clock::now();
+	const socket_t sock = connectTcp("127.0.0.1", port, 10000, &cancel);
+	CHECK(std::chrono::steady_clock::now() - started < std::chrono::seconds(2));
+	canceller.join();
+	if(sock != ORBISLINK_INVALID_SOCKET)
+		closeSocketHandle(sock);
+	for(socket_t s : filling)
+		if(s != ORBISLINK_INVALID_SOCKET)
+			closeSocketHandle(s);
+	closeSocketHandle(listener);
 }
 
 // ---- Over TCP, against a TV test double -------------------------------------

@@ -31,6 +31,7 @@ using socket_t = int;
 #endif
 
 #include <cstdint>
+#include <atomic>
 #include <string>
 
 namespace orbislink {
@@ -55,8 +56,10 @@ inline int selectFirstArgument(socket_t sock)
 #endif
 }
 
-// A TCP connection to host:port, given up after `timeoutMs`; connected and
-// back in blocking mode, or ORBISLINK_INVALID_SOCKET.
-socket_t connectTcp(const std::string &host, uint16_t port, int timeoutMs);
+// A TCP connection to host:port, given up after `timeoutMs` or as soon as
+// `*cancel` turns true (seen within 100 ms); connected and back in blocking
+// mode, or ORBISLINK_INVALID_SOCKET.
+socket_t connectTcp(const std::string &host, uint16_t port, int timeoutMs,
+	const std::atomic<bool> *cancel = nullptr);
 
 } // namespace orbislink

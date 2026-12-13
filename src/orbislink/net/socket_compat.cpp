@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/net/socket_compat.h"
 
+#include <chrono>
 #include <cstring>
 #include <mutex>
 
@@ -69,9 +70,11 @@ std::string socketErrorString(int error)
 #endif
 }
 
-socket_t connectTcp(const std::string &host, uint16_t port, int timeoutMs)
+socket_t connectTcp(const std::string &host, uint16_t port, int timeoutMs, const std::atomic<bool> *cancel)
 {
 	initSocketsOnce();
+	if(cancel && cancel->load())
+		return ORBISLINK_INVALID_SOCKET;
 	struct addrinfo hints {};
 	hints.ai_family = AF_UNSPEC;
 	hints.ai_socktype = SOCK_STREAM;
@@ -90,13 +93,25 @@ socket_t connectTcp(const std::string &host, uint16_t port, int timeoutMs)
 		bool ok = connect(sock, it->ai_addr, static_cast<int>(it->ai_addrlen)) == 0;
 		if(!ok)
 		{
-			fd_set writeSet;
-			FD_ZERO(&writeSet);
-			FD_SET(sock, &writeSet);
-			struct timeval tv {};
-			tv.tv_sec = timeoutMs / 1000;
-			tv.tv_usec = (timeoutMs % 1000) * 1000;
-			if(select(selectFirstArgument(sock), nullptr, &writeSet, nullptr, &tv) > 0)
+			// With a cancel flag the wait goes in 100 ms slices, so that it is seen.
+			const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeoutMs);
+			int ready = 0;
+			while(ready == 0 && !(cancel && cancel->load()))
+			{
+				const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
+					deadline - std::chrono::steady_clock::now()).count();
+				if(left <= 0)
+					break;
+				const long slice = static_cast<long>(cancel && left > 100 ? 100 : left);
+				fd_set writeSet;
+				FD_ZERO(&writeSet);
+				FD_SET(sock, &writeSet);
+				struct timeval tv {};
+				tv.tv_sec = slice / 1000;
+				tv.tv_usec = (slice % 1000) * 1000;
+				ready = select(selectFirstArgument(sock), nullptr, &writeSet, nullptr, &tv);
+			}
+			if(ready > 0)
 			{
 				int soError = 0;
 #ifdef _WIN32

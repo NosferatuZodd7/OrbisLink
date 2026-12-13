@@ -62,6 +62,7 @@ bool openGcm(const Bytes &key, const Bytes &aad, const Bytes &sealed, Bytes *pla
 // Spec 5.4.
 struct SessionKeys
 {
+	// z and prk are wiped by deriveSessionKeys once the keys are expanded.
 	Bytes th, z, prk, kPc, kTv, sas8, conf8;
 	std::string sas;  // 6 ASCII digits
 	std::string conf; // 4 ASCII digits

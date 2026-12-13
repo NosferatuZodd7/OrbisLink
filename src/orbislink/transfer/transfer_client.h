@@ -49,9 +49,12 @@ public:
 	void stop();
 	// Each address and port once, without those not heard for 3 s.
 	std::vector<Tv> current();
+	// At most this many TVs are listed at a time.
+	static constexpr size_t kMaxTvs = 32;
 
 private:
 	void run();
+	void pruneSilent(); // drops those not heard for 3 s; mutex_ held
 
 	struct Entry
 	{

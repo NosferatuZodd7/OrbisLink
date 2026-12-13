@@ -215,7 +215,15 @@ bool AnnouncementListener::start(uint16_t port)
 				return e.tv.address == text && e.tv.port == announcement.port;
 			});
 			if(same == entries_.end())
+			{
+				// Announcements are unauthenticated: a flood of spoofed sources
+				// must not grow the list without bound. A full list takes no newcomer.
+				if(entries_.size() >= kMaxTvs)
+					pruneSilent();
+				if(entries_.size() >= kMaxTvs)
+					continue;
 				same = entries_.insert(entries_.end(), Entry {});
+			}
 			same->tv = { text, announcement.port, announcement.name };
 			same->heard = Clock::now();
 		}
@@ -233,12 +241,17 @@ void AnnouncementListener::stop()
 	entries_.clear();
 }
 
-std::vector<AnnouncementListener::Tv> AnnouncementListener::current()
+void AnnouncementListener::pruneSilent()
 {
-	std::lock_guard<std::mutex> lock(mutex_);
 	const auto cutoff = Clock::now() - std::chrono::seconds(3);
 	entries_.erase(std::remove_if(entries_.begin(), entries_.end(), [&](const Entry &e) { return e.heard < cutoff; }),
 		entries_.end());
+}
+
+std::vector<AnnouncementListener::Tv> AnnouncementListener::current()
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	pruneSilent();
 	std::vector<Tv> out;
 	for(const Entry &e : entries_)
 		out.push_back(e.tv);
@@ -309,7 +322,7 @@ void TransferClient::run(std::string host, uint16_t port, std::string pcName,
 	if(!fixedNonce && !randomNonce(&nonce))
 		return done({ Outcome::Aborted, Abort::Unspecified, 0 });
 
-	const socket_t sock = connectTcp(host, port, limits.connectMs);
+	const socket_t sock = connectTcp(host, port, limits.connectMs, &cancelled_);
 	if(sock == ORBISLINK_INVALID_SOCKET)
 		return done({ Outcome::NotAccepted, Abort::Unspecified, 0 });
 

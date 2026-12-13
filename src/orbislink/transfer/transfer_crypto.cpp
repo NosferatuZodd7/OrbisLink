@@ -313,6 +313,12 @@ bool deriveSessionKeys(const KeyPair &own, const Bytes &peerPublic, const Bytes 
 		out->sas8 = hkdfExpand(out->prk, "OLTR1 sas", 8);
 		out->conf8 = hkdfExpand(out->prk, "OLTR1 confirm", 8);
 	}
+	// Z and PRK are needed only for the expansions above: gone now, not at session end.
+	for(Bytes *secret : { &out->z, &out->prk })
+	{
+		wipe(*secret);
+		secret->clear();
+	}
 	if(out->kPc.size() != 32 || out->kTv.size() != 32 || out->sas8.size() != 8 || out->conf8.size() != 8)
 	{
 		out->wipeAll();
