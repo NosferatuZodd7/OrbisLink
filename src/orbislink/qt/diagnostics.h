@@ -22,12 +22,17 @@ public:
 	// the settings is filtered here again.
 	static QString report(AppController *app);
 
-	// Writes the report to a file. Returns the path, or empty on
-	// failure. Empty `directory` = desktop.
-	static QString write(AppController *app, const QString &directory, QString *error);
+	// The report with addresses, MAC addresses, ids and the names this app
+	// knows (consoles, accounts, the computer's user and name) taken out
+	// (redactForSharing): for sharing, and only when the user asks for it.
+	static QString redactedReport(AppController *app);
+
+	// Writes the report (`redacted`: redactedReport) to a file. Returns the
+	// path, or empty on failure. Empty `directory` = desktop.
+	static QString write(AppController *app, const QString &directory, QString *error, bool redacted = false);
 
 	// Suggested name, with date and time so it does not overwrite the previous one.
-	static QString suggestedFileName();
+	static QString suggestedFileName(bool redacted = false);
 };
 
 } // namespace orbislink

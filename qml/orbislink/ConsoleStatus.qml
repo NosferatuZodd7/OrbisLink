@@ -347,6 +347,100 @@ Plate {
             }
         }
 
+        // Health and safety: what the activator leaves open on the network,
+        // from its own settings, read only and only when asked.
+        Eyebrow {
+            width: body.width
+            topPadding: 8
+            text: qsTr("Health and safety")
+        }
+        Text {
+            width: body.width
+            wrapMode: Text.WordWrap
+            text: qsTr("Reads the activator's settings over FTP, without changing them, and lists the services "
+                       + "it leaves open on your network. None of them was found to ask who connects.")
+            color: Theme.textSecondary
+            font.pixelSize: Theme.fontSmall
+        }
+        Item {
+            id: safetyBlock
+            readonly property var safety: app.consoleSafety.address === panel.address ? app.consoleSafety : ({})
+            width: body.width
+            height: safetyColumn.implicitHeight
+            Column {
+                id: safetyColumn
+                width: parent.width
+                spacing: 3
+                Text {
+                    width: parent.width
+                    visible: safetyBlock.safety.state === "done" || safetyBlock.safety.state === "reading"
+                    wrapMode: Text.WordWrap
+                    text: safetyBlock.safety.state === "reading" ? qsTr("Reading its settings…")
+                          : qsTr("Activator: %1").arg((safetyBlock.safety.activator || "")
+                                + ((safetyBlock.safety.version || "").length > 0 ? " " + safetyBlock.safety.version
+                                                                                : " (" + qsTr("version not known") + ")"))
+                    color: Theme.text
+                    font.pixelSize: Theme.fontSmall
+                }
+                Text {
+                    width: parent.width
+                    visible: (safetyBlock.safety.warnings || 0) > 0
+                    wrapMode: Text.WordWrap
+                    text: qsTr("Warning: %n service(s) below give anyone on your network a shell, a debugger, the "
+                               + "console's files or what it is playing, with no password. Turn them off in "
+                               + "nexHEN's settings on the console when you do not use them.", "",
+                               safetyBlock.safety.warnings || 0)
+                    color: Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error
+                    font.pixelSize: Theme.fontSmall
+                    font.weight: Font.Medium
+                }
+                Text {
+                    width: parent.width
+                    visible: (safetyBlock.safety.note || "").length > 0
+                    wrapMode: Text.WordWrap
+                    text: safetyBlock.safety.note || ""
+                    color: Theme.textSecondary
+                    font.pixelSize: 11
+                }
+                Repeater {
+                    model: safetyBlock.safety.services || []
+                    delegate: Text {
+                        required property var modelData
+                        width: safetyColumn.width
+                        wrapMode: Text.WordWrap
+                        text: (modelData.warn ? "⚠ " : modelData.enabled ? "● " : "○ ")
+                              + modelData.name + " (" + modelData.port + "): "
+                              + (modelData.alwaysOn ? qsTr("always on") : modelData.enabled ? qsTr("on") : qsTr("off"))
+                              + (modelData.fromDefault ? " · " + qsTr("its default") : "")
+                              + " — " + modelData.what
+                        color: modelData.warn ? (Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error)
+                             : modelData.enabled ? Theme.text : Theme.textSecondary
+                        font.pixelSize: 11
+                    }
+                }
+            }
+        }
+        Row {
+            spacing: 8
+            topPadding: 2
+            StyledButton {
+                text: qsTr("Check its settings")
+                iconName: "shield-check"
+                enabled: app.consoleSafety.state !== "reading"
+                onClicked: app.checkConsoleSafety()
+            }
+            // Opt-in: written only when asked, with what identifies anyone taken out.
+            StyledButton {
+                text: qsTr("Save a report to share")
+                iconName: "save"
+                onClicked: {
+                    var path = app.exportSharedReport("")
+                    if (path.length > 0)
+                        app.openLocalFolder(path)
+                }
+            }
+        }
+
         // NOVA pairing: plain positioners, as above.
         Row {
             visible: panel.hasNova && nova.built

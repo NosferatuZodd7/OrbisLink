@@ -32,6 +32,7 @@ set(ORBISLINK_TESTS
 	test_nova_probe
 	test_display_block
 	test_nova_credentials
+	test_activator_safety
 )
 
 # The Remote Play tests need the stream library.

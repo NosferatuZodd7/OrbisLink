@@ -65,4 +65,11 @@ void logError(const std::string &message);
 // writing to the log or exporting diagnostics (§8 and §9).
 std::string redactSensitive(const std::string &text);
 
+// For a report the user shares: redactSensitive, then addresses (IPv4 but
+// loopback, 0.0.0.0 and masks; IPv6), MAC addresses, e-mail addresses,
+// account and console ids (12+ hex digits with a letter, 15 to 20 digits,
+// an 8-byte id in base64), the user's folder in paths, and each of `names`
+// (consoles, accounts, the computer's user), whole or as part of a word.
+std::string redactForSharing(const std::string &text, const std::vector<std::string> &names = {});
+
 } // namespace orbislink

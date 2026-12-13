@@ -149,6 +149,20 @@ Dialog {
                 iconName: "copy"
                 onClicked: app.copyDiagnosticsToClipboard()
             }
+            // Opt-in: addresses, MAC addresses, ids and names taken out.
+            StyledButton {
+                text: qsTr("Save a report to share")
+                iconName: "shield-check"
+                ToolTip.visible: hovered
+                ToolTip.delay: 400
+                ToolTip.text: qsTr("Saves the report to the desktop with addresses, MAC addresses, ids and names "
+                                   + "taken out. Read it before you send it.")
+                onClicked: {
+                    var path = app.exportSharedReport("")
+                    if (path.length > 0)
+                        app.openLocalFolder(path)
+                }
+            }
             StyledButton {
                 text: qsTr("Save to…")
                 iconName: "folder"

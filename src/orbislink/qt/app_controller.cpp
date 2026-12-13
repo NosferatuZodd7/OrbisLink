@@ -21,6 +21,7 @@
 #include "orbislink/net/net_utils.h"
 #include "orbislink/pkg/pkg_inspector.h"
 #include "orbislink/providers/nexhen_queue.h"
+#include "orbislink/console/activator_safety.h"
 #include "orbislink/update/sha256.h"
 #include "orbislink/update/update_checker.h"
 #ifdef ORBISLINK_HAS_TRANSFER
@@ -3959,6 +3960,87 @@ QStringList AppController::recentLog(int lines) const
 QString AppController::diagnosticsReport() const
 {
 	return Diagnostics::report(const_cast<AppController *>(this));
+}
+
+QString AppController::exportSharedReport(const QString &directory)
+{
+	QString err;
+	const QString savedPath = Diagnostics::write(this, directory, &err, true);
+	if(savedPath.isEmpty())
+	{
+		setStatusMessage(tr("Could not write the report: %1").arg(err));
+		return {};
+	}
+	setStatusMessage(tr("Report to share saved to %1 (addresses, ids and names taken out)").arg(savedPath));
+	return savedPath;
+}
+
+void AppController::checkConsoleSafety()
+{
+	if(consoleSafety_.value(QStringLiteral("state")).toString() == QLatin1String("reading"))
+		return;
+	const QString address = QString::fromStdString(settings_.consoleAddress);
+	QString activator = jailbreaks_.value(address).toString();
+	QString version = henVersions_.value(address).toString();
+	for(const provider::ProviderReport &report : status_.providers)
+		if(report.id == "nexhen" && report.present)
+		{
+			activator = QStringLiteral("nexHEN");
+			version = QString::fromStdString(report.version);
+		}
+	QVariantMap safety { { QStringLiteral("activator"), activator.isEmpty() ? tr("not known") : activator },
+		{ QStringLiteral("version"), version }, { QStringLiteral("read"), false },
+		{ QStringLiteral("address"), address } };
+	const auto finish = [this](QVariantMap result, const QString &note) {
+		result[QStringLiteral("state")] = QStringLiteral("done");
+		result[QStringLiteral("note")] = note;
+		consoleSafety_ = result;
+		emit consoleSafetyChanged();
+	};
+	if(!canUseFtp())
+		return finish(safety, tr("FTP is not answering: its settings cannot be read."));
+	if(activator != QLatin1String("nexHEN"))
+		return finish(safety, tr("Only nexHEN's settings are read here for now."));
+	safety[QStringLiteral("state")] = QStringLiteral("reading");
+	consoleSafety_ = safety;
+	emit consoleSafetyChanged();
+	FtpClient::Config config = ftpClientConfig();
+	config.maxRetries = 0;
+	config.connectTimeoutSeconds = 5;
+	const bool ps5 = activeIsPs5();
+	std::thread([this, life = lifeline_, config, ps5, safety, finish]() mutable {
+		// Read only: its size, then at most 64 KB of it.
+		FtpClient ftp(config);
+		int64_t size = -1;
+		const FtpResult sized = ftp.remoteSize(kNexHenConfigPath, &size);
+		std::vector<uint8_t> bytes;
+		const FtpResult read = sized.ok && size > 0
+			? ftp.read(kNexHenConfigPath, 0, static_cast<size_t>(std::min<int64_t>(size, 64 * 1024)), &bytes) : sized;
+		const std::string why = read.message;
+		life->post([this, bytes, ok = read.ok, ps5, safety, finish, why]() mutable {
+			QString note;
+			if(!ok)
+				note = tr("Its settings file (%1) could not be read: %2. Its defaults are shown.")
+						   .arg(QString::fromLatin1(kNexHenConfigPath), translateMessage(why));
+			const std::vector<ActivatorService> services =
+				nexHenServices(ok ? std::string(bytes.begin(), bytes.end()) : std::string(), ps5);
+			QVariantList list;
+			int warnings = 0;
+			for(const ActivatorService &service : services)
+			{
+				warnings += service.warn ? 1 : 0;
+				list.append(QVariantMap { { QStringLiteral("name"), translateMessage(service.name) },
+					{ QStringLiteral("key"), QString::fromStdString(service.key) },
+					{ QStringLiteral("port"), service.port }, { QStringLiteral("enabled"), service.enabled },
+					{ QStringLiteral("fromDefault"), service.fromDefault }, { QStringLiteral("alwaysOn"), service.alwaysOn },
+					{ QStringLiteral("warn"), service.warn }, { QStringLiteral("what"), translateMessage(service.what) } });
+			}
+			safety[QStringLiteral("read")] = ok;
+			safety[QStringLiteral("services")] = list;
+			safety[QStringLiteral("warnings")] = warnings;
+			finish(safety, note);
+		});
+	}).detach();
 }
 
 QString AppController::exportDiagnostics(const QString &directory)

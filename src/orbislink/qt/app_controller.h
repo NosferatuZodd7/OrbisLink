@@ -147,6 +147,11 @@ class AppController : public QObject
 	// installs panel shows it (refreshNexHenQueue).
 	Q_PROPERTY(QVariantList nexHenQueue READ nexHenQueue NOTIFY nexHenQueueChanged)
 	Q_PROPERTY(bool nexHenPresent READ nexHenPresent NOTIFY statusChanged)
+	// The console's health and safety, from its activator's own settings,
+	// read only (checkConsoleSafety): { state: "" | "reading" | "done",
+	// activator, version, read, note, warnings, services: [{ name, key, port,
+	// enabled, fromDefault, alwaysOn, warn, what }] }.
+	Q_PROPERTY(QVariantMap consoleSafety READ consoleSafety NOTIFY consoleSafetyChanged)
 
 public:
 	explicit AppController(QObject *parent = nullptr);
@@ -444,6 +449,13 @@ public:
 	// port, why } }. Nothing is asked of the console for it.
 	Q_INVOKABLE QVariantMap consoleStatusDetails() const;
 	Q_INVOKABLE QString exportDiagnostics(const QString &directory = QString());
+	// The same with addresses, MAC addresses, ids and names taken out, for
+	// sharing; only when the user asks for it.
+	Q_INVOKABLE QString exportSharedReport(const QString &directory = QString());
+	QVariantMap consoleSafety() const { return consoleSafety_; }
+	// Reads the activator's settings file over FTP (nexHEN's config.ini),
+	// read only, off the GUI thread.
+	Q_INVOKABLE void checkConsoleSafety();
 	Q_INVOKABLE void copyDiagnosticsToClipboard();
 	Q_INVOKABLE QString logFilePath() const;
 	Q_INVOKABLE void setStreamVerbose(bool verbose);
@@ -582,6 +594,7 @@ signals:
 	void logLine(const QString &level, const QString &text);
 	void statusChanged();
 	void nexHenQueueChanged();
+	void consoleSafetyChanged();
 	void consoleFirmwareChanged();
 	void queueStateChanged();
 	void statusMessageChanged();
@@ -706,6 +719,7 @@ private:
 	QVariantMap jailbreaks_;
 	QVariantMap henVersions_;
 	QVariantList nexHenQueue_;
+	QVariantMap consoleSafety_;
 	std::atomic<bool> nexHenAsking_ { false };
 	QVariantMap transfers_;
 	// The console whose files the list shows: when the console in use

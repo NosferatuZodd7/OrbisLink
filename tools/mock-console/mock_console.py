@@ -1365,6 +1365,10 @@ def main() -> int:
         with open(os.path.join(logs, "daemon.txt"), "w", encoding="utf-8") as log:
             log.write("[Daemon] v1.10 build 75 starting; IPC ports 9028 and 9030 (local)\n"
                       "[PKG] Package server listening\n")
+        # Its settings, with the shell server turned on (made-up file).
+        with open(os.path.join(root, "data", "nexHEN", "config.ini"), "w", encoding="utf-8") as config:
+            config.write("[services]\nelfldr=true\nftpsrv=true\nklogsrv=true\nwebsrv=false\nshsrv=true\n"
+                         "gdbsrv=false\nrpcsrv=false\n\n[overlay]\nenable=false\n")
 
     InstallerApiHandler.state = InstallerState(downloads, chunk_delay=arguments.slow)
     InstallerApiHandler.dpi_v2 = arguments.dpi_v2

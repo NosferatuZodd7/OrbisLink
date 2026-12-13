@@ -310,6 +310,10 @@ def main() -> int:
         else:
             runner.check("NOVA pairing: this build has no NOVA support" in services.stdout,
                          "pairing is not offered: built without NOVA")
+        safety = runner.run("safety", *common)
+        runner.check(safety.returncode == 0 and "WARNING Shell server 2323: on" in safety.stdout
+                     and "  Web server 8080: off" in safety.stdout and "Daemon IPC 9028: always on" in safety.stdout,
+                     "nexHEN's settings are read over FTP and its shell server is flagged")
         install = runner.run("install", *common, "--http-port", str(free_port()),
                              "--bind", "127.0.0.1", "--timeout", "120", pkg_path)
         runner.check(install.returncode == 0 and "Done" in install.stdout,

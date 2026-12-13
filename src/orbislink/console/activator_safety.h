@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#pragma once
+
+// What an activator leaves listening on the network, from its own settings
+// file, read only (docs/NEXHEN_STUDY.md §2 and §5). No service found there
+// asks who connects: none of them was found to authenticate, so the ones
+// that run code, open a shell or hand out files are flagged.
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace orbislink {
+
+struct ActivatorService
+{
+	std::string key;   // its key in the settings file ("shsrv"); "" for a service the file does not list
+	std::string name;  // English, marked for translation
+	uint16_t port = 0;
+	bool enabled = false;
+	bool fromDefault = false; // not in the file: its default
+	bool alwaysOn = false;    // not a setting: it always runs
+	bool warn = false;        // on, and it gives anyone on the network a shell, a debugger, files or more
+	std::string what;         // what it gives anyone on the network (English, marked for translation)
+};
+
+// Where nexHEN keeps its settings (/data is /user/data on a PS5).
+constexpr const char *kNexHenConfigPath = "/data/nexHEN/config.ini";
+
+// nexHEN's network services from its config.ini ([services]: elfldr,
+// binsrv on a PS4, ftpsrv, klogsrv, websrv, shsrv, gdbsrv, rpcsrv; a key
+// that is missing is its default), then the two it always runs (its package
+// server and its daemon's IPC). `true`, `1`, `yes` and `on` are on.
+std::vector<ActivatorService> nexHenServices(const std::string &ini, bool ps5);
+
+} // namespace orbislink

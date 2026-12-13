@@ -38,10 +38,38 @@ QString sim(bool value) { return value ? QStringLiteral("yes") : QStringLiteral(
 
 } // namespace
 
-QString Diagnostics::suggestedFileName()
+QString Diagnostics::suggestedFileName(bool redacted)
 {
-	return QStringLiteral("orbislink-diagnostics-%1.txt")
+	return (redacted ? QStringLiteral("orbislink-report-redacted-%1.txt") : QStringLiteral("orbislink-diagnostics-%1.txt"))
 		.arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss")));
+}
+
+QString Diagnostics::redactedReport(AppController *app)
+{
+	std::vector<std::string> names;
+	const auto add = [&names](const QString &name) {
+		if(name.trimmed().size() >= 2)
+			names.push_back(name.trimmed().toStdString());
+	};
+	add(QDir::home().dirName());
+	add(qEnvironmentVariable("USER"));
+	add(qEnvironmentVariable("USERNAME"));
+	add(QSysInfo::machineHostName());
+	if(app)
+	{
+		const Settings settings = app->settings();
+		for(const ConsoleEntry &console : settings.consoles)
+			add(QString::fromStdString(console.name));
+		for(const SavedAccount &account : settings.accounts)
+			add(QString::fromStdString(account.label));
+	}
+#ifdef ORBISLINK_HAS_STREAM
+	for(const StreamCredentials &credential : CredentialStore(CredentialStore::defaultPath()).all())
+		add(QString::fromStdString(credential.nickname));
+#endif
+	return QStringLiteral("OrbisLink report to share: addresses, MAC addresses, ids and the names this app knows are "
+						  "replaced by [ip], [mac], [id], [user] and [name]. Read it before you send it.\n")
+		+ QString::fromStdString(redactForSharing(report(app).toStdString(), names));
 }
 
 QString Diagnostics::report(AppController *app)
@@ -143,6 +171,27 @@ QString Diagnostics::report(AppController *app)
 		}
 	}
 
+	// What the console's activator leaves open, when it was read.
+	if(app && app->consoleSafety().value(QStringLiteral("state")).toString() == QLatin1String("done"))
+	{
+		const QVariantMap safety = app->consoleSafety();
+		heading(out, "Console safety");
+		out << "Activator        " << safety.value(QStringLiteral("activator")).toString() << " "
+			<< safety.value(QStringLiteral("version")).toString() << "\n";
+		if(!safety.value(QStringLiteral("note")).toString().isEmpty())
+			out << "Note             " << safety.value(QStringLiteral("note")).toString() << "\n";
+		for(const QVariant &entry : safety.value(QStringLiteral("services")).toList())
+		{
+			const QVariantMap service = entry.toMap();
+			out << "  " << service.value(QStringLiteral("name")).toString().leftJustified(20)
+				<< QString::number(service.value(QStringLiteral("port")).toInt()).leftJustified(7)
+				<< (service.value(QStringLiteral("enabled")).toBool() ? "on" : "off")
+				<< (service.value(QStringLiteral("alwaysOn")).toBool() ? " (always)" : "")
+				<< (service.value(QStringLiteral("fromDefault")).toBool() ? " (default)" : "")
+				<< (service.value(QStringLiteral("warn")).toBool() ? "  WARNING" : "") << "\n";
+		}
+	}
+
 	// Drag and drop is in every build, Remote Play or not.
 	if(app)
 	{
@@ -211,7 +260,7 @@ QString Diagnostics::report(AppController *app)
 	return message;
 }
 
-QString Diagnostics::write(AppController *app, const QString &directory, QString *error)
+QString Diagnostics::write(AppController *app, const QString &directory, QString *error, bool redacted)
 {
 	QString folder = directory;
 	if(folder.startsWith(QStringLiteral("file:")))
@@ -224,7 +273,7 @@ QString Diagnostics::write(AppController *app, const QString &directory, QString
 	}
 	QDir().mkpath(folder);
 
-	const QString path = QDir(folder).filePath(suggestedFileName());
+	const QString path = QDir(folder).filePath(suggestedFileName(redacted));
 	QFile file(path);
 	if(!file.open(QIODevice::WriteOnly | QIODevice::Text))
 	{
@@ -234,7 +283,7 @@ QString Diagnostics::write(AppController *app, const QString &directory, QString
 	}
 	QTextStream out(&file);
 	out.setEncoding(QStringConverter::Utf8);
-	out << report(app);
+	out << (redacted ? redactedReport(app) : report(app));
 	file.close();
 	logInfo("Diagnostics exported to " + path.toStdString());
 	return path;

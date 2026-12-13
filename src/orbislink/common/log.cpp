@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/common/log.h"
+#include "orbislink/common/util.h"
 
 #include <chrono>
 #include <cstdio>
@@ -192,6 +193,66 @@ std::string redactSensitive(const std::string &text)
 		available = false;
 		return text;
 	}
+}
+
+std::string redactForSharing(const std::string &text, const std::vector<std::string> &names)
+{
+	std::string out = redactSensitive(text);
+	try
+	{
+		// A whole IPv4 address (each part up to 255), but loopback, 0.0.0.0
+		// and masks: what they say is not where anyone is.
+		static const std::regex ipv4(R"((^|[^0-9.])((\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3}))(?![0-9]|\.[0-9]))");
+		std::string result;
+		auto last = out.cbegin();
+		for(auto it = std::sregex_iterator(out.cbegin(), out.cend(), ipv4); it != std::sregex_iterator(); ++it)
+		{
+			const std::smatch &match = *it;
+			bool address = true;
+			for(int part = 3; part <= 6; ++part)
+				address = address && std::stoi(match[part].str()) <= 255;
+			const std::string first = match[3].str();
+			const bool keep = !address || first == "127" || first == "255" || match[2].str() == "0.0.0.0";
+			result.append(last, match[2].first);
+			result += keep ? match[2].str() : "[ip]";
+			last = match[2].second;
+		}
+		result.append(last, out.cend());
+		out = result;
+
+		static const std::vector<std::pair<std::regex, std::string>> rules = {
+			{ std::regex(R"([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})"), "[email]" },
+			{ std::regex(R"(\b[0-9A-Fa-f]{2}([:-])[0-9A-Fa-f]{2}(?:\1[0-9A-Fa-f]{2}){4}\b)"), "[mac]" },
+			// Three colons or more, or "::" after a group (not a time of day,
+			// not C++'s "a::b").
+			{ std::regex(R"(\b(?:[0-9A-Fa-f]{1,4}:){3,7}[0-9A-Fa-f]{1,4}\b|\b(?:[0-9A-Fa-f]{1,4}:){1,7}:(?:[0-9A-Fa-f]{1,4}\b(?::[0-9A-Fa-f]{1,4}\b){0,6})?)"),
+				"[ip]" },
+			{ std::regex(R"(\b(?=[0-9A-Fa-f]*[A-Fa-f])(?=[0-9A-Fa-f]*[0-9])[0-9A-Fa-f]{12,}\b)"), "[id]" },
+			{ std::regex(R"(\b[0-9]{15,20}\b)"), "[id]" },
+			{ std::regex(R"((^|[^A-Za-z0-9+/])[A-Za-z0-9+/]{11}=(?!=))"), "$1[id]" },
+			{ std::regex(R"((/(?:home|Users)/|[A-Za-z]:[\\/]Users[\\/])[^/\\\s]+)", std::regex::icase), "$1[user]" },
+		};
+		for(const auto &rule : rules)
+			out = std::regex_replace(out, rule.first, rule.second);
+	}
+	catch(const std::exception &)
+	{
+		// Without the patterns, nothing would be scrubbed: better nothing at all.
+		return "(the report could not be redacted on this system)\n";
+	}
+	for(const std::string &name : names)
+	{
+		const std::string wanted = toLower(trim(name));
+		if(wanted.size() < 2)
+			continue;
+		std::string lowered = toLower(out);
+		for(size_t at = lowered.find(wanted); at != std::string::npos; at = lowered.find(wanted, at + 6))
+		{
+			out.replace(at, wanted.size(), "[name]");
+			lowered.replace(at, wanted.size(), "[name]");
+		}
+	}
+	return out;
 }
 
 } // namespace orbislink

@@ -6,6 +6,7 @@
 
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
+#include "orbislink/console/activator_safety.h"
 #include "orbislink/console/console_manager.h"
 #include "orbislink/ftp/ftp_client.h"
 #include "orbislink/ftp/remote_move.h"
@@ -96,6 +97,8 @@ Commands:
   services --host <ip>                 Checks FTP (2121), the installer (12800) and the
                                        NOVA Bridge (7710), and lists what each console
                                        provider offers (docs/PROVIDERS.md).
+  safety --host <ip>                   Reads nexHEN's config.ini over FTP (read only) and lists
+                                       the services it leaves open, flagging the risky ones.
   serve --host <ip> <file.pkg>         Serves a pkg and prints the URL (does not install).
   install --host <ip> <file...>        Direct install: serves and installs through the queue.
                                        With --ftp it uploads over FTP instead of installing;
@@ -415,6 +418,22 @@ std::string bindAddressFor(const Options &options, const std::string &consoleAdd
 	return local.empty() ? "127.0.0.1" : local;
 }
 
+int commandSafety(const Options &options)
+{
+	const Settings settings = settingsFromOptions(options);
+	FtpClient ftp(ftpConfigFrom(settings));
+	int64_t size = -1;
+	std::vector<uint8_t> bytes;
+	const bool read = ftp.remoteSize(kNexHenConfigPath, &size).ok && size > 0
+		&& ftp.read(kNexHenConfigPath, 0, static_cast<size_t>(std::min<int64_t>(size, 64 * 1024)), &bytes).ok;
+	std::cout << (read ? std::string("Read ") : std::string("Not read (its defaults): ")) << kNexHenConfigPath << "\n";
+	for(const ActivatorService &service : nexHenServices(std::string(bytes.begin(), bytes.end()), options.has("ps5")))
+		std::cout << (service.warn ? "  WARNING " : "  ") << service.name << " " << service.port << ": "
+				  << (service.alwaysOn ? "always on" : service.enabled ? "on" : "off")
+				  << (service.fromDefault ? " (default)" : "") << " — " << service.what << "\n";
+	return read ? 0 : 1;
+}
+
 int commandServe(const Options &options)
 {
 	const Settings settings = settingsFromOptions(options);
@@ -698,6 +717,8 @@ int main(int argc, char **argv)
 		return commandJoin(options);
 	if(command == "services")
 		return commandServices(options);
+	if(command == "safety")
+		return commandSafety(options);
 	if(command == "serve")
 		return commandServe(options);
 	if(command == "install")

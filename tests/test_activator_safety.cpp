@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The console health and safety panel: nexHEN's services from its
+// config.ini (made-up files), and the redaction of a report to share.
+
+#include "orbislink/common/log.h"
+#include "orbislink/console/activator_safety.h"
+#include "test_support.h"
+
+using namespace orbislink;
+
+namespace {
+
+const ActivatorService *find(const std::vector<ActivatorService> &services, const std::string &key)
+{
+	for(const ActivatorService &service : services)
+		if(service.key == key)
+			return &service;
+	return nullptr;
+}
+
+bool has(const std::string &text, const std::string &part) { return text.find(part) != std::string::npos; }
+
+} // namespace
+
+ORBISLINK_TEST(nexhen_services_at_their_defaults_warn_of_nothing)
+{
+	const std::vector<ActivatorService> services = nexHenServices("", false);
+	for(const ActivatorService &service : services)
+		CHECK(!service.warn);
+	CHECK(find(services, "elfldr")->enabled);
+	CHECK(find(services, "elfldr")->fromDefault);
+	CHECK(find(services, "binsrv") != nullptr); // the PS4's BIN loader
+	CHECK(!find(services, "shsrv")->enabled);
+	// The two it always runs come last, not as settings.
+	CHECK(services.back().alwaysOn);
+	CHECK_EQ(services.back().port, static_cast<uint16_t>(9028));
+	CHECK_EQ(services[services.size() - 2].port, static_cast<uint16_t>(12800));
+	CHECK(find(nexHenServices("", true), "binsrv") == nullptr);
+	CHECK_EQ(nexHenServices("", true)[nexHenServices("", true).size() - 2].port, static_cast<uint16_t>(9090));
+}
+
+ORBISLINK_TEST(nexhen_services_turned_on_are_flagged)
+{
+	const std::string ini = "; made-up settings\n"
+							"[overlay]\nshsrv=true\n"
+							"[Services]\n"
+							"  websrv = TRUE\n"
+							"shsrv=1\n"
+							"gdbsrv=false\n"
+							"rpcsrv=on\n"
+							"ftpsrv=false\r\n"
+							"[other]\ngdbsrv=true\n";
+	const std::vector<ActivatorService> services = nexHenServices(ini, false);
+	CHECK(find(services, "websrv")->warn);
+	CHECK(find(services, "shsrv")->warn);
+	CHECK(find(services, "rpcsrv")->warn);
+	CHECK(!find(services, "gdbsrv")->enabled); // another section's key is not its
+	CHECK(!find(services, "gdbsrv")->fromDefault);
+	CHECK(!find(services, "ftpsrv")->enabled);
+	CHECK(!find(services, "ftpsrv")->warn);
+	CHECK(find(services, "elfldr")->enabled && !find(services, "elfldr")->warn);
+}
+
+ORBISLINK_TEST(a_report_to_share_hides_addresses_ids_and_names)
+{
+	const std::string report =
+		"Address          192.0.2.10\n"
+		"  eth0  198.51.100.7  mask 255.255.255.0\n"
+		"  lo  127.0.0.1\n"
+		"  v6  2001:db8::1 and 2001:db8:0:0:0:0:0:2\n"
+		"bind 0.0.0.0\n"
+		"mac 00:11:22:33:44:55 and 00-11-22-33-44-66\n"
+		"host-id 1122334455AA, psid 0123456789abcdef0123456789abcdef\n"
+		"account 1234567890123456789 and AAECAwQFBgc=\n"
+		"mail someone@example.com\n"
+		"Log              /" "home/someone/.local/share/orbislink/orbislink.log\n"
+		"Data             C:\\" "Users\\someone\\AppData\\Roaming\\OrbisLink\n"
+		"Name             Living Room PS4\n"
+		"\"rp_key\":\"abcdef\"\n"
+		"Qt 6.4.2, kernel 10.0.19045.1234, at 12:34:56, orbislink::AppController, sha 3f2a\n";
+	const std::string out = redactForSharing(report, { "Living Room PS4", "someone", "x" });
+	for(const char *secret : { "192.0.2.10", "198.51.100.7", "2001:db8", "00:11:22", "00-11-22", "1122334455AA",
+			 "0123456789abcdef", "1234567890123456789", "AAECAwQFBgc=", "example.com", "someone", "Living Room",
+			 "abcdef\"" })
+	{
+		if(has(out, secret))
+			std::fprintf(stderr, "  still there: %s\n", secret);
+		CHECK(!has(out, secret));
+	}
+	// What says nothing about anyone stays.
+	for(const char *kept : { "127.0.0.1", "255.255.255.0", "0.0.0.0", "Qt 6.4.2", "10.0.19045.1234", "12:34:56",
+			 "orbislink::AppController", "/" "home/[user]/.local", "\\[user]\\AppData", "[mac]", "[ip]", "[id]", "[name]", "[email]" })
+	{
+		if(!has(out, kept))
+			std::fprintf(stderr, "  missing: %s\n", kept);
+		CHECK(has(out, kept));
+	}
+}
+
+TEST_MAIN()
