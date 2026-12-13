@@ -229,15 +229,17 @@ ORBISLINK_TEST(a_part_cut_short_or_too_long_stops_it)
 	TempFolder folder("parts-sizes-wrong");
 	const std::vector<uint8_t> pkg = package(400000);
 	auto parts = split(folder, kBase, pkg, { 100000, 100000, 100000 });
-	fs::resize_file(fs::u8path(parts[1]), 50000);
+	// Grown by appending: mingw's resize_file asks the volume's free space
+	// when a file grows and fails with "File too large" where it cannot.
+	std::ofstream(fs::u8path(parts[1]), std::ios::binary | std::ios::app).put('\0');
 	PkgPartSet set = planPkgParts(parts[0]);
 	CHECK(!set.ok);
-	CHECK(set.error.find("smaller") != std::string::npos);
+	CHECK(set.error.find("bigger") != std::string::npos);
 
-	fs::resize_file(fs::u8path(parts[1]), 100001);
+	fs::resize_file(fs::u8path(parts[1]), 50000);
 	set = planPkgParts(parts[0]);
 	CHECK(!set.ok);
-	CHECK(set.error.find("bigger") != std::string::npos);
+	CHECK(set.error.find("smaller") != std::string::npos);
 }
 
 ORBISLINK_TEST(a_part_that_is_not_its_own_is_left_out_by_name)
