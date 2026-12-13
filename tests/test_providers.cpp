@@ -328,6 +328,54 @@ ORBISLINK_TEST(a_reply_that_is_not_the_rpi_api_is_explained_not_parsed)
 	CHECK(!other->detect(ProviderFacts()).present);
 }
 
+ORBISLINK_TEST(no_call_shows_the_json_parser_s_words_for_a_405)
+{
+	// Regression guard for A5: the old RPI client fed any reply body to the
+	// JSON parser and showed its error. nexHEN's 405 text, to every method
+	// and route, must never come out as "invalid literal (position 0)" from
+	// any call of any adapter or the router.
+	FakeHttpServer server;
+	server.setHandler([](const std::string &, const std::string &, const std::string &) {
+		return FakeHttpServer::Answer { 405, "This request must be a POST", "text/plain", false };
+	});
+	CHECK(server.start());
+	const ProviderTarget target = targetAt(server.port());
+	auto rpi = makeGoldHenRpiProvider(target);
+	auto nexhen = makeNexHenProvider(target);
+	ProviderRouter router(target);
+	for(IInstallerBackend *installer : { rpi->installer(), nexhen->installer(),
+			static_cast<IInstallerBackend *>(&router) })
+	{
+		bool exists = false;
+		int64_t size = 0;
+		int taskId = -1;
+		InstallTaskHandle handle;
+		TaskProgress progress;
+		const std::vector<InstallerResult> results = {
+			installer->installDirect({ "http://192.0.2.10:8765/f/abc/game.pkg" }, &handle),
+			installer->installFromReferenceJson("http://192.0.2.10:8765/f/abc/ref.json", &handle),
+			installer->isExists("CUSA00001", &exists, &size),
+			installer->taskProgress(1, &progress),
+			installer->findTask("EP0000-CUSA00001_00-EXAMPLE000000000", TaskSubType::Game, &taskId),
+			installer->startTask(1), installer->stopTask(1), installer->pauseTask(1), installer->resumeTask(1),
+			installer->unregisterTask(1), installer->uninstallGame("CUSA00001"),
+			installer->uninstallPatch("CUSA00001"),
+			installer->uninstallAdditionalContent("EP0000-CUSA00001_00-EXAMPLEDLC000001"),
+			installer->uninstallTheme("EP0000-CUSA00001_00-EXAMPLETHEME0001"),
+		};
+		for(const InstallerResult &result : results)
+		{
+			CHECK(!result.ok);
+			CHECK(!result.message.empty());
+			CHECK(!contains(result.message, "invalid literal"));
+			CHECK(!contains(result.message, "position"));
+		}
+		std::string detail;
+		installer->probe(&detail);
+		CHECK(!contains(detail, "invalid literal"));
+	}
+}
+
 ORBISLINK_TEST(rpi_not_answering_is_unreachable)
 {
 	auto provider = makeGoldHenRpiProvider(targetAt(closedPort()));
