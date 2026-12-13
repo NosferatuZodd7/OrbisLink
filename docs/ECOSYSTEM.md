@@ -41,10 +41,12 @@ console side; NOVA-SDK holds the shared contract. OrbisLink talks to each HEN
 through provider adapters (GoldHEN, etaHEN, nexHEN, generic, NOVA), so it never
 depends on one payload. Remote Play never depends on the NOVA Bridge.
 
-Branding: each project has its logo under `docs/assets/logo.png` (OrbisLink:
-`docs/images/logo.png` and the app icon). The logos contain the PlayStation
-symbol, a Sony Interactive Entertainment trademark; confirm the right to use it
-before any distribution.
+Branding ("aurora" logos, 2026-12-13): each project has its logo under
+`docs/assets/logo.png` (OrbisLink: `docs/images/logo.png` and the app icon;
+OrbisLinkTV: the launcher icon, banner and About). Each is a gradient disc: NOVA
+and SDK carry their names, OrbisLink and OrbisLinkTV the four controller shapes
+(square, triangle, cross, circle) drawn for the project, not the PlayStation
+logo. Sony uses those shapes as a trademark too; confirm before distribution.
 
 ## 2. History
 
