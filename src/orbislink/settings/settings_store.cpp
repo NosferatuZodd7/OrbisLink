@@ -258,6 +258,7 @@ std::string Settings::toJson() const
 	}
 	root.set("library_locations", places);
 	root.set("library_locations_seeded", Json::fromBool(libraryLocationsSeeded));
+	root.set("transfer_notice_seen", Json::fromBool(transferNoticeSeen));
 	root.set("library_only_games", Json::fromBool(libraryOnlyGames));
 	root.set("overlay_opacity", Json::fromDouble(overlayOpacity));
 	root.set("console_copy_folder", Json::fromString(consoleCopyFolder));
@@ -516,6 +517,7 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 				settings.libraryLocations.push_back(place);
 		}
 	settings.libraryLocationsSeeded = root["library_locations_seeded"].toLooseBool(settings.libraryLocationsSeeded);
+	settings.transferNoticeSeen = root["transfer_notice_seen"].toLooseBool(settings.transferNoticeSeen);
 	settings.libraryOnlyGames = root["library_only_games"].toLooseBool(settings.libraryOnlyGames);
 	settings.overlayOpacity = std::min(1.0, std::max(kOverlayMinOpacity, root["overlay_opacity"].toDouble(settings.overlayOpacity)));
 	settings.consoleCopyFolder = root["console_copy_folder"].toString(settings.consoleCopyFolder);

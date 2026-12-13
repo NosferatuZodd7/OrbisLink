@@ -563,6 +563,7 @@ ORBISLINK_TEST(library_locations_round_trip)
 	Settings settings;
 	CHECK(settings.libraryLocations.empty());
 	CHECK(!settings.libraryLocationsSeeded);
+	CHECK(!settings.transferNoticeSeen);
 	LibraryLocation games;
 	games.id = "loc-1";
 	games.name = "My games";
@@ -575,10 +576,12 @@ ORBISLINK_TEST(library_locations_round_trip)
 	pkg.where = "console";
 	settings.libraryLocations = { games, pkg };
 	settings.libraryLocationsSeeded = true;
+	settings.transferNoticeSeen = true;
 	bool ok = false;
 	const Settings restored = Settings::fromJson(settings.toJson(), &ok);
 	CHECK(ok);
 	CHECK(restored.libraryLocationsSeeded);
+	CHECK(restored.transferNoticeSeen);
 	CHECK_EQ(restored.libraryLocations.size(), static_cast<size_t>(2));
 	CHECK_EQ(restored.libraryLocations[0].name, std::string("My games"));
 	CHECK_EQ(restored.libraryLocations[0].path, std::string("/media/games"));

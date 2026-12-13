@@ -232,9 +232,12 @@ Item {
         }
         // A registration made here, handed to OrbisLinkTV over the LAN.
         StyledMenuItem {
-            visible: typeof transfer !== "undefined" && transfer !== null
+            objectName: "sendToTvItem"
+            // Read by --print-diagnostics (`visible` is false while the menu is closed).
+            readonly property bool offered: typeof transfer !== "undefined" && transfer !== null
+            visible: offered
             height: visible ? implicitHeight : 0
-            text: qsTr("Send the registration to a TV…")
+            text: qsTr("Send the registration to a TV…") + "  ·  " + qsTr("Experimental")
             iconName: "cast"
             onTriggered: transferDialog.open()
         }

@@ -43,6 +43,8 @@ class TransferController : public QObject
 	Q_PROPERTY(QVariantList registrations READ registrations NOTIFY registrationsChanged)
 	// [{ address, port, name }]: the TVs heard in the last 3 s.
 	Q_PROPERTY(QVariantList tvs READ tvs NOTIFY tvsChanged)
+	// The experimental notice was read once (kept in the settings).
+	Q_PROPERTY(bool noticeSeen READ noticeSeen NOTIFY changed)
 
 public:
 	explicit TransferController(AppController *app, QObject *parent = nullptr);
@@ -56,6 +58,7 @@ public:
 	QString confirmationCode() const { return conf_; }
 	QVariantList registrations() const;
 	QVariantList tvs() const { return tvs_; }
+	bool noticeSeen() const;
 
 	// The dialog opened: reads the registrations and listens for TVs.
 	Q_INVOKABLE void open();
@@ -67,6 +70,8 @@ public:
 	Q_INVOKABLE bool send(int index, const QString &address, bool includePasscode);
 	Q_INVOKABLE void submitCode(const QString &code);
 	Q_INVOKABLE void cancel();
+	// The notice was read: not shown again.
+	Q_INVOKABLE void acknowledgeNotice();
 	// Spec 7 for this PC's name (Settings).
 	Q_INVOKABLE bool pcNameOk(const QString &name) const;
 

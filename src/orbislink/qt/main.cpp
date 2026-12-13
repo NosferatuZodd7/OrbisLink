@@ -648,9 +648,23 @@ int main(int argc, char **argv)
 	// the report without exporting it through the window.
 	if(printDiagnostics)
 	{
-		QTimer::singleShot(2500, &app, [&controller]() {
+		QTimer::singleShot(2500, &app, [&controller, &engine]() {
 			const QString report = Diagnostics::report(controller.get());
 			fputs(report.toUtf8().constData(), stdout);
+			// Whether the window offers "Send the registration to a TV…"
+			// (ORBISLINK_WITH_TRANSFER); tests/CMakeLists.txt checks this line.
+			int items = 0;
+			bool offered = false;
+			for(QObject *root : engine.rootObjects())
+				for(QObject *item : root->findChildren<QObject *>(QStringLiteral("sendToTvItem")))
+				{
+					++items;
+					offered = offered || item->property("offered").toBool();
+				}
+			fputs(items == 0 ? "Send the registration to a TV: menu item missing\n"
+				  : offered  ? "Send the registration to a TV: offered\n"
+							 : "Send the registration to a TV: not in this build\n",
+				stdout);
 			QCoreApplication::quit();
 		});
 	}

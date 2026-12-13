@@ -197,6 +197,22 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET orbislink_stream)
 	add_test(NAME test_keyboard_map COMMAND test_keyboard_map)
 endif()
 
+# The window as built, without a display: it offers "Send the registration to
+# a TV…" exactly when ORBISLINK_WITH_TRANSFER is on (the testing builds).
+if(TARGET orbislink-gui)
+	if(TARGET orbislink_transfer AND ORBISLINK_WITH_TRANSFER)
+		set(send_to_tv "offered")
+	else()
+		set(send_to_tv "not in this build")
+	endif()
+	set(gui_home "${CMAKE_CURRENT_BINARY_DIR}/gui_send_to_tv")
+	add_test(NAME gui_send_to_tv COMMAND orbislink-gui --software --print-diagnostics)
+	set_tests_properties(gui_send_to_tv PROPERTIES
+		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home};XDG_CONFIG_HOME=${gui_home}/config"
+		PASS_REGULAR_EXPRESSION "Send the registration to a TV: ${send_to_tv}\n"
+		TIMEOUT 60)
+endif()
+
 foreach(test_name ${ORBISLINK_TESTS})
 	add_executable(${test_name} ${test_name}.cpp)
 	target_link_libraries(${test_name} PRIVATE orbislink_core)

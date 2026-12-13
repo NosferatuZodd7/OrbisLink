@@ -282,6 +282,8 @@ struct Settings
 	// put there once — taken off, they stay off.
 	std::vector<LibraryLocation> libraryLocations;
 	bool libraryLocationsSeeded = false;
+	// "Send the registration to a TV" showed its experimental notice once.
+	bool transferNoticeSeen = false;
 	// Only games (and the folders that lead to them), or everything.
 	bool libraryOnlyGames = true;
 	// How opaque a page shown over Remote Play is (kOverlayMinOpacity to

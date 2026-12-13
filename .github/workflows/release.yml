@@ -114,6 +114,9 @@ jobs:
     runs-on: windows-latest
     env:
       ORBISLINK_RELEASE_VERSION: ${{ needs.version.outputs.version }}
+      # "Send the registration to a TV" (experimental) only in testing builds;
+      # stables stay without it.
+      ORBISLINK_WITH_TRANSFER: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
       # The vcpkg libraries, the same in ci.yml and release.yml: the cache
       # key is made from them.
       VCPKG_PORTS: curl opus json-c miniupnpc libevent openssl sdl2 protobuf pkgconf
@@ -277,6 +280,7 @@ jobs:
             -DPROTOC="${env:PROTOC_EXE}" `
             -DPKG_CONFIG_EXECUTABLE="${env:PKG_CONFIG_EXE}" `
             -DORBISLINK_BUILD_TESTS=OFF `
+            -DORBISLINK_WITH_TRANSFER="${env:ORBISLINK_WITH_TRANSFER}" `
             -DORBISLINK_VERSION_NAME="${env:ORBISLINK_RELEASE_VERSION}" `
             -DORBISLINK_REPOSITORY="${env:GITHUB_REPOSITORY}" 
       - name: Build
@@ -459,6 +463,9 @@ jobs:
     needs: [version, windows-gui]
     env:
       ORBISLINK_RELEASE_VERSION: ${{ needs.version.outputs.version }}
+      # "Send the registration to a TV" (experimental) only in testing builds;
+      # stables stay without it.
+      ORBISLINK_WITH_TRANSFER: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
     steps:
       - uses: actions/checkout@v4
       - name: Fetch the graphical interface built by the previous job
@@ -512,6 +519,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ORBISLINK_RELEASE_VERSION: ${{ needs.version.outputs.version }}
+      # "Send the registration to a TV" (experimental) only in testing builds;
+      # stables stay without it.
+      ORBISLINK_WITH_TRANSFER: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
@@ -545,6 +555,9 @@ jobs:
       contents: read
     env:
       ORBISLINK_RELEASE_VERSION: ${{ needs.version.outputs.version }}
+      # "Send the registration to a TV" (experimental) only in testing builds;
+      # stables stay without it.
+      ORBISLINK_WITH_TRANSFER: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -641,10 +654,15 @@ jobs:
             something goes wrong, the **Stable** channel goes back to the
             latest final version once it is newer than this one.
 
-            **Experimental, off in this build:** sending a Remote Play
-            registration to OrbisLink TV, and pairing with a NOVA Bridge.
-            They are only in builds configured with
-            `-DORBISLINK_WITH_TRANSFER=ON` or with
+            **Experimental, on in this build:** sending a Remote Play
+            registration to OrbisLink TV (console chip menu → *Send the
+            registration to a TV… · Experimental*). Only on the local
+            network, only after the code the TV shows matches; testing
+            builds only, not in the stables. The TV must be an OrbisLink TV
+            build with receiving turned on (its published APKs leave it off).
+
+            **Experimental, off in this build:** pairing with a NOVA Bridge.
+            It is only in builds configured with
             `-DORBISLINK_WITH_NOVA=ON -DNOVA_SDK_DIR=<a NOVA-SDK checkout>`.
       # Only the latest testing builds matter; without this the releases
       # page would fill up with one per push. Any whose commit is no longer

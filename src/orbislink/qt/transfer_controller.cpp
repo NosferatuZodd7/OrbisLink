@@ -186,6 +186,14 @@ void TransferController::close()
 	emit registrationsChanged();
 }
 
+bool TransferController::noticeSeen() const { return app_->settings().transferNoticeSeen; }
+
+void TransferController::acknowledgeNotice()
+{
+	app_->updateSettings([](Settings &s) { s.transferNoticeSeen = true; });
+	emit changed();
+}
+
 bool TransferController::pcNameOk(const QString &name) const { return deviceNameOk(name.toStdString()); }
 
 void TransferController::setState(const QString &state)

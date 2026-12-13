@@ -31,8 +31,9 @@ option(ORBISLINK_ENABLE_STREAM "Build Remote Play (needs the chiaki-ng submodule
 # Bridge (providers/nova_probe), it does not talk to one.
 option(ORBISLINK_WITH_NOVA "Pair with a NOVA Bridge (needs NOVA-SDK)" OFF)
 # "Send the registration to a TV" (orbislink-transfer/1) in the app. Off by
-# default and in the published packages until it has been tried with a real
+# default and in the stable releases until it has been tried with a real
 # OrbisLinkTV: the registration it hands over opens console sessions. The
+# testing builds (release.yml, beta) turn it on, marked experimental. The
 # library and its tests are built either way.
 option(ORBISLINK_WITH_TRANSFER "Offer sending a Remote Play registration to OrbisLinkTV" OFF)
 set(NOVA_SDK_DIR "" CACHE PATH "A NOVA-SDK checkout; empty: fetched at NOVA_SDK_COMMIT")

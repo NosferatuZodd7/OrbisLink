@@ -20,7 +20,8 @@ if command -v ninja >/dev/null; then GENERATOR=(-G Ninja); fi
 # out with the CMakeLists default version, whatever the tag.
 cmake -S "$REPO" -B "$BUILD" "${GENERATOR[@]}" -DCMAKE_BUILD_TYPE=Release \
 	-DORBISLINK_VERSION_NAME="$VERSION" \
-	-DORBISLINK_REPOSITORY="${ORBISLINK_REPOSITORY:-}"
+	-DORBISLINK_REPOSITORY="${ORBISLINK_REPOSITORY:-}" \
+	-DORBISLINK_WITH_TRANSFER="${ORBISLINK_WITH_TRANSFER:-OFF}"
 cmake --build "$BUILD"
 ctest --test-dir "$BUILD" --output-on-failure
 

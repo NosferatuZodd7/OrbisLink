@@ -17,7 +17,10 @@ Dialog {
     id: dialog
     readonly property bool ready: typeof transfer !== "undefined" && transfer !== null
     readonly property string phase: ready ? transfer.state : "idle"
-    readonly property bool picking: phase === "idle" || phase === "done"
+    readonly property bool idle: phase === "idle" || phase === "done"
+    // The experimental notice, until it was read once.
+    readonly property bool noticing: ready && idle && !transfer.noticeSeen
+    readonly property bool picking: idle && !noticing
     readonly property var registrations: ready ? transfer.registrations : []
     readonly property var current: registrationBox.currentIndex >= 0
                                    && registrationBox.currentIndex < registrations.length
@@ -58,13 +61,30 @@ Dialog {
     }
 
     header: ShelfTile.DialogHead {
-        eyebrow: qsTr("OrbisLinkTV")
+        eyebrow: qsTr("OrbisLinkTV · Experimental")
         title: qsTr("Send the registration to a TV")
         dialog: dialog
     }
 
     contentItem: ColumnLayout {
         spacing: 10
+
+        // Shown until read once; the code is still never remembered (spec 6.2).
+        Text {
+            Layout.fillWidth: true
+            Layout.leftMargin: Theme.dialogMargin
+            Layout.rightMargin: Theme.dialogMargin
+            visible: dialog.noticing
+            wrapMode: Text.WordWrap
+            color: Theme.text
+            font.pixelSize: 13
+            text: qsTr("Experimental: not yet tried with every TV and console.\n\n"
+                       + "What is sent: the Remote Play registration of the console and account you choose "
+                       + "(its passcode only if you tick it), encrypted for the TV that shows you a code.\n\n"
+                       + "It goes only over your local network, and only after you type the code the TV shows "
+                       + "and it matches. You can cancel until then, and decline on the TV after. "
+                       + "No code is remembered.")
+        }
 
         // ── Step 1: what, and to which TV.
         Text {
@@ -287,9 +307,15 @@ Dialog {
             spacing: 8
             Item { Layout.fillWidth: true }
             StyledButton {
-                text: dialog.picking ? qsTr("Close") : qsTr("Cancel")
+                text: dialog.idle ? qsTr("Close") : qsTr("Cancel")
                 enabled: dialog.phase !== "cancelling"
-                onClicked: dialog.picking ? dialog.close() : transfer.cancel()
+                onClicked: dialog.idle ? dialog.close() : transfer.cancel()
+            }
+            StyledButton {
+                visible: dialog.noticing
+                text: qsTr("Continue")
+                solid: true
+                onClicked: transfer.acknowledgeNotice()
             }
             StyledButton {
                 visible: dialog.picking

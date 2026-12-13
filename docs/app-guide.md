@@ -303,9 +303,17 @@ the console goes back to a game or the home screen (PS button).
 Remote Play registration made on this PC to OrbisLinkTV on the same network,
 so the TV streams without registering with a PIN of its own
 (orbislink-transfer/1, NOVA-SDK `docs/REGISTRATION_TRANSFER.md`). It is
-only in builds configured with `-DORBISLINK_WITH_TRANSFER=ON` (off by default
-and in the published packages, until it has been tried with a real
-OrbisLinkTV), and it only sends, from this PC to a TV.
+experimental (marked so in the menu and the dialog) and only in builds
+configured with `-DORBISLINK_WITH_TRANSFER=ON`: the testing builds
+(`vX.Y.Z-dev.N`, the Testing channel) have it; the stable releases and a
+build from source with the defaults do not, until it has been tried with a
+real OrbisLinkTV. It only sends, from this PC to a TV.
+
+The first time the dialog opens it says what is sent (the chosen console
+and account's registration, encrypted for the TV that shows the code), that
+it goes only over the local network and only after the TV's code matches,
+and that it can be cancelled; **Continue** hides that for good (kept in the
+settings). No code is remembered.
 
 The TV shares this PC's registration: the console sees both as the same
 device, and removing that device on the console cuts off this PC and the TV

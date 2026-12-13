@@ -1161,9 +1161,14 @@
         <translation>Mostrar as consolas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleChip.qml" line="237"/>
+        <location filename="../qml/orbislink/ConsoleChip.qml" line="240"/>
         <source>Send the registration to a TV…</source>
         <translation>Enviar o registo para a TV…</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleChip.qml" line="240"/>
+        <source>Experimental</source>
+        <translation>Experimental</translation>
     </message>
 </context>
 <context>
@@ -11424,92 +11429,110 @@
 <context>
     <name>TransferDialog</name>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="61"/>
-        <source>OrbisLinkTV</source>
-        <translation>OrbisLinkTV</translation>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="64"/>
+        <source>OrbisLinkTV · Experimental</source>
+        <translation>OrbisLinkTV · Experimental</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="62"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="65"/>
         <source>Send the registration to a TV</source>
         <translation>Enviar o registo para a TV</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="78"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="81"/>
+        <source>Experimental: not yet tried with every TV and console.
+
+What is sent: the Remote Play registration of the console and account you choose (its passcode only if you tick it), encrypted for the TV that shows you a code.
+
+It goes only over your local network, and only after you type the code the TV shows and it matches. You can cancel until then, and decline on the TV after. No code is remembered.</source>
+        <translation>Experimental: ainda não foi experimentado com todas as TVs e consolas.
+
+O que é enviado: o registo de Remote Play da consola e da conta que escolher (o código de acesso só se o marcar), cifrado para a TV que lhe mostra um código.
+
+Só passa pela sua rede local, e só depois de escrever o código que a TV mostra e este coincidir. Pode cancelar até lá, e recusar na TV depois. Nenhum código é guardado.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="98"/>
         <source>No registration can be sent: it takes a Remote Play registration made with an Account ID.</source>
         <translation>Nenhum registo pode ser enviado: é preciso um registo de Remote Play feito com um Account ID.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="89"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="109"/>
         <source>The TV will share this PC&apos;s registration: the console sees both as the same device. Removing that device on the console cuts off this PC and the TV alike. Send it only to your own TV.</source>
         <translation>A TV vai partilhar o registo deste PC: a consola vê os dois como o mesmo dispositivo. Remover esse dispositivo na consola corta o acesso a este PC e à TV. Envie-o só para a sua própria TV.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="112"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="132"/>
         <source>Include the passcode</source>
         <translation>Incluir o código de acesso</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="114"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="134"/>
         <source>No 4-digit passcode is saved for this console or account.</source>
         <translation>Não há um código de acesso de 4 algarismos guardado para esta consola ou conta.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="119"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="139"/>
         <source>TVs on this network</source>
         <translation>TVs nesta rede</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="129"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="149"/>
         <source>Looking for TVs… Open the receiving screen on the TV, or type the address it shows below.</source>
         <translation>À procura de TVs… Abre o ecrã de receção na TV, ou escreve abaixo o endereço que ela mostra.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="163"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="183"/>
         <source>announced as &quot;%1&quot;</source>
         <translation>anunciada como &quot;%1&quot;</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="185"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="205"/>
         <source>Or type the address the TV shows</source>
         <translation>Ou escreve o endereço que a TV mostra</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="201"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="221"/>
         <source>Connecting…</source>
         <translation>A ligar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="212"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="232"/>
         <source>6-digit code</source>
         <translation>Código de 6 algarismos</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="251"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="271"/>
         <source>Cancelling…</source>
         <translation>A cancelar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="251"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="271"/>
         <source>Waiting for the TV&apos;s answer…</source>
         <translation>À espera da resposta da TV…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="290"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="310"/>
         <source>Close</source>
         <translation>Fechar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="290"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="310"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="296"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="316"/>
+        <source>Continue</source>
+        <translation>Continuar</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="322"/>
         <source>Send</source>
         <translation>Enviar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="304"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="330"/>
         <source>Check</source>
         <translation>Verificar</translation>
     </message>
@@ -12346,7 +12369,7 @@
         <translation>O OrbisLink não conseguiu abrir</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="701"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="715"/>
         <source>OrbisLink ended with an error</source>
         <translation>O OrbisLink terminou com um erro</translation>
     </message>
@@ -16103,77 +16126,77 @@ A instalação fica à espera na fila e continua sozinha quando um deles respond
         <translation>um erro inesperado</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="217"/>
+        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="225"/>
         <source>Type the address the TV shows, for example 192.0.2.20 or 192.0.2.20:7721.</source>
         <translation>Escreve o endereço que a TV mostra, por exemplo 192.0.2.20 ou 192.0.2.20:7721.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="236"/>
+        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="244"/>
         <source>Send %1 (%2) to the TV at %3: type the code shown on the TV</source>
         <translation>Enviar %1 (%2) para a TV em %3: escreve o código mostrado na TV</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="254"/>
+        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="262"/>
         <source>Type the 6 digits the TV shows</source>
         <translation>Escreve os 6 algarismos que a TV mostra</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="255"/>
+        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="263"/>
         <source>Wrong code. 1 try left.</source>
         <translation>Código errado. Resta 1 tentativa.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="256"/>
+        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="264"/>
         <source>Wrong code. %1 tries left.</source>
         <translation>Código errado. Restam %1 tentativas.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="268"/>
+        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="276"/>
         <source>Confirm on %1 with the code %2</source>
         <translation>Confirma em %1 com o código %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="310"/>
+        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="318"/>
         <source>Registration saved on the TV</source>
         <translation>Registo guardado na TV</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="311"/>
+        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="319"/>
         <source>The TV declined the registration</source>
         <translation>A TV recusou o registo</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="313"/>
+        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="321"/>
         <source>No valid answer from the TV: check on the TV whether the registration was saved.</source>
         <translation>Sem resposta válida da TV: vê na TV se o registo foi guardado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="316"/>
+        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="324"/>
         <source>The TV did not accept the connection. It may be busy with another PC, its window may be closed, the address may be wrong, or this PC may not be on the TV&apos;s network.</source>
         <translation>A TV não aceitou a ligação. Pode estar ocupada com outro PC (TV ocupada), a janela de receção pode estar fechada, o endereço pode estar errado ou este PC pode não estar na rede da TV.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="319"/>
+        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="327"/>
         <source>The TV closed the connection.</source>
         <translation>A TV fechou a ligação.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="320"/>
+        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="328"/>
         <source>Wrong code three times: sending cancelled.</source>
         <translation>Código errado três vezes: envio cancelado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="321"/>
+        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="329"/>
         <source>Sending cancelled.</source>
         <translation>Envio cancelado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="323"/>
+        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="331"/>
         <source>The transfer stopped: %1.</source>
         <translation>O envio parou: %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="326"/>
+        <location filename="../src/orbislink/qt/transfer_controller.cpp" line="334"/>
         <source>The TV ended the transfer: %1.</source>
         <translation>A TV terminou o envio: %1.</translation>
     </message>
