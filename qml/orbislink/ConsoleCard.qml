@@ -426,7 +426,7 @@ Item {
             Accessible.name: card.accountLabel
         }
         ToolTip.visible: chipArea.containsMouse && !accountMenu.visible
-        ToolTip.text: qsTr("The account (PSID) Remote Play uses on this console")
+        ToolTip.text: qsTr("The PSN account Remote Play uses on this console")
 
         Menu {
             id: accountMenu

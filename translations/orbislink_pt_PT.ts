@@ -195,17 +195,12 @@
 <context>
     <name>AccountManager</name>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="80"/>
-        <source>Account IDs (PSID)</source>
-        <translation>Account IDs (PSID)</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/AccountManager.qml" line="82"/>
         <source>Add Account ID…</source>
         <translation>Adicionar Account ID…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="121"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="133"/>
         <source>No Account ID saved yet.</source>
         <translation>Ainda não há nenhum Account ID guardado.</translation>
     </message>
@@ -220,97 +215,107 @@
         <translation>PlayStation Network</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="131"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="80"/>
+        <source>Account IDs (PSN)</source>
+        <translation>Account IDs (PSN)</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/AccountManager.qml" line="106"/>
+        <source>An Account ID is the ID of your PSN account (PlayStation Network), the same on every console you sign in to. It is not the console&apos;s PSID, which identifies the console itself and is not used here.</source>
+        <translation>Um Account ID é o ID da sua conta PSN (PlayStation Network), o mesmo em todas as consolas em que inicia sessão. Não é o PSID da consola, que identifica a própria consola e não é usado aqui.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/AccountManager.qml" line="143"/>
         <source>Remote Play needs one to register this PC on a console.</source>
         <translation>O Remote Play precisa de um para registar este PC numa consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="208"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="220"/>
         <source>registered on %1</source>
         <translation>registado em %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="209"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="221"/>
         <source>not registered on any console yet</source>
         <translation>ainda não registado em nenhuma consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="218"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="230"/>
         <source>PIN saved</source>
         <translation>PIN guardado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="218"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="230"/>
         <source>no PIN saved</source>
         <translation>sem PIN guardado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="221"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="233"/>
         <source>Edit</source>
         <translation>Editar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="230"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="242"/>
         <source>Confirm?</source>
         <translation>Confirmar?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="230"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="242"/>
         <source>Remove</source>
         <translation>Remover</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="232"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="244"/>
         <source>Removes it from the list. Consoles that used it are left without one; registrations already made stay.</source>
         <translation>Tira-o da lista. As consolas que o usavam ficam sem nenhum; os registos já feitos mantêm-se.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="263"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="275"/>
         <source>New Account ID</source>
         <translation>Novo Account ID</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="263"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="275"/>
         <source>Edit Account ID</source>
         <translation>Editar Account ID</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="268"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="280"/>
         <source>Username</source>
         <translation>Nome de utilizador</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="272"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="284"/>
         <source>PSN username, to tell it apart</source>
         <translation>Nome de utilizador da PSN, para o distinguir</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="276"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="288"/>
         <source>Account ID</source>
         <translation>Account ID</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="289"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="301"/>
         <source>Remote Play PIN</source>
         <translation>PIN de Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="302"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="314"/>
         <source>Optional — 4 or 8 digits</source>
         <translation>Opcional — 4 ou 8 dígitos</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="314"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="326"/>
         <source>4 digits: the account&apos;s passcode, sent when the console asks for it while connecting — unless that console has its own PIN (Consoles → Edit). 8 digits: the pairing PIN, filled in when this account registers (the console shows a new one each time).</source>
         <translation>4 dígitos: o código de acesso da conta, enviado quando a consola o pede ao ligar — a não ser que essa consola tenha o seu próprio PIN (Consolas → Editar). 8 dígitos: o PIN de emparelhamento, preenchido quando esta conta se regista (a consola mostra um novo de cada vez).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="326"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="338"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="331"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="343"/>
         <source>Save</source>
         <translation>Guardar</translation>
     </message>
@@ -1011,6 +1016,11 @@
         <translation>Pronta</translation>
     </message>
     <message>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="429"/>
+        <source>The PSN account Remote Play uses on this console</source>
+        <translation>A conta PSN com que o Remote Play entra nesta consola</translation>
+    </message>
+    <message>
         <location filename="../qml/orbislink/ConsoleCard.qml" line="506"/>
         <source>In use</source>
         <translation>Em uso</translation>
@@ -1046,11 +1056,6 @@
         <location filename="../qml/orbislink/ConsoleCard.qml" line="482"/>
         <source>Console</source>
         <translation>Consola</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="429"/>
-        <source>The account (PSID) Remote Play uses on this console</source>
-        <translation>A conta (PSID) com que o Remote Play entra nesta consola</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleCard.qml" line="451"/>
@@ -7983,6 +7988,11 @@
         <translation>Escolher…</translation>
     </message>
     <message>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="582"/>
+        <source>Account IDs (PSN)</source>
+        <translation>Account IDs (PSN)</translation>
+    </message>
+    <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="869"/>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="885"/>
         <source>Phone page</source>
@@ -8268,11 +8278,6 @@
         <location filename="../qml/orbislink/SettingsDialog.qml" line="564"/>
         <source>Preferences</source>
         <translation>Preferências</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="582"/>
-        <source>Account IDs (PSID)</source>
-        <translation>Account IDs (PSID)</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="583"/>

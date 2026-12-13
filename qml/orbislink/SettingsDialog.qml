@@ -579,7 +579,7 @@ Dialog {
                     Repeater {
                         model: [
                             { icon: "monitor", label: qsTr("Consoles") },
-                            { icon: "id-card", label: qsTr("Account IDs (PSID)") },
+                            { icon: "id-card", label: qsTr("Account IDs (PSN)") },
                             { icon: "server", label: qsTr("Console in use") },
                             { icon: "cast", label: qsTr("Remote Play") },
                             { icon: "sparkles", label: qsTr("Personalisation") },

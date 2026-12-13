@@ -77,7 +77,7 @@ ColumnLayout {
         Layout.rightMargin: 40
         Layout.bottomMargin: 8
         eyebrow: qsTr("PlayStation Network")
-        title: qsTr("Account IDs (PSID)")
+        title: qsTr("Account IDs (PSN)")
         StyledButton {
             text: qsTr("Add Account ID…")
             primary: true
@@ -96,6 +96,18 @@ ColumnLayout {
                    + "which one to use.")
         color: Theme.textSecondary
         font.pixelSize: 13
+        wrapMode: Text.WordWrap
+    }
+
+    // Users mix the two up: the PSN account's ID is not the console's PSID.
+    Text {
+        Layout.fillWidth: true
+        Layout.bottomMargin: 4
+        text: qsTr("An Account ID is the ID of your PSN account (PlayStation Network), the same on every "
+                   + "console you sign in to. It is not the console's PSID, which identifies the console itself "
+                   + "and is not used here.")
+        color: Theme.textSecondary
+        font.pixelSize: 12
         wrapMode: Text.WordWrap
     }
 
