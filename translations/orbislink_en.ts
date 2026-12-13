@@ -5,8 +5,8 @@
     <name>AboutPage</name>
     <message>
         <location filename="../qml/orbislink/AboutPage.qml" line="45"/>
-        <source>Console provider: the NOVA Bridge&apos;s protocol, through NOVA-SDK&apos;s client · MIT</source>
-        <translation>Console provider: the NOVA Bridge&apos;s protocol, through NOVA-SDK&apos;s client · MIT</translation>
+        <source>Console provider: the NOVA Bridge&apos;s protocol, through NOVA-SDK&apos;s client · Apache-2.0</source>
+        <translation>Console provider: the NOVA Bridge&apos;s protocol, through NOVA-SDK&apos;s client · Apache-2.0</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/AboutPage.qml" line="46"/>

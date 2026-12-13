@@ -42,7 +42,7 @@ ColumnLayout {
                 continue
             out.push({ name: items[i].name, url: urls[id], version: items[i].versions,
                        what: id === "nova"
-                             ? qsTr("Console provider: the NOVA Bridge's protocol, through NOVA-SDK's client · MIT")
+                             ? qsTr("Console provider: the NOVA Bridge's protocol, through NOVA-SDK's client · Apache-2.0")
                              : qsTr("Console provider: its interface, for interoperability; none of its code is in OrbisLink") })
         }
         return out

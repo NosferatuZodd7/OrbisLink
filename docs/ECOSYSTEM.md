@@ -31,7 +31,7 @@ Code, comments, commit messages and docs are in English.
 | OrbisLink | Desktop app (Qt 6/QML, C++17): FTP, installer, Remote Play (chiaki-ng), save vault, trophies, payloads, klog, phone remote. Branch `beta` = development. | AGPL-3.0-or-later |
 | OrbisLinkTV | Android TV Remote Play client (Kotlin, Compose for TV, chiaki-ng via JNI), DS4/DualSense. | AGPL-3.0-or-later (+ OpenSSL exception) |
 | NOVA-HEN | Console-side runtime + NOVA Bridge server; PS4 and PS5 backends kept separate. | proposed GPL-3.0-or-later (to confirm) |
-| NOVA-SDK | Protocol (`nova::protocol`), C++ client, C ABI, mock Bridge. | proposed MIT (to confirm) |
+| NOVA-SDK | Protocol (`nova::protocol`), C++ client, C ABI, mock Bridge. | Apache-2.0 |
 | NOVA Bridge | Versioned JSON-over-WebSocket control plane, contract in NOVA-SDK `docs/PROTOCOL.md`. | — |
 | chiaki-ng | Remote Play engine (submodule). | AGPL-3.0 |
 | nexHEN | Third-party PS4/PS5 HEN; reference only, see OrbisLink `docs/NEXHEN_STUDY.md`. | GPL-3.0-or-later |

@@ -35,7 +35,7 @@ set(NOVA_SDK_DIR "" CACHE PATH "A NOVA-SDK checkout; empty: fetched at NOVA_SDK_
 # NOVA-HEN pins the same one, since a Bridge and a client on different SDKs may
 # not accept each other's message signatures. Keep NOVA_SDK_REF in
 # .github/workflows/ci.yml equal. Not a cache entry: a bump here moves every build.
-set(NOVA_SDK_COMMIT "608526daa9376204b559a0aade52294fc8539c94")
+set(NOVA_SDK_COMMIT "127d6fb49b42b96afdf38eb48a93adf05e600357")
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 find_package(CURL REQUIRED)

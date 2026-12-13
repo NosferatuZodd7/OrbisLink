@@ -53,15 +53,29 @@ GPL-3.0 terms applying to the ported parts.
 
 Builds configured with `-DORBISLINK_WITH_NOVA=ON` (off by default, and off in
 the published packages) link NOVA-SDK's client statically. A binary built that
-way carries the two MIT notices below with the AGPL-3.0; MIT code may be
-combined with code under the AGPL-3.0.
+way carries NOVA-SDK's Apache-2.0 licence and NOTICE, and the MIT notice of
+the JSON library it brings, with the AGPL-3.0; Apache-2.0 and MIT code may be
+combined with code under the AGPL-3.0 (version 3 of the GPL family).
 
 | | |
 |---|---|
-| Project | [NOVA-SDK](https://github.com/NosferatuZodd7/NOVA-SDK), MIT (`LICENSE` at its root), Copyright (c) 2026 NosferatuZodd7 and NOVA-SDK contributors |
+| Project | [NOVA-SDK](https://github.com/NosferatuZodd7/NOVA-SDK), Apache License 2.0 (`LICENSE` and `NOTICE` at its root), Copyright 2026 NosferatuZodd7 and NOVA-SDK contributors |
 | Commit | the one `NOVA_SDK_COMMIT` names in `CMakeLists.txt` |
 | Used | the client library (`nova::client`) and its protocol code, in `orbislink-gui` and `orbislink-cli`; its mock Bridge in the tests only |
 | Brings | [nlohmann/json](https://github.com/nlohmann/json) 3.11.3, MIT, Copyright (c) 2013-2023 Niels Lohmann (header-only, `third_party/nlohmann/` in NOVA-SDK) |
+
+NOVA-SDK's `NOTICE`, carried as Apache-2.0 §4(d) asks:
+
+```
+NOVA-SDK
+Copyright 2026 NosferatuZodd7 and NOVA-SDK contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product bundles nlohmann/json 3.11.3 (third_party/nlohmann/json.hpp),
+Copyright (c) 2013-2023 Niels Lohmann, licensed under the MIT License
+(third_party/nlohmann/LICENSE.MIT). See THIRD_PARTY_NOTICES.md.
+```
 
 ## In the tests only
 
