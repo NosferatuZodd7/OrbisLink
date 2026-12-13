@@ -160,10 +160,6 @@ std::string redactSensitive(const std::string &text)
 	// library refuses the pattern, redaction is lost but the app is not.
 	// (Without this, a regex_error here would silently kill the process on
 	// the first message written.)
-	static bool available = true;
-	if(!available)
-		return text;
-
 	static const std::vector<std::regex> patterns = []() {
 		std::vector<std::regex> compiled;
 		try
@@ -190,14 +186,50 @@ std::string redactSensitive(const std::string &text)
 	}
 	catch(const std::exception &)
 	{
-		available = false;
-		return text;
+		// A match can fail at run time (MSVC's complexity limit on a long
+		// input): that one message is withheld, never written unredacted.
+		return "(message withheld: it could not be redacted)";
 	}
 }
 
+static std::string redactLineForSharing(const std::string &line);
+
 std::string redactForSharing(const std::string &text, const std::vector<std::string> &names)
 {
-	std::string out = redactSensitive(text);
+	// Line by line, so that one long input cannot exceed a regex library's
+	// limits (MSVC throws error_complexity) and take the whole report with it:
+	// a line that cannot be redacted is left out instead.
+	std::string out;
+	size_t start = 0;
+	while(start <= text.size())
+	{
+		size_t end = text.find('\n', start);
+		if(end == std::string::npos)
+			end = text.size();
+		out += redactLineForSharing(text.substr(start, end - start));
+		if(end == text.size())
+			break;
+		out += '\n';
+		start = end + 1;
+	}
+	for(const std::string &name : names)
+	{
+		const std::string wanted = toLower(trim(name));
+		if(wanted.size() < 2)
+			continue;
+		std::string lowered = toLower(out);
+		for(size_t at = lowered.find(wanted); at != std::string::npos; at = lowered.find(wanted, at + 6))
+		{
+			out.replace(at, wanted.size(), "[name]");
+			lowered.replace(at, wanted.size(), "[name]");
+		}
+	}
+	return out;
+}
+
+static std::string redactLineForSharing(const std::string &line)
+{
+	std::string out = redactSensitive(line);
 	try
 	{
 		// A whole IPv4 address (each part up to 255), but loopback, 0.0.0.0
@@ -238,19 +270,7 @@ std::string redactForSharing(const std::string &text, const std::vector<std::str
 	catch(const std::exception &)
 	{
 		// Without the patterns, nothing would be scrubbed: better nothing at all.
-		return "(the report could not be redacted on this system)\n";
-	}
-	for(const std::string &name : names)
-	{
-		const std::string wanted = toLower(trim(name));
-		if(wanted.size() < 2)
-			continue;
-		std::string lowered = toLower(out);
-		for(size_t at = lowered.find(wanted); at != std::string::npos; at = lowered.find(wanted, at + 6))
-		{
-			out.replace(at, wanted.size(), "[name]");
-			lowered.replace(at, wanted.size(), "[name]");
-		}
+		return "(line left out: it could not be redacted)";
 	}
 	return out;
 }

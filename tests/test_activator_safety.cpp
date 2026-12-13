@@ -98,4 +98,13 @@ ORBISLINK_TEST(a_report_to_share_hides_addresses_ids_and_names)
 	}
 }
 
+// Redacted line by line: a long line next to a short one does not take the short one's redaction with it.
+ORBISLINK_TEST(redact_for_sharing_goes_line_by_line)
+{
+	const std::string report = std::string(8192, 'a') + "@\naddress 192.0.2.10\n";
+	const std::string out = redactForSharing(report);
+	CHECK(!has(out, "192.0.2.10"));
+	CHECK(has(out, "address [ip]\n"));
+}
+
 TEST_MAIN()
