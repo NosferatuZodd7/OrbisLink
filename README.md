@@ -1,4 +1,4 @@
-<p align="center"><img src="src/icons/logoorbis.png" alt="OrbisLink logo" width="160"></p>
+<p align="center"><img src="docs/images/logo.png" alt="OrbisLink logo" width="160"></p>
 
 # OrbisLink
 
@@ -14,7 +14,7 @@ the console.
 > those: a games library, the PS1/PS2 converter, a homebrew store of several
 > stores, a save vault and a payload manager — some of it still to be
 > confirmed on real consoles, as
-> [What works, and what is in development](#status)
+> [Status](#status)
 > says. The app is in English, with a Portuguese translation.
 
 **NOVA ecosystem:** [OrbisLink](https://github.com/NosferatuZodd7/OrbisLink) (desktop app),
