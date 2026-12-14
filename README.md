@@ -3,39 +3,34 @@
 # OrbisLink
 
 I created this repo to make a jailbroken PS4/PS5 easier to use.
-A desktop app that brings together, in one window, **Remote Play** for a PS4
-or PS5, **installing .pkg files by drag and drop**, and an **FTP client** for
-the console. It is the desktop member of the NOVA ecosystem, with
-[OrbisLinkTV](https://github.com/NosferatuZodd7/OrbisLinkTV) (Android TV) and
-the [NOVA Runtime](https://github.com/NosferatuZodd7/NOVA-HEN), a services
-payload for a console already in homebrew state
-([docs/ECOSYSTEM.md](docs/ECOSYSTEM.md)).
+A desktop app (Windows and Linux) that brings together, in one window, **Remote Play** for a PS4 or PS5,
+**installing .pkg files by drag and drop**, and an **FTP client** for the console.
 
-> **Status:** stable **v1.4.3**. Remote Play works on real PS4 and PS5
-> consoles (discovery, registration, 1080p/60 video, sound, microphone,
-> controller and keyboard). Installing pkg files and FTP need a jailbroken
-> console that runs an installer and an FTP server: GoldHEN on a PS4; etaHEN,
-> or ftpsrv and Prospero Manager, on a PS5. Besides
-> those: a games library, the PS1/PS2 converter, a homebrew store of several
-> stores, a save vault and a payload manager — some of it still to be
-> confirmed on real consoles, as
-> [What works, and what is in development](#what-works-and-what-is-in-development)
-> says. The app is in English, with a Portuguese translation.
+> **Status:** stable **v1.4.3**, beta `v1.4.4-dev.N`. Remote Play works on real PS4 and PS5 consoles (discovery,
+> registration, 1080p/60 video, sound, microphone, controller and keyboard). Installing pkg files and FTP need a
+> jailbroken console that runs an installer and an FTP server: GoldHEN on a PS4; etaHEN, or ftpsrv and Prospero
+> Manager, on a PS5. Besides those: a games library, the PS1/PS2 converter, a homebrew store of several stores, a save
+> vault and a payload manager; some of it is still to be confirmed on real consoles, as [Status](#status) says. The
+> app is in English, with a Portuguese translation.
 
-## What works, and what is in development
+**NOVA ecosystem:** [OrbisLink](https://github.com/NosferatuZodd7/OrbisLink) (desktop app),
+[OrbisLink TV](https://github.com/NosferatuZodd7/OrbisLinkTV) (Android TV app),
+[NOVA Runtime](https://github.com/NosferatuZodd7/NOVA-HEN) (console services payload, repository `NOVA-HEN`) and
+[NOVA-SDK](https://github.com/NosferatuZodd7/nova-sdk) (Bridge protocol and client SDK).
+How they fit together: [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md).
 
-There are two versions: the **stable** one (v1.4.3, on `main`) and the
-**beta** (test builds from the `beta` branch, `vX.Y.Z-dev.N`), where new work
-lands first. The app is made for the PS4 and the PS5 alike. To try the beta:
-**Settings → Updates → Testing (branch builds)**, or a pre-release from the
-Releases page.
+## Status
+
+Two versions: the **stable** one (v1.4.3, on `main`) and the **beta** (testing builds from the `beta` branch,
+`vX.Y.Z-dev.N`), where new work lands first. The app is made for the PS4 and the PS5 alike. To try the beta:
+**Settings → Updates → Testing (branch builds)**, or a pre-release from the Releases page.
 
 | Mark | Means |
 |---|---|
-| ✅ | Works: confirmed on a real console (or needs no console) |
-| 🧪 | Done and tested against the mock console; still to be confirmed on a real console |
-| 🚧 | Not working yet, or still being built |
-| — | Does not apply to that console |
+| ✅ | Verified on a real console (or needs none) |
+| 🧪 | Built and covered by automated tests; not yet confirmed on a real console |
+| 🚧 | In development |
+| — | Does not apply |
 
 ### Stable (v1.4.3)
 
@@ -93,26 +88,27 @@ Releases page.
 
 ### New in the beta
 
-Nothing yet: what was in the beta is the stable v1.4.3 above. New work
-lands in the beta first, and shows here.
-
-### In development (not in a build yet)
-
-On the development branch and checked only by automated tests (the mock
-console, the mock NOVA Bridge, recorded replies); none of it is in the beta
-yet, and none of it has run on a real console.
+In the testing builds (`v1.4.4-dev.N`, from the `beta` branch), not yet in a stable.
 
 | Feature | PS4 | PS5 |
 |---|---|---|
+| A banner for OrbisLink TV under the console cards: its details, a QR code and the releases link; closed for good with its ✕ or in Settings › General › Tips | 🧪 | 🧪 |
+| Orbit theme: an animated background drawn by code, Graphite and Indigo palettes, animation On, Reduced or Off; the new app mark in empty states and About | 🧪 | 🧪 |
+| Console health and safety: nexHEN's services read from its `config.ini` (read only) with warnings, and a redacted report to share | 🧪 | 🧪 |
+| nexHEN installs followed by item: pause, resume, cancel, retry, remove, its version and its refusals in words | 🧪 | — |
 | **Console providers**: one interface for each service a console may run — the NOVA Runtime's Bridge, GoldHEN's Remote Package Installer, nexHEN, etaHEN's DPI v2, Prospero Manager; an install goes through the first one that answers and offers installing, else FTP and installing by hand; each provider's checked versions shown in the status panel and the credits | 🧪 | 🧪 |
 | The provider chosen per console (Consoles → Edit → **Provider**, *Automatic* by default), switched without restarting; `orbislink-cli --provider` | 🧪 | 🧪 |
-| Pairing with the [NOVA Runtime](https://github.com/NosferatuZodd7/NOVA-HEN)'s Bridge (a 6-digit code printed where the payload was loaded) for the console's status and live events; builds with `ORBISLINK_WITH_NOVA` only | 🧪 | 🧪 |
+| Pairing with the [NOVA Runtime](https://github.com/NosferatuZodd7/NOVA-HEN)'s Bridge (a 6-digit code printed where the payload was loaded) for the console's status and live events; testing builds only, marked experimental | 🧪 | 🧪 |
 | The *not streaming this screen* notice also ends when the console keeps streaming a still picture and the picture then changes | 🧪 | 🧪 |
+| Sending a Remote Play registration to OrbisLink TV on the local network, after the code the TV shows matches; testing builds only, marked experimental | 🧪 | 🧪 |
 
-Everything still missing, and why, is in
-[What is missing, and why](#what-is-missing-and-why).
+### In development
 
-## The interface
+Nothing outside the beta at the moment: new work lands in the beta first.
+
+Everything still missing, and why, is in [Limitations](#limitations).
+
+## Features
 
 Taken on a real PS4 (GoldHEN) with v1.4.3.
 
@@ -234,18 +230,7 @@ versions, or the test builds of the `beta` branch.*
 
 Only the PSN account names (and the Account ID number) are blurred.
 
-## Intended use
-
-For the user's own consoles, for homebrew and copies of games the user
-legally owns. **The app does not include, download, index or suggest sources
-of games**, and it does not run a jailbreak: the console must already be
-running GoldHEN (PS4) or a jailbreak such as etaHEN (PS5). The homebrew store
-comes with two homebrew stores — homebrew.page's signed catalog and PKG-Zone,
-the store the PS4's Homebrew Store reads; a store the user adds is the user's
-own choice. The Payloads page starts or installs a payload only when the user
-asks.
-
-## What the console needs
+## Requirements
 
 | Service | Port | How to turn it on |
 |---|---|---|
@@ -276,6 +261,40 @@ in parts), then installs it; a password is asked for in the app. Archives
 are opened by [7-Zip](https://www.7-zip.org), which comes with the Windows
 installer and the AppImage (nothing else to install); a build of your own
 uses an installed one (`7z.exe`, or `7zz`/`7z` on the `PATH`).
+
+## Download
+
+The binaries are produced by GitHub Actions
+([the "Release" workflow](.github/workflows/release.yml)):
+
+* **Windows x64** — `OrbisLink-<version>-setup.exe` (installer).
+* **Linux x86-64** — `OrbisLink-<version>-x86_64.AppImage` (graphical interface) and
+  `orbislink-<version>-linux-x86_64.tar.gz` (command line).
+
+There are two kinds of release:
+
+* **Stable** — `vX.Y.Z`, published on purpose from `main`
+  (**Actions → Release → Run workflow** on `main`, with the version). It is
+  what the repository page shows as the latest release.
+* **Test builds** — `vX.Y.Z-dev.N`, published automatically on **every push**
+  to the `beta` branch, as pre-releases (or by hand, with **Run workflow** and
+  an empty version). Only the three most recent are kept; of the stables, only the latest.
+
+There are two branches: `main` is the official one, and stable releases come
+from it; `beta` is where changes land first, and they move to `main` once
+tested.
+
+The app updates itself from here: in **Settings → Updates**, the **Stable**
+channel only sees final releases; the **Testing (branch builds)** channel
+also sees every test build, and installs it in one click (with the SHA-256
+checked before the installer runs).
+
+The Windows installer puts the program in `C:\Program Files\OrbisLink`,
+creates Start Menu shortcuts, registers the uninstaller and — if you leave
+the option on — **creates the firewall rule** that lets the console download
+pkg files from the PC (without it, installs stay at 0 bytes).
+
+## Usage
 
 ### Registering Remote Play
 
@@ -361,36 +380,16 @@ be joined first).
 The rest of **Games** is a library of every place games can be, on the
 console and on this PC; a disc found there converts the same way.
 
-## Download (pre-built)
+## Safety and privacy
 
-The binaries are produced by GitHub Actions
-([the "Release" workflow](.github/workflows/release.yml)):
-
-* **Windows x64** — `OrbisLink-<version>-setup.exe` (installer).
-* **Linux x86-64** — `orbislink-<version>-linux-x86_64.tar.gz` (command line).
-
-There are two kinds of release:
-
-* **Stable** — `vX.Y.Z`, published on purpose from `main`
-  (**Actions → Release → Run workflow** on `main`, with the version). It is
-  what the repository page shows as the latest release.
-* **Test builds** — `vX.Y.Z-dev.N`, published automatically on **every push**
-  to the `beta` branch, as pre-releases (or by hand, with **Run workflow** and
-  an empty version). Only the five most recent are kept.
-
-There are two branches: `main` is the official one, and stable releases come
-from it; `beta` is where changes land first, and they move to `main` once
-tested.
-
-The app updates itself from here: in **Settings → Updates**, the **Stable**
-channel only sees final releases; the **Testing (branch builds)** channel
-also sees every test build, and installs it in one click (with the SHA-256
-checked before the installer runs).
-
-The Windows installer puts the program in `C:\Program Files\OrbisLink`,
-creates Start Menu shortcuts, registers the uninstaller and — if you leave
-the option on — **creates the firewall rule** that lets the console download
-pkg files from the PC (without it, installs stay at 0 bytes).
+For the user's own consoles, for homebrew and copies of games the user
+legally owns. **The app does not include, download, index or suggest sources
+of games**, and it does not run a jailbreak: the console must already be
+running GoldHEN (PS4) or a jailbreak such as etaHEN (PS5). The homebrew store
+comes with two homebrew stores — homebrew.page's signed catalog and PKG-Zone,
+the store the PS4's Homebrew Store reads; a store the user adds is the user's
+own choice. The Payloads page starts or installs a payload only when the user
+asks.
 
 ## Building
 
@@ -426,7 +425,7 @@ sudo apt install mingw-w64 nsis
 libcurl (TLS through Windows' Schannel, no OpenSSL) and links everything
 statically.
 
-## Trying it without a console
+### Trying it without a console
 
 `tools/mock-console/` has a fake console: an anonymous FTP server and the
 installer API on 12800, which really downloads the pkg files from the local
@@ -447,7 +446,7 @@ python3 tools/mock-console/make_test_pkg.py /tmp/game.pkg --padding 4000000
 
 The same run happens automatically in `ctest -R integration_mock_console`.
 
-## With a real console
+### With a real console
 
 ```bash
 ./build/orbislink-cli services --host 192.0.2.42
@@ -461,6 +460,83 @@ Windows, the firewall asks for permission — it must be granted, or the
 console cannot download from the PC.
 
 `orbislink-cli --help` lists every command.
+
+## Limitations
+
+The full list, checked against the code, is in
+[`docs/status.md`](docs/status.md). In short:
+
+**Remote Play over PSN.** Local network only. Connecting from outside needs
+Sony's *holepunch* infrastructure, which chiaki-ng supports but which needs
+an account and an authentication path this project does not have yet.
+
+**Installing on a PS5.** Remote Package Installer's API is not on the PS5,
+so the app speaks etaHEN's DPI v2
+and Prospero Manager's package API; both were checked against their source
+and the mock console, and still have to be confirmed on a real PS5.
+
+**PS5 game packages.** No open tool builds PS5 fake packages yet, so PS5
+games and apps go on the home screen through ShadowMountPlus instead
+of being installed.
+
+**Real blur behind the glass.** The visual language is built from stacked
+translucent layers. Real blur needs `QtQuick.Effects` (Qt 6.5+), and the
+screenshots are built with 6.4.
+
+**Code signing.** The installer is not signed, so Windows shows the
+SmartScreen warning on the first run. A code-signing certificate costs a few
+hundred euros a year, which is not justified for a project that is not sold.
+
+### Manual test checklist on real consoles
+
+- [x] Remote Play discovery and registration (PS4 and PS5)
+- [x] Remote Play registration and connection on a PS4 that does not answer discovery
+- [x] Microphone in a PS5 party
+- [x] PS2 disc converted, sent and installed on a PS4 (Remote Package Installer)
+- [x] FTP on a jailbroken PS5: browse, upload, move folders
+- [ ] Waking a PS5 from rest mode with one click
+- [ ] Stable stream during a 10 GB+ FTP upload
+- [ ] Direct install of a pkg > 4 GB
+- [ ] Game + patch + DLC dropped together (order gd → gp → ac)
+- [ ] Network drop halfway and resume
+- [ ] Windows firewall blocking → correct message
+- [ ] FTP upload resume with `REST`/`APPE` (to be confirmed, see `docs/validation.md` §9)
+- [ ] Install on a PS5 through DPI v2 or Prospero Manager
+- [ ] Moving files between the console's drives
+- [ ] Save vault: back up and send back, PS4 and PS5
+- [ ] Payloads page on a PS4 and a PS5
+- [ ] Homebrew store app installed and on the home screen of a PS5
+- [ ] A PKG-Zone package installed from the store on a PS4 and a PS5
+
+## Troubleshooting
+
+**Drag and drop does nothing and the cursor shows the "forbidden" sign.**
+The app is running as administrator. Windows does not let you drag files
+from Explorer — which runs without elevated privileges — onto a window that
+has them, and it blocks the messages without telling anyone. Close it and
+open it from the normal shortcut; OrbisLink does not need privileges for
+anything.
+
+**Remote Play connects but there is no sound.** Export the diagnostics
+(Ctrl+L → "Save report"). The *Remote Play — sound path* section shows the
+nine stages between the decoder and the sound card, with their counters, and
+says at which one the flow drops to zero.
+
+**I chose 1080p and the picture did not change.** Only the PS4 Pro and the
+PS5 do 1080p over Remote Play. On a regular PS4 the console itself lowers the
+request to 720p — the app says so when it happens, and the stream bar shows
+the real picture size and the measured fps.
+
+**The console rejects the registration.** The app says the console's reason.
+"Did not recognise the Account ID" usually means the wrong account, or the
+bytes in the wrong order (see [Registering Remote Play](#registering-remote-play)).
+
+**The window does not open at all.** See `IF THE WINDOW DOES NOT OPEN` in the
+`README.txt` that comes with the installer: on machines without graphics
+acceleration, the next start switches to software rendering by itself.
+
+In every case, the diagnostics (Ctrl+L) say what happened. They do not
+include the Account ID or the registration keys — only their lengths.
 
 ## Layout
 
@@ -491,103 +567,23 @@ translations/         Portuguese translation (the source language is English)
 
 ## Documentation
 
-* [`docs/specification.md`](docs/specification.md) — the specification, with
+- [`docs/specification.md`](docs/specification.md): the specification, with
   the **[VALIDATE]** points resolved.
-* [`docs/validation.md`](docs/validation.md) — what was confirmed, where, and
+- [`docs/validation.md`](docs/validation.md): what was confirmed, where, and
   how it differs from the original specification.
-* [`docs/error_codes.md`](docs/error_codes.md) — console error codes and the
+- [`docs/error_codes.md`](docs/error_codes.md): console error codes and the
   ones still without a source.
-* [`docs/architecture.md`](docs/architecture.md) — modules, threads and flows.
-* [`docs/status.md`](docs/status.md) — what is done and what is missing,
+- [`docs/architecture.md`](docs/architecture.md): modules, threads and flows.
+- [`docs/status.md`](docs/status.md): what is done and what is missing,
   item by item.
-* [`docs/PROVIDERS.md`](docs/PROVIDERS.md) — the console providers: what each
+- [`docs/PROVIDERS.md`](docs/PROVIDERS.md): the console providers, what each
   one offers, the versions checked, and the order *Automatic* tries them in.
-* [`docs/NOVA_INTEGRATION.md`](docs/NOVA_INTEGRATION.md) — pairing with the
+- [`docs/NOVA_INTEGRATION.md`](docs/NOVA_INTEGRATION.md): pairing with the
   NOVA Runtime's Bridge.
-* [`docs/ECOSYSTEM.md`](docs/ECOSYSTEM.md) — how OrbisLink, OrbisLinkTV,
+- [`docs/ECOSYSTEM.md`](docs/ECOSYSTEM.md): how OrbisLink, OrbisLinkTV,
   NOVA-SDK and the NOVA Runtime fit together.
 
-## If something does not work
-
-**Drag and drop does nothing and the cursor shows the "forbidden" sign.**
-The app is running as administrator. Windows does not let you drag files
-from Explorer — which runs without elevated privileges — onto a window that
-has them, and it blocks the messages without telling anyone. Close it and
-open it from the normal shortcut; OrbisLink does not need privileges for
-anything.
-
-**Remote Play connects but there is no sound.** Export the diagnostics
-(Ctrl+L → "Save report"). The *Remote Play — sound path* section shows the
-nine stages between the decoder and the sound card, with their counters, and
-says at which one the flow drops to zero.
-
-**I chose 1080p and the picture did not change.** Only the PS4 Pro and the
-PS5 do 1080p over Remote Play. On a regular PS4 the console itself lowers the
-request to 720p — the app says so when it happens, and the stream bar shows
-the real picture size and the measured fps.
-
-**The console rejects the registration.** The app says the console's reason.
-"Did not recognise the Account ID" usually means the wrong account, or the
-bytes in the wrong order (see [Registering Remote Play](#registering-remote-play)).
-
-**The window does not open at all.** See `IF THE WINDOW DOES NOT OPEN` in the
-`README.txt` that comes with the installer: on machines without graphics
-acceleration, the next start switches to software rendering by itself.
-
-In every case, the diagnostics (Ctrl+L) say what happened. They do not
-include the Account ID or the registration keys — only their lengths.
-
-## What is missing, and why
-
-The full list, checked against the code, is in
-[`docs/status.md`](docs/status.md). In short:
-
-**Remote Play over PSN.** Local network only. Connecting from outside needs
-Sony's *holepunch* infrastructure, which chiaki-ng supports but which needs
-an account and an authentication path this project does not have yet.
-
-**Installing on a PS5.** Remote Package Installer's API is not on the PS5,
-so the app speaks etaHEN's DPI v2
-and Prospero Manager's package API; both were checked against their source
-and the mock console, and still have to be confirmed on a real PS5.
-
-**PS5 game packages.** No open tool builds PS5 fake packages yet, so PS5
-games and apps go on the home screen through ShadowMountPlus instead
-of being installed.
-
-**Real blur behind the glass.** The visual language is built from stacked
-translucent layers. Real blur needs `QtQuick.Effects` (Qt 6.5+), and the
-screenshots are built with 6.4.
-
-**AppImage for Linux.** There is the `.tar.gz` with the command line; the
-graphical interface is only distributed for Windows.
-
-**Code signing.** The installer is not signed, so Windows shows the
-SmartScreen warning on the first run. A code-signing certificate costs a few
-hundred euros a year, which is not justified for a project that is not sold.
-
-### Manual test checklist on real consoles
-
-- [x] Remote Play discovery and registration (PS4 and PS5)
-- [x] Remote Play registration and connection on a PS4 that does not answer discovery
-- [x] Microphone in a PS5 party
-- [x] PS2 disc converted, sent and installed on a PS4 (Remote Package Installer)
-- [x] FTP on a jailbroken PS5: browse, upload, move folders
-- [ ] Waking a PS5 from rest mode with one click
-- [ ] Stable stream during a 10 GB+ FTP upload
-- [ ] Direct install of a pkg > 4 GB
-- [ ] Game + patch + DLC dropped together (order gd → gp → ac)
-- [ ] Network drop halfway and resume
-- [ ] Windows firewall blocking → correct message
-- [ ] FTP upload resume with `REST`/`APPE` (to be confirmed, see `docs/validation.md` §9)
-- [ ] Install on a PS5 through DPI v2 or Prospero Manager
-- [ ] Moving files between the console's drives
-- [ ] Save vault: back up and send back, PS4 and PS5
-- [ ] Payloads page on a PS4 and a PS5
-- [ ] Homebrew store app installed and on the home screen of a PS5
-- [ ] A PKG-Zone package installed from the store on a PS4 and a PS5
-
-## Licence
+## License
 
 **AGPL-3.0-or-later** (see [`LICENSE`](LICENSE)).
 
@@ -660,3 +656,8 @@ reads them; the GoldHEN plugins' descriptions follow the
 [GoldHEN Plugins Repository](https://github.com/GoldHEN/GoldHEN_Plugins_Repository).
 No app of any store is part of OrbisLink: they are their authors' work,
 downloaded when the user installs them.
+
+## Trademarks
+
+"PlayStation", "PS4", "PS5", "DualShock", "DualSense" and "Remote Play" are trademarks of Sony Interactive
+Entertainment. This project is not affiliated with or endorsed by Sony.
