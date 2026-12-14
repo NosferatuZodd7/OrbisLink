@@ -676,10 +676,10 @@ jobs:
             the jailbreak's ELF loader and pairs through that connection;
             the file is sent as it is, with no checksum the app knows. Not
             yet tried on a console; testing builds only, not in the stables.
-      # Only the latest testing builds matter; without this the releases
+      # Only the 3 latest testing builds stay; without this the releases
       # page would fill up with one per push. Any whose commit is no longer
       # in this branch's history is deleted too (after the history is
-      # rewritten, for example). Stables are never deleted.
+      # rewritten, for example). Stables are pruned after a stable publish.
       - name: History, to know which builds still belong to it
         if: needs.version.outputs.testing == 'true'
         uses: actions/checkout@v4
@@ -701,7 +701,7 @@ jobs:
                 commit=$(git -C history rev-list -n1 "refs/tags/$tag" 2>/dev/null || true)
                 if [ -n "$commit" ] \
                   && git -C history merge-base --is-ancestor "$commit" "$GITHUB_SHA" \
-                  && [ "$kept" -lt 5 ]; then
+                  && [ "$kept" -lt 3 ]; then
                   kept=$((kept + 1))
                   echo "Keeping $tag"
                   continue
@@ -818,3 +818,18 @@ jobs:
           } >> notes.md
           cat notes.md
           gh release edit "$ORBISLINK_RELEASE_VERSION" -R "$GITHUB_REPOSITORY" --notes-file notes.md
+      # Only the stable just published stays; older stables lose their release
+      # (page and files), never their tag.
+      - name: Delete older stables
+        if: needs.version.outputs.testing != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list -R "$GITHUB_REPOSITORY" --limit 200 \
+              --json tagName,isPrerelease,isDraft \
+              --jq '.[] | select((.isPrerelease or .isDraft) | not) | .tagName' \
+            | while read -r tag; do
+                [ "$tag" = "$ORBISLINK_RELEASE_VERSION" ] && continue
+                echo "Deleting $tag"
+                gh release delete "$tag" -R "$GITHUB_REPOSITORY" --yes
+              done
