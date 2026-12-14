@@ -667,7 +667,30 @@ int main(int argc, char **argv)
 				stdout);
 			// Connect NOVA (ORBISLINK_WITH_NOVA, experimental); tests/CMakeLists.txt checks this line.
 			fputs(NovaController::built() ? "Connect NOVA: offered\n" : "Connect NOVA: not in this build\n", stdout);
-			QCoreApplication::quit();
+			// The console picker opened: no item may be cut short
+			// (tests/CMakeLists.txt checks this line, in English and Portuguese).
+			QObject *picker = nullptr;
+			for(QObject *root : engine.rootObjects())
+				if(!picker)
+					picker = root->findChild<QObject *>(QStringLiteral("consolePicker"));
+			if(!picker)
+			{
+				fputs("Console menu: missing\n", stdout);
+				QCoreApplication::quit();
+				return;
+			}
+			QMetaObject::invokeMethod(picker, "open");
+			QTimer::singleShot(500, picker, [picker]() {
+				QStringList cut;
+				for(QObject *item : picker->findChildren<QObject *>())
+					if(item->property("truncated").toBool() && item->property("visible").toBool())
+						cut << item->property("text").toString();
+				cut.removeDuplicates();
+				const QString line = cut.isEmpty() ? QStringLiteral("Console menu: every item whole\n")
+					: QStringLiteral("Console menu: cut: %1\n").arg(cut.join(QStringLiteral(" | ")));
+				fputs(line.toUtf8().constData(), stdout);
+				QCoreApplication::quit();
+			});
 		});
 	}
 

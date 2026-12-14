@@ -182,10 +182,23 @@ Item {
     // The saved consoles: pick another to make it the one in use.
     Menu {
         id: picker
+        objectName: "consolePicker"
         topPadding: 6
         bottomPadding: 6
+        // As wide as its widest shown item, so no item is cut; a really long
+        // console name past the cap is elided.
+        readonly property real widest: {
+            var w = 0
+            for (var i = 0; i < count; ++i) {
+                var item = itemAt(i)
+                if (item && item.visible && item.naturalWidth !== undefined)
+                    w = Math.max(w, item.naturalWidth)
+            }
+            return w
+        }
         background: Rectangle {
-            implicitWidth: chip.block.length > 0 ? 400 : window.sessionAddresses.length > 0 ? 340 : 280
+            implicitWidth: Math.min(640, Math.max(picker.widest, chip.block.length > 0 ? 400
+                                                  : window.sessionAddresses.length > 0 ? 340 : 280))
             color: Theme.menuFill
             radius: 16
             border.width: 1

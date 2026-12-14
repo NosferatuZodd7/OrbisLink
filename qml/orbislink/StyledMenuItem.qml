@@ -13,6 +13,10 @@ MenuItem {
     property string iconName: ""
     property bool danger: false
     implicitHeight: 38
+    // The width the row needs to show its text whole (a menu widens to its
+    // widest item), and whether the text is cut short anyway.
+    readonly property real naturalWidth: label.implicitWidth + 60 + leftPadding + rightPadding
+    readonly property bool truncated: label.truncated
 
     readonly property color tone: !control.enabled ? Theme.textSecondary
                                 : control.danger ? Theme.error
@@ -34,7 +38,10 @@ MenuItem {
             opacity: control.enabled ? 1.0 : 0.5
         }
         Text {
+            id: label
             anchors.verticalCenter: parent.verticalCenter
+            // Elided only when the menu cannot grow any wider.
+            width: Math.min(implicitWidth, Math.max(0, control.availableWidth - 60))
             text: control.text
             color: control.tone
             opacity: control.enabled ? 1.0 : 0.6

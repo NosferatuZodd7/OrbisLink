@@ -223,6 +223,18 @@ if(TARGET orbislink-gui)
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-nova;XDG_CONFIG_HOME=${gui_home}-nova/config"
 		PASS_REGULAR_EXPRESSION "Connect NOVA: ${connect_nova}\n"
 		TIMEOUT 60)
+	# The console picker opened: no item cut short, in English and in Portuguese.
+	add_test(NAME gui_console_menu COMMAND orbislink-gui --software --print-diagnostics)
+	set_tests_properties(gui_console_menu PROPERTIES
+		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-menu;XDG_CONFIG_HOME=${gui_home}-menu/config"
+		PASS_REGULAR_EXPRESSION "Console menu: every item whole\n"
+		TIMEOUT 60)
+	file(WRITE "${gui_home}-menu-pt/config/orbislink/settings.json" "{\"language\": \"pt_PT\"}\n")
+	add_test(NAME gui_console_menu_pt COMMAND orbislink-gui --software --print-diagnostics)
+	set_tests_properties(gui_console_menu_pt PROPERTIES
+		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-menu-pt;XDG_CONFIG_HOME=${gui_home}-menu-pt/config"
+		PASS_REGULAR_EXPRESSION "Console menu: every item whole\n"
+		TIMEOUT 60)
 endif()
 
 foreach(test_name ${ORBISLINK_TESTS})
