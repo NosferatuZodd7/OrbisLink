@@ -27,6 +27,7 @@
 #include "orbislink/qt/queue_model.h"
 #include "orbislink/qt/diagnostics.h"
 #include "orbislink/qt/dragselftest.h"
+#include "orbislink/qt/sibling_tip_selftest.h"
 #include "orbislink/qt/notifier.h"
 #ifdef ORBISLINK_HAS_STREAM
 #include "orbislink/qt/stream_controller.h"
@@ -188,6 +189,7 @@ int main(int argc, char **argv)
 	bool demoFullscreen = false;
 	bool demoWizard = false;
 	bool demoUpdate = false;
+	QString demoSiblingTip;
 	bool demoGames = false;
 	// A page opened at start: "games", "store", "store-local", "saves",
 	// "payloads", "payloads-library".
@@ -198,6 +200,7 @@ int main(int argc, char **argv)
 	QString demoTheme;
 	bool printDiagnostics = false;
 	bool selfTestDrag = false;
+	bool selfTestSiblingTip = false;
 	QStringList enqueuePaths;
 	QStringList uploadPaths;
 	QString ftpFolder;
@@ -236,6 +239,8 @@ int main(int argc, char **argv)
 			demoWizard = true;
 		else if(argument == QStringLiteral("--demo-update"))
 			demoUpdate = true;
+		else if(argument == QStringLiteral("--demo-sibling-tip") && i + 1 < arguments.size())
+			demoSiblingTip = arguments[++i];
 		else if(argument == QStringLiteral("--demo-games"))
 			demoGames = true;
 		else if(argument == QStringLiteral("--demo-view") && i + 1 < arguments.size())
@@ -248,6 +253,8 @@ int main(int argc, char **argv)
 			printDiagnostics = true;
 		else if(argument == QStringLiteral("--selftest-drag"))
 			selfTestDrag = true;
+		else if(argument == QStringLiteral("--selftest-sibling-tip"))
+			selfTestSiblingTip = true;
 		else if(argument == QStringLiteral("--enqueue") && i + 1 < arguments.size())
 			enqueuePaths << arguments[++i];
 		else if(argument == QStringLiteral("--enqueue-ftp") && i + 1 < arguments.size())
@@ -554,6 +561,7 @@ int main(int argc, char **argv)
 	engine.rootContext()->setContextProperty(QStringLiteral("demoFullscreen"), demoFullscreen);
 	engine.rootContext()->setContextProperty(QStringLiteral("demoWizard"), demoWizard);
 	engine.rootContext()->setContextProperty(QStringLiteral("demoUpdate"), demoUpdate);
+	engine.rootContext()->setContextProperty(QStringLiteral("demoSiblingTip"), demoSiblingTip);
 	engine.rootContext()->setContextProperty(QStringLiteral("demoTheme"), demoTheme);
 	// For working on the interface: ORBISLINK_QML_DIR (the qml/orbislink
 	// folder) loads it from there instead of the copy built into the program,
@@ -637,7 +645,7 @@ int main(int argc, char **argv)
 	// version. Waits a few seconds so as not to compete with the window
 	// startup or the first service check.
 	if(controller->settings().checkForUpdates && screenshotPath.isEmpty() && !printDiagnostics
-		&& !selfTestDrag)
+		&& !selfTestDrag && !selfTestSiblingTip)
 	{
 		QTimer::singleShot(6000, &app, [&controller]() {
 			controller->checkForUpdatesNow(true);
@@ -691,6 +699,15 @@ int main(int argc, char **argv)
 				fputs(line.toUtf8().constData(), stdout);
 				QCoreApplication::quit();
 			});
+		});
+	}
+
+	// The card about OrbisLink TV, clicked through (sibling_tip_selftest.h).
+	if(selfTestSiblingTip)
+	{
+		QTimer::singleShot(2500, &app, [&engine]() {
+			siblingtipselftest::run(engine);
+			QCoreApplication::quit();
 		});
 	}
 

@@ -125,6 +125,18 @@ ORBISLINK_TEST(orbit_theme_and_its_animation_are_kept_and_checked)
 	CHECK(knownTheme("orbit-graphite") && knownTheme("light") && !knownTheme("orbit"));
 }
 
+ORBISLINK_TEST(sibling_tip_is_on_by_default_and_its_dismissal_is_kept)
+{
+	Settings settings;
+	CHECK(settings.showSiblingTip);
+	bool ok = false;
+	CHECK(Settings::fromJson("{}", &ok).showSiblingTip);
+	settings.showSiblingTip = false;
+	Settings restored = Settings::fromJson(settings.toJson(), &ok);
+	CHECK(ok);
+	CHECK(!restored.showSiblingTip);
+}
+
 ORBISLINK_TEST(two_sessions_layout_is_kept_and_checked)
 {
 	Settings settings;

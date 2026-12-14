@@ -252,6 +252,15 @@ looks for it first ("Looking for it on the network…") and connects at its new
 address; **Check the services now** looks for the console in use straight
 away.
 
+**OrbisLink TV** (a short banner under the cards, once at least one console
+is saved; never on the empty page or during a session): the same author's
+app for Android TV, its logo and its name. A click opens its details: what it
+does, how to install it (the APK from its releases page), **Open releases
+page** (the system browser) and the same address as a QR code, with a
+screenshot of it. **×**, or **Don't show again** in the details, turns it off
+for good; **Settings → General → Tips** turns it back on. It is static: no
+network requests and nothing counted.
+
 **Add console**: name, IP and type; it is probed straight away. Its
 **On the network** list searches as it opens (and with **Search again**): the
 Remote Play search goes to every network interface's own broadcast address,
@@ -1373,7 +1382,7 @@ release publishes, when the list does not have it.
 | Console in use | Which console; FTP port, user, upload folder, connections, advanced mode (protected system folders); installer port and install options (and the automatic backup of the saves, see Save vault); local HTTP server. While the address is typed the console is checked; when FTP answers on another port than the typed one, a line says which, with **Use port N**. **Phone page**: a web page on its own port (8800) for a phone on the same network, off until turned on; it shows the address and a pairing code the phone enters once, then the queue live (cancel, pause, retry) and files or folders sent from the phone, which land in a folder of this PC and are then installed or sent over FTP. **New code**, **Disconnect devices**, the folder and the largest file allowed. Nothing else can be done from the phone: no settings, payloads or deleting on the console. |
 | Remote Play | Resolution, frame rate, bitrate, hardware decoding, rumble, DualSense adaptive triggers and PS5 haptics as rumble (a PS5 only), touchpad from the mouse, full screen on connect, the folder for screenshots and recordings. |
 | Personalisation | **Theme**: dark, glass, light, Orbit · Graphite, Orbit · Indigo or custom, each with a small picture of itself — the same choice as at the foot of the navigation. Under Orbit, **Background** has the **Orbit palette** (Graphite or Indigo) and **Background animation** (On, Reduced at 15 fps, Off; see [Orbit](#orbit)) instead of the rows below. **Background**: the room the app comes with, or a **picture** of one's own (**Choose…**; ↺ goes back to the room). The app keeps a copy of it, shown out of focus behind the glass (**Blur**, 0–100%). **Colours from the picture**: the background, the panes, the accent, the champagne and the jailbreak colour are taken from the picture, in the light or dark of the theme in use; off, the picture stays with the theme's own colours. Colours changed by hand go on top either way. **Water light**: light moves slowly over the background, as through water — only behind the glass; it rests while Remote Play streams and while the window is in the background. Then the app's colours, on top of the theme picked at the foot of the navigation: accent, jailbreak (GoldHEN gold), available, checking, error, window background, panels, text. A click on a colour opens a picker (square, hue strip, hex code, suggestions); ↺ puts the theme's colour back. **Saved looks**: give the theme and colours in use a name to keep them; **Apply** brings one back (it is then the one ✨ in the navigation brings), 🗑 deletes it. Changes show at once. |
-| General | Language, theme, updates (channel: stable or testing), advanced options. |
+| General | Language, theme, updates (channel: stable or testing), **Tips** (the OrbisLink TV banner on the Consoles page, on by default; applies at once), advanced options. |
 
 Under the sections, **Update check** looks for a new version now, and
 **About OrbisLink** opens the About section in the same window: the app's

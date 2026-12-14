@@ -245,6 +245,36 @@ if(TARGET orbislink-gui)
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-menu-pt;XDG_CONFIG_HOME=${gui_home}-menu-pt/config"
 		PASS_REGULAR_EXPRESSION "Console menu: every item whole\n"
 		TIMEOUT 60)
+	# The card about OrbisLink TV, with a made-up console: clicked through in
+	# English and in Portuguese (details, the releases URL, "Don't show again",
+	# the switch in Settings, the "×"); absent with no console, and absent
+	# when it was dismissed before. The settings are written afresh before
+	# each run, since the run itself changes them.
+	set(tip_console "\"console_name\": \"PS4 Sala\", \"console_address\": \"192.0.2.10\", \"consoles\": [{\"name\": \"PS4 Sala\", \"address\": \"192.0.2.10\", \"type\": \"ps4\"}]")
+	set(tip_steps "Sibling tip: shown\nSibling tip details: open\nSibling tip link: https://github\\.com/NosferatuZodd7/OrbisLinkTV/releases\nSibling tip after \"Don't show again\": hidden, saved off\nSibling tip after the setting: shown, saved on\nSibling tip after the close button: hidden, saved off\n")
+	set(tip_settings_en "{\"check_for_updates\": false, ${tip_console}}")
+	set(tip_settings_pt "{\"check_for_updates\": false, \"language\": \"pt_PT\", ${tip_console}}")
+	set(tip_settings_no_console "{\"check_for_updates\": false}")
+	set(tip_settings_dismissed "{\"check_for_updates\": false, \"show_sibling_tip\": false, ${tip_console}}")
+	set(tip_expect_en "${tip_steps}")
+	set(tip_expect_pt "${tip_steps}")
+	set(tip_expect_no_console "Sibling tip: hidden\n")
+	set(tip_expect_dismissed "Sibling tip: hidden\n")
+	foreach(tip_case en pt no_console dismissed)
+		set(tip_home "${gui_home}-tip-${tip_case}")
+		file(MAKE_DIRECTORY "${tip_home}/config/orbislink")
+		file(WRITE "${tip_home}-settings.json" "${tip_settings_${tip_case}}\n")
+		set(tip_test "gui_sibling_tip_${tip_case}")
+		add_test(NAME ${tip_test}_seed COMMAND ${CMAKE_COMMAND} -E copy
+			"${tip_home}-settings.json" "${tip_home}/config/orbislink/settings.json")
+		set_tests_properties(${tip_test}_seed PROPERTIES FIXTURES_SETUP ${tip_test})
+		add_test(NAME ${tip_test} COMMAND orbislink-gui --software --selftest-sibling-tip)
+		set_tests_properties(${tip_test} PROPERTIES
+			FIXTURES_REQUIRED ${tip_test}
+			ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${tip_home};XDG_CONFIG_HOME=${tip_home}/config"
+			PASS_REGULAR_EXPRESSION "${tip_expect_${tip_case}}"
+			TIMEOUT 60)
+	endforeach()
 endif()
 
 # The old logo, which carried a console maker's symbol, stays out.

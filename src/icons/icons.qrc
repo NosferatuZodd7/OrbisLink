@@ -9,5 +9,10 @@
         <file>caustics.png</file>
         <file>room-dark.jpg</file>
         <file>room-light.jpg</file>
+        <!-- The card about OrbisLink TV (scripts/make-sibling-tip-assets.py). -->
+        <file>sibling/tv-logo.png</file>
+        <file>sibling/tv-logo@2x.png</file>
+        <file>sibling/tv-consoles.png</file>
+        <file>sibling/releases-qr.png</file>
     </qresource>
 </RCC>

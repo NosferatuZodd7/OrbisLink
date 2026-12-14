@@ -193,6 +193,7 @@ shot 04-settings.png --screenshot-delay 2500 --demo-settings
 shot 19-about.png --screenshot-delay 2500 --demo-settings-section 6
 shot 05-file-menu.png --screenshot-delay 4000 --demo-tab 1 --demo-menu
 shot 06-remote-play.png --screenshot-delay 3500
+shot 20-orbislink-tv.png --screenshot-delay 3500 --demo-sibling-tip card
 shot 07-register-console.png --screenshot-delay 3500 --demo-register
 shot 12-keyboard-map.png --screenshot-delay 3500 --demo-keys
 shot 08-diagnostics.png --screenshot-delay 4000 --demo-log

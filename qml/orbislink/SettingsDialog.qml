@@ -201,6 +201,7 @@ Dialog {
         autoSaveBackupBox.checked = values.autoSaveBackup === true
         advancedBox.checked = values.ftpAdvancedMode
         debugBox.checked = values.debugLogging
+        siblingTipBox.checked = app.showSiblingTip
     }
 
     // Switching, editing or removing consoles in the list changes which one
@@ -1806,6 +1807,20 @@ Dialog {
                                              && app.updateState !== "downloading"
                                     onClicked: dialog.checkUpdatesNow()
                                 }
+                            }
+                        }
+
+                        GroupTitle { text: qsTr("Tips") }
+                        SettingsGroup {
+                            // Applies at once, like the card's own "×".
+                            SwitchRow {
+                                id: siblingTipBox
+                                objectName: "siblingTipSwitch"
+                                label: qsTr("Show tips about OrbisLink TV")
+                                description: qsTr("A card under the consoles about the same author's app for "
+                                                  + "Android TV. It makes no network requests.")
+                                checked: app.showSiblingTip
+                                onCheckedChanged: app.setShowSiblingTip(checked)
                             }
                         }
 

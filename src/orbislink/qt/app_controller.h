@@ -125,6 +125,8 @@ class AppController : public QObject
 	Q_PROPERTY(bool backgroundPalette READ backgroundPalette NOTIFY backgroundChanged)
 	Q_PROPERTY(QVariantMap backgroundTones READ backgroundTones NOTIFY backgroundChanged)
 	Q_PROPERTY(bool backgroundMotion READ backgroundMotion NOTIFY backgroundChanged)
+	// The card about OrbisLink TV under the consoles (Settings › General).
+	Q_PROPERTY(bool showSiblingTip READ showSiblingTip WRITE setShowSiblingTip NOTIFY showSiblingTipChanged)
 	// The Orbit theme's animation: "on", "reduced" or "off".
 	Q_PROPERTY(QString backgroundAnimation READ backgroundAnimation NOTIFY backgroundChanged)
 	Q_PROPERTY(orbislink::QueueModel *queue READ queue CONSTANT)
@@ -258,6 +260,8 @@ public:
 	Q_INVOKABLE void setBackgroundBlur(int strength);
 	Q_INVOKABLE void setBackgroundPalette(bool fromPicture);
 	Q_INVOKABLE void setBackgroundMotion(bool moving);
+	bool showSiblingTip() const { return settings_.showSiblingTip; }
+	Q_INVOKABLE void setShowSiblingTip(bool show);
 	Q_INVOKABLE void setBackgroundAnimation(const QString &mode);
 	QString activePreset() const { return QString::fromStdString(settings_.activePreset); }
 	// The "custom" button: the chosen saved look, or the colours set aside.
@@ -593,6 +597,7 @@ signals:
 	void controllerProfilesChanged();
 	void backgroundChanged();
 	void settingsChanged();
+	void showSiblingTipChanged();
 	// A new log line, already masked. The diagnostics window connects to
 	// this to show what happens in real time.
 	void logLine(const QString &level, const QString &text);

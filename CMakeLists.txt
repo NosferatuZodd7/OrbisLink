@@ -349,6 +349,7 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/ftp_model.cpp
 			src/orbislink/qt/startup.cpp
 			src/orbislink/qt/dragselftest.cpp
+			src/orbislink/qt/sibling_tip_selftest.cpp
 			src/orbislink/qt/diagnostics.cpp
 			src/orbislink/qt/notifier.cpp
 			src/orbislink/qt/window_chrome.cpp

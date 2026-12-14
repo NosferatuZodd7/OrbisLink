@@ -239,6 +239,9 @@ struct Settings
 	// never goes online for updates — and it never installs without
 	// asking.
 	bool checkForUpdates = true;
+	// The card under the consoles about OrbisLink TV, the same author's app
+	// for Android TV. Its "×" turns it off; Settings › General turns it back on.
+	bool showSiblingTip = true;
 	// Where to look for releases, as "owner/name". It is a setting and not
 	// a constant in the code: a copy of the project in another repository
 	// points the app at itself without recompiling.

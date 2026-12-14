@@ -235,6 +235,7 @@ std::string Settings::toJson() const
 	root.set("language", Json::fromString(language));
 	root.set("debug_logging", Json::fromBool(debugLogging));
 	root.set("check_for_updates", Json::fromBool(checkForUpdates));
+	root.set("show_sibling_tip", Json::fromBool(showSiblingTip));
 	root.set("first_run_done", Json::fromBool(firstRunDone));
 	root.set("games_folder", Json::fromString(gamesFolder));
 	root.set("convert_output_folder", Json::fromString(convertOutputFolder));
@@ -494,6 +495,7 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 		settings.language = "en";
 	settings.debugLogging = root["debug_logging"].toLooseBool(settings.debugLogging);
 	settings.checkForUpdates = root["check_for_updates"].toLooseBool(settings.checkForUpdates);
+	settings.showSiblingTip = root["show_sibling_tip"].toLooseBool(settings.showSiblingTip);
 	settings.firstRunDone = root["first_run_done"].toLooseBool(settings.firstRunDone);
 	settings.gamesFolder = root["games_folder"].toString(settings.gamesFolder);
 	settings.convertOutputFolder = root["convert_output_folder"].toString(settings.convertOutputFolder);

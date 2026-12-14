@@ -1369,6 +1369,15 @@ void AppController::setBackgroundMotion(bool moving)
 	emit backgroundChanged();
 }
 
+void AppController::setShowSiblingTip(bool show)
+{
+	if(show == settings_.showSiblingTip)
+		return;
+	settings_.showSiblingTip = show;
+	store_.save(settings_);
+	emit showSiblingTipChanged();
+}
+
 void AppController::setBackgroundAnimation(const QString &mode)
 {
 	const std::string value = mode.toStdString();

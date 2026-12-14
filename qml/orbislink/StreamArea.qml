@@ -609,6 +609,27 @@ Item {
                     onAdd: addConsoleDialog.open()
                 }
             }
+
+            // OrbisLink TV, under the cards: only once a console is saved
+            // (never on the empty page), and off for good once dismissed.
+            SiblingTipCard {
+                id: siblingTip
+                visible: app.showSiblingTip && app.consoles.length > 0
+                x: consoleGrid.x
+                width: consoleGrid.width
+            }
+        }
+    }
+
+    // Screenshot only (--demo-sibling-tip card|details): the banner about
+    // OrbisLink TV scrolled into view, or its details open.
+    Timer {
+        running: typeof demoSiblingTip !== "undefined" && demoSiblingTip.length > 0 && siblingTip.visible
+        interval: 1500
+        onTriggered: {
+            cardScroll.contentY = Math.max(0, cardScroll.contentHeight - cardScroll.height)
+            if (demoSiblingTip === "details")
+                siblingTip.openDetails()
         }
     }
 
