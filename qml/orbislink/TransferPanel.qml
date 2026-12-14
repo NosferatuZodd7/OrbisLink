@@ -1312,7 +1312,7 @@ Item {
                         }
                         Image {
                             anchors.centerIn: parent
-                            source: "qrc:/icons/planet.png"
+                            source: "qrc:/icons/mark.png"
                             sourceSize.width: 128
                             sourceSize.height: 128
                             width: 60

@@ -933,7 +933,7 @@ Item {
                 Image {
                     visible: emptyStore.parent.height > 320
                     Layout.alignment: Qt.AlignHCenter
-                    source: "qrc:/icons/planet.png"
+                    source: "qrc:/icons/mark.png"
                     sourceSize.width: 104
                     sourceSize.height: 104
                     fillMode: Image.PreserveAspectFit

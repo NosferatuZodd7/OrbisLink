@@ -101,7 +101,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     width: 112
                     height: 112
-                    source: "qrc:/icons/planet.png"
+                    source: "qrc:/icons/mark.png"
                     sourceSize.width: 224
                     sourceSize.height: 224
                     smooth: true

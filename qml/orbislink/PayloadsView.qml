@@ -399,7 +399,7 @@ Item {
                 // In a short window the orb goes first.
                 visible: root.height > 520
                 Layout.alignment: Qt.AlignHCenter
-                source: "qrc:/icons/planet.png"
+                source: "qrc:/icons/mark.png"
                 sourceSize.width: 112
                 sourceSize.height: 112
                 fillMode: Image.PreserveAspectFit

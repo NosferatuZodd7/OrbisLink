@@ -247,6 +247,9 @@ if(TARGET orbislink-gui)
 		TIMEOUT 60)
 endif()
 
+# The old logo, which carried a console maker's symbol, stays out.
+add_test(NAME no_old_logo COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/no_old_logo.cmake)
+
 foreach(test_name ${ORBISLINK_TESTS})
 	add_executable(${test_name} ${test_name}.cpp)
 	target_link_libraries(${test_name} PRIVATE orbislink_core)

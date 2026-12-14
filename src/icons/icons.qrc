@@ -3,8 +3,6 @@
     <qresource prefix="/icons">
         <file alias="logo.png">logoorbis.png</file>
         <file alias="mark.png">orbisDDM.png</file>
-        <!-- The emblem's orb, large, for the empty pages and About. -->
-        <file>planet.png</file>
         <!-- The creator's wordmark (cream with a dark outline: reads on both appearances). -->
         <file>creator-wordmark.png</file>
         <!-- The room the glass floats in, painted out of focus (scripts/make-room.py). -->
