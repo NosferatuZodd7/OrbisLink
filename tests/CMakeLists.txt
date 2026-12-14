@@ -170,6 +170,16 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	add_test(NAME test_ftp_model COMMAND test_ftp_model)
 endif()
 
+# The Orbit background: the scene, its bounds, when it stops, and the still
+# frame rendered offscreen.
+if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
+	add_executable(test_orbit test_orbit.cpp)
+	target_link_libraries(test_orbit PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
+	target_include_directories(test_orbit PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	target_compile_definitions(test_orbit PRIVATE ORBIT_QML_DIR="${CMAKE_SOURCE_DIR}/qml/orbislink")
+	add_test(NAME test_orbit COMMAND test_orbit)
+endif()
+
 # The pairing as the window drives it; against the SDK's mock Bridge when
 # built with NOVA, else the "no NOVA support" answer.
 if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)

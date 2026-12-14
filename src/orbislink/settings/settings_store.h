@@ -24,7 +24,7 @@ TransferMode transferModeFromName(const std::string &name, TransferMode fallback
 struct ThemePreset
 {
 	std::string name;
-	std::string theme;                         // "dark", "glass" or "light"
+	std::string theme;                         // one of knownTheme()
 	std::map<std::string, std::string> colors; // key → "#RRGGBB"
 };
 
@@ -208,7 +208,7 @@ struct Settings
 	std::string activeControllerProfile;
 
 	// Application
-	std::string theme = "dark";      // "dark", "glass" or "light"
+	std::string theme = "dark";      // "dark", "glass", "light", "orbit-graphite" or "orbit-indigo"
 	// Colours changed on top of the theme (accent, hen, ok, warn, error,
 	// background, panel, text → "#RRGGBB"), and the saved looks.
 	std::map<std::string, std::string> themeColors;
@@ -228,6 +228,9 @@ struct Settings
 	std::map<std::string, std::string> backgroundTones;
 	// Light moving slowly over the background, as through water.
 	bool backgroundMotion = true;
+	// The Orbit theme's animated background: "on" (30 fps), "reduced"
+	// (15 fps) or "off" (one still frame).
+	std::string backgroundAnimation = "on";
 	std::string language = "en";    // "en" or "pt_PT"
 	bool debugLogging = false;
 	// "Updates over the internet". On by default: with a public repository
@@ -320,6 +323,10 @@ struct Settings
 // one from this build applies; if it differs, it was written by hand and
 // stays. Files without storedDefault (nullptr) cannot tell the difference,
 // and this build's value applies.
+// The themes the window knows: "dark", "glass", "light", "orbit-graphite"
+// and "orbit-indigo".
+bool knownTheme(const std::string &theme);
+
 // Makes sure the console in use is in the list (at the front, if it is not)
 // and that the list has no empty or repeated addresses. This is what carries
 // over settings from before the list existed, which only had one console.

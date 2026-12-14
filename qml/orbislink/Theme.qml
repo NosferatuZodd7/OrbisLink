@@ -9,6 +9,8 @@
 //   Dark  ("dark")  — Graphite: smoked glass over a dim, warm room.
 //   Glass ("glass") — Ambient: the same, clearer glass, more light through it.
 //   Light ("light") — Daylight: white frosted glass over warm stone.
+//   Orbit ("orbit-graphite", "orbit-indigo") — dark glass over the animated
+//   Orbit scene (OrbitBackground.qml), every colour from its palette.
 //
 // The window is a room: the navigation floats on the left, the toolbar on
 // top, the page in the middle and the transfers on the right — each a pane of
@@ -21,14 +23,18 @@
 // changing these properties redraws everything bound to them.
 pragma Singleton
 import QtQuick
+import "Orbit.mjs" as Orbit
 
 QtObject {
     id: theme
 
-    // "dark", "glass" or "light".
+    // "dark", "glass", "light", "orbit-graphite" or "orbit-indigo".
     property string name: "dark"
     readonly property bool light: name === "light"
     readonly property bool glass: name === "glass"
+    readonly property bool orbit: name.indexOf("orbit-") === 0
+    // The Orbit scene's palette (Orbit.mjs PALETTES): what OrbitBackground draws with.
+    readonly property var orbitPalette: Orbit.PALETTES[name === "orbit-indigo" ? "indigo" : "graphite"]
 
     // ── Window background
     property color background: "#10283D"
@@ -319,8 +325,51 @@ QtObject {
     }
 
     function applyBase(which) {
-        name = which === "glass" || which === "light" ? which : "dark"
-        if (name === "light") {
+        name = ["glass", "light", "orbit-graphite", "orbit-indigo"].indexOf(which) >= 0 ? which : "dark"
+        if (orbit) {
+            // Orbit: dark glass over the animated scene. The final colours of
+            // the buttons, panes and text are still to be chosen per palette;
+            // until then each is derived from the palette here, and these
+            // lines are the place to set them.
+            var p = orbitPalette
+            var rgb = function (c) { return Qt.rgba(c[0] / 255, c[1] / 255, c[2] / 255, 1) }
+            background = p.bgInner
+            backgroundDeep = p.bgOuter
+            // The veil under the text: the window's pane in the palette's
+            // darkest colour at 0.82, so text keeps at least 4.5:1 even over
+            // the scene's white satellite cores (docs/app-guide.md, Orbit).
+            panel = p.bgOuter
+            panelAlt = Qt.lighter(p.bgInner, 1.15)
+            panelOpacity = 0.82
+            glassWindow = 0.82
+            glassPrimary = 0.02
+            glassSecondary = 0.90
+            glassSubtle = 0.03
+            dialogOpacity = 0.97
+            glassHighlight = 0.0
+            glassBorder = 0.14
+            text = rgb(p.dot)
+            ink = rgb(p.dot)
+            textMuted = mix(rgb(p.wire), rgb(p.dot), 0.4)
+            textMutedOpacity = 1.0
+            textOnAccent = p.bgOuter
+            accent = rgb(p.rodEdge)
+            accentHover = Qt.lighter(rgb(p.rodEdge), 1.08)
+            accentSoft = rgb(p.rodEdge)
+            accentSoftOpacity = 0.16
+            ok = "#8CC7A1"
+            warn = "#E2B66E"
+            error = "#E58A80"
+            stageIdle = p.bgOuter
+            sidebar = p.bgOuter
+            brass = rgb(p.highlight)
+            cardTop = Qt.rgba(1, 1, 1, 0.06)
+            cardBottom = Qt.rgba(1, 1, 1, 0.03)
+            cardActiveBottom = withAlpha(rgb(p.rodEdge), 0.14)
+            hen = "#C9A473"
+            cardHenBottom = Qt.rgba(201 / 255, 164 / 255, 115 / 255, 0.12)
+            cardHenActiveBottom = Qt.rgba(201 / 255, 164 / 255, 115 / 255, 0.20)
+        } else if (name === "light") {
             // Daylight: white frosted glass over warm stone.
             background = "#E7E2DA"
             backgroundDeep = "#D6CFC4"

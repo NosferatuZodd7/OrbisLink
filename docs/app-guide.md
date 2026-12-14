@@ -48,6 +48,51 @@ menus floating over them, and the barely-there cards inside a pane. There is
 no live blur: the room behind is painted already out of focus, so the glass
 costs the graphics card nothing.
 
+### Orbit
+
+A fourth appearance, **Orbit**, puts the same dark glass over an animated
+scene of our own instead of the room: an invisible orb known only by its
+light, with satellites leaving trails of light around it that now and then
+link to each other, and a crown of crystal rods in a pinwheel swept by a wave
+of light. Every 16 seconds the satellites gather into a tilted ring, turn as
+one and scatter back; twice a cycle their trails shrink and they flare. It
+comes in two palettes, **Graphite** and **Indigo**, and is the same scene,
+frame for frame, as the OrbisLink TV's video (both come from the same code,
+with the same seeded random numbers).
+
+- **Drawn by code** (`qml/orbislink/Orbit.mjs`, a Canvas in
+  `OrbitBackground.qml`): about 90 polygons a frame, recoloured by the
+  palette, painted by the processor on its own thread at no more than
+  960×540 pixels and scaled to the window, so its cost does not grow with the
+  screen. A soft filter (a low blur laid back over the scene, `OrbitSoft.qml`)
+  needs QtQuick.Effects, which is Qt 6.5 or later and a graphics card: the
+  Windows builds have it; the Linux builds with Qt 6.4, and software
+  rendering, show the scene without it (with Qt 6.4 the log notes once that
+  QtQuick.Effects is not installed).
+- **Background animation** (Settings → Personalisation, under Orbit): **On**
+  (30 frames a second), **Reduced** (15) or **Off** (one still frame). It
+  also stands still, on the frame it was showing, while Remote Play streams
+  and while the window is minimised or hidden. The app has no power-saving
+  or reduced-motion setting of its own and Qt does not report the system's,
+  so neither is followed yet.
+- **Contrast**: the window's pane is a veil of the palette's darkest colour
+  at 0.82, so text keeps at least 4.5:1 even over the brightest pixel the
+  scene ever draws (the satellites' white cores): text 7.35:1 (Graphite) and
+  8.08:1 (Indigo), secondary text 4.71:1 and 5.49:1, accent and champagne at least 4.83:1,
+  measured over the
+  prototype's frames through the glass layers. The scene shows whole in the
+  window's margins and between the panes, and dimmed behind them.
+- **Colours**: the buttons, panes and text take colours derived from the
+  palette (text from its `dot`, secondary text between `wire` and `dot`,
+  accent from `rodEdge`, champagne from `highlight`, the veil from
+  `bgOuter`). They are placeholders until the final ones are chosen; each
+  palette's fields are set in one place, `Theme.applyBase()` in
+  `qml/orbislink/Theme.qml`, and the scene's own colours in `PALETTES` in
+  `Orbit.mjs` (`bgInner`, `bgOuter`, `rod`, `rodEdge`, `highlight`, `dot`,
+  `glow`, `crystal`, `star`, `wire`).
+- Nothing in it comes from a console maker: its geometry, motion, timing and
+  colours are the app's own. The code is AGPL-3.0-or-later like the rest.
+
 ## The window
 
 ```
@@ -81,7 +126,7 @@ The pane on the left, from the top:
 | **Games** · **Homebrew store** · **Save vault** · **Payloads** | The pages; the open one sits on a pill of brighter glass. The store only in builds with it. **Save vault** and **Payloads** carry a small *no FTP* when the console in use has been checked and its FTP does not answer (no jailbreak, or its FTP off); folded, a grey dot. | Opens the page — over the picture while Remote Play plays (the same item again closes it). |
 | **Transfers** | How many cards the queue has. | Shows / hides the transfers (F9). They open once the console's FTP or remote installer has answered — never while they are still being checked — or while something is in the queue. |
 | **Log and diagnostics** | | Log, copy, save a diagnostics file (Ctrl+L), or a report to share with addresses, MAC addresses, ids and names taken out. A second tab, **Console log (klog)**, shows the console's kernel log as it is written, from the klogsrv payload or GoldHEN's klog server (port 3232) or etaHEN's (9081, with Klog turned on in its settings): search, only matching lines, pause (lines keep coming in behind it), clear, copy, export to .txt; it reconnects by itself while it is meant to be connected. |
-| ☾ ◐ ☀ ✨ | Only one is lit. | Dark, glass or light: the plain appearance (custom colours step aside, kept for ✨). ✨ Custom: the saved look chosen in Settings → Personalisation (or the colours set aside); with none yet, opens that page. |
+| ☾ ◐ ☀ 🌐 ✨ | Only one is lit. | Dark, glass, light or Orbit (the palette in use, Graphite the first time): the plain appearance (custom colours step aside, kept for ✨). ✨ Custom: the saved look chosen in Settings → Personalisation (or the colours set aside); with none yet, opens that page. |
 | ⚙ **Settings** | | Settings (Ctrl+,). |
 | ‹ | | Folds the navigation to its icons (› opens it again). |
 
@@ -1327,7 +1372,7 @@ release publishes, when the list does not have it.
 | Account IDs (PSID) | PSN accounts for Remote Play: name, Account ID and its own **Remote Play PIN** (optional: 4 digits, the account's passcode, sent when the console asks for it; 8 digits, the pairing PIN, filled in when the account registers — the console shows a new one each time). Each row says which consoles the account is registered on. Editing one account's PIN never changes another's. |
 | Console in use | Which console; FTP port, user, upload folder, connections, advanced mode (protected system folders); installer port and install options (and the automatic backup of the saves, see Save vault); local HTTP server. While the address is typed the console is checked; when FTP answers on another port than the typed one, a line says which, with **Use port N**. **Phone page**: a web page on its own port (8800) for a phone on the same network, off until turned on; it shows the address and a pairing code the phone enters once, then the queue live (cancel, pause, retry) and files or folders sent from the phone, which land in a folder of this PC and are then installed or sent over FTP. **New code**, **Disconnect devices**, the folder and the largest file allowed. Nothing else can be done from the phone: no settings, payloads or deleting on the console. |
 | Remote Play | Resolution, frame rate, bitrate, hardware decoding, rumble, DualSense adaptive triggers and PS5 haptics as rumble (a PS5 only), touchpad from the mouse, full screen on connect, the folder for screenshots and recordings. |
-| Personalisation | **Theme**: dark, glass, light or custom, each with a small picture of itself — the same choice as at the foot of the navigation. **Background**: the room the app comes with, or a **picture** of one's own (**Choose…**; ↺ goes back to the room). The app keeps a copy of it, shown out of focus behind the glass (**Blur**, 0–100%). **Colours from the picture**: the background, the panes, the accent, the champagne and the jailbreak colour are taken from the picture, in the light or dark of the theme in use; off, the picture stays with the theme's own colours. Colours changed by hand go on top either way. **Water light**: light moves slowly over the background, as through water — only behind the glass; it rests while Remote Play streams and while the window is in the background. Then the app's colours, on top of the theme picked at the foot of the navigation: accent, jailbreak (GoldHEN gold), available, checking, error, window background, panels, text. A click on a colour opens a picker (square, hue strip, hex code, suggestions); ↺ puts the theme's colour back. **Saved looks**: give the theme and colours in use a name to keep them; **Apply** brings one back (it is then the one ✨ in the navigation brings), 🗑 deletes it. Changes show at once. |
+| Personalisation | **Theme**: dark, glass, light, Orbit · Graphite, Orbit · Indigo or custom, each with a small picture of itself — the same choice as at the foot of the navigation. Under Orbit, **Background** has the **Orbit palette** (Graphite or Indigo) and **Background animation** (On, Reduced at 15 fps, Off; see [Orbit](#orbit)) instead of the rows below. **Background**: the room the app comes with, or a **picture** of one's own (**Choose…**; ↺ goes back to the room). The app keeps a copy of it, shown out of focus behind the glass (**Blur**, 0–100%). **Colours from the picture**: the background, the panes, the accent, the champagne and the jailbreak colour are taken from the picture, in the light or dark of the theme in use; off, the picture stays with the theme's own colours. Colours changed by hand go on top either way. **Water light**: light moves slowly over the background, as through water — only behind the glass; it rests while Remote Play streams and while the window is in the background. Then the app's colours, on top of the theme picked at the foot of the navigation: accent, jailbreak (GoldHEN gold), available, checking, error, window background, panels, text. A click on a colour opens a picker (square, hue strip, hex code, suggestions); ↺ puts the theme's colour back. **Saved looks**: give the theme and colours in use a name to keep them; **Apply** brings one back (it is then the one ✨ in the navigation brings), 🗑 deletes it. Changes show at once. |
 | General | Language, theme, updates (channel: stable or testing), advanced options. |
 
 Under the sections, **Update check** looks for a new version now, and

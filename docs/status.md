@@ -166,7 +166,7 @@ Last review: v1.1.0.
 | ✅ | App, installer and shortcut icons |
 | ✅ | Notices inside the window |
 | ✅ | No operation fails silently: a click that cannot go ahead says why |
-| ✅ | Three themes (dark, glass, light), switched in the settings without restarting |
+| ✅ | Three themes (dark, glass, light), switched in the settings without restarting; a fourth, Orbit, is listed below |
 | ✅ | Dialogs are nearly opaque and dim what is behind them |
 | ✅ | A button is never narrower than its text |
 | ✅ | "Liquid glass" language: stacked translucent surfaces, light edge, soft shadows, 28px corners, floating bar and panels, physics-based motion |
@@ -175,6 +175,7 @@ Last review: v1.1.0.
 | 🟡 | Whole window translucent with the system material behind the content — means painting the window transparent, which can come out black with software rendering |
 | ✅ | A picture of one's own behind the glass (a blurred copy kept in the data folder, blur 0–100%), with the colours taken from it or the theme's own |
 | ✅ | Water light: two sheets of a caustic pattern drifting slowly behind the glass; rests during Remote Play and with the window in the background |
+| 🟡 | Orbit theme (Graphite and Indigo palettes): an animated scene of our own behind dark glass, drawn by code (Canvas, about 90 polygons a frame, at most 960×540 scaled up), the same frames as the TV's video; Background animation On / Reduced (15 fps) / Off, still while Remote Play streams and while the window is minimised or hidden; text at least 4.5:1 over the scene's brightest pixel. Its buttons, panes and text use placeholder colours derived from the palette until the final ones are chosen. Checked in the build only (unit tests and offscreen captures on Linux with Qt 6.4, without the soft filter, which needs Qt 6.5+); not yet on a real PC or with the filter on Windows. Measured offscreen on the build machine's processor (software rendering, painted on the interface thread): about 20 frames a second at 1280×720 and 1920×1080, so 30 is not reached there |
 | ✅ | First-run wizard (3 steps, with a live console check); can be reopened from the settings |
 | ✅ | System notifications when a long job ends with the window in the background: Windows (`Shell_NotifyIconW`), Linux (org.freedesktop.Notifications over D-Bus), macOS (osascript); elsewhere the window flashes |
 | ✅ | Live log window (Ctrl+L), with a filter and Remote Play detail |

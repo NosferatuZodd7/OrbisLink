@@ -231,6 +231,7 @@ std::string Settings::toJson() const
 		tones.set(pair.first, Json::fromString(pair.second));
 	root.set("background_tones", tones);
 	root.set("background_motion", Json::fromBool(backgroundMotion));
+	root.set("background_animation", Json::fromString(backgroundAnimation));
 	root.set("language", Json::fromString(language));
 	root.set("debug_logging", Json::fromBool(debugLogging));
 	root.set("check_for_updates", Json::fromBool(checkForUpdates));
@@ -471,6 +472,7 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 	settings.backgroundPalette = root["background_palette"].toBool(settings.backgroundPalette);
 	settings.backgroundTones = readColors(root["background_tones"]);
 	settings.backgroundMotion = root["background_motion"].toBool(settings.backgroundMotion);
+	settings.backgroundAnimation = root["background_animation"].toString(settings.backgroundAnimation);
 	settings.activePreset = root["theme_active_preset"].toString();
 	if(root["theme_presets"].isArray())
 	{
@@ -590,8 +592,10 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 		settings.theme = "glass";
 	else if(settings.theme == "claro")
 		settings.theme = "light";
-	if(settings.theme != "dark" && settings.theme != "glass" && settings.theme != "light")
+	if(!knownTheme(settings.theme))
 		settings.theme = "dark";
+	if(settings.backgroundAnimation != "reduced" && settings.backgroundAnimation != "off")
+		settings.backgroundAnimation = "on";
 	// "estavel"/"testes" are the names older versions saved.
 	if(settings.updateChannel == "testes")
 		settings.updateChannel = "testing";
@@ -610,6 +614,12 @@ std::string activeProviderChoice(const Settings &settings)
 		if(console.address == settings.consoleAddress)
 			return console.provider.empty() ? "auto" : console.provider;
 	return "auto";
+}
+
+bool knownTheme(const std::string &theme)
+{
+	return theme == "dark" || theme == "glass" || theme == "light" || theme == "orbit-graphite"
+		|| theme == "orbit-indigo";
 }
 
 void normaliseConsoles(Settings &settings)

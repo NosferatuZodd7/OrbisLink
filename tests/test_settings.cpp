@@ -102,6 +102,29 @@ ORBISLINK_TEST(out_of_range_stream_settings_are_corrected)
 	CHECK_EQ(settings.theme, std::string("dark"));
 }
 
+ORBISLINK_TEST(orbit_theme_and_its_animation_are_kept_and_checked)
+{
+	Settings settings;
+	CHECK_EQ(settings.backgroundAnimation, std::string("on"));
+	settings.theme = "orbit-indigo";
+	settings.backgroundAnimation = "reduced";
+	bool ok = false;
+	Settings restored = Settings::fromJson(settings.toJson(), &ok);
+	CHECK(ok);
+	CHECK_EQ(restored.theme, std::string("orbit-indigo"));
+	CHECK_EQ(restored.backgroundAnimation, std::string("reduced"));
+	settings.theme = "orbit-graphite";
+	settings.backgroundAnimation = "off";
+	restored = Settings::fromJson(settings.toJson(), &ok);
+	CHECK_EQ(restored.theme, std::string("orbit-graphite"));
+	CHECK_EQ(restored.backgroundAnimation, std::string("off"));
+	// Hand-edited values fall back: an unknown Orbit palette, an unknown speed.
+	restored = Settings::fromJson(R"({"theme":"orbit-neon","background_animation":"fast"})", &ok);
+	CHECK_EQ(restored.theme, std::string("dark"));
+	CHECK_EQ(restored.backgroundAnimation, std::string("on"));
+	CHECK(knownTheme("orbit-graphite") && knownTheme("light") && !knownTheme("orbit"));
+}
+
 ORBISLINK_TEST(two_sessions_layout_is_kept_and_checked)
 {
 	Settings settings;

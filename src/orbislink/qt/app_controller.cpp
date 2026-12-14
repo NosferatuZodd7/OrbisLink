@@ -1369,6 +1369,16 @@ void AppController::setBackgroundMotion(bool moving)
 	emit backgroundChanged();
 }
 
+void AppController::setBackgroundAnimation(const QString &mode)
+{
+	const std::string value = mode.toStdString();
+	if((value != "on" && value != "reduced" && value != "off") || value == settings_.backgroundAnimation)
+		return;
+	settings_.backgroundAnimation = value;
+	store_.save(settings_);
+	emit backgroundChanged();
+}
+
 void AppController::resetThemeColors()
 {
 	if(settings_.themeColors.empty())
@@ -1405,7 +1415,7 @@ void AppController::applyThemePreset(const QString &name)
 	{
 		if(preset.name != name.toStdString())
 			continue;
-		settings_.theme = preset.theme == "glass" || preset.theme == "light" ? preset.theme : "dark";
+		settings_.theme = knownTheme(preset.theme) ? preset.theme : "dark";
 		settings_.themeColors = preset.colors;
 		settings_.activePreset = preset.name;
 		store_.save(settings_);
@@ -4470,7 +4480,7 @@ void AppController::applySettings(const QVariantMap &values)
 void AppController::setTheme(const QString &theme)
 {
 	const std::string themeName = theme.toStdString();
-	if(themeName != "dark" && themeName != "glass" && themeName != "light")
+	if(!knownTheme(themeName))
 		return;
 	// A plain theme is just that: the custom colours step aside (kept for
 	// the "custom" button) instead of being mixed with it.

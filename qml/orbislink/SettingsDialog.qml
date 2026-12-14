@@ -1168,7 +1168,7 @@ Dialog {
                                 Layout.fillWidth: true
                                 Layout.topMargin: 16
                                 Layout.bottomMargin: 16
-                                columns: width > 560 ? 4 : 2
+                                columns: width > 560 ? 3 : 2
                                 columnSpacing: 12
                                 rowSpacing: 12
                                 Repeater {
@@ -1181,6 +1181,10 @@ Dialog {
                                           bg: "#17161A", pane: "#38373D", ink: "#FBF9F5", tint: "#A9C6E0" },
                                         { name: "light", label: qsTr("Light"), icon: "sun",
                                           bg: "#E7E2DA", pane: "#FFFFFF", ink: "#1C1B19", tint: "#4A7AA3" },
+                                        { name: "orbit-graphite", label: qsTr("Orbit · Graphite"), icon: "globe",
+                                          bg: "#0B0B0D", pane: "#232328", ink: "#F4F1EA", tint: "#D2E1F0" },
+                                        { name: "orbit-indigo", label: qsTr("Orbit · Indigo"), icon: "globe",
+                                          bg: "#06050D", pane: "#2A2152", ink: "#EEF6FF", tint: "#AFBEFF" },
                                         { name: "custom", label: qsTr("Custom"), icon: "sparkles",
                                           bg: "", pane: "", ink: "", tint: "" }
                                     ]
@@ -1293,8 +1297,37 @@ Dialog {
                         // ── Behind the glass: the room, or a picture of one's own.
                         GroupTitle { text: qsTr("Background") }
                         SettingsGroup {
+                            // Orbit: its scene is the background; its palette
+                            // and how it moves (both reachable by keyboard).
+                            SettingRow {
+                                visible: Theme.orbit
+                                label: qsTr("Orbit palette")
+                                StyledCombo {
+                                    Layout.fillWidth: true
+                                    Accessible.name: qsTr("Orbit palette")
+                                    model: [qsTr("Graphite"), qsTr("Indigo")]
+                                    currentIndex: Theme.name === "orbit-indigo" ? 1 : 0
+                                    onActivated: (index) => app.setTheme(index === 1 ? "orbit-indigo" : "orbit-graphite")
+                                }
+                            }
+                            SettingRow {
+                                visible: Theme.orbit
+                                label: qsTr("Background animation")
+                                description: qsTr("Reduced draws 15 frames a second instead of 30. It stands still "
+                                                  + "while Remote Play streams and while the window is minimised or "
+                                                  + "hidden.")
+                                StyledCombo {
+                                    readonly property var modes: ["on", "reduced", "off"]
+                                    Layout.fillWidth: true
+                                    Accessible.name: qsTr("Background animation")
+                                    model: [qsTr("On"), qsTr("Reduced (15 fps)"), qsTr("Off")]
+                                    currentIndex: Math.max(0, modes.indexOf(app.backgroundAnimation))
+                                    onActivated: (index) => app.setBackgroundAnimation(modes[index])
+                                }
+                            }
                             SettingRow {
                                 readonly property bool custom: app.backgroundUrl.length > 0
+                                visible: !Theme.orbit
                                 label: qsTr("Picture")
                                 description: custom
                                              ? qsTr("Yours, out of focus behind the glass.")
@@ -1337,7 +1370,7 @@ Dialog {
                                 }
                             }
                             SwitchRow {
-                                visible: app.backgroundUrl.length > 0
+                                visible: app.backgroundUrl.length > 0 && !Theme.orbit
                                 label: qsTr("Colours from the picture")
                                 description: qsTr("On: the background, the panes, the accent and the champagne take "
                                                   + "the picture's colours, in the light or dark of the theme in use. "
@@ -1347,7 +1380,7 @@ Dialog {
                             }
                             SettingRow {
                                 id: blurRow
-                                visible: app.backgroundUrl.length > 0
+                                visible: app.backgroundUrl.length > 0 && !Theme.orbit
                                 label: qsTr("Blur")
                                 description: qsTr("How out of focus the picture is. The glass reads best over a "
                                                   + "picture that is well blurred.")
@@ -1399,6 +1432,7 @@ Dialog {
                                 }
                             }
                             SwitchRow {
+                                visible: !Theme.orbit
                                 label: qsTr("Water light")
                                 description: qsTr("Light moves slowly over the background, as through water — only "
                                                   + "behind the glass. It rests while Remote Play streams and while "

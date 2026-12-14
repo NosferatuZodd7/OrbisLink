@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Window
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import "Orbit.mjs" as Orbit
 
 ApplicationWindow {
     id: window
@@ -277,8 +278,28 @@ ApplicationWindow {
         onActivated: window.setStreamFullscreen(!window.streamFullscreen)
     }
 
-    // The background the glass takes its light from.
-    GlassBackground { anchors.fill: parent }
+    // The background the glass takes its light from: the room, or under the
+    // Orbit theme its scene, standing still (one frame) while Remote Play
+    // streams, while the window cannot be seen and when its animation is Off.
+    Loader {
+        anchors.fill: parent
+        sourceComponent: Theme.orbit ? orbitRoom : glassRoom
+    }
+    Component {
+        id: glassRoom
+        GlassBackground {}
+    }
+    Component {
+        id: orbitRoom
+        OrbitBackground {
+            scenePalette: Theme.orbitPalette
+            fps: Orbit.frameRate(app.backgroundAnimation, window.anyStreaming,
+                                 window.visibility === Window.Minimized,
+                                 !window.visible || window.visibility === Window.Hidden
+                                 || Qt.application.state === Qt.ApplicationHidden
+                                 || Qt.application.state === Qt.ApplicationSuspended)
+        }
+    }
 
     // The window of glass the whole application sits in, floating over the
     // room; inside it, its panes. In full screen only the picture.
@@ -772,7 +793,7 @@ ApplicationWindow {
         // A picture of one's own gives its colours first (when asked to);
         // the colours changed by hand go on top of them.
         var colours = {}
-        if (app.backgroundUrl.length > 0 && app.backgroundPalette)
+        if (app.backgroundUrl.length > 0 && app.backgroundPalette && values.theme.indexOf("orbit-") !== 0)
             colours = Theme.paletteFrom(values.theme, app.backgroundTones)
         var own = app.themeColors
         for (var key in own)

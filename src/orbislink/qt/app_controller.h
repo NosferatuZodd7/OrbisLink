@@ -125,6 +125,8 @@ class AppController : public QObject
 	Q_PROPERTY(bool backgroundPalette READ backgroundPalette NOTIFY backgroundChanged)
 	Q_PROPERTY(QVariantMap backgroundTones READ backgroundTones NOTIFY backgroundChanged)
 	Q_PROPERTY(bool backgroundMotion READ backgroundMotion NOTIFY backgroundChanged)
+	// The Orbit theme's animation: "on", "reduced" or "off".
+	Q_PROPERTY(QString backgroundAnimation READ backgroundAnimation NOTIFY backgroundChanged)
 	Q_PROPERTY(orbislink::QueueModel *queue READ queue CONSTANT)
 	Q_PROPERTY(orbislink::FtpModel *files READ files CONSTANT)
 	Q_PROPERTY(QString version READ version CONSTANT)
@@ -247,6 +249,7 @@ public:
 	bool backgroundPalette() const { return settings_.backgroundPalette; }
 	QVariantMap backgroundTones() const;
 	bool backgroundMotion() const { return settings_.backgroundMotion; }
+	QString backgroundAnimation() const { return QString::fromStdString(settings_.backgroundAnimation); }
 	// The picture chosen (a file URL or path) goes behind the glass. False,
 	// with a notice, when it cannot be read.
 	Q_INVOKABLE bool chooseBackground(const QString &file);
@@ -255,6 +258,7 @@ public:
 	Q_INVOKABLE void setBackgroundBlur(int strength);
 	Q_INVOKABLE void setBackgroundPalette(bool fromPicture);
 	Q_INVOKABLE void setBackgroundMotion(bool moving);
+	Q_INVOKABLE void setBackgroundAnimation(const QString &mode);
 	QString activePreset() const { return QString::fromStdString(settings_.activePreset); }
 	// The "custom" button: the chosen saved look, or the colours set aside.
 	// False when there is none yet (the Personalisation page should open).
