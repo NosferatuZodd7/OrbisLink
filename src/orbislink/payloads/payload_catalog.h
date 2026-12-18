@@ -38,8 +38,10 @@ std::vector<CatalogPayload> parseCatalog(const std::string &json, std::string *e
 // What the community list is never used for, whatever it lists: the bypass
 // tools (kstuff in every form, Titan Core: only from their authors' own
 // releases, below), the firmware-library sideloaders (fakelibs, BackPork),
-// the exploits, and the hypervisor exploit and the Linux and Windows loaders.
-// Matched as a whole word in the entry's name, file and addresses.
+// HyperHEN (it carries them and a hypervisor exploit), the exploits, and the
+// hypervisor exploit and the Linux and Windows loaders. Found anywhere in the
+// entry's name, file and addresses, whatever the case and separators; only
+// "lapse" must stand as a word of its own.
 bool barredFromList(const CatalogPayload &payload);
 
 // A tool taken from its author's own GitHub release, never from the list.

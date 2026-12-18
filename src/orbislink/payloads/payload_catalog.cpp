@@ -19,12 +19,14 @@ bool plainFileName(const std::string &name)
 		&& name != "." && name != "..";
 }
 
-// Lower case, with "_" and " " read as "-": "Titan Core" is "titan-core".
-std::string wordForm(const std::string &text)
+// Lower case, letters and digits only: "Titan.Core" and "TITAN-CORE" are
+// both "titancore", "BD-JB" is "bdjb".
+std::string squashed(const std::string &text)
 {
-	std::string out = toLower(text);
-	std::replace(out.begin(), out.end(), '_', '-');
-	std::replace(out.begin(), out.end(), ' ', '-');
+	std::string out;
+	for(const char c : text)
+		if(std::isalnum(static_cast<unsigned char>(c)))
+			out += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
 	return out;
 }
 
@@ -45,19 +47,23 @@ bool hasWord(const std::string &text, const std::string &word)
 
 bool barredFromList(const CatalogPayload &payload)
 {
-	// Small on purpose: an entry renamed past it is still checked by its
-	// file and addresses.
+	// Small on purpose, and anywhere in the text, joined or not
+	// ("PS5Relapse", "kstuff2"): an entry renamed past them is still
+	// checked by its file and addresses.
 	static const char *const barred[] = {
-		"kstuff", "titan-core", "byepervisor", "fakelib", "fakelibs", "backpork",
-		"relapse", "y2jb", "pppwn", "psfree", "lapse", "webkit-autoloader",
-		"ps5-linux-loader", "pswloader",
+		"kstuff", "titancore", "byepervisor", "fakelib", "backpork", "hyperhen",
+		"relapse", "y2jb", "pppwn", "psfree", "umtx", "bdjb", "webkitautoloader",
+		"ps5linuxloader", "pswloader",
 	};
 	for(const std::string &field : { payload.name, payload.filename, payload.url, payload.source, payload.sourceDirect })
 	{
-		const std::string text = wordForm(field);
+		const std::string text = squashed(field);
 		for(const char *word : barred)
-			if(hasWord(text, word))
+			if(text.find(word) != std::string::npos)
 				return true;
+		// Short enough to be part of another word ("collapse"): whole only.
+		if(hasWord(toLower(field), "lapse"))
+			return true;
 	}
 	return false;
 }
