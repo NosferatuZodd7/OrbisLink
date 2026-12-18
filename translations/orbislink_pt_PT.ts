@@ -11,7 +11,7 @@
     <message>
         <location filename="../qml/orbislink/AboutPage.qml" line="46"/>
         <source>Console provider: its interface, for interoperability; none of its code is in OrbisLink</source>
-        <translation>Fornecedor da consola: a sua interface, para interoperabilidade; nenhum do seu código está no OrbisLink</translation>
+        <translation>Fornecedor da consola: a interface dele, para interoperabilidade; nenhum código dele está no OrbisLink</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/AboutPage.qml" line="116"/>
@@ -101,7 +101,7 @@
     <message>
         <location filename="../qml/orbislink/AboutPage.qml" line="338"/>
         <source>The consoles&apos; homebrew enablers and their cheats</source>
-        <translation>Os jailbreaks das consolas e os seus cheats</translation>
+        <translation>Os jailbreaks das consolas e os respetivos cheats</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/AboutPage.qml" line="340"/>
@@ -136,7 +136,7 @@
     <message>
         <location filename="../qml/orbislink/AboutPage.qml" line="415"/>
         <source>OrbisLink is free software: you can share and change it under the GNU Affero General Public License, version 3 or later. No Sony firmware, emulator or game is part of it.</source>
-        <translation>O OrbisLink é software livre: pode partilhá-lo e alterá-lo nos termos da GNU Affero General Public License, versão 3 ou posterior. Nenhum firmware, emulador ou jogo da Sony faz parte dele.</translation>
+        <translation>O OrbisLink é software livre: podes partilhá-lo e alterá-lo nos termos da GNU Affero General Public License, versão 3 ou posterior. Nenhum firmware, emulador ou jogo da Sony faz parte dele.</translation>
     </message>
 </context>
 <context>
@@ -207,7 +207,7 @@
     <message>
         <location filename="../qml/orbislink/AccountManager.qml" line="94"/>
         <source>The PSN Account IDs saved on this PC. Each one registers on a console by itself and has its own Remote Play PIN; with two or more, connecting asks which one to use.</source>
-        <translation>Os Account IDs PSN guardados neste PC. Cada um regista-se numa consola por si e tem o seu próprio PIN de Remote Play; com dois ou mais, ao ligar é perguntado qual usar.</translation>
+        <translation>Os Account IDs PSN guardados neste PC. Cada um regista-se à parte em cada consola e tem um PIN de Remote Play próprio; com dois ou mais, ao ligar é perguntado qual usar.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/AccountManager.qml" line="79"/>
@@ -222,7 +222,7 @@
     <message>
         <location filename="../qml/orbislink/AccountManager.qml" line="106"/>
         <source>An Account ID is the ID of your PSN account (PlayStation Network), the same on every console you sign in to. It is not the console&apos;s PSID, which identifies the console itself and is not used here.</source>
-        <translation>Um Account ID é o ID da sua conta PSN (PlayStation Network), o mesmo em todas as consolas em que inicia sessão. Não é o PSID da consola, que identifica a própria consola e não é usado aqui.</translation>
+        <translation>Um Account ID é o ID da tua conta PSN (PlayStation Network), o mesmo em todas as consolas em que inicias sessão. Não é o PSID da consola, que identifica a própria consola e não é usado aqui.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/AccountManager.qml" line="143"/>
@@ -307,7 +307,7 @@
     <message>
         <location filename="../qml/orbislink/AccountManager.qml" line="326"/>
         <source>4 digits: the account&apos;s passcode, sent when the console asks for it while connecting — unless that console has its own PIN (Consoles → Edit). 8 digits: the pairing PIN, filled in when this account registers (the console shows a new one each time).</source>
-        <translation>4 dígitos: o código de acesso da conta, enviado quando a consola o pede ao ligar — a não ser que essa consola tenha o seu próprio PIN (Consolas → Editar). 8 dígitos: o PIN de emparelhamento, preenchido quando esta conta se regista (a consola mostra um novo de cada vez).</translation>
+        <translation>4 dígitos: o código de acesso da conta, enviado quando a consola o pede ao ligar — a não ser que essa consola tenha um PIN próprio (Consolas → Editar). 8 dígitos: o PIN de emparelhamento, preenchido quando esta conta se regista (a consola mostra um novo de cada vez).</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/AccountManager.qml" line="338"/>
@@ -1121,7 +1121,7 @@
     <message>
         <location filename="../qml/orbislink/ConsoleChip.qml" line="53"/>
         <source>No console saved yet. Click to add one.</source>
-        <translation>Ainda não há consolas guardadas. Clique para adicionar uma.</translation>
+        <translation>Ainda não há consolas guardadas. Clica para adicionar uma.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleChip.qml" line="57"/>
@@ -1146,7 +1146,7 @@
     <message>
         <location filename="../qml/orbislink/ConsoleChip.qml" line="63"/>
         <source>%1 does not say its version over the network.</source>
-        <translation>O %1 não diz a sua versão pela rede.</translation>
+        <translation>O %1 não diz a versão dele pela rede.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleChip.qml" line="130"/>
@@ -1156,7 +1156,7 @@
     <message>
         <location filename="../qml/orbislink/ConsoleChip.qml" line="139"/>
         <source>Add one to begin</source>
-        <translation>Adicione uma para começar</translation>
+        <translation>Adiciona uma para começar</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleChip.qml" line="216"/>
@@ -1885,7 +1885,7 @@
     <message>
         <location filename="../qml/orbislink/ConsoleSwitch.qml" line="52"/>
         <source>The console these pages work with. Click for another one on the network; a Remote Play session stays on its own.</source>
-        <translation>A consola com que estas páginas trabalham. Clica para escolher outra da rede; uma sessão de Remote Play fica na sua.</translation>
+        <translation>A consola com que estas páginas trabalham. Clica para escolher outra da rede; uma sessão de Remote Play fica na consola em que está.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleSwitch.qml" line="53"/>
@@ -4589,7 +4589,7 @@
     <message>
         <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="35"/>
         <source>nexHEN does not offer the Remote Package Installer API: its package server installs and manages its own queue, but cannot say what is installed or uninstall it.</source>
-        <translation>O nexHEN não tem a API do Remote Package Installer: o servidor de pacotes dele instala e gere a sua própria fila, mas não diz o que está instalado nem desinstala.</translation>
+        <translation>O nexHEN não tem a API do Remote Package Installer: o servidor de pacotes dele instala e gere uma fila própria, mas não diz o que está instalado nem desinstala.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="47"/>
@@ -4646,12 +4646,12 @@
     <message>
         <location filename="../src/orbislink/providers/prospero_provider.cpp" line="186"/>
         <source>Its package API answered.</source>
-        <translation>A sua API de pacotes respondeu.</translation>
+        <translation>A API de pacotes dele respondeu.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/providers/prospero_provider.cpp" line="197"/>
         <source>It does not say its version, so it is not one OrbisLink was checked against (1.1, 1.2, 1.2.1).</source>
-        <translation>Não diz a sua versão, por isso não é uma das verificadas pelo OrbisLink (1.1, 1.2, 1.2.1).</translation>
+        <translation>Não diz a versão dele, por isso não é uma das verificadas pelo OrbisLink (1.1, 1.2, 1.2.1).</translation>
     </message>
     <message>
         <location filename="../src/orbislink/providers/prospero_provider.cpp" line="199"/>
@@ -4676,7 +4676,7 @@
     <message>
         <location filename="../src/orbislink/providers/goldhen_rpi_provider.cpp" line="275"/>
         <source>Its installer&apos;s API answered.</source>
-        <translation>A API do seu instalador respondeu.</translation>
+        <translation>A API do instalador dele respondeu.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/providers/goldhen_rpi_provider.cpp" line="283"/>
@@ -4984,7 +4984,7 @@
     <message>
         <location filename="../src/orbislink/stream/registration.cpp" line="72"/>
         <source>The console did not recognise the Account ID. It must belong to the PSN account you used to request the PIN on the console (each user has their own), not the PSN user name.</source>
-        <translation>A consola não reconheceu o Account ID. Tem de ser o da conta PSN com que pediste o PIN na consola (cada utilizador tem o seu), e não o nome de utilizador da PSN.</translation>
+        <translation>A consola não reconheceu o Account ID. Tem de ser o da conta PSN com que pediste o PIN na consola (cada utilizador tem o dele), e não o nome de utilizador da PSN.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/stream/registration.cpp" line="77"/>
@@ -6057,7 +6057,7 @@
     <message>
         <location filename="../src/orbislink/providers/nova_provider.cpp" line="39"/>
         <source>Status and events are known once this PC is paired with the Bridge and logs in (its manifest).</source>
-        <translation>O estado e os eventos ficam a saber-se quando este PC estiver emparelhado com a Bridge e iniciar sessão (o seu manifesto).</translation>
+        <translation>O estado e os eventos ficam a saber-se quando este PC estiver emparelhado com a Bridge e iniciar sessão (o manifesto dele).</translation>
     </message>
     <message>
         <location filename="../src/orbislink/providers/nova_provider.cpp" line="41"/>
@@ -6344,7 +6344,7 @@
     <message>
         <location filename="../qml/orbislink/NovaConnectDialog.qml" line="69"/>
         <source>This deletes the list of paired devices on %1 (this PC, and any phone or TV), turns NOVA&apos;s LAN access off and forgets the pairing here. Every device will have to pair again. Restart the console afterwards.</source>
-        <translation>Isto apaga a lista de dispositivos emparelhados em %1 (este PC e qualquer telemóvel ou TV), desliga o acesso do NOVA pela rede local e esquece aqui o emparelhamento. Todos os dispositivos terão de emparelhar de novo. Reinicie a consola a seguir.</translation>
+        <translation>Isto apaga a lista de dispositivos emparelhados em %1 (este PC e qualquer telemóvel ou TV), desliga o acesso do NOVA pela rede local e esquece aqui o emparelhamento. Todos os dispositivos terão de emparelhar de novo. Reinicia a consola a seguir.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/NovaConnectDialog.qml" line="73"/>
@@ -6389,7 +6389,7 @@
     <message>
         <location filename="../qml/orbislink/NovaConnectDialog.qml" line="119"/>
         <source>To reach NOVA from this PC, the app turns on its LAN access on the console. NOVA&apos;s traffic is not encrypted: anyone on the same network can watch it. Use it only on your home network.</source>
-        <translation>Para chegar ao NOVA a partir deste PC, a app liga o acesso dele pela rede local na consola. O tráfego do NOVA não é cifrado: qualquer pessoa na mesma rede o pode ver. Use-o só na sua rede de casa.</translation>
+        <translation>Para chegar ao NOVA a partir deste PC, a app liga o acesso dele pela rede local na consola. O tráfego do NOVA não é cifrado: qualquer pessoa na mesma rede o pode ver. Usa-o só na tua rede de casa.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/NovaConnectDialog.qml" line="128"/>
@@ -7667,7 +7667,7 @@
     <message>
         <location filename="../qml/orbislink/SavesView.qml" line="1690"/>
         <source>Open the folder on the PC (right click to change it)</source>
-        <translation>Abrir a pasta no PC (clique direito para a mudar)</translation>
+        <translation>Abrir a pasta no PC (clica com o botão direito para a mudar)</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SavesView.qml" line="1700"/>
@@ -9030,7 +9030,7 @@
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="841"/>
         <source>Off, a package made from a PS1/PS2 disc or an app folder is deleted from the output folder once the console has it — installed, or sent when it is not installed. Packages of your own are never touched.</source>
-        <translation>Desligado, um pacote feito a partir de um disco PS1/PS2 ou de uma pasta de app é apagado da pasta de saída quando a consola já o tem — instalado, ou enviado quando não é para instalar. Os seus próprios pacotes nunca são tocados.</translation>
+        <translation>Desligado, um pacote feito a partir de um disco PS1/PS2 ou de uma pasta de app é apagado da pasta de saída quando a consola já o tem — instalado, ou enviado quando não é para instalar. Os teus próprios pacotes nunca são tocados.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="985"/>
@@ -9280,7 +9280,7 @@
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="1698"/>
         <source>On start, looks for a new version in the repository below and asks before installing. Nothing is installed without your click.</source>
-        <translation>Ao abrir, procura uma versão nova no repositório abaixo e pergunta antes de instalar. Nada é instalado sem o teu clique.</translation>
+        <translation>Ao abrir, procura uma versão nova no repositório abaixo e pergunta antes de instalar. Nada é instalado sem o teu acordo.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="1700"/>
@@ -9539,7 +9539,7 @@
     <message>
         <location filename="../qml/orbislink/ShadowMountView.qml" line="334"/>
         <source>The console stopped answering during the move. This app keeps asking; it never cancels or starts the move again on its own.</source>
-        <translation>A consola deixou de responder durante a mudança. Esta app continua a perguntar; nunca cancela nem recomeça a mudança por si.</translation>
+        <translation>A consola deixou de responder durante a mudança. Esta app continua a perguntar; nunca cancela nem recomeça a mudança sozinha.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ShadowMountView.qml" line="340"/>
@@ -9963,7 +9963,7 @@
     <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="181"/>
         <source>Copied to this PC (the game, its update and add-ons), then installed on %1, which becomes the console in use. A game from the store or a disc stays tied to its licence.</source>
-        <translation>Copiado para este PC (o jogo, a atualização e os extras) e depois instalado na %1, que passa a ser a consola em uso. Um jogo da loja ou de disco continua preso à sua licença.</translation>
+        <translation>Copiado para este PC (o jogo, a atualização e os extras) e depois instalado na %1, que passa a ser a consola em uso. Um jogo da loja ou de disco continua preso à licença dele.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="185"/>
@@ -10014,8 +10014,8 @@
         <location filename="../qml/orbislink/ShelfView.qml" line="195"/>
         <source>Its %n part(s) checked against its header and joined into one package on this PC, then sent and installed; the parts stay as they are</source>
         <translation>
-            <numerusform>A sua %n parte verificada contra o cabeçalho e juntada num só pacote neste PC, depois enviado e instalado; as partes ficam como estão</numerusform>
-            <numerusform>As suas %n partes verificadas contra o cabeçalho e juntadas num só pacote neste PC, depois enviado e instalado; as partes ficam como estão</numerusform>
+            <numerusform>A %n parte verificada contra o cabeçalho e juntada num só pacote neste PC, depois enviado e instalado; as partes ficam como estão</numerusform>
+            <numerusform>As %n partes verificadas contra o cabeçalho e juntadas num só pacote neste PC, depois enviado e instalado; as partes ficam como estão</numerusform>
         </translation>
     </message>
     <message>
@@ -10688,7 +10688,7 @@
     <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="1715"/>
         <source>Each game in a folder of its own, its files named after it. One game at a time, as fast as the network goes; a copy stopped goes on from where it was the next time. A fake package installs again on any console with a homebrew enabler; a game from the PlayStation Store or a disc stays tied to its licence.</source>
-        <translation>Cada jogo numa pasta própria, com os ficheiros com o nome dele. Um jogo de cada vez, à velocidade máxima da rede; uma cópia interrompida continua de onde parou na vez seguinte. Um pacote fake volta a instalar em qualquer consola com homebrew ativo; um jogo da PlayStation Store ou de disco fica preso à sua licença.</translation>
+        <translation>Cada jogo numa pasta própria, com os ficheiros com o nome dele. Um jogo de cada vez, à velocidade máxima da rede; uma cópia interrompida continua de onde parou na vez seguinte. Um pacote fake volta a instalar em qualquer consola com homebrew ativo; um jogo da PlayStation Store ou de disco fica preso à licença dele.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="1743"/>
@@ -10789,7 +10789,7 @@
     <message>
         <location filename="../qml/orbislink/SiblingTipCard.qml" line="86"/>
         <source>Remote Play on your TV</source>
-        <translation>Remote Play na sua TV</translation>
+        <translation>Remote Play na tua TV</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SiblingTipCard.qml" line="111"/>
@@ -10805,12 +10805,12 @@
     <message>
         <location filename="../qml/orbislink/SiblingTipCard.qml" line="185"/>
         <source>OrbisLink TV brings Remote Play to Android TV: play your PS4 or PS5 on the TV with the remote or a gamepad. It is free and open source.</source>
-        <translation>O OrbisLink TV leva o Remote Play à Android TV: jogue na sua PS4 ou PS5 na TV, com o telecomando ou um comando. É gratuito e de código aberto.</translation>
+        <translation>O OrbisLink TV leva o Remote Play à Android TV: joga na tua PS4 ou PS5 na TV, com o telecomando ou um comando. É gratuito e de código aberto.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SiblingTipCard.qml" line="194"/>
         <source>To install it, download the APK from the releases page and install it on the TV.</source>
-        <translation>Para o instalar, descarregue o APK da página de versões e instale-o na TV.</translation>
+        <translation>Para o instalar, descarrega o APK da página de versões e instala-o na TV.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SiblingTipCard.qml" line="205"/>
@@ -10820,7 +10820,7 @@
     <message>
         <location filename="../qml/orbislink/SiblingTipCard.qml" line="235"/>
         <source>Scan to open the releases page</source>
-        <translation>Leia o código para abrir a página de versões</translation>
+        <translation>Lê o código para abrir a página de versões</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SiblingTipCard.qml" line="255"/>
@@ -11131,7 +11131,7 @@
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="274"/>
         <source>Apps are installed on this console, the one in use. Click for another (it becomes the one in use).</source>
-        <translation>As apps são instaladas nesta consola, a que está em uso. Clique para escolher outra (passa a ser a que está em uso).</translation>
+        <translation>As apps são instaladas nesta consola, a que está em uso. Clica para escolher outra (passa a ser a que está em uso).</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="275"/>
@@ -11152,12 +11152,12 @@
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="375"/>
         <source>These apps are for a jailbroken console. Add yours under Settings → Consoles to install them.</source>
-        <translation>Estas apps são para uma consola desbloqueada. Adicione a sua em Definições → Consolas para as instalar.</translation>
+        <translation>Estas apps são para uma consola desbloqueada. Adiciona a tua em Definições → Consolas para as instalar.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="376"/>
         <source>%1&apos;s FTP is not answering. Turn on FTP in etaHEN (FTP=1 in config.ini), with kstuff and ShadowMountPlus running, to install app folders; packages wait in the queue for its installer.</source>
-        <translation>O FTP de %1 não responde. Ligue o FTP no etaHEN (FTP=1 no config.ini), com o kstuff e o ShadowMountPlus a correr, para instalar pastas de apps; os pacotes esperam na fila pelo instalador dela.</translation>
+        <translation>O FTP de %1 não responde. Liga o FTP no etaHEN (FTP=1 no config.ini), com o kstuff e o ShadowMountPlus a correr, para instalar pastas de apps; os pacotes esperam na fila pelo instalador dela.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="948"/>
@@ -11204,7 +11204,7 @@
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="439"/>
         <source>Showing only the apps for the %1. Click again to show those for both consoles.</source>
-        <translation>A mostrar só as apps para a %1. Clique outra vez para mostrar as das duas consolas.</translation>
+        <translation>A mostrar só as apps para a %1. Clica outra vez para mostrar as das duas consolas.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="440"/>
@@ -11336,7 +11336,7 @@
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1006"/>
         <source>An archive of this PC installs the same way, as its folder in /data/homebrew; being your own file, nothing checks it against the catalog. Only install what you trust.</source>
-        <translation>Um arquivo deste PC instala-se da mesma forma, como a sua pasta em /data/homebrew; sendo um ficheiro teu, nada o verifica com o catálogo. Instala só o que é de confiança.</translation>
+        <translation>Um arquivo deste PC instala-se da mesma forma, como a pasta dele em /data/homebrew; sendo um ficheiro teu, nada o verifica com o catálogo. Instala só o que é de confiança.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1022"/>
@@ -11552,7 +11552,7 @@
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1579"/>
         <source>%1 is installed on %2, and the console does not install a package over itself. Once the new version is downloaded and checked, OrbisLink removes the installed one (with its update, if it has one), then installs the new one. If the app keeps saved data, back it up first.</source>
-        <translation>%1 está instalado em %2, e a consola não instala um pacote por cima de si próprio. Depois de a nova versão ser transferida e verificada, o OrbisLink remove a instalada (com a sua atualização, se tiver), e depois instala a nova. Se a app guarda dados, faz primeiro uma cópia de segurança.</translation>
+        <translation>%1 está instalado em %2, e a consola não instala um pacote por cima de si próprio. Depois de a nova versão ser transferida e verificada, o OrbisLink remove a instalada (com a atualização dela, se tiver), e depois instala a nova. Se a app guarda dados, faz primeiro uma cópia de segurança.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1601"/>
@@ -11567,7 +11567,7 @@
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1638"/>
         <source>It is in more than one store. Each has its own copy, and it goes on %1 from the one you pick.</source>
-        <translation>Está em mais do que uma loja. Cada uma tem a sua cópia, e vai para a %1 a partir da que escolher.</translation>
+        <translation>Está em mais do que uma loja. Cada uma tem uma cópia própria, e vai para a %1 a partir da que escolheres.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1750"/>
@@ -11620,12 +11620,12 @@
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1848"/>
         <source>Shown: click to leave its apps out</source>
-        <translation>Mostrada: clique para deixar as apps dela de fora</translation>
+        <translation>Mostrada: clica para deixar as apps dela de fora</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1849"/>
         <source>Left out: click to show its apps</source>
-        <translation>De fora: clique para mostrar as apps dela</translation>
+        <translation>De fora: clica para mostrar as apps dela</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1856"/>
@@ -11640,7 +11640,7 @@
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1878"/>
         <source>The address of a Homebrew Store (the one whose store.db the PS4&apos;s Homebrew Store reads, as PKG-Zone&apos;s). Its apps are its own: nothing signs them, so only add stores you trust.</source>
-        <translation>O endereço de uma Homebrew Store (aquele cujo store.db a Homebrew Store da PS4 lê, como o da PKG-Zone). As apps são dela: nada as assina, por isso adicione só lojas em que confia.</translation>
+        <translation>O endereço de uma Homebrew Store (aquele cujo store.db a Homebrew Store da PS4 lê, como o da PKG-Zone). As apps são dela: nada as assina, por isso adiciona só lojas em que confias.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1900"/>
@@ -11660,7 +11660,7 @@
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1977"/>
         <source>A mirror of the catalog, tried before %1 and its own mirror. Whatever it serves is checked against the catalog&apos;s signature, as always: a mirror cannot change the apps. Empty, the built-in addresses alone.</source>
-        <translation>Um mirror do catálogo, experimentado antes de %1 e do seu mirror. O que servir é verificado com a assinatura do catálogo, como sempre: um mirror não consegue alterar as apps. Vazio, só os endereços de origem.</translation>
+        <translation>Um mirror do catálogo, experimentado antes de %1 e do mirror dele. O que servir é verificado com a assinatura do catálogo, como sempre: um mirror não consegue alterar as apps. Vazio, só os endereços de origem.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1913"/>
@@ -11671,7 +11671,7 @@
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1008"/>
         <source>homebrew.page&apos;s apps install as their folder in /data/homebrew on a PS5, checked against the catalog first; ShadowMountPlus (with kstuff) puts them on the home screen. A store&apos;s packages are downloaded to this PC (checked against their MD5 when the store has one) and installed through the queue on the console in use. The apps are their authors&apos; work, under their own licences.</source>
-        <translation>As apps do homebrew.page instalam-se como a sua pasta em /data/homebrew numa PS5, verificadas primeiro com o catálogo; o ShadowMountPlus (com o kstuff) põe-nas no ecrã inicial. Os pacotes de uma loja são descarregados para este PC (verificados com o MD5 quando a loja o tem) e instalados pela fila na consola em uso. As apps são trabalho dos seus autores, com as licenças deles.</translation>
+        <translation>As apps do homebrew.page instalam-se, cada uma, como uma pasta em /data/homebrew numa PS5, verificadas primeiro com o catálogo; o ShadowMountPlus (com o kstuff) põe-nas no ecrã inicial. Os pacotes de uma loja são descarregados para este PC (verificados com o MD5 quando a loja o tem) e instalados pela fila na consola em uso. As apps são trabalho dos respetivos autores, com as licenças deles.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="2008"/>
@@ -11896,7 +11896,7 @@
     <message>
         <location filename="../qml/orbislink/StreamArea.qml" line="482"/>
         <source>Add the first console to begin.</source>
-        <translation>Adicione a primeira consola para começar.</translation>
+        <translation>Adiciona a primeira consola para começar.</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/orbislink/StreamArea.qml" line="483"/>
@@ -11924,7 +11924,7 @@
     <message>
         <location filename="../qml/orbislink/StreamArea.qml" line="494"/>
         <source>Your consoles</source>
-        <translation>As suas consolas</translation>
+        <translation>As tuas consolas</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/orbislink/StreamArea.qml" line="502"/>
@@ -12239,7 +12239,7 @@
     <message>
         <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="153"/>
         <source>This registration belongs to the account below only; each account registers by itself.</source>
-        <translation>Este registo pertence apenas à conta abaixo; cada conta regista-se por si.</translation>
+        <translation>Este registo pertence apenas à conta abaixo; cada conta regista-se à parte.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="204"/>
@@ -12451,7 +12451,7 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
     <message>
         <location filename="../qml/orbislink/TransferDialog.qml" line="109"/>
         <source>The TV will share this PC&apos;s registration: the console sees both as the same device. Removing that device on the console cuts off this PC and the TV alike. Send it only to your own TV.</source>
-        <translation>A TV vai partilhar o registo deste PC: a consola vê os dois como o mesmo dispositivo. Remover esse dispositivo na consola corta o acesso a este PC e à TV. Envie-o só para a sua própria TV.</translation>
+        <translation>A TV vai partilhar o registo deste PC: a consola vê os dois como o mesmo dispositivo. Remover esse dispositivo na consola corta o acesso a este PC e à TV. Envia-o só para a tua própria TV.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TransferDialog.qml" line="132"/>
@@ -13737,14 +13737,14 @@ A instalação fica à espera na fila e continua sozinha quando um deles respond
         <location filename="../src/orbislink/qt/app_controller.cpp" line="2418"/>
         <source>%n file(s) queued, with their folders, for %1.</source>
         <translation>
-            <numerusform>%n ficheiro na fila, com as suas pastas, para %1.</numerusform>
-            <numerusform>%n ficheiros na fila, com as suas pastas, para %1.</numerusform>
+            <numerusform>%n ficheiro na fila, com as pastas dele, para %1.</numerusform>
+            <numerusform>%n ficheiros na fila, com as pastas deles, para %1.</numerusform>
         </translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="2464"/>
         <source>To copy a file as it is, drop it on Send over FTP.</source>
-        <translation>Para copiar um ficheiro tal como está, largue-o em Enviar por FTP.</translation>
+        <translation>Para copiar um ficheiro tal como está, larga-o em Enviar por FTP.</translation>
     </message>
     <message numerus="yes">
         <location filename="../src/orbislink/qt/app_controller.cpp" line="2467"/>
@@ -14740,7 +14740,7 @@ A instalação fica à espera na fila e continua sozinha quando um deles respond
     <message>
         <location filename="../src/orbislink/qt/klog_controller.cpp" line="382"/>
         <source>A klog server must be running on the console: the klogsrv payload or GoldHEN&apos;s klog server (port %1), or etaHEN with Klog turned on in its settings (port %2).</source>
-        <translation>Tem de haver um servidor de klog a correr na consola: o payload klogsrv ou o servidor de klog do GoldHEN (porta %1), ou o etaHEN com o Klog ligado nas suas definições (porta %2).</translation>
+        <translation>Tem de haver um servidor de klog a correr na consola: o payload klogsrv ou o servidor de klog do GoldHEN (porta %1), ou o etaHEN com o Klog ligado nas definições dele (porta %2).</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/klog_controller.cpp" line="388"/>
@@ -15160,7 +15160,7 @@ A instalação fica à espera na fila e continua sozinha quando um deles respond
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="61"/>
         <source>NOVA could not be downloaded from NOVA-HEN&apos;s releases. Check this PC&apos;s internet connection and try again.</source>
-        <translation>Não foi possível descarregar o NOVA das versões publicadas do NOVA-HEN. Verifique a ligação à Internet deste PC e tente de novo.</translation>
+        <translation>Não foi possível descarregar o NOVA das versões publicadas do NOVA-HEN. Verifica a ligação à Internet deste PC e tenta de novo.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="64"/>
@@ -15170,12 +15170,12 @@ A instalação fica à espera na fila e continua sozinha quando um deles respond
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="67"/>
         <source>First confirm that NOVA&apos;s traffic is not encrypted and that you will use it only on your home network.</source>
-        <translation>Confirme primeiro que o tráfego do NOVA não é cifrado e que só o vai usar na sua rede de casa.</translation>
+        <translation>Confirma primeiro que o tráfego do NOVA não é cifrado e que só o vais usar na tua rede de casa.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="70"/>
         <source>The console does not answer over FTP: the jailbreak is not active. Run it on the console (nexHEN, GoldHEN, etaHEN…) and try again.</source>
-        <translation>A consola não responde por FTP: o jailbreak não está ativo. Execute-o na consola (nexHEN, GoldHEN, etaHEN…) e tente de novo.</translation>
+        <translation>A consola não responde por FTP: o jailbreak não está ativo. Executa-o na consola (nexHEN, GoldHEN, etaHEN…) e tenta de novo.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="73"/>
@@ -15185,42 +15185,42 @@ A instalação fica à espera na fila e continua sozinha quando um deles respond
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="76"/>
         <source>NOVA&apos;s files on the console could not be changed over FTP. Try again.</source>
-        <translation>Não foi possível alterar os ficheiros do NOVA na consola por FTP. Tente de novo.</translation>
+        <translation>Não foi possível alterar os ficheiros do NOVA na consola por FTP. Tenta de novo.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="78"/>
         <source>Port %1 is closed or the console is not answering. Check that the jailbreak&apos;s ELF loader is running (nexHEN: port 9021).</source>
-        <translation>A porta %1 está fechada ou a consola não responde. Verifique se o carregador de ELF do jailbreak está ativo (nexHEN: porta 9021).</translation>
+        <translation>A porta %1 está fechada ou a consola não responde. Verifica se o carregador de ELF do jailbreak está ativo (nexHEN: porta 9021).</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="81"/>
         <source>The console took the file but NOVA did not start. What listens on port %1 may not be an ELF loader: use your jailbreak&apos;s ELF loader (nexHEN: port 9021).</source>
-        <translation>A consola recebeu o ficheiro, mas o NOVA não arrancou. O que está à escuta na porta %1 pode não ser um carregador de ELF: use o carregador de ELF do seu jailbreak (nexHEN: porta 9021).</translation>
+        <translation>A consola recebeu o ficheiro, mas o NOVA não arrancou. O que está à escuta na porta %1 pode não ser um carregador de ELF: usa o carregador de ELF do teu jailbreak (nexHEN: porta 9021).</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="85"/>
         <source>NOVA is already running on the console, but it was not started by this app, so it cannot pair here. Restart the console, run the jailbreak again, then connect NOVA from this app.</source>
-        <translation>O NOVA já está a correr na consola, mas não foi iniciado por esta app, por isso não pode emparelhar aqui. Reinicie a consola, execute de novo o jailbreak e depois ligue o NOVA a partir desta app.</translation>
+        <translation>O NOVA já está a correr na consola, mas não foi iniciado por esta app, por isso não pode emparelhar aqui. Reinicia a consola, executa de novo o jailbreak e depois liga o NOVA a partir desta app.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="89"/>
         <source>The NOVA running on the console is older than this app&apos;s. Restart the console, then connect NOVA again so the app sends the current version.</source>
-        <translation>O NOVA que está a correr na consola é mais antigo do que o desta app. Reinicie a consola e volte a ligar o NOVA para que a app envie a versão atual.</translation>
+        <translation>O NOVA que está a correr na consola é mais antigo do que o desta app. Reinicia a consola e volta a ligar o NOVA para que a app envie a versão atual.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="92"/>
         <source>NOVA started but did not hand this app a pairing code. Restart the console and try again.</source>
-        <translation>O NOVA arrancou, mas não entregou a esta app um código de emparelhamento. Reinicie a consola e tente de novo.</translation>
+        <translation>O NOVA arrancou, mas não entregou a esta app um código de emparelhamento. Reinicia a consola e tenta de novo.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="95"/>
         <source>NOVA did not accept this PC. If it was removed on the console, use &quot;Remove NOVA and forget devices&quot;, then connect again.</source>
-        <translation>O NOVA não aceitou este PC. Se foi removido na consola, use «Remover o NOVA e esquecer os dispositivos» e depois volte a ligar.</translation>
+        <translation>O NOVA não aceitou este PC. Se foi removido na consola, usa «Remover o NOVA e esquecer os dispositivos» e depois volta a ligar.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="98"/>
         <source>First confirm that NOVA&apos;s devices should be removed from the console.</source>
-        <translation>Confirme primeiro que os dispositivos do NOVA devem ser removidos da consola.</translation>
+        <translation>Confirma primeiro que os dispositivos do NOVA devem ser removidos da consola.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="107"/>
@@ -15275,7 +15275,7 @@ A instalação fica à espera na fila e continua sozinha quando um deles respond
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="385"/>
         <source>NOVA is connected. After the console restarts, use &quot;Reconnect NOVA&quot;.</source>
-        <translation>O NOVA está ligado. Depois de reiniciar a consola, use «Voltar a ligar o NOVA».</translation>
+        <translation>O NOVA está ligado. Depois de reiniciar a consola, usa «Voltar a ligar o NOVA».</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="403"/>
@@ -15285,7 +15285,7 @@ A instalação fica à espera na fila e continua sozinha quando um deles respond
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="420"/>
         <source>NOVA&apos;s devices were removed from the console and its LAN access is off. Restart the console to finish.</source>
-        <translation>Os dispositivos do NOVA foram removidos da consola e o acesso pela rede local está desligado. Reinicie a consola para terminar.</translation>
+        <translation>Os dispositivos do NOVA foram removidos da consola e o acesso pela rede local está desligado. Reinicia a consola para terminar.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="484"/>
@@ -15519,7 +15519,7 @@ A instalação fica à espera na fila e continua sozinha quando um deles respond
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="171"/>
         <source>Dead zones, touchpad button, button mapping and vibration strength of your own.</source>
-        <translation>Zonas mortas, botão do touchpad, mapeamento dos botões e força da vibração à sua medida.</translation>
+        <translation>Zonas mortas, botão do touchpad, mapeamento dos botões e força da vibração à tua medida.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="172"/>
@@ -15684,7 +15684,7 @@ A instalação fica à espera na fila e continua sozinha quando um deles respond
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="217"/>
         <source>HyperHEN: a PS5 homebrew enabler built on OnionHEN. It runs only on the exact firmwares its page lists and refuses the others; afterwards it takes payloads on port 9020.</source>
-        <translation>HyperHEN: um homebrew enabler para a PS5 baseado no OnionHEN. Só corre nos firmwares exatos que a sua página indica e recusa os outros; depois recebe payloads na porta 9020.</translation>
+        <translation>HyperHEN: um homebrew enabler para a PS5 baseado no OnionHEN. Só corre nos firmwares exatos que a página dele indica e recusa os outros; depois recebe payloads na porta 9020.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="222"/>
@@ -15720,7 +15720,7 @@ A instalação fica à espera na fila e continua sozinha quando um deles respond
     <message>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="898"/>
         <source>A script for its loader (port %1).</source>
-        <translation>Um script para o seu loader (porta %1).</translation>
+        <translation>Um script para o loader dele (porta %1).</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1012"/>
@@ -16754,12 +16754,12 @@ A instalação fica à espera na fila e continua sozinha quando um deles respond
     <message>
         <location filename="../src/orbislink/qt/shelf_controller.cpp" line="2515"/>
         <source>Copied to this PC as the console has it. A fake package (a converted game, or one made with a packager) installs again on any console with a homebrew enabler; a game from the PlayStation Store or a disc stays tied to its licence, and only a dump made on the console plays elsewhere.</source>
-        <translation>Copiado para este PC tal como a consola o tem. Um pacote fake (um jogo convertido, ou feito com um empacotador) volta a instalar em qualquer consola com homebrew ativo; um jogo da PlayStation Store ou de disco fica preso à sua licença, e só um dump feito na consola funciona noutra.</translation>
+        <translation>Copiado para este PC tal como a consola o tem. Um pacote fake (um jogo convertido, ou feito com um empacotador) volta a instalar em qualquer consola com homebrew ativo; um jogo da PlayStation Store ou de disco fica preso à licença dele, e só um dump feito na consola funciona noutra.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/shelf_controller.cpp" line="2518"/>
         <source>The console has no package of it to copy: a game ShadowMountPlus puts on the home screen is copied from its own folder.</source>
-        <translation>A consola não tem um pacote dele para copiar: um jogo que o ShadowMountPlus põe no ecrã inicial copia-se da sua própria pasta.</translation>
+        <translation>A consola não tem um pacote dele para copiar: um jogo que o ShadowMountPlus põe no ecrã inicial copia-se da pasta dele.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/shelf_controller.cpp" line="2521"/>
