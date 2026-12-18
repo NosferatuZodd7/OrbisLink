@@ -259,6 +259,22 @@ if(TARGET orbislink-gui)
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-smp;XDG_CONFIG_HOME=${gui_home}-smp/config"
 		PASS_REGULAR_EXPRESSION "ShadowMountPlus page: ${shadowmount_page}\n"
 		TIMEOUT 60)
+	# Titan Core and kstuff-lite from their authors' releases likewise: exactly
+	# when ORBISLINK_WITH_PAYLOAD_FETCH is on; a stable build has none of it.
+	if(ORBISLINK_WITH_PAYLOAD_FETCH)
+		set(payload_fetch "offered")
+	else()
+		set(payload_fetch "not in this build")
+	endif()
+	add_test(NAME gui_payload_fetch COMMAND orbislink-gui --software --print-diagnostics)
+	set_tests_properties(gui_payload_fetch PROPERTIES
+		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-fetch;XDG_CONFIG_HOME=${gui_home}-fetch/config"
+		PASS_REGULAR_EXPRESSION "Payloads from their authors' releases: ${payload_fetch}\n"
+		TIMEOUT 60)
+	if(NOT ORBISLINK_WITH_PAYLOAD_FETCH)
+		add_test(NAME gui_payload_fetch_compiled_out COMMAND ${CMAKE_COMMAND}
+			-DBINARY=$<TARGET_FILE:orbislink-gui> -P ${CMAKE_CURRENT_SOURCE_DIR}/no_payload_fetch.cmake)
+	endif()
 	# The page clicked through against a made-up PS5 on 127.0.0.1, in both
 	# languages: console text holding <img> (name, version, a drive, the
 	# notice, and the shared header, menu and drop-down pieces) fetches

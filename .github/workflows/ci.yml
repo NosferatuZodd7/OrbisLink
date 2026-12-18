@@ -105,10 +105,11 @@ jobs:
 
   # Pairing with a NOVA Bridge and Connect NOVA (ORBISLINK_WITH_NOVA), and
   # sending a registration to a TV (ORBISLINK_WITH_TRANSFER), the console's
-  # environment (ORBISLINK_WITH_CONSOLE_ENV) and ShadowMountPlus's page
-  # (ORBISLINK_WITH_SHADOWMOUNT): off in the other jobs (but the last two
-  # in windows-gui, so they build on Windows too) and the stables, on in
-  # the testing builds, so their interface still builds.
+  # environment (ORBISLINK_WITH_CONSOLE_ENV), ShadowMountPlus's page
+  # (ORBISLINK_WITH_SHADOWMOUNT) and Titan Core and kstuff-lite from their
+  # authors' releases (ORBISLINK_WITH_PAYLOAD_FETCH): off in the other jobs
+  # (but the last three in windows-gui, so they build on Windows too) and
+  # the stables, on in the testing builds, so their interface still builds.
   # NOVA-SDK is checked out beside this repository, at the commit
   # NOVA_SDK_COMMIT names in CMakeLists.txt; the pairing tests run against its
   # mock Bridge.
@@ -151,7 +152,7 @@ jobs:
             -DORBISLINK_WARNINGS_AS_ERRORS=ON -DORBISLINK_ENABLE_STREAM=ON \
             -DORBISLINK_WITH_NOVA=ON -DNOVA_SDK_DIR="$PWD/nova-sdk" \
             -DORBISLINK_WITH_TRANSFER=ON -DORBISLINK_WITH_CONSOLE_ENV=ON \
-            -DORBISLINK_WITH_SHADOWMOUNT=ON
+            -DORBISLINK_WITH_SHADOWMOUNT=ON -DORBISLINK_WITH_PAYLOAD_FETCH=ON
       - name: Build
         run: cmake --build build
       - name: Confirm that NOVA pairing was built
@@ -351,6 +352,7 @@ jobs:
             -DORBISLINK_ENABLE_STREAM=ON `
             -DORBISLINK_WITH_CONSOLE_ENV=ON `
             -DORBISLINK_WITH_SHADOWMOUNT=ON `
+            -DORBISLINK_WITH_PAYLOAD_FETCH=ON `
             -DFFMPEG_ROOT="${env:FFMPEG_ROOT}" `
             -DPROTOC="${env:PROTOC_EXE}" `
             -DPKG_CONFIG_EXECUTABLE="${env:PKG_CONFIG_EXE}" `
