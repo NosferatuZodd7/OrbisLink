@@ -7,10 +7,34 @@
 #
 #   sudo apt install xvfb iproute2
 #   ./scripts/screenshots.sh [output-folder]
+#
+# Left unset, the options below change nothing: the README's pictures come out
+# as always. A design review sets them to see the rest:
+#   ORBISLINK_SHOTS_OUT    the output folder, when it is not the first argument
+#   ORBISLINK_SHOTS_THEME  dark, glass, light, orbit-graphite or orbit-indigo
+#   ORBISLINK_SHOTS_LANG   en or pt_PT
+#   ORBISLINK_SHOTS_SIZE   the window, as 1920x1080 (1280x800 without it)
+#   ORBISLINK_SHOTS_SCALE  QT_SCALE_FACTOR: at 1.5 a 1280x800 window makes a
+#                          1920x1200 picture
+#   ORBISLINK_SHOTS_EXTRA  1: also the states the README does not show, from
+#                          30- on (scripts/screenshots-extra.sh)
+#   ORBISLINK_SHOTS_ONLY   only the pictures whose name matches (grep -E)
+#   ORBISLINK_DISPLAY      the X display (:97); "auto" takes a free one, for
+#                          several runs at the same time
+#   ORBISLINK_BUILD_DIR    where orbislink-gui was built (build/)
+# A size and the extra states load the interface from qml/orbislink (or
+# ORBISLINK_QML_DIR) with scripts/screenshots-driver.qml added to it, instead
+# of the copy built into the program.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OUT="${1:-$REPO/docs/images}"
+OUT="${1:-${ORBISLINK_SHOTS_OUT:-$REPO/docs/images}}"
+THEME="${ORBISLINK_SHOTS_THEME:-}"
+LANGUAGE="${ORBISLINK_SHOTS_LANG:-}"
+SIZE="${ORBISLINK_SHOTS_SIZE:-}"
+SCALE="${ORBISLINK_SHOTS_SCALE:-}"
+EXTRA="${ORBISLINK_SHOTS_EXTRA:-}"
+ONLY="${ORBISLINK_SHOTS_ONLY:-}"
 
 # The pictures show example addresses (RFC 5737), never loopback: the fake
 # consoles, this PC's server and the app run in a network namespace of their
@@ -147,9 +171,26 @@ head -c 4096 /dev/urandom > "$WORK/classics/emus/Jak v2/ps2-emu-compiler.self"
 export ORBISLINK_CLASSICS_ASSETS="$WORK/classics"
 export ORBISLINK_NO_COVER_DOWNLOADS=1
 
+# The screen holds the window at its scale; 1400x900 as always without either.
+SCREEN=1400x900
+if [ -n "$SIZE$SCALE" ]; then
+	SCREEN="$(python3 -c 'import math, sys
+w, h = (sys.argv[1] or "1280x800").split("x"); f = float(sys.argv[2] or 1)
+print("%dx%d" % (math.ceil(int(w) * f) + 120, math.ceil(int(h) * f) + 100))' "$SIZE" "$SCALE")"
+fi
+[ -z "$SCALE" ] || export QT_SCALE_FACTOR="$SCALE"
+if [ "$DISPLAY_NUM" = auto ]; then
+	# Xvfb takes the first free display itself and says which.
+	Xvfb -displayfd 3 -screen 0 "${SCREEN}x24" 3>"$WORK/display" >/dev/null 2>&1 &
+	XVFB_PID=$!
+	for _ in $(seq 50); do [ -s "$WORK/display" ] && break; sleep 0.1; done
+	[ -s "$WORK/display" ] || { echo "Xvfb did not start." >&2; exit 1; }
+	DISPLAY_NUM=":$(cat "$WORK/display")"
+else
+	Xvfb "$DISPLAY_NUM" -screen 0 "${SCREEN}x24" >/dev/null 2>&1 &
+	XVFB_PID=$!
+fi
 echo "==> Xvfb on $DISPLAY_NUM"
-Xvfb "$DISPLAY_NUM" -screen 0 1400x900x24 >/dev/null 2>&1 &
-XVFB_PID=$!
 
 echo "==> fake console"
 # Port 987 is Remote Play discovery's real one; if there are no
@@ -180,15 +221,58 @@ cat > "$CONFIG/orbislink/settings.json" <<JSON
  "stream_account_id":"782riWdFIwE="}
 JSON
 
+# Sets keys of the app's settings.json (key value …; a value is JSON, or text
+# when it is not). Through JSON and not sed: the app rewrites the file with
+# other formatting.
+setting() {
+	python3 -c 'import json, sys
+with open(sys.argv[1]) as f:
+    settings = json.load(f)
+for key, value in zip(sys.argv[2::2], sys.argv[3::2]):
+    try:
+        settings[key] = json.loads(value)
+    except ValueError:
+        settings[key] = value
+with open(sys.argv[1], "w") as f:
+    json.dump(settings, f)' "$CONFIG/orbislink/settings.json" "$@"
+}
+[ -z "$THEME" ] || setting theme "$THEME"
+[ -z "$LANGUAGE" ] || setting language "$LANGUAGE"
+
+# The window's size and the extra states are the driver's doing: the app runs
+# on a copy of the interface with the driver inside Main.qml's window.
+DRIVER=()
+if [ -n "$SIZE$EXTRA" ]; then
+	cp -r "${ORBISLINK_QML_DIR:-$REPO/qml/orbislink}" "$WORK/qml"
+	cp "$REPO/scripts/screenshots-driver.qml" "$WORK/qml/ShotDriver.qml"
+	[ "$(tail -n 1 "$WORK/qml/Main.qml")" = "}" ] \
+		|| { echo "Main.qml does not end with its window's }." >&2; exit 1; }
+	sed -i '$ s/^}$/    ShotDriver {}\n}/' "$WORK/qml/Main.qml"
+	export ORBISLINK_QML_DIR="$WORK/qml"
+	[ -z "$SIZE" ] || DRIVER=(--shot-size "$SIZE")
+fi
+# The pictures a scene of the driver's failed in, which are not kept.
+FAILED=()
+
 shot() {
 	local name="$1"; shift
+	if [ -n "$ONLY" ] && ! grep -qE -- "$ONLY" <<<"$name"; then
+		return 0
+	fi
 	rm -f "$CONFIG/orbislink/queue.json"
 	# The full output is kept: when the screenshot fails, what matters
 	# is what the application said, not a bare "failed".
 	local output="$WORK/gui-$name.log"
 	DISPLAY="$DISPLAY_NUM" XDG_CONFIG_HOME="$CONFIG" HOME="$DEMO_HOME" QT_QPA_PLATFORM=xcb \
-		"$GUI" --screenshot "$OUT/$name" "$@" > "$output" 2>&1 || true
+		"$GUI" --screenshot "$OUT/$name" "${DRIVER[@]}" "$@" > "$output" 2>&1 || true
 	grep -iE "screenshot|warning: n" "$output" || true
+	# A scene that failed left a picture of something else.
+	if grep -q "shot driver: " "$output"; then
+		grep "shot driver: " "$output" >&2
+		rm -f "$OUT/$name"
+		FAILED+=("$name")
+		return 0
+	fi
 	if [ ! -s "$OUT/$name" ]; then
 		echo "Screenshot $name failed. What the application said:" >&2
 		sed 's/^/    | /' "$output" >&2
@@ -233,30 +317,13 @@ shot 16-payloads.png --screenshot-delay 5000 --demo-view payloads
 
 # The idle stage follows the theme (background, grid and text): without a light
 # screenshot, white text on the white background would go unnoticed.
-# Through JSON and not sed: the app rewrites the file with other formatting.
-python3 - "$CONFIG/orbislink/settings.json" <<'PY'
-import json, sys
-with open(sys.argv[1]) as f:
-    settings = json.load(f)
-settings["theme"] = "light"
-with open(sys.argv[1], "w") as f:
-    json.dump(settings, f)
-PY
+setting theme light
 shot 11-remote-play-light.png --screenshot-delay 3500
 
 # The PS5 in use: its games library, the homebrew store (homebrew.page and
 # PKG-Zone together; PKG-Zone is slower to answer, hence the longer wait) and
 # the payloads on it (the community's list needs the internet).
-python3 - "$CONFIG/orbislink/settings.json" "$PS5_IP" <<'PY'
-import json, sys
-with open(sys.argv[1]) as f:
-    settings = json.load(f)
-settings["theme"] = "dark"
-settings["console_address"] = sys.argv[2]
-settings["console_name"] = "Quarto PS5"
-with open(sys.argv[1], "w") as f:
-    json.dump(settings, f)
-PY
+setting theme "${THEME:-dark}" console_address "$PS5_IP" console_name "Quarto PS5"
 shot 14-library.png --screenshot-delay 8000 --demo-view games
 # The store is in order of downloads, which the app asks PKG-Zone for one app
 # at a time (minutes, the first time). A downloads.json kept by a run of the
@@ -270,4 +337,12 @@ fi
 shot 17-store.png --screenshot-delay 40000 --demo-view store
 shot 18-payloads-ps5.png --screenshot-delay 5000 --demo-view payloads
 
+if [ -n "$EXTRA" ]; then
+	. "$REPO/scripts/screenshots-extra.sh"
+fi
+
+if [ "${#FAILED[@]}" -gt 0 ]; then
+	echo "Not as meant, so not kept: ${FAILED[*]}" >&2
+	exit 1
+fi
 echo "Screenshots ready in $OUT"
