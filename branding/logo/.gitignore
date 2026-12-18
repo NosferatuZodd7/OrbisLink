@@ -1,0 +1,5 @@
+# Regenerable outputs: run `node generator/build.js` to recreate them.
+*-logo-4096.png
+*-logo-2048.png
+exploration.png
+generator/build/
