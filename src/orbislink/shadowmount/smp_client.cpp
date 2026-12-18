@@ -133,7 +133,11 @@ MoveCheck checkMove(const Client &client, SavedMove &saved)
 	const Result result = client.call("/api/v1/games/storage/status", jobBody(saved.jobId));
 	Job job;
 	const bool parsed = result.ok() && parseJob(result.body, &job);
-	if(parsed && job.id == saved.jobId && job.state != "idle")
+	// Its ids start again at 1 after a reboot: the same id is ours only for the
+	// same title, and a move (a delete started from its web page is not).
+	const bool same = job.id == saved.jobId && job.titleId == saved.titleId
+		&& (job.operation.empty() || job.operation == "move");
+	if(parsed && same && job.state != "idle")
 	{
 		check.job = job;
 		// It failed or ended while deleting the original: that one may be incomplete.
@@ -158,6 +162,24 @@ MoveCheck checkMove(const Client &client, SavedMove &saved)
 	}
 	check.kind = MoveCheck::Kind::NoAnswer;
 	return check;
+}
+
+int Follow::next(const MoveCheck &check, int64_t nowMs)
+{
+	if(check.kind == MoveCheck::Kind::NoAnswer)
+	{
+		++failures;
+		return stalled() ? 5000 : 1000;
+	}
+	failures = 0;
+	if(sameSinceMs < 0 || check.job.state != lastState || check.job.processedBytes != lastProcessed)
+	{
+		lastState = check.job.state;
+		lastProcessed = check.job.processedBytes;
+		sameSinceMs = nowMs;
+	}
+	quiet = nowMs - sameSinceMs >= 60000;
+	return quiet ? 5000 : 1000;
 }
 
 bool currentJob(const Client &client, Job *job, Result *result)
@@ -218,13 +240,12 @@ Probe probe(const std::string &host, FtpClient *ftp, uint16_t port, const std::a
 	bool configRead = false, absent = false;
 	if(ftp)
 	{
-		// Its size, then at most 64 KiB into memory: never a file on this PC.
-		int64_t size = -1;
-		const FtpResult sized = ftp->remoteSize(kConfigPath, &size);
-		absent = !sized.ok && sized.final;
+		// At most 64 KiB into memory, never a file on this PC. No SIZE first:
+		// some console servers do not know it.
 		std::vector<uint8_t> raw;
-		if(sized.ok && size > 0
-			&& ftp->read(kConfigPath, 0, static_cast<size_t>(std::min<int64_t>(size, 64 * 1024)), &raw).ok)
+		const FtpResult read = ftp->read(kConfigPath, 0, 64 * 1024, &raw);
+		absent = !read.ok && read.final;
+		if(read.ok)
 		{
 			std::string text(raw.begin(), raw.end());
 			std::fill(raw.begin(), raw.end(), 0);

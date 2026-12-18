@@ -52,8 +52,16 @@ UploadRefusal uploadRefusal(const Destination &destination, const std::string &n
 
 bool portRefused(uint16_t port)
 {
-	static const uint16_t kRefused[] = { 21, 1337, 2121, 9020, 9021, 9025, 9026, 9028, 9090, 50000 };
-	return port == 0 || std::find(std::begin(kRefused), std::end(kRefused), port) != std::end(kRefused);
+	static const uint16_t kRefused[] = {
+		9020, 9021, 9025, 9026, 9090, 50000, // payload loaders (9090: the PS4's, and PS5 package installers)
+		9028, 9030,                          // etaHEN's and nexHEN's command IPC
+		2323, 2159,                          // shell and debugger servers
+		3232, 9081,                          // kernel logs
+		1337, 2121,                          // FTP servers
+		8080, 8000, 12800,                   // web server (starts ELFs), RPC, package installers
+	};
+	// Below 1024: well-known services (FTP on 21 among them), never ShadowMountPlus's.
+	return port < 1024 || std::find(std::begin(kRefused), std::end(kRefused), port) != std::end(kRefused);
 }
 
 ApiConfig readApiConfig(std::string &ini)
@@ -142,6 +150,7 @@ std::vector<Game> parseGames(const Json &reply)
 		game.installedPkg = item["installed_pkg"].toBool() || game.sourceType == "pkg";
 		game.canUninstall = item["can_uninstall"].isBool() && item["can_uninstall"].toBool();
 		game.canManageSource = item["can_manage_source"].isBool() && item["can_manage_source"].toBool();
+		game.flagsSent = item.contains("can_uninstall") || item.contains("can_manage_source");
 		games.push_back(game);
 	}
 	return games;
@@ -156,7 +165,12 @@ std::vector<Destination> parseDestinations(const Json &storage)
 	{
 		Destination destination;
 		destination.path = item["path"].toString();
-		if(item["remote"].toBool() || destination.path.size() > 1024 || destination.path.find("..") != std::string::npos
+		// Markup or control characters have no place in a drive's path: such a
+		// path is not offered (a window that read markup would fetch from it).
+		const bool odd = std::any_of(destination.path.begin(), destination.path.end(),
+			[](char c) { return c == '<' || c == '>' || static_cast<unsigned char>(c) < 0x20 || c == 0x7f; });
+		if(odd || item["remote"].toBool() || destination.path.size() > 1024
+			|| destination.path.find("..") != std::string::npos
 			|| !(startsWith(destination.path, "/data/") || startsWith(destination.path, "/mnt/usb")
 				|| startsWith(destination.path, "/mnt/ext")))
 			continue;
@@ -235,11 +249,14 @@ std::string whyNot(const Version &version, const Game &game, Action action, bool
 		if(!version.has(action == Action::Mount ? "mount_game" : "unmount_game"))
 			return QT_TRANSLATE_NOOP("Messages", "this version of ShadowMountPlus does not offer it");
 		if(game.installedPkg)
-			return QT_TRANSLATE_NOOP("Messages", "installed as a package: there is nothing to mount");
+			return QT_TRANSLATE_NOOP("Messages", "it's an installed package");
 		return {};
 	case Action::Uninstall:
 		if(!version.has("uninstall_game"))
 			return QT_TRANSLATE_NOOP("Messages", "this version of ShadowMountPlus does not offer it");
+		if(!game.flagsSent)
+			return QT_TRANSLATE_NOOP("Messages",
+				"this version of ShadowMountPlus does not say whether it is allowed (1.7 does)");
 		if(!game.canUninstall)
 			return QT_TRANSLATE_NOOP("Messages", "ShadowMountPlus does not allow it for this game");
 		if(jobRunning)
@@ -248,6 +265,11 @@ std::string whyNot(const Version &version, const Game &game, Action action, bool
 	case Action::Move:
 		if(!version.has("move_game_source") || !version.has("storage_job_status"))
 			return QT_TRANSLATE_NOOP("Messages", "this version of ShadowMountPlus does not offer it");
+		if(game.installedPkg)
+			return QT_TRANSLATE_NOOP("Messages", "installed as a package: only folders and images can be moved");
+		if(!game.flagsSent)
+			return QT_TRANSLATE_NOOP("Messages",
+				"this version of ShadowMountPlus does not say whether it is allowed (1.7 does)");
 		if(!game.canManageSource)
 			return QT_TRANSLATE_NOOP("Messages", "ShadowMountPlus does not allow it for this game");
 		if(jobRunning)

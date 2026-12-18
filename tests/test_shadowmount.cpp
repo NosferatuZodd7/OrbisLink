@@ -5,14 +5,19 @@
 // offers, what is never sent, the settings file read in memory, and a move
 // followed through a reboot, a lost reply or another job.
 
+#include "fake_ftp_server.h"
 #include "fake_http_server.h"
 #include "test_support.h"
 
 #include "orbislink/common/log.h"
+#include "orbislink/ftp/ftp_client.h"
 #include "orbislink/shadowmount/smp_client.h"
 
 #include <fstream>
+#include <iostream>
 #include <sstream>
+#include <utility>
+#include <vector>
 
 using namespace orbislink;
 using namespace orbislink::smp;
@@ -81,7 +86,7 @@ ORBISLINK_TEST(version_is_read_and_never_compared)
 	CHECK_EQ(version.version, std::string("1.7beta12-3-gabc123"));
 	Game folder;
 	folder.titleId = "PPSA00000";
-	folder.canUninstall = folder.canManageSource = true;
+	folder.canUninstall = folder.canManageSource = folder.flagsSent = true;
 	CHECK_EQ(whyNot(version, folder, Action::Move, false, true), std::string());
 
 	Console beta1(true);
@@ -124,9 +129,10 @@ ORBISLINK_TEST(actions_follow_its_capabilities_and_per_game_flags)
 	CHECK(pkg->installedPkg);
 	for(Action action : { Action::Mount, Action::Uninstall, Action::Move })
 		CHECK_EQ(whyNot(version, *folder, action, false, true), std::string());
-	// An installed package: nothing to mount, and SMP does not manage its source.
+	// An installed package: nothing to mount, and never moved, whatever its flag says.
 	CHECK(!whyNot(version, *pkg, Action::Mount, false, true).empty());
-	CHECK(!whyNot(version, *pkg, Action::Move, false, true).empty());
+	CHECK_EQ(whyNot(version, *pkg, Action::Move, false, true),
+		std::string("installed as a package: only folders and images can be moved"));
 	CHECK_EQ(whyNot(version, *pkg, Action::Uninstall, false, true), std::string());
 	// One job at a time: Move and Uninstall wait for it; Mount does not.
 	CHECK(!whyNot(version, *folder, Action::Move, true, true).empty());
@@ -134,15 +140,18 @@ ORBISLINK_TEST(actions_follow_its_capabilities_and_per_game_flags)
 	CHECK_EQ(whyNot(version, *folder, Action::Mount, true, true), std::string());
 	CHECK(!whyNot(version, *folder, Action::Move, false, false).empty());
 
-	// 1.7beta1 has no per-game flags: lists, mount and unmount only.
+	// 1.7beta1 has no per-game flags: lists, mount and unmount only, and the
+	// reason says it did not say (it did not refuse).
 	Console beta1(true);
 	version = versionOf(beta1);
 	games = parseGames(beta1.client().call("/api/v1/games", "{\"include_size\":false}").body);
 	CHECK_EQ(games.size(), static_cast<size_t>(2));
+	const std::string unsaid = "this version of ShadowMountPlus does not say whether it is allowed (1.7 does)";
 	for(const Game &each : games)
 	{
-		CHECK(!whyNot(version, each, Action::Uninstall, false, true).empty());
-		CHECK(!whyNot(version, each, Action::Move, false, true).empty());
+		CHECK(!each.flagsSent);
+		CHECK_EQ(whyNot(version, each, Action::Uninstall, false, true), unsaid);
+		CHECK_EQ(whyNot(version, each, Action::Move, false, true), unsaid);
 		CHECK_EQ(whyNot(version, each, Action::Mount, false, true), std::string());
 		CHECK_EQ(whyNot(version, each, Action::Unmount, false, true), std::string());
 	}
@@ -173,6 +182,22 @@ ORBISLINK_TEST(smb_shares_are_never_a_destination)
 	CHECK(parseDestinations(beta1.client().call("/api/v1/storage").body).empty());
 }
 
+// A share flagged remote under a local-looking path, and paths carrying
+// markup or control characters, are never offered.
+ORBISLINK_TEST(a_remote_or_marked_up_drive_is_never_a_destination)
+{
+	const Json storage = Json::parse(R"({"status":0,"destinations":[)"
+		R"({"path":"/mnt/usb1/homebrew","filesystem":"exfatfs","remote":true,"source":"smb://192.0.2.10/share"},)"
+		R"({"path":"/mnt/usb2/<img src=\"http://192.0.2.10/x.png\">","filesystem":"exfatfs"},)"
+		R"({"path":"/mnt/usb3/a\nb","filesystem":"exfatfs"},)"
+		R"({"path":"/mnt/usb4/x>y","filesystem":"exfatfs"},)"
+		R"({"path":"/mnt/usb0/homebrew","filesystem":"exfatfs"}]})");
+	const std::vector<Destination> destinations = parseDestinations(storage);
+	CHECK_EQ(destinations.size(), static_cast<size_t>(1));
+	if(!destinations.empty())
+		CHECK_EQ(destinations[0].path, std::string("/mnt/usb0/homebrew"));
+}
+
 ORBISLINK_TEST(routes_that_delete_or_reach_shares_are_never_sent)
 {
 	Console v17;
@@ -197,9 +222,25 @@ ORBISLINK_TEST(only_the_consoles_ipv4_address_and_a_safe_port_are_asked)
 		CHECK(!client.refusal().empty());
 		CHECK(client.call("/api/v1/version").kind == Result::Kind::Refused);
 	}
-	for(uint16_t port : { 21, 1337, 2121, 9020, 9021, 9025, 9026, 9028, 9090, 50000, 0 })
-		CHECK(!Client("127.0.0.1", port).refusal().empty());
-	CHECK_EQ(Client("127.0.0.1", kDefaultPort).refusal(), std::string());
+	// One port of each kind another console service uses, then the edges.
+	const std::pair<const char *, std::vector<uint16_t>> kinds[] = {
+		{ "payload loader", { 9020, 9021, 9025, 9026, 9090, 50000 } },
+		{ "command IPC", { 9028, 9030 } },
+		{ "shell or debugger", { 2323, 2159 } },
+		{ "kernel log", { 3232, 9081 } },
+		{ "FTP", { 21, 1337, 2121 } },
+		{ "web server, RPC or package installer", { 8080, 8000, 12800 } },
+		{ "below 1024", { 0, 1, 80, 443, 1023 } },
+	};
+	for(const auto &kind : kinds)
+		for(uint16_t port : kind.second)
+		{
+			if(Client("127.0.0.1", port).refusal().empty())
+				std::cout << "        not refused: " << kind.first << " " << port << std::endl;
+			CHECK(!Client("127.0.0.1", port).refusal().empty());
+		}
+	for(uint16_t port : { kDefaultPort, uint16_t(1024), uint16_t(10102), uint16_t(65535) })
+		CHECK_EQ(Client("127.0.0.1", port).refusal(), std::string());
 	CHECK_EQ(v17.server.connections(), 0);
 }
 
@@ -219,6 +260,28 @@ ORBISLINK_TEST(a_config_port_on_the_elf_loader_gets_no_connection)
 	CHECK(Client("127.0.0.1", config.port).call("/api/v1/version").kind == Result::Kind::Refused);
 	loader.stop();
 	CHECK_EQ(loader.connections(), 0);
+}
+
+// A config.ini that names the port of etaHEN's kernel log, a shell or a
+// package installer: nothing reaches a listener there.
+ORBISLINK_TEST(a_config_port_on_a_log_shell_or_installer_gets_no_connection)
+{
+	for(const char *port : { "9081", "2323", "12800" })
+	{
+		std::string ini = std::string("[api]\nenabled = on\nport = ") + port + "\n";
+		const ApiConfig config = readApiConfig(ini);
+		CHECK_EQ(std::to_string(config.port), std::string(port));
+		FakeHttpServer listener;
+		listener.setHandler([](const std::string &, const std::string &, const std::string &) {
+			return FakeHttpServer::Answer();
+		});
+		const bool listening = listener.start(config.port);
+		CHECK(Client("127.0.0.1", config.port).call("/api/v1/version").kind == Result::Kind::Refused);
+		if(listening)
+			CHECK_EQ(listener.connections(), 0);
+		else
+			std::cout << "        (port " << port << " is taken here: checked without a listener)" << std::endl;
+	}
 }
 
 ORBISLINK_TEST(its_config_is_read_in_memory_and_passwords_never_kept)
@@ -437,6 +500,61 @@ ORBISLINK_TEST(a_look_for_it_names_what_answered)
 	CHECK_EQ(other.connections(), before);
 }
 
+// Its settings read over FTP, then its API asked: each state the console
+// environment check can end in, against a server with and without SIZE.
+ORBISLINK_TEST(a_look_through_ftp_tells_off_silent_absent_and_unknown_apart)
+{
+	for(const bool noSize : { false, true })
+	{
+		test::FakeFtpServer ftpServer;
+		ftpServer.start();
+		test::FakeFtpServer::Faults faults;
+		faults.noSize = noSize;
+		ftpServer.setFaults(faults);
+		FtpClient::Config config;
+		config.host = "127.0.0.1";
+		config.port = ftpServer.port();
+		config.maxRetries = 1;
+		FtpClient ftp(config);
+		const uint16_t silent = test::closedPort();
+
+		// No settings file, no folder for it: not installed.
+		CHECK(probe("127.0.0.1", &ftp, silent).state == Probe::State::Absent);
+
+		ftpServer.makeFolder("/data/shadowmount");
+		ftpServer.putFile(kConfigPath, "[api]\nenabled = off\nport = 10101\n");
+		CHECK(probe("127.0.0.1", &ftp, silent).state == Probe::State::Off);
+
+		// Its own file (1.7): on, on every address, and silent all the same.
+		ftpServer.putFile(kConfigPath, readFile(std::string(SMP_FIXTURES) + "/config/config-1.7.ini"));
+		Probe found = probe("127.0.0.1", &ftp, silent);
+		CHECK(found.state == Probe::State::Silent);
+		CHECK_EQ(found.api.bindAddress, std::string("0.0.0.0"));
+		// 1.7beta1's flat file, its API for the console itself only.
+		ftpServer.putFile(kConfigPath, readFile(std::string(SMP_FIXTURES) + "/config/config-1.7beta1.ini"));
+		found = probe("127.0.0.1", &ftp, silent);
+		CHECK(found.state == Probe::State::Silent);
+		CHECK_EQ(found.api.bindAddress, std::string("127.0.0.1"));
+
+		// The file is there, and reading it fails: unknown, not absent.
+		faults.brokenRead = true;
+		ftpServer.setFaults(faults);
+		CHECK(probe("127.0.0.1", &ftp, silent).state == Probe::State::Unknown);
+		faults.brokenRead = false;
+		ftpServer.setFaults(faults);
+
+		// Read, then asked on the port its file names.
+		Console v17;
+		ftpServer.putFile(kConfigPath, "[api]\nenabled = on\nport = " + std::to_string(v17.server.port()) + "\n");
+		found = probe("127.0.0.1", &ftp);
+		CHECK(found.state == Probe::State::Answered);
+		CHECK_EQ(found.api.port, v17.server.port());
+		// A loader's port named there is never asked.
+		ftpServer.putFile(kConfigPath, readFile(std::string(SMP_FIXTURES) + "/config/config-loader-port.ini"));
+		CHECK(probe("127.0.0.1", &ftp).state == Probe::State::Refused);
+	}
+}
+
 ORBISLINK_TEST(uploads_fit_the_drive_they_go_to)
 {
 	Destination fat32;
@@ -481,12 +599,100 @@ ORBISLINK_TEST(another_job_or_an_idle_slot_means_ours_is_gone)
 	server.start();
 	SavedMove saved;
 	saved.jobId = 7;
+	saved.titleId = "PPSA00000";
 	saved.lastState = "transferring";
 	reply = R"({"status":0,"job_id":8,"operation":"copy","state":"transferring","active":true,"title_id":"PPSA00001"})";
 	CHECK(checkMove(Client("127.0.0.1", server.port()), saved).kind == MoveCheck::Kind::Lost);
 	reply = R"({"status":0,"job_id":0,"state":"idle","active":false})";
 	CHECK(checkMove(Client("127.0.0.1", server.port()), saved).kind == MoveCheck::Kind::Lost);
+	// Ids start again at 1 after a reboot: the same id for another title, or
+	// for a delete started from its web page, is not our move.
+	for(const char *other : { R"({"status":0,"job_id":7,"operation":"delete","state":"completed","title_id":"PPSA00009"})",
+			R"({"status":0,"job_id":7,"operation":"move","state":"completed","title_id":"PPSA00009"})",
+			R"({"status":0,"job_id":7,"operation":"delete","state":"completed","title_id":"PPSA00000"})",
+			R"({"status":0,"job_id":7,"operation":"move","state":"completed"})" })
+	{
+		reply = other;
+		CHECK(checkMove(Client("127.0.0.1", server.port()), saved).kind == MoveCheck::Kind::Lost);
+	}
 	CHECK_EQ(saved.lastState, std::string("transferring"));
+	reply = R"({"status":0,"job_id":7,"operation":"move","state":"completed","title_id":"PPSA00000"})";
+	CHECK(checkMove(Client("127.0.0.1", server.port()), saved).kind == MoveCheck::Kind::Completed);
+}
+
+// A move that answers but never ends is asked about for as long as it runs,
+// more slowly once nothing moves; it is never given up, cancelled or retried.
+ORBISLINK_TEST(a_move_that_never_ends_is_followed_more_slowly_never_given_up)
+{
+	Follow follow;
+	MoveCheck running;
+	running.kind = MoveCheck::Kind::Running;
+	running.job.state = "transferring";
+	running.job.processedBytes = 1000;
+	int64_t now = 0;
+	CHECK_EQ(follow.next(running, now), 1000);
+	for(now = 1000; now < 59000; now += 1000)
+		CHECK_EQ(follow.next(running, now), 1000);
+	CHECK(!follow.quiet);
+	for(now = 60000; now < 3600000; now += 5000)
+		CHECK_EQ(follow.next(running, now), 5000);
+	CHECK(follow.quiet);
+	CHECK(!follow.stalled());
+	// Progress again: back to every second.
+	running.job.processedBytes = 2000;
+	CHECK_EQ(follow.next(running, now), 1000);
+	CHECK(!follow.quiet);
+	// Three missed answers: every 5 s, and an answer resets it.
+	MoveCheck silent;
+	silent.kind = MoveCheck::Kind::NoAnswer;
+	CHECK_EQ(follow.next(silent, now), 1000);
+	CHECK_EQ(follow.next(silent, now), 1000);
+	CHECK_EQ(follow.next(silent, now), 5000);
+	CHECK(follow.stalled());
+	for(int i = 0; i < 1000; ++i)
+		CHECK_EQ(follow.next(silent, now), 5000);
+	CHECK_EQ(follow.next(running, now), 1000);
+	CHECK(!follow.stalled());
+}
+
+// Mount, unmount and cancel against both versions' answers: what is sent,
+// and the sentence each refusal gets (1.7beta1 gives no error_reason).
+ORBISLINK_TEST(mount_unmount_and_cancel_answer_on_both_versions)
+{
+	for(bool beta1 : { false, true })
+	{
+		Console console(beta1);
+		const Version version = versionOf(console);
+		CHECK(version.has("mount_game") && version.has("unmount_game") && version.has("storage_job_cancel"));
+		CHECK(console.client().call("/api/v1/games/mount", titleBody("PPSA00001")).ok());
+		CHECK_EQ(console.server.lastBodyTo("/api/v1/games/mount"), std::string("{\"title_id\":\"PPSA00001\"}"));
+		CHECK(console.client().call("/api/v1/games/unmount", titleBody("PPSA00001")).ok());
+		CHECK(console.client().call("/api/v1/games/storage/cancel", jobBody(7)).ok());
+		CHECK_EQ(console.server.lastBodyTo("/api/v1/games/storage/cancel"), std::string("{\"job_id\":7}"));
+
+		console.server.prefer("/api/v1/games/mount#busy_game_active");
+		Result busy = console.client().call("/api/v1/games/mount", titleBody("PPSA00001"));
+		CHECK(busy.kind == Result::Kind::Failed);
+		CHECK_EQ(refusalText(busy.httpStatus, busy.reason),
+			std::string(beta1 ? "ShadowMountPlus is busy: try again in a moment."
+							  : "A game is running: close it fully (not just go to the home screen) and try again."));
+		console.server.prefer("/api/v1/games/mount#no_mount_tracker");
+		busy = console.client().call("/api/v1/games/mount", titleBody("PPSA00001"));
+		CHECK_EQ(refusalText(busy.httpStatus, busy.reason),
+			std::string("ShadowMountPlus no longer has that game or job: refresh the list."));
+		console.server.prefer("/api/v1/games/mount#mode_not_supported");
+		busy = console.client().call("/api/v1/games/mount", titleBody("PPSA00001"));
+		CHECK_EQ(refusalText(busy.httpStatus, busy.reason),
+			std::string("ShadowMountPlus does not support this on that game."));
+		console.server.prefer("/api/v1/games/unmount#busy_game_active");
+		CHECK(console.client().call("/api/v1/games/unmount", titleBody("PPSA00001")).kind == Result::Kind::Failed);
+		console.server.prefer("/api/v1/games/storage/cancel#not_cancellable");
+		const Result late = console.client().call("/api/v1/games/storage/cancel", jobBody(7));
+		CHECK(late.kind == Result::Kind::Failed);
+		CHECK_EQ(late.error, std::string("Job is no longer cancellable"));
+		// Never "rw": its own default mode only.
+		CHECK(console.server.lastBodyTo("/api/v1/games/mount").find("mode") == std::string::npos);
+	}
 }
 
 ORBISLINK_TEST(a_move_without_a_job_id_or_a_reply_is_checked_before_anything_else)

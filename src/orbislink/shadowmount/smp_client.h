@@ -67,6 +67,7 @@ struct SavedMove
 	std::string address;
 	int64_t jobId = 0;
 	std::string titleId, from, to;
+	std::string name;      // the game's name, as shown when it was started
 	std::string lastState; // the last state ShadowMountPlus reported
 };
 
@@ -91,6 +92,22 @@ struct MoveCheck
 // One look at a saved move, always by its id ({"job_id": N}); updates
 // `saved.lastState` while the job is known. Never cancels or retries.
 MoveCheck checkMove(const Client &client, SavedMove &saved);
+
+// How often a followed move is looked at: every second while it answers
+// and moves on; every 5 s once it has missed three answers in a row, or has
+// answered without progress for a minute. Never longer, and it never gives
+// up, cancels or retries on its own: the move is the console's to finish.
+struct Follow
+{
+	int failures = 0;
+	bool quiet = false; // it answers, but nothing has moved for a minute
+	std::string lastState;
+	int64_t lastProcessed = -1;
+	int64_t sameSinceMs = -1;
+	bool stalled() const { return failures >= 3; }
+	// The wait before the next look, after `check` at `nowMs`.
+	int next(const MoveCheck &check, int64_t nowMs);
+};
 
 // The job ShadowMountPlus has now, asked with {} (ours or not). False when
 // it did not answer as the API does.

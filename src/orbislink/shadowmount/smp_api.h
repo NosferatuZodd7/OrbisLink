@@ -23,9 +23,12 @@ constexpr const char *kConfigPath = "/data/shadowmount/config.ini";
 constexpr const char *kImageExtensions[] = { ".ffpkg", ".exfat", ".ffpfs", ".ffpfsc" };
 bool isImageName(const std::string &name);
 
-// Ports that never get an HTTP request, whatever its settings say: the
-// payload loaders (9020, 9021, 9025, 9026, 50000, PS4 9090), etaHEN's
-// command IPC (9028) and the console FTP servers (21, 1337, 2121).
+// Ports that never get an HTTP request, whatever its settings say: every
+// port below 1024, and those of the other services a jailbroken console
+// runs: payload loaders (9020, 9021, 9025, 9026, 9090, 50000), command IPC
+// (9028, 9030), shell (2323), debugger (2159), kernel logs (3232, 9081), FTP
+// (1337, 2121), web server (8080), RPC (8000) and package installers (9090,
+// 12800).
 bool portRefused(uint16_t port);
 
 struct ApiConfig
@@ -57,6 +60,8 @@ struct Game
 	// SMP's own per-game permissions; false when its reply has no such flag.
 	bool canUninstall = false;
 	bool canManageSource = false;
+	// Its reply carries those flags at all (1.7 does, 1.7beta1 does not).
+	bool flagsSent = false;
 };
 
 struct Destination
@@ -109,8 +114,9 @@ bool jobDeleting(const std::string &state);
 
 enum class Action { Mount, Unmount, Uninstall, Move };
 // Whether `game` offers `action` now: "" when it does, otherwise why not
-// (English, marked for translation). Only the API version, its capability
-// and SMP's own flag for that game decide: a flag the reply lacks means no.
+// (English, marked for translation, to follow "Can't move: "). Only the API
+// version, its capability and SMP's own flag for that game decide: a flag
+// the reply lacks means no, and the reason then says it was not given.
 std::string whyNot(const Version &version, const Game &game, Action action, bool jobRunning, bool haveDestinations);
 
 // Request bodies; "" when an argument is not acceptable.

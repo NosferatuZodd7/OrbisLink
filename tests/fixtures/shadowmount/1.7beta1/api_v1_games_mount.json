@@ -1,0 +1,72 @@
+{
+  "fake_data": true,
+  "shadowmount_version": "1.7beta1 (tag @ 4102fa7)",
+  "method": "POST",
+  "route": "/api/v1/games/mount",
+  "operationId": "mountGame",
+  "destructive_class": "state",
+  "note": "Shaped from 1.7's: 1.7beta1's ErrorResponse has no error_reason (its openapi.yaml at 4102fa7).",
+  "request": {
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "title_id": "PPSA00001",
+      "mode": "ro"
+    }
+  },
+  "responses": [
+    {
+      "name": "ok",
+      "http_status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      "body": {
+        "status": 0,
+        "title_id": "PPSA00001",
+        "mounted": true,
+        "mode": "ro"
+      }
+    },
+    {
+      "name": "busy_game_active",
+      "http_status": 409,
+      "headers": {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      "body": {
+        "status": 16,
+        "error": "Device busy"
+      }
+    },
+    {
+      "name": "no_mount_tracker",
+      "http_status": 404,
+      "headers": {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      "body": {
+        "status": 2,
+        "error": "No such file or directory"
+      }
+    },
+    {
+      "name": "mode_not_supported",
+      "http_status": 501,
+      "headers": {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      "body": {
+        "status": 45,
+        "error": "Operation not supported"
+      }
+    }
+  ],
+  "schema_source": "https://github.com/drakmor/ShadowMountPlus/blob/4102fa7aa54961ad4a77df7919fcc3f17d1c05c4/docs/openapi.yaml",
+  "caveats": "Bodies follow the documented schema but every value is FAKE. Error texts, the errno chosen for error_reason cases, timestamp formats, image runtime_path/mount_point, icon_url query shape and stream_port are illustrative, not recorded from a console."
+}
