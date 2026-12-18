@@ -358,11 +358,61 @@ Plate {
             topPadding: 8
             text: qsTr("Health and safety")
         }
+        // What this app's own firmware table says, with no network: shown at once.
+        Column {
+            id: adviceBlock
+            readonly property var advice: { app.consoleFirmware; app.jailbreaks; app.ftpState; panel.address
+                                            return app.firmwareAdvice() }
+            width: body.width
+            spacing: 3
+            visible: advice.built === true
+            Text {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+                text: {
+                    var a = adviceBlock.advice
+                    if ((a.error || "").length > 0)
+                        return a.error
+                    if (!a.known)
+                        return qsTr("Firmware: not known yet. Remote Play's search reports it once the console answers.")
+                    var line = a.covered
+                            ? qsTr("Firmware %1: this app's table (dated %2) lists %3 for it.").arg(a.firmware).arg(a.tableDate).arg(a.names)
+                            : qsTr("Firmware %1: not in this app's table (dated %2).").arg(a.firmware).arg(a.tableDate)
+                    if (a.stale)
+                        line += " " + qsTr("The table is more than six months old.")
+                    return line
+                }
+                color: Theme.text
+                font.pixelSize: Theme.fontSmall
+            }
+            Text {
+                width: parent.width
+                visible: adviceBlock.advice.warn === true
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+                Accessible.role: Accessible.AlertMessage
+                Accessible.name: text
+                text: adviceBlock.advice.namesLatest
+                      ? qsTr("Updating the firmware will likely remove this console's jailbreak. As of %1, this app's table "
+                             + "lists no public jailbreak for %2. Check the console's automatic-update setting.")
+                        .arg(adviceBlock.advice.tableDate).arg(adviceBlock.advice.latest)
+                      : qsTr("Updating the firmware can remove this console's jailbreak. Check the console's "
+                             + "automatic-update setting.")
+                color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
+                font.pixelSize: Theme.fontSmall
+                font.weight: Font.Medium
+            }
+        }
         Text {
             width: body.width
             wrapMode: Text.WordWrap
-            text: qsTr("Reads the activator's settings over FTP, without changing them, and lists the services "
-                       + "it leaves open on your network. None of them was found to ask who connects.")
+            text: app.consoleEnvBuilt
+                  ? qsTr("Reads the activator's settings over FTP, without changing them, and lists the services "
+                         + "it leaves open on your network; on a PS5 it also asks ShadowMountPlus's API for its "
+                         + "version. None of them was found to ask who connects.")
+                  : qsTr("Reads the activator's settings over FTP, without changing them, and lists the services "
+                         + "it leaves open on your network. None of them was found to ask who connects.")
             color: Theme.textSecondary
             font.pixelSize: Theme.fontSmall
         }
@@ -391,9 +441,11 @@ Plate {
                     width: parent.width
                     visible: (safetyBlock.safety.warnings || 0) > 0
                     wrapMode: Text.WordWrap
-                    text: qsTr("Warning: %n service(s) below give anyone on your network a shell, a debugger, the "
-                               + "console's files or what it is playing, with no password. Turn them off in "
-                               + "nexHEN's settings on the console when you do not use them.", "",
+                    Accessible.role: Accessible.AlertMessage
+                    Accessible.name: text
+                    text: qsTr("Warning: %n service(s) below give anyone on your network a shell, a debugger or "
+                               + "control of the console, with no password. Use the console only on a network you "
+                               + "trust, and turn off the ones you can in their settings when you do not use them.", "",
                                safetyBlock.safety.warnings || 0)
                     color: Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error
                     font.pixelSize: Theme.fontSmall
@@ -420,10 +472,36 @@ Plate {
                               + (modelData.alwaysOn ? qsTr("always on") : modelData.enabled ? qsTr("on") : qsTr("off"))
                               + (modelData.fromDefault ? " · " + qsTr("its default") : "")
                               + " — " + modelData.what
+                        // Red for a shell, a debugger or the command channel; amber for any other service on.
                         color: modelData.warn ? (Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error)
+                             : modelData.caution ? (Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn)
                              : modelData.enabled ? Theme.text : Theme.textSecondary
                         font.pixelSize: 11
                     }
+                }
+                // ShadowMountPlus (PS5, console environment builds): what its API answered.
+                Text {
+                    width: parent.width
+                    visible: !!safetyBlock.safety.shadowMount
+                    wrapMode: Text.WordWrap
+                    textFormat: Text.PlainText
+                    text: safetyBlock.safety.shadowMount ? safetyBlock.safety.shadowMount.text : ""
+                    color: Theme.text
+                    font.pixelSize: 11
+                }
+                Text {
+                    width: parent.width
+                    visible: !!safetyBlock.safety.shadowMount && safetyBlock.safety.shadowMount.lan === true
+                    wrapMode: Text.WordWrap
+                    Accessible.role: Accessible.AlertMessage
+                    Accessible.name: text
+                    text: qsTr("ShadowMountPlus's API answers any device on your network without a password, and web "
+                               + "pages opened on those devices can use it too. It can move, uninstall and delete "
+                               + "games. Use it only on a network you trust, and turn LAN access off in its settings "
+                               + "when you don't need it.")
+                    color: Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
                 }
             }
         }

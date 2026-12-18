@@ -22,6 +22,10 @@
 #include "orbislink/pkg/pkg_inspector.h"
 #include "orbislink/providers/nexhen_queue.h"
 #include "orbislink/console/activator_safety.h"
+#ifdef ORBISLINK_HAS_CONSOLE_ENV
+#include "orbislink/console/compat_table.h"
+#include "orbislink/shadowmount/smp_client.h"
+#endif
 #include "orbislink/update/sha256.h"
 #include "orbislink/update/update_checker.h"
 #ifdef ORBISLINK_HAS_TRANSFER
@@ -37,6 +41,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QDrag>
+#include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QMetaObject>
@@ -4030,6 +4035,51 @@ QString AppController::exportSharedReport(const QString &directory)
 	return savedPath;
 }
 
+bool AppController::consoleEnvBuilt()
+{
+#ifdef ORBISLINK_HAS_CONSOLE_ENV
+	return true;
+#else
+	return false;
+#endif
+}
+
+QVariantMap AppController::firmwareAdvice() const
+{
+	QVariantMap out { { QStringLiteral("built"), consoleEnvBuilt() } };
+#ifdef ORBISLINK_HAS_CONSOLE_ENV
+	// The table is data built into the app: nothing is fetched for it.
+	const bool ps5 = activeIsPs5();
+	QFile file(ps5 ? QStringLiteral(":/compat/ps5.json") : QStringLiteral(":/compat/ps4.json"));
+	CompatTable table;
+	std::string why;
+	if(!file.open(QIODevice::ReadOnly) || !parseCompatTable(file.readAll().toStdString(), &table, &why))
+	{
+		out[QStringLiteral("error")] = tr("This app's firmware table could not be read.");
+		return out;
+	}
+	const QString address = QString::fromStdString(settings_.consoleAddress);
+	bool unlocked = !jailbreaks_.value(address).toString().isEmpty();
+	for(const provider::ProviderReport &report : status_.providers)
+		unlocked = unlocked || report.present;
+	const FirmwareAdvice advice = adviseFirmware(table, consoleFirmware_, unlocked,
+		QDate::currentDate().toString(Qt::ISODate).toStdString());
+	QStringList names;
+	for(const std::string &name : advice.names)
+		names << QString::fromStdString(name);
+	out[QStringLiteral("known")] = advice.firmwareKnown;
+	out[QStringLiteral("firmware")] = consoleFirmware();
+	out[QStringLiteral("covered")] = advice.covered;
+	out[QStringLiteral("names")] = names.join(QStringLiteral(", "));
+	out[QStringLiteral("warn")] = advice.warn;
+	out[QStringLiteral("namesLatest")] = advice.namesLatest;
+	out[QStringLiteral("latest")] = QString::fromStdString(advice.latest);
+	out[QStringLiteral("tableDate")] = QString::fromStdString(advice.tableDate);
+	out[QStringLiteral("stale")] = advice.stale;
+#endif
+	return out;
+}
+
 void AppController::checkConsoleSafety()
 {
 	if(consoleSafety_.value(QStringLiteral("state")).toString() == QLatin1String("reading"))
@@ -4038,9 +4088,9 @@ void AppController::checkConsoleSafety()
 	QString activator = jailbreaks_.value(address).toString();
 	QString version = henVersions_.value(address).toString();
 	for(const provider::ProviderReport &report : status_.providers)
-		if(report.id == "nexhen" && report.present)
+		if((report.id == "nexhen" || report.id == "etahen") && report.present)
 		{
-			activator = QStringLiteral("nexHEN");
+			activator = report.id == "nexhen" ? QStringLiteral("nexHEN") : QStringLiteral("etaHEN");
 			version = QString::fromStdString(report.version);
 		}
 	QVariantMap safety { { QStringLiteral("activator"), activator.isEmpty() ? tr("not known") : activator },
@@ -4052,47 +4102,175 @@ void AppController::checkConsoleSafety()
 		consoleSafety_ = result;
 		emit consoleSafetyChanged();
 	};
-	if(!canUseFtp())
-		return finish(safety, tr("FTP is not answering: its settings cannot be read."));
-	if(activator != QLatin1String("nexHEN"))
-		return finish(safety, tr("Only nexHEN's settings are read here for now."));
+	const bool ps5 = activeIsPs5();
+	const bool ftpUp = canUseFtp();
+	// The settings files read, the first one there of each list.
+	std::vector<std::string> activatorFiles;
+	if(activator == QLatin1String("nexHEN"))
+		activatorFiles = { kNexHenConfigPath };
+	else if(consoleEnvBuilt() && activator == QLatin1String("etaHEN"))
+		activatorFiles = { kEtaHenConfigPath, kEtaHenPortConfigPath };
+	// ShadowMountPlus runs on a PS5; its API is asked even when FTP is down.
+	const bool askShadowMount = consoleEnvBuilt() && ps5;
+	if(!askShadowMount)
+	{
+		if(!ftpUp)
+			return finish(safety, tr("FTP is not answering: its settings cannot be read."));
+		if(activatorFiles.empty())
+			return finish(safety, consoleEnvBuilt() ? tr("Only nexHEN's and etaHEN's settings are read here for now.")
+													: tr("Only nexHEN's settings are read here for now."));
+	}
 	safety[QStringLiteral("state")] = QStringLiteral("reading");
 	consoleSafety_ = safety;
 	emit consoleSafetyChanged();
 	FtpClient::Config config = ftpClientConfig();
 	config.maxRetries = 0;
 	config.connectTimeoutSeconds = 5;
-	const bool ps5 = activeIsPs5();
-	std::thread([this, life = lifeline_, config, ps5, safety, finish]() mutable {
-		// Read only: its size, then at most 64 KB of it.
+	const std::string host = settings_.consoleAddress;
+	std::thread([this, life = lifeline_, config, ps5, ftpUp, activatorFiles, askShadowMount, host, safety,
+					finish]() mutable {
+		// Read only: a file's size, then at most 64 KB of it, into memory.
 		FtpClient ftp(config);
-		int64_t size = -1;
-		const FtpResult sized = ftp.remoteSize(kNexHenConfigPath, &size);
+		const auto readFile = [&ftp](const std::string &path, std::vector<uint8_t> *bytes, bool *missing) {
+			int64_t size = -1;
+			const FtpResult sized = ftp.remoteSize(path, &size);
+			if(missing)
+				*missing = !sized.ok && sized.final;
+			return sized.ok && size > 0
+				? ftp.read(path, 0, static_cast<size_t>(std::min<int64_t>(size, 64 * 1024)), bytes) : sized;
+		};
 		std::vector<uint8_t> bytes;
-		const FtpResult read = sized.ok && size > 0
-			? ftp.read(kNexHenConfigPath, 0, static_cast<size_t>(std::min<int64_t>(size, 64 * 1024)), &bytes) : sized;
-		const std::string why = read.message;
-		life->post([this, bytes, ok = read.ok, ps5, safety, finish, why]() mutable {
-			QString note;
-			if(!ok)
-				note = tr("Its settings file (%1) could not be read: %2. Its defaults are shown.")
-						   .arg(QString::fromLatin1(kNexHenConfigPath), translateMessage(why));
-			const std::vector<ActivatorService> services =
-				nexHenServices(ok ? std::string(bytes.begin(), bytes.end()) : std::string(), ps5);
-			QVariantList list;
-			int warnings = 0;
-			for(const ActivatorService &service : services)
+		FtpResult read = FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "FTP is not answering"));
+		std::string readPath = activatorFiles.empty() ? std::string() : activatorFiles.front();
+		if(ftpUp)
+			for(const std::string &path : activatorFiles)
 			{
-				warnings += service.warn ? 1 : 0;
-				list.append(QVariantMap { { QStringLiteral("name"), translateMessage(service.name) },
-					{ QStringLiteral("key"), QString::fromStdString(service.key) },
-					{ QStringLiteral("port"), service.port }, { QStringLiteral("enabled"), service.enabled },
-					{ QStringLiteral("fromDefault"), service.fromDefault }, { QStringLiteral("alwaysOn"), service.alwaysOn },
-					{ QStringLiteral("warn"), service.warn }, { QStringLiteral("what"), translateMessage(service.what) } });
+				bool missing = false;
+				readPath = path;
+				read = readFile(path, &bytes, &missing);
+				if(!missing)
+					break;
 			}
-			safety[QStringLiteral("read")] = ok;
+		const std::string why = read.message;
+		QVariantMap shadowMount;
+		int shadowMountRed = 0;
+#ifdef ORBISLINK_HAS_CONSOLE_ENV
+		if(askShadowMount)
+		{
+			// Its config.ini holds SMB passwords: only its API values are kept,
+			// and the bytes are wiped once read.
+			smp::ApiConfig api;
+			bool found = false, absent = false;
+			if(ftpUp)
+			{
+				std::vector<uint8_t> raw;
+				const FtpResult got = readFile(smp::kConfigPath, &raw, &absent);
+				if(got.ok)
+				{
+					std::string text(raw.begin(), raw.end());
+					std::fill(raw.begin(), raw.end(), 0);
+					api = smp::readApiConfig(text);
+					found = true;
+				}
+			}
+			const smp::Client client(host, api.port);
+			const std::string refusal = client.refusal();
+			smp::Result answer;
+			smp::Version smpVersion;
+			if(refusal.empty() && api.enabled)
+				answer = client.call("/api/v1/version");
+			QString state, text;
+			if(answer.ok() && smp::parseVersion(answer.body, &smpVersion) && smpVersion.apiVersion == 1)
+			{
+				state = QStringLiteral("answered");
+				text = tr("ShadowMountPlus %1 answers this PC on port %2.")
+						   .arg(QString::fromStdString(smpVersion.version)).arg(api.port);
+				shadowMountRed = 1;
+			}
+			else if(answer.ok() && answer.body["api_version"].isNumber())
+			{
+				state = QStringLiteral("otherApi");
+				text = tr("ShadowMountPlus answered with API version %1, which this app does not know: nothing more is sent.")
+						   .arg(answer.body["api_version"].toInt());
+			}
+			else if(!refusal.empty())
+			{
+				state = QStringLiteral("refused");
+				text = api.portSet && smp::portRefused(api.port)
+					? tr("Its settings put ShadowMountPlus's API on port %1, which a payload loader, a command channel or "
+						 "FTP uses: this app sends nothing there.").arg(api.port)
+					: translateMessage(refusal);
+			}
+			else if(answer.kind == smp::Result::Kind::NotApi || answer.kind == smp::Result::Kind::Failed)
+			{
+				state = QStringLiteral("notApi");
+				text = tr("Port %1 answered, but not as ShadowMountPlus's API: nothing more is sent.").arg(api.port);
+			}
+			else if(found && !api.enabled)
+			{
+				state = QStringLiteral("off");
+				text = tr("ShadowMountPlus is installed, and its settings turn its API off.");
+			}
+			else if(found)
+			{
+				state = QStringLiteral("silent");
+				text = tr("ShadowMountPlus is installed, but its API does not answer this PC. It may listen on the console "
+						  "only%1, its API may be turned off, or it may not be running.")
+						   .arg(api.bindAddress.empty() ? QString()
+														: QStringLiteral(" (%1)").arg(QString::fromStdString(api.bindAddress)));
+			}
+			else if(!ftpUp)
+			{
+				state = QStringLiteral("unknown");
+				text = tr("Can't tell whether ShadowMountPlus is installed: its API does not answer this PC, and FTP is not "
+						  "answering.");
+			}
+			else
+			{
+				state = absent ? QStringLiteral("absent") : QStringLiteral("unknown");
+				text = absent ? tr("ShadowMountPlus: not found (no settings file, and its API does not answer this PC).")
+							  : tr("Can't tell whether ShadowMountPlus is installed: its settings file could not be read, "
+								   "and its API does not answer this PC.");
+			}
+			shadowMount = { { QStringLiteral("state"), state }, { QStringLiteral("text"), text },
+				{ QStringLiteral("lan"), shadowMountRed == 1 } };
+		}
+#endif
+#ifndef ORBISLINK_HAS_CONSOLE_ENV
+		(void)askShadowMount;
+		(void)host;
+#endif
+		life->post([this, bytes, ok = read.ok, ps5, safety, finish, why, readPath, activatorFiles, shadowMount,
+					   shadowMountRed]() mutable {
+			QString note;
+			QVariantList list;
+			int warnings = shadowMountRed;
+			if(!activatorFiles.empty())
+			{
+				if(!ok)
+					note = tr("Its settings file (%1) could not be read: %2. Its defaults are shown.")
+							   .arg(QString::fromStdString(readPath), translateMessage(why));
+				const std::string ini = ok ? std::string(bytes.begin(), bytes.end()) : std::string();
+				const std::vector<ActivatorService> services = readPath == kNexHenConfigPath
+					? nexHenServices(ini, ps5) : etaHenServices(ini);
+				for(const ActivatorService &service : services)
+				{
+					warnings += service.warn ? 1 : 0;
+					list.append(QVariantMap { { QStringLiteral("name"), translateMessage(service.name) },
+						{ QStringLiteral("key"), QString::fromStdString(service.key) },
+						{ QStringLiteral("port"), service.port }, { QStringLiteral("enabled"), service.enabled },
+						{ QStringLiteral("fromDefault"), service.fromDefault }, { QStringLiteral("alwaysOn"), service.alwaysOn },
+						{ QStringLiteral("warn"), service.warn }, { QStringLiteral("caution"), service.caution },
+						{ QStringLiteral("what"), translateMessage(service.what) } });
+				}
+				safety[QStringLiteral("read")] = ok;
+			}
+			else if(safety.value(QStringLiteral("activator")).toString() != QLatin1String("nexHEN"))
+				note = tr("Only nexHEN's and etaHEN's settings are read here for now.");
 			safety[QStringLiteral("services")] = list;
 			safety[QStringLiteral("warnings")] = warnings;
+			if(!shadowMount.isEmpty())
+				safety[QStringLiteral("shadowMount")] = shadowMount;
 			finish(safety, note);
 		});
 	}).detach();

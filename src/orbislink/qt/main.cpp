@@ -679,6 +679,10 @@ int main(int argc, char **argv)
 				stdout);
 			// Connect NOVA (ORBISLINK_WITH_NOVA, experimental); tests/CMakeLists.txt checks this line.
 			fputs(NovaController::built() ? "Connect NOVA: offered\n" : "Connect NOVA: not in this build\n", stdout);
+			// The console's environment in "Health and safety" (ORBISLINK_WITH_CONSOLE_ENV).
+			fputs(AppController::consoleEnvBuilt() ? "Console environment: offered\n"
+												   : "Console environment: not in this build\n",
+				stdout);
 			// The console picker opened: no item may be cut short
 			// (tests/CMakeLists.txt checks this line, in English and Portuguese).
 			QObject *picker = nullptr;

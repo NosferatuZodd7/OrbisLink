@@ -236,6 +236,17 @@ if(TARGET orbislink-gui)
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-nova;XDG_CONFIG_HOME=${gui_home}-nova/config"
 		PASS_REGULAR_EXPRESSION "Connect NOVA: ${connect_nova}\n"
 		TIMEOUT 60)
+	# The console's environment likewise: exactly when ORBISLINK_WITH_CONSOLE_ENV is on.
+	if(ORBISLINK_WITH_CONSOLE_ENV)
+		set(console_env "offered")
+	else()
+		set(console_env "not in this build")
+	endif()
+	add_test(NAME gui_console_env COMMAND orbislink-gui --software --print-diagnostics)
+	set_tests_properties(gui_console_env PROPERTIES
+		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-env;XDG_CONFIG_HOME=${gui_home}-env/config"
+		PASS_REGULAR_EXPRESSION "Console environment: ${console_env}\n"
+		TIMEOUT 60)
 	# The console picker opened: no item cut short, in English and in Portuguese.
 	add_test(NAME gui_console_menu COMMAND orbislink-gui --software --print-diagnostics)
 	set_tests_properties(gui_console_menu PROPERTIES

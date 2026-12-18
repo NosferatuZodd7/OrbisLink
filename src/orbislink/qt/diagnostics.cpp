@@ -190,6 +190,9 @@ QString Diagnostics::report(AppController *app)
 				<< (service.value(QStringLiteral("fromDefault")).toBool() ? " (default)" : "")
 				<< (service.value(QStringLiteral("warn")).toBool() ? "  WARNING" : "") << "\n";
 		}
+		const QVariantMap shadowMount = safety.value(QStringLiteral("shadowMount")).toMap();
+		if(!shadowMount.isEmpty())
+			out << "ShadowMountPlus  " << shadowMount.value(QStringLiteral("text")).toString() << "\n";
 	}
 
 	// Drag and drop is in every build, Remote Play or not.

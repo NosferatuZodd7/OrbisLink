@@ -154,13 +154,17 @@ class AppController : public QObject
 	// The console's health and safety, from its activator's own settings,
 	// read only (checkConsoleSafety): { state: "" | "reading" | "done",
 	// activator, version, read, note, warnings, services: [{ name, key, port,
-	// enabled, fromDefault, alwaysOn, warn, what }] }.
+	// enabled, fromDefault, alwaysOn, warn, caution, what }] }; in builds with
+	// the console environment also shadowMount: { state, text, lan }.
 	Q_PROPERTY(QVariantMap consoleSafety READ consoleSafety NOTIFY consoleSafetyChanged)
 	// ShadowMountPlus's API did not answer the last scan this app asked of
 	// the console in use; "Start ShadowMountPlus again" (startShadowMount)
 	// is then offered. Nothing starts it on its own.
 	Q_PROPERTY(bool shadowMountSilent READ shadowMountSilent NOTIFY shadowMountChanged)
 	Q_PROPERTY(bool shadowMountStarting READ shadowMountStarting NOTIFY shadowMountChanged)
+	// ORBISLINK_WITH_CONSOLE_ENV: etaHEN's and ShadowMountPlus's settings in
+	// "Health and safety", and the firmware advice (firmwareAdvice).
+	Q_PROPERTY(bool consoleEnvBuilt READ consoleEnvBuilt CONSTANT)
 
 public:
 	explicit AppController(QObject *parent = nullptr);
@@ -466,9 +470,15 @@ public:
 	// sharing; only when the user asks for it.
 	Q_INVOKABLE QString exportSharedReport(const QString &directory = QString());
 	QVariantMap consoleSafety() const { return consoleSafety_; }
-	// Reads the activator's settings file over FTP (nexHEN's config.ini),
-	// read only, off the GUI thread.
+	// Reads the activator's settings file over FTP (nexHEN's config.ini;
+	// with the console environment also etaHEN's and ShadowMountPlus's, and
+	// asks ShadowMountPlus's API its version), read only, off the GUI thread.
 	Q_INVOKABLE void checkConsoleSafety();
+	static bool consoleEnvBuilt();
+	// What this app's firmware table says about the console in use, with no
+	// network: { built, known, firmware, covered, names, warn, namesLatest,
+	// latest, tableDate, stale, error }.
+	Q_INVOKABLE QVariantMap firmwareAdvice() const;
 	bool shadowMountSilent() const { return !shadowMountSilentAt_.isEmpty()
 		&& shadowMountSilentAt_ == QString::fromStdString(settings_.consoleAddress); }
 	bool shadowMountStarting() const { return shadowMountStarting_; }

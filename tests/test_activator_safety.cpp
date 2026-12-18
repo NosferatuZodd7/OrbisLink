@@ -23,11 +23,14 @@ bool has(const std::string &text, const std::string &part) { return text.find(pa
 
 } // namespace
 
-ORBISLINK_TEST(nexhen_services_at_their_defaults_warn_of_nothing)
+ORBISLINK_TEST(nexhen_services_at_their_defaults_flag_only_the_command_ipc_red)
 {
 	const std::vector<ActivatorService> services = nexHenServices("", false);
 	for(const ActivatorService &service : services)
-		CHECK(!service.warn);
+	{
+		CHECK_EQ(service.warn, service.port == 9028);
+		CHECK_EQ(service.caution, service.enabled && service.port != 9028);
+	}
 	CHECK(find(services, "elfldr")->enabled);
 	CHECK(find(services, "elfldr")->fromDefault);
 	CHECK(find(services, "binsrv") != nullptr); // the PS4's BIN loader
@@ -52,14 +55,35 @@ ORBISLINK_TEST(nexhen_services_turned_on_are_flagged)
 							"ftpsrv=false\r\n"
 							"[other]\ngdbsrv=true\n";
 	const std::vector<ActivatorService> services = nexHenServices(ini, false);
-	CHECK(find(services, "websrv")->warn);
+	// Red only for a shell or a debugger; the other services on are amber.
 	CHECK(find(services, "shsrv")->warn);
-	CHECK(find(services, "rpcsrv")->warn);
+	CHECK(!find(services, "websrv")->warn && find(services, "websrv")->caution);
+	CHECK(!find(services, "rpcsrv")->warn && find(services, "rpcsrv")->caution);
 	CHECK(!find(services, "gdbsrv")->enabled); // another section's key is not its
 	CHECK(!find(services, "gdbsrv")->fromDefault);
 	CHECK(!find(services, "ftpsrv")->enabled);
 	CHECK(!find(services, "ftpsrv")->warn);
 	CHECK(find(services, "elfldr")->enabled && !find(services, "elfldr")->warn);
+}
+
+ORBISLINK_TEST(etahen_services_from_its_settings)
+{
+	std::vector<ActivatorService> services = etaHenServices("");
+	CHECK(find(services, "FTP")->enabled && find(services, "FTP")->fromDefault && find(services, "FTP")->caution);
+	CHECK_EQ(find(services, "FTP")->port, static_cast<uint16_t>(1337));
+	CHECK_EQ(find(services, "Klog")->port, static_cast<uint16_t>(9081));
+	for(const char *off : { "Klog", "DPI", "DPI_v2", "discord_rpc" })
+		CHECK(!find(services, off)->enabled && !find(services, off)->caution);
+	// Always on: the ELF loader (amber) and the command IPC (red), as labels only.
+	CHECK_EQ(services[services.size() - 2].port, static_cast<uint16_t>(9021));
+	CHECK(services[services.size() - 2].alwaysOn && services[services.size() - 2].caution);
+	CHECK_EQ(services.back().port, static_cast<uint16_t>(9028));
+	CHECK(services.back().warn);
+	services = etaHenServices("; made-up\n[Settings]\nFTP=0\nklog = 1\nDPI_v2=1\ndiscord_rpc=0\r\n");
+	CHECK(!find(services, "FTP")->enabled && !find(services, "FTP")->fromDefault);
+	CHECK(find(services, "Klog")->enabled && find(services, "Klog")->caution && !find(services, "Klog")->warn);
+	CHECK(find(services, "DPI_v2")->enabled);
+	CHECK(!find(services, "DPI")->enabled && find(services, "DPI")->fromDefault);
 }
 
 ORBISLINK_TEST(a_report_to_share_hides_addresses_ids_and_names)

@@ -38,6 +38,12 @@ option(ORBISLINK_WITH_NOVA "Pair with a NOVA Bridge (needs NOVA-SDK)" OFF)
 # testing builds (release.yml, beta) turn it on, marked experimental. The
 # library and its tests are built either way.
 option(ORBISLINK_WITH_TRANSFER "Offer sending a Remote Play registration to OrbisLinkTV" OFF)
+# The console's environment in "Health and safety": etaHEN's and
+# ShadowMountPlus's settings read like nexHEN's, ShadowMountPlus's API asked
+# for its version, and the firmware advice from compat/. Read only. Off by
+# default and in the stable releases until it has been tried on real
+# consoles; the testing builds (release.yml, beta) turn it on.
+option(ORBISLINK_WITH_CONSOLE_ENV "Show the console's environment (activator settings, ShadowMountPlus, firmware advice)" OFF)
 set(NOVA_SDK_DIR "" CACHE PATH "A NOVA-SDK checkout; empty: fetched at NOVA_SDK_COMMIT")
 # The NOVA-SDK commit this tree is tested with (a full SHA, never a branch);
 # NOVA-HEN pins the same one, since a Bridge and a client on different SDKs may
@@ -397,6 +403,10 @@ if(ORBISLINK_BUILD_GUI)
 		if(TARGET orbislink_transfer AND ORBISLINK_WITH_TRANSFER)
 			target_sources(orbislink-gui PRIVATE src/orbislink/qt/transfer_controller.cpp)
 			target_link_libraries(orbislink-gui PRIVATE orbislink_transfer)
+		endif()
+		if(ORBISLINK_WITH_CONSOLE_ENV)
+			target_sources(orbislink-gui PRIVATE compat/compat.qrc)
+			target_compile_definitions(orbislink-gui PRIVATE ORBISLINK_HAS_CONSOLE_ENV=1)
 		endif()
 		if(TARGET orbislink_store)
 			target_sources(orbislink-gui PRIVATE src/orbislink/qt/store_controller.cpp

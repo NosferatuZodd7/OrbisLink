@@ -20,17 +20,29 @@ struct ActivatorService
 	bool enabled = false;
 	bool fromDefault = false; // not in the file: its default
 	bool alwaysOn = false;    // not a setting: it always runs
-	bool warn = false;        // on, and it gives anyone on the network a shell, a debugger, files or more
+	// Red: on, and it gives anyone on the network a shell, a debugger or the
+	// command channel that launches and stops apps. Amber (caution): any
+	// other service that is on; none of them asks who connects.
+	bool warn = false;
+	bool caution = false;
 	std::string what;         // what it gives anyone on the network (English, marked for translation)
 };
 
 // Where nexHEN keeps its settings (/data is /user/data on a PS5).
 constexpr const char *kNexHenConfigPath = "/data/nexHEN/config.ini";
+// etaHEN's settings, and the file its multi-firmware port uses instead.
+constexpr const char *kEtaHenConfigPath = "/data/etaHEN/config.ini";
+constexpr const char *kEtaHenPortConfigPath = "/data/etaHEN/config-multifw-experimental.ini";
 
 // nexHEN's network services from its config.ini ([services]: elfldr,
 // binsrv on a PS4, ftpsrv, klogsrv, websrv, shsrv, gdbsrv, rpcsrv; a key
 // that is missing is its default), then the two it always runs (its package
 // server and its daemon's IPC). `true`, `1`, `yes` and `on` are on.
 std::vector<ActivatorService> nexHenServices(const std::string &ini, bool ps5);
+
+// etaHEN's network services from its config.ini (FTP, Klog, DPI, DPI_v2,
+// discord_rpc; `1` is on, a key that is missing is its default), then the
+// two it always runs (the ELF loader it relies on and its command IPC).
+std::vector<ActivatorService> etaHenServices(const std::string &ini);
 
 } // namespace orbislink
