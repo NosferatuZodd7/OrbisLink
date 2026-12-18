@@ -12,6 +12,7 @@
 
 #include <atomic>
 #include <functional>
+#include <map>
 #include <memory>
 #include <vector>
 
@@ -23,17 +24,20 @@ class AppController;
 // games, the drives it offers and its settings, asked from its API on the
 // console in use only (smp::Client). Mount, unmount, uninstall and move are
 // offered only where its API version, its capabilities and its own per-game
-// flags allow them; uninstall and move also need `confirmed` from the
-// window's question. A move is followed by its job id and kept in the
-// settings until it ends, so a reboot, an app restart or a lost reply is
-// explained afterwards. Nothing is ever retried or cancelled on its own.
+// flags allow them; mount, uninstall and move also need `confirmed` from the
+// window's question. A move is kept in the settings from before it is asked
+// until it ends, one per console, and followed by its job id, so a reboot,
+// an app restart, a lost reply or a switch to another console is explained
+// afterwards. Nothing is ever retried or cancelled on its own.
 class ShadowMountController : public QObject
 {
 	Q_OBJECT
 	// The console in use is a PS5 (its page has nothing to say otherwise).
 	Q_PROPERTY(bool ps5 READ ps5 NOTIFY stateChanged)
-	// "" (not asked yet), "not-ps5", "checking", "found", "silent",
-	// "not-found", "no-ftp", "unknown", "other-api", "not-api", "refused".
+	// "" (not asked yet), "not-ps5", "checking", "found", "off" (its API
+	// turned off), "local-only" (its API listens on the console only),
+	// "silent", "not-found", "no-ftp", "unknown", "other-api", "not-api",
+	// "refused".
 	Q_PROPERTY(QString state READ state NOTIFY stateChanged)
 	// What the state means, in a sentence (plain text).
 	Q_PROPERTY(QString stateText READ stateText NOTIFY stateChanged)
@@ -56,13 +60,15 @@ class ShadowMountController : public QObject
 	// The last action's outcome.
 	Q_PROPERTY(QString message READ message NOTIFY messageChanged)
 	Q_PROPERTY(bool messageError READ messageError NOTIFY messageChanged)
-	// The job it runs now, ours or not: { ours, titleId, name, state,
-	// stateText, percent, processed, total, cancellable, stalled }; {} when none.
+	// The job it runs now, ours or not: { ours, titleId, name, operation,
+	// state, stateText, from, to, percent, processed, total, cancellable,
+	// stalled (no answer three times), quiet (answers, no progress for a
+	// minute) }; {} when none.
 	Q_PROPERTY(QVariantMap job READ job NOTIFY jobChanged)
 	// How a move this app followed ended, until dismissed ("" when none).
 	Q_PROPERTY(QString outcome READ outcome NOTIFY jobChanged)
 	Q_PROPERTY(bool outcomeError READ outcomeError NOTIFY jobChanged)
-	// The corruption warning was shown this session (on the first mount).
+	// A mount was confirmed this session, after its corruption warning.
 	Q_PROPERTY(bool mountWarned READ mountWarned NOTIFY messageChanged)
 
 public:
@@ -92,7 +98,8 @@ public:
 	Q_INVOKABLE void refresh();
 	// Asks it to look for games again, retrying what it gave up on.
 	Q_INVOKABLE void scan();
-	Q_INVOKABLE void mount(const QString &titleId);
+	// Does nothing unless `confirmed`: the window warns first.
+	Q_INVOKABLE void mount(const QString &titleId, bool confirmed);
 	Q_INVOKABLE void unmount(const QString &titleId);
 	// Both do nothing unless `confirmed`: the window asks first.
 	Q_INVOKABLE void uninstall(const QString &titleId, bool confirmed);
@@ -108,7 +115,7 @@ public:
 	Q_INVOKABLE void upload(const QVariantList &urls, const QString &destination, bool internalConfirmed);
 
 	// --selftest-shadowmount: this address and port, taken for a PS5's,
-	// without FTP.
+	// without FTP. Its moves are kept under that address.
 	void useForSelftest(const QString &address, uint16_t port);
 
 signals:
@@ -149,10 +156,21 @@ private:
 
 	// B9: the move being followed, by its job id.
 	bool following() const;
+	// Asked for, with no answer seen yet (job id 0).
+	bool requested() const;
 	void loadSavedMove();
-	void saveMove();
+	// Into the settings, under `address` (default: its own console's).
+	void saveMove(const std::string &address = std::string());
+	static std::map<std::string, std::string> record(const smp::SavedMove &move, int port);
 	void tick();
-	void moveChecked(const smp::MoveCheck &check, const smp::SavedMove &saved, int generation);
+	// Where ShadowMountPlus lists the title now (`read`: its list answered).
+	struct Listed
+	{
+		bool read = false;
+		std::string path;
+	};
+	void moveChecked(const smp::MoveCheck &check, const smp::SavedMove &saved, const Listed &listed, int generation);
+	QString lostText(const smp::SavedMove &saved, const Listed &listed) const;
 	void endMove(const QString &outcome, bool error);
 
 	AppController *app_;
@@ -180,7 +198,7 @@ private:
 	bool jobKnown_ = false;
 	smp::Job job_;
 	smp::SavedMove saved_;
-	int failures_ = 0;
+	smp::Follow follow_;
 	bool checking_ = false;
 	QTimer timer_;
 	QString outcome_;

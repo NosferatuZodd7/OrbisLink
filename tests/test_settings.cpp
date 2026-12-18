@@ -242,15 +242,18 @@ ORBISLINK_TEST(wizard_only_appears_the_first_time)
 
 ORBISLINK_TEST(a_shadowmount_move_survives_a_restart)
 {
+	// One per console: a move started on another one does not replace it.
 	Settings settings;
-	settings.shadowMountMove = { { "address", "192.0.2.10" }, { "job", "42" }, { "title", "PPSA00000" },
+	settings.shadowMountMoves["192.0.2.10"] = { { "job", "42" }, { "title", "PPSA00000" }, { "name", "Jogo de Exemplo" },
 		{ "from", "/data/homebrew/PPSA00000" }, { "to", "/mnt/usb0/homebrew" }, { "state", "transferring" } };
+	settings.shadowMountMoves["192.0.2.11"] = { { "job", "3" }, { "title", "PPSA00001" }, { "state", "requested" } };
 	bool ok = false;
 	const Settings reloaded = Settings::fromJson(settings.toJson(), &ok);
 	CHECK(ok);
-	CHECK(reloaded.shadowMountMove == settings.shadowMountMove);
+	CHECK(reloaded.shadowMountMoves == settings.shadowMountMoves);
+	CHECK_EQ(reloaded.shadowMountMoves.size(), static_cast<size_t>(2));
 	// None kept, none written.
-	CHECK(Settings().toJson().find("shadowmount_move") == std::string::npos);
+	CHECK(Settings().toJson().find("shadowmount_moves") == std::string::npos);
 }
 
 

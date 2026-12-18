@@ -259,12 +259,16 @@ if(TARGET orbislink-gui)
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-smp;XDG_CONFIG_HOME=${gui_home}-smp/config"
 		PASS_REGULAR_EXPRESSION "ShadowMountPlus page: ${shadowmount_page}\n"
 		TIMEOUT 60)
-	# The page clicked through against a made-up PS5 on 127.0.0.1: found, the
-	# network warning shown, a game name holding <img> fetches nothing, and
-	# Uninstall sends nothing after Esc and one request after Confirm; in both
-	# languages.
+	# The page clicked through against a made-up PS5 on 127.0.0.1, in both
+	# languages: console text holding <img> (name, version, a drive, the
+	# notice, and the shared header, menu and drop-down pieces) fetches
+	# nothing; the drive box shows no drive it has not chosen; no action is
+	# sent without its C++ `confirmed`; the first Mount and a move to the
+	# internal drive warn first; Esc sends nothing and gives the keyboard
+	# back with its focus ring; and a move followed across a change of
+	# console ends as moved.
 	if(ORBISLINK_WITH_SHADOWMOUNT)
-		set(smp_steps "ShadowMountPlus page: found, 1 game\\(s\\)\nShadowMountPlus network warning: shown\nShadowMountPlus game name: plain text, 0 picture request\\(s\\)\nShadowMountPlus uninstall question: open, focus on Cancel\nShadowMountPlus uninstall after Esc: 0 sent\nShadowMountPlus uninstall after Confirm: 1 sent, [{]\"title_id\":\"PPSA00000\"[}]\n")
+		set(smp_steps "ShadowMountPlus page: found, 1 game\\(s\\), 2 drive\\(s\\)\nShadowMountPlus network warning: shown\nShadowMountPlus game name and version: plain text, 0 picture request\\(s\\)\nShadowMountPlus drive box: nothing chosen\nShadowMountPlus actions without confirmed: 0 sent\nShadowMountPlus first mount: asked first, with the warning, 0 sent\nShadowMountPlus mount after Confirm: 1 sent\nShadowMountPlus uninstall question: open, focus on Cancel\nShadowMountPlus uninstall after Esc: 0 sent, focus back on Uninstall\nShadowMountPlus Move menu: 1 drive\\(s\\)\nShadowMountPlus move question after Esc: 0 sent, focus back on Move\nShadowMountPlus move to the internal drive: warning shown, backup switch required\nShadowMountPlus move across a console switch: followed to the end, 1 move request\\(s\\)\nShadowMountPlus notice: plain text\nShadowMountPlus uninstall after Confirm: 1 sent, [{]\"title_id\":\"PPSA00000\"[}]\nShared text pieces given markup: shown\nShadowMountPlus pictures fetched: 0\n")
 		foreach(smp_case en pt)
 			set(smp_home "${gui_home}-smp-${smp_case}")
 			if(smp_case STREQUAL "pt")

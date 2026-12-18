@@ -287,8 +287,9 @@ public:
 	// The settings in effect, for whoever needs all of them (the
 	// Remote Play controller).
 	const Settings &settings() const { return settings_; }
-	// The ShadowMountPlus move being followed (empty: none), saved at once.
-	void setShadowMountMove(const std::map<std::string, std::string> &move);
+	// The ShadowMountPlus move followed on the console at `address` (empty:
+	// none any more), saved at once.
+	void setShadowMountMove(const std::string &address, const std::map<std::string, std::string> &move);
 	// How to reach the console's FTP right now, for whoever needs a
 	// connection of its own (the save vault).
 	FtpClient::Config ftpClientConfig() const;

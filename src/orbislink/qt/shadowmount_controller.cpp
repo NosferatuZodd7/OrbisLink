@@ -11,6 +11,8 @@
 #include <QLocale>
 #include <QUrl>
 
+#include <QDateTime>
+
 #include <cstdlib>
 #include <thread>
 
@@ -50,6 +52,11 @@ ShadowMountController::ShadowMountController(AppController *app, QObject *parent
 			consoleChanged();
 	});
 	connect(app_, &AppController::statusChanged, this, &ShadowMountController::stateChanged);
+	// Asked before FTP was known to answer: asked again once it does.
+	connect(app_, &AppController::statusChanged, this, [this]() {
+		if(state_ == QLatin1String("no-ftp") && app_->canUseFtp())
+			refresh();
+	});
 	loadSavedMove();
 	if(following())
 		timer_.start(0);
@@ -101,7 +108,7 @@ void ShadowMountController::consoleChanged()
 	destinations_.clear();
 	settingsRead_ = false;
 	jobKnown_ = false;
-	failures_ = 0;
+	follow_ = smp::Follow();
 	checking_ = false;
 	timer_.stop();
 	version_.clear();
@@ -184,15 +191,19 @@ void ShadowMountController::apply(const Snapshot &snapshot)
 	port_ = probe.api.port;
 	if(probe.state != smp::Probe::State::Answered)
 	{
-		static const char *const states[] = { "found", "other-api", "refused", "not-api", "silent", "silent",
+		static const char *const states[] = { "found", "other-api", "refused", "not-api", "off", "silent",
 			"no-ftp", "not-found", "unknown" };
+		QString state = QString::fromLatin1(states[static_cast<int>(probe.state)]);
+		// Its own file says the console only: that is the cause, not a guess.
+		if(probe.state == smp::Probe::State::Silent && probe.api.bindAddress == "127.0.0.1")
+			state = QStringLiteral("local-only");
 		games_.clear();
 		destinations_.clear();
 		settingsRead_ = false;
 		jobKnown_ = false;
 		version_.clear();
 		publish();
-		return setState(QString::fromLatin1(states[static_cast<int>(probe.state)]), AppController::shadowMountText(probe));
+		return setState(state, AppController::shadowMountText(probe));
 	}
 	smpVersion_ = probe.version;
 	version_ = text(probe.version.version);
@@ -205,9 +216,29 @@ void ShadowMountController::apply(const Snapshot &snapshot)
 	publish();
 	setState(QStringLiteral("found"), snapshot.listed
 			? AppController::shadowMountText(probe)
-			: tr("ShadowMountPlus %1 answers, but its list of games could not be read. Read it again.").arg(version_));
+			: tr("ShadowMountPlus %1 answers, but its list of games could not be read. Press Ask again.").arg(version_));
+	// A move asked for with no answer seen (a switch to another console, the
+	// app closed): its job for that title is followed; with none, it is said
+	// so, and nothing is asked again.
+	if(requested() && smpVersion_.has("storage_job_status"))
+	{
+		if(jobKnown_ && job_.id > 0 && job_.titleId == saved_.titleId && job_.operation == "move")
+		{
+			saved_.jobId = job_.id;
+			saved_.lastState = job_.state;
+			saveMove();
+			publish();
+		}
+		else if(jobKnown_)
+			return endMove(tr("This app did not learn whether the move of %1 to %2 started, and ShadowMountPlus is not "
+							  "moving it now. Check both places on the console before removing anything.")
+							   .arg(text(saved_.name.empty() ? saved_.titleId : saved_.name), text(saved_.to)),
+				true);
+	}
+	if(following())
+		timer_.start(0);
 	// A job this app does not follow (started elsewhere): watched until it ends.
-	if(!following() && jobKnown_ && job_.active && !smp::jobFinished(job_.state))
+	else if(jobKnown_ && job_.active && !smp::jobFinished(job_.state))
 		timer_.start(5000);
 }
 
@@ -290,9 +321,11 @@ QVariantMap ShadowMountController::job() const
 	if(!ours && !seen)
 		return {};
 	const std::string state = seen ? job_.state : saved_.lastState;
-	QString name = text(seen && !job_.titleName.empty() ? job_.titleName : ours ? saved_.titleId : job_.titleId);
-	if(const smp::Game *game = findGame(QString::fromStdString(ours ? saved_.titleId : job_.titleId)))
-		name = text(game->name);
+	const std::string titleId = ours ? saved_.titleId : job_.titleId;
+	QString name = text(seen && !job_.titleName.empty() ? job_.titleName
+			: ours && !saved_.name.empty() ? saved_.name : titleId);
+	if(const smp::Game *game = findGame(QString::fromStdString(titleId)))
+		name = text(game->name.empty() ? game->titleId : game->name);
 	QString stateText;
 	if(state == "preparing" || state == "measuring")
 		stateText = tr("Getting ready");
@@ -302,7 +335,8 @@ QVariantMap ShadowMountController::job() const
 		stateText = tr("Deleting the original: it can no longer be cancelled");
 	else
 		stateText = text(state);
-	return { { QStringLiteral("ours"), ours }, { QStringLiteral("name"), name },
+	return { { QStringLiteral("ours"), ours }, { QStringLiteral("titleId"), text(titleId) }, { QStringLiteral("name"), name },
+		{ QStringLiteral("deleting"), smp::jobDeleting(state) },
 		{ QStringLiteral("operation"), text(seen ? job_.operation : std::string("move")) },
 		{ QStringLiteral("from"), text(saved_.from) }, { QStringLiteral("to"), text(ours ? saved_.to : job_.destination) },
 		{ QStringLiteral("stateText"), stateText }, { QStringLiteral("percent"), seen ? job_.percent : 0.0 },
@@ -310,7 +344,7 @@ QVariantMap ShadowMountController::job() const
 		{ QStringLiteral("total"), static_cast<double>(seen ? job_.totalBytes : 0) },
 		{ QStringLiteral("cancellable"), ours && seen && job_.cancellable && !smp::jobDeleting(state)
 				&& smpVersion_.has("storage_job_cancel") },
-		{ QStringLiteral("stalled"), ours && failures_ >= 3 } };
+		{ QStringLiteral("stalled"), ours && follow_.stalled() }, { QStringLiteral("quiet"), ours && follow_.quiet } };
 }
 
 QString ShadowMountController::describe(const smp::Result &result) const
@@ -361,14 +395,19 @@ void ShadowMountController::scan()
 		return;
 	send("/api/v1/scan", smp::scanBody(), [this](const smp::Result &result) {
 		if(result.ok())
-			setMessage(tr("ShadowMountPlus is looking for games again. Read the list again in a moment."), false);
+			setMessage(tr("ShadowMountPlus is looking for games again. Press Ask again in a moment."), false);
 		else
 			setMessage(tr("ShadowMountPlus did not start looking: %1").arg(describe(result)), true);
 	});
 }
 
-void ShadowMountController::mount(const QString &titleId)
+void ShadowMountController::mount(const QString &titleId, bool confirmed)
 {
+	if(!confirmed)
+	{
+		logWarning("ShadowMountPlus: mount refused (not confirmed).");
+		return;
+	}
 	setMounted(titleId, true);
 }
 
@@ -385,6 +424,7 @@ void ShadowMountController::setMounted(const QString &titleId, bool mounting)
 			!destinations_.empty()).empty())
 		return;
 	const QString name = text(game->name);
+	// Confirmed after its warning: the later mounts of this session go at once.
 	if(mounting && !mountWarned_)
 	{
 		mountWarned_ = true;
@@ -413,11 +453,13 @@ void ShadowMountController::uninstall(const QString &titleId, bool confirmed)
 		return;
 	}
 	const QString name = text(game->name);
-	const QString path = text(game->path);
+	const QString path = game->installedPkg ? QString() : text(game->path);
 	send("/api/v1/games/uninstall", body, [this, name, path](const smp::Result &result) {
+		// It answers once the system took the request; the removal itself follows.
 		if(result.ok())
-			setMessage(tr("%1 was uninstalled: it left the home screen. Its folder or image is still at %2.")
-					.arg(name, path), false);
+			setMessage(tr("The console accepted the uninstall of %1. It leaves the home screen in a moment.").arg(name)
+					+ (path.isEmpty() ? QString() : QLatin1Char(' ') + tr("Its folder or image is still at %1.").arg(path)),
+				false);
 		else
 			setMessage(tr("%1 was not uninstalled: %2").arg(name, describe(result)), true);
 		refresh();
@@ -438,32 +480,56 @@ void ShadowMountController::move(const QString &titleId, const QString &destinat
 	}
 	setBusy(true);
 	const QString name = text(game->name);
-	std::thread([this, life = lifeline_, cancel = cancel_, host = address(), port = port_, id = game->titleId,
-					from = game->path, to = destination.toStdString(), name, generation = generation_]() {
+	// Kept before it is asked: a switch to another console or a closed app
+	// while the request is on its way still leaves it explained.
+	smp::SavedMove requested;
+	requested.address = address();
+	requested.titleId = game->titleId;
+	requested.name = game->name;
+	requested.from = game->path;
+	requested.to = destination.toStdString();
+	requested.lastState = "requested";
+	saved_ = requested;
+	saveMove();
+	// Its own cancel flag: switching consoles must not cut a move request
+	// short, or its job id would never be known.
+	std::thread([this, life = lifeline_, port = port_, requested, generation = generation_]() {
 		smp::SavedMove saved;
-		const smp::MoveStart start = smp::startMove(
-			smp::Client(host, static_cast<uint16_t>(port), cancel.get()), id, from, to, &saved);
-		life->post([this, start, saved, name, generation]() {
+		const smp::MoveStart start = smp::startMove(smp::Client(requested.address, static_cast<uint16_t>(port)),
+			requested.titleId, requested.from, requested.to, &saved);
+		saved.name = requested.name;
+		life->post([this, start, saved, requested, port, generation]() {
+			const QString name = text(requested.name.empty() ? requested.titleId : requested.name);
 			if(generation != generation_)
+			{
+				// Another console is in use now: the record waits for this one.
+				if(start.kind == smp::MoveStart::Kind::Started)
+					app_->setShadowMountMove(saved.address, record(saved, port));
+				else if(start.kind == smp::MoveStart::Kind::Refused)
+					app_->setShadowMountMove(requested.address, {});
 				return;
+			}
 			setBusy(false);
 			switch(start.kind)
 			{
 			case smp::MoveStart::Kind::Started:
 				saved_ = saved;
-				failures_ = 0;
+				follow_ = smp::Follow();
 				saveMove();
 				setMessage(tr("Moving %1…").arg(name), false);
 				publish();
 				timer_.start(1000);
 				break;
 			case smp::MoveStart::Kind::Refused:
+				saved_ = smp::SavedMove();
+				saveMove(requested.address);
 				setMessage(tr("%1 was not moved: %2").arg(name, describe(start.result)), true);
 				break;
 			case smp::MoveStart::Kind::Unknown:
-				// Never sent again on its own: what the console has is read first.
-				setMessage(tr("The console did not say whether the move of %1 started. Read the list again "
-							  "before trying again.").arg(name), true);
+				// Never sent again: the record stays "requested", and the next
+				// answer says whether its job exists (apply()).
+				setMessage(tr("The console did not say whether the move of %1 started. This app is asking "
+							  "ShadowMountPlus what it is doing.").arg(name), true);
 				refresh();
 				break;
 			}
@@ -498,34 +564,47 @@ bool ShadowMountController::following() const
 	return saved_.jobId > 0 && !saved_.address.empty() && saved_.address == address();
 }
 
+bool ShadowMountController::requested() const
+{
+	return saved_.jobId == 0 && saved_.lastState == "requested" && !saved_.titleId.empty()
+		&& saved_.address == address();
+}
+
 void ShadowMountController::loadSavedMove()
 {
-	const std::map<std::string, std::string> &move = app_->settings().shadowMountMove;
-	const auto value = [&move](const char *key) {
-		const auto found = move.find(key);
-		return found == move.end() ? std::string() : found->second;
-	};
 	saved_ = smp::SavedMove();
-	saved_.address = value("address");
+	const auto &moves = app_->settings().shadowMountMoves;
+	const auto found = moves.find(address());
+	if(found == moves.end())
+		return;
+	const auto value = [&found](const char *key) {
+		const auto entry = found->second.find(key);
+		return entry == found->second.end() ? std::string() : entry->second;
+	};
+	saved_.address = found->first;
 	saved_.jobId = std::atoll(value("job").c_str());
 	saved_.titleId = value("title");
+	saved_.name = value("name");
 	saved_.from = value("from");
 	saved_.to = value("to");
 	saved_.lastState = value("state");
 	const int port = std::atoi(value("port").c_str());
-	if(port > 0 && port < 65536 && saved_.address == address())
+	if(port > 0 && port < 65536)
 		port_ = port;
 }
 
-void ShadowMountController::saveMove()
+std::map<std::string, std::string> ShadowMountController::record(const smp::SavedMove &move, int port)
 {
-	if(selftestPort_ != 0)
+	return { { "job", std::to_string(move.jobId) }, { "title", move.titleId }, { "name", move.name },
+		{ "from", move.from }, { "to", move.to }, { "state", move.lastState }, { "port", std::to_string(port) } };
+}
+
+void ShadowMountController::saveMove(const std::string &address)
+{
+	const std::string at = address.empty() ? saved_.address : address;
+	if(at.empty())
 		return;
-	if(saved_.jobId <= 0)
-		return app_->setShadowMountMove({});
-	app_->setShadowMountMove({ { "address", saved_.address }, { "job", std::to_string(saved_.jobId) },
-		{ "title", saved_.titleId }, { "from", saved_.from }, { "to", saved_.to }, { "state", saved_.lastState },
-		{ "port", std::to_string(port_) } });
+	app_->setShadowMountMove(at, saved_.titleId.empty() ? std::map<std::string, std::string>() : record(saved_, port_));
 }
 
 void ShadowMountController::tick()
@@ -561,46 +640,74 @@ void ShadowMountController::tick()
 	checking_ = true;
 	std::thread([this, life = lifeline_, cancel = cancel_, host = address(), port = port_, saved = saved_,
 					generation = generation_]() mutable {
-		const smp::MoveCheck check = smp::checkMove(smp::Client(host, static_cast<uint16_t>(port), cancel.get()), saved);
-		life->post([this, check, saved, generation]() { moveChecked(check, saved, generation); });
+		const smp::Client client(host, static_cast<uint16_t>(port), cancel.get());
+		const smp::MoveCheck check = smp::checkMove(client, saved);
+		// Lost: where its list puts the title now says which copy is whole.
+		Listed listed;
+		if(check.kind == smp::MoveCheck::Kind::Lost && !check.deleting)
+		{
+			const smp::Result games = client.call("/api/v1/games", "{\"include_size\":false}");
+			listed.read = games.ok();
+			for(const smp::Game &game : smp::parseGames(games.body))
+				if(game.titleId == saved.titleId)
+					listed.path = game.path;
+		}
+		life->post([this, check, saved, listed, generation]() { moveChecked(check, saved, listed, generation); });
 	}).detach();
 }
 
-void ShadowMountController::moveChecked(const smp::MoveCheck &check, const smp::SavedMove &saved, int generation)
+QString ShadowMountController::lostText(const smp::SavedMove &saved, const Listed &listed) const
+{
+	const QString name = text(saved.name.empty() ? saved.titleId : saved.name);
+	const QString from = text(saved.from);
+	const QString to = text(saved.to);
+	if(!listed.path.empty() && listed.path.rfind(saved.to + "/", 0) == 0)
+		return tr("ShadowMountPlus now lists %1 at %2: the move seems to have finished while this app was not "
+				  "watching. Check that it starts from there before removing anything.")
+			.arg(name, text(listed.path));
+	if(!listed.path.empty() && listed.path == saved.from)
+		return tr("The move of %1 did not finish: ShadowMountPlus still lists it at %2. %3 may hold an incomplete "
+				  "copy: check it on the console before removing anything there.")
+			.arg(name, from, to);
+	// Nothing says which copy is whole: no advice to remove either.
+	return tr("This app lost track of the move of %1. Check both %2 and %3 on the console before removing "
+			  "anything: one of them holds the game.")
+		.arg(name, from, to);
+}
+
+void ShadowMountController::moveChecked(const smp::MoveCheck &check, const smp::SavedMove &saved, const Listed &listed,
+	int generation)
 {
 	if(generation != generation_)
 		return;
 	checking_ = false;
 	if(saved.jobId != saved_.jobId)
 		return;
-	const smp::Game *game = findGame(QString::fromStdString(saved.titleId));
-	const QString name = game ? text(game->name) : text(saved.titleId);
+	const QString name = text(saved.name.empty() ? saved.titleId : saved.name);
 	const QString from = text(saved.from);
 	const QString to = text(saved.to);
-	const QString unfinished = tr("The move did not finish. The original is still at %1. %2 may hold an incomplete "
-								  "copy: remove it on the console before playing.").arg(from, to);
-	const QString deleting = tr("The copy at %1 was complete. ShadowMountPlus had started deleting the original at "
-								"%2, which may now be incomplete. Play the copy at %1.").arg(to, from);
+	// ShadowMountPlus said it failed while copying: the original is whole.
+	const QString unfinished = tr("The move of %1 did not finish. The original is still at %2. %3 may hold an "
+								  "incomplete copy: remove it on the console before playing.").arg(name, from, to);
+	const QString deleting = tr("The copy of %1 at %2 was complete. ShadowMountPlus had started deleting the "
+								"original at %3, which may now be incomplete. Play the copy at %2.").arg(name, to, from);
 	using Kind = smp::MoveCheck::Kind;
 	switch(check.kind)
 	{
 	case Kind::Running:
-		failures_ = 0;
-		jobKnown_ = true;
-		job_ = check.job;
-		if(saved.lastState != saved_.lastState)
-		{
-			saved_.lastState = saved.lastState;
-			saveMove();
-		}
-		publish();
-		timer_.start(1000);
-		return;
 	case Kind::NoAnswer:
-		// 1 s between tries, then 5 s once it has missed three.
-		++failures_;
+		if(check.kind == Kind::Running)
+		{
+			jobKnown_ = true;
+			job_ = check.job;
+			if(saved.lastState != saved_.lastState)
+			{
+				saved_.lastState = saved.lastState;
+				saveMove();
+			}
+		}
+		timer_.start(follow_.next(check, QDateTime::currentMSecsSinceEpoch()));
 		publish();
-		timer_.start(failures_ >= 3 ? 5000 : 1000);
 		return;
 	case Kind::Completed:
 		return endMove(tr("%1 was moved to %2.").arg(name, to), false);
@@ -618,15 +725,15 @@ void ShadowMountController::moveChecked(const smp::MoveCheck &check, const smp::
 				? what : tr("ShadowMountPlus stopped the move: %1 %2").arg(describe(result), what), true);
 	}
 	case Kind::Lost:
-		return endMove(check.deleting ? deleting : unfinished, true);
+		return endMove(check.deleting ? deleting : lostText(saved, listed), true);
 	}
 }
 
 void ShadowMountController::endMove(const QString &outcome, bool error)
 {
 	saved_ = smp::SavedMove();
-	saveMove();
-	failures_ = 0;
+	saveMove(address());
+	follow_ = smp::Follow();
 	jobKnown_ = false;
 	outcome_ = outcome;
 	outcomeError_ = error;
@@ -717,8 +824,8 @@ void ShadowMountController::upload(const QVariantList &urls, const QString &dest
 		paths << (url.isLocalFile() ? url.toLocalFile() : entry.toString());
 	}
 	app_->addPaths(paths, 1, destination);
-	setMessage(tr("Queued for %1: the transfers panel shows them. ShadowMountPlus is asked to look once they are "
-				  "there.").arg(destination), false);
+	setMessage(tr("%n item(s) queued for %1 in the transfers panel. ShadowMountPlus is asked to scan once they "
+				  "are there.", "", static_cast<int>(paths.size())).arg(destination), false);
 }
 
 } // namespace orbislink

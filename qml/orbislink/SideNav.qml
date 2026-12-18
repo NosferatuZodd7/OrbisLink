@@ -299,7 +299,6 @@ Plate {
                     iconName: "hard-drive"
                     text: qsTr("ShadowMountPlus")
                     hint: qsTr("Its games, moves between drives, uploads and settings · Experimental")
-                    note: qsTr("Experimental")
                     selected: nav.current === "shadowmount"
                     onClicked: window.goTo("shadowmount")
                 }

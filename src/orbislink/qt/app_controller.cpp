@@ -1386,11 +1386,15 @@ void AppController::setShowSiblingTip(bool show)
 	emit showSiblingTipChanged();
 }
 
-void AppController::setShadowMountMove(const std::map<std::string, std::string> &move)
+void AppController::setShadowMountMove(const std::string &address, const std::map<std::string, std::string> &move)
 {
-	if(move == settings_.shadowMountMove)
+	const auto found = settings_.shadowMountMoves.find(address);
+	if(move.empty() ? found == settings_.shadowMountMoves.end() : found != settings_.shadowMountMoves.end() && found->second == move)
 		return;
-	settings_.shadowMountMove = move;
+	if(move.empty())
+		settings_.shadowMountMoves.erase(address);
+	else
+		settings_.shadowMountMoves[address] = move;
 	store_.save(settings_);
 }
 
@@ -4191,25 +4195,32 @@ QString AppController::shadowMountText(const smp::Probe &found)
 			.arg(found.answer.body["api_version"].toInt());
 	case smp::Probe::State::Refused:
 		return found.api.portSet && smp::portRefused(port)
-			? tr("Its settings put ShadowMountPlus's API on port %1, which a payload loader, a command channel or "
-				 "FTP uses: this app sends nothing there.").arg(port)
+			? tr("Its settings put ShadowMountPlus's API on port %1, which another service on the console uses: this "
+				 "app sends nothing there.").arg(port)
+				+ QLatin1Char(' ')
+				+ tr("Give its API a free port (port under [api]; 10101 is its default), then start it again.")
 			: translateMessage(found.answer.error);
 	case smp::Probe::State::NotApi:
 		return tr("Port %1 answered, but not as ShadowMountPlus's API: nothing more is sent.").arg(port);
 	case smp::Probe::State::Off:
-		return tr("ShadowMountPlus is installed, and its settings turn its API off.");
+		return tr("ShadowMountPlus is installed, and its settings turn its API off. To let this PC use it, set "
+				  "enabled = on under [api] in /data/shadowmount/config.ini (1.7beta1: api_enabled=1), then start "
+				  "ShadowMountPlus again.");
 	case smp::Probe::State::Silent:
-		// The address only when its file sets one: a default would be a guess.
-		return tr("ShadowMountPlus is installed, but its API does not answer this PC. It may listen on the console "
-				  "only%1, its API may be turned off, or it may not be running.")
-			.arg(found.api.bindAddress.empty() ? QString()
-											   : QStringLiteral(" (%1)").arg(QString::fromStdString(
-													 smp::shortText(found.api.bindAddress))));
+		// The cause only when its own file names it: anything else would be a guess.
+		if(found.api.bindAddress == "127.0.0.1")
+			return tr("ShadowMountPlus's settings let only the console itself use its API (bind address 127.0.0.1), "
+					  "so it does not answer this PC. To let this PC use it, set bind_address = 0.0.0.0 under [api] "
+					  "in /data/shadowmount/config.ini (1.7beta1: api_bind_address=0.0.0.0), then start "
+					  "ShadowMountPlus again. Any device on your network can then use its API, with no password.");
+		return tr("ShadowMountPlus is installed, but its API does not answer this PC: it may not be running. If it "
+				  "is not, start it from Payloads.");
 	case smp::Probe::State::NoFtp:
 		return tr("Can't tell whether ShadowMountPlus is installed: its API does not answer this PC, and FTP is not "
 				  "answering.");
 	case smp::Probe::State::Absent:
-		return tr("ShadowMountPlus: not found (no settings file, and its API does not answer this PC).");
+		return tr("ShadowMountPlus was not found: there is no settings file at /data/shadowmount/config.ini, and "
+				  "its API does not answer this PC. If it is installed, start it from Payloads.");
 	case smp::Probe::State::Unknown:
 		break;
 	}

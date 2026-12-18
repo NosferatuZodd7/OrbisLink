@@ -485,9 +485,24 @@ Plate {
                     visible: !!safetyBlock.safety.shadowMount
                     wrapMode: Text.WordWrap
                     textFormat: Text.PlainText
-                    text: safetyBlock.safety.shadowMount ? safetyBlock.safety.shadowMount.text : ""
+                    text: safetyBlock.safety.shadowMount
+                          ? safetyBlock.safety.shadowMount.text + "  ·  " + qsTr("Experimental") : ""
                     color: Theme.text
                     font.pixelSize: 11
+                }
+                // Its controls are on its own page (builds with it).
+                StyledButton {
+                    visible: !!safetyBlock.safety.shadowMount && typeof shadowMount !== "undefined"
+                             && shadowMount !== null
+                    chip: true
+                    iconName: "hard-drive"
+                    text: qsTr("Open ShadowMountPlus")
+                    // The page is under the settings window: out of its way.
+                    onClicked: {
+                        if (typeof settingsDialog !== "undefined")
+                            settingsDialog.close()
+                        window.goTo("shadowmount")
+                    }
                 }
                 Text {
                     width: parent.width
