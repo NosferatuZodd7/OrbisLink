@@ -171,7 +171,11 @@ Item {
                             Image {
                                 Layout.preferredWidth: 56
                                 Layout.preferredHeight: 56
-                                source: "qrc:/icons/sibling/tv-logo@2x.png"
+                                // From the native 256 render, like the app's own orb: no
+                                // file is drawn at 56, and the 96 one would be stretched at 2x.
+                                source: "qrc:/icons/sibling/tv-logo-256.png"
+                                sourceSize.width: 112
+                                sourceSize.height: 112
                                 smooth: true
                                 mipmap: true
                             }

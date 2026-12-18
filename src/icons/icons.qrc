@@ -3,6 +3,14 @@
     <qresource prefix="/icons">
         <file alias="logo.png">logoorbis.png</file>
         <file alias="mark.png">orbisDDM.png</file>
+        <!-- The window icon's smaller sizes, each rendered natively (16-32 px are
+             the hinted drawings): branding/logo is their only source. -->
+        <file alias="app/16.png">../../branding/logo/orbislink-logo-16.png</file>
+        <file alias="app/24.png">../../branding/logo/orbislink-logo-24.png</file>
+        <file alias="app/32.png">../../branding/logo/orbislink-logo-32.png</file>
+        <file alias="app/48.png">../../branding/logo/orbislink-logo-48.png</file>
+        <file alias="app/64.png">../../branding/logo/orbislink-logo-64.png</file>
+        <file alias="app/128.png">../../branding/logo/orbislink-logo-128.png</file>
         <!-- The creator's wordmark (cream with a dark outline: reads on both appearances). -->
         <file>creator-wordmark.png</file>
         <!-- The room the glass floats in, painted out of focus (scripts/make-room.py). -->
@@ -12,6 +20,7 @@
         <!-- The card about OrbisLink TV (scripts/make-sibling-tip-assets.py). -->
         <file>sibling/tv-logo.png</file>
         <file>sibling/tv-logo@2x.png</file>
+        <file alias="sibling/tv-logo-256.png">../../branding/logo/orbislinktv-logo-256.png</file>
         <file>sibling/tv-consoles.png</file>
         <file>sibling/releases-qr.png</file>
     </qresource>

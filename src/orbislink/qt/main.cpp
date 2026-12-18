@@ -146,7 +146,14 @@ int main(int argc, char **argv)
 #endif
 	// The window and taskbar icon. On Windows the file's own icon comes
 	// from the .rc resource; this is the one the running application shows.
-	app.setWindowIcon(QIcon(QStringLiteral(":/icons/mark.png")));
+	// Every size it is drawn at has its own native render, so the taskbar's
+	// 16-32 px get the hinted drawings instead of a shrunken 512.
+	QIcon windowIcon;
+	for(int size : {16, 24, 32, 48, 64, 128})
+		windowIcon.addFile(QStringLiteral(":/icons/app/%1.png").arg(size), QSize(size, size));
+	windowIcon.addFile(QStringLiteral(":/icons/logo.png"), QSize(256, 256));
+	windowIcon.addFile(QStringLiteral(":/icons/mark.png"), QSize(512, 512));
+	app.setWindowIcon(windowIcon);
 	QQuickStyle::setStyle(QStringLiteral("Basic"));
 	// Figtree is shipped with the app, so the interface looks the same on every
 	// system instead of taking whatever font each one has.

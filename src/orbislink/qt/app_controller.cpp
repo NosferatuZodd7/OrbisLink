@@ -3813,8 +3813,7 @@ void AppController::startFtpDrag(const QString &remotePath, const QString &local
 		data->setUrls({ QUrl(localUrl) });
 	auto *drag = new QDrag(this);
 	drag->setMimeData(data);
-	drag->setPixmap(QPixmap(QStringLiteral(":/icons/logo.png"))
-		.scaled(48, 48, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+	drag->setPixmap(QPixmap(QStringLiteral(":/icons/app/48.png")));
 	drag->exec(Qt::CopyAction | Qt::MoveAction, Qt::CopyAction);
 }
 
