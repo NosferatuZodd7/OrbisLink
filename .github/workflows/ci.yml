@@ -101,7 +101,7 @@ jobs:
         run: |
           ctest --test-dir build -R '^gui_payload_fetch(_compiled_out)?$' --no-tests=error --output-on-failure \
             | tee payload-fetch.log
-          grep -q '100% tests passed, 0 tests failed out of 2$' payload-fetch.log
+          grep -Eq '100% tests passed(, 0 tests failed)? out of 2$' payload-fetch.log
       - name: Open the window and take screenshots (smoke test against the fake console)
         run: ./scripts/screenshots.sh "$PWD/screenshots"
       - name: Interface self-checks (drag and drop)
