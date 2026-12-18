@@ -1019,7 +1019,9 @@ Item {
     ConfirmDialog {
         id: removeConfirm
         objectName: "storeRemoveConfirm"
-        body: qsTr("Its folder is deleted from the console and it leaves the home screen. Back up its saves first.")
+        body: qsTr("Its folder is deleted from the console. ShadowMountPlus then takes it off the home screen; if "
+                   + "ShadowMountPlus is not running, the icon stays until it next runs. Its saved data stays on the "
+                   + "console.")
         confirmText: qsTr("Remove")
         onConfirmed: (titleId) => store.uninstall(titleId, true)
     }

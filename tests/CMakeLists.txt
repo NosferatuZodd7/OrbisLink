@@ -291,9 +291,10 @@ if(TARGET orbislink-gui)
 		PASS_REGULAR_EXPRESSION "Console menu: every item whole\n"
 		TIMEOUT 60)
 	# The Store's removal question (ConfirmDialog): focus on Cancel, Esc and
-	# Enter on Cancel confirm nothing, Confirm confirms once; in both languages.
+	# Enter on Cancel confirm nothing, Confirm confirms once, and the C++
+	# side refuses a removal without `confirmed`; in both languages.
 	if(TARGET orbislink_store)
-		set(confirm_steps "Confirm dialog: open, focus on Cancel\nConfirm dialog after Esc: closed, 0 confirmed\nConfirm dialog after Enter on Cancel: closed, 0 confirmed\nConfirm dialog after Confirm: closed, 1 confirmed\nConfirm dialog consent: off until ticked\n")
+		set(confirm_steps "Confirm dialog: open, focus on Cancel\nConfirm dialog after Esc: closed, 0 confirmed\nConfirm dialog after Enter on Cancel: closed, 0 confirmed\nConfirm dialog after Confirm: closed, 1 confirmed\nConfirm dialog consent: off until ticked\nStore removal without confirmed: refused\n")
 		foreach(confirm_case en pt)
 			set(confirm_home "${gui_home}-confirm-${confirm_case}")
 			if(confirm_case STREQUAL "pt")

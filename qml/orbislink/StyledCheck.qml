@@ -31,6 +31,17 @@ CheckBox {
              : Theme.light ? Qt.rgba(30 / 255, 28 / 255, 24 / 255, 0.14) : Qt.rgba(1, 1, 1, 0.14)
         Behavior on color { ColorAnimation { duration: Theme.fast } }
 
+        // Keyboard focus: the same ring as the buttons'.
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -3
+            radius: height / 2
+            color: "transparent"
+            border.width: 2
+            border.color: Theme.alpha(Theme.accent, 0.6)
+            visible: control.visualFocus
+        }
+
         Rectangle {
             width: 18
             height: 18

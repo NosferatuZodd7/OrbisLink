@@ -109,7 +109,8 @@ Button {
             radius: height / 2
             color: "transparent"
             border.width: 2
-            border.color: Theme.alpha(button.hoverTone, 0.6)
+            // Ink on the coral of a destructive button: coral on coral is hard to see.
+            border.color: button.danger ? Theme.ink : Theme.alpha(button.hoverTone, 0.6)
             visible: button.visualFocus
         }
     }

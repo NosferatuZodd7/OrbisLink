@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/qt/confirm_selftest.h"
 
+#include "orbislink/common/log.h"
+
 #include <QCoreApplication>
 #include <QKeyEvent>
 #include <QQmlApplicationEngine>
+#include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <cstdio>
@@ -109,6 +112,17 @@ void run(QQmlApplicationEngine &engine)
 	QMetaObject::invokeMethod(dialog, "close");
 	dialog->setProperty("checkText", QString());
 	settle();
+
+	// Whatever the window does, the store's C++ side refuses without `confirmed`.
+	QObject *store = engine.rootContext()->contextProperty(QStringLiteral("store")).value<QObject *>();
+	if(store)
+	{
+		QMetaObject::invokeMethod(store, "uninstall", Q_ARG(QString, QStringLiteral("PPSA00000")), Q_ARG(bool, false));
+		bool refused = false;
+		for(const std::string &line : Logger::instance().recent(20))
+			refused = refused || line.find("Store: removal refused") != std::string::npos;
+		say(QStringLiteral("Store removal without confirmed: %1").arg(QLatin1String(refused ? "refused" : "not refused")));
+	}
 }
 
 } // namespace orbislink::confirmselftest

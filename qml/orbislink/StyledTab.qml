@@ -44,5 +44,16 @@ TabButton {
             visible: !control.checked && control.hovered
             color: Theme.controlFill
         }
+        // Keyboard focus: the same ring as the buttons'.
+        Rectangle {
+            anchors.centerIn: parent
+            height: parent.height - 2
+            width: Math.min(parent.width, control.contentItem.implicitWidth + 36)
+            radius: height / 2
+            color: "transparent"
+            border.width: 2
+            border.color: Theme.alpha(Theme.accent, 0.6)
+            visible: control.visualFocus
+        }
     }
 }

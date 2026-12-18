@@ -27,12 +27,28 @@ Dialog {
     property string checkText: ""
     // Whatever the caller wants back when it is confirmed.
     property var payload: undefined
+    // Where the keyboard goes back to once it closes: what had it when it
+    // opened, unless the caller names the control (a menu's button).
+    property Item opener: null
 
     signal confirmed(var payload)
 
+    onAboutToShow: if (!opener && parent && parent.Window.window) opener = parent.Window.window.activeFocusItem
     onOpened: {
         consent.checked = false
-        cancelButton.forceActiveFocus()
+        // A reason a keyboard gives, so the ring shows on Cancel.
+        cancelButton.forceActiveFocus(Qt.TabFocusReason)
+    }
+    onClosed: {
+        const back = opener
+        opener = null
+        // After the popup's own focus restore, which gives no ring: a
+        // keyboard reason again, so the ring shows where the user was.
+        if (back)
+            Qt.callLater(function() {
+                back.focus = false
+                back.forceActiveFocus(Qt.TabFocusReason)
+            })
     }
 
     Overlay.modal: Rectangle { color: Theme.scrim }
