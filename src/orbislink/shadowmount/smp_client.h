@@ -13,6 +13,10 @@
 #include <atomic>
 #include <string>
 
+namespace orbislink {
+class FtpClient;
+}
+
 namespace orbislink::smp {
 
 struct Result
@@ -79,7 +83,8 @@ struct MoveCheck
 	};
 	Kind kind = Kind::NoAnswer;
 	Job job;
-	// Lost while the original was being deleted: the copy is the one to keep.
+	// Lost or failed while the original was being deleted: the copy is the
+	// one to keep.
 	bool deleting = false;
 };
 
@@ -107,5 +112,31 @@ struct MoveStart
 // unknown: it asks {} once, and follows a job for that title if there is one.
 MoveStart startMove(const Client &client, const std::string &titleId, const std::string &from,
 	const std::string &destination, SavedMove *saved);
+
+// What asking a console for ShadowMountPlus found.
+struct Probe
+{
+	enum class State
+	{
+		Answered, // API version 1 answered: `version`
+		OtherApi, // a reply with another api_version: nothing more is sent
+		Refused,  // the address or its port is refused: nothing was sent
+		NotApi,   // something else answers on its port
+		Off,      // installed, and its settings turn the API off
+		Silent,   // installed, and its API does not answer this PC
+		NoFtp,    // its API is silent and FTP is down: can't tell
+		Absent,   // no settings file, and its API is silent
+		Unknown,  // its settings file could not be read, and its API is silent
+	};
+	State state = State::Unknown;
+	ApiConfig api;
+	Version version;
+	Result answer;
+};
+
+// Its config.ini read over `ftp` (none: FTP is down) into memory for its API
+// values only, then its API asked for its version on that port, or on
+// `port` when given.
+Probe probe(const std::string &host, FtpClient *ftp, uint16_t port = 0, const std::atomic<bool> *cancel = nullptr);
 
 } // namespace orbislink::smp

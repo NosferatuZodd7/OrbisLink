@@ -240,6 +240,19 @@ ORBISLINK_TEST(wizard_only_appears_the_first_time)
 	CHECK(!old.firstRunDone);
 }
 
+ORBISLINK_TEST(a_shadowmount_move_survives_a_restart)
+{
+	Settings settings;
+	settings.shadowMountMove = { { "address", "192.0.2.10" }, { "job", "42" }, { "title", "PPSA00000" },
+		{ "from", "/data/homebrew/PPSA00000" }, { "to", "/mnt/usb0/homebrew" }, { "state", "transferring" } };
+	bool ok = false;
+	const Settings reloaded = Settings::fromJson(settings.toJson(), &ok);
+	CHECK(ok);
+	CHECK(reloaded.shadowMountMove == settings.shadowMountMove);
+	// None kept, none written.
+	CHECK(Settings().toJson().find("shadowmount_move") == std::string::npos);
+}
+
 
 // If the project moves to another repository, whoever has the old version
 // has the old repository stored in the settings, and the new app cannot

@@ -1384,6 +1384,14 @@ void AppController::setShowSiblingTip(bool show)
 	emit showSiblingTipChanged();
 }
 
+void AppController::setShadowMountMove(const std::map<std::string, std::string> &move)
+{
+	if(move == settings_.shadowMountMove)
+		return;
+	settings_.shadowMountMove = move;
+	store_.save(settings_);
+}
+
 void AppController::setBackgroundAnimation(const QString &mode)
 {
 	const std::string value = mode.toStdString();
@@ -4124,6 +4132,45 @@ QVariantMap AppController::firmwareAdvice() const
 	return out;
 }
 
+QString AppController::shadowMountText(const smp::Probe &found)
+{
+	const uint16_t port = found.api.port;
+	switch(found.state)
+	{
+	case smp::Probe::State::Answered:
+		return tr("ShadowMountPlus %1 answers this PC on port %2.")
+			.arg(QString::fromStdString(smp::shortText(found.version.version))).arg(port);
+	case smp::Probe::State::OtherApi:
+		return tr("ShadowMountPlus answered with API version %1, which this app does not know: nothing more is sent.")
+			.arg(found.answer.body["api_version"].toInt());
+	case smp::Probe::State::Refused:
+		return found.api.portSet && smp::portRefused(port)
+			? tr("Its settings put ShadowMountPlus's API on port %1, which a payload loader, a command channel or "
+				 "FTP uses: this app sends nothing there.").arg(port)
+			: translateMessage(found.answer.error);
+	case smp::Probe::State::NotApi:
+		return tr("Port %1 answered, but not as ShadowMountPlus's API: nothing more is sent.").arg(port);
+	case smp::Probe::State::Off:
+		return tr("ShadowMountPlus is installed, and its settings turn its API off.");
+	case smp::Probe::State::Silent:
+		// The address only when its file sets one: a default would be a guess.
+		return tr("ShadowMountPlus is installed, but its API does not answer this PC. It may listen on the console "
+				  "only%1, its API may be turned off, or it may not be running.")
+			.arg(found.api.bindAddress.empty() ? QString()
+											   : QStringLiteral(" (%1)").arg(QString::fromStdString(
+													 smp::shortText(found.api.bindAddress))));
+	case smp::Probe::State::NoFtp:
+		return tr("Can't tell whether ShadowMountPlus is installed: its API does not answer this PC, and FTP is not "
+				  "answering.");
+	case smp::Probe::State::Absent:
+		return tr("ShadowMountPlus: not found (no settings file, and its API does not answer this PC).");
+	case smp::Probe::State::Unknown:
+		break;
+	}
+	return tr("Can't tell whether ShadowMountPlus is installed: its settings file could not be read, "
+			  "and its API does not answer this PC.");
+}
+
 void AppController::checkConsoleSafety()
 {
 	if(consoleSafety_.value(QStringLiteral("state")).toString() == QLatin1String("reading"))
@@ -4201,81 +4248,12 @@ void AppController::checkConsoleSafety()
 #ifdef ORBISLINK_HAS_CONSOLE_ENV
 		if(askShadowMount)
 		{
-			// Its config.ini holds SMB passwords: only its API values are kept,
-			// and the bytes are wiped once read.
-			smp::ApiConfig api;
-			bool found = false, absent = false;
-			if(ftpUp)
-			{
-				std::vector<uint8_t> raw;
-				const FtpResult got = readFile(smp::kConfigPath, &raw, &absent);
-				if(got.ok)
-				{
-					std::string text(raw.begin(), raw.end());
-					std::fill(raw.begin(), raw.end(), 0);
-					api = smp::readApiConfig(text);
-					found = true;
-				}
-			}
-			const smp::Client client(host, api.port);
-			const std::string refusal = client.refusal();
-			smp::Result answer;
-			smp::Version smpVersion;
-			if(refusal.empty() && api.enabled)
-				answer = client.call("/api/v1/version");
-			QString state, text;
-			if(answer.ok() && smp::parseVersion(answer.body, &smpVersion) && smpVersion.apiVersion == 1)
-			{
-				state = QStringLiteral("answered");
-				text = tr("ShadowMountPlus %1 answers this PC on port %2.")
-						   .arg(QString::fromStdString(smpVersion.version)).arg(api.port);
-				shadowMountRed = 1;
-			}
-			else if(answer.ok() && answer.body["api_version"].isNumber())
-			{
-				state = QStringLiteral("otherApi");
-				text = tr("ShadowMountPlus answered with API version %1, which this app does not know: nothing more is sent.")
-						   .arg(answer.body["api_version"].toInt());
-			}
-			else if(!refusal.empty())
-			{
-				state = QStringLiteral("refused");
-				text = api.portSet && smp::portRefused(api.port)
-					? tr("Its settings put ShadowMountPlus's API on port %1, which a payload loader, a command channel or "
-						 "FTP uses: this app sends nothing there.").arg(api.port)
-					: translateMessage(refusal);
-			}
-			else if(answer.kind == smp::Result::Kind::NotApi || answer.kind == smp::Result::Kind::Failed)
-			{
-				state = QStringLiteral("notApi");
-				text = tr("Port %1 answered, but not as ShadowMountPlus's API: nothing more is sent.").arg(api.port);
-			}
-			else if(found && !api.enabled)
-			{
-				state = QStringLiteral("off");
-				text = tr("ShadowMountPlus is installed, and its settings turn its API off.");
-			}
-			else if(found)
-			{
-				state = QStringLiteral("silent");
-				text = tr("ShadowMountPlus is installed, but its API does not answer this PC. It may listen on the console "
-						  "only%1, its API may be turned off, or it may not be running.")
-						   .arg(api.bindAddress.empty() ? QString()
-														: QStringLiteral(" (%1)").arg(QString::fromStdString(api.bindAddress)));
-			}
-			else if(!ftpUp)
-			{
-				state = QStringLiteral("unknown");
-				text = tr("Can't tell whether ShadowMountPlus is installed: its API does not answer this PC, and FTP is not "
-						  "answering.");
-			}
-			else
-			{
-				state = absent ? QStringLiteral("absent") : QStringLiteral("unknown");
-				text = absent ? tr("ShadowMountPlus: not found (no settings file, and its API does not answer this PC).")
-							  : tr("Can't tell whether ShadowMountPlus is installed: its settings file could not be read, "
-								   "and its API does not answer this PC.");
-			}
+			const smp::Probe found = smp::probe(host, ftpUp ? &ftp : nullptr);
+			static const char *const names[] = { "answered", "otherApi", "refused", "notApi", "off", "silent",
+				"unknown", "absent", "unknown" };
+			const QString state = QString::fromLatin1(names[static_cast<int>(found.state)]);
+			const QString text = shadowMountText(found);
+			shadowMountRed = found.state == smp::Probe::State::Answered ? 1 : 0;
 			shadowMount = { { QStringLiteral("state"), state }, { QStringLiteral("text"), text },
 				{ QStringLiteral("lan"), shadowMountRed == 1 } };
 		}

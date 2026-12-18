@@ -237,6 +237,13 @@ std::string Settings::toJson() const
 	root.set("check_for_updates", Json::fromBool(checkForUpdates));
 	root.set("show_sibling_tip", Json::fromBool(showSiblingTip));
 	root.set("first_run_done", Json::fromBool(firstRunDone));
+	if(!shadowMountMove.empty())
+	{
+		Json move = Json::makeObject();
+		for(const auto &pair : shadowMountMove)
+			move.set(pair.first, Json::fromString(pair.second));
+		root.set("shadowmount_move", move);
+	}
 	root.set("games_folder", Json::fromString(gamesFolder));
 	root.set("convert_output_folder", Json::fromString(convertOutputFolder));
 	if(!packwrightPath.empty())
@@ -497,6 +504,10 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 	settings.checkForUpdates = root["check_for_updates"].toLooseBool(settings.checkForUpdates);
 	settings.showSiblingTip = root["show_sibling_tip"].toLooseBool(settings.showSiblingTip);
 	settings.firstRunDone = root["first_run_done"].toLooseBool(settings.firstRunDone);
+	if(root["shadowmount_move"].isObject())
+		for(const auto &pair : root["shadowmount_move"].members())
+			if(pair.second.isString())
+				settings.shadowMountMove[pair.first] = pair.second.toString();
 	settings.gamesFolder = root["games_folder"].toString(settings.gamesFolder);
 	settings.convertOutputFolder = root["convert_output_folder"].toString(settings.convertOutputFolder);
 	settings.packwrightPath = root["packwright_path"].toString(settings.packwrightPath);

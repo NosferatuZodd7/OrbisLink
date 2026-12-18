@@ -39,6 +39,17 @@ bool isImageName(const std::string &name)
 	return false;
 }
 
+UploadRefusal uploadRefusal(const Destination &destination, const std::string &name, int64_t size)
+{
+	// The queue's staging suffix (library/console_library.cpp, imageStagingPath).
+	const size_t staged = isImageName(name) ? std::string(".orbislink-part").size() : 0;
+	if(name.size() + staged > 255)
+		return UploadRefusal::NameTooLong;
+	if(destination.filesystem == "msdosfs" && size > (int64_t(4) << 30) - 1)
+		return UploadRefusal::TooLargeForFat32;
+	return UploadRefusal::None;
+}
+
 bool portRefused(uint16_t port)
 {
 	static const uint16_t kRefused[] = { 21, 1337, 2121, 9020, 9021, 9025, 9026, 9028, 9090, 50000 };

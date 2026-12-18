@@ -11,6 +11,7 @@
 #include "orbislink/qt/queue_model.h"
 #include "orbislink/queue/install_queue.h"
 #include "orbislink/settings/settings_store.h"
+#include "orbislink/shadowmount/smp_client.h"
 #include "orbislink/update/update_checker.h"
 
 #include <QHash>
@@ -282,6 +283,8 @@ public:
 	// The settings in effect, for whoever needs all of them (the
 	// Remote Play controller).
 	const Settings &settings() const { return settings_; }
+	// The ShadowMountPlus move being followed (empty: none), saved at once.
+	void setShadowMountMove(const std::map<std::string, std::string> &move);
 	// How to reach the console's FTP right now, for whoever needs a
 	// connection of its own (the save vault).
 	FtpClient::Config ftpClientConfig() const;
@@ -473,6 +476,9 @@ public:
 	// Reads the activator's settings file over FTP (nexHEN's config.ini;
 	// with the console environment also etaHEN's and ShadowMountPlus's, and
 	// asks ShadowMountPlus's API its version), read only, off the GUI thread.
+	// What a look for ShadowMountPlus found, in a sentence (the console
+	// status and its own page say the same).
+	static QString shadowMountText(const smp::Probe &found);
 	Q_INVOKABLE void checkConsoleSafety();
 	static bool consoleEnvBuilt();
 	// What this app's firmware table says about the console in use, with no

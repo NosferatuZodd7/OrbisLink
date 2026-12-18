@@ -3,8 +3,12 @@
 
 #include "orbislink/common/log.h"
 #include "orbislink/common/tr.h"
+#include "orbislink/ftp/ftp_client.h"
 #include "orbislink/net/http_client.h"
 #include "orbislink/net/net_utils.h"
+
+#include <algorithm>
+#include <vector>
 
 namespace orbislink::smp {
 
@@ -132,6 +136,8 @@ MoveCheck checkMove(const Client &client, SavedMove &saved)
 	if(parsed && job.id == saved.jobId && job.state != "idle")
 	{
 		check.job = job;
+		// It failed or ended while deleting the original: that one may be incomplete.
+		check.deleting = jobDeleting(saved.lastState) || jobDeleting(job.state);
 		saved.lastState = job.state;
 		if(job.state == "completed")
 			check.kind = MoveCheck::Kind::Completed;
@@ -204,6 +210,53 @@ MoveStart startMove(const Client &client, const std::string &titleId, const std:
 	}
 	start.kind = MoveStart::Kind::Unknown;
 	return start;
+}
+
+Probe probe(const std::string &host, FtpClient *ftp, uint16_t port, const std::atomic<bool> *cancel)
+{
+	Probe found;
+	bool configRead = false, absent = false;
+	if(ftp)
+	{
+		// Its size, then at most 64 KiB into memory: never a file on this PC.
+		int64_t size = -1;
+		const FtpResult sized = ftp->remoteSize(kConfigPath, &size);
+		absent = !sized.ok && sized.final;
+		std::vector<uint8_t> raw;
+		if(sized.ok && size > 0
+			&& ftp->read(kConfigPath, 0, static_cast<size_t>(std::min<int64_t>(size, 64 * 1024)), &raw).ok)
+		{
+			std::string text(raw.begin(), raw.end());
+			std::fill(raw.begin(), raw.end(), 0);
+			found.api = readApiConfig(text);
+			configRead = true;
+		}
+	}
+	if(port != 0)
+		found.api.port = port;
+	const Client client(host, found.api.port, cancel);
+	const std::string refusal = client.refusal();
+	if(refusal.empty() && found.api.enabled)
+		found.answer = client.call("/api/v1/version");
+	else if(!refusal.empty())
+		found.answer = refused(refusal);
+	const Result &answer = found.answer;
+	if(answer.ok() && parseVersion(answer.body, &found.version) && found.version.apiVersion == 1)
+		found.state = Probe::State::Answered;
+	else if(answer.ok() && answer.body["api_version"].isNumber())
+		found.state = Probe::State::OtherApi;
+	else if(!refusal.empty())
+		found.state = Probe::State::Refused;
+	else if(answer.kind == Result::Kind::NotApi || answer.kind == Result::Kind::Failed
+		|| answer.kind == Result::Kind::TooLarge)
+		found.state = Probe::State::NotApi;
+	else if(configRead)
+		found.state = found.api.enabled ? Probe::State::Silent : Probe::State::Off;
+	else if(!ftp)
+		found.state = Probe::State::NoFtp;
+	else
+		found.state = absent ? Probe::State::Absent : Probe::State::Unknown;
+	return found;
 }
 
 } // namespace orbislink::smp

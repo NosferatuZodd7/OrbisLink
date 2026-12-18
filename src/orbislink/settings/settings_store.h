@@ -257,6 +257,10 @@ struct Settings
 	// The first-run wizard only appears once; after that it is opened
 	// from the settings.
 	bool firstRunDone = false;
+	// A ShadowMountPlus move this app started and has not seen end (address,
+	// job, title, from, to, state); empty when there is none. Kept so a
+	// reboot, an app restart or a lost reply never leaves it unexplained.
+	std::map<std::string, std::string> shadowMountMove;
 
 	// PS1/PS2 games: where the discs are and where converted packages go.
 	std::string gamesFolder;

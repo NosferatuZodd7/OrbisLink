@@ -389,6 +389,73 @@ ORBISLINK_TEST(a_move_lost_while_deleting_points_to_the_copy)
 	CHECK(lost.deleting);
 }
 
+ORBISLINK_TEST(a_move_that_fails_while_deleting_points_to_the_copy)
+{
+	Console v17;
+	SavedMove saved;
+	startMove(v17.client(), "PPSA00000", "/mnt/usb0/games/PPSA00000", "/mnt/usb1/games", &saved);
+	v17.server.prefer("/api/v1/games/storage/status#poll_2_transferring");
+	checkMove(v17.client(), saved);
+	v17.server.prefer("/api/v1/games/storage/status#poll_failed");
+	const MoveCheck early = checkMove(v17.client(), saved);
+	CHECK(early.kind == MoveCheck::Kind::Failed);
+	CHECK(!early.deleting);
+	CHECK_EQ(early.job.resultReason, std::string("game_active"));
+
+	SavedMove late;
+	startMove(v17.client(), "PPSA00000", "/mnt/usb0/games/PPSA00000", "/mnt/usb1/games", &late);
+	v17.server.prefer("/api/v1/games/storage/status#poll_3_finalizing");
+	checkMove(v17.client(), late);
+	v17.server.prefer("/api/v1/games/storage/status#poll_failed");
+	CHECK(checkMove(v17.client(), late).deleting);
+}
+
+ORBISLINK_TEST(a_look_for_it_names_what_answered)
+{
+	Console v17;
+	Probe found = probe("127.0.0.1", nullptr, v17.server.port());
+	CHECK(found.state == Probe::State::Answered);
+	CHECK_EQ(found.version.apiVersion, 1);
+
+	std::string reply = R"({"status":0,"api_version":2})";
+	FakeHttpServer other;
+	other.setHandler([&reply](const std::string &, const std::string &, const std::string &) {
+		FakeHttpServer::Answer answer;
+		answer.body = reply;
+		return answer;
+	});
+	other.start();
+	CHECK(probe("127.0.0.1", nullptr, other.port()).state == Probe::State::OtherApi);
+	reply = "<html>router</html>";
+	CHECK(probe("127.0.0.1", nullptr, other.port()).state == Probe::State::NotApi);
+	// Silent, and no FTP to read its settings with: it can't tell.
+	CHECK(probe("127.0.0.1", nullptr, test::closedPort()).state == Probe::State::NoFtp);
+	// A loader's port is never asked, whoever listens there.
+	const int before = other.connections();
+	CHECK(probe("127.0.0.1", nullptr, 9021).state == Probe::State::Refused);
+	CHECK(probe("192.0.2.10.example", nullptr, other.port()).state == Probe::State::Refused);
+	CHECK_EQ(other.connections(), before);
+}
+
+ORBISLINK_TEST(uploads_fit_the_drive_they_go_to)
+{
+	Destination fat32;
+	fat32.path = "/mnt/usb0/homebrew";
+	fat32.filesystem = "msdosfs";
+	Destination exfat = fat32;
+	exfat.filesystem = "exfatfs";
+	const int64_t largest = (int64_t(4) << 30) - 1;
+	CHECK(uploadRefusal(fat32, "jogo-exemplo.ffpkg", largest) == UploadRefusal::None);
+	CHECK(uploadRefusal(fat32, "jogo-exemplo.ffpkg", largest + 1) == UploadRefusal::TooLargeForFat32);
+	CHECK(uploadRefusal(exfat, "jogo-exemplo.ffpkg", largest + 1) == UploadRefusal::None);
+	// 255 bytes counts the suffix an image goes up under; other files go as they are.
+	const std::string image = std::string(240 - 6, 'a') + ".ffpkg"; // 240 + 15 = 255
+	CHECK(uploadRefusal(exfat, image, 1) == UploadRefusal::None);
+	CHECK(uploadRefusal(exfat, "a" + image, 1) == UploadRefusal::NameTooLong);
+	CHECK(uploadRefusal(exfat, std::string(255, 'b'), 1) == UploadRefusal::None);
+	CHECK(uploadRefusal(exfat, std::string(256, 'b'), 1) == UploadRefusal::NameTooLong);
+}
+
 ORBISLINK_TEST(a_console_that_stops_answering_is_asked_again_never_cancelled)
 {
 	SavedMove saved;

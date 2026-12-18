@@ -87,6 +87,12 @@ struct Job
 	std::string resultError, resultReason;
 };
 
+// Why a file of this name and size cannot be sent to `destination`: a
+// FAT32 drive (`msdosfs`) holds files under 4 GiB, and a name has at most
+// 255 bytes there, an image's with the ".orbislink-part" it goes up under.
+enum class UploadRefusal { None, NameTooLong, TooLargeForFat32 };
+UploadRefusal uploadRefusal(const Destination &destination, const std::string &name, int64_t size);
+
 // Each false or empty when the reply is not what the route answers.
 bool parseVersion(const Json &reply, Version *version);
 std::vector<Game> parseGames(const Json &reply);
