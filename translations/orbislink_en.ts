@@ -15541,17 +15541,17 @@ The install waits in the queue and goes on by itself once one of them answers. T
 <context>
     <name>orbislink::PayloadsController</name>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="450"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="460"/>
         <source>Reading the console&apos;s payloads…</source>
         <translation>Reading the console&apos;s payloads…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="465"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="475"/>
         <source>Sending to the console…</source>
         <translation>Sending to the console…</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="488"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="498"/>
         <source>%n file(s) sent to %1.</source>
         <translation>
             <numerusform>%n file sent to %1.</numerusform>
@@ -15559,132 +15559,132 @@ The install waits in the queue and goes on by itself once one of them answers. T
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="489"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="499"/>
         <source>Not everything went: %1</source>
         <translation>Not everything went: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="499"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="509"/>
         <source>Deleting…</source>
         <translation>Deleting…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="504"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="514"/>
         <source>Could not delete %1: %2</source>
         <translation>Could not delete %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="527"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="537"/>
         <source>%1 deleted.</source>
         <translation>%1 deleted.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="541"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="551"/>
         <source>Renaming…</source>
         <translation>Renaming…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="546"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="556"/>
         <source>Could not rename %1: %2</source>
         <translation>Could not rename %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="576"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="586"/>
         <source>Turning auto-start on…</source>
         <translation>Turning auto-start on…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="576"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="586"/>
         <source>Turning auto-start off…</source>
         <translation>Turning auto-start off…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="595"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="605"/>
         <source>Could not change it: %1</source>
         <translation>Could not change it: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="603"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="613"/>
         <source>Downloading…</source>
         <translation>Downloading…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="610"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="620"/>
         <source>Could not download %1: %2</source>
         <translation>Could not download %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="615"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="625"/>
         <source>Saved to %1</source>
         <translation>Saved to %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="622"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="632"/>
         <source>Reading %1…</source>
         <translation>Reading %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="639"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="649"/>
         <source>Saving %1…</source>
         <translation>Saving %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="642"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="652"/>
         <source>%1 saved on the console.</source>
         <translation>%1 saved on the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="644"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="654"/>
         <source>Could not save %1: %2</source>
         <translation>Could not save %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="680"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="690"/>
         <source>%1 did not go: %2 (port %3)</source>
         <translation>%1 did not go: %2 (port %3)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="683"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="693"/>
         <source>%1 sent to the console.</source>
         <translation>%1 sent to the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="693"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="715"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1134"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="703"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="725"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1135"/>
         <source>→ %1 to %2:%3</source>
         <translation>→ %1 to %2:%3</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="694"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="716"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1135"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="704"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="726"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1136"/>
         <source>Sending %1…</source>
         <translation>Sending %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="702"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="712"/>
         <source>Could not read %1 from the console: %2</source>
         <translation>Could not read %1 from the console: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="721"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="731"/>
         <source>Could not read %1 on this PC.</source>
         <translation>Could not read %1 on this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="774"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1018"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="784"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1024"/>
         <source>the site answered %1</source>
         <translation>the site answered %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="776"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="786"/>
         <source>The payload list could not be read: %1</source>
         <translation>The payload list could not be read: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="813"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="823"/>
         <source>%1 is not offered: its release could not be checked (%2).</source>
         <translation>%1 is not offered: its release could not be checked (%2).</translation>
     </message>
@@ -15885,93 +15885,93 @@ The install waits in the queue and goes on by itself once one of them answers. T
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="217"/>
-        <source>HyperHEN: a PS5 homebrew enabler built on OnionHEN. It runs only on the exact firmwares its page lists and refuses the others; afterwards it takes payloads on port 9020.</source>
-        <translation>HyperHEN: a PS5 homebrew enabler built on OnionHEN. It runs only on the exact firmwares its page lists and refuses the others; afterwards it takes payloads on port 9020.</translation>
+        <source>HyperHEN: a PS5 homebrew enabler built on OnionHEN.</source>
+        <translation>HyperHEN: a PS5 homebrew enabler built on OnionHEN.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="222"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="219"/>
         <source>Relapse: a PS5 exploit. OrbisLink does not provide, run or link to exploits.</source>
         <translation>Relapse: a PS5 exploit. OrbisLink does not provide, run or link to exploits.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="888"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="898"/>
         <source>A GoldHEN plugin: games load it while it is on.</source>
         <translation>A GoldHEN plugin: games load it while it is on.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="889"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="891"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="899"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="901"/>
         <source>A plugin, loaded by the homebrew enabler.</source>
         <translation>A plugin, loaded by the homebrew enabler.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="894"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="904"/>
         <source>An ELF payload: the ELF loader runs it (port %1).</source>
         <translation>An ELF payload: the ELF loader runs it (port %1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="896"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="906"/>
         <source>A payload: GoldHEN&apos;s loader runs it (port %1).</source>
         <translation>A payload: GoldHEN&apos;s loader runs it (port %1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="897"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="907"/>
         <source>A payload for the exploit&apos;s loader (port %1).</source>
         <translation>A payload for the exploit&apos;s loader (port %1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="899"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="909"/>
         <source>A script for its loader (port %1).</source>
         <translation>A script for its loader (port %1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1027"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1033"/>
         <source>it is not the file the list vouches for (its checksum differs)</source>
         <translation>it is not the file the list vouches for (its checksum differs)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1028"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1034"/>
         <source>its SHA-256 is not the one its release at %1 gives, so it was not used. Nothing was sent.</source>
         <translation>its SHA-256 is not the one its release at %1 gives, so it was not used. Nothing was sent.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1067"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1073"/>
         <source>%1 is not in the payload list.</source>
         <translation>%1 is not in the payload list.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1072"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1078"/>
         <source>the payload list gives no SHA-256 for %1, so it is not downloaded.</source>
         <translation>the payload list gives no SHA-256 for %1, so it is not downloaded.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1090"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1091"/>
         <source>%1 %2 is downloaded only once you agree to it.</source>
         <translation>%1 %2 is downloaded only once you agree to it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1141"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1181"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1142"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1182"/>
         <source>%1 could not be downloaded: %2</source>
         <translation>%1 could not be downloaded: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1175"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1176"/>
         <source>Installing %1…</source>
         <translation>Installing %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1201"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1202"/>
         <source>Could not copy %1 to the console: %2</source>
         <translation>Could not copy %1 to the console: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1242"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1243"/>
         <source>%1 %2 is in %3, and still starts by itself.</source>
         <translation>%1 %2 is in %3, and still starts by itself.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1244"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1245"/>
         <source>%1 %2 is in %3.</source>
         <translation>%1 %2 is in %3.</translation>
     </message>

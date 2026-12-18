@@ -212,11 +212,9 @@ const KnownPayload kKnown[] = {
 	{ "onionhen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). "
 		"Load your own kstuff first; afterwards it takes payloads on port 9020."),
 		"https://github.com/aydencharles/onionHEN" },
-	// Michele-M-Media/HYPERHEN README: built on OnionHEN, exact firmware
-	// profiles only (1.00–13.60 as listed), "unsupported ... fail closed".
-	{ "hyperhen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "HyperHEN: a PS5 homebrew enabler built on OnionHEN. It runs only on the exact firmwares "
-		"its page lists and refuses the others; afterwards it takes payloads on port 9020."),
-		"https://github.com/Michele-M-Media/HYPERHEN" },
+	// Described in a line, with no link: it carries firmware-library loaders
+	// and a hypervisor exploit, and its page gives exploit steps.
+	{ "hyperhen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "HyperHEN: a PS5 homebrew enabler built on OnionHEN."), "" },
 	// An exploit: named only, never linked or explained (project rule).
 	{ "relapse|relapse-exploit", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Relapse: a PS5 exploit. OrbisLink does not provide, run or link to exploits."), "" },
 };

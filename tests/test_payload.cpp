@@ -540,7 +540,7 @@ ORBISLINK_TEST(knows_the_common_payloads_by_their_whole_name)
 	};
 	// The new ones, whatever their version or case.
 	CHECK_EQ(source("OnionHEN.elf"), std::string("https://github.com/aydencharles/onionHEN"));
-	CHECK_EQ(source("HyperHEN_v0.9.5.elf"), std::string("https://github.com/Michele-M-Media/HYPERHEN"));
+	CHECK(source("HyperHEN_v0.9.5.elf").empty()); // described, never linked
 	CHECK_EQ(source("ps5debug-NG.elf"), std::string("https://github.com/Pharaoh2k/ps5debug-NG"));
 	CHECK_EQ(source("ps5debug-NG_v1.3.3.elf"), std::string("https://github.com/Pharaoh2k/ps5debug-NG"));
 	CHECK_EQ(source("klogsrv.elf"), std::string("https://github.com/ps5-payload-dev/klogsrv"));
@@ -566,7 +566,7 @@ ORBISLINK_TEST(knows_the_common_payloads_by_their_whole_name)
 	CHECK(knownPayload("") == nullptr);
 	CHECK(knownPayload(".elf") == nullptr);
 	// A source is the project's page, never a file to download.
-	for(const char *file : { "OnionHEN.elf", "HyperHEN.elf", "ps5debug-NG.elf", "klogsrv.elf" })
+	for(const char *file : { "OnionHEN.elf", "ps5debug-NG.elf", "klogsrv.elf" })
 	{
 		const std::string url = source(file);
 		CHECK(url.rfind("https://github.com/", 0) == 0);
