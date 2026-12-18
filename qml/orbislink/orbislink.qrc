@@ -62,6 +62,7 @@
         <file alias="Theme.qml">Theme.qml</file>
         <file alias="Icon.qml">Icon.qml</file>
         <file alias="UploadConflictDialog.qml">UploadConflictDialog.qml</file>
+        <file alias="ConfirmDialog.qml">ConfirmDialog.qml</file>
         <file alias="DiscDropDialog.qml">DiscDropDialog.qml</file>
         <file alias="ArchivePasswordDialog.qml">ArchivePasswordDialog.qml</file>
         <file alias="NovaConnectDialog.qml">NovaConnectDialog.qml</file>

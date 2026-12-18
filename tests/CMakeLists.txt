@@ -245,6 +245,24 @@ if(TARGET orbislink-gui)
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-menu-pt;XDG_CONFIG_HOME=${gui_home}-menu-pt/config"
 		PASS_REGULAR_EXPRESSION "Console menu: every item whole\n"
 		TIMEOUT 60)
+	# The Store's removal question (ConfirmDialog): focus on Cancel, Esc and
+	# Enter on Cancel confirm nothing, Confirm confirms once; in both languages.
+	if(TARGET orbislink_store)
+		set(confirm_steps "Confirm dialog: open, focus on Cancel\nConfirm dialog after Esc: closed, 0 confirmed\nConfirm dialog after Enter on Cancel: closed, 0 confirmed\nConfirm dialog after Confirm: closed, 1 confirmed\nConfirm dialog consent: off until ticked\n")
+		foreach(confirm_case en pt)
+			set(confirm_home "${gui_home}-confirm-${confirm_case}")
+			if(confirm_case STREQUAL "pt")
+				file(WRITE "${confirm_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"language\": \"pt_PT\"}\n")
+			else()
+				file(WRITE "${confirm_home}/config/orbislink/settings.json" "{\"check_for_updates\": false}\n")
+			endif()
+			add_test(NAME gui_confirm_${confirm_case} COMMAND orbislink-gui --software --selftest-confirm)
+			set_tests_properties(gui_confirm_${confirm_case} PROPERTIES
+				ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${confirm_home};XDG_CONFIG_HOME=${confirm_home}/config"
+				PASS_REGULAR_EXPRESSION "${confirm_steps}"
+				TIMEOUT 60)
+		endforeach()
+	endif()
 	# The card about OrbisLink TV, with a made-up console: clicked through in
 	# English and in Portuguese (details, the releases URL, "Don't show again",
 	# the switch in Settings, the "×"); absent with no console, and absent

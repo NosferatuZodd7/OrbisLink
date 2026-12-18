@@ -146,8 +146,9 @@ public:
 	// downloaded to this PC, checked against its MD5 when the store has
 	// one, and queued to install on the console in use.
 	Q_INVOKABLE void install(const QString &titleId, const QString &storeUrl = QString());
-	// Takes the app away from the PS5 (its saves stay).
-	Q_INVOKABLE void uninstall(const QString &titleId);
+	// Takes the app away from the PS5 (its saves stay). Does nothing unless
+	// `confirmed`: the window asks first (ConfirmDialog).
+	Q_INVOKABLE void uninstall(const QString &titleId, bool confirmed);
 	Q_INVOKABLE void cancel();
 	// The PS5 apps go to (its address).
 	Q_INVOKABLE void setTarget(const QString &address);

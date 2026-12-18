@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#include "orbislink/qt/confirm_selftest.h"
+
+#include <QCoreApplication>
+#include <QKeyEvent>
+#include <QQmlApplicationEngine>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <cstdio>
+
+namespace orbislink::confirmselftest {
+namespace {
+
+void say(const QString &line)
+{
+	fputs((line + QLatin1Char('\n')).toUtf8().constData(), stdout);
+	fflush(stdout);
+}
+
+// Counts the dialog's confirmed(var) signal.
+class Counter : public QObject
+{
+	Q_OBJECT
+public:
+	using QObject::QObject;
+	int count = 0;
+public slots:
+	void hit(const QVariant &) { ++count; }
+};
+
+void settle()
+{
+	for(int i = 0; i < 20; ++i)
+		QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+}
+
+} // namespace
+
+void run(QQmlApplicationEngine &engine)
+{
+	QObject *dialog = nullptr;
+	QQuickWindow *window = nullptr;
+	for(QObject *root : engine.rootObjects())
+		if(!dialog)
+		{
+			dialog = root->findChild<QObject *>(QStringLiteral("storeRemoveConfirm"));
+			window = qobject_cast<QQuickWindow *>(root);
+		}
+	if(!dialog || !window)
+	{
+		say(QStringLiteral("Confirm dialog: missing"));
+		return;
+	}
+	QObject *cancel = dialog->findChild<QObject *>(QStringLiteral("confirmCancel"));
+	QObject *accept = dialog->findChild<QObject *>(QStringLiteral("confirmAccept"));
+	QObject *consent = dialog->findChild<QObject *>(QStringLiteral("confirmConsent"));
+	if(!cancel || !accept || !consent)
+	{
+		say(QStringLiteral("Confirm dialog: buttons missing"));
+		return;
+	}
+	Counter counter;
+	QObject::connect(dialog, SIGNAL(confirmed(QVariant)), &counter, SLOT(hit(QVariant)));
+	const auto visible = [dialog]() { return dialog->property("visible").toBool(); };
+
+	dialog->setProperty("payload", QStringLiteral("PPSA00000"));
+	QMetaObject::invokeMethod(dialog, "open");
+	settle();
+	say(QStringLiteral("Confirm dialog: %1, focus on %2")
+			.arg(QLatin1String(visible() ? "open" : "closed"),
+				QLatin1String(cancel->property("activeFocus").toBool() ? "Cancel" : "another control")));
+
+	QKeyEvent press(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+	QKeyEvent release(QEvent::KeyRelease, Qt::Key_Escape, Qt::NoModifier);
+	QCoreApplication::sendEvent(window, &press);
+	QCoreApplication::sendEvent(window, &release);
+	settle();
+	say(QStringLiteral("Confirm dialog after Esc: %1, %2 confirmed")
+			.arg(QLatin1String(visible() ? "open" : "closed"))
+			.arg(counter.count));
+
+	// Enter on the focused Cancel cancels too.
+	QMetaObject::invokeMethod(dialog, "open");
+	settle();
+	QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+	QCoreApplication::sendEvent(window, &enter);
+	settle();
+	say(QStringLiteral("Confirm dialog after Enter on Cancel: %1, %2 confirmed")
+			.arg(QLatin1String(visible() ? "open" : "closed"))
+			.arg(counter.count));
+
+	QMetaObject::invokeMethod(dialog, "open");
+	settle();
+	QMetaObject::invokeMethod(accept, "clicked");
+	settle();
+	say(QStringLiteral("Confirm dialog after Confirm: %1, %2 confirmed")
+			.arg(QLatin1String(visible() ? "open" : "closed"))
+			.arg(counter.count));
+
+	dialog->setProperty("checkText", QStringLiteral("I have a backup"));
+	QMetaObject::invokeMethod(dialog, "open");
+	settle();
+	const bool offBefore = !accept->property("enabled").toBool();
+	consent->setProperty("checked", true);
+	settle();
+	const bool onAfter = accept->property("enabled").toBool();
+	say(QStringLiteral("Confirm dialog consent: %1")
+			.arg(QLatin1String(offBefore && onAfter ? "off until ticked" : "not enforced")));
+	QMetaObject::invokeMethod(dialog, "close");
+	dialog->setProperty("checkText", QString());
+	settle();
+}
+
+} // namespace orbislink::confirmselftest
+
+#include "confirm_selftest.moc"

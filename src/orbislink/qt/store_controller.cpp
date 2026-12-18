@@ -1838,8 +1838,14 @@ void StoreController::installLocal(const QString &path)
 	updateJob({ { QStringLiteral("name"), name }, { QStringLiteral("version"), QString::fromStdString(version) } });
 }
 
-void StoreController::uninstall(const QString &titleId)
+void StoreController::uninstall(const QString &titleId, bool confirmed)
 {
+	// The id goes into ShadowMountPlus's JSON body: only a plain title id.
+	if(!confirmed || !store::plainTitleId(titleId.toStdString()))
+	{
+		logWarning("Store: removal refused (not confirmed, or not a title id).");
+		return;
+	}
 	if(!canInstall())
 		return;
 	QString name = titleId;

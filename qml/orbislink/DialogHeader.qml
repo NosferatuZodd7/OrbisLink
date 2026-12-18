@@ -81,6 +81,8 @@ Item {
         Text {
             width: parent.width
             text: header.title
+            // Titles can carry a game's or a console's own name.
+            textFormat: Text.PlainText
             color: Theme.ink
             font.pixelSize: 22
             font.family: Theme.fontDisplay

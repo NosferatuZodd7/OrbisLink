@@ -1016,6 +1016,15 @@ Item {
     }
 
     // One app: what it is, and installing it.
+    // Removing deletes the app's folder from the console: asked first.
+    ConfirmDialog {
+        id: removeConfirm
+        objectName: "storeRemoveConfirm"
+        body: qsTr("Its folder is deleted from the console and it leaves the home screen. Back up its saves first.")
+        confirmText: qsTr("Remove")
+        onConfirmed: (titleId) => store.uninstall(titleId, true)
+    }
+
     Dialog {
         id: detailDialog
         parent: Overlay.overlay
@@ -1443,7 +1452,11 @@ Item {
                     iconName: "trash"
                     text: qsTr("Remove")
                     enabled: store.canInstall && store.working.length === 0
-                    onClicked: store.uninstall(detailDialog.listed.titleId)
+                    onClicked: {
+                        removeConfirm.payload = detailDialog.listed.titleId
+                        removeConfirm.heading = qsTr("Remove %1?").arg(detailDialog.listed.name)
+                        removeConfirm.open()
+                    }
                 }
                 Item {
                     visible: !detailDialog.busy

@@ -28,6 +28,7 @@
 #include "orbislink/qt/diagnostics.h"
 #include "orbislink/qt/dragselftest.h"
 #include "orbislink/qt/sibling_tip_selftest.h"
+#include "orbislink/qt/confirm_selftest.h"
 #include "orbislink/qt/notifier.h"
 #ifdef ORBISLINK_HAS_STREAM
 #include "orbislink/qt/stream_controller.h"
@@ -201,6 +202,7 @@ int main(int argc, char **argv)
 	bool printDiagnostics = false;
 	bool selfTestDrag = false;
 	bool selfTestSiblingTip = false;
+	bool selfTestConfirm = false;
 	QStringList enqueuePaths;
 	QStringList uploadPaths;
 	QString ftpFolder;
@@ -255,6 +257,8 @@ int main(int argc, char **argv)
 			selfTestDrag = true;
 		else if(argument == QStringLiteral("--selftest-sibling-tip"))
 			selfTestSiblingTip = true;
+		else if(argument == QStringLiteral("--selftest-confirm"))
+			selfTestConfirm = true;
 		else if(argument == QStringLiteral("--enqueue") && i + 1 < arguments.size())
 			enqueuePaths << arguments[++i];
 		else if(argument == QStringLiteral("--enqueue-ftp") && i + 1 < arguments.size())
@@ -645,7 +649,7 @@ int main(int argc, char **argv)
 	// version. Waits a few seconds so as not to compete with the window
 	// startup or the first service check.
 	if(controller->settings().checkForUpdates && screenshotPath.isEmpty() && !printDiagnostics
-		&& !selfTestDrag && !selfTestSiblingTip)
+		&& !selfTestDrag && !selfTestSiblingTip && !selfTestConfirm)
 	{
 		QTimer::singleShot(6000, &app, [&controller]() {
 			controller->checkForUpdatesNow(true);
@@ -699,6 +703,15 @@ int main(int argc, char **argv)
 				fputs(line.toUtf8().constData(), stdout);
 				QCoreApplication::quit();
 			});
+		});
+	}
+
+	// The question before a removal, clicked through (confirm_selftest.h).
+	if(selfTestConfirm)
+	{
+		QTimer::singleShot(2500, &app, [&engine]() {
+			confirmselftest::run(engine);
+			QCoreApplication::quit();
 		});
 	}
 
