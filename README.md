@@ -103,7 +103,9 @@ In the testing builds (`v1.4.4-dev.N`, from the `beta` branch), not yet in a sta
 | Sending a Remote Play registration to OrbisLink TV on the local network, after the code the TV shows matches; testing builds only, marked experimental | 🧪 | 🧪 |
 | Console environment in *Health and safety*: etaHEN's and ShadowMountPlus's settings read into memory (read only), ShadowMountPlus's API asked for its version, and firmware advice from the app's own table of public chains; testing builds only | 🧪 | 🧪 |
 | **ShadowMountPlus page**: its games, mount and unmount, moving a game between drives (followed through a reboot or a lost reply), uninstalling, uploads to the drives it offers, its settings read only; every removal and move asked first; testing builds only, marked experimental ([details](docs/SHADOWMOUNT.md)) | — | 🧪 |
-| Images sent over FTP go up under a temporary name outside the folders ShadowMountPlus scans and are renamed once their size is right (they are not read back), then ShadowMountPlus is asked to list them; firmware library overrides are never sent | — | 🧪 |
+| Images and game folders sent over FTP go up outside the folders ShadowMountPlus scans and are renamed into place once their sizes are right (they are not read back); nothing already there is written over; **Try again** goes on from what arrived; then ShadowMountPlus, when it answers, is asked to list them; firmware library overrides are never sent; all builds | — | 🧪 |
+| ShadowMountPlus is never started on its own: **Start ShadowMountPlus again** is a button, and a download for it says where from first and needs a pinned SHA-256; all builds | — | 🧪 |
+| Text from the console (FTP greeting, game names, drives, notifications) is always shown as plain text; replies from the console's services are capped in size; all builds | 🧪 | 🧪 |
 | Removing an app from the store, uninstalling or moving a game ask first, with Cancel as the default | 🧪 | 🧪 |
 
 ### In development
