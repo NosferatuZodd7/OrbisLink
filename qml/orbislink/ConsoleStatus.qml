@@ -327,9 +327,12 @@ Plate {
                     x: 137
                     width: Math.max(0, line.width - x)
                     spacing: 1
+                    // What the console's services said (its FTP greeting, a game's
+                    // name): never read as rich text, which could load a remote picture.
                     Text {
                         width: values.width
                         wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
                         text: line.modelData.value
                         color: Theme.text
                         font.pixelSize: Theme.fontSmall
@@ -338,6 +341,7 @@ Plate {
                         width: values.width
                         visible: line.modelData.note.length > 0
                         wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
                         text: line.modelData.note
                         color: Theme.textSecondary
                         font.family: line.modelData.mono === true ? Theme.fontMono : Theme.fontSans
@@ -375,6 +379,7 @@ Plate {
                     width: parent.width
                     visible: safetyBlock.safety.state === "done" || safetyBlock.safety.state === "reading"
                     wrapMode: Text.WordWrap
+                    textFormat: Text.PlainText
                     text: safetyBlock.safety.state === "reading" ? qsTr("Reading its settings…")
                           : qsTr("Activator: %1").arg((safetyBlock.safety.activator || "")
                                 + ((safetyBlock.safety.version || "").length > 0 ? " " + safetyBlock.safety.version
@@ -398,6 +403,7 @@ Plate {
                     width: parent.width
                     visible: (safetyBlock.safety.note || "").length > 0
                     wrapMode: Text.WordWrap
+                    textFormat: Text.PlainText
                     text: safetyBlock.safety.note || ""
                     color: Theme.textSecondary
                     font.pixelSize: 11
@@ -408,6 +414,7 @@ Plate {
                         required property var modelData
                         width: safetyColumn.width
                         wrapMode: Text.WordWrap
+                        textFormat: Text.PlainText
                         text: (modelData.warn ? "⚠ " : modelData.enabled ? "● " : "○ ")
                               + modelData.name + " (" + modelData.port + "): "
                               + (modelData.alwaysOn ? qsTr("always on") : modelData.enabled ? qsTr("on") : qsTr("off"))
