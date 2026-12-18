@@ -78,6 +78,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/common/pcm_convert.cpp
 	src/orbislink/common/util.cpp
 	src/orbislink/console/activator_safety.cpp
+	src/orbislink/console/compat_table.cpp
 	src/orbislink/console/console_manager.cpp
 	src/orbislink/ftp/ftp_client.cpp
 	src/orbislink/ftp/remote_move.cpp

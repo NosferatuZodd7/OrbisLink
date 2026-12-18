@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "platform": "ps5",
+  "updated": "2026-12-18",
+  "chains": [
+    {
+      "from": "3.00",
+      "to": "4.51",
+      "names": ["IPV6 kernel exploit"],
+      "date": "2026-12-18",
+      "source": "https://github.com/Cryptogenic/PS5-IPV6-Kernel-Exploit/blob/4d4c5b25eb74ba47ca136b7827a8cffabc522736/README.md#L10-L20"
+    },
+    {
+      "from": "4.03",
+      "to": "10.01",
+      "names": ["Y2JB", "Lapse"],
+      "date": "2026-12-18",
+      "source": "https://github.com/Gezine/Y2JB/blob/79c1be475ef89d437ea52c6afd6dcb5e700d2875/README.md"
+    }
+  ]
+}

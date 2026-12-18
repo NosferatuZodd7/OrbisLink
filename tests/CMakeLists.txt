@@ -34,6 +34,7 @@ set(ORBISLINK_TESTS
 	test_nova_credentials
 	test_activator_safety
 	test_http_client
+	test_compat_table
 )
 
 # The Remote Play tests need the stream library.
@@ -298,6 +299,10 @@ endif()
 
 # The old logo, which carried a console maker's symbol, stays out.
 add_test(NAME no_old_logo COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/no_old_logo.cmake)
+# Recorded data and test consoles hold made-up values only.
+add_test(NAME no_private_data COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/no_private_data.cmake)
+# Every string has its translation in every language.
+add_test(NAME translations_complete COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/translations_complete.cmake)
 
 foreach(test_name ${ORBISLINK_TESTS})
 	add_executable(${test_name} ${test_name}.cpp)
@@ -307,6 +312,8 @@ foreach(test_name ${ORBISLINK_TESTS})
 endforeach()
 # Each payload's recorded interface (anonymized).
 target_compile_definitions(test_providers PRIVATE PROVIDER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/providers")
+# The firmware table as shipped.
+target_compile_definitions(test_compat_table PRIVATE COMPAT_DIR="${CMAKE_SOURCE_DIR}/compat")
 
 # Integration test with the fake console (tools/mock-console).
 find_package(Python3 COMPONENTS Interpreter)

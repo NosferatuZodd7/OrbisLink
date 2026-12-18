@@ -1,0 +1,7 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<RCC>
+    <qresource prefix="/compat">
+        <file>ps4.json</file>
+        <file>ps5.json</file>
+    </qresource>
+</RCC>

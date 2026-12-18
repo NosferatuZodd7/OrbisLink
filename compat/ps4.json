@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "platform": "ps4",
+  "updated": "2026-12-18",
+  "chains": [
+    {
+      "from": "7.00",
+      "to": "11.00",
+      "names": ["PPPwn"],
+      "date": "2026-12-18",
+      "source": "https://github.com/TheOfficialFloW/PPPwn/blob/fb4ab5ffa97e083775ccad3a95e2348fc6b53e1c/README.md#L2-L14"
+    },
+    {
+      "from": "7.00",
+      "to": "9.60",
+      "names": ["PSFree", "Lapse"],
+      "date": "2026-12-18",
+      "source": "https://github.com/Al-Azif/psfree-lapse/blob/08ecf038c94aa99b56e46c9f32e2e486f83656b6/README.md#L19-L26"
+    }
+  ]
+}
