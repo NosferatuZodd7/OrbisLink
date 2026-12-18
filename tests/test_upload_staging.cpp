@@ -159,14 +159,16 @@ ORBISLINK_TEST(a_retry_goes_on_from_its_own_staging_file)
 	Rig rig;
 	const std::string image = bytesOf(3u << 20, 'd');
 	test::FakeFtpServer::Faults full;
-	full.fullAfter = 1500000;
+	// Under 1 MiB short: bytes still in the socket buffers when the server
+	// says full must not count as headway, or the client tries again for long.
+	full.fullAfter = 2600000;
 	rig.server.setFaults(full);
 	const std::string id = rig.send(writeLocal(rig.local / "Jogo.ffpkg", image));
 	const QueueTask failed = rig.ended(id);
 	CHECK(failed.state == TaskState::Error);
 	const std::string staging = "/data/orbislink/staging/" + id + "/Jogo.ffpkg.orbislink-part";
 	// Kept for Retry, and nothing where ShadowMountPlus looks.
-	CHECK_EQ(rig.server.file(staging).size(), static_cast<size_t>(1500000));
+	CHECK_EQ(rig.server.file(staging).size(), static_cast<size_t>(2600000));
 	CHECK(!rig.server.hasFile("/data/homebrew/Jogo.ffpkg"));
 
 	rig.server.setFaults({});
@@ -177,7 +179,7 @@ ORBISLINK_TEST(a_retry_goes_on_from_its_own_staging_file)
 	CHECK(again.state == TaskState::Completed);
 	CHECK(rig.server.file("/data/homebrew/Jogo.ffpkg") == image);
 	// Only the part missing went again, appended to what was there.
-	CHECK_EQ(rig.server.received() - before, static_cast<int64_t>(image.size()) - 1500000);
+	CHECK_EQ(rig.server.received() - before, static_cast<int64_t>(image.size()) - 2600000);
 	CHECK(rig.server.count("APPE") > appends);
 	CHECK(rig.server.under("/data/orbislink/staging").empty());
 }
