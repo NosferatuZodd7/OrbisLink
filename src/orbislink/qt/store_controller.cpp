@@ -338,7 +338,6 @@ void StoreController::setProgress(const QString &stage, int64_t done, int64_t to
 			: stage == QLatin1String("remove") ? tr("Removing the old version…")
 			: stage == QLatin1String("unpack") ? tr("Copying to the PS5…")
 			: stage == QLatin1String("finish") ? tr("Putting it in place…")
-			: stage == QLatin1String("shadowmount") ? tr("Starting ShadowMountPlus again…")
 			: stage;
 		updateJob({ { QStringLiteral("stageText"), stageText }, { QStringLiteral("percent"), fraction * 100.0 },
 			{ QStringLiteral("speedText"), speedText }, { QStringLiteral("amountText"), amountText },
@@ -1181,8 +1180,9 @@ void StoreController::checkHomeScreen(const QString &titleId)
 		QVariantMap result { { QStringLiteral("titleId"), titleId }, { QStringLiteral("busy"), false } };
 		// Asked to look again, its failed tries forgotten: worth it whatever
 		// the log says, when its API lets the network in.
-		result[QStringLiteral("rescanned")] =
-			shadowmount::ask(address, "/api/v1/scan", "{\"reset_attempts\":true}");
+		const bool rescanned = shadowmount::rescan(address);
+		app_->noteShadowMountAnswer(address, rescanned);
+		result[QStringLiteral("rescanned")] = rescanned;
 		if(!ftp)
 			result[QStringLiteral("verdict")] = QStringLiteral("no-ftp");
 		else
@@ -1378,19 +1378,12 @@ void StoreController::putOnConsole(const std::string &id, const QString &name, c
 	// lets this ask.
 	// Look now, and try again titles it gave up on (an earlier failed
 	// try leaves them out until it is reset or restarted).
-	const bool scanned = shadowmount::ask(address, "/api/v1/scan", "{\"reset_attempts\":true}");
-	// Its API only listens on the PS5 itself unless told otherwise: then
-	// ShadowMountPlus is started again, which scans at once.
-	bool restarted = false;
-	if(!scanned)
-	{
-		setProgress(QStringLiteral("shadowmount"), 0, 0);
-		restarted = shadowmount::restart(config, address, &cancel_);
-	}
+	const bool scanned = shadowmount::rescan(address);
+	// A silent API is only reported: "Start ShadowMountPlus again" is a click.
+	app_->noteShadowMountAnswer(address, scanned);
 	QString message = tr("%1 is on %2 (%3).")
 		.arg(name, console, QString::fromStdString(installer.installRoot() + "/" + id))
 		+ QStringLiteral(" ") + (scanned ? tr("ShadowMountPlus puts it on the home screen now.")
-			: restarted ? tr("ShadowMountPlus was started again: it puts it on the home screen in a few seconds.")
 						: tr("ShadowMountPlus puts it on the home screen at its next scan, within a minute; if it does "
 							 "not, \"Not on the home screen?\" in its window says why."));
 	if(!report.carried.empty())

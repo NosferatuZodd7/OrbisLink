@@ -170,7 +170,6 @@ Item {
              : stage === "remove" ? qsTr("Removing the old version…")
              : stage === "unpack" ? qsTr("Copying to the PS5…")
              : stage === "finish" ? qsTr("Putting it in place…")
-             : stage === "shadowmount" ? qsTr("Starting ShadowMountPlus again…")
              : stage
     }
 
@@ -1206,6 +1205,11 @@ Item {
                             font.pixelSize: 12
                         }
                     }
+                }
+                ShadowMountStartRow {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Theme.dialogMargin
+                    Layout.rightMargin: Theme.dialogMargin
                 }
                 // ShadowMountPlus's word on it.
                 Rectangle {

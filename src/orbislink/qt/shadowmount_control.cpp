@@ -75,7 +75,7 @@ bool restart(const FtpClient::Config &config, const std::string &address, const 
 	QString why;
 	if(bytes.empty() && !PayloadsController::fetchFromLibrary(QStringLiteral("ShadowMountPlus"), cancel, &bytes, nullptr, &why))
 	{
-		logWarning("Store: ShadowMountPlus could not be started again: " + why.toStdString());
+		logWarning("ShadowMountPlus could not be started again: " + why.toStdString());
 		return false;
 	}
 	PayloadSender::Options options;
@@ -84,19 +84,17 @@ bool restart(const FtpClient::Config &config, const std::string &address, const 
 	const PayloadSender::Result sent = PayloadSender::send(address, payloads::loaderPort(payloads::Kind::Ps5, "ShadowMountPlus.elf"), bytes, options);
 	if(!sent.sent)
 	{
-		logWarning("Store: ShadowMountPlus could not be started again: " + sent.error);
+		logWarning("ShadowMountPlus could not be started again: " + sent.error);
 		return false;
 	}
-	logInfo("Store: ShadowMountPlus started again (" + (found.empty() ? std::string("from the payload library") : found)
-		+ ") to scan for the new app.");
+	logInfo("ShadowMountPlus started again (" + (found.empty() ? std::string("from the payload library") : found)
+		+ "), on request.");
 	return true;
 }
 
-std::string rescan(const FtpClient::Config &config, const std::string &address, const std::atomic<bool> *cancel)
+bool rescan(const std::string &address)
 {
-	if(ask(address, "/api/v1/scan", "{\"reset_attempts\":true}"))
-		return "api";
-	return restart(config, address, cancel) ? "restarted" : std::string();
+	return ask(address, "/api/v1/scan", "{\"reset_attempts\":true}");
 }
 
 } // namespace shadowmount

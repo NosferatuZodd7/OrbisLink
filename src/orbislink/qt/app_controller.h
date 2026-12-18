@@ -156,6 +156,11 @@ class AppController : public QObject
 	// activator, version, read, note, warnings, services: [{ name, key, port,
 	// enabled, fromDefault, alwaysOn, warn, what }] }.
 	Q_PROPERTY(QVariantMap consoleSafety READ consoleSafety NOTIFY consoleSafetyChanged)
+	// ShadowMountPlus's API did not answer the last scan this app asked of
+	// the console in use; "Start ShadowMountPlus again" (startShadowMount)
+	// is then offered. Nothing starts it on its own.
+	Q_PROPERTY(bool shadowMountSilent READ shadowMountSilent NOTIFY shadowMountChanged)
+	Q_PROPERTY(bool shadowMountStarting READ shadowMountStarting NOTIFY shadowMountChanged)
 
 public:
 	explicit AppController(QObject *parent = nullptr);
@@ -464,6 +469,15 @@ public:
 	// Reads the activator's settings file over FTP (nexHEN's config.ini),
 	// read only, off the GUI thread.
 	Q_INVOKABLE void checkConsoleSafety();
+	bool shadowMountSilent() const { return !shadowMountSilentAt_.isEmpty()
+		&& shadowMountSilentAt_ == QString::fromStdString(settings_.consoleAddress); }
+	bool shadowMountStarting() const { return shadowMountStarting_; }
+	// Sends ShadowMountPlus to the console's ELF loader: its own copy on the
+	// console first, the payload library's only on this click.
+	Q_INVOKABLE void startShadowMount();
+	// Whether ShadowMountPlus's API answered a scan this app asked of
+	// `address`; safe from any thread.
+	void noteShadowMountAnswer(const std::string &address, bool answered);
 	Q_INVOKABLE void copyDiagnosticsToClipboard();
 	Q_INVOKABLE QString logFilePath() const;
 	Q_INVOKABLE void setStreamVerbose(bool verbose);
@@ -604,6 +618,7 @@ signals:
 	void statusChanged();
 	void nexHenQueueChanged();
 	void consoleSafetyChanged();
+	void shadowMountChanged();
 	void consoleFirmwareChanged();
 	void queueStateChanged();
 	void statusMessageChanged();
@@ -729,6 +744,8 @@ private:
 	QVariantMap henVersions_;
 	QVariantList nexHenQueue_;
 	QVariantMap consoleSafety_;
+	QString shadowMountSilentAt_;
+	bool shadowMountStarting_ = false;
 	std::atomic<bool> nexHenAsking_ { false };
 	QVariantMap transfers_;
 	// The console whose files the list shows: when the console in use

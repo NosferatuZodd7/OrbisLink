@@ -2013,20 +2013,56 @@ void AppController::handImageToShadowMount(const QString &taskId, const QString 
 	const std::string address = settings_.consoleAddress;
 	const FtpClient::Config config = ftpClientConfigFor(address);
 	setTaskNote(taskId, tr("ShadowMountPlus: asking it to look…"));
-	std::thread([this, life = lifeline_, taskId, remotePath, address, config]() {
-		const std::atomic<bool> never { false };
-		const std::string how = shadowmount::rescan(config, address, &never);
+	std::thread([this, life = lifeline_, taskId, remotePath, address]() {
+		const bool asked = shadowmount::rescan(address);
+		noteShadowMountAnswer(address, asked);
 		logInfo("ShadowMountPlus: " + remotePath.toStdString() + " is where it looks; "
-			+ (how == "api" ? std::string("its API was asked to scan.")
-				: how == "restarted" ? std::string("it was started again, which scans everything.")
-				: std::string("neither its API nor a restart answered: it finds it at its next scan, if it runs.")));
-		const QString text = how == "api"
+			+ (asked ? std::string("its API was asked to scan.")
+					 : std::string("its API did not answer: it finds it at its next scan, if it runs.")));
+		const QString text = asked
 			? tr("ShadowMountPlus: it puts it on the home screen now.")
-			: how == "restarted"
-			? tr("ShadowMountPlus was started again: it is on the home screen in a few seconds.")
 			: tr("ShadowMountPlus did not answer: it puts it on the home screen at its next scan, if it runs "
 				 "(load it in Payloads).");
 		life->post([this, taskId, text]() { setTaskNote(taskId, text); });
+	}).detach();
+}
+
+void AppController::noteShadowMountAnswer(const std::string &address, bool answered)
+{
+	QMetaObject::invokeMethod(this, [this, at = QString::fromStdString(address), answered]() {
+		const bool before = shadowMountSilent();
+		if(answered && shadowMountSilentAt_ == at)
+			shadowMountSilentAt_.clear();
+		else if(!answered)
+			shadowMountSilentAt_ = at;
+		if(before != shadowMountSilent())
+			emit shadowMountChanged();
+	}, Qt::QueuedConnection);
+}
+
+void AppController::startShadowMount()
+{
+	if(shadowMountStarting_ || !activeIsPs5())
+		return;
+	shadowMountStarting_ = true;
+	emit shadowMountChanged();
+	const std::string address = settings_.consoleAddress;
+	const FtpClient::Config config = ftpClientConfigFor(address);
+	setStatusMessage(tr("Starting ShadowMountPlus again…"));
+	std::thread([this, life = lifeline_, address, config]() {
+		const std::atomic<bool> never { false };
+		const bool started = shadowmount::restart(config, address, &never);
+		life->post([this, address, started]() {
+			shadowMountStarting_ = false;
+			if(started && shadowMountSilentAt_ == QString::fromStdString(address))
+				shadowMountSilentAt_.clear();
+			emit shadowMountChanged();
+			const QString message = started
+				? tr("ShadowMountPlus was started again: it scans everything in a few seconds.")
+				: tr("ShadowMountPlus could not be started again: the log says why.");
+			setStatusMessage(message);
+			emit notify(QStringLiteral("ShadowMountPlus"), message, !started);
+		});
 	}).detach();
 }
 

@@ -575,6 +575,12 @@ Item {
             }
         }
 
+        ShadowMountStartRow {
+            Layout.fillWidth: true
+            Layout.topMargin: 8
+            Layout.bottomMargin: 4
+        }
+
         // nexHEN's own queue on the console (its package server): what it
         // lists, from this PC or anywhere else, with its own commands.
         // Read every 2 s while the panel shows and nexHEN answers.

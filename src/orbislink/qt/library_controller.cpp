@@ -588,8 +588,7 @@ void LibraryController::perform(const QVariantMap &item, const QString &action)
 	}
 	if(action == QLatin1String("mount"))
 	{
-		const FtpClient::Config config = app_->ftpClientConfigFor(address);
-		runAction(tr("Handing %1 to ShadowMountPlus…").arg(title), [this, path, name, title, config, address](
+		runAction(tr("Handing %1 to ShadowMountPlus…").arg(title), [this, path, name, title, address](
 				FtpClient &ftp, bool *error) {
 			const std::string from = path.toStdString();
 			const std::string folder = library::mountFolderFor(from);
@@ -617,13 +616,11 @@ void LibraryController::perform(const QVariantMap &item, const QString &action)
 					translateMessage(moved.message));
 			}
 			logInfo("Library: " + from + " moved to " + to + " for ShadowMountPlus.");
-			const std::string how = shadowmount::rescan(config, address, &cancel_);
+			const bool asked = shadowmount::rescan(address);
+			app_->noteShadowMountAnswer(address, asked);
 			const QString where = QString::fromStdString(folder);
-			if(how == "api")
+			if(asked)
 				return tr("%1 is in %2: ShadowMountPlus puts it on the home screen now.").arg(title, where);
-			if(how == "restarted")
-				return tr("%1 is in %2, and ShadowMountPlus was started again: it is on the home screen in a few "
-					"seconds.").arg(title, where);
 			return tr("%1 is in %2: ShadowMountPlus puts it on the home screen at its next scan, within a minute.")
 				.arg(title, where);
 		}, true, item, QStringLiteral("mount"));
