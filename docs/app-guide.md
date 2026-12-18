@@ -1393,6 +1393,56 @@ NosferatuZodd7 wordmark (the same on every theme) and Claude, side by side;
 then the work OrbisLink stands on, each with its licence, and the console
 providers it talks to, each with the versions its interface was checked at.
 
+## Console environment (testing builds)
+
+Built with `ORBISLINK_WITH_CONSOLE_ENV` (the testing builds turn it on).
+Read only. *Check its settings* in Settings › Consoles › **Health and
+safety** also reads:
+
+- **etaHEN's settings**: `/data/etaHEN/config.ini`, or the unofficial
+  port's `config-multifw-experimental.ini`. It lists FTP (1337), Klog
+  (9081), DPI (9090), DPI v2 (12800) and Discord RPC (8000) as the file
+  sets them. The ELF loader (9021, amber) and the command IPC (9028, red)
+  are always on.
+- **ShadowMountPlus** on a PS5: the API values of its `config.ini`, read
+  into memory, and one `/api/v1/version` request on its port. It says
+  whether its API answers this PC, and warns in red when it does, because
+  then it answers the whole network. See [SHADOWMOUNT.md](SHADOWMOUNT.md).
+- **Firmware advice** from the app's own table (`compat/`, public full
+  chains with a pinned primary source, names as plain text, no links). It
+  shows at once, without the network. A firmware the table does not cover
+  is "not in this app's table", never "no public jailbreak". When the
+  console is unlocked now, or its firmware is covered, an amber note says
+  that updating may take that away. It is advice, never an order. The
+  table's date shows, and it is called old after 180 days.
+
+Colours: amber for the usual services (FTP, the loader), red only for a
+shell, a debugger, etaHEN's command IPC or ShadowMountPlus answering the
+network. No port is probed for this: what is known comes from the status
+check, the providers and the settings files. The diagnostics have a
+ShadowMountPlus line in *Console safety*.
+
+## ShadowMountPlus (experimental)
+
+Built with `ORBISLINK_WITH_SHADOWMOUNT` (the testing builds turn it on).
+Shown in the navigation for a PS5 only, marked *Experimental*. The page
+asks ShadowMountPlus's API when it opens. When the API does not answer
+this PC, one card says why (console-only address, API off, not running,
+not installed, or FTP not answering, so it can't tell). Then come the
+red network warning and three tabs:
+
+- **Games**: name, id, version, platform, folder, image or package, and
+  drive. Buttons: Mount/Unmount, Move… (to another drive it offers) and
+  Uninstall…. A button that is off says why under the row, in words.
+- **Upload**: files or a folder of this PC, sent through the queue to one
+  of the drives it offers (external first, *recommended*). The internal
+  drive needs a ticked backup box.
+- **Settings**: API, LAN access, removing missing games and where it
+  looks. Read only.
+
+How moves, uploads and their failures behave is in
+[SHADOWMOUNT.md](SHADOWMOUNT.md).
+
 ## What needs what
 
 | Action | Console connected? | FTP | Installer | Remote Play registration |
@@ -1423,6 +1473,8 @@ providers it talks to, each with the versions its interface was checked at.
 | Library: what the console has installed; copy it to this PC | yes | yes | — | — |
 | Library: pack and install a PS4 app folder of this PC | yes | yes | yes (waits for it) | — |
 | Payloads library: install, update | yes | yes | — | — |
+| ShadowMountPlus page: games, mount, move, uninstall, settings (testing builds) | a PS5 whose ShadowMountPlus API answers this PC | to read its settings when its API is silent | — | — |
+| ShadowMountPlus page: upload | a PS5 | yes | — | — |
 
 ## Where it lives in the code
 

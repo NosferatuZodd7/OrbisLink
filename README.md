@@ -101,6 +101,10 @@ In the testing builds (`v1.4.4-dev.N`, from the `beta` branch), not yet in a sta
 | Pairing with the [NOVA Runtime](https://github.com/NosferatuZodd7/NOVA-HEN)'s Bridge (a 6-digit code printed where the payload was loaded) for the console's status and live events; testing builds only, marked experimental | 🧪 | 🧪 |
 | The *not streaming this screen* notice also ends when the console keeps streaming a still picture and the picture then changes | 🧪 | 🧪 |
 | Sending a Remote Play registration to OrbisLink TV on the local network, after the code the TV shows matches; testing builds only, marked experimental | 🧪 | 🧪 |
+| Console environment in *Health and safety*: etaHEN's and ShadowMountPlus's settings read into memory (read only), ShadowMountPlus's API asked for its version, and firmware advice from the app's own table of public chains; testing builds only | 🧪 | 🧪 |
+| **ShadowMountPlus page**: its games, mount and unmount, moving a game between drives (followed through a reboot or a lost reply), uninstalling, uploads to the drives it offers, its settings read only; every removal and move asked first; testing builds only, marked experimental ([details](docs/SHADOWMOUNT.md)) | — | 🧪 |
+| Images sent over FTP go up under a temporary name outside the folders ShadowMountPlus scans and are renamed once their size is right (they are not read back), then ShadowMountPlus is asked to list them; firmware library overrides are never sent | — | 🧪 |
+| Removing an app from the store, uninstalling or moving a game ask first, with Cancel as the default | 🧪 | 🧪 |
 
 ### In development
 
