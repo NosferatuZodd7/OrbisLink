@@ -94,6 +94,10 @@ jobs:
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
           cmake --build build
+      # Built as the stables are (ORBISLINK_WITH_PAYLOAD_FETCH off): the app
+      # says so and holds no address of Titan Core's or kstuff-lite's releases.
+      - name: A stable build has no download of the bypass tools
+        run: ctest --test-dir build -R gui_payload_fetch --output-on-failure
       - name: Open the window and take screenshots (smoke test against the fake console)
         run: ./scripts/screenshots.sh "$PWD/screenshots"
       - name: Interface self-checks (drag and drop)
