@@ -118,8 +118,20 @@ void Notifier::show(const QString &title, const QString &message, bool error)
 		QVariantMap hints;
 		// 1 normal, 2 critical: a failure stays until it is seen.
 		hints.insert(QStringLiteral("urgency"), QVariant::fromValue<uchar>(error ? 2 : 1));
+		// A server that reads markup in the body would also load a picture that a
+		// name from a console points to: for such a server the text is escaped.
+		static const bool markup = []() {
+			const QDBusMessage reply = QDBusConnection::sessionBus().call(
+				QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"),
+					QStringLiteral("/org/freedesktop/Notifications"), QStringLiteral("org.freedesktop.Notifications"),
+					QStringLiteral("GetCapabilities")),
+				QDBus::Block, 1000);
+			return reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty()
+				|| reply.arguments().first().toStringList().contains(QStringLiteral("body-markup"));
+		}();
 		call << QStringLiteral("OrbisLink") << 0u << QString()
-			 << (title.isEmpty() ? QStringLiteral("OrbisLink") : title) << message << QStringList() << hints << -1;
+			 << (title.isEmpty() ? QStringLiteral("OrbisLink") : title) << (markup ? message.toHtmlEscaped() : message)
+			 << QStringList() << hints << -1;
 		QDBusConnection::sessionBus().send(call);
 		return;
 	}

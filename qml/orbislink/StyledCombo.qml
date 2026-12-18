@@ -27,6 +27,8 @@ ComboBox {
         leftPadding: 14
         rightPadding: 36
         text: control.displayText
+        // Choices can be console-supplied paths: never markup that could fetch.
+        textFormat: Text.PlainText
         color: Theme.text
         font.pixelSize: 13
         elide: Text.ElideRight
@@ -47,6 +49,7 @@ ComboBox {
         contentItem: Text {
             leftPadding: 10
             text: modelData
+            textFormat: Text.PlainText
             color: Theme.text
             font.pixelSize: 13
             font.weight: control.currentIndex === index ? Font.DemiBold : Font.Normal

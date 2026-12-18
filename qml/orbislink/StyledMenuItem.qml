@@ -43,6 +43,8 @@ MenuItem {
             // Elided only when the menu cannot grow any wider.
             width: Math.min(implicitWidth, Math.max(0, control.availableWidth - 60))
             text: control.text
+            // Menus list console-supplied paths: never markup that could fetch.
+            textFormat: Text.PlainText
             color: control.tone
             opacity: control.enabled ? 1.0 : 0.6
             font.pixelSize: 13

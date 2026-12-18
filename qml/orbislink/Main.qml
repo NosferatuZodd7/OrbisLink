@@ -993,7 +993,10 @@ ApplicationWindow {
 
             Text {
                 id: toastText
+                objectName: "toastText"
                 anchors.verticalCenter: parent.verticalCenter
+                // Notices carry names and paths from consoles: never markup that could fetch.
+                textFormat: Text.PlainText
                 width: Math.min(implicitWidth, window.width - 180)
                 color: Theme.text
                 font.pixelSize: 12

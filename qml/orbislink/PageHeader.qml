@@ -85,6 +85,7 @@ ColumnLayout {
             Text {
                 Layout.fillWidth: true
                 text: header.title
+                textFormat: Text.PlainText
                 color: Theme.ink
                 font.family: Theme.fontDisplay
                 font.pixelSize: Theme.fontTitle
@@ -97,6 +98,7 @@ ColumnLayout {
                 Layout.topMargin: 2
                 visible: header.subtitle.length > 0
                 text: header.subtitle
+                textFormat: Text.PlainText
                 color: Theme.textSecondary
                 font.pixelSize: 13
                 wrapMode: Text.WordWrap
