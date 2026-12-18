@@ -95,6 +95,8 @@ std::vector<Game> parseGames(const Json &reply);
 std::vector<Destination> parseDestinations(const Json &storage);
 Settings parseSettings(const Json &reply);
 bool parseJob(const Json &reply, Job *job);
+// The paths of the images it lists (/api/v1/images).
+std::vector<std::string> parseImagePaths(const Json &reply);
 bool jobFinished(const std::string &state);
 // The original is being deleted: the move can no longer be undone.
 bool jobDeleting(const std::string &state);

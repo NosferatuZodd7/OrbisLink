@@ -195,6 +195,17 @@ bool parseJob(const Json &reply, Job *job)
 	return true;
 }
 
+std::vector<std::string> parseImagePaths(const Json &reply)
+{
+	std::vector<std::string> paths;
+	if(!hasStatus(reply))
+		return paths;
+	for(const Json &item : reply["images"].items())
+		if(item["path"].isString() && paths.size() < 4096)
+			paths.push_back(item["path"].toString());
+	return paths;
+}
+
 bool jobFinished(const std::string &state)
 {
 	return state == "completed" || state == "failed" || state == "cancelled" || state == "idle";

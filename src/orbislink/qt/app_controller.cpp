@@ -22,9 +22,9 @@
 #include "orbislink/pkg/pkg_inspector.h"
 #include "orbislink/providers/nexhen_queue.h"
 #include "orbislink/console/activator_safety.h"
+#include "orbislink/shadowmount/smp_client.h"
 #ifdef ORBISLINK_HAS_CONSOLE_ENV
 #include "orbislink/console/compat_table.h"
-#include "orbislink/shadowmount/smp_client.h"
 #endif
 #include "orbislink/update/sha256.h"
 #include "orbislink/update/update_checker.h"
@@ -55,6 +55,7 @@
 #include <thread>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cctype>
 #include <map>
@@ -2016,18 +2017,36 @@ void AppController::setTaskNote(const QString &taskId, const QString &text)
 void AppController::handImageToShadowMount(const QString &taskId, const QString &remotePath)
 {
 	const std::string address = settings_.consoleAddress;
-	const FtpClient::Config config = ftpClientConfigFor(address);
 	setTaskNote(taskId, tr("ShadowMountPlus: asking it to look…"));
 	std::thread([this, life = lifeline_, taskId, remotePath, address]() {
 		const bool asked = shadowmount::rescan(address);
 		noteShadowMountAnswer(address, asked);
-		logInfo("ShadowMountPlus: " + remotePath.toStdString() + " is where it looks; "
-			+ (asked ? std::string("its API was asked to scan.")
-					 : std::string("its API did not answer: it finds it at its next scan, if it runs.")));
-		const QString text = asked
-			? tr("ShadowMountPlus: it puts it on the home screen now.")
-			: tr("ShadowMountPlus did not answer: it puts it on the home screen at its next scan, if it runs "
-				 "(load it in Payloads).");
+		// Then its own list says whether it took the image: it registers one
+		// after its stability wait (10 s by default), so it is asked a few times.
+		const smp::Client client(address, smp::kDefaultPort);
+		const bool canConfirm = asked && client.refusal().empty();
+		if(canConfirm)
+			life->post([this, taskId]() {
+				setTaskNote(taskId, tr("ShadowMountPlus was asked to look: waiting for it to list the image…"));
+			});
+		bool listed = false;
+		for(int attempt = 0; canConfirm && !listed && attempt < 8; ++attempt)
+		{
+			std::this_thread::sleep_for(std::chrono::seconds(attempt == 0 ? 2 : 5));
+			const smp::Result images = client.call("/api/v1/images");
+			for(const std::string &path : smp::parseImagePaths(images.body))
+				listed = listed || path == remotePath.toStdString();
+		}
+		logInfo(std::string("ShadowMountPlus: an image landed where it looks; ")
+			+ (!asked ? "its API did not answer: it finds it at its next scan, if it runs."
+				: listed ? "it lists it." : "it was asked to scan."));
+		const QString text = !asked
+			? tr("ShadowMountPlus did not answer: it puts it on the home screen at its next scan, if it runs "
+				 "(load it in Payloads).")
+			: listed ? tr("ShadowMountPlus lists the image: it puts it on the home screen.")
+			: canConfirm ? tr("ShadowMountPlus was asked to look, but does not list the image yet: it may still be "
+							  "checking it. Look at the console's home screen in a minute.")
+						 : tr("ShadowMountPlus: it puts it on the home screen now.");
 		life->post([this, taskId, text]() { setTaskNote(taskId, text); });
 	}).detach();
 }
@@ -2332,24 +2351,49 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 	std::vector<std::string> paths;
 	std::map<std::string, std::string> into;
 	const std::string base = normalizeRemotePath(baseDir.toStdString());
+	if(library::firmwareLibraryPath(base))
+	{
+		setStatusMessage(translateMessage(QT_TRANSLATE_NOOP("Messages", "Firmware library overrides are not sent by this app.")));
+		return;
+	}
+	bool refused = false;
 	for(const QString &folder : folders)
 	{
 		const QDir root(folder);
 		const QString top = safePath(root.dirName());
+		// The game's own files in an order that keeps it from looking
+		// complete early: eboot*.bin after the rest, its param file last.
+		std::vector<std::pair<int, std::string>> files;
+		bool libraries = false;
 		QDirIterator it(folder, QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
 		while(it.hasNext())
 		{
 			const QString file = it.next();
+			const std::string relative = root.relativeFilePath(file).toStdString();
+			libraries = libraries || library::firmwareLibraryPath(relative);
 			const QString inside = safePath(root.relativeFilePath(QFileInfo(file).path()));
 			const std::string local = QDir::toNativeSeparators(file).toStdString();
-			paths.push_back(local);
+			files.emplace_back(library::folderUploadRank(relative), local);
 			into[local] = normalizeRemotePath(base + "/" + top.toStdString()
 				+ (inside.isEmpty() ? std::string() : "/" + inside.toStdString()));
 		}
+		if(libraries)
+		{
+			const QString why = tr("%1 was not sent: firmware library overrides are not sent by this app.").arg(root.dirName());
+			setStatusMessage(why);
+			emit notify(tr("Upload"), why, true);
+			refused = true;
+			continue;
+		}
+		std::stable_sort(files.begin(), files.end(),
+			[](const auto &a, const auto &b) { return a.first < b.first; });
+		for(const auto &file : files)
+			paths.push_back(file.second);
 	}
 	if(paths.empty())
 	{
-		setStatusMessage(tr("The dropped folder has no files to send."));
+		if(!refused)
+			setStatusMessage(tr("The dropped folder has no files to send."));
 		return;
 	}
 	std::vector<std::string> rejected;

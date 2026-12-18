@@ -386,6 +386,28 @@ ORBISLINK_TEST(copies_any_file_over_ftp_but_installs_only_packages)
 	removeTempFile(ps3Pkg);
 }
 
+ORBISLINK_TEST(firmware_library_overrides_are_never_queued)
+{
+	const std::string library = writeTempFile("libSceAgc.sprx", std::vector<uint8_t>(64, 1));
+	InstallQueue queue(InstallQueue::Dependencies {}, Settings {});
+	for(const char *directory : { "/data/homebrew/Jogo/fakelib", "/data/homebrew/backports/PPSA00000" })
+	{
+		std::vector<std::string> rejected;
+		const std::string into = directory;
+		CHECK(queue.enqueue({ library }, TransferMode::FtpUpload, &rejected, nullptr,
+				   [&into](QueueTask &task) { task.remoteDirectory = into; })
+				  .empty());
+		CHECK_EQ(rejected.size(), static_cast<size_t>(1));
+		CHECK(rejected[0].find("Firmware library overrides are not sent by this app.") != std::string::npos);
+	}
+	const std::string into = "/data/homebrew/Jogo/sce_module";
+	CHECK_EQ(queue.enqueue({ library }, TransferMode::FtpUpload, nullptr, nullptr,
+				 [&into](QueueTask &task) { task.remoteDirectory = into; })
+				 .size(),
+		static_cast<size_t>(1));
+	removeTempFile(library);
+}
+
 ORBISLINK_TEST(direct_install_end_to_end)
 {
 	PkgFile game("flow-game.pkg", gameOptions("CUSA00010", "Flow Game"));

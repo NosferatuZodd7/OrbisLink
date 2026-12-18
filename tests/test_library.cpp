@@ -9,6 +9,8 @@
 #include "test_fixtures.h"
 #include "test_support.h"
 
+#include <algorithm>
+
 #include <cstring>
 #include <string>
 #include <vector>
@@ -60,6 +62,43 @@ ORBISLINK_TEST(knows_the_drives_and_where_shadowmount_looks)
 	const std::vector<std::string> folders = libraryFolders();
 	CHECK_EQ(folders.front(), std::string("/data/OrbisLinkFPKG"));
 	CHECK_EQ(folders.size(), static_cast<size_t>(11));
+}
+
+ORBISLINK_TEST(an_image_is_staged_outside_where_shadowmount_looks)
+{
+	CHECK_EQ(imageStagingPath("/data/homebrew/Jogo.ffpkg"), std::string("/data/orbislink/staging/Jogo.ffpkg.orbislink-part"));
+	CHECK_EQ(imageStagingPath("/mnt/usb1/homebrew/a.exfat"), std::string("/mnt/usb1/orbislink/staging/a.exfat.orbislink-part"));
+	CHECK_EQ(imageStagingPath("/mnt/ext0/etaHEN/games/b.FFPFSC"),
+		std::string("/mnt/ext0/orbislink/staging/b.FFPFSC.orbislink-part"));
+	// Not an image, or not on a console drive: sent as it is.
+	CHECK(imageStagingPath("/data/homebrew/game.pkg").empty());
+	CHECK(imageStagingPath("/data/homebrew/PPSA00000/eboot.bin").empty());
+	CHECK(imageStagingPath("/user/app/a.ffpkg").empty());
+	// The staging name is never one it mounts.
+	CHECK(kindOf("Jogo.ffpkg.orbislink-part", false, 0) != Kind::Image);
+}
+
+ORBISLINK_TEST(a_game_folder_is_sent_with_its_executable_and_param_last)
+{
+	std::vector<std::string> files { "sce_sys/param.json", "eboot.bin", "sce_sys/icon0.png", "data/a.bin",
+		"eboot2.BIN", "sce_module/libc.prx", "sce_sys/param.sfo", "sub/eboot.bin" };
+	std::stable_sort(files.begin(), files.end(),
+		[](const std::string &a, const std::string &b) { return folderUploadRank(a) < folderUploadRank(b); });
+	const std::vector<std::string> expected { "sce_sys/icon0.png", "data/a.bin", "sce_module/libc.prx", "sub/eboot.bin",
+		"eboot.bin", "eboot2.BIN", "sce_sys/param.json", "sce_sys/param.sfo" };
+	CHECK(files == expected);
+	CHECK_EQ(folderUploadRank("sce_sys\\param.json"), 2);
+}
+
+ORBISLINK_TEST(firmware_library_overrides_are_recognised)
+{
+	CHECK(firmwareLibraryPath("fakelib/libSceAgc.sprx"));
+	CHECK(firmwareLibraryPath("/data/homebrew/backports/PPSA00000/x"));
+	CHECK(firmwareLibraryPath("/mnt/usb0/homebrew/Jogo/FakeLib/a.prx"));
+	CHECK(firmwareLibraryPath("/data/homebrew/backports"));
+	CHECK(!firmwareLibraryPath("/data/homebrew/Jogo/sce_module/libc.prx"));
+	CHECK(!firmwareLibraryPath("/data/homebrew/fakelibrary/a"));
+	CHECK(!firmwareLibraryPath("/data/homebrew/mybackports/a"));
 }
 
 ORBISLINK_TEST(reads_what_an_app_says_about_itself)

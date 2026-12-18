@@ -75,6 +75,22 @@ std::string driveOf(const std::string &path);
 // drive has none.
 std::string mountFolderFor(const std::string &path);
 
+// Where an image bound for `remotePath` is sent first: outside the folders
+// ShadowMountPlus looks in and under a name it never takes for an image
+// (<drive>/orbislink/staging/<name>.orbislink-part), to be renamed into
+// place once whole, so it never sees half of one. Empty when `remotePath`
+// is not an image on one of the console's drives.
+std::string imageStagingPath(const std::string &remotePath);
+
+// The order a game folder's files are sent in (lower first): everything
+// else, then eboot*.bin, then sce_sys/param.*, so the folder only looks like
+// a game once it is complete. `relative` is the path inside the folder.
+int folderUploadRank(const std::string &relative);
+
+// A path with a "fakelib" or "backports" folder in it: firmware library
+// overrides, which this app does not send.
+bool firmwareLibraryPath(const std::string &path);
+
 // What an app's sce_sys says about it.
 struct AppParams
 {

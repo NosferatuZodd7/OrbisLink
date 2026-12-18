@@ -269,6 +269,35 @@ def main() -> int:
         runner.check(not os.path.exists(sent),
                      "and the uploaded copy is no longer on the console")
 
+        # 6b. A game image bound for where ShadowMountPlus looks goes up under
+        # a staging name outside that folder (the upload is cut once on the
+        # way), and is renamed in only once whole; a name already taken
+        # there is never overwritten.
+        image_path = os.path.join(workspace, "jogo-exemplo.ffpkg")
+        with open(image_path, "wb") as handle:
+            handle.write(os.urandom(3 * 1024 * 1024))
+        image_digest = digest(image_path)
+        staged = runner.run("install", *common, "--ftp", "--remote-dir", "/data/homebrew",
+                            "--timeout", "120", image_path)
+        landed = os.path.join(console_root, "data", "homebrew", "jogo-exemplo.ffpkg")
+        runner.check(staged.returncode == 0 and os.path.exists(landed) and digest(landed) == image_digest,
+                     "an image reaches the scan folder whole, through a staging name")
+        leftovers = [os.path.join(folder, name) for folder, _, names in os.walk(console_root)
+                     for name in names if name.endswith(".orbislink-part")]
+        runner.check(not leftovers, "no staging file is left behind")
+        runner.check(os.path.isdir(os.path.join(console_root, "data", "orbislink", "staging")),
+                     "the staging folder is outside the folder ShadowMountPlus scans")
+        with open(image_path, "r+b") as handle:
+            handle.write(b"other")
+        taken = runner.run("install", *common, "--ftp", "--remote-dir", "/data/homebrew",
+                           "--timeout", "120", image_path, expect=None)
+        runner.check(taken.returncode != 0 and digest(landed) == image_digest,
+                     "an image whose name is taken there is not sent over it")
+        leftovers = [os.path.join(folder, name) for folder, _, names in os.walk(console_root)
+                     for name in names if name.endswith(".orbislink-part")]
+        runner.check(not leftovers, "and leaves no staging file either")
+        os.remove(landed)
+
         # 7. Protected area stays blocked without advanced mode
         blocked = runner.run("ftp-mkdir", *common, "/system/test", expect=1)
         runner.check(blocked.returncode != 0 and "Protected system area" in blocked.stderr,

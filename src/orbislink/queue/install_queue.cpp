@@ -6,6 +6,7 @@
 #include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
 #include "orbislink/installer/error_codes.h"
+#include "orbislink/library/console_library.h"
 
 #include <algorithm>
 #include <chrono>
@@ -359,6 +360,16 @@ std::vector<std::string> InstallQueue::enqueue(const std::vector<std::string> &p
 		task.createdAtUnix = nowUnixSeconds();
 		if(adjust)
 			adjust(task);
+		// Firmware library overrides are never sent, wherever they come from.
+		if(mode == TransferMode::FtpUpload
+			&& library::firmwareLibraryPath(task.remoteDirectory + "/" + (task.remoteName.empty() ? baseName(path) : task.remoteName)))
+		{
+			const std::string reason = QT_TRANSLATE_NOOP("Messages", "Firmware library overrides are not sent by this app.");
+			logWarning("File rejected: " + path + " — " + reason);
+			if(rejected)
+				rejected->push_back(baseName(path) + ": " + reason);
+			continue;
+		}
 		batch.push_back(task);
 	}
 
@@ -1205,6 +1216,40 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	task.remotePath = normalizeRemotePath(directory + "/"
 		+ sanitizeFileName(task.remoteName.empty() ? task.localPath : task.remoteName));
 
+	// A game image goes up under a staging name outside the folders
+	// ShadowMountPlus scans, and is renamed into place once whole and its
+	// size checked: it never sees half an image, and nothing already there is
+	// overwritten. The file is not read back (a console's FTP server can
+	// change what it sends back), so the size is the check.
+	const std::string staging = library::imageStagingPath(task.remotePath);
+	if(!staging.empty())
+	{
+		int64_t existing = -1;
+		std::string why;
+		if(deps_.ftp->remoteSize(task.remotePath, &existing).ok)
+			why = QT_TRANSLATE_NOOP("Messages", "A file of that name is already there: nothing was overwritten. Delete "
+				"or rename the one on the console first.");
+		else if(staging.size() - staging.find_last_of('/') - 1 > 255)
+			why = QT_TRANSLATE_NOOP("Messages", "The name is too long for the console's drive.");
+		if(!why.empty())
+		{
+			task.state = TaskState::Error;
+			task.message = why;
+			finishTask(task);
+			return;
+		}
+		// Both folders, a level at one time (one already there is fine):
+		// the rename needs the one it lands in.
+		for(const std::string &path : { staging, task.remotePath })
+			for(size_t slash = path.find('/', 1); slash != std::string::npos; slash = path.find('/', slash + 1))
+				deps_.ftp->makeDirectory(path.substr(0, slash));
+	}
+	// Best effort: a staging file left by a cancel or an error is of no use.
+	const auto dropStaging = [this, &staging]() {
+		if(!staging.empty())
+			deps_.ftp->removeFile(staging);
+	};
+
 	task.state = TaskState::Sending;
 	updateTask(task);
 
@@ -1212,7 +1257,7 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	int64_t lastBytes = 0;
 	int64_t lastSampleMs = startMs;
 
-	const FtpResult result = deps_.ftp->upload(task.localPath, task.remotePath,
+	const FtpResult result = deps_.ftp->upload(task.localPath, staging.empty() ? task.remotePath : staging,
 		[&](int64_t done, int64_t total) {
 			if(!running_.load() || cancelCurrent_.load())
 				return false;
@@ -1237,6 +1282,7 @@ void InstallQueue::runFtpUpload(QueueTask task)
 
 	if(result.cancelled)
 	{
+		dropStaging();
 		task.state = TaskState::Cancelled;
 		task.message = QT_TRANSLATE_NOOP("Messages", "Cancelled by the user.");
 		finishTask(task);
@@ -1244,10 +1290,26 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	}
 	if(!result.ok)
 	{
+		dropStaging();
 		task.state = TaskState::Error;
 		task.message = result.message;
 		finishTask(task);
 		return;
+	}
+	if(!staging.empty())
+	{
+		int64_t existing = -1;
+		const bool taken = deps_.ftp->remoteSize(task.remotePath, &existing).ok;
+		const FtpResult renamed = taken ? FtpResult::failure(QT_TRANSLATE_NOOP("Messages",
+			"A file of that name appeared there meanwhile: nothing was overwritten.")) : deps_.ftp->rename(staging, task.remotePath);
+		if(!renamed.ok)
+		{
+			dropStaging();
+			task.state = TaskState::Error;
+			task.message = renamed.message;
+			finishTask(task);
+			return;
+		}
 	}
 
 	task.doneBytes = task.totalBytes;
@@ -1260,6 +1322,9 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		: ps5OnPs4 && !task.copyOnly && (cfg.installAfterUpload || task.installAfter)
 		? std::string(QT_TRANSLATE_NOOP("Messages", "Copied to the console (a PS5 package: a PS4 does not install it)"))
 			+ ": " + task.remotePath
+		: !staging.empty()
+		? std::string(QT_TRANSLATE_NOOP("Messages", "Sent, its size checked (the file is not read back)")) + ": "
+			+ task.remotePath
 		: std::string(QT_TRANSLATE_NOOP("Messages", "Sent to the console")) + ": " + task.remotePath;
 
 	// "Install after upload". The remote installer only accepts HTTP URLs

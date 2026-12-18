@@ -310,7 +310,9 @@ ORBISLINK_TEST(answers_of_both_versions_parse)
 	const Result scan = v17.client().call("/api/v1/scan", scanBody());
 	CHECK(scan.ok());
 	CHECK_EQ(v17.server.lastBodyTo("/api/v1/scan"), std::string("{\"reset_attempts\":true}"));
-	CHECK(v17.client().call("/api/v1/images").ok());
+	const std::vector<std::string> images = parseImagePaths(v17.client().call("/api/v1/images").body);
+	CHECK_EQ(images.size(), static_cast<size_t>(1));
+	CHECK_EQ(images[0], std::string("/mnt/usb0/games/PPSA00001.ffpkg"));
 
 	Console beta1(true);
 	settings = parseSettings(beta1.client().call("/api/v1/settings").body);

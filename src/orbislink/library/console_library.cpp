@@ -137,6 +137,37 @@ std::string mountFolderFor(const std::string &path)
 	return std::string();
 }
 
+std::string imageStagingPath(const std::string &remotePath)
+{
+	const size_t slash = remotePath.find_last_of('/');
+	const std::string name = slash == std::string::npos ? remotePath : remotePath.substr(slash + 1);
+	const std::string scanned = mountFolderFor(remotePath);
+	if(name.empty() || kindOf(name, false, 0) != Kind::Image || scanned.empty())
+		return std::string();
+	// scanned is <drive>/homebrew.
+	return scanned.substr(0, scanned.size() - std::string("/homebrew").size()) + "/orbislink/staging/" + name
+		+ ".orbislink-part";
+}
+
+int folderUploadRank(const std::string &relative)
+{
+	std::string path = toLower(relative);
+	std::replace(path.begin(), path.end(), '\\', '/');
+	if(startsWith(path, "sce_sys/param."))
+		return 2;
+	if(path.find('/') == std::string::npos && startsWith(path, "eboot") && endsWith(path, ".bin"))
+		return 1;
+	return 0;
+}
+
+bool firmwareLibraryPath(const std::string &path)
+{
+	std::string lower = toLower(path);
+	std::replace(lower.begin(), lower.end(), '\\', '/');
+	const std::string wrapped = "/" + lower + "/";
+	return wrapped.find("/fakelib/") != std::string::npos || wrapped.find("/backports/") != std::string::npos;
+}
+
 AppParams readParamJson(const std::string &json)
 {
 	AppParams params;
