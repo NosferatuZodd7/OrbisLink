@@ -234,9 +234,45 @@ ORBISLINK_TEST(kstuff_lite_comes_only_from_its_own_release_with_a_known_checksum
 		CHECK(!payloads::fromRelease(kKstuffLite, bad, hash + "  kstuff.elf\n", &kstuff, &why));
 		CHECK(why.find(" is not at ") != std::string::npos); // read, then refused for its address
 	}
-	// The same answer with the exact address is taken.
-	CHECK(payloads::fromRelease(kKstuffLite, forged("v1.11", "kstuff.elf", repo + "v1.11/kstuff.elf"),
-		hash + "  kstuff.elf\n", &kstuff, &why));
+	// The same answer with the exact address is taken (with GitHub's digest:
+	// it has no checksums file). Its host, owner and repository in any case
+	// too, but never its tag or file name.
+	const auto digested = [&digest](const std::string &tag, const std::string &file, const std::string &url) {
+		return R"({"tag_name":")" + tag + R"(","assets":[{"name":")" + file + R"(","digest":"sha256:)" + digest
+			+ R"(","browser_download_url":")" + url + R"("}]})";
+	};
+	CHECK(payloads::fromRelease(kKstuffLite, digested("v1.11", "kstuff.elf", repo + "v1.11/kstuff.elf"), "", &kstuff, &why));
+	CHECK(payloads::fromRelease(kKstuffLite,
+		digested("v1.11", "kstuff.elf", "HTTPS://GitHub.com/echostretch/KSTUFF-LITE/releases/download/v1.11/kstuff.elf"), "",
+		&kstuff, &why));
+	for(const std::string &url : { repo + "V1.11/kstuff.elf", repo + "v1.11/KSTUFF.elf", repo + "v1.11/kstuff.ELF" })
+	{
+		CHECK(!payloads::fromRelease(kKstuffLite, digested("v1.11", "kstuff.elf", url), "", &kstuff, &why));
+		CHECK(why.find(" is not at ") != std::string::npos);
+	}
+	CHECK(!payloads::fromRelease(kKstuffLite, digested("V1.11", "kstuff.elf", repo + "v1.11/kstuff.elf"), "", &kstuff, &why));
+	CHECK(payloads::checksumsUrl(kKstuffLite, forged("v1.11", "SHA256SUMS", repo + "V1.11/SHA256SUMS")).empty());
+
+	// A release with a checksums file is checked against it or not at all:
+	// never GitHub's digest instead, when that file is elsewhere, empty or
+	// silent about the .elf.
+	const auto withSums = [&](const std::string &sumsUrl) {
+		return R"({"tag_name":"v1.11","assets":[{"name":"kstuff.elf","digest":"sha256:)" + digest
+			+ R"(","browser_download_url":")" + base + R"(kstuff.elf"},{"name":"SHA256SUMS","browser_download_url":")"
+			+ sumsUrl + R"("}]})";
+	};
+	for(const std::string &url : { repo + "v1.10/SHA256SUMS", repo + "V1.11/SHA256SUMS", std::string("https://example.org/SHA256SUMS") })
+	{
+		CHECK(payloads::checksumsUrl(kKstuffLite, withSums(url)).empty());
+		CHECK(!payloads::fromRelease(kKstuffLite, withSums(url), "", &kstuff, &why));
+		CHECK_EQ(why, "SHA256SUMS is not at " + base);
+	}
+	CHECK(!payloads::fromRelease(kKstuffLite, withSums(base + "SHA256SUMS"), "", &kstuff, &why));
+	CHECK_EQ(why, std::string("its SHA256SUMS is empty"));
+	CHECK(!payloads::fromRelease(kKstuffLite, withSums(base + "SHA256SUMS"), hash + "  other.elf\n", &kstuff, &why));
+	CHECK_EQ(why, std::string("SHA256SUMS does not list kstuff.elf"));
+	CHECK(payloads::fromRelease(kKstuffLite, withSums(base + "SHA256SUMS"), hash + "  kstuff.elf\n", &kstuff, &why));
+	CHECK_EQ(kstuff.checksum, hash);
 	for(const std::string &url : { repo + "../../../../other/repo/releases/download/v1/SHA256SUMS",
 			 repo + "v1.11/%2e%2e/SHA256SUMS", repo + "v1.11/SHA256SUMS?x=1", repo + "v1.11/SHA256SUMS#x",
 			 repo + "v1.11\\\\..\\\\SHA256SUMS", repo + "v1.10/SHA256SUMS" })

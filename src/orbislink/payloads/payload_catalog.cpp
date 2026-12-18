@@ -232,9 +232,6 @@ const Json *releaseAsset(const Json &release, bool elf)
 	return nullptr;
 }
 
-// Whether a release file's address is exactly
-// <repository>/releases/download/<tag>/<name>, with nothing in the tag or
-// name that a URL reads as another place ("..", "%", "?", "#", slashes).
 // 64 hex digits, lower-cased; "" for anything else.
 std::string hexSha256(const std::string &text)
 {
@@ -267,6 +264,11 @@ std::string listedSha256(const std::string &sums, const std::string &file)
 	return checksum;
 }
 
+// Whether a release file's address is exactly
+// <repository>/releases/download/<tag>/<name>, with nothing in the tag or
+// name that a URL reads as another place ("..", "%", "?", "#", slashes).
+// Scheme, host, owner and repository in any case (as GitHub reads them);
+// the tag and the name exactly.
 bool fromItsRepository(const OfficialTool &tool, const std::string &tag, const std::string &name,
 	const std::string &url)
 {
@@ -274,8 +276,9 @@ bool fromItsRepository(const OfficialTool &tool, const std::string &tag, const s
 		return plainFileName(part) && part.find("..") == std::string::npos
 			&& part.find_first_of("%?#") == std::string::npos;
 	};
-	return plain(tag) && plain(name)
-		&& toLower(url) == toLower(std::string(tool.repository) + "/releases/download/" + tag + "/" + name);
+	const std::string base = std::string(tool.repository) + "/releases/download/";
+	return plain(tag) && plain(name) && url.size() > base.size() && toLower(url.substr(0, base.size())) == toLower(base)
+		&& url.substr(base.size()) == tag + "/" + name;
 }
 
 } // namespace
@@ -316,10 +319,17 @@ bool fromRelease(const OfficialTool &tool, const std::string &releaseJson, const
 	std::string checksum;
 	std::string why;
 	const Json &digest = (*elf)["digest"];
-	if(!sha256sums.empty())
+	const Json *sumsAsset = releaseAsset(release, false);
+	if(sumsAsset)
 	{
-		checksum = listedSha256(sha256sums, file);
-		if(checksum.empty())
+		// A release with a checksums file is checked against it, never
+		// against GitHub's digest instead: refused when it cannot be read.
+		if(!fromItsRepository(tool, tag, (*sumsAsset)["name"].toString(),
+			   (*sumsAsset)["browser_download_url"].toString()))
+			why = (*sumsAsset)["name"].toString() + " is not at " + tool.repository + "/releases/download/" + tag + "/";
+		else if(sha256sums.empty())
+			why = "its SHA256SUMS is empty";
+		else if((checksum = listedSha256(sha256sums, file)).empty())
 			why = "SHA256SUMS does not list " + file;
 	}
 	else if(!digest.isNull())

@@ -1404,7 +1404,10 @@ Each release is trusted on first use: the SHA-256 checked at the first
 download of a release (a tool and its tag) is kept in the settings. If the
 same release later gives another SHA-256, the file is refused and nothing is
 sent to the console: the notice says the file published for that version
-changed since it was first downloaded, which a release should never do. There
+changed since it was first downloaded, which a release should never do. A release that has a checksums file is checked against it only: if
+that file is not at the release's own address, is empty or does not list the
+`.elf`, the tool is not offered (GitHub's SHA-256 is used only for a release
+with no checksums file). There
 is no way to accept it from the app. A new release is a new version: it is
 asked about as below, checked, and its own SHA-256 kept.
 

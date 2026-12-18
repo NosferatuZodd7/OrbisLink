@@ -83,8 +83,9 @@ constexpr const OfficialTool *kOfficialTools[] = { &kTitanCore, &kKstuffLite };
 
 // The release as GitHub describes it, and its checksums file ("" when it
 // has none): the entry for its .elf, checksum included — from the checksums
-// file, else from GitHub's digest of the asset ("sha256:<hex>"), else from a
-// hash pinned for that release. False (with why) when none gives one, the
+// file when the release has one (refused if it is not at the release's own
+// address, empty or does not list the file), else from GitHub's digest of
+// the asset ("sha256:<hex>"), else from a hash pinned for that release. False (with why) when none gives one, the
 // digest is not a SHA-256, a pin disagrees, or a file is not at the tool's
 // own repository: a payload whose checksum is not known is never offered.
 bool fromRelease(const OfficialTool &tool, const std::string &releaseJson, const std::string &sha256sums,
