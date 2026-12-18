@@ -162,12 +162,43 @@ ORBISLINK_TEST(kstuff_lite_comes_only_from_its_own_release_with_a_known_checksum
 	CHECK(payloads::isFileOf(kstuff, "kstuff.elf"));
 	CHECK(payloads::isFileOf(kstuff, "KSTUFF-LITE_v1.10.elf"));
 
-	// A release with no checksums file and no hash pinned for it: refused, saying so.
-	const std::string bare = R"({"tag_name":"v1.11","assets":[{"name":"kstuff.elf","browser_download_url":")" + base
-		+ R"(kstuff.elf"}]})";
+
+	// A release with no checksums file, no digest and no hash pinned for it:
+	// refused, saying so. A null digest is no digest.
+	const auto withDigest = [&base](const std::string &digest) {
+		return R"({"tag_name":"v1.11","assets":[{"name":"kstuff.elf",)" + digest + R"("browser_download_url":")" + base
+			+ R"(kstuff.elf"}]})";
+	};
+	const std::string bare = withDigest("");
 	CHECK(payloads::checksumsUrl(kKstuffLite, bare).empty());
-	CHECK(!payloads::fromRelease(kKstuffLite, bare, "", &kstuff, &why));
-	CHECK_EQ(why, std::string("release v1.11 publishes no SHA-256 and none is pinned for it"));
+	for(const std::string &none : { bare, withDigest(R"("digest":null,)") })
+	{
+		CHECK(!payloads::fromRelease(kKstuffLite, none, "", &kstuff, &why));
+		CHECK_EQ(why, std::string("release v1.11 publishes no SHA-256 (no checksums file, no digest) and none is pinned for it"));
+	}
+	// Without a checksums file, GitHub's own digest of the asset gives it.
+	const std::string digest(64, 'd');
+	CHECK(payloads::fromRelease(kKstuffLite, withDigest(R"("digest":"sha256:)" + digest + R"(",)"), "", &kstuff, &why));
+	CHECK_EQ(kstuff.checksum, digest);
+	CHECK(payloads::fromRelease(kKstuffLite, withDigest(R"("digest":"sha256:)" + std::string(64, 'D') + R"(",)"), "",
+		&kstuff, &why));
+	CHECK_EQ(kstuff.checksum, digest);
+	// A digest that is not a SHA-256, or not one at all: refused.
+	for(const std::string &bad : { R"("digest":"sha512:)" + std::string(128, 'd') + R"(",)",
+			 R"("digest":"sha256:)" + std::string(63, 'd') + R"(",)", R"("digest":"sha256:)" + std::string(65, 'd') + R"(",)",
+			 R"("digest":"sha256:)" + std::string(63, 'd') + R"(g",)", R"("digest":"SHA256:)" + digest + R"(",)",
+			 R"("digest":")" + digest + R"(",)", std::string(R"("digest":"sha256:",)"), std::string(R"("digest":"",)"), std::string(R"("digest":5,)"),
+			 R"("digest":{"sha256":")" + digest + R"("},)" })
+	{
+		CHECK(!payloads::fromRelease(kKstuffLite, withDigest(bad), "", &kstuff, &why));
+		CHECK_EQ(why, std::string("GitHub's digest of kstuff.elf is not a SHA-256"));
+	}
+	// A checksums file, when the release has one, comes first.
+	const std::string both = R"({"tag_name":"v1.11","assets":[)"
+		R"({"name":"kstuff.elf","digest":"sha256:)" + digest + R"(","browser_download_url":")" + base + R"(kstuff.elf"},)"
+		R"({"name":"SHA256SUMS","browser_download_url":")" + base + R"(SHA256SUMS"}]})";
+	CHECK(payloads::fromRelease(kKstuffLite, both, hash + "  kstuff.elf\n", &kstuff, &why));
+	CHECK_EQ(kstuff.checksum, hash);
 
 	// A file anywhere but the tool's own releases: refused, the checksums file too.
 	const std::string elsewhere = R"({"tag_name":"v1.11","assets":[)"
@@ -212,16 +243,18 @@ ORBISLINK_TEST(kstuff_lite_comes_only_from_its_own_release_with_a_known_checksum
 	CHECK_EQ(payloads::checksumsUrl(kKstuffLite, forged("v1.11", "SHA256SUMS", repo + "v1.11/SHA256SUMS")),
 		repo + "v1.11/SHA256SUMS");
 
-	// A hash pinned for that release is used where it publishes none, and
-	// wins over a checksums file that says otherwise.
+	// A hash pinned here for that release is used where it publishes none;
+	// where it publishes one, the two must agree.
 	payloads::OfficialTool pinned = kKstuffLite;
 	const std::string pin = std::string(64, 'c') + "  kstuff.elf\n";
 	pinned.pinnedTag = "v1.11";
 	pinned.pinnedSums = pin.c_str();
 	CHECK(payloads::fromRelease(pinned, bare, "", &kstuff, &why));
 	CHECK_EQ(kstuff.checksum, std::string(64, 'c'));
-	CHECK(payloads::fromRelease(pinned, release, hash + "  kstuff.elf\n", &kstuff, &why));
-	CHECK_EQ(kstuff.checksum, std::string(64, 'c'));
+	CHECK(payloads::fromRelease(pinned, release, pin, &kstuff, &why));
+	CHECK(!payloads::fromRelease(pinned, release, hash + "  kstuff.elf\n", &kstuff, &why));
+	CHECK_EQ(why, std::string("release v1.11 gives kstuff.elf another SHA-256 than the one pinned for it"));
+	CHECK(!payloads::fromRelease(pinned, withDigest(R"("digest":"sha256:)" + digest + R"(",)"), "", &kstuff, &why));
 	// The pin is for that release only.
 	pinned.pinnedTag = "v1.10";
 	CHECK(!payloads::fromRelease(pinned, bare, "", &kstuff, &why));

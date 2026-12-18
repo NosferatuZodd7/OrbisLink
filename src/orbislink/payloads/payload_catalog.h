@@ -53,8 +53,9 @@ struct OfficialTool
 	const char *newest;     // the newest, pre-releases too (when "latest" has none)
 	const char *licence;    // as its repository states it; "" when it states none
 	const char *description;
-	// For a release that publishes no checksums file: the SHA-256 of its
-	// asset, hashed by hand from that release, in SHA256SUMS form; its tag.
+	// Optional: the SHA-256 of a release's asset, hashed by hand from that
+	// release, in SHA256SUMS form; its tag. Used where the release publishes
+	// no SHA-256; where it does, the two must agree.
 	const char *pinnedTag;
 	const char *pinnedSums;
 };
@@ -68,9 +69,9 @@ constexpr OfficialTool kTitanCore { "TITAN-CORE", "https://github.com/devchmod/T
 	"Experimental.",
 	"", "" };
 // kstuff-lite (EchoStretch/kstuff-lite): the kernel patches that let PS5 fake
-// packages run. Its repository has no licence file (checked at v1.11), and no
-// release hash has been pinned yet: until its release publishes a checksums
-// file or one is pinned here, it is refused, never offered unchecked.
+// packages run. Its repository has no licence file (checked at v1.11). Like
+// Titan Core, offered only when its release gives a SHA-256 (a checksums
+// file, or GitHub's digest of the asset); never unchecked.
 constexpr OfficialTool kKstuffLite { "kstuff-lite", "https://github.com/EchoStretch/kstuff-lite",
 	"https://api.github.com/repos/EchoStretch/kstuff-lite/releases/latest",
 	"https://api.github.com/repos/EchoStretch/kstuff-lite/releases?per_page=1", "",
@@ -79,10 +80,11 @@ constexpr OfficialTool kKstuffLite { "kstuff-lite", "https://github.com/EchoStre
 constexpr const OfficialTool *kOfficialTools[] = { &kTitanCore, &kKstuffLite };
 
 // The release as GitHub describes it, and its checksums file ("" when it
-// has none): the entry for its .elf, checksum included — from the hash
-// pinned for that release, else from the checksums file. False (with why)
-// when neither gives one, or a file is not at the tool's own repository:
-// a payload whose checksum is not known is never offered.
+// has none): the entry for its .elf, checksum included — from the checksums
+// file, else from GitHub's digest of the asset ("sha256:<hex>"), else from a
+// hash pinned for that release. False (with why) when none gives one, the
+// digest is not a SHA-256, a pin disagrees, or a file is not at the tool's
+// own repository: a payload whose checksum is not known is never offered.
 bool fromRelease(const OfficialTool &tool, const std::string &releaseJson, const std::string &sha256sums,
 	CatalogPayload *out, std::string *error);
 // The address of the release's checksums file ("" when it has none, or it

@@ -235,6 +235,38 @@ const Json *releaseAsset(const Json &release, bool elf)
 // Whether a release file's address is exactly
 // <repository>/releases/download/<tag>/<name>, with nothing in the tag or
 // name that a URL reads as another place ("..", "%", "?", "#", slashes).
+// 64 hex digits, lower-cased; "" for anything else.
+std::string hexSha256(const std::string &text)
+{
+	const std::string hex = toLower(text);
+	return hex.size() == 64 && hex.find_first_not_of("0123456789abcdef") == std::string::npos ? hex : std::string();
+}
+
+// The SHA-256 a SHA256SUMS text gives `file` ("<sha256>  <file>" or
+// "<sha256> *<file>", one per line); "" when it lists none.
+std::string listedSha256(const std::string &sums, const std::string &file)
+{
+	std::string checksum;
+	size_t start = 0;
+	while(start < sums.size())
+	{
+		size_t end = sums.find('\n', start);
+		if(end == std::string::npos)
+			end = sums.size();
+		const std::string line = trim(sums.substr(start, end - start));
+		start = end + 1;
+		const size_t space = line.find_first_of(" \t");
+		if(space != 64 || line.size() <= space)
+			continue;
+		std::string named = trim(line.substr(space));
+		if(!named.empty() && named.front() == '*')
+			named.erase(0, 1);
+		if(named == file)
+			checksum = hexSha256(line.substr(0, 64));
+	}
+	return checksum;
+}
+
 bool fromItsRepository(const OfficialTool &tool, const std::string &tag, const std::string &name,
 	const std::string &url)
 {
@@ -279,33 +311,37 @@ bool fromRelease(const OfficialTool &tool, const std::string &releaseJson, const
 			*error = file + " is not at " + tool.repository + "/releases/download/" + tag + "/";
 		return false;
 	}
-	// The hash checked by hand for this release, when there is one.
-	const bool pinned = *tool.pinnedTag && tag == tool.pinnedTag;
-	const std::string sums = pinned ? std::string(tool.pinnedSums) : sha256sums;
-	// "<sha256>  <file>" (or "<sha256> *<file>"), one per line.
+	// The SHA-256 to check it against: the release's checksums file when it
+	// has one, else GitHub's digest of the asset, else a hash pinned here.
 	std::string checksum;
-	size_t start = 0;
-	while(start < sums.size())
+	std::string why;
+	const Json &digest = (*elf)["digest"];
+	if(!sha256sums.empty())
 	{
-		size_t end = sums.find('\n', start);
-		if(end == std::string::npos)
-			end = sums.size();
-		const std::string line = trim(sums.substr(start, end - start));
-		start = end + 1;
-		const size_t space = line.find_first_of(" \t");
-		if(space != 64 || line.size() <= space)
-			continue;
-		std::string named = trim(line.substr(space));
-		if(!named.empty() && named.front() == '*')
-			named.erase(0, 1);
-		if(named == file)
-			checksum = toLower(line.substr(0, 64));
+		checksum = listedSha256(sha256sums, file);
+		if(checksum.empty())
+			why = "SHA256SUMS does not list " + file;
 	}
-	if(checksum.size() != 64 || checksum.find_first_not_of("0123456789abcdef") != std::string::npos)
+	else if(!digest.isNull())
+	{
+		const std::string value = digest.toString();
+		checksum = value.compare(0, 7, "sha256:") == 0 ? hexSha256(value.substr(7)) : std::string();
+		if(checksum.empty())
+			why = "GitHub's digest of " + file + " is not a SHA-256";
+	}
+	const std::string pin = *tool.pinnedTag && tag == tool.pinnedTag ? listedSha256(tool.pinnedSums, file) : "";
+	if(why.empty() && checksum.empty())
+	{
+		checksum = pin;
+		if(checksum.empty())
+			why = "release " + tag + " publishes no SHA-256 (no checksums file, no digest) and none is pinned for it";
+	}
+	else if(why.empty() && !pin.empty() && pin != checksum)
+		why = "release " + tag + " gives " + file + " another SHA-256 than the one pinned for it";
+	if(!why.empty())
 	{
 		if(error)
-			*error = sums.empty() ? "release " + tag + " publishes no SHA-256 and none is pinned for it"
-				: (pinned ? "the pinned SHA-256 does not list " : "SHA256SUMS does not list ") + file;
+			*error = why;
 		return false;
 	}
 	CatalogPayload payload;
