@@ -201,8 +201,10 @@ Item {
         // The settings (--demo-settings-section opens the page).
         "settings-end": [1500, function () { toEnd(settingsPage()) }],
         "colour": [1500, function () { toEnd(settingsPage()) }, 500, function () {
-            first(function (o) { return isA(o, "QQuickMouseArea") && o.parent && o.parent.shown !== undefined },
-                  settingsPage()).clicked(null)
+            // The last colour (Text): the first ones are above the page's end.
+            var swatches = all(function (o) { return isA(o, "QQuickMouseArea") && o.parent
+                                                     && o.parent.shown !== undefined }, settingsPage())
+            swatches[swatches.length - 1].clicked(null)
         }],
         "nova-pair": [3500, function () {
             var status = consoleStatus()

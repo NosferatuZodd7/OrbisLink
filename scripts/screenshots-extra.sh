@@ -91,7 +91,7 @@ use_ps4
 # waiting and the app says what to open (it does not mark the job as failed).
 (sleep 6; kill "$MOCK_PID" 2>/dev/null) &
 GONE_PID=$!
-shot 62-installer-gone.png --screenshot-delay 16000 --shot-scene queue --enqueue "$WORK/jogo.pkg"
+shot 62-installer-gone.png --screenshot-delay 40000 --shot-scene queue --enqueue "$WORK/jogo.pkg"
 wait "$GONE_PID" 2>/dev/null || true
 # The PS4 with its FTP on a port the app does not try (it tries 2121, 1337, 21).
 ps4_mock 2999
