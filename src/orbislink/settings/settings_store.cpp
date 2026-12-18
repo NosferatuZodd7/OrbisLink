@@ -261,7 +261,7 @@ std::string Settings::toJson() const
 	Json agreed = Json::makeObject();
 	for(const auto &pair : payloadFetchAgreed)
 		agreed.set(pair.first, Json::fromString(pair.second));
-	root.set("payload_fetch_agreed", agreed);
+	root.set("payload_fetch_agreed_tag", agreed);
 	Json autoUpdate = Json::makeObject();
 	for(const auto &pair : payloadAutoUpdate)
 		autoUpdate.set(pair.first, Json::fromBool(pair.second));
@@ -542,7 +542,9 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 		settings.installStorage = "internal";
 	settings.saveVaultFolder = root["save_vault_folder"].toString(settings.saveVaultFolder);
 	settings.saveHelperFile = root["save_helper_file"].toString(settings.saveHelperFile);
-	for(const auto &pair : root["payload_fetch_agreed"].members())
+	// By exact tag. What older builds kept ("payload_fetch_agreed", by
+	// version) is not read: it never counts as agreeing to a tag.
+	for(const auto &pair : root["payload_fetch_agreed_tag"].members())
 		if(pair.second.isString() && !pair.second.toString().empty())
 			settings.payloadFetchAgreed[pair.first] = pair.second.toString();
 	// Only a plain true turns it on.

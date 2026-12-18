@@ -330,22 +330,44 @@ ORBISLINK_TEST(a_release_whose_file_changed_since_first_use_is_refused)
 	// The same tag published again with another file: refused before any
 	// download, whatever was agreed, and the pin stays.
 	const payloads::CatalogPayload changed = releaseOf("v1.11", "kstuff v1.11, replaced");
-	CHECK(payloads::fetchAgreed("1.11", true, changed.version));
+	CHECK(payloads::fetchAgreed("v1.11", true, changed.tag));
 	CHECK(!payloads::keepsItsPin(pins, changed, &why));
 	CHECK_EQ(why, "kstuff-lite v1.11: its release now gives kstuff.elf the SHA-256 " + sha256Hex("kstuff v1.11, replaced")
-		+ "; " + sha256Hex("kstuff v1.11") + " was verified when it was first downloaded");
+		+ "; " + sha256Hex("kstuff v1.11") + " was verified when v1.11 was first downloaded");
 	payloads::pinOnFirstUse(&pins, changed);
 	CHECK_EQ(pins["kstuff-lite"]["v1.11"], sha256Hex("kstuff v1.11"));
 
 	// A new tag: asked first unless its automatic updates are on, then its own pin.
 	const payloads::CatalogPayload next = releaseOf("v1.12", "kstuff v1.12");
-	CHECK(!payloads::fetchAgreed("1.11", false, next.version));
-	CHECK(payloads::fetchAgreed("1.11", true, next.version));
+	CHECK(!payloads::fetchAgreed("v1.11", false, next.tag));
+	CHECK(payloads::fetchAgreed("v1.11", true, next.tag));
 	CHECK(payloads::keepsItsPin(pins, next, &why));
 	payloads::pinOnFirstUse(&pins, next);
 	CHECK_EQ(pins["kstuff-lite"].size(), size_t(2));
 	CHECK_EQ(pins["kstuff-lite"]["v1.12"], sha256Hex("kstuff v1.12"));
 	CHECK_EQ(pins["kstuff-lite"]["v1.11"], sha256Hex("kstuff v1.11"));
+
+	// The same version under another tag ("V1.11", "1.11", " v1.11 "): a new
+	// tag, so asked again; the same file is taken, another one refused.
+	for(const std::string &tag : { "V1.11", "1.11" })
+	{
+		const payloads::CatalogPayload same = releaseOf(tag, "kstuff v1.11");
+		CHECK_EQ(same.version, std::string("1.11"));
+		CHECK(!payloads::fetchAgreed("v1.11", false, same.tag));
+		CHECK(payloads::keepsItsPin(pins, same, &why));
+		const payloads::CatalogPayload other = releaseOf(tag, "kstuff 1.11, another file");
+		CHECK(!payloads::keepsItsPin(pins, other, &why));
+		CHECK(why.find("kstuff-lite " + tag + ": its release now gives") == 0);
+		CHECK(why.find("was verified when v1.11 was first downloaded") != std::string::npos);
+	}
+	payloads::CatalogPayload spaced = releaseOf("v1.11", "kstuff 1.11, another file");
+	spaced.tag = " v1.11 ";
+	CHECK(!payloads::keepsItsPin(pins, spaced, &why));
+	// And the other way round: kept under "V1.12", "v1.12" with another file is refused.
+	std::map<std::string, std::map<std::string, std::string>> upper;
+	payloads::pinOnFirstUse(&upper, releaseOf("V1.12", "kstuff V1.12"));
+	CHECK(!payloads::keepsItsPin(upper, releaseOf("v1.12", "kstuff v1.12"), &why));
+	CHECK(payloads::keepsItsPin(upper, releaseOf("v1.13", "kstuff v1.13"), &why));
 
 	// Pins are per tool, and entries of the community list have none.
 	payloads::CatalogPayload titan = first;
@@ -387,13 +409,18 @@ ORBISLINK_TEST(a_download_whose_checksum_differs_is_refused_and_says_why)
 ORBISLINK_TEST(a_tool_from_its_release_is_downloaded_only_once_agreed)
 {
 	// Never asked: not downloaded, whatever the automatic updates say.
-	CHECK(!payloads::fetchAgreed("", false, "1.11"));
-	CHECK(!payloads::fetchAgreed("", true, "1.11"));
-	// Agreed to this version.
-	CHECK(payloads::fetchAgreed("1.11", false, "1.11"));
-	// A newer one asks again, unless its automatic updates are on.
-	CHECK(!payloads::fetchAgreed("1.11", false, "1.12"));
-	CHECK(payloads::fetchAgreed("1.11", true, "1.12"));
+	CHECK(!payloads::fetchAgreed("", false, "v1.11"));
+	CHECK(!payloads::fetchAgreed("", true, "v1.11"));
+	// Agreed to this tag, exactly.
+	CHECK(payloads::fetchAgreed("v1.11", false, "v1.11"));
+	// Another tag asks again, even one that reads as the same version (and a
+	// consent kept by version, as older builds did, matches no "v" tag),
+	// unless its automatic updates are on.
+	CHECK(!payloads::fetchAgreed("v1.11", false, "v1.12"));
+	CHECK(!payloads::fetchAgreed("v1.11", false, "V1.11"));
+	CHECK(!payloads::fetchAgreed("v1.11", false, "1.11"));
+	CHECK(!payloads::fetchAgreed("1.11", false, "v1.11"));
+	CHECK(payloads::fetchAgreed("v1.11", true, "v1.12"));
 }
 
 ORBISLINK_TEST(the_community_list_never_serves_bypass_tools_exploits_or_loaders)

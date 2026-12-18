@@ -986,12 +986,13 @@ void PayloadsController::publishCatalog()
 		item[QStringLiteral("copies")] = copies;
 		if(!payload.origin.empty())
 		{
-			const auto [agreedVersion, autoUpdate] = fetchConsent(app_->settings(), payload.name);
+			const auto [agreedTag, autoUpdate] = fetchConsent(app_->settings(), payload.name);
 			item[QStringLiteral("origin")] = QString::fromStdString(payload.origin);
 			item[QStringLiteral("licence")] = QString::fromStdString(payload.licence);
-			item[QStringLiteral("agreed")] = !agreedVersion.empty();
+			item[QStringLiteral("agreed")] = !agreedTag.empty();
 			item[QStringLiteral("autoUpdate")] = autoUpdate;
-			item[QStringLiteral("askFirst")] = !fetchAgreed(agreedVersion, autoUpdate, payload.version);
+			item[QStringLiteral("tag")] = QString::fromStdString(payload.tag);
+			item[QStringLiteral("askFirst")] = !fetchAgreed(agreedTag, autoUpdate, payload.tag);
 		}
 		items << item;
 	}
@@ -1099,7 +1100,7 @@ bool PayloadsController::mayFetch(const CatalogPayload &payload)
 		return false;
 	}
 	const auto [agreed, autoUpdate] = fetchConsent(app_->settings(), payload.name);
-	if(payload.origin.empty() || fetchAgreed(agreed, autoUpdate, payload.version))
+	if(payload.origin.empty() || fetchAgreed(agreed, autoUpdate, payload.tag))
 		return true;
 	emit finished(tr("%1 %2 is downloaded only once you agree to it.")
 					  .arg(QString::fromStdString(payload.name), QString::fromStdString(payload.version)),
@@ -1116,14 +1117,14 @@ void PayloadsController::keepPin(const CatalogPayload &payload)
 	}, Qt::QueuedConnection);
 }
 
-void PayloadsController::agreeToFetch(const QString &name, const QString &version)
+void PayloadsController::agreeToFetch(const QString &name, const QString &tag)
 {
 	const CatalogPayload *found = catalogEntry(name);
-	// Only the version shown when the user was asked.
-	if(!found || found->origin.empty() || found->version != version.toStdString())
+	// Only the release (its exact tag) shown when the user was asked.
+	if(!found || found->origin.empty() || found->tag != tag.toStdString())
 		return;
 	const std::string tool = found->name;
-	const std::string agreed = found->version;
+	const std::string agreed = found->tag;
 	app_->updateSettings([&tool, &agreed](Settings &s) { s.payloadFetchAgreed[tool] = agreed; });
 	logInfo("Payloads: the user agreed to download " + tool + " " + agreed + ".");
 	publishCatalog();

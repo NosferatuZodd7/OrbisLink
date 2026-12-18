@@ -582,11 +582,13 @@ ORBISLINK_TEST(payload_fetch_consent_is_off_until_given_and_kept)
 	CHECK(empty.payloadFetchAgreed.empty());
 	CHECK(empty.payloadAutoUpdate.empty());
 	Settings settings;
-	settings.payloadFetchAgreed["kstuff-lite"] = "1.11";
+	settings.payloadFetchAgreed["kstuff-lite"] = "v1.11";
 	settings.payloadAutoUpdate["TITAN-CORE"] = true;
 	const Settings back = Settings::fromJson(settings.toJson(), &ok);
 	CHECK(back.payloadFetchAgreed == settings.payloadFetchAgreed);
 	CHECK(back.payloadAutoUpdate == settings.payloadAutoUpdate);
+	// A consent older builds kept by version is not read back.
+	CHECK(Settings::fromJson(R"({"payload_fetch_agreed": {"kstuff-lite": "1.11"}})", &ok).payloadFetchAgreed.empty());
 	// Anything but a plain true leaves it off.
 	const Settings loose = Settings::fromJson(R"({"payload_auto_update": {"kstuff-lite": "yes", "TITAN-CORE": 1}})", &ok);
 	CHECK(loose.payloadAutoUpdate.empty());

@@ -101,7 +101,8 @@ bool matchesChecksum(const CatalogPayload &payload, const std::string &bytes, st
 
 // Trust on first use, per release: `pins` keeps, for each tool and release
 // tag, the SHA-256 first verified for it. A release's file should never
-// change, so that tag is never taken with another one: false (with why) when
+// change, so that tag — or one that reads as the same version ("v1.0",
+// "V1.0", "1.0") — is never taken with another one: false (with why) when
 // the entry's checksum is not the one kept. Entries of the list: always true.
 bool keepsItsPin(const std::map<std::string, std::map<std::string, std::string>> &pins,
 	const CatalogPayload &payload, std::string *why);
@@ -109,9 +110,9 @@ bool keepsItsPin(const std::map<std::string, std::map<std::string, std::string>>
 // unless one is kept already (never replaced).
 void pinOnFirstUse(std::map<std::string, std::map<std::string, std::string>> *pins, const CatalogPayload &payload);
 
-// Whether a tool's version may be downloaded without asking first: the user
-// agreed to that version, or to an earlier one and let it update by itself.
-bool fetchAgreed(const std::string &agreedVersion, bool autoUpdate, const std::string &version);
+// Whether a tool's release may be downloaded without asking first: the user
+// agreed to that exact tag, or to an earlier one and let it update by itself.
+bool fetchAgreed(const std::string &agreedTag, bool autoUpdate, const std::string &tag);
 
 // What PLK's Payload Manager keeps beside each payload it installs
 // ("<file>.json"), so a payload put there by OrbisLink reads the same in it.

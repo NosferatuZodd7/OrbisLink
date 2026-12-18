@@ -281,6 +281,15 @@ bool fromItsRepository(const OfficialTool &tool, const std::string &tag, const s
 		&& url.substr(base.size()) == tag + "/" + name;
 }
 
+// A tag as a version: no surrounding space, no leading "v", any case.
+std::string versionOfTag(const std::string &tag)
+{
+	std::string version = toLower(trim(tag));
+	if(!version.empty() && version.front() == 'v')
+		version.erase(0, 1);
+	return version;
+}
+
 } // namespace
 
 std::string checksumsUrl(const OfficialTool &tool, const std::string &releaseJson)
@@ -395,14 +404,18 @@ bool keepsItsPin(const std::map<std::string, std::map<std::string, std::string>>
 	const auto tool = pins.find(payload.name);
 	if(payload.origin.empty() || tool == pins.end())
 		return true;
-	const auto kept = tool->second.find(payload.tag);
-	if(kept == tool->second.end() || kept->second == payload.checksum)
-		return true;
-	if(why)
-		*why = payload.name + " " + payload.tag + ": its release now gives " + payload.filename + " the SHA-256 "
-			+ (payload.checksum.empty() ? std::string("none") : payload.checksum) + "; " + kept->second
-			+ " was verified when it was first downloaded";
-	return false;
+	// Tags that read as the same version ("v1.0", "V1.0", "1.0") are one release.
+	for(const auto &kept : tool->second)
+	{
+		if(versionOfTag(kept.first) != versionOfTag(payload.tag) || kept.second == payload.checksum)
+			continue;
+		if(why)
+			*why = payload.name + " " + payload.tag + ": its release now gives " + payload.filename + " the SHA-256 "
+				+ (payload.checksum.empty() ? std::string("none") : payload.checksum) + "; " + kept.second
+				+ " was verified when " + kept.first + " was first downloaded";
+		return false;
+	}
+	return true;
 }
 
 void pinOnFirstUse(std::map<std::string, std::map<std::string, std::string>> *pins, const CatalogPayload &payload)
@@ -411,9 +424,9 @@ void pinOnFirstUse(std::map<std::string, std::map<std::string, std::string>> *pi
 		(*pins)[payload.name].emplace(payload.tag, payload.checksum);
 }
 
-bool fetchAgreed(const std::string &agreedVersion, bool autoUpdate, const std::string &version)
+bool fetchAgreed(const std::string &agreedTag, bool autoUpdate, const std::string &tag)
 {
-	return !agreedVersion.empty() && (agreedVersion == version || autoUpdate);
+	return !agreedTag.empty() && (agreedTag == tag || autoUpdate);
 }
 
 } // namespace payloads

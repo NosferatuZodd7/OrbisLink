@@ -1404,7 +1404,9 @@ Each release is trusted on first use: the SHA-256 checked at the first
 download of a release (a tool and its tag) is kept in the settings. If the
 same release later gives another SHA-256, the file is refused and nothing is
 sent to the console: the notice says the file published for that version
-changed since it was first downloaded, which a release should never do. A release that has a checksums file is checked against it only: if
+changed since it was first downloaded, which a release should never do. Tags
+that read as the same version (`v1.0`, `V1.0`, `1.0`) count as one release
+here. A release that has a checksums file is checked against it only: if
 that file is not at the release's own address, is empty or does not list the
 `.elf`, the tool is not offered (GitHub's SHA-256 is used only for a release
 with no checksums file). There
@@ -1414,7 +1416,8 @@ asked about as below, checked, and its own SHA-256 kept.
 The first time either is used, a question shows where it comes from (the
 repository), which version (the release tag) and its licence; nothing is
 downloaded until **Download** is chosen. The answer is kept for that tool and
-version. A newer version asks again, unless **Update automatically** is turned
+that exact release tag. Any other tag asks again (even one that reads as the
+same version, such as `V1.0` or `1.0` after `v1.0`), unless **Update automatically** is turned
 on in that tool's card (off by default): then newer versions are downloaded
 without asking, still checked the same way.
 

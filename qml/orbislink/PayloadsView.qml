@@ -1299,19 +1299,19 @@ Item {
         confirmText: qsTr("Download")
         function ask(p, folder) {
             folderId = folder
-            payload = { name: p.name, version: p.version }
+            payload = { name: p.name, tag: p.tag }
             heading = qsTr("Download %1 %2?").arg(p.name).arg(p.version)
             body = qsTr("OrbisLink downloads it now from its author's own release on GitHub and uses it only if its "
                         + "SHA-256 matches the one the release gives. It is not part of OrbisLink.") + "\n\n"
                    + qsTr("Origin: %1").arg(p.origin) + "\n"
-                   + qsTr("Version: %1").arg(p.version) + "\n"
+                   + qsTr("Version: %1").arg(p.tag) + "\n"
                    + qsTr("Licence: %1").arg(p.licence.length > 0 ? p.licence : qsTr("none stated in its repository"))
                    + "\n\n" + qsTr("Click Download to agree. Later versions ask again, unless you turn on "
                                     + "\"Update automatically\" on its card.")
             open()
         }
         onConfirmed: (value) => {
-            payloads.agreeToFetch(value.name, value.version)
+            payloads.agreeToFetch(value.name, value.tag)
             if (folderId.length > 0)
                 payloads.installFromCatalog(value.name, folderId)
             else

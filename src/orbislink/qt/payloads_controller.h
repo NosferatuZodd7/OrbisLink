@@ -117,7 +117,7 @@ public:
 	// version (asked first, origin, version and licence shown); and whether
 	// newer ones may come without asking again. Run and install refuse it
 	// until agreed.
-	Q_INVOKABLE void agreeToFetch(const QString &name, const QString &version);
+	Q_INVOKABLE void agreeToFetch(const QString &name, const QString &tag);
 	Q_INVOKABLE void setAutoUpdate(const QString &name, bool on);
 	// An autoload list as steps [{ name, delayMs }] and back to text (the
 	// comment lines of `previous` kept).
