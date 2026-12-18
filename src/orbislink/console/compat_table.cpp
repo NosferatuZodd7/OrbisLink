@@ -78,8 +78,8 @@ bool parseCompatTable(const std::string &json, CompatTable *table, std::string *
 	{
 		const Json &latest = root["latest"];
 		out.latest = firmwareFromText(latest["firmware"].toString());
-		if(!out.latest || !isDate(latest["date"].toString()) || latest["source"].toString().rfind("https://", 0) != 0)
-			return fail(error, "\"latest\" needs a firmware, a date and a source");
+		if(!out.latest || !isDate(latest["date"].toString()))
+			return fail(error, "\"latest\" needs a firmware and a date");
 	}
 	if(!root["chains"].isArray())
 		return fail(error, "no chains");
@@ -89,14 +89,13 @@ bool parseCompatTable(const std::string &json, CompatTable *table, std::string *
 		chain.from = firmwareFromText(item["from"].toString());
 		chain.to = firmwareFromText(item["to"].toString());
 		chain.date = item["date"].toString();
-		chain.source = item["source"].toString();
 		for(const Json &name : item["names"].items())
 			if(name.isString() && !name.toString().empty())
 				chain.names.push_back(name.toString());
 		if(!chain.from || !chain.to || chain.from > chain.to)
 			return fail(error, "a chain without a closed firmware range");
-		if(chain.names.empty() || !isDate(chain.date) || chain.source.rfind("https://", 0) != 0)
-			return fail(error, "a chain without names, a date or a source");
+		if(chain.names.empty() || !isDate(chain.date))
+			return fail(error, "a chain without names or a date");
 		out.chains.push_back(chain);
 	}
 	if(table)

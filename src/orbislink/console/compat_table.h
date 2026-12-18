@@ -3,8 +3,9 @@
 
 // What this app's own table says about a console's firmware (compat/ps4.json,
 // compat/ps5.json; rules in compat/README.md), and whether to warn before an
-// update. Names only: the table holds no links the app shows, and a firmware
-// it does not cover is "not in the table", never "no public jailbreak".
+// update. Names only: the table holds no links (each chain's source stays in
+// the repository, in compat/sources.json, for the tests), and a firmware it
+// does not cover is "not in the table", never "no public jailbreak".
 
 #include <cstdint>
 #include <string>
@@ -18,7 +19,6 @@ struct CompatChain
 	uint16_t to = 0;
 	std::vector<std::string> names;
 	std::string date;
-	std::string source; // kept in the data, never shown
 };
 
 struct CompatTable
@@ -33,7 +33,7 @@ struct CompatTable
 uint16_t firmwareFromText(const std::string &text);
 
 // Parses and checks a table: schema 1, its platform, every chain closed
-// (from <= to), dated and with a source. False (and why) otherwise.
+// (from <= to), named and dated. False (and why) otherwise.
 bool parseCompatTable(const std::string &json, CompatTable *table, std::string *error);
 
 struct FirmwareAdvice

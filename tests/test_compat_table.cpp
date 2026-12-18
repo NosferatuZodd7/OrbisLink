@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The firmware table: the shipped data's hygiene (closed ranges, dated,
-// one pinned primary source from a project that was read), and the update
+// The firmware table: the shipped data's hygiene (closed ranges, dated, no
+// links in what the app embeds, one pinned primary source per chain from a
+// project that was read, kept in the repository only), and the update
 // warning's rule on a small table of the test's own, so editing a row of
 // the data never breaks the rule's tests.
 #include "test_support.h"
@@ -8,8 +9,11 @@
 #include "orbislink/common/json.h"
 #include "orbislink/console/compat_table.h"
 
+#include <algorithm>
+#include <cctype>
 #include <fstream>
 #include <regex>
+#include <set>
 #include <sstream>
 
 using namespace orbislink;
@@ -42,13 +46,18 @@ void checkShipped(const std::string &platform)
 	for(const auto &member : root.members())
 		CHECK(member.first == "schema" || member.first == "platform" || member.first == "updated"
 			|| member.first == "latest" || member.first == "chains");
+	// Each chain's source is in the repository's sources.json under its first
+	// name: one per chain, none left over.
+	const Json sources = Json::parse(readFile(std::string(COMPAT_DIR) + "/sources.json"))[platform];
+	CHECK(sources.isObject());
+	std::set<std::string> sourced;
 	for(const Json &item : root["chains"].items())
 	{
 		for(const auto &member : item.members())
-			CHECK(member.first == "from" || member.first == "to" || member.first == "names" || member.first == "date"
-				|| member.first == "source");
-		const std::string source = item["source"].toString();
-		CHECK(std::regex_match(source, kSource));
+			CHECK(member.first == "from" || member.first == "to" || member.first == "names" || member.first == "date");
+		const std::string first = item["names"].items().empty() ? std::string() : item["names"].items().front().toString();
+		CHECK(sourced.insert(first).second);
+		CHECK(std::regex_match(sources[first].toString(), kSource));
 		CHECK(item["date"].toString() <= table.updated);
 		for(const Json &name : item["names"].items())
 		{
@@ -59,19 +68,24 @@ void checkShipped(const std::string &platform)
 		}
 	}
 	if(root.contains("latest"))
-		CHECK(std::regex_match(root["latest"]["source"].toString(), std::regex(R"(^https://[^\s]+$)")));
+	{
+		sourced.insert("latest");
+		CHECK(std::regex_match(sources["latest"].toString(), std::regex(R"(^https://[^\s]+$)")));
+	}
+	for(const auto &member : sources.members())
+		CHECK(sourced.count(member.first) == 1);
 }
 
 const char *kTable = R"({ "schema": 1, "platform": "ps5", "updated": "2026-12-18",
-	"chains": [ { "from": "3.00", "to": "4.51", "names": ["Chain A"], "date": "2026-12-18", "source": "https://example.invalid/a" },
-	            { "from": "4.03", "to": "10.01", "names": ["Chain B", "Chain C"], "date": "2026-12-18", "source": "https://example.invalid/b" } ] })";
+	"chains": [ { "from": "3.00", "to": "4.51", "names": ["Chain A"], "date": "2026-12-18" },
+	            { "from": "4.03", "to": "10.01", "names": ["Chain B", "Chain C"], "date": "2026-12-18" } ] })";
 
 CompatTable table(const std::string &latest = std::string())
 {
 	std::string text = kTable;
 	if(!latest.empty())
 		text.replace(text.find("\"chains\""), 0, "\"latest\": { \"firmware\": \"" + latest
-			+ "\", \"date\": \"2026-12-18\", \"source\": \"https://example.invalid/latest\" }, ");
+			+ "\", \"date\": \"2026-12-18\" }, ");
 	CompatTable out;
 	std::string error;
 	if(!parseCompatTable(text, &out, &error))
@@ -87,6 +101,25 @@ ORBISLINK_TEST(shipped_tables_are_clean)
 	checkShipped("ps5");
 }
 
+// What compat.qrc embeds in the app carries no source and no link at all.
+ORBISLINK_TEST(embedded_tables_have_no_links)
+{
+	const std::string qrc = readFile(std::string(COMPAT_DIR) + "/compat.qrc");
+	const std::regex entry(R"(<file>([^<]+)</file>)");
+	std::set<std::string> files;
+	for(auto it = std::sregex_iterator(qrc.begin(), qrc.end(), entry); it != std::sregex_iterator(); ++it)
+		files.insert((*it)[1].str());
+	CHECK(files == (std::set<std::string> { "ps4.json", "ps5.json" }));
+	for(const std::string &file : files)
+	{
+		std::string text = readFile(std::string(COMPAT_DIR) + "/" + file);
+		CHECK(!text.empty());
+		std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return std::tolower(c); });
+		CHECK(text.find("\"source\"") == std::string::npos);
+		CHECK(text.find("http") == std::string::npos);
+	}
+}
+
 ORBISLINK_TEST(firmware_text_is_bcd)
 {
 	CHECK_EQ(firmwareFromText("9.00"), 0x0900);
@@ -98,18 +131,17 @@ ORBISLINK_TEST(firmware_text_is_bcd)
 	CHECK_EQ(firmwareFromText(""), 0);
 }
 
-ORBISLINK_TEST(table_refuses_open_or_unsourced_rows)
+ORBISLINK_TEST(table_refuses_open_or_undated_rows)
 {
 	const auto refused = [](const std::string &chain) {
 		const std::string text = R"({ "schema": 1, "platform": "ps4", "updated": "2026-12-18", "chains": [ )" + chain + " ] }";
 		return !parseCompatTable(text, nullptr, nullptr);
 	};
-	CHECK(refused(R"({ "from": "7.00", "names": ["A"], "date": "2026-12-18", "source": "https://example.invalid/" })"));
-	CHECK(refused(R"({ "from": "9.00", "to": "7.00", "names": ["A"], "date": "2026-12-18", "source": "https://example.invalid/" })"));
-	CHECK(refused(R"({ "from": "7.00", "to": "9.00", "names": ["A"], "date": "2026-12-18" })"));
-	CHECK(refused(R"({ "from": "7.00", "to": "9.00", "names": ["A"], "source": "https://example.invalid/" })"));
-	CHECK(refused(R"({ "from": "7.00", "to": "9.00", "names": [], "date": "2026-12-18", "source": "https://example.invalid/" })"));
-	CHECK(refused(R"({ "from": "7.00", "to": "9.00", "names": ["A"], "date": "2026-12-18", "source": "http://example.invalid/" })"));
+	CHECK(refused(R"({ "from": "7.00", "names": ["A"], "date": "2026-12-18" })"));
+	CHECK(refused(R"({ "from": "9.00", "to": "7.00", "names": ["A"], "date": "2026-12-18" })"));
+	CHECK(refused(R"({ "from": "7.00", "to": "9.00", "names": ["A"] })"));
+	CHECK(refused(R"({ "from": "7.00", "to": "9.00", "names": [], "date": "2026-12-18" })"));
+	CHECK(!refused(R"({ "from": "7.00", "to": "9.00", "names": ["A"], "date": "2026-12-18" })"));
 	CHECK(!parseCompatTable(R"({ "schema": 2, "platform": "ps4", "updated": "2026-12-18", "chains": [] })", nullptr, nullptr));
 	CHECK(!parseCompatTable(R"({ "schema": 1, "platform": "ps3", "updated": "2026-12-18", "chains": [] })", nullptr, nullptr));
 	CHECK(!parseCompatTable("not json", nullptr, nullptr));
