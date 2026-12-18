@@ -518,12 +518,14 @@ ORBISLINK_TEST(knows_the_common_payloads_by_their_whole_name)
 	CHECK(knownPayload("") == nullptr);
 	CHECK(knownPayload(".elf") == nullptr);
 	// A source is the project's page, never a file to download.
-	for(const char *file : { "OnionHEN.elf", "HyperHEN.elf", "ps5debug-NG.elf", "klogsrv.elf", "relapse.elf" })
+	for(const char *file : { "OnionHEN.elf", "HyperHEN.elf", "ps5debug-NG.elf", "klogsrv.elf" })
 	{
 		const std::string url = source(file);
 		CHECK(url.rfind("https://github.com/", 0) == 0);
 		CHECK(url.find("/download/") == std::string::npos);
 	}
+	// An exploit is named only: no page at all.
+	CHECK(source("relapse.elf").empty());
 }
 
 TEST_MAIN()
