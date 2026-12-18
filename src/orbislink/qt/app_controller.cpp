@@ -4220,28 +4220,13 @@ void AppController::checkConsoleSafety()
 	const std::string host = settings_.consoleAddress;
 	std::thread([this, life = lifeline_, config, ps5, ftpUp, activatorFiles, askShadowMount, host, safety,
 					finish]() mutable {
-		// Read only: a file's size, then at most 64 KB of it, into memory.
+		// Read only, into memory.
 		FtpClient ftp(config);
-		const auto readFile = [&ftp](const std::string &path, std::vector<uint8_t> *bytes, bool *missing) {
-			int64_t size = -1;
-			const FtpResult sized = ftp.remoteSize(path, &size);
-			if(missing)
-				*missing = !sized.ok && sized.final;
-			return sized.ok && size > 0
-				? ftp.read(path, 0, static_cast<size_t>(std::min<int64_t>(size, 64 * 1024)), bytes) : sized;
-		};
 		std::vector<uint8_t> bytes;
 		FtpResult read = FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "FTP is not answering"));
 		std::string readPath = activatorFiles.empty() ? std::string() : activatorFiles.front();
-		if(ftpUp)
-			for(const std::string &path : activatorFiles)
-			{
-				bool missing = false;
-				readPath = path;
-				read = readFile(path, &bytes, &missing);
-				if(!missing)
-					break;
-			}
+		if(ftpUp && !activatorFiles.empty())
+			read = readActivatorSettings(ftp, activatorFiles, &bytes, &readPath);
 		const std::string why = read.message;
 		QVariantMap shadowMount;
 		int shadowMountRed = 0;

@@ -5,6 +5,7 @@
 
 #include "orbislink/common/log.h"
 #include "orbislink/console/activator_safety.h"
+#include "fake_ftp_server.h"
 #include "test_support.h"
 
 using namespace orbislink;
@@ -129,6 +130,54 @@ ORBISLINK_TEST(redact_for_sharing_goes_line_by_line)
 	const std::string out = redactForSharing(report);
 	CHECK(!has(out, "192.0.2.10"));
 	CHECK(has(out, "address [ip]\n"));
+}
+
+// etaHEN's own settings file first, its multi-firmware port's when that one
+// is not there; a read that fails stops there. Through a real FtpClient,
+// with and without SIZE on the server.
+ORBISLINK_TEST(an_activator_settings_file_is_read_from_the_one_in_use)
+{
+	for(const bool noSize : { false, true })
+	{
+		test::FakeFtpServer server;
+		server.start();
+		test::FakeFtpServer::Faults faults;
+		faults.noSize = noSize;
+		server.setFaults(faults);
+		FtpClient::Config config;
+		config.host = "127.0.0.1";
+		config.port = server.port();
+		config.maxRetries = 1;
+		FtpClient ftp(config);
+		const std::vector<std::string> files = { kEtaHenConfigPath, kEtaHenPortConfigPath };
+		std::vector<uint8_t> bytes;
+		std::string readPath;
+
+		// Neither there: "not there", about the last one asked.
+		FtpResult read = readActivatorSettings(ftp, files, &bytes, &readPath);
+		CHECK(!read.ok && read.final);
+		CHECK_EQ(readPath, std::string(kEtaHenPortConfigPath));
+
+		server.makeFolder("/data/etaHEN");
+		server.putFile(kEtaHenPortConfigPath, "[Settings]\nFTP=0\n");
+		read = readActivatorSettings(ftp, files, &bytes, &readPath);
+		CHECK(read.ok);
+		CHECK_EQ(readPath, std::string(kEtaHenPortConfigPath));
+		CHECK_EQ(std::string(bytes.begin(), bytes.end()), std::string("[Settings]\nFTP=0\n"));
+
+		server.putFile(kEtaHenConfigPath, "[Settings]\nFTP=1\n");
+		read = readActivatorSettings(ftp, files, &bytes, &readPath);
+		CHECK(read.ok);
+		CHECK_EQ(readPath, std::string(kEtaHenConfigPath));
+		CHECK_EQ(std::string(bytes.begin(), bytes.end()), std::string("[Settings]\nFTP=1\n"));
+
+		// There, and unreadable: not taken for missing, so the port's file is not read in its place.
+		faults.brokenRead = true;
+		server.setFaults(faults);
+		read = readActivatorSettings(ftp, files, &bytes, &readPath);
+		CHECK(!read.ok && !read.final);
+		CHECK_EQ(readPath, std::string(kEtaHenConfigPath));
+	}
 }
 
 TEST_MAIN()

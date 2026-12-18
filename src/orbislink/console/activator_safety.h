@@ -6,6 +6,8 @@
 // asks who connects: none of them was found to authenticate, so the ones
 // that run code, open a shell or hand out files are flagged.
 
+#include "orbislink/ftp/ftp_client.h"
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -44,5 +46,12 @@ std::vector<ActivatorService> nexHenServices(const std::string &ini, bool ps5);
 // discord_rpc; `1` is on, a key that is missing is its default), then the
 // two it always runs (the ELF loader it relies on and its command IPC).
 std::vector<ActivatorService> etaHenServices(const std::string &ini);
+
+// The first of `paths` that is on the console, at most 64 KiB of it read into
+// memory (etaHEN's file, then its multi-firmware port's). A failure other
+// than "not there" stops it: that file may be the one in use. `readPath` is
+// the file the result is about.
+FtpResult readActivatorSettings(FtpClient &ftp, const std::vector<std::string> &paths,
+	std::vector<uint8_t> *bytes, std::string *readPath);
 
 } // namespace orbislink

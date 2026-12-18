@@ -101,8 +101,10 @@ std::vector<ActivatorService> nexHenServices(const std::string &ini, bool ps5)
 			services.push_back(fromSetting(known, values));
 	services.push_back(alwaysOn(QT_TRANSLATE_NOOP("Messages", "Package server"), ps5 ? 9090 : 12800, false,
 		QT_TRANSLATE_NOOP("Messages", "installs packages it is sent; not a setting")));
+	// Red: it launches payloads with no password, on every interface (docs/NEXHEN_STUDY.md §4).
 	services.push_back(alwaysOn(QT_TRANSLATE_NOOP("Messages", "Daemon IPC"), 9028, true,
-		QT_TRANSLATE_NOOP("Messages", "installs packages and controls nexHEN; it cannot be turned off")));
+		QT_TRANSLATE_NOOP("Messages", "launches payloads, installs packages and changes nexHEN's settings for anyone "
+									  "on the network; it cannot be turned off")));
 	return services;
 }
 
@@ -129,6 +131,21 @@ std::vector<ActivatorService> etaHenServices(const std::string &ini)
 	services.push_back(alwaysOn(QT_TRANSLATE_NOOP("Messages", "Command IPC"), 9028, true,
 		QT_TRANSLATE_NOOP("Messages", "launches and stops apps and controls etaHEN; it cannot be turned off")));
 	return services;
+}
+
+FtpResult readActivatorSettings(FtpClient &ftp, const std::vector<std::string> &paths,
+	std::vector<uint8_t> *bytes, std::string *readPath)
+{
+	FtpResult read = FtpResult::failure("no settings file to read");
+	for(const std::string &path : paths)
+	{
+		*readPath = path;
+		// No SIZE first: some console servers do not know it.
+		read = ftp.read(path, 0, 64 * 1024, bytes);
+		if(read.ok || !read.final)
+			break;
+	}
+	return read;
 }
 
 } // namespace orbislink
