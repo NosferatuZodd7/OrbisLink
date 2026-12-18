@@ -293,6 +293,16 @@ Plate {
                     selected: nav.current === "payloads"
                     onClicked: window.goTo("payloads")
                 }
+                NavItem {
+                    // Only in builds with it (ORBISLINK_WITH_SHADOWMOUNT), on a PS5.
+                    visible: typeof shadowMount !== "undefined" && shadowMount !== null && shadowMount.ps5
+                    iconName: "hard-drive"
+                    text: qsTr("ShadowMountPlus")
+                    hint: qsTr("Its games, moves between drives, uploads and settings · Experimental")
+                    note: qsTr("Experimental")
+                    selected: nav.current === "shadowmount"
+                    onClicked: window.goTo("shadowmount")
+                }
 
                 // ── The transfers.
                 EngravedRule {

@@ -191,6 +191,7 @@ ApplicationWindow {
         case "saves": return qsTr("Save vault")
         case "trophies": return qsTr("Trophy vault")
         case "payloads": return qsTr("Payloads")
+        case "shadowmount": return qsTr("ShadowMountPlus")
         }
         return ""
     }
@@ -201,6 +202,7 @@ ApplicationWindow {
         case "saves": return "archive"
         case "trophies": return "trophy"
         case "payloads": return "zap"
+        case "shadowmount": return "hard-drive"
         }
         return ""
     }
@@ -430,11 +432,17 @@ ApplicationWindow {
                                 anchors.fill: parent
                                 visible: window.view === "store"
                             }
+                            Item {
+                                id: shadowMountSlot
+                                anchors.fill: parent
+                                visible: window.view === "shadowmount"
+                            }
 
                             Item {
                                 anchors.fill: parent
                                 visible: window.view !== "games" && window.view !== "saves" && window.view !== "store"
                                          && window.view !== "payloads" && window.view !== "trophies"
+                                         && window.view !== "shadowmount"
 
                                 StreamArea {
                                     id: streamArea
@@ -680,6 +688,17 @@ ApplicationWindow {
         visible: window.view === "store" || window.overSection === "store"
         sourceComponent: StoreView {
             framed: window.overSection !== "store"
+            onBack: window.closeSection()
+        }
+    }
+    Loader {
+        // Only in builds with ShadowMountPlus's page (experimental).
+        active: typeof shadowMount !== "undefined" && shadowMount !== null
+        parent: window.overSection === "shadowmount" ? sectionOverlay.slot : shadowMountSlot
+        anchors.fill: parent
+        visible: window.view === "shadowmount" || window.overSection === "shadowmount"
+        sourceComponent: ShadowMountView {
+            framed: window.overSection !== "shadowmount"
             onBack: window.closeSection()
         }
     }

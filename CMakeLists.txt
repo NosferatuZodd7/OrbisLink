@@ -44,6 +44,12 @@ option(ORBISLINK_WITH_TRANSFER "Offer sending a Remote Play registration to Orbi
 # default and in the stable releases until it has been tried on real
 # consoles; the testing builds (release.yml, beta) turn it on.
 option(ORBISLINK_WITH_CONSOLE_ENV "Show the console's environment (activator settings, ShadowMountPlus, firmware advice)" OFF)
+# ShadowMountPlus's own page: its games (mount, move, uninstall where its API
+# allows them), uploads to the drives it offers and its settings, read only.
+# Experimental: off by default and in the stable releases until it has been
+# tried on a real PS5; the testing builds (release.yml, beta) turn it on,
+# marked experimental.
+option(ORBISLINK_WITH_SHADOWMOUNT "Offer ShadowMountPlus's page (games, moves, uploads)" OFF)
 set(NOVA_SDK_DIR "" CACHE PATH "A NOVA-SDK checkout; empty: fetched at NOVA_SDK_COMMIT")
 # The NOVA-SDK commit this tree is tested with (a full SHA, never a branch);
 # NOVA-HEN pins the same one, since a Bridge and a client on different SDKs may
@@ -407,6 +413,14 @@ if(ORBISLINK_BUILD_GUI)
 		if(ORBISLINK_WITH_CONSOLE_ENV)
 			target_sources(orbislink-gui PRIVATE compat/compat.qrc)
 			target_compile_definitions(orbislink-gui PRIVATE ORBISLINK_HAS_CONSOLE_ENV=1)
+		endif()
+		if(ORBISLINK_WITH_SHADOWMOUNT)
+			target_sources(orbislink-gui PRIVATE src/orbislink/qt/shadowmount_controller.cpp
+				src/orbislink/qt/shadowmount_selftest.cpp)
+			# The self-test's made-up console is the tests' own HTTP server.
+			set_source_files_properties(src/orbislink/qt/shadowmount_selftest.cpp PROPERTIES
+				INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+			target_compile_definitions(orbislink-gui PRIVATE ORBISLINK_HAS_SHADOWMOUNT=1)
 		endif()
 		if(TARGET orbislink_store)
 			target_sources(orbislink-gui PRIVATE src/orbislink/qt/store_controller.cpp

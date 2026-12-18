@@ -64,6 +64,7 @@
         <file alias="UploadConflictDialog.qml">UploadConflictDialog.qml</file>
         <file alias="ConfirmDialog.qml">ConfirmDialog.qml</file>
         <file alias="ShadowMountStartRow.qml">ShadowMountStartRow.qml</file>
+        <file alias="ShadowMountView.qml">ShadowMountView.qml</file>
         <file alias="DiscDropDialog.qml">DiscDropDialog.qml</file>
         <file alias="ArchivePasswordDialog.qml">ArchivePasswordDialog.qml</file>
         <file alias="NovaConnectDialog.qml">NovaConnectDialog.qml</file>

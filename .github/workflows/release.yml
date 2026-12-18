@@ -119,8 +119,10 @@ jobs:
       ORBISLINK_WITH_TRANSFER: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
       # NOVA pairing and Connect NOVA (experimental) likewise: testing builds only.
       ORBISLINK_WITH_NOVA: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
-      # The console's environment in "Health and safety" likewise: testing builds only.
+      # The console's environment in "Health and safety", and ShadowMountPlus's
+      # page (experimental), likewise: testing builds only.
       ORBISLINK_WITH_CONSOLE_ENV: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
+      ORBISLINK_WITH_SHADOWMOUNT: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
       # The vcpkg libraries, the same in ci.yml and release.yml: the cache
       # key is made from them.
       VCPKG_PORTS: curl opus json-c miniupnpc libevent openssl sdl2 protobuf pkgconf
@@ -287,6 +289,7 @@ jobs:
             -DORBISLINK_WITH_TRANSFER="${env:ORBISLINK_WITH_TRANSFER}" `
             -DORBISLINK_WITH_NOVA="${env:ORBISLINK_WITH_NOVA}" `
             -DORBISLINK_WITH_CONSOLE_ENV="${env:ORBISLINK_WITH_CONSOLE_ENV}" `
+            -DORBISLINK_WITH_SHADOWMOUNT="${env:ORBISLINK_WITH_SHADOWMOUNT}" `
             -DORBISLINK_VERSION_NAME="${env:ORBISLINK_RELEASE_VERSION}" `
             -DORBISLINK_REPOSITORY="${env:GITHUB_REPOSITORY}" 
       - name: Build
@@ -474,8 +477,10 @@ jobs:
       ORBISLINK_WITH_TRANSFER: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
       # NOVA pairing and Connect NOVA (experimental) likewise: testing builds only.
       ORBISLINK_WITH_NOVA: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
-      # The console's environment in "Health and safety" likewise: testing builds only.
+      # The console's environment in "Health and safety", and ShadowMountPlus's
+      # page (experimental), likewise: testing builds only.
       ORBISLINK_WITH_CONSOLE_ENV: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
+      ORBISLINK_WITH_SHADOWMOUNT: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
     steps:
       - uses: actions/checkout@v4
       - name: Fetch the graphical interface built by the previous job
@@ -534,8 +539,10 @@ jobs:
       ORBISLINK_WITH_TRANSFER: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
       # NOVA pairing and Connect NOVA (experimental) likewise: testing builds only.
       ORBISLINK_WITH_NOVA: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
-      # The console's environment in "Health and safety" likewise: testing builds only.
+      # The console's environment in "Health and safety", and ShadowMountPlus's
+      # page (experimental), likewise: testing builds only.
       ORBISLINK_WITH_CONSOLE_ENV: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
+      ORBISLINK_WITH_SHADOWMOUNT: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
@@ -574,8 +581,10 @@ jobs:
       ORBISLINK_WITH_TRANSFER: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
       # NOVA pairing and Connect NOVA (experimental) likewise: testing builds only.
       ORBISLINK_WITH_NOVA: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
-      # The console's environment in "Health and safety" likewise: testing builds only.
+      # The console's environment in "Health and safety", and ShadowMountPlus's
+      # page (experimental), likewise: testing builds only.
       ORBISLINK_WITH_CONSOLE_ENV: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
+      ORBISLINK_WITH_SHADOWMOUNT: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
     steps:
       - uses: actions/checkout@v4
         with:

@@ -22,6 +22,10 @@
 #ifdef ORBISLINK_HAS_TRANSFER
 #include "orbislink/qt/transfer_controller.h"
 #endif
+#ifdef ORBISLINK_HAS_SHADOWMOUNT
+#include "orbislink/qt/shadowmount_controller.h"
+#include "orbislink/qt/shadowmount_selftest.h"
+#endif
 #include "orbislink/settings/settings_store.h"
 #include "orbislink/qt/ftp_model.h"
 #include "orbislink/qt/queue_model.h"
@@ -203,6 +207,7 @@ int main(int argc, char **argv)
 	bool selfTestDrag = false;
 	bool selfTestSiblingTip = false;
 	bool selfTestConfirm = false;
+	bool selfTestShadowMount = false;
 	QStringList enqueuePaths;
 	QStringList uploadPaths;
 	QString ftpFolder;
@@ -259,6 +264,8 @@ int main(int argc, char **argv)
 			selfTestSiblingTip = true;
 		else if(argument == QStringLiteral("--selftest-confirm"))
 			selfTestConfirm = true;
+		else if(argument == QStringLiteral("--selftest-shadowmount"))
+			selfTestShadowMount = true;
 		else if(argument == QStringLiteral("--enqueue") && i + 1 < arguments.size())
 			enqueuePaths << arguments[++i];
 		else if(argument == QStringLiteral("--enqueue-ftp") && i + 1 < arguments.size())
@@ -377,6 +384,10 @@ int main(int argc, char **argv)
 	// Sending a Remote Play registration to OrbisLinkTV (orbislink-transfer/1).
 	auto transfer = std::make_unique<TransferController>(controller.get());
 #endif
+#ifdef ORBISLINK_HAS_SHADOWMOUNT
+	// ShadowMountPlus's page (ORBISLINK_WITH_SHADOWMOUNT, experimental).
+	auto shadowMount = std::make_unique<ShadowMountController>(controller.get());
+#endif
 
 	QQmlApplicationEngine engine;
 	QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
@@ -408,6 +419,11 @@ int main(int argc, char **argv)
 	engine.rootContext()->setContextProperty(QStringLiteral("store"), store.get());
 #else
 	engine.rootContext()->setContextProperty(QStringLiteral("store"), QVariant());
+#endif
+#ifdef ORBISLINK_HAS_SHADOWMOUNT
+	engine.rootContext()->setContextProperty(QStringLiteral("shadowMount"), shadowMount.get());
+#else
+	engine.rootContext()->setContextProperty(QStringLiteral("shadowMount"), QVariant());
 #endif
 
 #ifdef ORBISLINK_HAS_STREAM
@@ -683,6 +699,12 @@ int main(int argc, char **argv)
 			fputs(AppController::consoleEnvBuilt() ? "Console environment: offered\n"
 												   : "Console environment: not in this build\n",
 				stdout);
+			// ShadowMountPlus's page (ORBISLINK_WITH_SHADOWMOUNT, experimental).
+#ifdef ORBISLINK_HAS_SHADOWMOUNT
+			fputs("ShadowMountPlus page: offered\n", stdout);
+#else
+			fputs("ShadowMountPlus page: not in this build\n", stdout);
+#endif
 			// The console picker opened: no item may be cut short
 			// (tests/CMakeLists.txt checks this line, in English and Portuguese).
 			QObject *picker = nullptr;
@@ -718,6 +740,23 @@ int main(int argc, char **argv)
 			QCoreApplication::quit();
 		});
 	}
+
+#ifdef ORBISLINK_HAS_SHADOWMOUNT
+	// ShadowMountPlus's page against a made-up console (shadowmount_selftest.h).
+	if(selfTestShadowMount)
+	{
+		QTimer::singleShot(2500, &app, [&engine, &shadowMount]() {
+			shadowmountselftest::run(engine, *shadowMount);
+			QCoreApplication::quit();
+		});
+	}
+#else
+	if(selfTestShadowMount)
+	{
+		fputs("ShadowMountPlus page: not in this build\n", stdout);
+		return 1;
+	}
+#endif
 
 	// The card about OrbisLink TV, clicked through (sibling_tip_selftest.h).
 	if(selfTestSiblingTip)

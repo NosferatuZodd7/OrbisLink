@@ -247,6 +247,37 @@ if(TARGET orbislink-gui)
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-env;XDG_CONFIG_HOME=${gui_home}-env/config"
 		PASS_REGULAR_EXPRESSION "Console environment: ${console_env}\n"
 		TIMEOUT 60)
+	# ShadowMountPlus's page likewise: exactly when ORBISLINK_WITH_SHADOWMOUNT is on.
+	if(ORBISLINK_WITH_SHADOWMOUNT)
+		set(shadowmount_page "offered")
+	else()
+		set(shadowmount_page "not in this build")
+	endif()
+	add_test(NAME gui_shadowmount_page COMMAND orbislink-gui --software --print-diagnostics)
+	set_tests_properties(gui_shadowmount_page PROPERTIES
+		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-smp;XDG_CONFIG_HOME=${gui_home}-smp/config"
+		PASS_REGULAR_EXPRESSION "ShadowMountPlus page: ${shadowmount_page}\n"
+		TIMEOUT 60)
+	# The page clicked through against a made-up PS5 on 127.0.0.1: found, the
+	# network warning shown, a game name holding <img> fetches nothing, and
+	# Uninstall sends nothing after Esc and one request after Confirm; in both
+	# languages.
+	if(ORBISLINK_WITH_SHADOWMOUNT)
+		set(smp_steps "ShadowMountPlus page: found, 1 game\\(s\\)\nShadowMountPlus network warning: shown\nShadowMountPlus game name: plain text, 0 picture request\\(s\\)\nShadowMountPlus uninstall question: open, focus on Cancel\nShadowMountPlus uninstall after Esc: 0 sent\nShadowMountPlus uninstall after Confirm: 1 sent, [{]\"title_id\":\"PPSA00000\"[}]\n")
+		foreach(smp_case en pt)
+			set(smp_home "${gui_home}-smp-${smp_case}")
+			if(smp_case STREQUAL "pt")
+				file(WRITE "${smp_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"first_run_done\": true, \"language\": \"pt_PT\"}\n")
+			else()
+				file(WRITE "${smp_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"first_run_done\": true}\n")
+			endif()
+			add_test(NAME gui_shadowmount_${smp_case} COMMAND orbislink-gui --software --selftest-shadowmount)
+			set_tests_properties(gui_shadowmount_${smp_case} PROPERTIES
+				ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${smp_home};XDG_CONFIG_HOME=${smp_home}/config"
+				PASS_REGULAR_EXPRESSION "${smp_steps}"
+				TIMEOUT 60)
+		endforeach()
+	endif()
 	# The console picker opened: no item cut short, in English and in Portuguese.
 	add_test(NAME gui_console_menu COMMAND orbislink-gui --software --print-diagnostics)
 	set_tests_properties(gui_console_menu PROPERTIES
