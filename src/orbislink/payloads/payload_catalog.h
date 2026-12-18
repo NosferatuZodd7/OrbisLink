@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -28,6 +29,7 @@ struct CatalogPayload
 	// repository, and its licence as the repository states it ("" for none).
 	std::string origin;
 	std::string licence;
+	std::string tag; // its release's tag, as published
 };
 
 // The list as published; entries without a name, file or address are
@@ -95,6 +97,16 @@ std::string checksumsUrl(const OfficialTool &tool, const std::string &releaseJso
 // SHA-256 is its checksum. An entry of the list without one is taken as it
 // is; a tool from its author's release never is. Else why, for the log.
 bool matchesChecksum(const CatalogPayload &payload, const std::string &bytes, std::string *why);
+
+// Trust on first use, per release: `pins` keeps, for each tool and release
+// tag, the SHA-256 first verified for it. A release's file should never
+// change, so that tag is never taken with another one: false (with why) when
+// the entry's checksum is not the one kept. Entries of the list: always true.
+bool keepsItsPin(const std::map<std::string, std::map<std::string, std::string>> &pins,
+	const CatalogPayload &payload, std::string *why);
+// After a verified download: keeps the entry's SHA-256 for its tool and tag,
+// unless one is kept already (never replaced).
+void pinOnFirstUse(std::map<std::string, std::map<std::string, std::string>> *pins, const CatalogPayload &payload);
 
 // Whether a tool's version may be downloaded without asking first: the user
 // agreed to that version, or to an earlier one and let it update by itself.

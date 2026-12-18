@@ -592,6 +592,24 @@ ORBISLINK_TEST(payload_fetch_consent_is_off_until_given_and_kept)
 	CHECK(loose.payloadAutoUpdate.empty());
 }
 
+// The SHA-256 first verified for each release is kept, by tool and tag; only
+// a SHA-256 is read back.
+ORBISLINK_TEST(payload_release_pins_are_kept)
+{
+	CHECK(Settings().payloadPins.empty());
+	Settings settings;
+	settings.payloadPins["kstuff-lite"]["v1.11"] = std::string(64, 'a');
+	settings.payloadPins["kstuff-lite"]["v1.12"] = std::string(64, 'b');
+	settings.payloadPins["TITAN-CORE"]["v1.0.0"] = std::string(64, 'c');
+	bool ok = false;
+	CHECK(Settings::fromJson(settings.toJson(), &ok).payloadPins == settings.payloadPins);
+	CHECK(ok);
+	const Settings bad = Settings::fromJson(R"({"payload_pins": {"kstuff-lite": {"v1.11": "abc", "v1.12": 5,)"
+		R"("v1.13": ")" + std::string(64, 'A') + R"(", "": ")" + std::string(64, 'a') + R"("}, "TITAN-CORE": "x"}})", &ok);
+	CHECK(ok);
+	CHECK(bad.payloadPins.empty());
+}
+
 ORBISLINK_TEST(overlay_opacity_round_trip_within_its_limits)
 {
 	Settings settings;

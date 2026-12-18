@@ -1086,6 +1086,18 @@ bool PayloadsController::fetchFromLibrary(const QString &name, const std::atomic
 
 bool PayloadsController::mayFetch(const CatalogPayload &payload)
 {
+	// A release whose file changed since it was first downloaded: refused,
+	// whatever the user agreed to, with no way around it.
+	std::string why;
+	if(!keepsItsPin(app_->settings().payloadPins, payload, &why))
+	{
+		logWarning("Payloads: " + why + "; not used.");
+		emit finished(tr("%1 %2 was not used: the file published for this version changed since you first "
+						 "downloaded it, which a release should never do. Nothing was sent.")
+						  .arg(QString::fromStdString(payload.name), QString::fromStdString(payload.version)),
+			true);
+		return false;
+	}
 	const auto [agreed, autoUpdate] = fetchConsent(app_->settings(), payload.name);
 	if(payload.origin.empty() || fetchAgreed(agreed, autoUpdate, payload.version))
 		return true;
@@ -1093,6 +1105,15 @@ bool PayloadsController::mayFetch(const CatalogPayload &payload)
 					  .arg(QString::fromStdString(payload.name), QString::fromStdString(payload.version)),
 		true);
 	return false;
+}
+
+void PayloadsController::keepPin(const CatalogPayload &payload)
+{
+	if(payload.origin.empty())
+		return;
+	QMetaObject::invokeMethod(this, [this, payload]() {
+		app_->updateSettings([&payload](Settings &s) { pinOnFirstUse(&s.payloadPins, payload); });
+	}, Qt::QueuedConnection);
 }
 
 void PayloadsController::agreeToFetch(const QString &name, const QString &version)
@@ -1142,6 +1163,7 @@ void PayloadsController::runFromCatalog(const QString &name)
 			*error = true;
 			return tr("%1 could not be downloaded: %2").arg(name, why);
 		}
+		keepPin(payload);
 		return deliver(bytes, file, port, host, cancel.get(), error);
 	}, false);
 }
@@ -1174,7 +1196,7 @@ void PayloadsController::installFromCatalog(const QString &name, const QString &
 	}
 
 	const auto cancel = cancel_;
-	run(tr("Installing %1…").arg(name), [payload, name, into, older, cancel](FtpClient &ftp, bool *error) {
+	run(tr("Installing %1…").arg(name), [this, payload, name, into, older, cancel](FtpClient &ftp, bool *error) {
 		std::vector<uint8_t> bytes;
 		QString why;
 		if(!fetchPayload(payload, cancel.get(), &bytes, &why))
@@ -1182,6 +1204,7 @@ void PayloadsController::installFromCatalog(const QString &name, const QString &
 			*error = true;
 			return tr("%1 could not be downloaded: %2").arg(name, why);
 		}
+		keepPin(payload);
 		// PLDMGR keeps each payload in a folder of its name.
 		const std::string dir = into.nested ? into.path + "/" + folderNameOf(payload.name) : into.path;
 		const std::string remote = dir + "/" + payload.filename;

@@ -182,9 +182,13 @@ private:
 	// The copies of a payload in the folders read: [{ folder, path, name,
 	// version, autoStart }].
 	QVariantList copiesOf(const payloads::CatalogPayload &payload) const;
-	// Whether a tool from its author's release may be downloaded now; else
-	// says why, for a notice.
+	// Whether a tool from its author's release may be downloaded now (agreed
+	// to, and its release's file unchanged since first downloaded); else says
+	// why, for a notice.
 	bool mayFetch(const payloads::CatalogPayload &payload);
+	// After a verified download, from any thread: keeps its SHA-256 for its
+	// release, the first time.
+	void keepPin(const payloads::CatalogPayload &payload);
 	std::vector<payloads::CatalogPayload> catalogList_;
 	QVariantList catalog_;
 	bool catalogLoading_ = false;

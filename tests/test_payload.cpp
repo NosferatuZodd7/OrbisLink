@@ -162,6 +162,7 @@ ORBISLINK_TEST(kstuff_lite_comes_only_from_its_own_release_with_a_known_checksum
 	CHECK(payloads::isFileOf(kstuff, "kstuff.elf"));
 	CHECK(payloads::isFileOf(kstuff, "KSTUFF-LITE_v1.10.elf"));
 
+	CHECK_EQ(kstuff.tag, std::string("v1.11"));
 
 	// A release with no checksums file, no digest and no hash pinned for it:
 	// refused, saying so. A null digest is no digest.
@@ -258,6 +259,69 @@ ORBISLINK_TEST(kstuff_lite_comes_only_from_its_own_release_with_a_known_checksum
 	// The pin is for that release only.
 	pinned.pinnedTag = "v1.10";
 	CHECK(!payloads::fromRelease(pinned, bare, "", &kstuff, &why));
+}
+
+// Trust on first use, per release: the SHA-256 first verified for a tag is
+// kept, and that tag is never taken with another one; a new tag asks first
+// (unless its automatic updates are on) and gets its own.
+ORBISLINK_TEST(a_release_whose_file_changed_since_first_use_is_refused)
+{
+	using payloads::kKstuffLite;
+	const auto releaseOf = [](const std::string &tag, const std::string &bytes) {
+		const std::string at = "https://github.com/EchoStretch/kstuff-lite/releases/download/" + tag + "/kstuff.elf";
+		payloads::CatalogPayload payload;
+		std::string why;
+		CHECK(payloads::fromRelease(kKstuffLite,
+			R"({"tag_name":")" + tag + R"(","assets":[{"name":"kstuff.elf","digest":"sha256:)" + sha256Hex(bytes)
+				+ R"(","browser_download_url":")" + at + R"("}]})",
+			"", &payload, &why));
+		return payload;
+	};
+	std::map<std::string, std::map<std::string, std::string>> pins;
+	std::string why;
+
+	// The right file: taken, and its SHA-256 kept for that tag.
+	const payloads::CatalogPayload first = releaseOf("v1.11", "kstuff v1.11");
+	CHECK(payloads::keepsItsPin(pins, first, &why));
+	CHECK(payloads::matchesChecksum(first, "kstuff v1.11", &why));
+	payloads::pinOnFirstUse(&pins, first);
+	CHECK_EQ(pins["kstuff-lite"]["v1.11"], sha256Hex("kstuff v1.11"));
+	CHECK(payloads::keepsItsPin(pins, first, &why));
+	// The wrong bytes: refused, saying so.
+	CHECK(!payloads::matchesChecksum(first, "something else", &why));
+	CHECK(why.find("kstuff.elf's SHA-256 is " + sha256Hex("something else")) == 0);
+
+	// The same tag published again with another file: refused before any
+	// download, whatever was agreed, and the pin stays.
+	const payloads::CatalogPayload changed = releaseOf("v1.11", "kstuff v1.11, replaced");
+	CHECK(payloads::fetchAgreed("1.11", true, changed.version));
+	CHECK(!payloads::keepsItsPin(pins, changed, &why));
+	CHECK_EQ(why, "kstuff-lite v1.11: its release now gives kstuff.elf the SHA-256 " + sha256Hex("kstuff v1.11, replaced")
+		+ "; " + sha256Hex("kstuff v1.11") + " was verified when it was first downloaded");
+	payloads::pinOnFirstUse(&pins, changed);
+	CHECK_EQ(pins["kstuff-lite"]["v1.11"], sha256Hex("kstuff v1.11"));
+
+	// A new tag: asked first unless its automatic updates are on, then its own pin.
+	const payloads::CatalogPayload next = releaseOf("v1.12", "kstuff v1.12");
+	CHECK(!payloads::fetchAgreed("1.11", false, next.version));
+	CHECK(payloads::fetchAgreed("1.11", true, next.version));
+	CHECK(payloads::keepsItsPin(pins, next, &why));
+	payloads::pinOnFirstUse(&pins, next);
+	CHECK_EQ(pins["kstuff-lite"].size(), size_t(2));
+	CHECK_EQ(pins["kstuff-lite"]["v1.12"], sha256Hex("kstuff v1.12"));
+	CHECK_EQ(pins["kstuff-lite"]["v1.11"], sha256Hex("kstuff v1.11"));
+
+	// Pins are per tool, and entries of the community list have none.
+	payloads::CatalogPayload titan = first;
+	titan.name = "TITAN-CORE";
+	CHECK(payloads::keepsItsPin(pins, titan, &why));
+	payloads::CatalogPayload listed;
+	listed.name = "kstuff-lite";
+	listed.tag = "v1.11";
+	listed.checksum = std::string(64, 'e');
+	CHECK(payloads::keepsItsPin(pins, listed, &why));
+	payloads::pinOnFirstUse(&pins, listed);
+	CHECK_EQ(pins["kstuff-lite"]["v1.11"], sha256Hex("kstuff v1.11"));
 }
 
 ORBISLINK_TEST(a_download_whose_checksum_differs_is_refused_and_says_why)

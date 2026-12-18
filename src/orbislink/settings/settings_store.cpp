@@ -266,6 +266,15 @@ std::string Settings::toJson() const
 	for(const auto &pair : payloadAutoUpdate)
 		autoUpdate.set(pair.first, Json::fromBool(pair.second));
 	root.set("payload_auto_update", autoUpdate);
+	Json pins = Json::makeObject();
+	for(const auto &tool : payloadPins)
+	{
+		Json tags = Json::makeObject();
+		for(const auto &pair : tool.second)
+			tags.set(pair.first, Json::fromString(pair.second));
+		pins.set(tool.first, tags);
+	}
+	root.set("payload_pins", pins);
 	Json places = Json::makeArray();
 	for(const LibraryLocation &place : libraryLocations)
 	{
@@ -540,6 +549,14 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 	for(const auto &pair : root["payload_auto_update"].members())
 		if(pair.second.toBool(false))
 			settings.payloadAutoUpdate[pair.first] = true;
+	// Only a SHA-256 (64 lower-case hex digits) for a tag.
+	for(const auto &tool : root["payload_pins"].members())
+		for(const auto &pair : tool.second.members())
+		{
+			const std::string hash = pair.second.toString();
+			if(!pair.first.empty() && hash.size() == 64 && hash.find_first_not_of("0123456789abcdef") == std::string::npos)
+				settings.payloadPins[tool.first][pair.first] = hash;
+		}
 	if(root["library_locations"].isArray())
 		for(const Json &input : root["library_locations"].items())
 		{

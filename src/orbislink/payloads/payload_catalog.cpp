@@ -360,6 +360,7 @@ bool fromRelease(const OfficialTool &tool, const std::string &releaseJson, const
 	payload.checksum = checksum;
 	payload.origin = tool.repository;
 	payload.licence = tool.licence;
+	payload.tag = tag;
 	*out = payload;
 	return true;
 }
@@ -376,6 +377,28 @@ bool matchesChecksum(const CatalogPayload &payload, const std::string &bytes, st
 			+ (payload.origin.empty() ? std::string("the list") : "its release at " + payload.origin) + " gives "
 			+ (payload.checksum.empty() ? std::string("none") : payload.checksum);
 	return false;
+}
+
+bool keepsItsPin(const std::map<std::string, std::map<std::string, std::string>> &pins,
+	const CatalogPayload &payload, std::string *why)
+{
+	const auto tool = pins.find(payload.name);
+	if(payload.origin.empty() || tool == pins.end())
+		return true;
+	const auto kept = tool->second.find(payload.tag);
+	if(kept == tool->second.end() || kept->second == payload.checksum)
+		return true;
+	if(why)
+		*why = payload.name + " " + payload.tag + ": its release now gives " + payload.filename + " the SHA-256 "
+			+ (payload.checksum.empty() ? std::string("none") : payload.checksum) + "; " + kept->second
+			+ " was verified when it was first downloaded";
+	return false;
+}
+
+void pinOnFirstUse(std::map<std::string, std::map<std::string, std::string>> *pins, const CatalogPayload &payload)
+{
+	if(!payload.origin.empty() && !payload.tag.empty() && payload.checksum.size() == 64)
+		(*pins)[payload.name].emplace(payload.tag, payload.checksum);
 }
 
 bool fetchAgreed(const std::string &agreedVersion, bool autoUpdate, const std::string &version)
