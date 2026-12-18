@@ -110,125 +110,63 @@ Everything still missing, and why, is in [Limitations](#limitations).
 
 ## Features
 
-Taken on a real PS4 (GoldHEN) with v1.4.3.
+Screenshots made by `scripts/screenshots.sh` against the bundled mock consoles,
+with example data only: no real console, network or account is shown.
 
-![Remote Play with the transfers](docs/images/real/01-remote-play.webp)
-
-*Remote Play of a PS4 in the middle of the window, the transfers on the right:
-a game extracted from its archive is being sent and installed (Extract → Send
-→ Install), its update waiting to go after it.*
-
-| PS5 without a jailbreak | Its microphone in a voice party |
-|---|---|
-| ![PS5 Remote Play](docs/images/real/28-ps5-no-jailbreak.webp) | ![PS5 party voice chat](docs/images/real/29-ps5-party-mic.webp) |
-
-*Remote Play needs no jailbreak: here a PS5 on firmware 14.23 at 720p/60
-with sound, and the PC's microphone heard in a voice party. What needs the
-console's FTP (the save vault, payloads, transfers) says so instead.*
-
-| Drag a package onto the window | The console downloads it and installs |
-|---|---|
-| ![Drag and drop](docs/images/real/22-drag-and-drop.webp) | ![Install started](docs/images/real/23-install-started.webp) |
-
-*A package dropped on the window installs directly (the console downloads it
-from this PC) or goes over FTP; a folder is searched for its packages. The
-queue shows each install's speed and time left.*
-
-| Playing over Remote Play | Keyboard map |
-|---|---|
-| ![Remote Play in a game](docs/images/real/17-remote-play-game.webp) | ![Keyboard map](docs/images/real/16-keyboard-map.webp) |
-
-*720p or 1080p at 60 fps, with sound and the microphone; the bar over the
-picture has the controller, the keyboard map, the sound, the aspect and full
-screen. With no controller connected, the keyboard acts as one: every key can
-be changed on the map, and the change is saved.*
-
-| Your consoles | Adding a console |
-|---|---|
-| ![Consoles](docs/images/real/03-consoles.webp) | ![Add console](docs/images/real/09-add-console.webp) |
+![Your consoles with the queue](docs/images/01-queue.png)
 
 *Each console (PS4 or PS5) has its own card with its state. One click
 connects: the app checks the console, wakes it if it is in rest mode, waits
 until it is ready and connects — or opens the registration if this PC is not
-registered on it yet. A console that never answers the network search but
-takes a direct connection says so. The dashed card adds another console, by
-searching the network or by IP.*
+registered on it yet. The queue on the right shows each job's speed and time
+left.*
 
-### Pages over Remote Play
-
-| Games library | Payloads — one being run |
+| Drag a package onto the window | Registering this PC |
 |---|---|
-| ![Games over Remote Play](docs/images/real/02-library-over-remote-play.webp) | ![Payloads over Remote Play](docs/images/real/18-payloads-over-remote-play.webp) |
+| ![Drag and drop](docs/images/02-drop-overlay.png) | ![Register this PC](docs/images/07-register-console.png) |
 
-| PS1/PS2 converter | A disc, ready to convert |
+*A package dropped on the window installs directly (the console downloads it
+from this PC) or goes over FTP; a folder is searched for its packages.*
+
+| Remote Play | Keyboard map |
 |---|---|
-| ![PS1/PS2 converter](docs/images/real/12-converter.webp) | ![Converter details](docs/images/real/19-converter-details.webp) |
+| ![Remote Play](docs/images/06-remote-play.png) | ![Keyboard map](docs/images/12-keyboard-map.png) |
 
-| 1. Converted on this PC | 2. Sent to the console | 3. Installed | 4. Ready on the console |
-|---|---|---|---|
-| ![Converting](docs/images/real/24-convert.webp) | ![Sending](docs/images/real/25-send.webp) | ![Installing](docs/images/real/26-install.webp) | ![Ready to use](docs/images/real/27-ready.webp) |
+*720p or 1080p at 60 fps, with sound and the microphone. With no controller
+connected, the keyboard acts as one: every key can be changed on the map, and
+the change is saved. Remote Play needs no jailbreak; what needs the console's
+FTP (the save vault, payloads, transfers) says so instead.*
 
-*A PS2 disc on its way: made into a PS4 package on this PC, sent to the
-console and installed, each step with its own bar, speed and time left —
-then the PS4 says it is ready to play.*
+### Games, store, save vault and payloads
 
-*Games, the store, the save vault and payloads open over the picture, with a
-slider for how see-through they are, so the game stays in sight. Games: every
-place games can be, on the console and on this PC — a game downloaded as an
-archive shows as one game, and **Extract and install** does the rest. The
-PS1/PS2 converter: the discs in a folder of the PC, each recognised from the
-disc itself.*
-
-### Captures
-
-| The console's captures | One shown whole |
+| Games | Games library |
 |---|---|
-| ![Captures](docs/images/real/20-captures.webp) | ![Capture](docs/images/real/21-capture-view.webp) |
+| ![Games](docs/images/13-games.png) | ![Games library](docs/images/14-library.png) |
 
-*The console's screenshots and clips, newest first. A click shows one whole
-(← → for the next), with **Copy to this PC** and **Pick**; the picked ones are
-copied together, or deleted from the console.*
+*Every place games can be, on the console and on this PC. The PS1/PS2
+converter makes a PS4 package from a disc in a folder of this PC.*
 
-### Store, save vault, payloads and files
-
-| Homebrew store | An app of the store |
+| Homebrew store | Save vault |
 |---|---|
-| ![Homebrew store](docs/images/real/04-store.webp) | ![Store app](docs/images/real/05-store-details.webp) |
+| ![Homebrew store](docs/images/17-store.png) | ![Save vault](docs/images/15-saves.png) |
 
-*The apps of homebrew.page and PKG-Zone together, the most downloaded first,
-each with the consoles it is for (PS4, PS5), its store's tag, and whether it
-is installed or has an update.*
-
-| Save vault | Payloads — PS4 (GoldHEN) |
+| Payloads — PS4 (GoldHEN) | Payloads — PS5 |
 |---|---|
-| ![Save vault](docs/images/real/07-save-vault.webp) | ![Payloads](docs/images/real/06-payloads.webp) |
+| ![Payloads](docs/images/16-payloads.png) | ![Payloads on a PS5](docs/images/18-payloads-ps5.png) |
 
-*Save vault: every save on the console, whose it is, and whether this PC has
-a backup of it; a PS4 game's saves also go to a PS5 of the same PSN account.
-Payloads: GoldHEN's payloads and plugins, each saying what it does, sent to
-its loader with one click.*
+### Files and settings
 
 | Console files (FTP) | File menu |
 |---|---|
-| ![FTP](docs/images/real/10-ftp-browser.webp) | ![File menu](docs/images/real/11-file-menu.webp) |
+| ![FTP](docs/images/03-ftp-browser.png) | ![File menu](docs/images/05-file-menu.png) |
 
 *In the FTP browser, every file and folder has its own menu: download to the
-PC, prepare for dragging out of the window, copy the path, rename, move or
-copy on the console, edit a text file in place, change permissions, delete
-on the console. The list filters by name, sorts by name, size or date, and
-works from the keyboard.*
+PC, copy the path, rename, move or copy on the console, edit a text file in
+place, change permissions, delete on the console.*
 
-### Settings
-
-| Consoles | Account IDs (PSID) | General |
-|---|---|---|
-| ![Settings: consoles](docs/images/real/13-settings-consoles.webp) | ![Settings: Account IDs](docs/images/real/14-settings-accounts.webp) | ![Settings: general](docs/images/real/15-settings-general.webp) |
-
-*Every console saved on this PC, the PSN Account IDs registered on them
-(each with its own Remote Play PIN), and where updates come from: the stable
-versions, or the test builds of the `beta` branch.*
-
-Only the PSN account names (and the Account ID number) are blurred.
+| Settings | Log and diagnostics |
+|---|---|
+| ![Settings](docs/images/04-settings.png) | ![Log and diagnostics](docs/images/08-diagnostics.png) |
 
 ## Requirements
 
