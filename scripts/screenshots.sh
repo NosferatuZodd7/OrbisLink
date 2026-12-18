@@ -80,6 +80,7 @@ cleanup() {
 	[ -n "${MOCK_PID:-}" ] && kill "$MOCK_PID" 2>/dev/null || true
 	[ -n "${MOCK5_PID:-}" ] && kill "$MOCK5_PID" 2>/dev/null || true
 	[ -n "${XVFB_PID:-}" ] && kill "$XVFB_PID" 2>/dev/null || true
+	[ -z "${DISPLAY_LOCK:-}" ] || rm -rf "$DISPLAY_LOCK"
 	rm -rf "$WORK"
 }
 trap cleanup EXIT
@@ -180,16 +181,26 @@ print("%dx%d" % (math.ceil(int(w) * f) + 120, math.ceil(int(h) * f) + 100))' "$S
 fi
 [ -z "$SCALE" ] || export QT_SCALE_FACTOR="$SCALE"
 if [ "$DISPLAY_NUM" = auto ]; then
-	# Xvfb takes the first free display itself and says which.
-	Xvfb -displayfd 3 -screen 0 "${SCREEN}x24" 3>"$WORK/display" >/dev/null 2>&1 &
-	XVFB_PID=$!
-	for _ in $(seq 50); do [ -s "$WORK/display" ] && break; sleep 0.1; done
-	[ -s "$WORK/display" ] || { echo "Xvfb did not start." >&2; exit 1; }
-	DISPLAY_NUM=":$(cat "$WORK/display")"
-else
-	Xvfb "$DISPLAY_NUM" -screen 0 "${SCREEN}x24" >/dev/null 2>&1 &
-	XVFB_PID=$!
+	# Not Xvfb's -displayfd: in a network namespace of its own every run is
+	# given :0, and the last to start takes the socket in /tmp from the
+	# others. A folder per display says whose it is; one left by a run that
+	# is gone is taken over.
+	for number in $(seq 100 599); do
+		lock="/tmp/.orbislink-shots-display-$number"
+		if [ -d "$lock" ] && ! kill -0 "$(cat "$lock/pid" 2>/dev/null)" 2>/dev/null; then
+			rm -rf "$lock"
+		fi
+		if [ ! -e "/tmp/.X11-unix/X$number" ] && mkdir "$lock" 2>/dev/null; then
+			echo $$ > "$lock/pid"
+			DISPLAY_LOCK="$lock"
+			break
+		fi
+	done
+	[ -n "${DISPLAY_LOCK:-}" ] || { echo "No free X display from :100 to :599." >&2; exit 1; }
+	DISPLAY_NUM=":$number"
 fi
+Xvfb "$DISPLAY_NUM" -screen 0 "${SCREEN}x24" >/dev/null 2>&1 &
+XVFB_PID=$!
 echo "==> Xvfb on $DISPLAY_NUM"
 
 echo "==> fake console"
@@ -263,8 +274,14 @@ shot() {
 	# The full output is kept: when the screenshot fails, what matters
 	# is what the application said, not a bare "failed".
 	local output="$WORK/gui-$name.log"
-	DISPLAY="$DISPLAY_NUM" XDG_CONFIG_HOME="$CONFIG" HOME="$DEMO_HOME" QT_QPA_PLATFORM=xcb \
-		"$GUI" --screenshot "$OUT/$name" "${DRIVER[@]}" "$@" > "$output" 2>&1 || true
+	# An app that never comes to its screenshot is stopped, and tried once more.
+	rm -f "$OUT/$name"
+	for _ in 1 2; do
+		DISPLAY="$DISPLAY_NUM" XDG_CONFIG_HOME="$CONFIG" HOME="$DEMO_HOME" QT_QPA_PLATFORM=xcb \
+			timeout -k 5 180 "$GUI" --screenshot "$OUT/$name" "${DRIVER[@]}" "$@" > "$output" 2>&1 || true
+		[ ! -s "$OUT/$name" ] || break
+		rm -f "$CONFIG/orbislink/queue.json"
+	done
 	grep -iE "screenshot|warning: n" "$output" || true
 	# A scene that failed left a picture of something else.
 	if grep -q "shot driver: " "$output"; then
