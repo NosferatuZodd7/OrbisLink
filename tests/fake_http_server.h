@@ -9,12 +9,18 @@
 // "body", "close"}. A request gets the first route whose method and path
 // match ("*" matches any), unless prefer() picked another route of the same
 // method and path; "close": true drops the connection without a reply.
+//
+// serveRoutes() reads a folder of per-route files instead
+// (tests/fixtures/shadowmount): {route, method, responses: [{name,
+// http_status, body}]}, each response a route named "<route>#<name>".
 
 #include "orbislink/common/json.h"
 #include "orbislink/net/socket_compat.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <map>
@@ -59,6 +65,35 @@ inline std::vector<FixtureRoute> loadFixture(const std::string &file)
 	return routes;
 }
 
+// The responses of every per-route file in `folder`, in file-name order.
+inline std::vector<FixtureRoute> loadRouteFolder(const std::string &folder)
+{
+	std::vector<std::filesystem::path> files;
+	for(const auto &entry : std::filesystem::directory_iterator(folder))
+		if(entry.path().extension() == ".json")
+			files.push_back(entry.path());
+	std::sort(files.begin(), files.end());
+	std::vector<FixtureRoute> routes;
+	for(const auto &file : files)
+	{
+		std::ifstream in(file, std::ios::binary);
+		std::stringstream text;
+		text << in.rdbuf();
+		const Json json = Json::parse(text.str());
+		for(const Json &item : json["responses"].items())
+		{
+			FixtureRoute route;
+			route.method = json["method"].toString();
+			route.path = json["route"].toString();
+			route.name = route.path + "#" + item["name"].toString();
+			route.status = static_cast<int>(item["http_status"].toInt(200));
+			route.body = item["body"].dump();
+			routes.push_back(route);
+		}
+	}
+	return routes;
+}
+
 class FakeHttpServer
 {
 public:
@@ -75,7 +110,8 @@ public:
 	FakeHttpServer() { initSocketsOnce(); }
 	~FakeHttpServer() { stop(); }
 
-	bool start()
+	// `port` 0: one the system picks.
+	bool start(uint16_t port = 0)
 	{
 		listen_ = socket(AF_INET, SOCK_STREAM, 0);
 		if(listen_ == ORBISLINK_INVALID_SOCKET)
@@ -84,7 +120,7 @@ public:
 		setsockopt(listen_, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char *>(&reuse), sizeof(reuse));
 		struct sockaddr_in addr {};
 		addr.sin_family = AF_INET;
-		addr.sin_port = 0;
+		addr.sin_port = htons(port);
 		inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
 		if(bind(listen_, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0)
 			return false;
@@ -128,6 +164,25 @@ public:
 		routes_ = loadFixture(file);
 		return !routes_.empty();
 	}
+	// Answers from per-route folders; a later folder's route replaces an
+	// earlier one's (1.7beta1's changes over 1.7). False when none was read.
+	bool serveRoutes(const std::vector<std::string> &folders)
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		routes_.clear();
+		for(const std::string &folder : folders)
+		{
+			const std::vector<FixtureRoute> added = loadRouteFolder(folder);
+			routes_.erase(std::remove_if(routes_.begin(), routes_.end(),
+							  [&added](const FixtureRoute &old) {
+								  return std::any_of(added.begin(), added.end(),
+									  [&old](const FixtureRoute &route) { return route.path == old.path; });
+							  }),
+				routes_.end());
+			routes_.insert(routes_.end(), added.begin(), added.end());
+		}
+		return !routes_.empty();
+	}
 	// Answers its method and path with the route of that name from now on.
 	void prefer(const std::string &name)
 	{
@@ -162,6 +217,8 @@ public:
 		return found == bodies_.end() ? std::string() : found->second;
 	}
 	int requests() const { return requests_.load(); }
+	// Connections accepted, with or without a request.
+	int connections() const { return connections_.load(); }
 	// How many requests went to `path`.
 	int hits(const std::string &path) const
 	{
@@ -215,6 +272,7 @@ private:
 				closeSocketHandle(client);
 				break;
 			}
+			++connections_;
 			std::string request;
 			char buffer[2048];
 			size_t contentLength = 0;
@@ -279,6 +337,7 @@ private:
 	uint16_t port_ = 0;
 	std::atomic<bool> running_ { false };
 	std::atomic<int> requests_ { 0 };
+	std::atomic<int> connections_ { 0 };
 	std::thread thread_;
 	Handler handler_;
 	mutable std::mutex mutex_;

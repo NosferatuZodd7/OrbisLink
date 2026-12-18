@@ -1,0 +1,55 @@
+{
+  "fake_data": true,
+  "shadowmount_version": "1.7beta1 (tag @ 4102fa7)",
+  "method": "POST",
+  "route": "/api/v1/games/storage/status",
+  "operationId": "getStorageJobStatus",
+  "destructive_class": "read",
+  "note": "",
+  "request": {
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "job_id": 7
+    }
+  },
+  "responses": [
+    {
+      "name": "poll_transferring",
+      "http_status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      "body": {
+        "status": 0,
+        "job_id": 7,
+        "operation": "move",
+        "state": "transferring",
+        "active": true,
+        "cancellable": true,
+        "cancel_requested": false,
+        "title_id": "PPSA00000",
+        "source_type": "folder",
+        "source": "/mnt/usb0/games/PPSA00000",
+        "runtime_source": "/mnt/usb0/games/PPSA00000",
+        "destination": "/mnt/usb1/games/PPSA00000",
+        "delete_source": false,
+        "total_bytes": 21474836480,
+        "processed_bytes": 9126805504,
+        "total_files": 1200,
+        "processed_files": 510,
+        "progress_percent": 42.5,
+        "speed_bytes_per_second": 95000000,
+        "elapsed_ms": 96000,
+        "affected_titles": 1,
+        "result_status": 0,
+        "result_error": "",
+        "scan_queued": false
+      }
+    }
+  ],
+  "schema_source": "https://github.com/drakmor/ShadowMountPlus/blob/4102fa7aa54961ad4a77df7919fcc3f17d1c05c4/docs/openapi.yaml",
+  "caveats": "Bodies follow the documented schema but every value is FAKE. Error texts, the errno chosen for error_reason cases, timestamp formats, image runtime_path/mount_point, icon_url query shape and stream_port are illustrative, not recorded from a console."
+}

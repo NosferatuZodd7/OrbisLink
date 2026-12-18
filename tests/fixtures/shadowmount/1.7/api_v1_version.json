@@ -1,0 +1,108 @@
+{
+  "fake_data": true,
+  "shadowmount_version": "1.7 (branch 1.7 @ 9655b9d)",
+  "method": "POST",
+  "route": "/api/v1/version",
+  "operationId": "getVersion",
+  "destructive_class": "read",
+  "note": "Primary detection probe. Use api_version + capabilities, not the version string.",
+  "request": {
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {}
+  },
+  "responses": [
+    {
+      "name": "ok",
+      "http_status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      "body": {
+        "status": 0,
+        "api_version": 1,
+        "shadowmount_version": "1.7",
+        "capabilities": [
+          "web_ui",
+          "storage_space",
+          "storage_eject",
+          "list_images",
+          "list_games",
+          "game_info",
+          "game_data_sizes",
+          "pkg_install",
+          "pkg_browser_stream",
+          "smb2_smb3",
+          "game_icon",
+          "mount_game",
+          "unmount_game",
+          "uninstall_game",
+          "uninstall_game_content",
+          "install_game_source",
+          "move_game_source",
+          "copy_game_source",
+          "delete_game_source",
+          "unpack_game_image",
+          "storage_job_status",
+          "storage_job_cancel",
+          "list_manual_sources",
+          "add_manual_source",
+          "remove_manual_source",
+          "manage_settings",
+          "read_debug_log",
+          "read_kernel_log",
+          "rescan"
+        ]
+      }
+    },
+    {
+      "name": "ok_git_describe_version",
+      "http_status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      "body": {
+        "status": 0,
+        "api_version": 1,
+        "shadowmount_version": "1.7beta12-3-gabc123",
+        "capabilities": [
+          "web_ui",
+          "storage_space",
+          "storage_eject",
+          "list_images",
+          "list_games",
+          "game_info",
+          "game_data_sizes",
+          "pkg_install",
+          "pkg_browser_stream",
+          "smb2_smb3",
+          "game_icon",
+          "mount_game",
+          "unmount_game",
+          "uninstall_game",
+          "uninstall_game_content",
+          "install_game_source",
+          "move_game_source",
+          "copy_game_source",
+          "delete_game_source",
+          "unpack_game_image",
+          "storage_job_status",
+          "storage_job_cancel",
+          "list_manual_sources",
+          "add_manual_source",
+          "remove_manual_source",
+          "manage_settings",
+          "read_debug_log",
+          "read_kernel_log",
+          "rescan"
+        ]
+      },
+      "note": "Makefile builds SHADOWMOUNT_VERSION from `git describe --tags`; untagged builds report this shape (fake hash)"
+    }
+  ],
+  "schema_source": "https://github.com/drakmor/ShadowMountPlus/blob/9655b9d8c757c2b937ccc36a89f0e391d299dcde/docs/openapi.yaml",
+  "caveats": "Bodies follow the documented schema but every value is FAKE. Error texts, the errno chosen for error_reason cases, timestamp formats, image runtime_path/mount_point, icon_url query shape and stream_port are illustrative, not recorded from a console."
+}

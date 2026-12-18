@@ -1,0 +1,74 @@
+{
+  "fake_data": true,
+  "shadowmount_version": "1.7beta1 (tag @ 4102fa7)",
+  "method": "POST",
+  "route": "/api/v1/games",
+  "operationId": "listGames",
+  "destructive_class": "read",
+  "note": "",
+  "request": {
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "include_size": false
+    }
+  },
+  "responses": [
+    {
+      "name": "ok",
+      "http_status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      "body": {
+        "status": 0,
+        "count": 2,
+        "size_included": false,
+        "games": [
+          {
+            "path": "/mnt/usb0/games/PPSA00000",
+            "runtime_path": "/mnt/usb0/games/PPSA00000",
+            "source_type": "folder",
+            "image_type": "",
+            "platform": "ps5",
+            "title_id": "PPSA00000",
+            "content_id": "EP0000-PPSA00000_00-EXEMPLO000000000",
+            "title_name": "Jogo de Exemplo",
+            "last_access_time": "2026-12-01 20:00:00.000",
+            "install_time": "2026-11-30 18:00:00.000",
+            "icon_url": "/api/v1/games/icon?title_id=PPSA00000",
+            "app_db_size_bytes": 0,
+            "installed": true,
+            "managed": true,
+            "mounted": false,
+            "image_backed": false,
+            "source_available": true
+          },
+          {
+            "path": "/mnt/usb0/games/PPSA00001.ffpkg",
+            "runtime_path": "/mnt/shadowmnt/PPSA00001",
+            "source_type": "image",
+            "image_type": "ufs",
+            "platform": "ps5",
+            "title_id": "PPSA00001",
+            "content_id": "EP0000-PPSA00001_00-EXEMPLO000000001",
+            "title_name": "Jogo de Exemplo 2",
+            "last_access_time": "2026-12-01 20:00:00.000",
+            "install_time": "2026-11-30 18:00:00.000",
+            "icon_url": "/api/v1/games/icon?title_id=PPSA00001",
+            "app_db_size_bytes": 0,
+            "installed": true,
+            "managed": true,
+            "mounted": true,
+            "image_backed": true,
+            "source_available": true
+          }
+        ]
+      }
+    }
+  ],
+  "schema_source": "https://github.com/drakmor/ShadowMountPlus/blob/4102fa7aa54961ad4a77df7919fcc3f17d1c05c4/docs/openapi.yaml",
+  "caveats": "Bodies follow the documented schema but every value is FAKE. Error texts, the errno chosen for error_reason cases, timestamp formats, image runtime_path/mount_point, icon_url query shape and stream_port are illustrative, not recorded from a console."
+}

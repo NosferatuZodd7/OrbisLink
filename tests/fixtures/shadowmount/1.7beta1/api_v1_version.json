@@ -1,0 +1,56 @@
+{
+  "fake_data": true,
+  "shadowmount_version": "1.7beta1 (tag @ 4102fa7)",
+  "method": "POST",
+  "route": "/api/v1/version",
+  "operationId": "getVersion",
+  "destructive_class": "read",
+  "note": "",
+  "request": {
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {}
+  },
+  "responses": [
+    {
+      "name": "ok",
+      "http_status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      "body": {
+        "status": 0,
+        "api_version": 1,
+        "shadowmount_version": "1.7beta1",
+        "capabilities": [
+          "web_ui",
+          "storage_space",
+          "list_images",
+          "list_games",
+          "game_info",
+          "game_icon",
+          "mount_game",
+          "unmount_game",
+          "uninstall_game",
+          "move_game_source",
+          "copy_game_source",
+          "delete_game_source",
+          "unpack_game_image",
+          "storage_job_status",
+          "storage_job_cancel",
+          "list_manual_sources",
+          "add_manual_source",
+          "remove_manual_source",
+          "manage_settings",
+          "read_debug_log",
+          "read_kernel_log",
+          "rescan"
+        ]
+      }
+    }
+  ],
+  "schema_source": "https://github.com/drakmor/ShadowMountPlus/blob/4102fa7aa54961ad4a77df7919fcc3f17d1c05c4/docs/openapi.yaml",
+  "caveats": "Bodies follow the documented schema but every value is FAKE. Error texts, the errno chosen for error_reason cases, timestamp formats, image runtime_path/mount_point, icon_url query shape and stream_port are illustrative, not recorded from a console."
+}

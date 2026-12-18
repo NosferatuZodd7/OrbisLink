@@ -1,0 +1,46 @@
+{
+  "fake_data": true,
+  "shadowmount_version": "1.7 (branch 1.7 @ 9655b9d)",
+  "method": "POST",
+  "route": "/api/v1/images",
+  "operationId": "listImages",
+  "destructive_class": "read",
+  "note": "",
+  "request": {
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {}
+  },
+  "responses": [
+    {
+      "name": "ok",
+      "http_status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      "body": {
+        "status": 0,
+        "count": 1,
+        "images": [
+          {
+            "path": "/mnt/usb0/games/PPSA00001.ffpkg",
+            "mount_point": "/mnt/shadowmnt/PPSA00001",
+            "size": 21474836480,
+            "mtime_sec": 1764619200,
+            "mtime_nsec": 0,
+            "unit_id": 3,
+            "backend": "LVD",
+            "complete": true,
+            "source_available": true,
+            "mapped": true,
+            "mounted": true
+          }
+        ]
+      }
+    }
+  ],
+  "schema_source": "https://github.com/drakmor/ShadowMountPlus/blob/9655b9d8c757c2b937ccc36a89f0e391d299dcde/docs/openapi.yaml",
+  "caveats": "Bodies follow the documented schema but every value is FAKE. Error texts, the errno chosen for error_reason cases, timestamp formats, image runtime_path/mount_point, icon_url query shape and stream_port are illustrative, not recorded from a console."
+}

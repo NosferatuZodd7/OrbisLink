@@ -123,6 +123,8 @@ add_library(orbislink_core STATIC
 	src/orbislink/saves/save_vault.cpp
 	src/orbislink/saves/stored_zip.cpp
 	src/orbislink/settings/settings_store.cpp
+	src/orbislink/shadowmount/smp_api.cpp
+	src/orbislink/shadowmount/smp_client.cpp
 	src/orbislink/update/sha256.cpp
 	src/orbislink/update/update_checker.cpp
 	src/orbislink/update/version.cpp

@@ -1,0 +1,34 @@
+{
+  "fake_data": true,
+  "shadowmount_version": "1.7beta1 (tag @ 4102fa7)",
+  "method": "POST",
+  "route": "/api/v1/scan",
+  "operationId": "rescan",
+  "destructive_class": "state",
+  "note": "",
+  "request": {
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "reset_attempts": false
+    }
+  },
+  "responses": [
+    {
+      "name": "ok",
+      "http_status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      "body": {
+        "status": 0,
+        "queued": true,
+        "reset_attempts": false
+      }
+    }
+  ],
+  "schema_source": "https://github.com/drakmor/ShadowMountPlus/blob/4102fa7aa54961ad4a77df7919fcc3f17d1c05c4/docs/openapi.yaml",
+  "caveats": "Bodies follow the documented schema but every value is FAKE. Error texts, the errno chosen for error_reason cases, timestamp formats, image runtime_path/mount_point, icon_url query shape and stream_port are illustrative, not recorded from a console."
+}

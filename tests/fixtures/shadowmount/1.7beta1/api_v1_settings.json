@@ -1,0 +1,41 @@
+{
+  "fake_data": true,
+  "shadowmount_version": "1.7beta1 (tag @ 4102fa7)",
+  "method": "POST",
+  "route": "/api/v1/settings",
+  "operationId": "getSettings",
+  "destructive_class": "read",
+  "note": "allow_lan_access defaults to false (loopback) in beta1",
+  "request": {
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {}
+  },
+  "responses": [
+    {
+      "name": "ok",
+      "http_status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      "body": {
+        "status": 0,
+        "debug": true,
+        "quiet_mode": false,
+        "update_emulators": true,
+        "auto_update_ampr": false,
+        "auto_remove_missing_games": false,
+        "auto_remove_missing_delay_seconds": 300,
+        "allow_lan_access": false,
+        "fan_target_temperature": 0,
+        "scan_paths": [],
+        "api_enabled": true,
+        "scan_path_count": 0
+      }
+    }
+  ],
+  "schema_source": "https://github.com/drakmor/ShadowMountPlus/blob/4102fa7aa54961ad4a77df7919fcc3f17d1c05c4/docs/openapi.yaml",
+  "caveats": "Bodies follow the documented schema but every value is FAKE. Error texts, the errno chosen for error_reason cases, timestamp formats, image runtime_path/mount_point, icon_url query shape and stream_port are illustrative, not recorded from a console."
+}

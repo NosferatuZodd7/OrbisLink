@@ -1,0 +1,69 @@
+{
+  "fake_data": true,
+  "shadowmount_version": "1.7 (branch 1.7 @ 9655b9d)",
+  "method": "POST",
+  "route": "/api/v1/games/storage/cancel",
+  "operationId": "cancelStorageJob",
+  "destructive_class": "state",
+  "note": "",
+  "request": {
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "job_id": 7
+    }
+  },
+  "responses": [
+    {
+      "name": "ok",
+      "http_status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      "body": {
+        "status": 0,
+        "job_id": 7,
+        "operation": "move",
+        "state": "transferring",
+        "active": true,
+        "cancellable": true,
+        "cancel_requested": true,
+        "title_id": "PPSA00000",
+        "title_name": "Jogo de Exemplo",
+        "source_type": "folder",
+        "source": "/mnt/usb0/games/PPSA00000",
+        "runtime_source": "/mnt/usb0/games/PPSA00000",
+        "destination": "/mnt/usb1/games/PPSA00000",
+        "delete_source": false,
+        "total_bytes": 0,
+        "processed_bytes": 0,
+        "total_files": 0,
+        "processed_files": 0,
+        "progress_percent": 12.0,
+        "speed_bytes_per_second": 0,
+        "elapsed_ms": 0,
+        "affected_titles": 1,
+        "result_status": 0,
+        "result_error": "",
+        "result_error_reason": "",
+        "scan_queued": false
+      }
+    },
+    {
+      "name": "not_cancellable",
+      "http_status": 409,
+      "headers": {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      "body": {
+        "status": 16,
+        "error": "Job is no longer cancellable"
+      }
+    }
+  ],
+  "schema_source": "https://github.com/drakmor/ShadowMountPlus/blob/9655b9d8c757c2b937ccc36a89f0e391d299dcde/docs/openapi.yaml",
+  "caveats": "Bodies follow the documented schema but every value is FAKE. Error texts, the errno chosen for error_reason cases, timestamp formats, image runtime_path/mount_point, icon_url query shape and stream_port are illustrative, not recorded from a console."
+}

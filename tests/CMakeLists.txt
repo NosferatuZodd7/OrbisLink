@@ -35,6 +35,7 @@ set(ORBISLINK_TESTS
 	test_activator_safety
 	test_http_client
 	test_compat_table
+	test_shadowmount
 )
 
 # The Remote Play tests need the stream library.
@@ -314,6 +315,8 @@ endforeach()
 target_compile_definitions(test_providers PRIVATE PROVIDER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/providers")
 # The firmware table as shipped.
 target_compile_definitions(test_compat_table PRIVATE COMPAT_DIR="${CMAKE_SOURCE_DIR}/compat")
+# ShadowMountPlus's API, 1.7 and 1.7beta1 (made-up answers).
+target_compile_definitions(test_shadowmount PRIVATE SMP_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/shadowmount")
 
 # Integration test with the fake console (tools/mock-console).
 find_package(Python3 COMPONENTS Interpreter)

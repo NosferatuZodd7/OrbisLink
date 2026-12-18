@@ -1,0 +1,100 @@
+{
+  "fake_data": true,
+  "shadowmount_version": "1.7 (branch 1.7 @ 9655b9d)",
+  "method": "POST",
+  "route": "/api/v1/storage",
+  "operationId": "getStorageSpace",
+  "destructive_class": "read",
+  "note": "",
+  "request": {
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {}
+  },
+  "responses": [
+    {
+      "name": "ok",
+      "http_status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      "body": {
+        "status": 0,
+        "count": 2,
+        "destination_count": 2,
+        "mounts": [
+          {
+            "source": "/dev/ssd0.user",
+            "mount_point": "/user",
+            "filesystem": "ufs",
+            "total_bytes": 848256040960,
+            "free_bytes": 400000000000,
+            "available_bytes": 390000000000,
+            "used_bytes": 458256040960,
+            "read_only": false,
+            "ejectable": false
+          },
+          {
+            "source": "/dev/da0s1",
+            "mount_point": "/mnt/usb0",
+            "filesystem": "exfatfs",
+            "total_bytes": 1000204886016,
+            "free_bytes": 600122931609,
+            "available_bytes": 600122931609,
+            "used_bytes": 400081954407,
+            "read_only": false,
+            "mount_id": "0123456789abcdef",
+            "ejectable": true
+          }
+        ],
+        "destinations": [
+          {
+            "path": "/mnt/usb0/homebrew",
+            "source": "/dev/da0s1",
+            "mount_point": "/mnt/usb0",
+            "filesystem": "exfatfs",
+            "total_bytes": 1000204886016,
+            "free_bytes": 600122931609,
+            "available_bytes": 600122931609,
+            "used_bytes": 400081954407,
+            "read_only": false
+          },
+          {
+            "path": "smb://NAS",
+            "name": "NAS",
+            "remote": true,
+            "filesystem": "smb",
+            "source": "smb://192.0.2.10/jogos",
+            "read_only": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "ok_smb_path",
+      "http_status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      "body": {
+        "status": 0,
+        "path": "smb://NAS",
+        "filesystem": "smb",
+        "remote": true,
+        "total_bytes": 4000787030016,
+        "free_bytes": 2000000000000,
+        "available_bytes": 2000000000000,
+        "used_bytes": 2000787030016,
+        "read_only": false
+      },
+      "request": {
+        "path": "smb://NAS"
+      }
+    }
+  ],
+  "schema_source": "https://github.com/drakmor/ShadowMountPlus/blob/9655b9d8c757c2b937ccc36a89f0e391d299dcde/docs/openapi.yaml",
+  "caveats": "Bodies follow the documented schema but every value is FAKE. Error texts, the errno chosen for error_reason cases, timestamp formats, image runtime_path/mount_point, icon_url query shape and stream_port are illustrative, not recorded from a console."
+}

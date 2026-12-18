@@ -1,0 +1,43 @@
+{
+  "fake_data": true,
+  "shadowmount_version": "1.7beta1 (tag @ 4102fa7)",
+  "method": "POST",
+  "route": "/api/v1/storage",
+  "operationId": "getStorageSpace",
+  "destructive_class": "read",
+  "note": "",
+  "request": {
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {}
+  },
+  "responses": [
+    {
+      "name": "ok",
+      "http_status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      "body": {
+        "status": 0,
+        "count": 1,
+        "mounts": [
+          {
+            "source": "/dev/da0s1",
+            "mount_point": "/mnt/usb0",
+            "filesystem": "exfatfs",
+            "total_bytes": 1000204886016,
+            "free_bytes": 600122931609,
+            "available_bytes": 600122931609,
+            "used_bytes": 400081954407,
+            "read_only": false
+          }
+        ]
+      }
+    }
+  ],
+  "schema_source": "https://github.com/drakmor/ShadowMountPlus/blob/4102fa7aa54961ad4a77df7919fcc3f17d1c05c4/docs/openapi.yaml",
+  "caveats": "Bodies follow the documented schema but every value is FAKE. Error texts, the errno chosen for error_reason cases, timestamp formats, image runtime_path/mount_point, icon_url query shape and stream_port are illustrative, not recorded from a console."
+}
