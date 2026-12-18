@@ -398,6 +398,10 @@ int main(int argc, char **argv)
 		});
 	// Game pictures made at the screen's own pixels (CoverArt.qml).
 	engine.addImageProvider(QStringLiteral("cover"), new CoverImageProvider);
+	// Icon.qml paints instead of using Shape there (its software renderer can crash).
+	engine.rootContext()->setContextProperty(QStringLiteral("softwareRendering"),
+		QQuickWindow::sceneGraphBackend() == QLatin1String("software")
+			|| qEnvironmentVariable("QT_QUICK_BACKEND") == QLatin1String("software"));
 	engine.rootContext()->setContextProperty(QStringLiteral("app"), controller.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("games"), games.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("saves"), saves.get());

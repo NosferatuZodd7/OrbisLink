@@ -25,26 +25,61 @@ Item {
     implicitHeight: size
     visible: name.length > 0
 
-    layer.enabled: true
+    readonly property bool painted: typeof softwareRendering !== "undefined" && softwareRendering
+    // The Canvas smooths its own lines (and a software layer drops them).
+    layer.enabled: !painted
     layer.samples: 4
     layer.smooth: true
+
+    // Qt's software Shape renderer can crash when an icon in a popup that was
+    // closed is shown again (Qt 6.4, its node reused); with software
+    // rendering the same path is painted on a Canvas instead.
+    Loader {
+        anchors.fill: parent
+        sourceComponent: icon.painted ? canvasIcon : shapeIcon
+    }
 
     // The path is scaled, not the item: the curves are then flattened at the
     // final size, so a circle stays round at any size instead of showing the
     // segments of a 24-pixel drawing blown up.
-    Shape {
-        id: drawing
-        anchors.fill: parent
-        readonly property real factor: icon.width / 24
+    Component {
+        id: shapeIcon
+        Shape {
+            id: drawing
+            readonly property real factor: icon.width / 24
 
-        ShapePath {
-            scale: Qt.size(drawing.factor, drawing.factor)
-            strokeColor: icon.color
-            strokeWidth: icon.strokeWidth * drawing.factor
-            fillColor: "transparent"
-            capStyle: ShapePath.RoundCap
-            joinStyle: ShapePath.RoundJoin
-            PathSvg { path: Icons.paths[icon.name] || "" }
+            ShapePath {
+                scale: Qt.size(drawing.factor, drawing.factor)
+                strokeColor: icon.color
+                strokeWidth: icon.strokeWidth * drawing.factor
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                PathSvg { path: Icons.paths[icon.name] || "" }
+            }
+        }
+    }
+    Component {
+        id: canvasIcon
+        Canvas {
+            // A Path object: Context2D does not take the SVG text itself here.
+            Path {
+                id: outline
+                PathSvg { path: Icons.paths[icon.name] || "" }
+            }
+            readonly property var look: [icon.name, icon.color, icon.strokeWidth, width, height]
+            onLookChanged: requestPaint()
+            onPaint: {
+                var context = getContext("2d")
+                context.reset()
+                context.scale(width / 24, height / 24)
+                context.strokeStyle = icon.color
+                context.lineWidth = icon.strokeWidth
+                context.lineCap = "round"
+                context.lineJoin = "round"
+                context.path = outline
+                context.stroke()
+            }
         }
     }
 
