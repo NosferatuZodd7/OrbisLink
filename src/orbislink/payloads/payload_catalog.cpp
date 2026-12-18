@@ -18,7 +18,48 @@ bool plainFileName(const std::string &name)
 		&& name != "." && name != "..";
 }
 
+// Lower case, with "_" and " " read as "-": "Titan Core" is "titan-core".
+std::string wordForm(const std::string &text)
+{
+	std::string out = toLower(text);
+	std::replace(out.begin(), out.end(), '_', '-');
+	std::replace(out.begin(), out.end(), ' ', '-');
+	return out;
+}
+
+// Whether `word` is in `text` with no letter or digit either side of it.
+bool hasWord(const std::string &text, const std::string &word)
+{
+	const auto alnum = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) != 0; };
+	for(size_t at = text.find(word); at != std::string::npos; at = text.find(word, at + 1))
+	{
+		const size_t end = at + word.size();
+		if((at == 0 || !alnum(text[at - 1])) && (end == text.size() || !alnum(text[end])))
+			return true;
+	}
+	return false;
+}
+
 } // namespace
+
+bool barredFromList(const CatalogPayload &payload)
+{
+	// Small on purpose: an entry renamed past it is still checked by its
+	// file and addresses.
+	static const char *const barred[] = {
+		"kstuff", "titan-core", "byepervisor", "fakelib", "fakelibs", "backpork",
+		"relapse", "y2jb", "pppwn", "psfree", "lapse", "webkit-autoloader",
+		"ps5-linux-loader", "pswloader",
+	};
+	for(const std::string &field : { payload.name, payload.filename, payload.url, payload.source, payload.sourceDirect })
+	{
+		const std::string text = wordForm(field);
+		for(const char *word : barred)
+			if(hasWord(text, word))
+				return true;
+	}
+	return false;
+}
 
 std::vector<CatalogPayload> parseCatalog(const std::string &json, std::string *error)
 {
@@ -49,7 +90,8 @@ std::vector<CatalogPayload> parseCatalog(const std::string &json, std::string *e
 		if(p.category.empty())
 			p.category = "Uncategorized";
 		p.checksum = toLower(trim(item["checksum"].toString()));
-		list.push_back(p);
+		if(!barredFromList(p))
+			list.push_back(p);
 	}
 	return list;
 }

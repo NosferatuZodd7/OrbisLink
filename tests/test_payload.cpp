@@ -132,6 +132,43 @@ ORBISLINK_TEST(titan_core_comes_from_its_release_with_its_checksum)
 	CHECK(payloads::titanCoreFromRelease("[" + release + "]", hash + " *TITAN-CORE-v1.0.elf", &titan, &why));
 }
 
+ORBISLINK_TEST(the_community_list_never_serves_bypass_tools_exploits_or_loaders)
+{
+	using namespace payloads;
+	// As the mirror lists them, names and addresses as published.
+	const std::string json = R"({"payloads":[
+		{"name":"kstuff-lite","filename":"kstuff-lite_v1.11.elf","url":"https://example.org/kstuff-lite_v1.11.elf",
+		 "source_direct":"https://github.com/EchoStretch/kstuff-lite/releases/download/v1.11/kstuff.elf"},
+		{"name":"kstuff-ng","filename":"kstuff-ng_v1.05.elf","url":"https://example.org/kstuff-ng_v1.05.elf"},
+		{"name":"kstuff","filename":"kstuff.elf","url":"https://example.org/kstuff.elf"},
+		{"name":"Titan Core","filename":"titan.elf","url":"https://example.org/titan.elf"},
+		{"name":"byepervisor","filename":"byepervisor.elf","url":"https://example.org/byepervisor.elf"},
+		{"name":"BackPork","filename":"BackPork_0.1.elf","url":"https://example.org/BackPork_0.1.elf"},
+		{"name":"fakelibs","filename":"fakelibs.zip","url":"https://example.org/fakelibs.zip"},
+		{"name":"PS5-Relapse","filename":"relapse.elf","url":"https://example.org/relapse.elf"},
+		{"name":"Y2JB","filename":"y2jb.js","url":"https://example.org/y2jb.js"},
+		{"name":"PPPwn_cpp","filename":"pppwn.bin","url":"https://example.org/pppwn.bin"},
+		{"name":"psfree-lapse","filename":"lapse.bin","url":"https://example.org/lapse.bin"},
+		{"name":"WebKit-Autoloader-Installer","filename":"WebKit-Autoloader-Installer_v0.9.0.elf",
+		 "url":"https://example.org/WebKit-Autoloader-Installer_v0.9.0.elf"},
+		{"name":"ps5-linux-loader","filename":"ps5-linux-loader_v2.5.elf","url":"https://example.org/l.elf"},
+		{"name":"PSWloader","filename":"PSWloader_v1.3.31.elf","url":"https://example.org/w.elf"},
+		{"name":"renamed","filename":"renamed.elf","url":"https://example.org/renamed.elf",
+		 "source":"https://github.com/EchoStretch/kstuff-lite/releases"},
+		{"name":"ftpsrv","filename":"ftpsrv_v0.23.elf","url":"https://example.org/ftpsrv_v0.23.elf"},
+		{"name":"ShadowMountPlus","filename":"ShadowMountPlus_1.7.elf","url":"https://example.org/smp.elf"},
+		{"name":"Lapy-JB-Daemon","filename":"Lapy-JB-Daemon_v1.2.elf","url":"https://example.org/lapy.elf"},
+		{"name":"collapse-tool","filename":"collapse.elf","url":"https://example.org/collapse.elf"}
+	]})";
+	std::string error;
+	const std::vector<CatalogPayload> list = parseCatalog(json, &error);
+	std::vector<std::string> names;
+	for(const CatalogPayload &payload : list)
+		names.push_back(payload.name);
+	// Only what is none of those; a word inside another word is not one.
+	CHECK(names == std::vector<std::string>({ "ftpsrv", "ShadowMountPlus", "Lapy-JB-Daemon", "collapse-tool" }));
+}
+
 ORBISLINK_TEST(sends_the_whole_payload_and_reads_what_it_prints)
 {
 	const std::vector<uint8_t> elf = fakeElf(200000);
@@ -301,10 +338,10 @@ ORBISLINK_TEST(reads_the_payload_catalog)
 {
 	using namespace payloads;
 	const std::string json = R"([
-		{"name":"kstuff-lite","filename":"kstuff-lite_v1.11.elf",
-		 "url":"https://example.org/kstuff-lite_v1.11.elf","source":"https://example.org/releases",
-		 "description":"Lite version","last_update":"2026-09-20","version":"v1.11",
-		 "category":"System & Jailbreak","checksum":"AB9A"},
+		{"name":"ps5-app-dumper","filename":"ps5-app-dumper_v2.10.elf",
+		 "url":"https://example.org/ps5-app-dumper_v2.10.elf","source":"https://example.org/releases",
+		 "description":"Dumps games","last_update":"2026-09-20","version":"v2.10",
+		 "category":"Games","checksum":"AB9A"},
 		{"name":"no-url","filename":"x.elf"},
 		{"name":"sneaky","filename":"../../etc/passwd","url":"https://example.org/x"},
 		{"name":"plain","filename":"plain.elf","url":"http://example.org/plain.elf"},
@@ -318,9 +355,9 @@ ORBISLINK_TEST(reads_the_payload_catalog)
 	CHECK(parseCatalog("not json", &error).empty());
 	CHECK(!error.empty());
 
-	CHECK(isFileOf(list[0], "kstuff-lite_v1.11.elf"));
-	CHECK(isFileOf(list[0], "KSTUFF-LITE_v1.10.elf"));
-	CHECK(isFileOf(list[0], "kstuff-lite.elf"));
+	CHECK(isFileOf(list[0], "ps5-app-dumper_v2.10.elf"));
+	CHECK(isFileOf(list[0], "PS5-APP-DUMPER_v2.9.elf"));
+	CHECK(isFileOf(list[0], "ps5-app-dumper.elf"));
 	CHECK(isFileOf(list[1], "ftpsrv.elf"));
 	CHECK(!isFileOf(list[1], "ftpsrv-drakmor_1.16.elf"));
 	CHECK(!isFileOf(list[1], "ftpsrvx.elf"));
@@ -329,8 +366,8 @@ ORBISLINK_TEST(reads_the_payload_catalog)
 	std::string name;
 	std::string version;
 	readDetails(detailsJson(list[0], "2026-10-10T12:00:00Z"), &name, &version);
-	CHECK_EQ(name, std::string("kstuff-lite"));
-	CHECK_EQ(version, std::string("v1.11"));
+	CHECK_EQ(name, std::string("ps5-app-dumper"));
+	CHECK_EQ(version, std::string("v2.10"));
 }
 
 ORBISLINK_TEST(edits_an_autoload_sequence)

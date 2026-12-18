@@ -27,8 +27,17 @@ struct CatalogPayload
 };
 
 // The list as published; entries without a name, file or address are
-// left out, and so is anything but a plain file name.
+// left out, and so is anything but a plain file name, and anything
+// barredFromList says.
 std::vector<CatalogPayload> parseCatalog(const std::string &json, std::string *error);
+
+// What the community list is never used for, whatever it lists: the bypass
+// tools (kstuff in every form, Titan Core: only from their authors' own
+// releases, below), the firmware-library sideloaders (fakelibs, BackPork),
+// the exploits, and the hypervisor exploit and the Linux and Windows loaders.
+// Matched as a whole word in the entry's name, file and addresses.
+bool barredFromList(const CatalogPayload &payload);
+
 
 // Titan Core (devchmod/TITAN-CORE, GPL-3.0): starts installed PS5 fake
 // packages on firmware 12.00–13.60, where kstuff alone does not. Not in the
