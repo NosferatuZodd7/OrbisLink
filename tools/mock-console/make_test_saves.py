@@ -17,9 +17,8 @@ With --ps5, a PS5 of the same PSN account instead: its own user folder for
 it (with one PS4 game's save, and its list of PS4 saves, as a PS5 keeps
 them) and a second user whose account is not known.
 
-The games are real ones, but nothing of them is: the "images" are random
-bytes and no icon is written (a game's art is not ours to ship). Only the
-save vault's listing, copying and comparing are exercised.
+The games are made up: the "images" are random bytes and no icon is
+written. Only the save vault's listing, copying and comparing are exercised.
 
 Usage: make_test_saves.py <mock console root> [--ps5]
 """
@@ -35,12 +34,13 @@ ACCOUNT = "1a2b3c4d"
 # Two made-up PSN accounts, as the 8 bytes of ACCOUNT_ID (little-endian):
 # most saves are the first's, the last game's are the second's.
 ACCOUNT_IDS = [(0x0123456789ABCDEF).to_bytes(8, "little"), (0x0FEDCBA987654321).to_bytes(8, "little")]
+# The first is the one the mock console says is running (mock_console.py).
 GAMES = [
-    ("CUSA00207", "Bloodborne", [("SAVEDATA00", "Hunter", "Cathedral Ward - Level 48"),
-                                 ("SAVEDATA01", "New hunter", "Hunter's Dream - Level 4")]),
-    ("CUSA07408", "God of War", [("SAVEDATA00", "Save 1", "The River Pass - 31%")]),
-    ("CUSA08519", "Red Dead Redemption 2", [("SAVEDATA00", "Chapter 2", "Horseshoe Overlook - 23.4%"),
-                                            ("SAVEDATA01", "Autosave", "Valentine - 25.1%")]),
+    ("CUSA00000", "Jogo de Exemplo", [("SAVEDATA00", "Save 1", "Chapter 3 - Level 48"),
+                                      ("SAVEDATA01", "New game", "Chapter 1 - Level 4")]),
+    ("CUSA00002", "Aventura de Exemplo", [("SAVEDATA00", "Save 1", "The river - 31%")]),
+    ("CUSA00003", "Corrida de Exemplo", [("SAVEDATA00", "Chapter 2", "The coast - 23.4%"),
+                                         ("SAVEDATA01", "Autosave", "The valley - 25.1%")]),
 ]
 
 
