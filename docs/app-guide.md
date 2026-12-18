@@ -1381,15 +1381,32 @@ authors' own latest GitHub release, never from the list above and never
 shipped with OrbisLink (not in the repository, its releases or the
 installer):
 
-| Tool | Comes from | Checked against |
-|---|---|---|
-| **Titan Core**: starts installed PS5 fake packages on firmware 12.00–13.60 | `github.com/devchmod/TITAN-CORE`, its latest release's `.elf` (GPL-3.0) | the `SHA256SUMS` file in the same release |
-| **kstuff-lite**: kernel patches that let PS5 fake packages run | `github.com/EchoStretch/kstuff-lite`, its latest release's `.elf` (its repository states no licence) | a checksums file in the same release, or a SHA-256 pinned in the app for that release |
+| Tool | Comes from |
+|---|---|
+| **Titan Core**: starts installed PS5 fake packages on firmware 12.00–13.60 | `github.com/devchmod/TITAN-CORE`, its latest release's `.elf` (GPL-3.0) |
+| **kstuff-lite**: kernel patches that let PS5 fake packages run | `github.com/EchoStretch/kstuff-lite`, its latest release's `.elf` (its repository states no licence) |
 
-When neither gives a SHA-256 for the file, the tool is not offered and a line
-under the list says why. The file is downloaded only when ▶ or **Install…**
-is used, kept on this PC, and used only if its SHA-256 matches; otherwise
-nothing is sent and the notice says the SHA-256 did not match.
+Both are checked the same way. The SHA-256 the file must have comes from, in
+this order: a checksums file (`SHA256SUMS`) in the same release; else the
+SHA-256 GitHub itself gives for the file in that release (its `digest`, which
+must read `sha256:` and 64 hex digits); else one pinned in OrbisLink for that
+release (none is pinned today, and where the release gives one too, the two
+must agree). When none gives a SHA-256, or GitHub's is not a SHA-256, the tool
+is not offered and a line under the list says why. So kstuff-lite is offered
+whenever its release publishes a checksums file or GitHub gives the file's
+SHA-256.
+
+The file is downloaded only when ▶ or **Install…** is used, kept on this PC,
+and used only if its SHA-256 matches; otherwise nothing is sent and the
+notice says the SHA-256 did not match.
+
+Each release is trusted on first use: the SHA-256 checked at the first
+download of a release (a tool and its tag) is kept in the settings. If the
+same release later gives another SHA-256, the file is refused and nothing is
+sent to the console: the notice says the file published for that version
+changed since it was first downloaded, which a release should never do. There
+is no way to accept it from the app. A new release is a new version: it is
+asked about as below, checked, and its own SHA-256 kept.
 
 The first time either is used, a question shows where it comes from (the
 repository), which version (the release tag) and its licence; nothing is
