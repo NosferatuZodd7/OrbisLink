@@ -274,19 +274,29 @@ shot() {
 	# The full output is kept: when the screenshot fails, what matters
 	# is what the application said, not a bare "failed".
 	local output="$WORK/gui-$name.log"
-	# An app that never comes to its screenshot is stopped, and tried once more.
+	# An app that never comes to its screenshot is stopped, and tried again; so
+	# is one whose picture came before its scene's last step, on a busy machine.
+	local scene=""
+	[[ " $* " != *" --shot-scene "* ]] || scene=1
 	rm -f "$OUT/$name"
-	for _ in 1 2; do
+	for _ in 1 2 3; do
 		DISPLAY="$DISPLAY_NUM" XDG_CONFIG_HOME="$CONFIG" HOME="$DEMO_HOME" QT_QPA_PLATFORM=xcb \
 			timeout -k 5 180 "$GUI" --screenshot "$OUT/$name" "${DRIVER[@]}" "$@" > "$output" 2>&1 || true
-		[ ! -s "$OUT/$name" ] || break
-		rm -f "$CONFIG/orbislink/queue.json"
+		if [ -s "$OUT/$name" ] && { [ -z "$scene" ] || grep -q "shot scene: .* done\|shot driver: " "$output"; }; then
+			break
+		fi
+		rm -f "$OUT/$name" "$CONFIG/orbislink/queue.json"
 	done
 	grep -iE "screenshot|warning: n" "$output" || true
 	# A scene that failed left a picture of something else.
 	if grep -q "shot driver: " "$output"; then
 		grep "shot driver: " "$output" >&2
 		rm -f "$OUT/$name"
+		FAILED+=("$name")
+		return 0
+	fi
+	if [ ! -s "$OUT/$name" ] && [ -n "$scene" ] && grep -q "Screenshot saved" "$output"; then
+		echo "shot driver: $name was taken before its scene was done, three times" >&2
 		FAILED+=("$name")
 		return 0
 	fi

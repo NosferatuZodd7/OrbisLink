@@ -234,6 +234,9 @@ Item {
         if (steps.length > 0) {
             clock.interval = steps.shift()
             clock.start()
+        } else {
+            // The script keeps a picture only when its scene got this far first.
+            console.error("shot scene: " + scene + " done")
         }
     }
     Timer { id: clock; onTriggered: driver.advance() }
