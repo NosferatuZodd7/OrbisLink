@@ -217,11 +217,8 @@ const KnownPayload kKnown[] = {
 	{ "hyperhen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "HyperHEN: a PS5 homebrew enabler built on OnionHEN. It runs only on the exact firmwares "
 		"its page lists and refuses the others; afterwards it takes payloads on port 9020."),
 		"https://github.com/Michele-M-Media/HYPERHEN" },
-	// ntfargo/Relapse-Exploit README: a browser (WebKit) then kernel exploit
-	// for 7.00–13.60 that leaves the ELF loader on 9021. Not a PC payload.
-	{ "relapse|relapse-exploit", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Relapse: the PS5 exploit for firmware 7.00 to 13.60. It runs from the console's "
-		"web browser, not from a PC, and leaves the ELF loader on port 9021. It can take several tries and may "
-		"hang the console."), "https://github.com/ntfargo/Relapse-Exploit" },
+	// An exploit: named only, never linked or explained (project rule).
+	{ "relapse|relapse-exploit", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Relapse: a PS5 exploit. OrbisLink does not provide, run or link to exploits."), "" },
 };
 
 

@@ -15890,8 +15890,8 @@ A instalação fica à espera na fila e continua sozinha quando um deles respond
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="222"/>
-        <source>Relapse: the PS5 exploit for firmware 7.00 to 13.60. It runs from the console&apos;s web browser, not from a PC, and leaves the ELF loader on port 9021. It can take several tries and may hang the console.</source>
-        <translation>Relapse: o exploit da PS5 para o firmware 7.00 a 13.60. Corre a partir do navegador da consola, não de um PC, e deixa o ELF loader na porta 9021. Pode precisar de várias tentativas e pode bloquear a consola.</translation>
+        <source>Relapse: a PS5 exploit. OrbisLink does not provide, run or link to exploits.</source>
+        <translation>Relapse: um exploit da PS5. O OrbisLink não fornece, não corre nem indica exploits.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="888"/>
