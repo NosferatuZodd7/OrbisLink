@@ -570,6 +570,28 @@ ORBISLINK_TEST(save_helper_file_round_trip)
 	CHECK(Settings::fromJson("{}", &ok).saveHelperFile.empty());
 }
 
+// The tools from their authors' releases: nothing agreed and no automatic
+// updates until the user says so; what they said is kept.
+ORBISLINK_TEST(payload_fetch_consent_is_off_until_given_and_kept)
+{
+	CHECK(Settings().payloadFetchAgreed.empty());
+	CHECK(Settings().payloadAutoUpdate.empty());
+	bool ok = false;
+	const Settings empty = Settings::fromJson("{}", &ok);
+	CHECK(ok);
+	CHECK(empty.payloadFetchAgreed.empty());
+	CHECK(empty.payloadAutoUpdate.empty());
+	Settings settings;
+	settings.payloadFetchAgreed["kstuff-lite"] = "1.11";
+	settings.payloadAutoUpdate["TITAN-CORE"] = true;
+	const Settings back = Settings::fromJson(settings.toJson(), &ok);
+	CHECK(back.payloadFetchAgreed == settings.payloadFetchAgreed);
+	CHECK(back.payloadAutoUpdate == settings.payloadAutoUpdate);
+	// Anything but a plain true leaves it off.
+	const Settings loose = Settings::fromJson(R"({"payload_auto_update": {"kstuff-lite": "yes", "TITAN-CORE": 1}})", &ok);
+	CHECK(loose.payloadAutoUpdate.empty());
+}
+
 ORBISLINK_TEST(overlay_opacity_round_trip_within_its_limits)
 {
 	Settings settings;

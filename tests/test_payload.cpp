@@ -8,6 +8,7 @@
 #include "orbislink/payloads/payload_catalog.h"
 #include "orbislink/payloads/payload_layout.h"
 #include "orbislink/net/socket_compat.h"
+#include "orbislink/update/sha256.h"
 #include "test_support.h"
 
 #include <atomic>
@@ -110,26 +111,121 @@ const char *kPayloadSays =
 
 ORBISLINK_TEST(titan_core_comes_from_its_release_with_its_checksum)
 {
+	using payloads::kTitanCore;
 	const std::string release = R"({"tag_name":"v1.0.0","published_at":"2026-11-16T10:00:00Z",)"
 		R"("html_url":"https://github.com/devchmod/TITAN-CORE/releases/tag/v1.0.0","assets":[)"
 		R"({"name":"TITAN-CORE-v1.0.elf","browser_download_url":"https://github.com/devchmod/TITAN-CORE/releases/download/v1.0.0/TITAN-CORE-v1.0.elf"},)"
 		R"({"name":"SHA256SUMS","browser_download_url":"https://github.com/devchmod/TITAN-CORE/releases/download/v1.0.0/SHA256SUMS"}]})";
-	CHECK_EQ(payloads::titanCoreChecksumsUrl(release),
+	CHECK_EQ(payloads::checksumsUrl(kTitanCore, release),
 		std::string("https://github.com/devchmod/TITAN-CORE/releases/download/v1.0.0/SHA256SUMS"));
 	const std::string hash(64, 'a');
 	payloads::CatalogPayload titan;
 	std::string why;
-	CHECK(payloads::titanCoreFromRelease(release, hash + "  TITAN-CORE-v1.0.elf\n", &titan, &why));
+	CHECK(payloads::fromRelease(kTitanCore, release, hash + "  TITAN-CORE-v1.0.elf\n", &titan, &why));
 	CHECK_EQ(titan.name, std::string("TITAN-CORE"));
 	CHECK_EQ(titan.filename, std::string("TITAN-CORE-v1.0.elf"));
 	CHECK_EQ(titan.version, std::string("1.0.0"));
 	CHECK_EQ(titan.checksum, hash);
 	CHECK_EQ(titan.lastUpdate, std::string("2026-11-16"));
+	CHECK_EQ(titan.origin, std::string("https://github.com/devchmod/TITAN-CORE"));
+	CHECK_EQ(titan.licence, std::string("GPL-3.0"));
 	// No checksum for the file: not offered.
-	CHECK(!payloads::titanCoreFromRelease(release, hash + "  other.elf\n", &titan, &why));
-	CHECK(!payloads::titanCoreFromRelease(R"({"assets":[]})", hash + "  TITAN-CORE-v1.0.elf", &titan, &why));
+	CHECK(!payloads::fromRelease(kTitanCore, release, hash + "  other.elf\n", &titan, &why));
+	CHECK_EQ(why, std::string("SHA256SUMS does not list TITAN-CORE-v1.0.elf"));
+	CHECK(!payloads::fromRelease(kTitanCore, R"({"assets":[]})", hash + "  TITAN-CORE-v1.0.elf", &titan, &why));
 	// A list of releases (pre-releases only): the newest.
-	CHECK(payloads::titanCoreFromRelease("[" + release + "]", hash + " *TITAN-CORE-v1.0.elf", &titan, &why));
+	CHECK(payloads::fromRelease(kTitanCore, "[" + release + "]", hash + " *TITAN-CORE-v1.0.elf", &titan, &why));
+}
+
+ORBISLINK_TEST(kstuff_lite_comes_only_from_its_own_release_with_a_known_checksum)
+{
+	using payloads::kKstuffLite;
+	const std::string base = "https://github.com/EchoStretch/kstuff-lite/releases/download/v1.11/";
+	const std::string release = R"({"tag_name":"v1.11","published_at":"2026-09-20T16:36:39Z",)"
+		R"("html_url":"https://github.com/EchoStretch/kstuff-lite/releases/tag/v1.11","assets":[)"
+		R"({"name":"kstuff.elf","browser_download_url":")" + base + R"(kstuff.elf"},)"
+		R"({"name":"SHA256SUMS","browser_download_url":")" + base + R"(SHA256SUMS"}]})";
+	const std::string hash(64, 'b');
+	payloads::CatalogPayload kstuff;
+	std::string why;
+	CHECK_EQ(payloads::checksumsUrl(kKstuffLite, release), base + "SHA256SUMS");
+	CHECK(payloads::fromRelease(kKstuffLite, release, hash + "  kstuff.elf\n", &kstuff, &why));
+	CHECK_EQ(kstuff.name, std::string("kstuff-lite"));
+	CHECK_EQ(kstuff.filename, std::string("kstuff.elf"));
+	CHECK_EQ(kstuff.version, std::string("1.11"));
+	CHECK_EQ(kstuff.url, base + "kstuff.elf");
+	CHECK_EQ(kstuff.checksum, hash);
+	CHECK_EQ(kstuff.origin, std::string("https://github.com/EchoStretch/kstuff-lite"));
+	// Its repository states no licence: shown as such, never made up.
+	CHECK(kstuff.licence.empty());
+	// The file the payload page finds on the console is still this one.
+	CHECK(payloads::isFileOf(kstuff, "kstuff.elf"));
+	CHECK(payloads::isFileOf(kstuff, "KSTUFF-LITE_v1.10.elf"));
+
+	// A release with no checksums file and no hash pinned for it: refused, saying so.
+	const std::string bare = R"({"tag_name":"v1.11","assets":[{"name":"kstuff.elf","browser_download_url":")" + base
+		+ R"(kstuff.elf"}]})";
+	CHECK(payloads::checksumsUrl(kKstuffLite, bare).empty());
+	CHECK(!payloads::fromRelease(kKstuffLite, bare, "", &kstuff, &why));
+	CHECK_EQ(why, std::string("release v1.11 publishes no SHA-256 and none is pinned for it"));
+
+	// A file anywhere but the tool's own releases: refused, the checksums file too.
+	const std::string elsewhere = R"({"tag_name":"v1.11","assets":[)"
+		R"({"name":"kstuff.elf","browser_download_url":"https://example.org/kstuff.elf"},)"
+		R"({"name":"SHA256SUMS","browser_download_url":"https://example.org/SHA256SUMS"}]})";
+	CHECK(payloads::checksumsUrl(kKstuffLite, elsewhere).empty());
+	CHECK(!payloads::fromRelease(kKstuffLite, elsewhere, hash + "  kstuff.elf\n", &kstuff, &why));
+	CHECK_EQ(why, std::string("kstuff.elf is not at https://github.com/EchoStretch/kstuff-lite"));
+
+	// A hash pinned for that release is used where it publishes none, and
+	// wins over a checksums file that says otherwise.
+	payloads::OfficialTool pinned = kKstuffLite;
+	const std::string pin = std::string(64, 'c') + "  kstuff.elf\n";
+	pinned.pinnedTag = "v1.11";
+	pinned.pinnedSums = pin.c_str();
+	CHECK(payloads::fromRelease(pinned, bare, "", &kstuff, &why));
+	CHECK_EQ(kstuff.checksum, std::string(64, 'c'));
+	CHECK(payloads::fromRelease(pinned, release, hash + "  kstuff.elf\n", &kstuff, &why));
+	CHECK_EQ(kstuff.checksum, std::string(64, 'c'));
+	// The pin is for that release only.
+	pinned.pinnedTag = "v1.10";
+	CHECK(!payloads::fromRelease(pinned, bare, "", &kstuff, &why));
+}
+
+ORBISLINK_TEST(a_download_whose_checksum_differs_is_refused_and_says_why)
+{
+	payloads::CatalogPayload kstuff;
+	kstuff.name = "kstuff-lite";
+	kstuff.filename = "kstuff.elf";
+	kstuff.origin = "https://github.com/EchoStretch/kstuff-lite";
+	kstuff.checksum = sha256Hex("the release's file");
+	std::string why;
+	CHECK(payloads::matchesChecksum(kstuff, "the release's file", &why));
+	CHECK(!payloads::matchesChecksum(kstuff, "another file", &why));
+	CHECK_EQ(why, "kstuff.elf's SHA-256 is " + sha256Hex("another file")
+		+ "; its release at https://github.com/EchoStretch/kstuff-lite gives " + kstuff.checksum);
+	// A tool from its author's release is never taken without a checksum.
+	kstuff.checksum.clear();
+	CHECK(!payloads::matchesChecksum(kstuff, "the release's file", &why));
+	// An entry of the community list without one is taken as it is (as before).
+	payloads::CatalogPayload listed;
+	listed.filename = "ftpsrv.elf";
+	CHECK(payloads::matchesChecksum(listed, "anything", &why));
+	listed.checksum = sha256Hex("ftpsrv");
+	CHECK(!payloads::matchesChecksum(listed, "anything", &why));
+	CHECK(why.find("the list gives") != std::string::npos);
+}
+
+ORBISLINK_TEST(a_tool_from_its_release_is_downloaded_only_once_agreed)
+{
+	// Never asked: not downloaded, whatever the automatic updates say.
+	CHECK(!payloads::fetchAgreed("", false, "1.11"));
+	CHECK(!payloads::fetchAgreed("", true, "1.11"));
+	// Agreed to this version.
+	CHECK(payloads::fetchAgreed("1.11", false, "1.11"));
+	// A newer one asks again, unless its automatic updates are on.
+	CHECK(!payloads::fetchAgreed("1.11", false, "1.12"));
+	CHECK(payloads::fetchAgreed("1.11", true, "1.12"));
 }
 
 ORBISLINK_TEST(the_community_list_never_serves_bypass_tools_exploits_or_loaders)

@@ -288,6 +288,12 @@ struct Settings
 	// checked: where its copy is kept. Empty: never downloaded. Its size and
 	// SHA-256 are checked again before each use.
 	std::string saveHelperFile;
+	// The tools the payload library takes from their authors' own releases
+	// (Titan Core, kstuff-lite; ORBISLINK_WITH_PAYLOAD_FETCH): the version the
+	// user agreed to download, by name (none until asked), and whether a newer
+	// one may be downloaded without asking again (off until turned on).
+	std::map<std::string, std::string> payloadFetchAgreed;
+	std::map<std::string, bool> payloadAutoUpdate;
 	// The games page's shelf: the places added to it, and whether the usual
 	// ones (the Desktop, Downloads, Documents, the console's data/pkg) were
 	// put there once — taken off, they stay off.

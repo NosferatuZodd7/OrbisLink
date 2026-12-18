@@ -3,6 +3,7 @@
 
 #include "orbislink/common/json.h"
 #include "orbislink/common/util.h"
+#include "orbislink/update/sha256.h"
 
 #include <algorithm>
 #include <cctype>
@@ -212,7 +213,7 @@ Json releaseOf(const std::string &json)
 	return parsed;
 }
 
-const Json *titanAsset(const Json &release, bool elf)
+const Json *releaseAsset(const Json &release, bool elf)
 {
 	for(const Json &asset : release["assets"].items())
 	{
@@ -225,20 +226,28 @@ const Json *titanAsset(const Json &release, bool elf)
 	return nullptr;
 }
 
-} // namespace
-
-std::string titanCoreChecksumsUrl(const std::string &releaseJson)
+// Whether a file is downloaded from the tool's own repository's releases.
+bool fromItsRepository(const OfficialTool &tool, const std::string &url)
 {
-	const Json release = releaseOf(releaseJson);
-	const Json *sums = release.isObject() ? titanAsset(release, false) : nullptr;
-	return sums ? (*sums)["browser_download_url"].toString() : std::string();
+	const std::string releases = toLower(std::string(tool.repository) + "/releases/download/");
+	return toLower(url).compare(0, releases.size(), releases) == 0;
 }
 
-bool titanCoreFromRelease(const std::string &releaseJson, const std::string &sha256sums, CatalogPayload *out,
-	std::string *error)
+} // namespace
+
+std::string checksumsUrl(const OfficialTool &tool, const std::string &releaseJson)
 {
 	const Json release = releaseOf(releaseJson);
-	const Json *elf = release.isObject() ? titanAsset(release, true) : nullptr;
+	const Json *sums = release.isObject() ? releaseAsset(release, false) : nullptr;
+	const std::string url = sums ? (*sums)["browser_download_url"].toString() : std::string();
+	return fromItsRepository(tool, url) ? url : std::string();
+}
+
+bool fromRelease(const OfficialTool &tool, const std::string &releaseJson, const std::string &sha256sums,
+	CatalogPayload *out, std::string *error)
+{
+	const Json release = releaseOf(releaseJson);
+	const Json *elf = release.isObject() ? releaseAsset(release, true) : nullptr;
 	if(!elf)
 	{
 		if(error)
@@ -247,15 +256,25 @@ bool titanCoreFromRelease(const std::string &releaseJson, const std::string &sha
 	}
 	const std::string file = (*elf)["name"].toString();
 	const std::string url = (*elf)["browser_download_url"].toString();
+	if(!fromItsRepository(tool, url))
+	{
+		if(error)
+			*error = file + " is not at " + tool.repository;
+		return false;
+	}
+	const std::string tag = release["tag_name"].toString();
+	// The hash checked by hand for this release, when there is one.
+	const bool pinned = *tool.pinnedTag && tag == tool.pinnedTag;
+	const std::string sums = pinned ? std::string(tool.pinnedSums) : sha256sums;
 	// "<sha256>  <file>" (or "<sha256> *<file>"), one per line.
 	std::string checksum;
 	size_t start = 0;
-	while(start < sha256sums.size())
+	while(start < sums.size())
 	{
-		size_t end = sha256sums.find('\n', start);
+		size_t end = sums.find('\n', start);
 		if(end == std::string::npos)
-			end = sha256sums.size();
-		const std::string line = trim(sha256sums.substr(start, end - start));
+			end = sums.size();
+		const std::string line = trim(sums.substr(start, end - start));
 		start = end + 1;
 		const size_t space = line.find_first_of(" \t");
 		if(space != 64 || line.size() <= space)
@@ -269,26 +288,47 @@ bool titanCoreFromRelease(const std::string &releaseJson, const std::string &sha
 	if(checksum.size() != 64 || checksum.find_first_not_of("0123456789abcdef") != std::string::npos)
 	{
 		if(error)
-			*error = "SHA256SUMS does not list " + file;
+			*error = sums.empty() ? "release " + tag + " publishes no SHA-256 and none is pinned for it"
+				: (pinned ? "the pinned SHA-256 does not list " : "SHA256SUMS does not list ") + file;
 		return false;
 	}
 	CatalogPayload payload;
-	payload.name = kTitanCoreName;
+	payload.name = tool.name;
 	payload.filename = file;
 	payload.url = url;
-	payload.source = release["html_url"].toString("https://github.com/devchmod/TITAN-CORE/releases");
+	payload.source = release["html_url"].toString(std::string(tool.repository) + "/releases");
 	payload.sourceDirect = url;
-	payload.description = "Starts installed PS5 fake packages on firmware up to 13.60 (kstuff-lite and "
-						  "ShadowMountPlus inside). Experimental.";
+	payload.description = tool.description;
 	payload.lastUpdate = release["published_at"].toString().substr(0, 10);
-	std::string version = release["tag_name"].toString();
+	std::string version = tag;
 	if(!version.empty() && (version.front() == 'v' || version.front() == 'V'))
 		version.erase(0, 1);
 	payload.version = version;
 	payload.category = "Jailbreak";
 	payload.checksum = checksum;
+	payload.origin = tool.repository;
+	payload.licence = tool.licence;
 	*out = payload;
 	return true;
+}
+
+bool matchesChecksum(const CatalogPayload &payload, const std::string &bytes, std::string *why)
+{
+	if(payload.checksum.empty() && payload.origin.empty())
+		return true;
+	const std::string got = sha256Hex(bytes);
+	if(got == payload.checksum)
+		return true;
+	if(why)
+		*why = payload.filename + "'s SHA-256 is " + got + "; "
+			+ (payload.origin.empty() ? std::string("the list") : "its release at " + payload.origin) + " gives "
+			+ (payload.checksum.empty() ? std::string("none") : payload.checksum);
+	return false;
+}
+
+bool fetchAgreed(const std::string &agreedVersion, bool autoUpdate, const std::string &version)
+{
+	return !agreedVersion.empty() && (agreedVersion == version || autoUpdate);
 }
 
 } // namespace payloads

@@ -54,8 +54,12 @@ class PayloadsController : public QObject
 	// The community payload library (PS5): [{ name, version, category,
 	// description, lastUpdate, source, filename, port, sendable, installed,
 	// installedVersion, update (a copy is older), copies: [{ folder, path,
-	// name, version, autoStart }] }].
+	// name, version, autoStart }] }]. A tool taken from its author's own
+	// release (ORBISLINK_WITH_PAYLOAD_FETCH) also has origin, licence,
+	// askFirst (not agreed to this version yet), agreed and autoUpdate.
 	Q_PROPERTY(QVariantList catalog READ catalog NOTIFY catalogChanged)
+	// Why a tool taken from its author's release is not offered ("" for none).
+	Q_PROPERTY(QString catalogNote READ catalogNote NOTIFY catalogChanged)
 	Q_PROPERTY(bool catalogLoading READ catalogLoading NOTIFY catalogChanged)
 	Q_PROPERTY(QString catalogError READ catalogError NOTIFY catalogChanged)
 	// The list shown is the last one kept: the site did not answer.
@@ -80,6 +84,7 @@ public:
 	bool catalogLoading() const { return catalogLoading_; }
 	QString catalogError() const { return catalogError_; }
 	bool catalogOffline() const { return catalogOffline_; }
+	QString catalogNote() const { return catalogNote_; }
 
 	Q_INVOKABLE void refresh();
 	Q_INVOKABLE void setTarget(const QString &address);
@@ -108,6 +113,12 @@ public:
 	Q_INVOKABLE void refreshCatalog();
 	Q_INVOKABLE void runFromCatalog(const QString &name);
 	Q_INVOKABLE void installFromCatalog(const QString &name, const QString &folderId);
+	// A tool from its author's release: the user agrees to download this
+	// version (asked first, origin, version and licence shown); and whether
+	// newer ones may come without asking again. Run and install refuse it
+	// until agreed.
+	Q_INVOKABLE void agreeToFetch(const QString &name, const QString &version);
+	Q_INVOKABLE void setAutoUpdate(const QString &name, bool on);
 	// An autoload list as steps [{ name, delayMs }] and back to text (the
 	// comment lines of `previous` kept).
 	Q_INVOKABLE QVariantList autoloadSteps(const QString &text) const;
@@ -171,11 +182,15 @@ private:
 	// The copies of a payload in the folders read: [{ folder, path, name,
 	// version, autoStart }].
 	QVariantList copiesOf(const payloads::CatalogPayload &payload) const;
+	// Whether a tool from its author's release may be downloaded now; else
+	// says why, for a notice.
+	bool mayFetch(const payloads::CatalogPayload &payload);
 	std::vector<payloads::CatalogPayload> catalogList_;
 	QVariantList catalog_;
 	bool catalogLoading_ = false;
 	bool catalogOffline_ = false;
 	QString catalogError_;
+	QString catalogNote_;
 	std::thread catalogThread_;
 };
 

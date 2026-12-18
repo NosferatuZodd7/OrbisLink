@@ -24,6 +24,10 @@ struct CatalogPayload
 	std::string version;
 	std::string category;
 	std::string checksum;     // SHA-256, lower-case hex
+	// Only for a tool taken from its author's own release (below): its
+	// repository, and its licence as the repository states it ("" for none).
+	std::string origin;
+	std::string licence;
 };
 
 // The list as published; entries without a name, file or address are
@@ -38,22 +42,59 @@ std::vector<CatalogPayload> parseCatalog(const std::string &json, std::string *e
 // Matched as a whole word in the entry's name, file and addresses.
 bool barredFromList(const CatalogPayload &payload);
 
+// A tool taken from its author's own GitHub release, never from the list.
+struct OfficialTool
+{
+	const char *name;       // as the library shows it
+	const char *repository; // its author's repository
+	const char *latest;     // its latest release, from GitHub's API
+	const char *newest;     // the newest, pre-releases too (when "latest" has none)
+	const char *licence;    // as its repository states it; "" when it states none
+	const char *description;
+	// For a release that publishes no checksums file: the SHA-256 of its
+	// asset, hashed by hand from that release, in SHA256SUMS form; its tag.
+	const char *pinnedTag;
+	const char *pinnedSums;
+};
 
 // Titan Core (devchmod/TITAN-CORE, GPL-3.0): starts installed PS5 fake
-// packages on firmware 12.00–13.60, where kstuff alone does not. Not in the
-// community list: its latest release on GitHub is read instead.
-constexpr const char *kTitanCoreRelease = "https://api.github.com/repos/devchmod/TITAN-CORE/releases/latest";
-// The newest release, pre-releases too (when "latest" has none).
-constexpr const char *kTitanCoreReleases = "https://api.github.com/repos/devchmod/TITAN-CORE/releases?per_page=1";
-constexpr const char *kTitanCoreName = "TITAN-CORE";
+// packages on firmware 12.00–13.60, where kstuff alone does not.
+constexpr OfficialTool kTitanCore { "TITAN-CORE", "https://github.com/devchmod/TITAN-CORE",
+	"https://api.github.com/repos/devchmod/TITAN-CORE/releases/latest",
+	"https://api.github.com/repos/devchmod/TITAN-CORE/releases?per_page=1", "GPL-3.0",
+	"Starts installed PS5 fake packages on firmware up to 13.60 (kstuff-lite and ShadowMountPlus inside). "
+	"Experimental.",
+	"", "" };
+// kstuff-lite (EchoStretch/kstuff-lite): the kernel patches that let PS5 fake
+// packages run. Its repository has no licence file (checked at v1.11), and no
+// release hash has been pinned yet: until its release publishes a checksums
+// file or one is pinned here, it is refused, never offered unchecked.
+constexpr OfficialTool kKstuffLite { "kstuff-lite", "https://github.com/EchoStretch/kstuff-lite",
+	"https://api.github.com/repos/EchoStretch/kstuff-lite/releases/latest",
+	"https://api.github.com/repos/EchoStretch/kstuff-lite/releases?per_page=1", "",
+	"Kernel patches that let PS5 fake packages (fPKG) run. Experimental.",
+	"", "" };
+constexpr const OfficialTool *kOfficialTools[] = { &kTitanCore, &kKstuffLite };
 
-// The release as GitHub describes it, and its SHA256SUMS: the entry for its
-// .elf, checksum included. False (with why) when either says too little —
+// The release as GitHub describes it, and its checksums file ("" when it
+// has none): the entry for its .elf, checksum included — from the hash
+// pinned for that release, else from the checksums file. False (with why)
+// when neither gives one, or a file is not at the tool's own repository:
 // a payload whose checksum is not known is never offered.
-bool titanCoreFromRelease(const std::string &releaseJson, const std::string &sha256sums, CatalogPayload *out,
-	std::string *error);
-// The address of the release's SHA256SUMS ("" when it has none).
-std::string titanCoreChecksumsUrl(const std::string &releaseJson);
+bool fromRelease(const OfficialTool &tool, const std::string &releaseJson, const std::string &sha256sums,
+	CatalogPayload *out, std::string *error);
+// The address of the release's checksums file ("" when it has none, or it
+// is not at the tool's own repository).
+std::string checksumsUrl(const OfficialTool &tool, const std::string &releaseJson);
+
+// Whether downloaded bytes are the file the entry vouches for: their
+// SHA-256 is its checksum. An entry of the list without one is taken as it
+// is; a tool from its author's release never is. Else why, for the log.
+bool matchesChecksum(const CatalogPayload &payload, const std::string &bytes, std::string *why);
+
+// Whether a tool's version may be downloaded without asking first: the user
+// agreed to that version, or to an earlier one and let it update by itself.
+bool fetchAgreed(const std::string &agreedVersion, bool autoUpdate, const std::string &version);
 
 // What PLK's Payload Manager keeps beside each payload it installs
 // ("<file>.json"), so a payload put there by OrbisLink reads the same in it.

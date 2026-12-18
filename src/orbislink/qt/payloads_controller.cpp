@@ -49,6 +49,16 @@ QString scratchFile(const QString &name)
 	return QDir(scratchDir()).filePath(QStringLiteral("%1-%2").arg(QDateTime::currentMSecsSinceEpoch()).arg(name));
 }
 
+// What the user said about a tool from its author's release: the version
+// agreed to ("" for none yet), and whether newer ones may come unasked.
+std::pair<std::string, bool> fetchConsent(const Settings &settings, const std::string &name)
+{
+	const auto agreed = settings.payloadFetchAgreed.find(name);
+	const auto automatic = settings.payloadAutoUpdate.find(name);
+	return { agreed == settings.payloadFetchAgreed.end() ? std::string() : agreed->second,
+		automatic != settings.payloadAutoUpdate.end() && automatic->second };
+}
+
 std::string parentOf(const std::string &path)
 {
 	const size_t slash = path.rfind('/');
@@ -776,51 +786,52 @@ void PayloadsController::refreshCatalog()
 			error = tr("The payload list could not be read: %1").arg(reason);
 			logWarning("Payloads: the payload list could not be read: " + reason.toStdString());
 		}
-		// Titan Core is not in the community list: its own latest release,
-		// offered only with the checksum its release publishes.
-		if(!cancel->load())
+		// The bypass tools are never taken from the community list: each from
+		// its author's own latest release, offered only with a SHA-256 to
+		// check it against (its release's checksums file, or one pinned here).
+		QStringList notes;
+#ifdef ORBISLINK_HAS_PAYLOAD_FETCH
+		HttpClient github(15000);
+		for(const OfficialTool *tool : kOfficialTools)
 		{
-			HttpClient github(15000);
-			HttpResponse release = github.fetch(kTitanCoreRelease, options);
+			if(cancel->load())
+				break;
+			HttpResponse release = github.fetch(tool->latest, options);
 			if(release.transportOk && release.status == 404)
-				release = github.fetch(kTitanCoreReleases, options);
-			const std::string sums = release.transportOk && release.status == 200
-				? titanCoreChecksumsUrl(release.body) : std::string();
+				release = github.fetch(tool->newest, options);
+			const bool read = release.transportOk && release.status == 200;
+			const std::string sums = read ? checksumsUrl(*tool, release.body) : std::string();
 			const HttpResponse checksums = sums.empty() ? HttpResponse() : github.fetch(sums, options);
-			CatalogPayload titan;
-			std::string titanWhy;
-			if(checksums.transportOk && checksums.status == 200
-				&& titanCoreFromRelease(release.body, checksums.body, &titan, &titanWhy))
+			CatalogPayload payload;
+			std::string why;
+			if(read && (sums.empty() || (checksums.transportOk && checksums.status == 200))
+				&& fromRelease(*tool, release.body, sums.empty() ? std::string() : checksums.body, &payload, &why))
 			{
-				const bool listed = std::any_of(list.begin(), list.end(), [](const CatalogPayload &payload) {
-					return QString::fromStdString(payload.name).compare(QString::fromLatin1(kTitanCoreName),
-							   Qt::CaseInsensitive) == 0;
-				});
-				if(!listed)
-					list.push_back(titan);
-				logInfo("Payloads: Titan Core " + titan.version + " (" + titan.filename + ") from its release"
-					+ (listed ? ", already in the list" : "") + ".");
+				list.push_back(payload);
+				logInfo("Payloads: " + payload.name + " " + payload.version + " (" + payload.filename
+					+ ") from its release, SHA-256 known.");
+				continue;
 			}
-			else
-			{
-				// Which step failed: the release, its checksums file, or what they say.
-				auto status = [](const HttpResponse &reply) {
-					return reply.transportOk ? "HTTP " + std::to_string(reply.status) : "no answer (" + reply.error + ")";
-				};
-				const std::string what = !titanWhy.empty() ? titanWhy
-					: !release.transportOk || release.status != 200 ? "its release: " + status(release)
-					: sums.empty() ? std::string("its release has no SHA256SUMS file")
-					: "its SHA256SUMS: " + status(checksums);
-				logInfo("Payloads: Titan Core's release could not be used (" + what + ").");
-			}
+			// Which step failed: the release, its checksums file, or what they say.
+			auto status = [](const HttpResponse &reply) {
+				return reply.transportOk ? "HTTP " + std::to_string(reply.status) : "no answer (" + reply.error + ")";
+			};
+			const std::string what = !read ? "its release: " + status(release)
+				: !why.empty() ? why
+				: "its SHA256SUMS: " + status(checksums);
+			logInfo("Payloads: " + std::string(tool->name) + "'s release could not be used (" + what + ").");
+			notes << tr("%1 is not offered: its release could not be checked (%2).")
+						 .arg(QString::fromLatin1(tool->name), QString::fromStdString(what));
 		}
+#endif
 		if(cancel->load())
 			return;
-		QMetaObject::invokeMethod(this, [this, list, offline, error]() {
+		QMetaObject::invokeMethod(this, [this, list, offline, error, notes]() {
 			catalogList_ = list;
 			catalogLoading_ = false;
 			catalogOffline_ = offline;
 			catalogError_ = error;
+			catalogNote_ = notes.join(QLatin1Char('\n'));
 			publishCatalog();
 			// The list's words for what is on the console.
 			describeFiles();
@@ -972,6 +983,15 @@ void PayloadsController::publishCatalog()
 		item[QStringLiteral("installedVersion")] = installedVersion;
 		item[QStringLiteral("update")] = update;
 		item[QStringLiteral("copies")] = copies;
+		if(!payload.origin.empty())
+		{
+			const auto [agreedVersion, autoUpdate] = fetchConsent(app_->settings(), payload.name);
+			item[QStringLiteral("origin")] = QString::fromStdString(payload.origin);
+			item[QStringLiteral("licence")] = QString::fromStdString(payload.licence);
+			item[QStringLiteral("agreed")] = !agreedVersion.empty();
+			item[QStringLiteral("autoUpdate")] = autoUpdate;
+			item[QStringLiteral("askFirst")] = !fetchAgreed(agreedVersion, autoUpdate, payload.version);
+		}
 		items << item;
 	}
 	catalog_ = items;
@@ -981,9 +1001,8 @@ void PayloadsController::publishCatalog()
 bool PayloadsController::fetchPayload(const CatalogPayload &payload, const std::atomic<bool> *cancel,
 	std::vector<uint8_t> *bytes, QString *error)
 {
-	const auto vouched = [&payload](const QByteArray &data) {
-		return payload.checksum.empty()
-			|| sha256Hex(std::string(data.constData(), static_cast<size_t>(data.size()))) == payload.checksum;
+	const auto vouched = [&payload](const QByteArray &data, std::string *why = nullptr) {
+		return matchesChecksum(payload, std::string(data.constData(), static_cast<size_t>(data.size())), why);
 	};
 	// Without a checksum to tell versions apart, the copy kept is named after
 	// the address and version it came from: an update under the same file
@@ -1006,10 +1025,14 @@ bool PayloadsController::fetchPayload(const CatalogPayload &payload, const std::
 			return false;
 		}
 		data = QByteArray(reply.body.data(), static_cast<int>(reply.body.size()));
-		if(!vouched(data))
+		std::string why;
+		if(!vouched(data, &why))
 		{
-			logWarning("Payloads: " + payload.filename + " does not match the list's SHA-256; not used.");
-			*error = tr("it is not the file the list vouches for (its checksum differs)");
+			logWarning("Payloads: " + why + "; not used.");
+			*error = payload.origin.empty()
+				? tr("it is not the file the list vouches for (its checksum differs)")
+				: tr("its SHA-256 is not the one its release at %1 gives, so it was not used. Nothing was sent.")
+					  .arg(QString::fromStdString(payload.origin));
 			return false;
 		}
 		QDir().mkpath(QFileInfo(kept).path());
@@ -1060,10 +1083,49 @@ bool PayloadsController::fetchFromLibrary(const QString &name, const std::atomic
 	return fetchPayload(*payload, cancel, bytes, error);
 }
 
+bool PayloadsController::mayFetch(const CatalogPayload &payload)
+{
+	const auto [agreed, autoUpdate] = fetchConsent(app_->settings(), payload.name);
+	if(payload.origin.empty() || fetchAgreed(agreed, autoUpdate, payload.version))
+		return true;
+	emit finished(tr("%1 %2 is downloaded only once you agree to it.")
+					  .arg(QString::fromStdString(payload.name), QString::fromStdString(payload.version)),
+		true);
+	return false;
+}
+
+void PayloadsController::agreeToFetch(const QString &name, const QString &version)
+{
+	const CatalogPayload *found = catalogEntry(name);
+	// Only the version shown when the user was asked.
+	if(!found || found->origin.empty() || found->version != version.toStdString())
+		return;
+	const std::string tool = found->name;
+	const std::string agreed = found->version;
+	app_->updateSettings([&tool, &agreed](Settings &s) { s.payloadFetchAgreed[tool] = agreed; });
+	logInfo("Payloads: the user agreed to download " + tool + " " + agreed + ".");
+	publishCatalog();
+}
+
+void PayloadsController::setAutoUpdate(const QString &name, bool on)
+{
+	const CatalogPayload *found = catalogEntry(name);
+	if(!found || found->origin.empty())
+		return;
+	const std::string tool = found->name;
+	app_->updateSettings([&tool, on](Settings &s) {
+		if(on)
+			s.payloadAutoUpdate[tool] = true;
+		else
+			s.payloadAutoUpdate.erase(tool);
+	});
+	publishCatalog();
+}
+
 void PayloadsController::runFromCatalog(const QString &name)
 {
 	const CatalogPayload *found = catalogEntry(name);
-	if(!found || target().isEmpty())
+	if(!found || target().isEmpty() || !mayFetch(*found))
 		return;
 	const CatalogPayload payload = *found;
 	const QString file = QString::fromStdString(payload.filename);
@@ -1089,7 +1151,7 @@ void PayloadsController::installFromCatalog(const QString &name, const QString &
 	const std::vector<Folder> all = payloads::folders(consoleKind());
 	const auto folder = std::find_if(all.begin(), all.end(),
 		[&folderId](const Folder &f) { return f.id == folderId.toStdString(); });
-	if(!found || folder == all.end())
+	if(!found || folder == all.end() || !mayFetch(*found))
 		return;
 	const CatalogPayload payload = *found;
 	const Folder into = *folder;

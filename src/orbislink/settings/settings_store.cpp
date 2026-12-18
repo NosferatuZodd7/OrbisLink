@@ -258,6 +258,14 @@ std::string Settings::toJson() const
 	root.set("install_storage", Json::fromString(installStorage));
 	root.set("save_vault_folder", Json::fromString(saveVaultFolder));
 	root.set("save_helper_file", Json::fromString(saveHelperFile));
+	Json agreed = Json::makeObject();
+	for(const auto &pair : payloadFetchAgreed)
+		agreed.set(pair.first, Json::fromString(pair.second));
+	root.set("payload_fetch_agreed", agreed);
+	Json autoUpdate = Json::makeObject();
+	for(const auto &pair : payloadAutoUpdate)
+		autoUpdate.set(pair.first, Json::fromBool(pair.second));
+	root.set("payload_auto_update", autoUpdate);
 	Json places = Json::makeArray();
 	for(const LibraryLocation &place : libraryLocations)
 	{
@@ -525,6 +533,13 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 		settings.installStorage = "internal";
 	settings.saveVaultFolder = root["save_vault_folder"].toString(settings.saveVaultFolder);
 	settings.saveHelperFile = root["save_helper_file"].toString(settings.saveHelperFile);
+	for(const auto &pair : root["payload_fetch_agreed"].members())
+		if(pair.second.isString() && !pair.second.toString().empty())
+			settings.payloadFetchAgreed[pair.first] = pair.second.toString();
+	// Only a plain true turns it on.
+	for(const auto &pair : root["payload_auto_update"].members())
+		if(pair.second.toBool(false))
+			settings.payloadAutoUpdate[pair.first] = true;
 	if(root["library_locations"].isArray())
 		for(const Json &input : root["library_locations"].items())
 		{
