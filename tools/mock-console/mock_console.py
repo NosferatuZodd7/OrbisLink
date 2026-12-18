@@ -631,12 +631,32 @@ class TitanCoreHandler(http.server.BaseHTTPRequestHandler):
 
 class ShadowMountHandler(http.server.BaseHTTPRequestHandler):
     """Answers like ShadowMountPlus's API (port 10101, with LAN access on):
-    POST /api/v1/scan is taken (200) and counted."""
+    every question is a POST. It names its version, one game, its drives and
+    its settings; /api/v1/scan is counted."""
     protocol_version = "HTTP/1.1"
     scans = 0
 
     def log_message(self, *args) -> None:  # noqa: D401 - quiet
         pass
+
+    # What it says of itself, with one made-up game on a USB drive.
+    answers = {
+        "/api/v1/version": {"status": 0, "api_version": 1, "shadowmount_version": "1.7",
+                            "capabilities": ["list_games", "mount_game", "unmount_game", "uninstall_game",
+                                             "move_game_source", "storage_job_status", "storage_job_cancel",
+                                             "storage_space", "rescan"]},
+        "/api/v1/games": {"status": 0, "games": [
+            {"title_id": "PPSA00003", "title_name": "Jogo de Exemplo", "version": "01.000.000",
+             "platform": "ps5", "source_type": "folder", "path": "/mnt/usb0/homebrew/PPSA00003",
+             "mounted": False, "installed_pkg": False, "can_uninstall": True, "can_manage_source": True}]},
+        "/api/v1/storage": {"status": 0, "destinations": [
+            {"path": "/mnt/usb0/homebrew", "filesystem": "exfatfs", "available_bytes": 600000000000,
+             "read_only": False},
+            {"path": "/data/homebrew", "filesystem": "ufs", "available_bytes": 390000000000,
+             "read_only": False}]},
+        "/api/v1/settings": {"status": 0, "api_enabled": True, "allow_lan_access": True, "scan_paths": []},
+        "/api/v1/games/storage/status": {"status": 0, "job_id": 0, "state": "idle", "active": False},
+    }
 
     def do_POST(self) -> None:  # noqa: N802
         length = int(self.headers.get("Content-Length", "0") or 0)
@@ -646,7 +666,9 @@ class ShadowMountHandler(http.server.BaseHTTPRequestHandler):
         if ok:
             ShadowMountHandler.scans += 1
             print(f"ShadowMountPlus: scan asked ({ShadowMountHandler.scans})", flush=True)
-        body = b'{"ok":true}' if ok else b"not found"
+        # Its API is asked with POST throughout; whatever else it is asked is taken.
+        ok = ok or self.path.startswith("/api/v1/")
+        body = json.dumps(ShadowMountHandler.answers.get(self.path, {"status": 0})).encode() if ok else b"not found"
         self.send_response(200 if ok else 404)
         self.send_header("Content-Type", "application/json" if ok else "text/plain")
         self.send_header("Content-Length", str(len(body)))
