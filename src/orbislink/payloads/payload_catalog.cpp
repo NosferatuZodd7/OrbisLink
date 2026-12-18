@@ -226,11 +226,18 @@ const Json *releaseAsset(const Json &release, bool elf)
 	return nullptr;
 }
 
-// Whether a file is downloaded from the tool's own repository's releases.
-bool fromItsRepository(const OfficialTool &tool, const std::string &url)
+// Whether a release file's address is exactly
+// <repository>/releases/download/<tag>/<name>, with nothing in the tag or
+// name that a URL reads as another place ("..", "%", "?", "#", slashes).
+bool fromItsRepository(const OfficialTool &tool, const std::string &tag, const std::string &name,
+	const std::string &url)
 {
-	const std::string releases = toLower(std::string(tool.repository) + "/releases/download/");
-	return toLower(url).compare(0, releases.size(), releases) == 0;
+	const auto plain = [](const std::string &part) {
+		return plainFileName(part) && part.find("..") == std::string::npos
+			&& part.find_first_of("%?#") == std::string::npos;
+	};
+	return plain(tag) && plain(name)
+		&& toLower(url) == toLower(std::string(tool.repository) + "/releases/download/" + tag + "/" + name);
 }
 
 } // namespace
@@ -239,8 +246,11 @@ std::string checksumsUrl(const OfficialTool &tool, const std::string &releaseJso
 {
 	const Json release = releaseOf(releaseJson);
 	const Json *sums = release.isObject() ? releaseAsset(release, false) : nullptr;
-	const std::string url = sums ? (*sums)["browser_download_url"].toString() : std::string();
-	return fromItsRepository(tool, url) ? url : std::string();
+	if(!sums)
+		return std::string();
+	const std::string url = (*sums)["browser_download_url"].toString();
+	return fromItsRepository(tool, release["tag_name"].toString(), (*sums)["name"].toString(), url) ? url
+																								   : std::string();
 }
 
 bool fromRelease(const OfficialTool &tool, const std::string &releaseJson, const std::string &sha256sums,
@@ -256,13 +266,13 @@ bool fromRelease(const OfficialTool &tool, const std::string &releaseJson, const
 	}
 	const std::string file = (*elf)["name"].toString();
 	const std::string url = (*elf)["browser_download_url"].toString();
-	if(!fromItsRepository(tool, url))
+	const std::string tag = release["tag_name"].toString();
+	if(!fromItsRepository(tool, tag, file, url))
 	{
 		if(error)
-			*error = file + " is not at " + tool.repository;
+			*error = file + " is not at " + tool.repository + "/releases/download/" + tag + "/";
 		return false;
 	}
-	const std::string tag = release["tag_name"].toString();
 	// The hash checked by hand for this release, when there is one.
 	const bool pinned = *tool.pinnedTag && tag == tool.pinnedTag;
 	const std::string sums = pinned ? std::string(tool.pinnedSums) : sha256sums;

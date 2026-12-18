@@ -175,7 +175,42 @@ ORBISLINK_TEST(kstuff_lite_comes_only_from_its_own_release_with_a_known_checksum
 		R"({"name":"SHA256SUMS","browser_download_url":"https://example.org/SHA256SUMS"}]})";
 	CHECK(payloads::checksumsUrl(kKstuffLite, elsewhere).empty());
 	CHECK(!payloads::fromRelease(kKstuffLite, elsewhere, hash + "  kstuff.elf\n", &kstuff, &why));
-	CHECK_EQ(why, std::string("kstuff.elf is not at https://github.com/EchoStretch/kstuff-lite"));
+	CHECK_EQ(why, std::string("kstuff.elf is not at https://github.com/EchoStretch/kstuff-lite/releases/download/v1.11/"));
+
+	// A forged answer: an address that starts right but leads elsewhere once
+	// a client reads it, or a tag or name that does. Each one refused, and
+	// the checksums file too.
+	const auto forged = [](const std::string &tag, const std::string &file, const std::string &url) {
+		return R"({"tag_name":")" + tag + R"(","assets":[{"name":")" + file + R"(","browser_download_url":")" + url
+			+ R"("}]})";
+	};
+	const std::string repo = "https://github.com/EchoStretch/kstuff-lite/releases/download/";
+	for(const std::string &bad : {
+			forged("v1.11", "kstuff.elf", repo + "../../../../other/repo/releases/download/v1/kstuff.elf"),
+			forged("v1.11", "kstuff.elf", repo + "v1.11/%2e%2e/kstuff.elf"),
+			forged("v1.11", "kstuff.elf", repo + "v1.11/kstuff.elf?x=../other"),
+			forged("v1.11", "kstuff.elf", repo + "v1.11/kstuff.elf#frag"),
+			forged("v1.11", "kstuff.elf", repo + "v1.11\\\\..\\\\kstuff.elf"),
+			forged("v1.11", "kstuff.elf", repo + "v1.10/kstuff.elf"),
+			forged("..", "kstuff.elf", repo + "../kstuff.elf"),
+			forged("v1/../../../other/repo/releases/download/v1", "kstuff.elf",
+				repo + "v1/../../../other/repo/releases/download/v1/kstuff.elf"),
+			forged("v1.11", "%2e%2e.elf", repo + "v1.11/%2e%2e.elf"),
+			forged("v1.11", "a?b.elf", repo + "v1.11/a?b.elf"),
+			forged("v1.11", "a#b.elf", repo + "v1.11/a#b.elf") })
+	{
+		CHECK(!payloads::fromRelease(kKstuffLite, bad, hash + "  kstuff.elf\n", &kstuff, &why));
+		CHECK(why.find(" is not at ") != std::string::npos); // read, then refused for its address
+	}
+	// The same answer with the exact address is taken.
+	CHECK(payloads::fromRelease(kKstuffLite, forged("v1.11", "kstuff.elf", repo + "v1.11/kstuff.elf"),
+		hash + "  kstuff.elf\n", &kstuff, &why));
+	for(const std::string &url : { repo + "../../../../other/repo/releases/download/v1/SHA256SUMS",
+			 repo + "v1.11/%2e%2e/SHA256SUMS", repo + "v1.11/SHA256SUMS?x=1", repo + "v1.11/SHA256SUMS#x",
+			 repo + "v1.11\\\\..\\\\SHA256SUMS", repo + "v1.10/SHA256SUMS" })
+		CHECK(payloads::checksumsUrl(kKstuffLite, forged("v1.11", "SHA256SUMS", url)).empty());
+	CHECK_EQ(payloads::checksumsUrl(kKstuffLite, forged("v1.11", "SHA256SUMS", repo + "v1.11/SHA256SUMS")),
+		repo + "v1.11/SHA256SUMS");
 
 	// A hash pinned for that release is used where it publishes none, and
 	// wins over a checksums file that says otherwise.
