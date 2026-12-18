@@ -1990,12 +1990,12 @@ QString AppController::ps5StartHint() const
 	const QString firmware = consoleFirmware();
 	if(consoleFirmware_ == 0)
 		return tr("A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with the "
-			"Titan Core payload loaded (Payloads).");
+			"Titan Core payload loaded on the console.");
 	if(consoleFirmware_ <= 0x1160)
 		return tr("Installed: on firmware %1 it starts with kstuff loaded (etaHEN or kstuff-lite).").arg(firmware);
 	if(consoleFirmware_ <= 0x1360)
-		return tr("On firmware %1 it starts only with the Titan Core payload loaded (Payloads): it prepares the "
-			"installed fake packages to start.").arg(firmware);
+		return tr("On firmware %1 it starts only with the Titan Core payload loaded on the console: it prepares "
+			"the installed fake packages to start.").arg(firmware);
 	return tr("On firmware %1 no public method starts a PS5 fake package yet.").arg(firmware);
 }
 

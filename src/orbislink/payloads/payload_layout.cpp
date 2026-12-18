@@ -197,7 +197,8 @@ const KnownPayload kKnown[] = {
 	{ "ps5debug", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "A debugger for PS5 cheat tools."), "" },
 	// ps5-payload-dev/klogsrv README: /dev/klog to TCP 3232, PS4 and PS5.
 	{ "klogsrv|klog", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Sends the kernel's log over the network."), "https://github.com/ps5-payload-dev/klogsrv" },
-	{ "byepervisor", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Lifts the hypervisor's protections, on the early firmwares it works on."), "" },
+	// An exploit: named only, never linked or explained (project rule).
+	{ "byepervisor", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Byepervisor: a hypervisor exploit. OrbisLink does not provide, run or link to exploits."), "" },
 	{ "titan-core|titan core|titan_core", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Starts installed PS5 fake packages on firmware up to 13.60, with "
 		"kstuff-lite and ShadowMountPlus inside: load it alone, not with them or Kraken Mount. Experimental."),
 		"https://github.com/devchmod/TITAN-CORE" },

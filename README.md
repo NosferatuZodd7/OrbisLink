@@ -185,7 +185,7 @@ place, change permissions, delete on the console.*
 | PS4 — Remote Package Installer (flatz) | 12800 | install it and **keep the app open and in the foreground** while commands are sent |
 | PS5 — etaHEN FTP server | 1337 | `FTP=1` in etaHEN's `config.ini` |
 | PS5 — ftpsrv payload FTP server | 2121 | load the payload (the app finds the port by itself) |
-| PS5 — Titan Core (optional: starts PS5 fake packages on 12.00–13.60) | 8097 | load the Titan Core payload (Payloads → Library in the testing builds) |
+| PS5 — Titan Core (optional: starts PS5 fake packages on 12.00–13.60) | 8097 | load the Titan Core payload on the console (Payloads → Library offers it in the testing builds) |
 | PS5 — etaHEN DPI v2 installer | 12800 | `DPI_v2=1` in etaHEN's `config.ini` |
 | PS5 — Prospero Manager (when there is no DPI v2) | 7070 | load the Prospero Manager payload |
 
