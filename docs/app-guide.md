@@ -1457,9 +1457,9 @@ safety** also reads:
   whether its API answers this PC, and warns in red when it does, because
   then it answers the whole network. See [SHADOWMOUNT.md](SHADOWMOUNT.md).
 - **Firmware advice** from the app's own table (`compat/`, public full
-  chains, names as plain text, no links; each chain's pinned primary
-  source stays in the repository, in `compat/sources.json`, which the app
-  does not include). It
+  chains, names as plain text, no links; each chain's primary source,
+  cited as `owner/repo@commit:file` and never linked, stays in the
+  repository, in `compat/sources.json`, which the app does not include). It
   shows at once, without the network. A firmware the table does not cover
   is "not in this app's table", never "no public jailbreak". When the
   console is unlocked now, or its firmware is covered, an amber note says

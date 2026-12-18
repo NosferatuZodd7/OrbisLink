@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The firmware table: the shipped data's hygiene (closed ranges, dated, no
-// links in what the app embeds, one pinned primary source per chain from a
-// project that was read, kept in the repository only), and the update
+// links in what the app embeds, one primary source per chain from a project
+// that was read, cited at a commit and kept in the repository only), and the update
 // warning's rule on a small table of the test's own, so editing a row of
 // the data never breaks the rule's tests.
 #include "test_support.h"
@@ -28,10 +28,20 @@ std::string readFile(const std::string &path)
 	return text.str();
 }
 
+// A source is a citation, never a link: owner/repo@<40-hex commit>:path/file,
+// with no scheme, no host and no line anchor.
+bool isCitation(const std::string &text)
+{
+	static const std::regex form(R"(^[A-Za-z0-9-]+/[A-Za-z0-9._-]+@[0-9a-f]{40}:[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$)");
+	std::string lower = text;
+	std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return std::tolower(c); });
+	return std::regex_match(text, form) && lower.find("http") == std::string::npos
+		&& lower.find("github.com") == std::string::npos && text.find("..") == std::string::npos;
+}
+
 // The owners of the projects the fact-check read; a new row from anyone else
 // is a reviewed edit here. Forks, lookalikes and ports fail, unnamed.
-const std::regex kSource(
-	R"(^https://github\.com/(TheOfficialFloW|Al-Azif|Cryptogenic|Gezine)/[A-Za-z0-9._-]+/blob/[0-9a-f]{40}/[^\s]+$)");
+const std::regex kReadOwner(R"(^(TheOfficialFloW|Al-Azif|Cryptogenic|Gezine)/.+)");
 
 void checkShipped(const std::string &platform)
 {
@@ -57,7 +67,7 @@ void checkShipped(const std::string &platform)
 			CHECK(member.first == "from" || member.first == "to" || member.first == "names" || member.first == "date");
 		const std::string first = item["names"].items().empty() ? std::string() : item["names"].items().front().toString();
 		CHECK(sourced.insert(first).second);
-		CHECK(std::regex_match(sources[first].toString(), kSource));
+		CHECK(std::regex_match(sources[first].toString(), kReadOwner));
 		CHECK(item["date"].toString() <= table.updated);
 		for(const Json &name : item["names"].items())
 		{
@@ -70,10 +80,13 @@ void checkShipped(const std::string &platform)
 	if(root.contains("latest"))
 	{
 		sourced.insert("latest");
-		CHECK(std::regex_match(sources["latest"].toString(), std::regex(R"(^https://[^\s]+$)")));
 	}
+	// Every source, a citation.
 	for(const auto &member : sources.members())
+	{
 		CHECK(sourced.count(member.first) == 1);
+		CHECK(isCitation(member.second.toString()));
+	}
 }
 
 const char *kTable = R"({ "schema": 1, "platform": "ps5", "updated": "2026-12-18",
@@ -99,6 +112,34 @@ ORBISLINK_TEST(shipped_tables_are_clean)
 {
 	checkShipped("ps4");
 	checkShipped("ps5");
+}
+
+// The form every source in sources.json must have.
+ORBISLINK_TEST(a_source_is_a_citation_not_a_link)
+{
+	const std::string commit = "0123456789abcdef0123456789abcdef01234567";
+	CHECK(isCitation("someone/tool@" + commit + ":README.md"));
+	CHECK(isCitation("some-one/tool.js@" + commit + ":docs/CHANGELOG.md"));
+	for(const std::string &bad : { "https://github.com/someone/tool/blob/" + commit + "/README.md",
+			 "github.com/someone/tool@" + commit + ":README.md", "someone/github.com@" + commit + ":README.md",
+			 "someone/tool@" + commit + ":README.md#L2-L14", "someone/tool@" + commit.substr(0, 7) + ":README.md",
+			 "someone/tool@" + commit + "0:README.md", std::string("someone/tool@0123456789ABCDEF0123456789ABCDEF01234567:README.md"),
+			 "someone/tool@" + commit + ":", "someone/tool@" + commit, "tool@" + commit + ":README.md",
+			 "/tool@" + commit + ":README.md", "someone/@" + commit + ":README.md",
+			 "someone/tool@" + commit + ":../README.md", "someone/tool@" + commit + ":docs//README.md",
+			 "someone/tool@" + commit + ":http.md", "someone/tool@" + commit + ": README.md",
+			 "https://someone/tool@" + commit + ":README.md", std::string() })
+		CHECK(!isCitation(bad));
+	// The whole file: two platforms, each source a citation.
+	const Json all = Json::parse(readFile(std::string(COMPAT_DIR) + "/sources.json"));
+	CHECK(all.isObject());
+	for(const auto &platform : all.members())
+	{
+		CHECK(platform.first == "ps4" || platform.first == "ps5");
+		CHECK(!platform.second.members().empty());
+		for(const auto &source : platform.second.members())
+			CHECK(isCitation(source.second.toString()));
+	}
 }
 
 // What compat.qrc embeds in the app carries no source and no link at all.
