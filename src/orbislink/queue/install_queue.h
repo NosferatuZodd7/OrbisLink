@@ -60,6 +60,15 @@ struct QueueTask
 	// (made if missing), and whether to install it once it is there — and
 	// then delete it — whatever the settings say.
 	std::string remoteDirectory;
+	// FTP upload of a game folder into a folder ShadowMountPlus scans: its
+	// files go under `stagedFolder` (outside those folders), and once all
+	// `folderFiles` of them (`folderBytes` in all) are there it is renamed
+	// to `finalFolder`. ShadowMountPlus never sees half a game, and a folder
+	// already there is never written over.
+	std::string stagedFolder;
+	std::string finalFolder;
+	int64_t folderFiles = 0;
+	int64_t folderBytes = 0;
 	bool installAfter = false;
 	bool deleteAfterInstall = false;
 	// FTP upload only: copied and left there, never installed, whatever the

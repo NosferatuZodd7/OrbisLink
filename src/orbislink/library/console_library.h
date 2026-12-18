@@ -71,16 +71,21 @@ std::string titleIdInName(const std::string &name);
 std::string driveOf(const std::string &path);
 
 // The folder ShadowMountPlus mounts from on the drive of `path`
-// (/data/homebrew, /mnt/usbN/homebrew, /mnt/extN/homebrew); empty when the
-// drive has none.
+// (/data/homebrew, /user/data/homebrew, /mnt/usbN/homebrew,
+// /mnt/extN/homebrew); empty when the drive has none.
 std::string mountFolderFor(const std::string &path);
+
+// <drive>/orbislink/staging on the drive of `path`, outside the folders
+// ShadowMountPlus looks in; empty when the drive has none.
+std::string stagingFolderFor(const std::string &path);
 
 // Where an image bound for `remotePath` is sent first: outside the folders
 // ShadowMountPlus looks in and under a name it never takes for an image
-// (<drive>/orbislink/staging/<name>.orbislink-part), to be renamed into
-// place once whole, so it never sees half of one. Empty when `remotePath`
-// is not an image on one of the console's drives.
-std::string imageStagingPath(const std::string &remotePath);
+// (<drive>/orbislink/staging/<owner>/<name>.orbislink-part), to be renamed
+// into place once whole, so it never sees half of one. `owner` (the
+// queue's task id) keeps a retry going on from its own bytes only. Empty
+// when `remotePath` is not an image on one of the console's drives.
+std::string imageStagingPath(const std::string &remotePath, const std::string &owner);
 
 // The order a game folder's files are sent in (lower first): everything
 // else, then eboot*.bin, then sce_sys/param.*, so the folder only looks like

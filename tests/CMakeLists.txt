@@ -8,6 +8,7 @@ set(ORBISLINK_TESTS
 	test_local_http_server
 	test_web_remote_server
 	test_install_queue
+	test_upload_staging
 	test_ftp_listing
 	test_providers
 	test_settings

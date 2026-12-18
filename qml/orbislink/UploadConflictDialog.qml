@@ -218,6 +218,18 @@ Dialog {
             }
         }
 
+        Text {
+            visible: dialog.item !== null && dialog.item !== undefined && dialog.item.canReplace === false
+            Layout.fillWidth: true
+            Layout.leftMargin: Theme.dialogMargin
+            Layout.rightMargin: Theme.dialogMargin
+            wrapMode: Text.WordWrap
+            color: Theme.textSecondary
+            font.pixelSize: Theme.fontSmall
+            text: qsTr("A game image where ShadowMountPlus looks is never written over: it may be mounted. "
+                       + "Keep both, or delete the one on the console first.")
+        }
+
         StyledCheck {
             id: applyAll
             visible: dialog.remaining > 0
@@ -249,6 +261,7 @@ Dialog {
                 onClicked: dialog.answer("rename")
             }
             StyledButton {
+                visible: !dialog.item || dialog.item.canReplace !== false
                 text: qsTr("Replace")
                 primary: true
                 minimumWidth: 110

@@ -119,6 +119,10 @@ Json taskToJson(const QueueTask &task)
 	json.set("remote_name", Json::fromString(task.remoteName));
 	json.set("cleanup_remote_path", Json::fromString(task.cleanupRemotePath));
 	json.set("remote_directory", Json::fromString(task.remoteDirectory));
+	json.set("staged_folder", Json::fromString(task.stagedFolder));
+	json.set("final_folder", Json::fromString(task.finalFolder));
+	json.set("folder_files", Json::fromInt(task.folderFiles));
+	json.set("folder_bytes", Json::fromInt(task.folderBytes));
 	json.set("install_after", Json::fromBool(task.installAfter));
 	json.set("delete_after_install", Json::fromBool(task.deleteAfterInstall));
 	json.set("copy_only", Json::fromBool(task.copyOnly));
@@ -150,6 +154,10 @@ QueueTask taskFromJson(const Json &json)
 	task.remoteName = json["remote_name"].toString();
 	task.cleanupRemotePath = json["cleanup_remote_path"].toString();
 	task.remoteDirectory = json["remote_directory"].toString();
+	task.stagedFolder = json["staged_folder"].toString();
+	task.finalFolder = json["final_folder"].toString();
+	task.folderFiles = json["folder_files"].toInt();
+	task.folderBytes = json["folder_bytes"].toInt();
 	task.installAfter = json["install_after"].toLooseBool(false);
 	task.deleteAfterInstall = json["delete_after_install"].toLooseBool(false);
 	task.copyOnly = json["copy_only"].toLooseBool(false);
@@ -174,6 +182,45 @@ TaskSubType taskSubTypeOf(PkgCategory category)
 		default: break;
 	}
 	return TaskSubType::Game;
+}
+
+// Whether `path` is taken on the console. SIZE answers for a file; its
+// folder's listing settles the rest (a server without SIZE, a folder of
+// that name, a SIZE that says "no such file" for a file it cannot size).
+// Not knowing counts as taken: nothing is ever written over.
+bool nameTaken(FtpClient &ftp, const std::string &path)
+{
+	int64_t size = -1;
+	if(ftp.remoteSize(path, &size).ok && size >= 0)
+		return true;
+	const size_t slash = path.find_last_of('/');
+	std::vector<FtpEntry> entries;
+	if(slash == std::string::npos || !ftp.list(slash == 0 ? "/" : path.substr(0, slash), &entries).ok)
+		return true;
+	const std::string name = path.substr(slash + 1);
+	return std::any_of(entries.begin(), entries.end(), [&](const FtpEntry &entry) { return entry.name == name; });
+}
+
+// The files under `folder`, every level down, and their bytes; false when
+// a listing fails.
+bool countFiles(FtpClient &ftp, const std::string &folder, int64_t *files, int64_t *bytes, int depth = 0)
+{
+	std::vector<FtpEntry> entries;
+	if(depth > 32 || !ftp.list(folder, &entries).ok)
+		return false;
+	for(const FtpEntry &entry : entries)
+	{
+		if(entry.name == "." || entry.name == "..")
+			continue;
+		if(entry.isDirectory && !countFiles(ftp, folder + "/" + entry.name, files, bytes, depth + 1))
+			return false;
+		if(!entry.isDirectory)
+		{
+			*files += 1;
+			*bytes += entry.size;
+		}
+	}
+	return true;
 }
 
 } // namespace
@@ -479,6 +526,9 @@ bool InstallQueue::retry(const std::string &id)
 {
 	QueueTask task;
 	bool found = false;
+	// A folder sent through staging goes back as one: its files that did not
+	// arrive (or were not sent once one failed) are retried with it.
+	std::vector<QueueTask> folder;
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		for(auto it = history_.begin(); it != history_.end(); ++it)
@@ -515,11 +565,32 @@ bool InstallQueue::retry(const std::string &id)
 			task.httpToken.clear();
 			task.finishedAtUnix = 0;
 			tasks_.push_back(task);
+			for(auto it = history_.rbegin(); !task.stagedFolder.empty() && it != history_.rend(); ++it)
+				if(it->stagedFolder == task.stagedFolder
+					&& (it->state == TaskState::Error || it->state == TaskState::Cancelled))
+				{
+					QueueTask again = *it;
+					again.state = TaskState::Pending;
+					again.message.clear();
+					again.errorCode = 0;
+					again.doneBytes = 0;
+					again.finishedAtUnix = 0;
+					folder.push_back(again);
+				}
+			for(const QueueTask &again : folder)
+			{
+				history_.erase(std::remove_if(history_.begin(), history_.end(),
+								   [&](const QueueTask &t) { return t.id == again.id; }),
+					history_.end());
+				tasks_.push_back(again);
+			}
 		}
 	}
 	if(found)
 	{
 		notify(task);
+		for(const QueueTask &again : folder)
+			notify(again);
 		wakeup_.notify_all();
 	}
 	return found;
@@ -1216,38 +1287,70 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	task.remotePath = normalizeRemotePath(directory + "/"
 		+ sanitizeFileName(task.remoteName.empty() ? task.localPath : task.remoteName));
 
+	const auto fail = [&](const std::string &why) {
+		task.state = TaskState::Error;
+		task.message = why;
+		finishTask(task);
+	};
+	const auto parentOf = [](const std::string &path) { return path.substr(0, path.find_last_of('/')); };
+	const auto makeFolders = [this](const std::string &path) {
+		for(size_t slash = path.find('/', 1); slash != std::string::npos; slash = path.find('/', slash + 1))
+			deps_.ftp->makeDirectory(path.substr(0, slash));
+	};
 	// A game image goes up under a staging name outside the folders
 	// ShadowMountPlus scans, and is renamed into place once whole and its
 	// size checked: it never sees half an image, and nothing already there is
 	// overwritten. The file is not read back (a console's FTP server can
-	// change what it sends back), so the size is the check.
-	const std::string staging = library::imageStagingPath(task.remotePath);
+	// change what it sends back), so the size is the check. A game folder
+	// goes the same way as a whole (stagedFolder).
+	const bool inFolder = !task.stagedFolder.empty() && !task.finalFolder.empty();
+	const std::string staging = inFolder ? std::string() : library::imageStagingPath(task.remotePath, task.id);
 	if(!staging.empty())
 	{
-		int64_t existing = -1;
-		std::string why;
-		if(deps_.ftp->remoteSize(task.remotePath, &existing).ok)
-			why = QT_TRANSLATE_NOOP("Messages", "A file of that name is already there: nothing was overwritten. Delete "
-				"or rename the one on the console first.");
-		else if(staging.size() - staging.find_last_of('/') - 1 > 255)
-			why = QT_TRANSLATE_NOOP("Messages", "The name is too long for the console's drive.");
-		if(!why.empty())
-		{
-			task.state = TaskState::Error;
-			task.message = why;
-			finishTask(task);
-			return;
-		}
-		// Both folders, a level at one time (one already there is fine):
-		// the rename needs the one it lands in.
-		for(const std::string &path : { staging, task.remotePath })
-			for(size_t slash = path.find('/', 1); slash != std::string::npos; slash = path.find('/', slash + 1))
-				deps_.ftp->makeDirectory(path.substr(0, slash));
+		// Both folders (one already there is fine): the rename needs the one
+		// it lands in, and the check below its listing.
+		makeFolders(staging);
+		makeFolders(task.remotePath);
+		if(staging.size() - staging.find_last_of('/') - 1 > 255)
+			return fail(QT_TRANSLATE_NOOP("Messages", "The name is too long for the console's drive."));
+		if(nameTaken(*deps_.ftp, task.remotePath))
+			return fail(QT_TRANSLATE_NOOP("Messages", "A file of that name is already there: nothing was overwritten. "
+				"Delete or rename the one on the console first."));
 	}
-	// Best effort: a staging file left by a cancel or an error is of no use.
-	const auto dropStaging = [this, &staging]() {
-		if(!staging.empty())
-			deps_.ftp->removeFile(staging);
+	if(inFolder)
+	{
+		// Once one file of the folder did not arrive, the rest (its eboot and
+		// param among them) are not sent: Retry sends them all again.
+		bool failed = false;
+		bool started = false;
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			for(const QueueTask &other : history_)
+				if(other.stagedFolder == task.stagedFolder)
+				{
+					started = true;
+					failed = failed || other.state == TaskState::Error || other.state == TaskState::Cancelled;
+				}
+		}
+		if(failed)
+			return fail(std::string(QT_TRANSLATE_NOOP("Messages", "Not sent: another file of its folder did not "
+				"arrive, so the folder is not put in place. Try again sends what is missing; what arrived is in")) + ": "
+				+ task.stagedFolder);
+		if(!started)
+		{
+			makeFolders(task.finalFolder);
+			if(nameTaken(*deps_.ftp, task.finalFolder))
+				return fail(std::string(QT_TRANSLATE_NOOP("Messages", "A folder of that name is already there: "
+					"nothing was sent over it. Delete or rename the one on the console first")) + ": " + task.finalFolder);
+		}
+	}
+	// Best effort: a staging file left by a cancel is of no use. An error
+	// keeps it, for Retry to go on from.
+	const auto dropStaging = [this, &staging, &parentOf]() {
+		if(staging.empty())
+			return;
+		deps_.ftp->removeFile(staging);
+		deps_.ftp->removeDirectory(parentOf(staging));
 	};
 
 	task.state = TaskState::Sending;
@@ -1257,6 +1360,9 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	int64_t lastBytes = 0;
 	int64_t lastSampleMs = startMs;
 
+	// A retry goes on from what this task left in its own staging place
+	// (the bytes there can only be this file's); anything else starts over.
+	const bool resume = task.attempts > 1 && (!staging.empty() || inFolder);
 	const FtpResult result = deps_.ftp->upload(task.localPath, staging.empty() ? task.remotePath : staging,
 		[&](int64_t done, int64_t total) {
 			if(!running_.load() || cancelCurrent_.load())
@@ -1278,7 +1384,8 @@ void InstallQueue::runFtpUpload(QueueTask task)
 				updateTask(task);
 			}
 			return true;
-		});
+		},
+		resume);
 
 	if(result.cancelled)
 	{
@@ -1289,26 +1396,47 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		return;
 	}
 	if(!result.ok)
-	{
-		dropStaging();
-		task.state = TaskState::Error;
-		task.message = result.message;
-		finishTask(task);
-		return;
-	}
+		return fail(result.message);
 	if(!staging.empty())
 	{
-		int64_t existing = -1;
-		const bool taken = deps_.ftp->remoteSize(task.remotePath, &existing).ok;
-		const FtpResult renamed = taken ? FtpResult::failure(QT_TRANSLATE_NOOP("Messages",
-			"A file of that name appeared there meanwhile: nothing was overwritten.")) : deps_.ftp->rename(staging, task.remotePath);
-		if(!renamed.ok)
+		if(nameTaken(*deps_.ftp, task.remotePath))
 		{
 			dropStaging();
-			task.state = TaskState::Error;
-			task.message = renamed.message;
-			finishTask(task);
-			return;
+			return fail(QT_TRANSLATE_NOOP("Messages", "A file of that name appeared there meanwhile: nothing was overwritten."));
+		}
+		const FtpResult renamed = deps_.ftp->rename(staging, task.remotePath);
+		if(!renamed.ok)
+			return fail(renamed.message);
+		deps_.ftp->removeDirectory(parentOf(staging));
+	}
+	// The folder's last file to arrive puts it in place, once what is there
+	// adds up to what was sent: as many files, as many bytes.
+	bool placed = false;
+	if(inFolder)
+	{
+		bool waiting = false;
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			for(const QueueTask &other : tasks_)
+				waiting = waiting || (other.id != task.id && other.stagedFolder == task.stagedFolder && !other.isTerminal());
+		}
+		if(!waiting)
+		{
+			int64_t files = 0;
+			int64_t bytes = 0;
+			if(!countFiles(*deps_.ftp, task.stagedFolder, &files, &bytes) || files != task.folderFiles
+				|| bytes != task.folderBytes)
+				return fail(std::string(QT_TRANSLATE_NOOP("Messages", "The folder was not put in place: what is on the "
+					"console does not add up to what was sent. Try again sends what is missing; what arrived is in")) + ": "
+					+ task.stagedFolder);
+			if(nameTaken(*deps_.ftp, task.finalFolder))
+				return fail(std::string(QT_TRANSLATE_NOOP("Messages", "A folder of that name appeared there meanwhile: "
+					"nothing was written over. What was sent is in")) + ": " + task.stagedFolder);
+			const FtpResult moved = deps_.ftp->rename(task.stagedFolder, task.finalFolder);
+			if(!moved.ok)
+				return fail(moved.message);
+			deps_.ftp->removeDirectory(parentOf(task.stagedFolder));
+			placed = true;
 		}
 	}
 
@@ -1322,9 +1450,15 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		: ps5OnPs4 && !task.copyOnly && (cfg.installAfterUpload || task.installAfter)
 		? std::string(QT_TRANSLATE_NOOP("Messages", "Copied to the console (a PS5 package: a PS4 does not install it)"))
 			+ ": " + task.remotePath
+		: placed
+		? std::string(QT_TRANSLATE_NOOP("Messages", "Sent, and its folder put in place. The size of each file was "
+			"checked; their contents were not read back")) + ": " + task.finalFolder
+		: inFolder
+		? std::string(QT_TRANSLATE_NOOP("Messages", "Sent. It waits outside where ShadowMountPlus looks until its "
+			"folder is whole")) + ": " + task.remotePath
 		: !staging.empty()
-		? std::string(QT_TRANSLATE_NOOP("Messages", "Sent, its size checked (the file is not read back)")) + ": "
-			+ task.remotePath
+		? std::string(QT_TRANSLATE_NOOP("Messages", "Sent. Its size was checked; its contents were not read back"))
+			+ ": " + task.remotePath
 		: std::string(QT_TRANSLATE_NOOP("Messages", "Sent to the console")) + ": " + task.remotePath;
 
 	// "Install after upload". The remote installer only accepts HTTP URLs

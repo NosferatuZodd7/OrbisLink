@@ -126,8 +126,10 @@ std::string driveOf(const std::string &path)
 
 std::string mountFolderFor(const std::string &path)
 {
-	if(startsWith(path, "/data/"))
-		return "/data/homebrew";
+	// /user/data is the same folder as /data on a PS5.
+	for(const char *internal : { "/data/", "/user/data/" })
+		if(startsWith(path, internal))
+			return std::string(internal) + "homebrew";
 	for(const char *prefix : { "/mnt/usb", "/mnt/ext" })
 	{
 		const std::string point = mountPointOf(path, prefix);
@@ -137,16 +139,26 @@ std::string mountFolderFor(const std::string &path)
 	return std::string();
 }
 
-std::string imageStagingPath(const std::string &remotePath)
+std::string stagingFolderFor(const std::string &path)
+{
+	const std::string scanned = mountFolderFor(path);
+	// scanned is <drive>/homebrew.
+	return scanned.empty() ? scanned
+		: scanned.substr(0, scanned.size() - std::string("/homebrew").size()) + "/orbislink/staging";
+}
+
+std::string imageStagingPath(const std::string &remotePath, const std::string &owner)
 {
 	const size_t slash = remotePath.find_last_of('/');
 	const std::string name = slash == std::string::npos ? remotePath : remotePath.substr(slash + 1);
-	const std::string scanned = mountFolderFor(remotePath);
-	if(name.empty() || kindOf(name, false, 0) != Kind::Image || scanned.empty())
+	const std::string staging = stagingFolderFor(remotePath);
+	if(name.empty() || kindOf(name, false, 0) != Kind::Image || staging.empty())
 		return std::string();
-	// scanned is <drive>/homebrew.
-	return scanned.substr(0, scanned.size() - std::string("/homebrew").size()) + "/orbislink/staging/" + name
-		+ ".orbislink-part";
+	std::string folder;
+	for(const char c : owner)
+		if(std::isalnum(static_cast<unsigned char>(c)) && folder.size() < 32)
+			folder += c;
+	return staging + "/" + (folder.empty() ? std::string("upload") : folder) + "/" + name + ".orbislink-part";
 }
 
 int folderUploadRank(const std::string &relative)

@@ -32,6 +32,7 @@
 #	include "orbislink/transfer/transfer_names.h"
 #endif
 
+#include <QRandomGenerator>
 #include <QClipboard>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -2358,6 +2359,14 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 	};
 	std::vector<std::string> paths;
 	std::map<std::string, std::string> into;
+	struct Staged
+	{
+		std::string staged;
+		std::string final;
+		int64_t files = 0;
+		int64_t bytes = 0;
+	};
+	std::map<std::string, Staged> stagedOf;
 	const std::string base = normalizeRemotePath(baseDir.toStdString());
 	if(library::firmwareLibraryPath(base))
 	{
@@ -2372,7 +2381,10 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 		// The game's own files in an order that keeps it from looking
 		// complete early: eboot*.bin after the rest, its param file last.
 		std::vector<std::pair<int, std::string>> files;
+		std::map<std::string, std::string> insideOf;
 		bool libraries = false;
+		bool game = false;
+		int64_t bytes = 0;
 		QDirIterator it(folder, QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
 		while(it.hasNext())
 		{
@@ -2381,9 +2393,25 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 			libraries = libraries || library::firmwareLibraryPath(relative);
 			const QString inside = safePath(root.relativeFilePath(QFileInfo(file).path()));
 			const std::string local = QDir::toNativeSeparators(file).toStdString();
-			files.emplace_back(library::folderUploadRank(relative), local);
-			into[local] = normalizeRemotePath(base + "/" + top.toStdString()
-				+ (inside.isEmpty() ? std::string() : "/" + inside.toStdString()));
+			const int rank = library::folderUploadRank(relative);
+			game = game || rank == 2;
+			bytes += QFileInfo(file).size();
+			files.emplace_back(rank, local);
+			insideOf[local] = inside.isEmpty() ? std::string() : "/" + inside.toStdString();
+		}
+		// A game folder on one of the console's drives goes up outside where
+		// ShadowMountPlus looks and is put in place whole (the queue's
+		// stagedFolder): never half a game there, never one written over.
+		const std::string finalFolder = normalizeRemotePath(base + "/" + top.toStdString());
+		const std::string stagingRoot = game ? library::stagingFolderFor(finalFolder) : std::string();
+		const std::string staged = stagingRoot.empty() ? std::string()
+			: stagingRoot + "/" + QString::number(QRandomGenerator::global()->generate64(), 16).toStdString() + "/"
+				+ top.toStdString();
+		for(const auto &[local, inside] : insideOf)
+		{
+			into[local] = (staged.empty() ? finalFolder : staged) + inside;
+			if(!staged.empty())
+				stagedOf[local] = { staged, finalFolder, static_cast<int64_t>(files.size()), bytes };
 		}
 		if(libraries)
 		{
@@ -2406,10 +2434,17 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 	}
 	std::vector<std::string> rejected;
 	const std::vector<std::string> ids = queue_->enqueue(paths, TransferMode::FtpUpload, &rejected, nullptr,
-		[&into](QueueTask &task) {
+		[&into, &stagedOf](QueueTask &task) {
 			const auto found = into.find(task.localPath);
 			if(found != into.end())
 				task.remoteDirectory = found->second;
+			const auto folder = stagedOf.find(task.localPath);
+			if(folder == stagedOf.end())
+				return;
+			task.stagedFolder = folder->second.staged;
+			task.finalFolder = folder->second.final;
+			task.folderFiles = folder->second.files;
+			task.folderBytes = folder->second.bytes;
 		});
 	refreshQueueModel();
 	if(!rejected.empty())
@@ -2608,6 +2643,9 @@ void AppController::checkUploadConflicts(const QStringList &files, const QString
 					item[QStringLiteral("remoteSize")] = sizes[name] < 0
 						? tr("queued") : QString::fromStdString(humanBytes(sizes[name]));
 					item[QStringLiteral("suggestion")] = QString::fromStdString(suggestion);
+					// An image where ShadowMountPlus looks is never written over (it may be mounted).
+					item[QStringLiteral("canReplace")] =
+						library::imageStagingPath(into.toStdString() + "/" + name, "check").empty();
 					conflicts << item;
 				}
 				if(conflicts.isEmpty())

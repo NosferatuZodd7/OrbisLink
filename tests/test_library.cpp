@@ -56,6 +56,9 @@ ORBISLINK_TEST(knows_the_drives_and_where_shadowmount_looks)
 	CHECK_EQ(mountFolderFor("/data/OrbisLinkFPKG/a.ffpkg"), std::string("/data/homebrew"));
 	CHECK_EQ(mountFolderFor("/mnt/usb3/OrbisLinkFPKG/a.ffpkg"), std::string("/mnt/usb3/homebrew"));
 	CHECK_EQ(mountFolderFor("/mnt/ext1/OrbisLinkFPKG/b"), std::string("/mnt/ext1/homebrew"));
+	CHECK_EQ(mountFolderFor("/user/data/homebrew/a.ffpkg"), std::string("/user/data/homebrew"));
+	CHECK_EQ(stagingFolderFor("/mnt/usb0/homebrew/Jogo"), std::string("/mnt/usb0/orbislink/staging"));
+	CHECK(stagingFolderFor("/user/app/a").empty());
 	CHECK(mountFolderFor("/mnt/usbx/a").empty());
 	CHECK(mountFolderFor("/user/app/a").empty());
 
@@ -66,14 +69,19 @@ ORBISLINK_TEST(knows_the_drives_and_where_shadowmount_looks)
 
 ORBISLINK_TEST(an_image_is_staged_outside_where_shadowmount_looks)
 {
-	CHECK_EQ(imageStagingPath("/data/homebrew/Jogo.ffpkg"), std::string("/data/orbislink/staging/Jogo.ffpkg.orbislink-part"));
-	CHECK_EQ(imageStagingPath("/mnt/usb1/homebrew/a.exfat"), std::string("/mnt/usb1/orbislink/staging/a.exfat.orbislink-part"));
-	CHECK_EQ(imageStagingPath("/mnt/ext0/etaHEN/games/b.FFPFSC"),
-		std::string("/mnt/ext0/orbislink/staging/b.FFPFSC.orbislink-part"));
+	CHECK_EQ(imageStagingPath("/data/homebrew/Jogo.ffpkg", "a1b2c3d4"),
+		std::string("/data/orbislink/staging/a1b2c3d4/Jogo.ffpkg.orbislink-part"));
+	CHECK_EQ(imageStagingPath("/user/data/homebrew/Jogo.ffpkg", "a1b2c3d4"),
+		std::string("/user/data/orbislink/staging/a1b2c3d4/Jogo.ffpkg.orbislink-part"));
+	CHECK_EQ(imageStagingPath("/mnt/usb1/homebrew/a.exfat", "a1"), std::string("/mnt/usb1/orbislink/staging/a1/a.exfat.orbislink-part"));
+	CHECK_EQ(imageStagingPath("/mnt/ext0/etaHEN/games/b.FFPFSC", "a1"),
+		std::string("/mnt/ext0/orbislink/staging/a1/b.FFPFSC.orbislink-part"));
+	// An owner is only letters and digits: never a way out of its folder.
+	CHECK_EQ(imageStagingPath("/data/homebrew/Jogo.ffpkg", "../x"), std::string("/data/orbislink/staging/x/Jogo.ffpkg.orbislink-part"));
 	// Not an image, or not on a console drive: sent as it is.
-	CHECK(imageStagingPath("/data/homebrew/game.pkg").empty());
-	CHECK(imageStagingPath("/data/homebrew/PPSA00000/eboot.bin").empty());
-	CHECK(imageStagingPath("/user/app/a.ffpkg").empty());
+	CHECK(imageStagingPath("/data/homebrew/game.pkg", "a1").empty());
+	CHECK(imageStagingPath("/data/homebrew/PPSA00000/eboot.bin", "a1").empty());
+	CHECK(imageStagingPath("/user/app/a.ffpkg", "a1").empty());
 	// The staging name is never one it mounts.
 	CHECK(kindOf("Jogo.ffpkg.orbislink-part", false, 0) != Kind::Image);
 }
