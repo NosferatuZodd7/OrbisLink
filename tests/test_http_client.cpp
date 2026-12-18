@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The client for requests to the console: a reply has a size cap, a request
+// can be cancelled, a redirect is never followed, and neither credentials
+// nor the console's address leak into headers or the log.
+#include "fake_http_server.h"
+#include "test_support.h"
+
+#include "orbislink/common/log.h"
+#include "orbislink/common/util.h"
+#include "orbislink/net/http_client.h"
+
+#include <chrono>
+#include <thread>
+
+using namespace orbislink;
+using orbislink::test::FakeHttpServer;
+
+ORBISLINK_TEST(reply_over_the_cap_is_cut_off)
+{
+	FakeHttpServer server;
+	server.setHandler([](const std::string &, const std::string &, const std::string &) {
+		FakeHttpServer::Answer answer;
+		answer.body = std::string(64 * 1024, 'x');
+		return answer;
+	});
+	CHECK(server.start());
+	HttpClient::RequestOptions options;
+	options.maxBytes = 1024;
+	const HttpResponse response = HttpClient(3000).post(
+		"http://127.0.0.1:" + std::to_string(server.port()) + "/api", "{}", "application/json", options);
+	CHECK(!response.transportOk);
+	CHECK(response.tooLarge);
+	CHECK(response.body.size() <= 1024);
+	// Under the cap it arrives whole.
+	options.maxBytes = 128 * 1024;
+	const HttpResponse whole = HttpClient(3000).post(
+		"http://127.0.0.1:" + std::to_string(server.port()) + "/api", "{}", "application/json", options);
+	CHECK(whole.transportOk);
+	CHECK_EQ(whole.body.size(), static_cast<size_t>(64 * 1024));
+}
+
+ORBISLINK_TEST(cancel_stops_a_slow_reply)
+{
+	FakeHttpServer server;
+	server.setHandler([](const std::string &, const std::string &, const std::string &) {
+		std::this_thread::sleep_for(std::chrono::seconds(4));
+		return FakeHttpServer::Answer();
+	});
+	CHECK(server.start());
+	std::atomic<bool> cancel { false };
+	std::thread later([&cancel]() {
+		std::this_thread::sleep_for(std::chrono::milliseconds(200));
+		cancel = true;
+	});
+	HttpClient::RequestOptions options;
+	options.cancel = &cancel;
+	const int64_t started = monotonicMillis();
+	const HttpResponse response = HttpClient(10000).post(
+		"http://127.0.0.1:" + std::to_string(server.port()) + "/api", "{}", "application/json", options);
+	const int64_t took = monotonicMillis() - started;
+	later.join();
+	CHECK(!response.transportOk);
+	CHECK(response.cancelled);
+	CHECK(took < 2500);
+}
+
+ORBISLINK_TEST(redirect_is_not_followed_and_nothing_secret_is_sent)
+{
+	FakeHttpServer elsewhere;
+	CHECK(elsewhere.start());
+	FakeHttpServer console;
+	const std::string target = "http://127.0.0.1:" + std::to_string(elsewhere.port()) + "/x";
+	console.setHandler([target](const std::string &, const std::string &, const std::string &) {
+		FakeHttpServer::Answer answer;
+		answer.status = 302;
+		answer.headers = { "Location: " + target };
+		return answer;
+	});
+	CHECK(console.start());
+	const HttpResponse posted = HttpClient(3000).post(
+		"http://127.0.0.1:" + std::to_string(console.port()) + "/api", "{}");
+	CHECK(posted.transportOk);
+	CHECK_EQ(posted.status, 302L);
+	const HttpResponse got = HttpClient(3000).get("http://127.0.0.1:" + std::to_string(console.port()) + "/api");
+	CHECK_EQ(got.status, 302L);
+	CHECK_EQ(elsewhere.requests(), 0);
+	const std::string headers = toLower(console.lastHeaders());
+	CHECK(headers.find("authorization:") == std::string::npos);
+	CHECK(headers.find("cookie:") == std::string::npos);
+}
+
+ORBISLINK_TEST(debug_log_names_the_route_only)
+{
+	FakeHttpServer server;
+	CHECK(server.start());
+	Logger::instance().setLevel(LogLevel::Debug);
+	Logger::instance().setConsoleOutput(false);
+	HttpClient(3000).post("http://127.0.0.1:" + std::to_string(server.port()) + "/api/v1/games/uninstall",
+		"{\"title_id\":\"PPSA00000\"}");
+	bool routeSeen = false;
+	for(const std::string &line : Logger::instance().recent())
+	{
+		if(line.find("/api/v1/games/uninstall") != std::string::npos)
+			routeSeen = true;
+		CHECK(line.find("127.0.0.1") == std::string::npos);
+		CHECK(line.find("PPSA00000") == std::string::npos);
+	}
+	Logger::instance().setLevel(LogLevel::Off);
+	CHECK(routeSeen);
+}
+
+TEST_MAIN()

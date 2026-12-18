@@ -15,6 +15,10 @@ struct HttpResponse
 	long status = 0;
 	std::string body;
 	std::string error; // libcurl's message when transportOk == false
+	// The reply was longer than RequestOptions::maxBytes: body is cut there
+	// and transportOk is false.
+	bool tooLarge = false;
+	bool cancelled = false;
 };
 
 // Minimal HTTP client on top of libcurl, used by RpiClient and the service
@@ -28,9 +32,20 @@ public:
 	void setTimeoutMs(int timeoutMs) { timeoutMs_ = timeoutMs; }
 	int timeoutMs() const { return timeoutMs_; }
 
+	// For requests to the console: a reply longer than maxBytes is cut off
+	// (tooLarge), and `cancel` turning true stops the request.
+	struct RequestOptions
+	{
+		size_t maxBytes = 4u << 20;
+		const std::atomic<bool> *cancel = nullptr;
+	};
+
 	HttpResponse post(const std::string &url, const std::string &body,
 		const std::string &contentType = "application/json") const;
+	HttpResponse post(const std::string &url, const std::string &body, const std::string &contentType,
+		const RequestOptions &options) const;
 	HttpResponse get(const std::string &url) const;
+	HttpResponse get(const std::string &url, const RequestOptions &options) const;
 
 	// Requests outside the local network (the GitHub API, for the update
 	// check). Unlike get() above, this one follows redirects — a renamed

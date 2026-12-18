@@ -19,11 +19,46 @@ size_t writeCallback(char *data, size_t size, size_t count, void *userdata)
 	return size * count;
 }
 
+struct CappedBody
+{
+	std::string *body = nullptr;
+	size_t maxBytes = 0;
+	bool tooLarge = false;
+};
+
+size_t cappedWrite(char *data, size_t size, size_t count, void *userdata)
+{
+	auto *out = static_cast<CappedBody *>(userdata);
+	const size_t bytes = size * count;
+	if(out->body->size() + bytes > out->maxBytes)
+	{
+		out->tooLarge = true;
+		return 0; // curl stops: a console's reply has no business being this long
+	}
+	out->body->append(data, bytes);
+	return bytes;
+}
+
+int cancelProgress(void *userdata, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
+{
+	const auto *cancel = static_cast<const std::atomic<bool> *>(userdata);
+	return cancel->load() ? 1 : 0;
+}
+
+// The path of a URL, for the log: the console's address stays out of it.
+std::string pathOf(const std::string &url)
+{
+	const size_t scheme = url.find("://");
+	const size_t slash = url.find('/', scheme == std::string::npos ? 0 : scheme + 3);
+	return slash == std::string::npos ? std::string("/") : url.substr(slash);
+}
+
 HttpResponse perform(const std::string &url, const std::string *body,
-	const std::string &contentType, int timeoutMs)
+	const std::string &contentType, int timeoutMs, const HttpClient::RequestOptions &options)
 {
 	ensureCurlGlobal();
 	HttpResponse response;
+	CappedBody capped { &response.body, options.maxBytes, false };
 
 	CURL *curl = curl_easy_init();
 	if(!curl)
@@ -40,13 +75,21 @@ HttpResponse perform(const std::string &url, const std::string *body,
 
 	curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
 	curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
-	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, writeCallback);
-	curl_easy_setopt(curl, CURLOPT_WRITEDATA, &response.body);
+	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, cappedWrite);
+	curl_easy_setopt(curl, CURLOPT_WRITEDATA, &capped);
 	curl_easy_setopt(curl, CURLOPT_TIMEOUT_MS, static_cast<long>(timeoutMs));
 	curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT_MS, static_cast<long>(timeoutMs));
 	curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
 	curl_easy_setopt(curl, CURLOPT_PROXY, "");
 	curl_easy_setopt(curl, CURLOPT_USERAGENT, "OrbisLink/0.1");
+	// A console's address only: a redirect elsewhere is an answer, not followed.
+	curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 0L);
+	if(options.cancel)
+	{
+		curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, cancelProgress);
+		curl_easy_setopt(curl, CURLOPT_XFERINFODATA, const_cast<std::atomic<bool> *>(options.cancel));
+		curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
+	}
 	if(body)
 	{
 		curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body->c_str());
@@ -58,6 +101,16 @@ HttpResponse perform(const std::string &url, const std::string *body,
 	{
 		response.transportOk = true;
 		curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response.status);
+	}
+	else if(capped.tooLarge)
+	{
+		response.tooLarge = true;
+		response.error = "response too large";
+	}
+	else if(options.cancel && options.cancel->load())
+	{
+		response.cancelled = true;
+		response.error = "cancelled";
 	}
 	else
 		response.error = curl_easy_strerror(code);
@@ -315,14 +368,26 @@ HttpClient::DownloadResult HttpClient::download(const std::string &url, const st
 HttpResponse HttpClient::post(const std::string &url, const std::string &body,
 	const std::string &contentType) const
 {
-	logDebug("HTTP POST " + url + " " + body);
-	return perform(url, &body, contentType, timeoutMs_);
+	return post(url, body, contentType, RequestOptions());
+}
+
+HttpResponse HttpClient::post(const std::string &url, const std::string &body, const std::string &contentType,
+	const RequestOptions &options) const
+{
+	// Neither the console's address nor the body (a title id, a path) goes to the log.
+	logDebug("HTTP POST " + pathOf(url));
+	return perform(url, &body, contentType, timeoutMs_, options);
 }
 
 HttpResponse HttpClient::get(const std::string &url) const
 {
-	logDebug("HTTP GET " + url);
-	return perform(url, nullptr, std::string(), timeoutMs_);
+	return get(url, RequestOptions());
+}
+
+HttpResponse HttpClient::get(const std::string &url, const RequestOptions &options) const
+{
+	logDebug("HTTP GET " + pathOf(url));
+	return perform(url, nullptr, std::string(), timeoutMs_, options);
 }
 
 } // namespace orbislink

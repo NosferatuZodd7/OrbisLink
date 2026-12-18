@@ -68,6 +68,7 @@ public:
 		std::string body;
 		std::string type = "application/json";
 		bool close = false; // drop the connection without a reply
+		std::vector<std::string> headers; // extra lines ("Location: …")
 	};
 	using Handler = std::function<Answer(const std::string &method, const std::string &path, const std::string &body)>;
 
@@ -161,6 +162,13 @@ public:
 		return found == bodies_.end() ? std::string() : found->second;
 	}
 	int requests() const { return requests_.load(); }
+	// How many requests went to `path`.
+	int hits(const std::string &path) const
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		const auto found = hits_.find(path);
+		return found == hits_.end() ? 0 : found->second;
+	}
 
 private:
 	Answer fromFixture(const std::string &method, const std::string &path)
@@ -248,15 +256,19 @@ private:
 				lastBody_ = body;
 				lastHeaders_ = request.substr(0, headerEnd);
 				bodies_[path] = body;
+				++hits_[path];
 			}
 			++requests_;
 			const Answer answer = handler_ ? handler_(method, path, body) : fromFixture(method, path);
 			if(!answer.close)
 			{
+				std::string extra;
+				for(const std::string &header : answer.headers)
+					extra += header + "\r\n";
 				const std::string response = "HTTP/1.1 " + std::to_string(answer.status)
 					+ (answer.status == 200 ? " OK" : " Error") + "\r\nContent-Type: " + answer.type
-					+ "\r\nContent-Length: " + std::to_string(answer.body.size()) + "\r\nConnection: close\r\n\r\n"
-					+ answer.body;
+					+ "\r\nContent-Length: " + std::to_string(answer.body.size()) + "\r\nConnection: close\r\n"
+					+ extra + "\r\n" + answer.body;
 				send(client, response.data(), static_cast<int>(response.size()), 0);
 			}
 			closeSocketHandle(client);
@@ -274,6 +286,7 @@ private:
 	std::set<std::string> preferred_;
 	std::string lastMethod_, lastPath_, lastBody_, lastHeaders_;
 	std::map<std::string, std::string> bodies_;
+	std::map<std::string, int> hits_;
 };
 
 // A port nobody listens on: opened and closed to get one the system just freed.
