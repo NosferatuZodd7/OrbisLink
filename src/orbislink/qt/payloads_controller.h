@@ -115,9 +115,10 @@ public:
 
 	// The library's payload of that name, whatever the case: from this PC's
 	// copy, else downloaded and checked; the list itself from the site, else
-	// the copy kept. On any thread.
+	// the copy kept. `pinned`: only an entry with a SHA-256 to check against.
+	// On any thread.
 	static bool fetchFromLibrary(const QString &name, const std::atomic<bool> *cancel, std::vector<uint8_t> *bytes,
-		QString *fileName, QString *error);
+		QString *fileName, QString *error, bool pinned = false);
 
 signals:
 	void consolesChanged();

@@ -7,6 +7,7 @@
 #include "orbislink/net/payload_sender.h"
 #include "orbislink/payloads/payload_layout.h"
 #include "orbislink/qt/payloads_controller.h"
+#include "orbislink/shadowmount/smp_client.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -24,12 +25,13 @@ bool ask(const std::string &address, const std::string &route, const std::string
 	// api_bind_address=127.0.0.1, it listens only on the PS5 itself and does
 	// not answer here, nor does a version before 1.7. A short wait: the caller
 	// then starts it again instead.
-	HttpClient http(3000);
-	const HttpResponse response = http.post("http://" + address + ":10101" + route, body);
-	return response.transportOk && response.status == 200;
+	// Its own answer only (a JSON reply with status 0), from the console's
+	// IPv4 address: anything else on that port does not count as it.
+	return smp::Client(address, smp::kDefaultPort).call(route, body).ok();
 }
 
-bool restart(const FtpClient::Config &config, const std::string &address, const std::atomic<bool> *cancel)
+Restart restart(const FtpClient::Config &config, const std::string &address, const std::atomic<bool> *cancel,
+	bool download)
 {
 	// One at a time: two images landing together (or a library mount meanwhile)
 	// would share the ELF's temporary file and start it twice.
@@ -72,11 +74,17 @@ bool restart(const FtpClient::Config &config, const std::string &address, const 
 		}
 		QFile::remove(local);
 	}
+	if(bytes.empty() && !download)
+	{
+		logInfo("ShadowMountPlus: its file is not on the console; nothing is downloaded without a yes.");
+		return Restart::NotOnConsole;
+	}
 	QString why;
-	if(bytes.empty() && !PayloadsController::fetchFromLibrary(QStringLiteral("ShadowMountPlus"), cancel, &bytes, nullptr, &why))
+	if(bytes.empty()
+		&& !PayloadsController::fetchFromLibrary(QStringLiteral("ShadowMountPlus"), cancel, &bytes, nullptr, &why, true))
 	{
 		logWarning("ShadowMountPlus could not be started again: " + why.toStdString());
-		return false;
+		return Restart::Failed;
 	}
 	PayloadSender::Options options;
 	options.listenMs = 1500;
@@ -85,11 +93,11 @@ bool restart(const FtpClient::Config &config, const std::string &address, const 
 	if(!sent.sent)
 	{
 		logWarning("ShadowMountPlus could not be started again: " + sent.error);
-		return false;
+		return Restart::Failed;
 	}
 	logInfo("ShadowMountPlus started again (" + (found.empty() ? std::string("from the payload library") : found)
 		+ "), on request.");
-	return true;
+	return Restart::Started;
 }
 
 bool rescan(const std::string &address)

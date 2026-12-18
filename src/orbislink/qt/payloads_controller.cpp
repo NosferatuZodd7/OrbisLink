@@ -1025,7 +1025,7 @@ bool PayloadsController::fetchPayload(const CatalogPayload &payload, const std::
 }
 
 bool PayloadsController::fetchFromLibrary(const QString &name, const std::atomic<bool> *cancel,
-	std::vector<uint8_t> *bytes, QString *fileName, QString *error)
+	std::vector<uint8_t> *bytes, QString *fileName, QString *error, bool pinned)
 {
 	const auto find = [&name](const std::vector<CatalogPayload> &list) -> const CatalogPayload * {
 		for(const CatalogPayload &payload : list)
@@ -1048,6 +1048,11 @@ bool PayloadsController::fetchFromLibrary(const QString &name, const std::atomic
 	if(!payload)
 	{
 		*error = tr("%1 is not in the payload list.").arg(name);
+		return false;
+	}
+	if(pinned && payload->checksum.empty())
+	{
+		*error = tr("the payload list gives no SHA-256 for %1, so it is not downloaded.").arg(name);
 		return false;
 	}
 	if(fileName)

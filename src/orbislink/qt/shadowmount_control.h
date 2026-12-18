@@ -17,11 +17,15 @@ namespace shadowmount {
 bool ask(const std::string &address, const std::string &route, const std::string &body);
 // Started again, which scans everything at once: a new copy asks the one
 // running to stop and takes over ("[RESTART]" in its main.c). Its file from
-// the console (etaHEN's payloads or plugins, the autoloader, PLDMGR), else
-// from the payload library, to the ELF loader. Blocks: on a worker.
-// Only ever on a click ("Start ShadowMountPlus again"): a silent API is
-// never answered with a payload sent on its own.
-bool restart(const FtpClient::Config &config, const std::string &address, const std::atomic<bool> *cancel);
+// the console (etaHEN's payloads or plugins, the autoloader, PLDMGR) to the
+// ELF loader. Without a copy there, the payload library's is downloaded only
+// with `download` (the person agreed, having been told from where) and only
+// when the list pins its SHA-256. Blocks: on a worker. Only ever on a click
+// ("Start ShadowMountPlus again"): a silent API is never answered with a
+// payload sent on its own.
+enum class Restart { Started, NotOnConsole, Failed };
+Restart restart(const FtpClient::Config &config, const std::string &address, const std::atomic<bool> *cancel,
+	bool download);
 // Asks its API to look now, retrying what it gave up on; false when the API
 // did not answer (nothing else is tried).
 bool rescan(const std::string &address);

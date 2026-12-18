@@ -3,6 +3,7 @@
 #include "orbislink/net/link_rate.h"
 
 #include "orbislink/library/console_library.h"
+#include "orbislink/payloads/payload_catalog.h"
 #include "orbislink/qt/shadowmount_control.h"
 
 #include "orbislink/qt/backdrop.h"
@@ -2029,7 +2030,8 @@ void AppController::handImageToShadowMount(const QString &taskId, const QString 
 	setTaskNote(taskId, tr("ShadowMountPlus: asking it to look…"));
 	std::thread([this, life = lifeline_, taskId, remotePath, address]() {
 		const bool asked = shadowmount::rescan(address);
-		noteShadowMountAnswer(address, asked);
+		// Through the lifeline: this thread can outlive the window.
+		life->post([this, address, asked]() { noteShadowMountAnswer(address, asked); });
 		// Then its own list says whether it took the image: it registers one
 		// after its stability wait (10 s by default), so it is asked a few times.
 		const smp::Client client(address, smp::kDefaultPort);
@@ -2073,23 +2075,29 @@ void AppController::noteShadowMountAnswer(const std::string &address, bool answe
 	}, Qt::QueuedConnection);
 }
 
-void AppController::startShadowMount()
+void AppController::startShadowMount(bool download)
 {
-	if(shadowMountStarting_ || !activeIsPs5())
+	if(shadowMountStarting_ || !activeIsPs5() || (download && shadowMountDownloadFrom().isEmpty()))
 		return;
 	shadowMountStarting_ = true;
 	emit shadowMountChanged();
 	const std::string address = settings_.consoleAddress;
 	const FtpClient::Config config = ftpClientConfigFor(address);
 	setStatusMessage(tr("Starting ShadowMountPlus again…"));
-	std::thread([this, life = lifeline_, address, config]() {
+	std::thread([this, life = lifeline_, address, config, download]() {
 		const std::atomic<bool> never { false };
-		const bool started = shadowmount::restart(config, address, &never);
-		life->post([this, address, started]() {
+		const shadowmount::Restart outcome = shadowmount::restart(config, address, &never, download);
+		life->post([this, address, outcome]() {
 			shadowMountStarting_ = false;
+			const bool started = outcome == shadowmount::Restart::Started;
 			if(started && shadowMountSilentAt_ == QString::fromStdString(address))
 				shadowMountSilentAt_.clear();
+			// Named before any download: the second click agrees to it.
+			shadowMountDownloadFrom_ = outcome == shadowmount::Restart::NotOnConsole
+				? QUrl(QString::fromLatin1(payloads::kCatalogUrl)).host() : QString();
 			emit shadowMountChanged();
+			if(outcome == shadowmount::Restart::NotOnConsole)
+				return setStatusMessage(tr("ShadowMountPlus's file is not on the console: nothing was sent."));
 			const QString message = started
 				? tr("ShadowMountPlus was started again: it scans everything in a few seconds.")
 				: tr("ShadowMountPlus could not be started again: the log says why.");

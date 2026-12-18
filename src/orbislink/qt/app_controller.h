@@ -163,6 +163,10 @@ class AppController : public QObject
 	// is then offered. Nothing starts it on its own.
 	Q_PROPERTY(bool shadowMountSilent READ shadowMountSilent NOTIFY shadowMountChanged)
 	Q_PROPERTY(bool shadowMountStarting READ shadowMountStarting NOTIFY shadowMountChanged)
+	// The last start found no copy of its file on the console: the payload
+	// list it would be downloaded from, named before anything is downloaded
+	// ("" otherwise).
+	Q_PROPERTY(QString shadowMountDownloadFrom READ shadowMountDownloadFrom NOTIFY shadowMountChanged)
 	// ORBISLINK_WITH_CONSOLE_ENV: etaHEN's and ShadowMountPlus's settings in
 	// "Health and safety", and the firmware advice (firmwareAdvice).
 	Q_PROPERTY(bool consoleEnvBuilt READ consoleEnvBuilt CONSTANT)
@@ -488,9 +492,11 @@ public:
 	bool shadowMountSilent() const { return !shadowMountSilentAt_.isEmpty()
 		&& shadowMountSilentAt_ == QString::fromStdString(settings_.consoleAddress); }
 	bool shadowMountStarting() const { return shadowMountStarting_; }
-	// Sends ShadowMountPlus to the console's ELF loader: its own copy on the
-	// console first, the payload library's only on this click.
-	Q_INVOKABLE void startShadowMount();
+	QString shadowMountDownloadFrom() const { return shadowMountSilent() ? shadowMountDownloadFrom_ : QString(); }
+	// Sends ShadowMountPlus's file on the console to its ELF loader. With
+	// `download` (a second click, once shadowMountDownloadFrom said from
+	// where), the payload library's pinned copy when the console has none.
+	Q_INVOKABLE void startShadowMount(bool download = false);
 	// Whether ShadowMountPlus's API answered a scan this app asked of
 	// `address`; safe from any thread.
 	void noteShadowMountAnswer(const std::string &address, bool answered);
@@ -762,6 +768,7 @@ private:
 	QVariantMap consoleSafety_;
 	QString shadowMountSilentAt_;
 	bool shadowMountStarting_ = false;
+	QString shadowMountDownloadFrom_;
 	std::atomic<bool> nexHenAsking_ { false };
 	QVariantMap transfers_;
 	// The console whose files the list shows: when the console in use
