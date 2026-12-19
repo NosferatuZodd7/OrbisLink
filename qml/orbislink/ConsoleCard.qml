@@ -21,6 +21,12 @@
 // * Files (FTP): the file browser only. A console that had FTP keeps the
 //   button while its FTP does not answer, disabled, with the reason above.
 //
+// The console in use is drawn `wide` (the page's full width): the same
+// parts, the text on the left and the ways in at the bottom right, with the
+// Remote Play quality on the status row and "Change ›" to the launch view
+// (quality and account, then Play), and the page's note for it (what to
+// check, a failure, the game running) under the status, with its action.
+//
 // One meaning per gesture: a click on the body of a card that is not in use
 // makes that console the one in use (tooltip "Use Sala PS4"); on the card in
 // use it only takes the focus, and there Enter or Space does the main button. Forget: the trash arms in place into
@@ -68,6 +74,14 @@ Item {
     readonly property bool showsFiles: ftpAvailable || jailbreak.length > 0 || startMode === "ftp"
     // The last console cannot be forgotten (AppController::removeConsole).
     property bool forgettable: true
+    // The page's full width: text on the left, the ways in at the bottom right.
+    property bool wide: false
+    // The Remote Play quality the next connection asks for ("1080p · 60 fps").
+    property string quality: ""
+    // What the page has to say about this console, and the way on from it.
+    property string note: ""
+    property string noteAction: ""
+    property string noteIcon: ""
 
     // The saved accounts ([{ label, accountId }]), the one Remote Play uses
     // on this console (base64) and the ones registered on it. Only the
@@ -96,6 +110,9 @@ Item {
     signal details()
     signal chooseAccount(string accountId)
     signal manageAccounts()
+    // "Change ›": the launch view (quality and account, then Play).
+    signal launch()
+    signal noteActed()
 
     // Forget: the first click arms, the second forgets.
     property bool confirmRemoval: false
@@ -258,6 +275,8 @@ Item {
             text: qsTr("Use %1").arg(card.shownName)
         }
     }
+    // The account menu under another control (the launch view's chip).
+    function openAccountMenu(at) { accountMenu.popup(at, 0, at.height + Theme.space1) }
     function press() {
         card.forceActiveFocus()
         if (card.usable)
@@ -292,7 +311,14 @@ Item {
 
     // The height the content needs: the body from the top, the foot from the
     // bottom, a gap between. The page gives every card of a row the tallest.
-    readonly property real neededHeight: Math.ceil(pad + body.height + Theme.space4 + foot.height + pad)
+    readonly property real neededHeight: wide
+        ? Math.ceil(pad + Math.max(body.height, kindLabel.height + Theme.space4 + foot.height) + pad)
+        : Math.ceil(pad + body.height + Theme.space4 + foot.height + pad)
+    // The text's column: beside the ways in on a wide card.
+    readonly property real textWidth: wide ? inner - foot.width - Theme.space6 : inner
+    readonly property bool showsQuality: current && available && quality.length > 0
+    // One line height for the status row: the Change chip's when it is there.
+    readonly property int statusLine: showsQuality ? Theme.chipHeight : Theme.tagHeight
 
     // ── Head: the kind, the jailbreak always beside it, and the card's own
     // buttons on the right.
@@ -328,7 +354,8 @@ Item {
         x: card.pad
         y: card.pad
         width: card.inner
-        height: Math.ceil(reasonText.visible ? reasonText.y + reasonText.height : statusRow.y + statusRow.height)
+        height: Math.ceil(noteButton.visible ? noteButton.y + noteButton.height
+                          : reasonText.visible ? reasonText.y + reasonText.height : statusRow.y + statusRow.height)
 
         Text {
             id: kindLabel
@@ -524,7 +551,7 @@ Item {
         ElideText {
             id: nameText
             y: Math.ceil(kindLabel.height) + Theme.space1
-            width: Math.min(Math.ceil(implicitWidth), card.inner - (addressText.visible ? addressText.width + Theme.space2 : 0))
+            width: Math.min(Math.ceil(implicitWidth), card.textWidth - (addressText.visible ? addressText.width + Theme.space2 : 0))
             text: card.shownName
             color: Theme.textPrimary
             font: Theme.typeCardTitle
@@ -544,16 +571,16 @@ Item {
         Flow {
             id: statusRow
             y: Math.ceil(nameText.y + nameText.height) + Theme.space2
-            width: card.inner
+            width: card.textWidth
             spacing: Theme.space2
             // The word wraps to a second line in a narrow card rather than
             // being cut; the icon stays on the first line.
             Item {
                 width: stateGlyph.width + Theme.space2 + stateWord.width
-                height: Math.max(Theme.tagHeight, stateWord.y + Math.ceil(stateWord.height))
+                height: Math.max(card.statusLine, stateWord.y + Math.ceil(stateWord.height))
                 Icon {
                     id: stateGlyph
-                    y: Math.round((Theme.tagHeight - height) / 2)
+                    y: Math.round((card.statusLine - height) / 2)
                     name: Theme.stateIcon(card.mood)
                     size: Theme.iconInline
                     spinning: card.mood === "busy"
@@ -562,8 +589,8 @@ Item {
                 Text {
                     id: stateWord
                     x: stateGlyph.width + Theme.space2
-                    y: Math.round((Theme.tagHeight - Theme.lineBody) / 2)
-                    width: Math.min(Math.ceil(implicitWidth), card.inner - x)
+                    y: Math.round((card.statusLine - Theme.lineBody) / 2)
+                    width: Math.min(Math.ceil(implicitWidth), card.textWidth - x)
                     text: card.statusText
                     color: Theme.stateText(card.mood)
                     font: Theme.typeBodyStrong
@@ -574,6 +601,44 @@ Item {
                     lineHeight: Theme.lineBody
                 }
             }
+            // The console in use: the quality the next connection asks for,
+            // and the way to change it before playing.
+            Text {
+                visible: card.showsQuality
+                width: Math.ceil(implicitWidth)
+                height: card.statusLine
+                verticalAlignment: Text.AlignVCenter
+                text: "·"
+                color: Theme.textTertiary
+                font: Theme.typeBody
+            }
+            Item {
+                visible: card.showsQuality
+                width: Math.min(Math.ceil(qualityText.implicitWidth), card.textWidth)
+                height: card.statusLine
+                ElideText {
+                    id: qualityText
+                    width: parent.width
+                    y: Math.round((parent.height - height) / 2)
+                    text: qsTr("Remote Play at %1").arg(card.quality)
+                    color: Theme.textSecondary
+                    font: Theme.typeBody
+                }
+            }
+            StyledButton {
+                id: changeButton
+                visible: card.showsQuality
+                chip: true
+                subtle: true
+                text: qsTr("Change")
+                trailingIcon: "chevron-right"
+                maximumWidth: card.textWidth
+                ToolTip.visible: hovered
+                ToolTip.delay: Theme.tooltipDelay
+                ToolTip.text: qsTr("Quality and account, then Play")
+                Accessible.description: ToolTip.text
+                onClicked: card.launch()
+            }
         }
 
         // What to check, and why Files is off, in the card that needs it:
@@ -582,8 +647,8 @@ Item {
             id: reasonText
             visible: text.length > 0
             y: Math.ceil(statusRow.y + statusRow.height) + Theme.space1
-            width: card.inner
-            text: [card.reason, card.filesReason].filter(function (s) { return s.length > 0 }).join("\n")
+            width: card.textWidth
+            text: [card.note, card.reason, card.filesReason].filter(function (s) { return s.length > 0 }).join("\n")
             color: Theme.textSecondary
             font: Theme.typeCaption
             wrapMode: Text.Wrap
@@ -591,6 +656,17 @@ Item {
             elide: Text.ElideRight
             lineHeightMode: Text.FixedHeight
             lineHeight: Theme.lineCaption
+        }
+        // The note's way on ("Open the settings").
+        StyledButton {
+            id: noteButton
+            visible: card.noteAction.length > 0 && card.note.length > 0
+            y: Math.ceil(reasonText.y + reasonText.height) + Theme.space2
+            chip: true
+            iconName: card.noteAction.length > 0 ? card.noteIcon : ""
+            text: card.noteAction
+            maximumWidth: card.textWidth
+            onClicked: card.noteActed()
         }
     }
 
@@ -609,15 +685,19 @@ Item {
     }
     Flow {
         id: foot
-        x: card.pad
+        // Wide: at the bottom right, the main button last (rightmost).
+        readonly property real natural: mainButton.naturalWidth + (filesBox.visible ? spacing + filesButton.naturalWidth : 0)
+        x: card.wide ? card.width - card.pad - width : card.pad
         anchors.bottom: parent.bottom
         anchors.bottomMargin: card.pad
-        width: card.inner
+        width: card.wide ? Math.min(Math.ceil(natural), Math.floor(card.inner / 2)) : card.inner
+        layoutDirection: card.wide ? Qt.RightToLeft : Qt.LeftToRight
         spacing: Theme.space2
 
         // The console in use: the preferred way in at the large size, the
         // other at the regular one; elsewhere both regular.
         Item {
+            id: mainBox
             width: mainButton.width
             height: Theme.controlHeightLarge
             StyledButton {
@@ -625,7 +705,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 readonly property bool cancelling: card.current && card.busy
                 readonly property bool lead: card.current && !card.prefersFtp
-                maximumWidth: card.inner
+                maximumWidth: foot.width
                 large: lead
                 primary: lead && !cancelling && card.available
                 text: cancelling ? qsTr("Cancel")
@@ -641,6 +721,7 @@ Item {
             }
         }
         Item {
+            id: filesBox
             visible: card.showsFiles
             width: filesButton.width
             height: Theme.controlHeightLarge
@@ -648,7 +729,7 @@ Item {
                 id: filesButton
                 anchors.verticalCenter: parent.verticalCenter
                 readonly property bool lead: card.current && card.prefersFtp
-                maximumWidth: card.inner
+                maximumWidth: foot.width
                 large: lead
                 primary: lead
                 text: qsTr("Files (FTP)")

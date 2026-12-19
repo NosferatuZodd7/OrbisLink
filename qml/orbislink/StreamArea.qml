@@ -478,6 +478,7 @@ Item {
 
     onStreamingChanged: {
         if (streaming) {
+            launching = false
             Qt.callLater(focusPicture)
             if (built && stream.fullscreenOnConnect)
                 window.setStreamFullscreen(true)
@@ -492,33 +493,73 @@ Item {
     //
     // The app's dashboard: the page's head (what is true right now — how
     // many consoles, the one in use with its jailbreak and firmware, once
-    // they said them, and what the queue is doing), then the saved consoles
-    // as glass cards in a grid that reflows with the window, and the place to add
-    // one more. The one in use is the usual one; the others show their state
-    // and a click switches to them. At the foot, only the explanation the
-    // state calls for (the registration PIN, the reason for a failure, the
-    // game running).
+    // they said them, and what the queue is doing — and Add console), then
+    // the console in use as one wide card, the others three across under
+    // it with Add console, all of a row one height. What the console in use
+    // calls for (the registration PIN, the reason for a failure, the game
+    // running) is said in its card. With no console, the page is one way
+    // in: the logo, Add console and the setup wizard.
+    //
+    // The console in use first, then the others in their order.
+    readonly property var ordered: {
+        var first = [], rest = []
+        for (var i = 0; i < app.consoles.length; ++i)
+            (app.consoles[i].active && first.length === 0 ? first : rest).push(app.consoles[i])
+        return first.concat(rest)
+    }
+    // The card of the console in use (the launch view acts through it).
+    property Item activeCard: null
+    // The launch view ("Change ›" on the card in use), until Esc, the way
+    // back, or the session it starts.
+    property bool launching: false
+    onActiveCardChanged: if (!activeCard) launching = false
+
+    // What the page says about the console in use, in its card.
+    readonly property bool noteOffline: built && !(sessionState === "failed" && stream.sessionDetail.length > 0)
+                                        && consoleState === "offline"
+                                        && !(stream.directReachable && app.ftpState === "available")
+    readonly property string note: {
+        if (!built)
+            return ""
+        if (sessionState === "failed" && stream.sessionDetail.length > 0)
+            return stream.sessionDetail
+        if (consoleState === "offline" && stream.directReachable && app.ftpState === "available")
+            return qsTr("This console does not answer the network search, but takes a direct "
+                        + "connection: Remote Play connects all the same.")
+        if (consoleState === "offline")
+            return qsTr("Check the IP in the settings, and that the console is on the "
+                        + "same network.")
+        if (!registered && consoleState !== "unknown")
+            return stream.consolePs5
+                ? qsTr("On the PS5: Settings → System → Remote Play → Link Device. An "
+                       + "8-digit PIN appears.")
+                : qsTr("On the console: Settings → Remote Play Connection Settings → Add "
+                       + "Device. An 8-digit PIN appears.")
+        if (stream.runningApp.length > 0)
+            return qsTr("Running: %1").arg(stream.runningApp)
+        return ""
+    }
+
     Flickable {
         id: cardScroll
         anchors.fill: videoStage
         // The view reaches into the page's margin by the width of the cards'
         // focus and spotlight rings, so the column (header and cards) keeps
         // the page's edges and the rings are not clipped.
-        anchors.leftMargin: -6
-        anchors.rightMargin: -6
-        anchors.bottomMargin: helpRow.visible ? helpRow.height + 16 : 0
-        visible: !root.streaming
+        anchors.leftMargin: -Theme.space2
+        anchors.rightMargin: -Theme.space2
+        visible: !root.streaming && !(root.launching && root.activeCard)
         clip: true
         contentWidth: width
-        contentHeight: homeColumn.height + 12
+        contentHeight: homeColumn.height + Theme.space3
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
         Column {
             id: homeColumn
-            x: 6
-            width: cardScroll.width - 12
-            spacing: 22
+            x: Theme.space2
+            width: cardScroll.width - 2 * Theme.space2
+            spacing: Theme.space6
 
             PageHeader {
                 id: overview
@@ -528,7 +569,7 @@ Item {
                 readonly property string henVersion: app.henVersions[app.consoleAddress] || ""
                 readonly property var facts: {
                     if (app.consoles.length === 0)
-                        return [qsTr("Add the first console to begin.")]
+                        return [qsTr("No consoles yet")]
                     var list = [qsTr("%n console(s)", "", app.consoles.length)]
                     if (app.consoleName.length > 0)
                         list.push(qsTr("%1 in use").arg(app.consoleName))
@@ -539,49 +580,83 @@ Item {
                     return list
                 }
 
-                eyebrow: qsTr("Dashboard")
                 title: qsTr("Your consoles")
                 subtitle: facts.join("  ·  ")
 
                 // What the queue is doing, when it has something.
                 Tag {
+                    Layout.alignment: Qt.AlignVCenter
                     visible: app.queue.count > 0
                     tone: "accent"
                     iconName: "package"
                     text: qsTr("%n in the queue", "", app.queue.count)
                           + (app.queue.totalSpeedText.length > 0 ? "  ·  " + app.queue.totalSpeedText : "")
                 }
+                StyledButton {
+                    visible: app.consoles.length > 0
+                    iconName: "plus"
+                    text: qsTr("Add console")
+                    onClicked: addConsoleDialog.open()
+                }
             }
 
-            // As many cards to a row as fit at a comfortable width; they
-            // share the row out between them, up to a width past which a
-            // card would only be emptier.
+            // No console yet: one way in, on a card of the page's width.
+            Plate {
+                id: firstConsole
+                visible: app.consoles.length === 0
+                level: "raised"
+                width: parent.width
+                height: Math.max(Math.ceil(firstState.implicitHeight) + 2 * Theme.space10,
+                                 cardScroll.height - overview.height - homeColumn.spacing - Theme.space3)
+                StateView {
+                    id: firstState
+                    anchors.centerIn: parent
+                    width: Math.min(parent.width - 2 * Theme.cardPadding, Theme.stateViewWidth + Theme.space12)
+                    title: qsTr("Add your first console")
+                    text: qsTr("A PS4 or a PS5 on this network. It is found by itself, or you type its address.")
+                    StyledButton {
+                        primary: true
+                        large: true
+                        iconName: "plus"
+                        text: qsTr("Add console")
+                        onClicked: addConsoleDialog.open()
+                    }
+                    StyledButton {
+                        subtle: true
+                        large: true
+                        iconName: "sparkles"
+                        text: qsTr("Setup wizard")
+                        onClicked: firstRunWizard.begin()
+                    }
+                }
+            }
+
+            // The console in use the whole width, then three to a row (fewer
+            // when the page is narrow); every card of a row as tall as the
+            // one that needs most room, so their tops, feet and buttons line up.
             Flow {
                 id: consoleGrid
+                visible: app.consoles.length > 0
                 readonly property int minCell: 250
-                readonly property int maxCell: 400
-                // No more columns than cards (the consoles and Add console), so a
-                // wide window widens the cards rather than leaving the row empty.
-                readonly property int cols: Math.max(1, Math.min(app.consoles.length + 1,
-                                                                 Math.floor((width + spacing) / (minCell + spacing))))
-                readonly property int cell: Math.min(maxCell,
-                                                     Math.floor((width - spacing * (cols - 1)) / cols))
-                // As tall as the card that needs most room (tags on two
-                // lines), so the cards of a row stay alike.
+                readonly property int cols: Math.max(1, Math.min(3, Math.floor((width + spacing) / (minCell + spacing))))
+                readonly property int cell: Math.floor((width - spacing * (cols - 1)) / cols)
                 readonly property int cellHeight: {
                     var tallest = 240
                     for (var i = 0; i < children.length; ++i) {
                         var needed = children[i].neededHeight
-                        if (needed !== undefined && needed > tallest)
+                        if (needed !== undefined && !children[i].wide && needed > tallest)
                             tallest = needed
                     }
                     return tallest
                 }
                 width: parent.width
-                spacing: 20
+                spacing: Theme.cardGap
 
                 Repeater {
-                    model: app.consoles
+                    id: cardRepeater
+                    model: root.ordered
+                    onItemAdded: (index, item) => { if (item.current) root.activeCard = item }
+                    onItemRemoved: (index, item) => { if (item === root.activeCard) root.activeCard = null }
 
                     ConsoleCard {
                         objectName: "consoleCard"
@@ -591,8 +666,9 @@ Item {
                         readonly property bool remote: root.built && modelData.address === stream.address
                         readonly property var other: root.built && !remote
                                                      ? stream.consoleStates[modelData.address] : undefined
-                        width: consoleGrid.cell
-                        height: consoleGrid.cellHeight
+                        wide: modelData.active
+                        width: wide ? consoleGrid.width : consoleGrid.cell
+                        height: wide ? neededHeight : consoleGrid.cellHeight
                         current: modelData.active
                         ftpAvailable: root.ftpOk(modelData)
                         jailbreak: app.jailbreaks[modelData.address] || ""
@@ -622,6 +698,12 @@ Item {
                         connecting: remote && root.sessionState === "connecting"
                         searching: remote && stream.searching
                         stage: remote ? stream.connectStage : ""
+                        quality: root.built ? qsTr("%1p · %2 fps").arg(stream.requestedResolution).arg(stream.requestedFps) : ""
+                        note: remote && modelData.active ? root.note : ""
+                        noteAction: root.noteOffline ? qsTr("Open the settings") : ""
+                        noteIcon: "settings"
+                        onNoteActed: window.openSettings(2)
+                        onLaunch: root.launching = true
                         onConnect: root.connectConsole()
                         onCancel: {
                             if (stream.connectStage.length > 0)
@@ -629,7 +711,7 @@ Item {
                             else
                                 stream.stopStream()
                         }
-                        onEdit: registerDialog.open()
+                        onEdit: root.register(!registered)
                         accounts: app.accounts
                         account: root.built ? stream.savedAccountId : ""
                         registeredAccounts: root.built ? stream.registeredAccounts : []
@@ -676,6 +758,30 @@ Item {
             }
         }
     }
+    // More below: the cards fade out at the foot instead of being cut.
+    Rectangle {
+        anchors.left: videoStage.left
+        anchors.right: videoStage.right
+        anchors.bottom: cardScroll.bottom
+        height: Theme.space8
+        visible: cardScroll.visible && cardScroll.contentHeight > cardScroll.height
+                 && cardScroll.contentY < cardScroll.contentHeight - cardScroll.height - 1
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Theme.withAlpha(Theme.surfaceContent, 0) }
+            GradientStop { position: 1.0; color: Theme.withAlpha(Theme.surfaceContent, Theme.surfaceContentOpacity) }
+        }
+    }
+
+    // Remote Play's launch view, over the page's own margins.
+    LaunchView {
+        id: launchView
+        anchors.fill: videoStage
+        visible: !root.streaming && root.launching && root.activeCard !== null
+        card: root.activeCard
+        built: root.built
+        onBack: root.launching = false
+        onMoreSettings: window.openSettings(3)
+    }
 
     // Screenshot only (--demo-sibling-tip card|details): the banner about
     // OrbisLink TV scrolled into view, or its details open.
@@ -686,74 +792,6 @@ Item {
             cardScroll.contentY = Math.max(0, cardScroll.contentHeight - cardScroll.height)
             if (demoSiblingTip === "details")
                 siblingTip.openDetails()
-        }
-    }
-
-    // The note at the foot of the page: what the state calls for, in the
-    // page's quiet voice (the pane's status line already rules it off).
-    Item {
-        id: helpRow
-        anchors.left: videoStage.left
-        anchors.right: videoStage.right
-        anchors.bottom: videoStage.bottom
-        height: helpLine.height + 6
-        visible: !root.streaming && helpText.text.length > 0
-
-        Row {
-            id: helpLine
-            y: 0
-            width: parent.width
-            spacing: 10
-
-            Icon {
-                anchors.verticalCenter: parent.verticalCenter
-                name: "info"
-                size: 16
-                color: Theme.light ? Qt.darker(Theme.accent, 1.3) : Theme.accent
-            }
-            Text {
-                id: helpText
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 26 - (helpSettings.visible ? helpSettings.width + 10 : 0)
-                wrapMode: Text.WordWrap
-                color: Theme.textSecondary
-                font.pixelSize: 12
-                lineHeight: 1.15
-                text: {
-                    if (!root.built)
-                        return qsTr("This package was built without chiaki-ng. Everything else — "
-                                    + "installing pkg files and FTP — still works.")
-                    if (root.sessionState === "failed" && stream.sessionDetail.length > 0)
-                        return stream.sessionDetail
-                    if (root.consoleState === "offline" && stream.directReachable && app.ftpState === "available")
-                        return qsTr("This console does not answer the network search, but takes a direct "
-                                    + "connection: Remote Play connects all the same.")
-                    if (root.consoleState === "offline")
-                        return qsTr("Check the IP in the settings, and that the console is on the "
-                                    + "same network.")
-                    if (!root.registered && root.consoleState !== "unknown")
-                        return stream.consolePs5
-                            ? qsTr("On the PS5: Settings → System → Remote Play → Link Device. An "
-                                   + "8-digit PIN appears.")
-                            : qsTr("On the console: Settings → Remote Play Connection Settings → Add "
-                                   + "Device. An 8-digit PIN appears.")
-                    if (stream.runningApp.length > 0)
-                        return qsTr("Running: %1").arg(stream.runningApp)
-                    return ""
-                }
-            }
-            // With "Check the IP in the settings": the way there.
-            StyledButton {
-                id: helpSettings
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.built && !(root.sessionState === "failed" && stream.sessionDetail.length > 0)
-                         && root.consoleState === "offline"
-                         && !(stream.directReachable && app.ftpState === "available")
-                chip: true
-                iconName: "settings"
-                text: qsTr("Open the settings")
-                onClicked: window.openSettings(2)
-            }
         }
     }
 
@@ -1590,11 +1628,15 @@ Item {
         }
         // One-click connect found the console unregistered: registration is
         // opened instead of a message telling you to open it.
-        function onRegistrationNeeded() { registerDialog.open() }
+        function onRegistrationNeeded() { root.register(true) }
         // Registered: nothing more to do in the dialog. Back to the cards,
         // with the console just registered lit for a moment.
         function onRegistrationSucceeded() {
+            var go = root.connectAfterRegister
+            root.connectAfterRegister = false
             registerDialog.close()
+            if (go)
+                Qt.callLater(root.connectConsole)
             root.spotlightAddress = app.consoleAddress
             spotlightTimer.restart()
             root.registeredHere()
@@ -1610,7 +1652,18 @@ Item {
     }
 
     // ───────────────────────────── registration
-    StreamRegisterDialog { id: registerDialog }
+    StreamRegisterDialog {
+        id: registerDialog
+        onClosed: root.connectAfterRegister = false
+    }
+    // Registering from the card's main button, or because a connection found
+    // the console not registered: once the console accepts, it goes straight
+    // on to connect. "Register this PC again" only registers.
+    property bool connectAfterRegister: false
+    function register(thenConnect) {
+        connectAfterRegister = thenConnect
+        registerDialog.open()
+    }
 
     AccountPickerDialog {
         id: accountPicker
