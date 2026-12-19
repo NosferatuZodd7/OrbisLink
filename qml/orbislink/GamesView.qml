@@ -160,25 +160,18 @@ Item {
             Layout.topMargin: root.framed ? 14 : 4
             currentIndex: root.tab
             onCurrentIndexChanged: root.tab = currentIndex
-            padding: 3
-            spacing: 2
+            spacing: 0
             background: ShelfTile.TabTrack {}
             StyledTab {
-                leftPadding: 20
-                rightPadding: 20
                 width: implicitWidth
                 text: qsTr("All games")
             }
             StyledTab {
                 visible: games.available
-                leftPadding: 20
-                rightPadding: 20
                 width: games.available ? implicitWidth : 0
                 text: qsTr("PS1/PS2 converter")
             }
             StyledTab {
-                leftPadding: 20
-                rightPadding: 20
                 width: implicitWidth
                 text: qsTr("Captures")
             }

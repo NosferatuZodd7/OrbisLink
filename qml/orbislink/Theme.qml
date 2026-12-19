@@ -155,6 +155,8 @@ QtObject {
     property int radiusWindow
     property int focusWidth
     property int focusGap
+    // The chosen tab's underline, a selected row's leading bar.
+    property int markWidth
 
     // ── Space: the 4 px grid
     property int space1

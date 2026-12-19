@@ -568,21 +568,16 @@ Item {
             TabBar {
                 id: areaTabs
                 anchors.verticalCenter: parent.verticalCenter
-                padding: 3
-                spacing: 2
+                spacing: 0
                 currentIndex: root.area === "decrypted" ? 1 : 0
                 background: ShelfTile.TabTrack {}
                 StyledTab {
                     width: implicitWidth
-                    leftPadding: 12
-                    rightPadding: 12
                     text: qsTr("Vault")
                     onClicked: root.area = "vault"
                 }
                 StyledTab {
                     width: implicitWidth
-                    leftPadding: 12
-                    rightPadding: 12
                     text: saves.decryptedSaves.length > 0 ? qsTr("Decrypted") + "  " + saves.decryptedSaves.length
                                                           : qsTr("Decrypted")
                     onClicked: {
@@ -1034,8 +1029,7 @@ Item {
                     id: filterTabs
                     readonly property var ids: ["all", "console", "changed", "vault"]
                     Layout.fillWidth: false
-                    padding: 3
-                    spacing: 2
+                    spacing: 0
                     currentIndex: Math.max(0, ids.indexOf(root.filter))
                     background: ShelfTile.TabTrack {}
                     Repeater {
@@ -1048,8 +1042,6 @@ Item {
                         StyledTab {
                             required property var modelData
                             width: implicitWidth
-                            leftPadding: 12
-                            rightPadding: 12
                             text: modelData.label + "  " + modelData.n
                             onClicked: { root.filter = modelData.id; root.selected = ({}) }
                         }

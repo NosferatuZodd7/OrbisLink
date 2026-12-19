@@ -8,7 +8,9 @@ import QtQuick.Controls.Basic
 TabButton {
     id: control
     implicitHeight: Theme.controlHeight
-    implicitWidth: label.implicitWidth + 2 * Theme.space3
+    leftPadding: Theme.space3
+    rightPadding: Theme.space3
+    implicitWidth: label.implicitWidth + leftPadding + rightPadding
     font: Theme.typeLabel
     Accessible.name: text
 
@@ -29,9 +31,9 @@ TabButton {
         Rectangle {
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.min(parent.width, label.implicitWidth + Theme.space2)
-            height: 3
-            radius: 1.5
+            width: Math.min(parent.width - control.leftPadding - control.rightPadding, label.implicitWidth)
+            height: Theme.markWidth
+            radius: height / 2
             color: Theme.accent
             opacity: control.checked ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.normal } }

@@ -644,14 +644,8 @@ ApplicationWindow {
                             visible: !window.ftpAbsent && transferPanel.cardCount > 0
                             Layout.fillWidth: true
                             currentIndex: demoTab
-                            padding: 3
-                            spacing: 2
-                            background: Rectangle {
-                                radius: height / 2
-                                color: Theme.light ? Theme.lightTrack : Qt.rgba(0, 0, 0, 0.20)
-                                border.width: 1
-                                border.color: Theme.light ? Theme.lightHairline : Theme.glassEdge
-                            }
+                            spacing: 0
+                            background: ShelfTile.TabTrack {}
 
                             StyledTab {
                                 text: transferPanel.cardCount > 0 ? qsTr("Queue (%1)").arg(transferPanel.cardCount)

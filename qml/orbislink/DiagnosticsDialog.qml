@@ -301,21 +301,16 @@ Dialog {
             Layout.rightMargin: Theme.dialogMargin
             currentIndex: dialog.tab
             onCurrentIndexChanged: dialog.tab = currentIndex
-            padding: 3
-            spacing: 2
+            spacing: 0
             background: ShelfTile.TabTrack {}
             StyledTab {
-                leftPadding: 20
-                rightPadding: 20
                 // As wide as its name: the two names differ in length.
-                width: contentItem.implicitWidth + leftPadding + rightPadding + 8
+                width: implicitWidth
                 text: qsTr("Application log")
             }
             StyledTab {
-                leftPadding: 20
-                rightPadding: 20
                 // As wide as its name: the two names differ in length.
-                width: contentItem.implicitWidth + leftPadding + rightPadding + 8
+                width: implicitWidth
                 text: klog.active ? qsTr("Console log (klog) ●") : qsTr("Console log (klog)")
             }
         }

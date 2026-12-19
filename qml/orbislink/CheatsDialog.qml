@@ -116,17 +116,14 @@ Dialog {
             Layout.rightMargin: Theme.dialogMargin
             currentIndex: dialog.tab
             onCurrentIndexChanged: dialog.tab = currentIndex
-            padding: 3
-            spacing: 2
+            spacing: 0
             background: ShelfTile.TabTrack {}
             StyledTab {
-                leftPadding: 20
-                rightPadding: 20
+                width: implicitWidth
                 text: cheats.cheats.length > 0 ? qsTr("Cheats (%1)").arg(cheats.cheats.length) : qsTr("Cheats")
             }
             StyledTab {
-                leftPadding: 20
-                rightPadding: 20
+                width: implicitWidth
                 text: cheats.patches.length > 0 ? qsTr("Patches (%1)").arg(cheats.patches.length) : qsTr("Patches")
             }
         }

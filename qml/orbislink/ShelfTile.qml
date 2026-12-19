@@ -351,13 +351,16 @@ Item {
         border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
     }
 
-    // The track a row of tabs sits in (give the TabBar padding: 3): the
-    // chosen tab's glass pill slides along it, as a segmented control.
-    component TabTrack: Rectangle {
-        radius: height / 2
-        color: Theme.light ? Theme.lightTrack : Qt.rgba(0, 0, 0, 0.20)
-        border.width: 1
-        border.color: Theme.light ? Theme.lightHairline : Theme.glassEdge
+    // Under a row of tabs: the hairline the chosen tab's accent mark sits
+    // on (StyledTab draws the mark). Filters use SegmentedControl instead.
+    component TabTrack: Item {
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: Theme.hairline
+            color: Theme.divider
+        }
     }
 
     // A tag on a cover: on a chip of frosted glass of its own, so it reads

@@ -453,14 +453,13 @@ Item {
             visible: root.found
             currentIndex: root.tab
             onCurrentIndexChanged: root.tab = currentIndex
-            padding: 3
-            spacing: 2
+            spacing: 0
             background: ShelfTile.TabTrack {}
             Keys.onLeftPressed: if (currentIndex > 0) --currentIndex
             Keys.onRightPressed: if (currentIndex < count - 1) ++currentIndex
-            StyledTab { width: implicitWidth; leftPadding: 14; rightPadding: 14; text: qsTr("Games (%1)").arg(shadowMount.games.length) }
-            StyledTab { width: implicitWidth; leftPadding: 14; rightPadding: 14; text: qsTr("Upload") }
-            StyledTab { width: implicitWidth; leftPadding: 14; rightPadding: 14; text: qsTr("Settings") }
+            StyledTab { width: implicitWidth; text: qsTr("Games (%1)").arg(shadowMount.games.length) }
+            StyledTab { width: implicitWidth; text: qsTr("Upload") }
+            StyledTab { width: implicitWidth; text: qsTr("Settings") }
         }
 
         StackLayout {

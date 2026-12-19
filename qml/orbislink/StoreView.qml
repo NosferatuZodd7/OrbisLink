@@ -390,25 +390,20 @@ Item {
         // ── the stores' catalog | the archives on this PC: a segmented row
         // of tabs (tabs that do not toggle: the filter says which)
         ShelfTile.TabTrack {
-            implicitWidth: storeTabs.implicitWidth + 6
-            implicitHeight: storeTabs.implicitHeight + 6
+            implicitWidth: storeTabs.implicitWidth
+            implicitHeight: storeTabs.implicitHeight
             Row {
                 id: storeTabs
-                anchors.centerIn: parent
-                spacing: 2
+                spacing: 0
                 StyledTab {
                     checkable: false
                     checked: root.filter !== "local"
-                    leftPadding: 14
-                    rightPadding: 14
                     text: qsTr("Catalog") + "  " + store.apps.length
                     onClicked: if (root.filter === "local") root.filter = "all"
                 }
                 StyledTab {
                     checkable: false
                     checked: root.filter === "local"
-                    leftPadding: 14
-                    rightPadding: 14
                     text: qsTr("On this PC") + (store.localApps.length > 0 ? "  " + store.localApps.length : "")
                     onClicked: {
                         root.filter = "local"

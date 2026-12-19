@@ -357,20 +357,15 @@ Item {
                 Layout.fillWidth: false
                 currentIndex: root.tab
                 onCurrentIndexChanged: root.tab = currentIndex
-                padding: 3
-                spacing: 2
+                spacing: 0
                 background: ShelfTile.TabTrack {}
                 StyledTab {
                     width: implicitWidth
-                    leftPadding: 14
-                    rightPadding: 14
                     text: qsTr("On the console")
                 }
                 StyledTab {
                     readonly property int updates: root.countWhere(function (p) { return p.update })
                     width: implicitWidth
-                    leftPadding: 14
-                    rightPadding: 14
                     text: updates > 0 ? qsTr("Library (%n update(s))", "", updates) : qsTr("Library")
                 }
             }

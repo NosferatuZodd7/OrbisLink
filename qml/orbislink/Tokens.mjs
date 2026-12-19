@@ -240,6 +240,7 @@ export const TOKENS = {
     "shared": {
         "focusWidth": 2,
         "focusGap": 2,
+        "markWidth": 3,
         "radiusRow": 10,
         "radiusCard": 18,
         "radiusPane": 24,
