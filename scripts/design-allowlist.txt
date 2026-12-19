@@ -23,11 +23,6 @@ qml/orbislink/AccountPickerDialog.qml C 2  # to 0 in WP4
 qml/orbislink/AccountPickerDialog.qml D 3  # to 0 in WP4
 qml/orbislink/AccountPickerDialog.qml H 4  # to 0 in WP4
 qml/orbislink/AccountPickerDialog.qml I 22  # old names: to 0 by WP13 (file in WP4)
-qml/orbislink/AddConsoleCard.qml A 8  # to 0 in WP4
-qml/orbislink/AddConsoleCard.qml B 1  # to 0 in WP4
-qml/orbislink/AddConsoleCard.qml D 1  # to 0 in WP4
-qml/orbislink/AddConsoleCard.qml H 6  # to 0 in WP4
-qml/orbislink/AddConsoleCard.qml I 12  # old names: to 0 by WP13 (file in WP4)
 qml/orbislink/AddConsoleDialog.qml A 1  # to 0 in WP4
 qml/orbislink/AddConsoleDialog.qml C 1  # to 0 in WP4
 qml/orbislink/AddConsoleDialog.qml D 10  # to 0 in WP4
@@ -216,13 +211,6 @@ qml/orbislink/ShelfView.qml D 30  # to 0 in WP6
 qml/orbislink/ShelfView.qml G 9  # to 0 in WP6
 qml/orbislink/ShelfView.qml H 7  # to 0 in WP6
 qml/orbislink/ShelfView.qml I 105  # old names: to 0 by WP13 (file in WP6)
-qml/orbislink/SiblingTipCard.qml A 6  # to 0 in WP4
-qml/orbislink/SiblingTipCard.qml B 1  # to 0 in WP4
-qml/orbislink/SiblingTipCard.qml C 1  # to 0 in WP4
-qml/orbislink/SiblingTipCard.qml D 4  # to 0 in WP4
-qml/orbislink/SiblingTipCard.qml G 1  # to 0 in WP4
-qml/orbislink/SiblingTipCard.qml H 3  # to 0 in WP4
-qml/orbislink/SiblingTipCard.qml I 21  # old names: to 0 by WP13 (file in WP4)
 qml/orbislink/SourceCard.qml A 2  # to 0 in WP6
 qml/orbislink/SourceCard.qml C 2  # to 0 in WP6
 qml/orbislink/SourceCard.qml D 3  # to 0 in WP6
@@ -252,7 +240,7 @@ qml/orbislink/StreamRegisterDialog.qml C 1  # to 0 in WP4
 qml/orbislink/StreamRegisterDialog.qml D 6  # to 0 in WP4
 qml/orbislink/StreamRegisterDialog.qml H 2  # to 0 in WP4
 qml/orbislink/StreamRegisterDialog.qml I 21  # old names: to 0 by WP13 (file in WP4)
-qml/orbislink/Theme.qml A 34  # the token singleton (black and white for the contrast helpers)
+qml/orbislink/Theme.qml A 35  # the token singleton (black and white for the contrast helpers, the QR tile)
 qml/orbislink/TitleCard.qml A 5  # to 0 in WP6
 qml/orbislink/TitleCard.qml C 1  # to 0 in WP6
 qml/orbislink/TitleCard.qml H 2  # to 0 in WP6

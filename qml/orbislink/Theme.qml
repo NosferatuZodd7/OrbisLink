@@ -85,6 +85,8 @@ QtObject {
     property color hudEdge
     property color onStage
     property color onStageMuted
+    // A QR code's tile: white in every theme, so any phone reads it.
+    readonly property color qrTile: "#FFFFFF"
 
     // ── Text (never drawn with opacity: these are the steps)
     property color textPrimary
