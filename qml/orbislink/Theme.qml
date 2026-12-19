@@ -436,28 +436,12 @@ QtObject {
         }
         if (custom.accent) {
             var a = Qt.color(custom.accent)
-            accent = a
-            accentHover = mix(a, textPrimary, 0.15)
-            accentPressed = mix(a, surfaceBase, 0.15)
-            accentSubtle = withAlpha(a, 0.22)
-            progressFill = a
-            buttonPrimaryFill = a
-            buttonPrimaryHover = accentHover
-            buttonPrimaryPressed = accentPressed
+            fromAccent(a)
             accentText = ensureContrast(a, reading, 4.5, textPrimary)
             selectionEdge = ensureContrast(a, surfaceRaised, 3, textPrimary)
         }
-        if (custom.accent || custom.panel) {
-            // Text on the primary fill: dark or light ink, whichever reads.
-            var inkDark = "#0B0919", inkLight = "#FFFFFF"
-            var ink = contrast(inkDark, buttonPrimaryFill) >= contrast(inkLight, buttonPrimaryFill) ? inkDark : inkLight
-            buttonPrimaryText = ink
-            onAccent = contrast(inkDark, accent) >= contrast(inkLight, accent) ? inkDark : inkLight
-            if (contrast(ink, buttonPrimaryFill) < 4.5)
-                buttonPrimaryFill = ensureContrast(buttonPrimaryFill, ink, 4.5,
-                                                   ink === inkDark ? "#FFFFFF" : "#000000")
-            selectionFill = mix(surfaceRaised, buttonPrimaryFill, light ? 0.14 : 0.22)
-        }
+        if (custom.accent || custom.panel)
+            inkPrimary()
         if (custom.brass)
             selectionEdge = ensureContrast(custom.brass, surfaceRaised, 3, textPrimary)
         if (custom.hen) {
@@ -475,18 +459,61 @@ QtObject {
             theme[key + "Text"] = ensureContrast(mix(tone, textPrimary, light ? 0.2 : 0.4),
                                                  over(theme[key + "Fill"], surfaceRaised), 4.5, textPrimary)
         }
-        keepContrast()
+        keepContrast(!!custom.accent)
+    }
+
+    // The tokens made from the accent: its hover and pressed steps, the
+    // progress fill and the primary button.
+    function fromAccent(a) {
+        accent = a
+        accentHover = mix(a, textPrimary, 0.15)
+        accentPressed = mix(a, surfaceBase, 0.15)
+        accentSubtle = withAlpha(a, 0.22)
+        progressFill = a
+        buttonPrimaryFill = a
+        buttonPrimaryHover = accentHover
+        buttonPrimaryPressed = accentPressed
+    }
+    // Orbis ink: the dark set's and the light set's text on the primary fill.
+    readonly property var inks: [Tokens.TOKENS.dark.buttonPrimaryText, Tokens.TOKENS.light.buttonPrimaryText]
+    // Dark or light ink on a fill, whichever reads; and where to move the fill if neither does.
+    function inkOn(fill) { return contrast(inks[0], fill) >= contrast(inks[1], fill) ? inks[0] : inks[1] }
+    function inkAway(ink) { return ink === inks[0] ? "#FFFFFF" : "#000000" }
+    // Text on the primary fill, its hover and pressed steps (and on the accent) at AA;
+    // the selection tint follows the fill.
+    function inkPrimary() {
+        var ink = inkOn(buttonPrimaryFill)
+        buttonPrimaryText = ink
+        onAccent = inkOn(accent)
+        buttonPrimaryFill = ensureContrast(buttonPrimaryFill, ink, 4.5, inkAway(ink))
+        buttonPrimaryHover = ensureContrast(buttonPrimaryHover, ink, 4.5, inkAway(ink))
+        buttonPrimaryPressed = ensureContrast(buttonPrimaryPressed, ink, 4.5, inkAway(ink))
+        selectionFill = mix(surfaceRaised, buttonPrimaryFill, light ? 0.14 : 0.22)
     }
 
     // After custom colours: every pair a screen draws keeps WCAG AA on
     // whatever moved under it (the pairs of scripts/check-contrast.py). A
     // translucent pane is taken over black and over white, the two ends of
     // any backdrop. Tokens already at AA do not move.
-    function keepContrast() {
+    function keepContrast(ownAccent) {
         function pane(c, a) { return [over(withAlpha(c, a), "#000000"), over(withAlpha(c, a), "#FFFFFF")] }
         var raised = surfaceRaised
         var content = pane(surfaceContent, surfaceContentOpacity)
         var marks = [raised].concat(content)
+        // The accent first: when one's own accent moves, what was made from it
+        // follows (the progress fill, the primary button and the selection
+        // tint read below). A theme's own primary fill is its own colour.
+        var wasAccent = String(accent) // a copy: a colour read from a property follows it
+        accent = ensureContrast(accent, marks, 3) // away from the card: textPrimary is not fixed yet
+        if (contrast(onAccent, accent) < 4.5) {
+            onAccent = inkOn(accent)
+            accent = ensureContrast(accent, onAccent, 4.5, inkAway(onAccent))
+        }
+        if (ownAccent && !Qt.colorEqual(accent, wasAccent)) {
+            fromAccent(accent)
+            inkPrimary()
+        }
+        progressFill = ensureContrast(progressFill, marks.concat([over(surfaceSunken, raised)]), 3)
         var reading = marks.concat([surfaceSunken], pane(surfaceChrome, surfaceChromeOpacity),
                                    pane(surfaceOverlay, surfaceOverlayOpacity),
                                    pane(surfaceDialog, surfaceDialogOpacity), [over(selectionFill, raised)])
@@ -501,13 +528,6 @@ QtObject {
             theme[tones[i]] = ensureContrast(theme[tones[i]], marks, 3, textPrimary)
             theme[tones[i] + "Text"] = ensureContrast(theme[tones[i] + "Text"],
                                                       over(theme[tones[i] + "Fill"], raised), 4.5, textPrimary)
-        }
-        accent = ensureContrast(accent, marks, 3, textPrimary)
-        if (contrast(onAccent, accent) < 4.5) {
-            var inkDark = "#0B0919", inkLight = "#FFFFFF"
-            var ink = contrast(inkDark, accent) >= contrast(inkLight, accent) ? inkDark : inkLight
-            onAccent = ink
-            accent = ensureContrast(accent, ink, 4.5, ink === inkDark ? "#FFFFFF" : "#000000")
         }
         strokeControl = ensureContrast(strokeControl, marks, 3, textPrimary)
         focusRing = ensureContrast(focusRing, marks, 3, textPrimary)

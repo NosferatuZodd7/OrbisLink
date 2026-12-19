@@ -5,7 +5,7 @@
 Reads qml/orbislink/Tokens.mjs (the TOKENS literal is strict JSON), resolves
 the five saved theme names the way resolve() does, and checks every pair a
 screen draws: text on each surface (4.5), state colours, strokes and the
-focus ring on cards and panes (3), the labels of every button on its fill,
+focus ring on cards and panes (3), the progress fill on its tracks (3), the labels of every button on its fill,
 tags, the state texts on their tints, and the stage's HUD.
 
 The translucent levels (chrome, content, overlay, dialog) are checked over
@@ -16,7 +16,8 @@ scene, the room, the paper and a picture of one's own alike.
 
 With --gui <orbislink-gui> it also runs Theme.apply() itself (the app's
 --dump-theme) with hostile custom colours (Settings → Appearance) in all
-five themes: the nudged tokens must pass the same pairs.
+five themes: the nudged tokens must pass the same pairs, and one's own
+accent stays the primary button's colour.
 
 Prints one line per failing pair (theme, pair, ratio, minimum); exit 1.
 """
@@ -118,6 +119,8 @@ def pairs(t):
     for fg in ("ok", "warn", "error", "info", "accent", "strokeControl", "focusRing", "selectionEdge", "henIcon"):
         for name in ("raised", "content"):
             out.append((f"{fg} on {name}", t[fg], surfaces[name], 3))
+    for name in ("raised", "sunken", "content"):
+        out.append((f"progressFill on {name}", t["progressFill"], surfaces[name], 3))
     for fill in ("buttonPrimaryFill", "buttonPrimaryHover", "buttonPrimaryPressed"):
         out.append((f"buttonPrimaryText on {fill}", t["buttonPrimaryText"], over(t[fill], raised), 4.5))
     out.append(("buttonSecondaryText on buttonSecondaryFill", t["buttonSecondaryText"],
@@ -159,9 +162,16 @@ def main():
             print(f"{gui} --dump-theme failed:\n{run.stderr}", file=sys.stderr)
             return 1
         dumped = json.loads(run.stdout)
+        if len(dumped) != len(cases):
+            print(f"--dump-theme gave {len(dumped)} theme(s) for {len(cases)} case(s)", file=sys.stderr)
+            return 1
         for case, t in zip(cases, dumped):
             preset = next(k for k, v in PRESETS.items() if v is case["custom"])
             failures += check(f"{case['theme']} + {preset}", t)
+            # One's own accent is the primary button's colour too, wherever it was nudged to.
+            if "accent" in case["custom"] and t["buttonPrimaryFill"].upper() != t["accent"].upper():
+                failures.append(f"{case['theme']} + {preset}: buttonPrimaryFill {t['buttonPrimaryFill']}"
+                                f" is not the accent {t['accent']}")
             checked += 1
     if failures:
         print("Contrast below WCAG 2.2 AA:\n", file=sys.stderr)
