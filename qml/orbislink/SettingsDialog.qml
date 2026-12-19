@@ -337,13 +337,13 @@ Dialog {
             // with every pass and the layouts never settle (a polish loop).
             // While something keeps redrawing the window — the live dot of a
             // Remote Play session — the dialog then never finished opening.
-            width: Math.max(page.availableWidth - 72, 320)
+            // On the right, also the dialog's round close button's column, so
+            // a page's header, its actions and its cards share one right edge.
+            width: Math.max(page.availableWidth - 72 - 40, 320)
             spacing: 12
 
             PageHeader {
                 visible: page.title.length > 0
-                // Room on the right for the dialog's round close button.
-                Layout.rightMargin: 40
                 Layout.bottomMargin: 8
                 eyebrow: page.eyebrow
                 title: page.title

@@ -73,8 +73,6 @@ ColumnLayout {
     }
 
     PageHeader {
-        // Room on the right for the settings dialog's round close button.
-        Layout.rightMargin: 40
         Layout.bottomMargin: 8
         eyebrow: qsTr("Accounts")
         title: qsTr("Account IDs (PSN)")
@@ -177,7 +175,7 @@ ColumnLayout {
                     required property var modelData
                     Layout.fillWidth: true
                     visible: manager.editing !== modelData.accountId
-                    implicitHeight: visible ? 64 : 0
+                    implicitHeight: visible ? Math.max(64, rowColumn.implicitHeight + 24) : 0
                     readonly property var registeredOn: manager.registeredOn(modelData.accountId)
 
                     Rectangle {
@@ -197,6 +195,7 @@ ColumnLayout {
                             color: Theme.textSecondary
                         }
                         ColumnLayout {
+                            id: rowColumn
                             Layout.fillWidth: true
                             spacing: 3
                             Text {
@@ -207,24 +206,21 @@ ColumnLayout {
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
-                            RowLayout {
+                            Text {
+                                text: manager.shown(row.modelData.accountId)
+                                color: Theme.text
+                                font.family: Theme.fontMono
+                                font.pixelSize: Theme.fontCaption
+                            }
+                            // On a line of its own: whole in pt-PT and in a narrow window
+                            // (a long list of consoles is cut, whole in its tooltip).
+                            ElideText {
                                 Layout.fillWidth: true
-                                spacing: 8
-                                Text {
-                                    text: manager.shown(row.modelData.accountId)
-                                    color: Theme.text
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: Theme.fontCaption
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: "·  " + (row.registeredOn.length > 0
-                                             ? qsTr("registered on %1").arg(row.registeredOn.join(", "))
-                                             : qsTr("not registered on any console yet"))
-                                    color: Theme.textSecondary
-                                    font.pixelSize: Theme.fontCaption
-                                    elide: Text.ElideRight
-                                }
+                                text: row.registeredOn.length > 0
+                                      ? qsTr("registered on %1").arg(row.registeredOn.join(", "))
+                                      : qsTr("not registered on any console yet")
+                                color: Theme.textSecondary
+                                font: Theme.typeCaption
                             }
                         }
                         Tag {

@@ -173,8 +173,6 @@ ColumnLayout {
     }
 
     PageHeader {
-        // Room on the right for the settings dialog's round close button.
-        Layout.rightMargin: 40
         Layout.bottomMargin: 8
         eyebrow: qsTr("Network")
         title: qsTr("Consoles")
@@ -294,7 +292,8 @@ ColumnLayout {
                             Tag {
                                 visible: row.modelData.active
                                 tone: "ok"
-                                text: qsTr("in use")
+                                iconName: "check"
+                                text: qsTr("In use")
                             }
                             // The jailbreak, in the same gold as the card.
                             Tag {

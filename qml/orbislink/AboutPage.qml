@@ -59,8 +59,6 @@ ColumnLayout {
             id: hero
             anchors.left: parent.left
             anchors.right: parent.right
-            // Room on the right for the settings dialog's round close button.
-            anchors.rightMargin: 40
             anchors.top: parent.top
             spacing: 26
 
