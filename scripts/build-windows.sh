@@ -85,6 +85,7 @@ cmake -S "$REPO" -B "$WORK/orbislink" "${GENERATOR[@]}" \
 	-DORBISLINK_WITH_NOVA="${ORBISLINK_WITH_NOVA:-OFF}" \
 	-DORBISLINK_WITH_CONSOLE_ENV="${ORBISLINK_WITH_CONSOLE_ENV:-OFF}" \
 	-DORBISLINK_WITH_SHADOWMOUNT="${ORBISLINK_WITH_SHADOWMOUNT:-OFF}" \
+	-DORBISLINK_WITH_PAYLOAD_FETCH="${ORBISLINK_WITH_PAYLOAD_FETCH:-OFF}" \
 	`# This build only makes the command line, which has no Remote Play. The` \
 	`# graphical interface (the one with streaming) comes built from the MSVC job.` \
 	-DORBISLINK_ENABLE_STREAM=OFF \

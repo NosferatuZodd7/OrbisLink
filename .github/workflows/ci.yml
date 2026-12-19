@@ -94,6 +94,14 @@ jobs:
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
           cmake --build build
+      # Built as the stables are (ORBISLINK_WITH_PAYLOAD_FETCH off): the app
+      # says so and holds no address of Titan Core's or kstuff-lite's releases.
+      # Both tests must run and pass: none found, or one missing, fails.
+      - name: A stable build has no download of the bypass tools
+        run: |
+          ctest --test-dir build -R '^gui_payload_fetch(_compiled_out)?$' --no-tests=error --output-on-failure \
+            | tee payload-fetch.log
+          grep -Eq '100% tests passed(, 0 tests failed)? out of 2$' payload-fetch.log
       - name: Open the window and take screenshots (smoke test against the fake console)
         run: ./scripts/screenshots.sh "$PWD/screenshots"
       - name: Interface self-checks (drag and drop)
@@ -105,10 +113,11 @@ jobs:
 
   # Pairing with a NOVA Bridge and Connect NOVA (ORBISLINK_WITH_NOVA), and
   # sending a registration to a TV (ORBISLINK_WITH_TRANSFER), the console's
-  # environment (ORBISLINK_WITH_CONSOLE_ENV) and ShadowMountPlus's page
-  # (ORBISLINK_WITH_SHADOWMOUNT): off in the other jobs (but the last two
-  # in windows-gui, so they build on Windows too) and the stables, on in
-  # the testing builds, so their interface still builds.
+  # environment (ORBISLINK_WITH_CONSOLE_ENV), ShadowMountPlus's page
+  # (ORBISLINK_WITH_SHADOWMOUNT) and Titan Core and kstuff-lite from their
+  # authors' releases (ORBISLINK_WITH_PAYLOAD_FETCH): off in the other jobs
+  # (but the last three in windows-gui, so they build on Windows too) and
+  # the stables, on in the testing builds, so their interface still builds.
   # NOVA-SDK is checked out beside this repository, at the commit
   # NOVA_SDK_COMMIT names in CMakeLists.txt; the pairing tests run against its
   # mock Bridge.
@@ -151,7 +160,7 @@ jobs:
             -DORBISLINK_WARNINGS_AS_ERRORS=ON -DORBISLINK_ENABLE_STREAM=ON \
             -DORBISLINK_WITH_NOVA=ON -DNOVA_SDK_DIR="$PWD/nova-sdk" \
             -DORBISLINK_WITH_TRANSFER=ON -DORBISLINK_WITH_CONSOLE_ENV=ON \
-            -DORBISLINK_WITH_SHADOWMOUNT=ON
+            -DORBISLINK_WITH_SHADOWMOUNT=ON -DORBISLINK_WITH_PAYLOAD_FETCH=ON
       - name: Build
         run: cmake --build build
       - name: Confirm that NOVA pairing was built
@@ -351,6 +360,7 @@ jobs:
             -DORBISLINK_ENABLE_STREAM=ON `
             -DORBISLINK_WITH_CONSOLE_ENV=ON `
             -DORBISLINK_WITH_SHADOWMOUNT=ON `
+            -DORBISLINK_WITH_PAYLOAD_FETCH=ON `
             -DFFMPEG_ROOT="${env:FFMPEG_ROOT}" `
             -DPROTOC="${env:PROTOC_EXE}" `
             -DPKG_CONFIG_EXECUTABLE="${env:PKG_CONFIG_EXE}" `

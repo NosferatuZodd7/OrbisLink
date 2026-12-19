@@ -20,18 +20,21 @@ with `ORBISLINK_WITH_CONSOLE_ENV`.
 - `names` are the chain's public names, shown as plain text. No links, no
   instructions, no personal names.
 - Each row has one source in `sources.json`, under the platform and the
-  row's first name: one primary document (a README or changelog) pinned to
-  a commit: `https://github.com/<owner>/<repo>/blob/<40-hex commit>/<file>`.
-  `tests/test_compat_table.cpp` accepts only the owners of the projects
-  that were read for this table, and fails on a row without a source, a
-  source without a row, or any `source` or `http` in an embedded file.
-  Release pages, mirrors, forks and community ports are not sources, and
-  are not rows.
+  row's first name: one primary document (a README or changelog) cited at
+  a commit, as a citation and never a link:
+  `<owner>/<repo>@<40-hex commit>:<path/file>` (no scheme, no host, no line
+  anchor). `tests/test_compat_table.cpp` checks that form for every entry,
+  accepts only the owners of the projects that were read for this table,
+  and fails on a row without a source, a source without a row, or any
+  `source` or `http` in an embedded file. Release pages, mirrors, forks and
+  community ports are not sources, and are not rows.
+- No link to an exploit, anywhere in the repository outside `third-party/`
+  (`tests/no_exploit_links.cmake`).
 - Every row has the `date` it was checked. A firmware the table does not
   cover is "not in this app's table", never "no public jailbreak".
 - `latest` (the newest firmware the platform holder publishes) is added only
-  with a primary source for it, in `sources.json` under `latest`. Without it
-  the app's update warning uses its generic form.
+  with a primary source for it, in `sources.json` under `latest`, cited in
+  the same form. Without it the app's update warning uses its generic form.
 
 ## Schema 1
 
@@ -44,8 +47,8 @@ with `ORBISLINK_WITH_CONSOLE_ENV`.
 `sources.json` (repository only):
 
 ```json
-{ "ps4": { "<first name of a row>": "https://github.com/…/blob/<commit>/…",
-           "latest": "https://…" },
+{ "ps4": { "<first name of a row>": "<owner>/<repo>@<40-hex commit>:<path/file>",
+           "latest": "<owner>/<repo>@<40-hex commit>:<path/file>" },
   "ps5": { … } }
 ```
 
@@ -54,6 +57,7 @@ time the panel then says its data could not be read instead of guessing.
 
 ## Updating
 
-Change a row only from a primary source read at a pinned commit, update its
-`date`, the file's `updated` and its line in `sources.json`, and run the
-tests.
+Change a row only from a primary source read at a commit (confirm the commit
+is in the project's own history, e.g. `git ls-remote` or a clone of that
+repository), update its `date`, the file's `updated` and its citation in
+`sources.json`, and run the tests.
