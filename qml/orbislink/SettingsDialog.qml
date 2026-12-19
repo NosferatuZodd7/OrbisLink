@@ -499,7 +499,7 @@ Dialog {
         Keys.onPressed: (event) => { railItem.quiet = false; event.accepted = false }
         onActiveFocusChanged: if (!activeFocus) quiet = false
 
-        // The current section as the main navigation draws its own: the selection fill and edge.
+        // The current section on the selection fill and edge, as the side navigation draws its page.
         Rectangle {
             anchors.fill: parent
             radius: height / 2

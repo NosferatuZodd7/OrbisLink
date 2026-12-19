@@ -319,14 +319,14 @@ qml/orbislink/SiblingTipCard.qml D 4  # to 0 in WP4
 qml/orbislink/SiblingTipCard.qml G 1  # to 0 in WP4
 qml/orbislink/SiblingTipCard.qml H 3  # to 0 in WP4
 qml/orbislink/SiblingTipCard.qml I 21  # old names: to 0 by WP13 (file in WP4)
-qml/orbislink/SideNav.qml A 13  # to 0 in WP3
+qml/orbislink/SideNav.qml A 5  # to 0 in WP3
 qml/orbislink/SideNav.qml B 6  # to 0 in WP3
 qml/orbislink/SideNav.qml C 5  # to 0 in WP3
 qml/orbislink/SideNav.qml D 10  # to 0 in WP3
 qml/orbislink/SideNav.qml E 3  # to 0 in WP3
 qml/orbislink/SideNav.qml G 3  # to 0 in WP3
-qml/orbislink/SideNav.qml H 7  # to 0 in WP3
-qml/orbislink/SideNav.qml I 8  # old names: to 0 by WP13 (file in WP3)
+qml/orbislink/SideNav.qml H 3  # to 0 in WP3
+qml/orbislink/SideNav.qml I 5  # old names: to 0 by WP13 (file in WP3)
 qml/orbislink/SkeletonRow.qml A 2  # to 0 in WP2
 qml/orbislink/SkeletonRow.qml C 7  # to 0 in WP2
 qml/orbislink/SkeletonRow.qml E 2  # to 0 in WP2

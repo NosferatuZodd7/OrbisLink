@@ -68,25 +68,15 @@ Plate {
         Keys.onEnterPressed: item.clicked()
         Keys.onSpacePressed: item.clicked()
 
+        // The current page on the selection fill and edge, as the Settings rail draws its own.
         Rectangle {
             anchors.fill: parent
             radius: height / 2
-            color: item.selected ? (Theme.light ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, 0.14))
-                 : mouse.containsMouse ? (Theme.light ? Qt.rgba(1, 1, 1, 0.50) : Qt.rgba(1, 1, 1, 0.06)) : "transparent"
-            border.width: item.selected ? 1 : 0
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.06)
+            color: item.selected ? Theme.selectionFill
+                 : mouse.containsMouse ? Theme.hoverFill : "transparent"
+            border.width: item.selected ? Theme.hairline : 0
+            border.color: Theme.selectionEdge
             Behavior on color { ColorAnimation { duration: Theme.fast } }
-            // The sheen on the lit pill.
-            Rectangle {
-                visible: item.selected
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: height / 2
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.light ? 0.6 : 0.12) }
-                    GradientStop { position: 0.6; color: Qt.rgba(1, 1, 1, 0) }
-                }
-            }
         }
 
         Icon {
@@ -95,7 +85,7 @@ Plate {
             anchors.verticalCenter: parent.verticalCenter
             name: item.iconName
             size: 18
-            color: item.selected ? Theme.ink : mouse.containsMouse ? Theme.text : Theme.textSecondary
+            color: item.selected ? Theme.selectionText : mouse.containsMouse ? Theme.text : Theme.textSecondary
         }
         Text {
             id: navLabel
@@ -106,7 +96,7 @@ Plate {
             anchors.rightMargin: 6
             anchors.verticalCenter: parent.verticalCenter
             text: item.text
-            color: item.selected ? Theme.ink : Theme.text
+            color: item.selected ? Theme.selectionText : Theme.text
             font.pixelSize: 14
             font.weight: item.selected ? Font.DemiBold : Font.Medium
             elide: Text.ElideRight
