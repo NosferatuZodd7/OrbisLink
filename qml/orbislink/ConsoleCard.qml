@@ -16,10 +16,9 @@
 // removes it from the list.
 //
 // The console in use is a brighter pane with a ring of glass around it and
-// the champagne edge (the page's one ornate thing): it is what the rest of
-// the page is about. The others are barely-there glass that brightens under
-// the mouse. A console with a jailbreak carries a faint warm wash at its foot
-// and the bronze tag, so it is told apart at a glance.
+// the selection edge: it is what the rest of the page is about. The others
+// are barely-there glass that brightens under the mouse. A console with a
+// jailbreak carries its tag (padlock and the jailbreak's name).
 import QtQuick
 import QtQuick.Controls.Basic
 
@@ -275,18 +274,7 @@ Item {
         color: card.lead ? (Theme.light ? Qt.rgba(1, 1, 1, 0.74) : Qt.rgba(1, 1, 1, 0.10))
              : card.hover ? (Theme.light ? Qt.rgba(1, 1, 1, 0.66) : Qt.rgba(1, 1, 1, 0.085))
              : (Theme.light ? Qt.rgba(1, 1, 1, 0.48) : Qt.rgba(1, 1, 1, 0.055))
-
-        // A faint warm wash rising from the foot: this console has a jailbreak.
-        Rectangle {
-            visible: card.ftpAvailable
-            anchors.fill: parent
-            anchors.margins: 1
-            radius: Math.max(0, parent.radius - 1)
-            gradient: Gradient {
-                GradientStop { position: 0.45; color: Theme.alpha(Theme.hen, 0) }
-                GradientStop { position: 1.0; color: Theme.alpha(Theme.hen, Theme.light ? 0.12 : 0.09) }
-            }
-        }
+        // A jailbreak is told by its tag (padlock and name), not by a tint.
     }
 
     MouseArea {
