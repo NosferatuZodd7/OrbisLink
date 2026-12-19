@@ -60,7 +60,7 @@ Dialog {
     }
 
     header: ShelfTile.DialogHead {
-        eyebrow: qsTr("NOVA Bridge")
+        eyebrow: qsTr("NOVA Bridge") + "  ·  " + qsTr("Experimental")
         title: qsTr("Pair this PC with the console")
         dialog: dialog
     }

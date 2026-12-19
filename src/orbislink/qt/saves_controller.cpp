@@ -159,7 +159,7 @@ QString labelOfAccount(const QString &accountId, const Settings &settings)
 {
 	for(const SavedAccount &account : settings.accounts)
 		if(QString::fromStdString(account.accountId) == accountId)
-			return QString::fromStdString(account.label);
+			return accountLabel(account.label);
 	return QString();
 }
 
@@ -174,7 +174,7 @@ QString psidName(const QString &psid, const Settings &settings)
 	{
 		const QString known = QString::fromStdString(account.accountId);
 		if(known == psid || known == other)
-			return QString::fromStdString(account.label);
+			return accountLabel(account.label);
 	}
 	return QString();
 }

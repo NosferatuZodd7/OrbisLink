@@ -406,7 +406,7 @@ QVariantList AppController::consoles() const
 		QString accountLabel;
 		for(const SavedAccount &account : settings_.accounts)
 			if(account.accountId == console.accountId)
-				accountLabel = QString::fromStdString(account.label);
+				accountLabel = orbislink::accountLabel(account.label);
 		input[QStringLiteral("accountLabel")] = accountLabel;
 		items.append(input);
 	}
@@ -423,7 +423,7 @@ QVariantList AppController::accounts() const
 			if(console.accountId == account.accountId)
 				usedBy << QString::fromStdString(console.name);
 		QVariantMap entry;
-		entry[QStringLiteral("label")] = QString::fromStdString(account.label);
+		entry[QStringLiteral("label")] = accountLabel(account.label);
 		entry[QStringLiteral("accountId")] = QString::fromStdString(account.accountId);
 		entry[QStringLiteral("remotePlayPin")] = QString::fromStdString(account.remotePlayPin);
 		entry[QStringLiteral("usedBy")] = usedBy;

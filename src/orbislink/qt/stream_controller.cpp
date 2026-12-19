@@ -627,7 +627,7 @@ bool StreamController::expectedPs5() const
 QString StreamController::accountName() const
 {
 	const auto found = accountNames_.find(accountId_.toStdString());
-	return found == accountNames_.end() ? QString() : QString::fromStdString(found->second);
+	return found == accountNames_.end() ? QString() : accountLabel(found->second);
 }
 
 QStringList StreamController::registeredAccounts() const
@@ -652,7 +652,7 @@ QString StreamController::accountPin(const QString &accountId) const
 {
 	const AccountId parsed = parseAccountId(accountId.toStdString());
 	const auto found = accountPins_.find(parsed.valid ? parsed.base64 : accountId.toStdString());
-	return found == accountPins_.end() ? QString() : QString::fromStdString(found->second);
+	return found == accountPins_.end() ? QString() : accountLabel(found->second);
 }
 
 void StreamController::useAccount(const QString &accountId)
@@ -1106,7 +1106,7 @@ QVariantList StreamController::registrations() const
 		entry[QStringLiteral("accountId")] = QString::fromStdString(credentials.accountId);
 		const auto name = accountNames_.find(credentials.accountId);
 		entry[QStringLiteral("accountName")] = name == accountNames_.end()
-			? QString() : QString::fromStdString(name->second);
+			? QString() : accountLabel(name->second);
 		items.append(entry);
 	}
 	return items;

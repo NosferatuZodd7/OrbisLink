@@ -43,4 +43,16 @@ inline QString translateMessage(const std::string &message)
 	return original;
 }
 
+// An account saved without a name is called "PSN account <n>" in the
+// settings (normaliseAccounts); it is shown in the interface's language.
+inline QString accountLabel(const std::string &label)
+{
+	const std::string fallback = "PSN account ";
+	if(label.size() > fallback.size() && label.compare(0, fallback.size(), fallback) == 0
+		&& label.find_first_not_of("0123456789", fallback.size()) == std::string::npos)
+		return QCoreApplication::translate("Messages", "PSN account %1")
+			.arg(QString::fromStdString(label.substr(fallback.size())));
+	return QString::fromStdString(label);
+}
+
 } // namespace orbislink

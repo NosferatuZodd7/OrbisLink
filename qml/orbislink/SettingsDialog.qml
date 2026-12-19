@@ -1707,7 +1707,7 @@ Dialog {
                                 MonoField {
                                     id: updateRepoField
                                     Layout.fillWidth: true
-                                    placeholderText: "owner/name"
+                                    placeholderText: qsTr("owner/name")
                                 }
                             }
                             SettingRow {
