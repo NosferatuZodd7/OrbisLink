@@ -2,7 +2,7 @@
 //
 // The application's colours, shapes, type and motion, in one place.
 //
-// Liquid Glass: a spatial interface brought to the desktop. Frosted glass
+// Frosted glass panes: a layered interface on the desktop. Frosted glass
 // floats over a soft, blurred environment of warm light; champagne marks what
 // is chosen, a restrained cool blue what is active or technical, and colour
 // otherwise only says a state. Three appearances share the same shapes:

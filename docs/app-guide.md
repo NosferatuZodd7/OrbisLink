@@ -35,7 +35,7 @@ Its jobs, around one PlayStation at a time — the **console in use**:
 
 ## The look
 
-Liquid Glass: panes of frosted glass floating over a soft, out-of-focus room
+Panes of frosted glass float over a soft, out-of-focus room
 of warm light. Three appearances share the same shapes — **Dark** (Graphite:
 smoked glass over a dim, warm room), **Glass** (Ambient: clearer glass, more
 of the room through it) and **Light** (Daylight: white frosted glass over warm

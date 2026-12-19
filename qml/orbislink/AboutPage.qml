@@ -417,4 +417,14 @@ ColumnLayout {
         color: Theme.textSecondary
         font.pixelSize: 12
     }
+    Text {
+        Layout.fillWidth: true
+        Layout.leftMargin: 4
+        wrapMode: Text.WordWrap
+        horizontalAlignment: Text.AlignHCenter
+        text: qsTr("PlayStation, PS4, PS5, DualShock, DualSense and Remote Play are trademarks of Sony Interactive "
+                   + "Entertainment. OrbisLink is not affiliated with or endorsed by it.")
+        color: Theme.textSecondary
+        font.pixelSize: 12
+    }
 }
