@@ -27,8 +27,8 @@ Plate {
     // The services fold to their icons first, so a full chip (a short name,
     // its tag and its state, about 360 px) keeps its room; the chip folds to
     // its kind, name and icon only when even that leaves it under 300 px.
-    readonly property bool servicesCompact: room - servicesFull < 360
-    readonly property bool chipCompact: room - (servicesCompact ? group.width + Theme.space3 : servicesFull) < 300
+    readonly property bool servicesCompact: room - servicesFull < Theme.chipRoom
+    readonly property bool chipCompact: room - (servicesCompact ? group.width + Theme.space3 : servicesFull) < Theme.chipFoldWidth
 
     RowLayout {
         anchors.fill: parent

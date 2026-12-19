@@ -664,7 +664,7 @@ ApplicationWindow {
                         anchors.rightMargin: Theme.space4
                         anchors.topMargin: Theme.space3
                         // A short window: over the status line too, for the list's sake.
-                        anchors.bottomMargin: (window.height < 620 ? 0 : Theme.statusHeight) + Theme.space3
+                        anchors.bottomMargin: (window.height < Theme.shortWindow ? 0 : Theme.statusHeight) + Theme.space3
                         width: Math.min(Theme.inspectorWidth, parent.width - 2 * Theme.space4)
                         // Its gaps take the clicks and the wheel: nothing
                         // reaches the page underneath.
