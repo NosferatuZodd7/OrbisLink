@@ -203,6 +203,9 @@ QtObject {
     property int inspectorWidth
     property int paneGap
     property int dockMinWindow
+    property int shortWindow          // 620: under it the floating pane covers the status line too
+    property int chipRoom             // 360: a full console chip, kept before the services show their names
+    property int chipFoldWidth        // 300: under it the chip shows its kind, name and icon only
     property int dialogSmall
     property int dialogMedium
     property int dialogLarge
