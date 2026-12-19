@@ -64,6 +64,10 @@ struct Rig
 	~Rig()
 	{
 		queue->stop();
+		// The client hangs up first: Windows does not wake the server's blocked
+		// recv on shutdown(), so its idle control connection would hold stop().
+		queue.reset();
+		ftp.reset();
 		server.stop();
 		std::filesystem::remove_all(local);
 	}
