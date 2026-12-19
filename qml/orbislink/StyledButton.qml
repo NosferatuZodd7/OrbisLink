@@ -33,15 +33,20 @@ Button {
     property string iconName: ""
     // A picker: a chevron after the text says a menu opens.
     property bool opensMenu: false
+    // An icon after the text: the menu's chevron, or "chevron-right" for a
+    // way on to another view.
+    property string trailingIcon: opensMenu ? "chevron-down" : ""
     // Requested width, as a minimum: in another language the same label may
     // be longer, and a button is never narrower than its text.
     property int minimumWidth: 0
     // The most the button may take; past it the label elides.
     property real maximumWidth: Infinity
+    // Where its colours come from: Theme, or Theme.stageLook on the stage.
+    property var look: Theme
 
     readonly property int iconSize: chip ? Theme.iconInline : Theme.iconControl
     readonly property real iconSpace: (iconName.length > 0 ? iconSize + (text.length > 0 ? Theme.space2 : 0) : 0)
-                                      + (opensMenu ? iconSize + Theme.space2 : 0)
+                                      + (trailingIcon.length > 0 ? iconSize + Theme.space2 : 0)
     readonly property real naturalWidth: text.length === 0 && iconName.length > 0
                                          ? implicitHeight
                                          : Math.max(minimumWidth, Math.ceil(keyLabel.implicitWidth) + iconSpace
@@ -63,23 +68,23 @@ Button {
         if (!enabled)
             return "transparent"
         if (primary)
-            return down ? Theme.buttonPrimaryPressed : hovered ? Theme.buttonPrimaryHover : Theme.buttonPrimaryFill
+            return down ? button.look.buttonPrimaryPressed : hovered ? button.look.buttonPrimaryHover : button.look.buttonPrimaryFill
         if (danger && solid)
-            return Theme.buttonDangerSolidFill
+            return button.look.buttonDangerSolidFill
         if (danger || subtle)
             return "transparent"
-        return Theme.buttonSecondaryFill
+        return button.look.buttonSecondaryFill
     }
-    readonly property color edgeColor: !enabled ? Theme.strokeSubtle
+    readonly property color edgeColor: !enabled ? button.look.strokeSubtle
                                      : primary || solid || subtle ? "transparent"
-                                     : danger ? Theme.buttonDangerEdge
-                                     : Theme.buttonSecondaryEdge
-    readonly property color textColor: !enabled ? Theme.textDisabled
-                                     : primary ? Theme.buttonPrimaryText
-                                     : danger && solid ? Theme.buttonDangerSolidText
-                                     : danger ? Theme.buttonDangerText
-                                     : subtle ? Theme.buttonSubtleText
-                                     : Theme.buttonSecondaryText
+                                     : danger ? button.look.buttonDangerEdge
+                                     : button.look.buttonSecondaryEdge
+    readonly property color textColor: !enabled ? button.look.textDisabled
+                                     : primary ? button.look.buttonPrimaryText
+                                     : danger && solid ? button.look.buttonDangerSolidText
+                                     : danger ? button.look.buttonDangerText
+                                     : subtle ? button.look.buttonSubtleText
+                                     : button.look.buttonSecondaryText
 
     // Named for a screen reader even when it is an icon alone (from its tooltip).
     Accessible.role: opensMenu ? Accessible.ButtonMenu : Accessible.Button
@@ -112,13 +117,14 @@ Button {
             anchors.fill: parent
             radius: height / 2
             visible: button.enabled && !button.primary
-            color: button.down ? Theme.pressedFill : Theme.hoverFill
+            color: button.down ? button.look.pressedFill : button.look.hoverFill
             opacity: button.down || button.hovered ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.fast } }
         }
 
         FocusRing {
             visible: button.visualFocus
+            border.color: button.look.focusRing
         }
     }
 
@@ -148,9 +154,9 @@ Button {
                 Behavior on color { ColorAnimation { duration: Theme.fast } }
             }
             Icon {
-                visible: button.opensMenu
+                visible: button.trailingIcon.length > 0
                 anchors.verticalCenter: parent.verticalCenter
-                name: "chevron-down"
+                name: button.trailingIcon
                 size: button.iconSize
                 color: button.textColor
             }

@@ -85,6 +85,13 @@ QtObject {
     property color hudEdge
     property color onStage
     property color onStageMuted
+    // The controls on the stage (`look: Theme.stageLook` on StyledButton,
+    // SegmentedControl and Tag): this theme's own, or the Orbis dark set's
+    // on Light, so they read on the dark stage.
+    readonly property var stageLook: light ? Tokens.resolve("orbit-indigo") : theme
+    // The Orbit scene's palette for the still on the launch stage: grey under
+    // the graphite looks, indigo elsewhere.
+    readonly property var stagePalette: Orbit.PALETTES[name === "dark" || name === "orbit-graphite" ? "graphite" : "indigo"]
     // A QR code's tile: white in every theme, so any phone reads it.
     readonly property color qrTile: "#FFFFFF"
 
@@ -382,19 +389,22 @@ QtObject {
 
     // ── A console's state: one table for the colour, the icon and the word
     // (the card, the chip, the status line). `mood` is ConsoleCard's.
-    function stateTone(mood) {
-        if (mood === "ready" || mood === "direct") return ok
-        if (mood === "unregistered") return warn
-        if (mood === "offline" || mood === "remove") return error
-        if (mood === "standby") return info
-        return textSecondary
+    // `look`: another set of colours (stageLook on the stage); this theme's by default.
+    function stateTone(mood, look) {
+        var t = look || theme
+        if (mood === "ready" || mood === "direct") return t.ok
+        if (mood === "unregistered") return t.warn
+        if (mood === "offline" || mood === "remove") return t.error
+        if (mood === "standby") return t.info
+        return t.textSecondary
     }
-    function stateText(mood) {
-        if (mood === "ready" || mood === "direct") return okText
-        if (mood === "unregistered") return warnText
-        if (mood === "offline" || mood === "remove") return errorText
-        if (mood === "standby") return infoText
-        return textSecondary
+    function stateText(mood, look) {
+        var t = look || theme
+        if (mood === "ready" || mood === "direct") return t.okText
+        if (mood === "unregistered") return t.warnText
+        if (mood === "offline" || mood === "remove") return t.errorText
+        if (mood === "standby") return t.infoText
+        return t.textSecondary
     }
     function stateIcon(mood) {
         if (mood === "ready" || mood === "direct") return "check-circle"
