@@ -948,8 +948,10 @@ Item {
                 // Never squeezed under the text around it when the page is short.
                 Layout.minimumHeight: implicitHeight
                 tone: "warn"
-                text: payloads.catalogError
+                // One sentence in the app's language; what the network said in the tooltip.
+                text: qsTr("The payload list could not be read: check this PC's internet connection, then try again.")
                       + (payloads.catalogOffline ? " " + qsTr("Shown: the list from last time.") : "")
+                details: payloads.catalogError
                 StyledButton {
                     chip: true
                     iconName: "refresh"
