@@ -24,11 +24,10 @@ FocusScope {
 
     readonly property bool home: shelf.level === "home"
     readonly property int tile: home ? Theme.placeTile : Theme.gameTile
-    // A card and its gap; the columns' width shares out what is left over,
-    // so the rows fill the width instead of leaving a gap on the right (wide
-    // over Remote Play's panel).
+    // A card and its gap: one grid, left-aligned on the page's edge, the
+    // same gutter everywhere (the converter's grid is the same).
     readonly property int baseCell: tile + Theme.gameTileGap
-    readonly property int cellWidth: Math.max(baseCell - 16, Math.floor((list.width - 16) / Math.max(1, shelf.columns)))
+    readonly property int cellWidth: baseCell
     readonly property int cellHeight: tile + Theme.gameTileNames
     // Several picked at once, by their cards' keys, to do one thing to all.
     property bool picking: false
@@ -328,7 +327,7 @@ FocusScope {
         return true
     }
 
-    Binding { target: shelf; property: "columns"; value: Math.max(1, Math.floor(list.width / view.baseCell)) }
+    Binding { target: shelf; property: "columns"; value: Math.max(1, Math.floor((list.width - 16 - 10 + Theme.gameTileGap) / view.baseCell)) }
 
     Connections {
         target: shelf
@@ -636,8 +635,7 @@ FocusScope {
                         Text {
                             text: row.count
                             color: Theme.textSecondary
-                            font.family: Theme.fontMono
-                            font.pixelSize: 11
+                            font: Theme.typeMonoSmall
                         }
                         Rectangle {
                             Layout.fillWidth: true
@@ -661,7 +659,7 @@ FocusScope {
 
                                 SourceCard {
                                     visible: cell.modelData.card === "source"
-                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    x: framePadding
                                     artSize: view.tile
                                     info: visible ? cell.modelData : ({})
                                     selected: cell.picked
@@ -669,7 +667,7 @@ FocusScope {
                                 }
                                 FolderCard {
                                     visible: cell.modelData.card === "folder"
-                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    x: framePadding
                                     artSize: view.tile
                                     info: visible ? cell.modelData : ({})
                                     selected: cell.picked
@@ -677,7 +675,7 @@ FocusScope {
                                 }
                                 TitleCard {
                                     visible: cell.modelData.card === "title"
-                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    x: framePadding
                                     artSize: view.tile
                                     info: visible ? cell.modelData : ({})
                                     selected: cell.picked
@@ -786,7 +784,7 @@ FocusScope {
                         width: view.cellWidth
                         height: view.cellHeight
                         SkeletonTile {
-                            anchors.horizontalCenter: parent.horizontalCenter
+                            x: 5
                             artSize: view.tile
                             delay: (parent.index % skeletons.columns) * 90 + Math.floor(parent.index / skeletons.columns) * 60
                         }

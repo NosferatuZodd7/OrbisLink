@@ -402,10 +402,10 @@ Item {
                 // The same cards as the library's, in the same grid.
                 Grid {
                     id: gamesFlow
-                    // As many as fit, sharing out what is left over (no gap on the right).
-                    readonly property int fits: Math.max(1, Math.floor((gamesScroll.width - 28)
+                    // As many as fit, left-aligned, the shelf's gutter (5: the frame around a tile).
+                    readonly property int fits: Math.max(1, Math.floor((gamesScroll.width - 28 - 10 + Theme.gameTileGap)
                                                                        / (Theme.gameTile + Theme.gameTileGap)))
-                    readonly property int cell: Math.floor((gamesScroll.width - 28) / fits)
+                    readonly property int cell: Theme.gameTile + Theme.gameTileGap
                     x: 14
                     y: 16
                     columns: fits
@@ -418,7 +418,7 @@ Item {
                             height: Theme.gameTile + Theme.gameTileNames
                             GameCard {
                                 id: gameCard
-                                anchors.horizontalCenter: parent.horizontalCenter
+                                x: framePadding
                                 game: parent.modelData
                                 checked: root.isSelected(parent.modelData.path)
                                 progress: games.progress[parent.modelData.path] || null
@@ -434,8 +434,9 @@ Item {
             Grid {
                 id: discSkeletons
                 visible: games.scanning && games.games.length === 0
-                readonly property int fits: Math.max(1, Math.floor(parent.width / (Theme.gameTile + Theme.gameTileGap)))
-                readonly property int cell: Math.floor(parent.width / fits)
+                readonly property int fits: Math.max(1, Math.floor((parent.width - 10 + Theme.gameTileGap)
+                                                                   / (Theme.gameTile + Theme.gameTileGap)))
+                readonly property int cell: Theme.gameTile + Theme.gameTileGap
                 y: 16
                 columns: fits
                 Repeater {
@@ -445,7 +446,7 @@ Item {
                         width: discSkeletons.cell
                         height: Theme.gameTile + Theme.gameTileNames
                         SkeletonTile {
-                            anchors.horizontalCenter: parent.horizontalCenter
+                            x: 5
                             artSize: Theme.gameTile
                             delay: (parent.index % discSkeletons.fits) * 90
                         }

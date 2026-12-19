@@ -140,8 +140,7 @@ Item {
             width: parent.width
             text: tile.subtitle
             color: Theme.textSecondary
-            font: Qt.font({ family: tile.subtitleMono ? Theme.fontMono : Theme.fontSans,
-                            pixelSize: tile.subtitleMono ? 10 : 11 })
+            font: tile.subtitleMono ? Theme.typeMonoSmall : Theme.typeCaption
             elide: Text.ElideMiddle
         }
     }
