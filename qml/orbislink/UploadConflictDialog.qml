@@ -9,7 +9,7 @@ import QtQuick.Controls
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-Dialog {
+GlassDialog {
     id: dialog
 
     // What came from app.uploadConflicts, and the answers so far.
@@ -68,134 +68,97 @@ Dialog {
         }
     }
 
-    parent: Overlay.overlay
-    anchors.centerIn: parent
-    width: 520
-    modal: true
-    padding: 0
+    size: "small"
     closePolicy: Popup.CloseOnEscape
-
-    Overlay.modal: Rectangle { color: Theme.scrim }
-
-    // A sheet of glass floating over the window, lit along its upper edge;
-    // it fades in and settles, without bouncing.
-    background: Plate {
-        level: "secondary"
-        radius: Theme.radiusDialog
-        color: Theme.dialogFill
-        border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-    }
-    enter: Transition {
-        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-        NumberAnimation { property: "scale"; from: 0.98; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-    }
-    exit: Transition {
-        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.fast; easing.type: Theme.easeOut }
-    }
-
-    header: DialogHeader {
-        eyebrow: qsTr("Upload over FTP")
-        title: qsTr("The file already exists")
-        dialog: dialog
-    }
+    eyebrow: qsTr("Upload over FTP")
+    title: qsTr("The file already exists")
 
     contentItem: ColumnLayout {
-        spacing: 16
+        spacing: Theme.space4
 
         // The file, and the two copies side by side: what is on the console
-        // and what would replace it, in a well.
+        // and what would replace it, on a card.
         Plate {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            Layout.topMargin: 4
-            radius: Theme.radius
-            implicitHeight: fileColumn.implicitHeight + 28
+            implicitHeight: fileColumn.implicitHeight + 2 * padding
 
             ColumnLayout {
                 id: fileColumn
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: 14
-                spacing: 12
+                anchors.margins: parent.padding
+                spacing: Theme.space3
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 12
+                    spacing: Theme.space3
 
                     Rectangle {
-                        Layout.alignment: Qt.AlignTop
-                        implicitWidth: 40
-                        implicitHeight: 40
-                        radius: 20
-                        color: Theme.alpha(Theme.warn, 0.14)
-                        border.color: Theme.alpha(Theme.warn, 0.4)
+                        Layout.alignment: Qt.AlignVCenter
+                        implicitWidth: Theme.space10
+                        implicitHeight: Theme.space10
+                        radius: width / 2
+                        color: Theme.warnFill
                         Icon {
                             anchors.centerIn: parent
                             name: "file"
-                            size: 18
-                            color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
+                            size: Theme.iconNav
+                            color: Theme.warn
                         }
                     }
 
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 4
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: Theme.space1
                         Text {
                             Layout.fillWidth: true
                             text: dialog.item ? dialog.item.name : ""
-                            color: Theme.ink
-                            font.family: Theme.fontMono
-                            font.pixelSize: 13
-                            font.weight: Font.DemiBold
+                            textFormat: Text.PlainText
+                            color: Theme.textPrimary
+                            font: Theme.typeMono
                             wrapMode: Text.WrapAnywhere
                         }
                         Text {
                             visible: dialog.conflicts.length > 1
                             text: qsTr("File %1 of %2").arg(dialog.current + 1).arg(dialog.conflicts.length)
                             color: Theme.textSecondary
-                            font.pixelSize: Theme.fontCaption
+                            font: Theme.typeCaption
                         }
                     }
                 }
 
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 1
-                    color: Theme.rule
-                }
+                EngravedRule { Layout.fillWidth: true }
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 16
+                    spacing: Theme.space4
                     Column {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
-                        spacing: 3
-                        Eyebrow { text: qsTr("On the console"); color: Theme.textSecondary }
+                        spacing: Theme.space1
+                        Eyebrow { text: qsTr("On the console") }
                         Text {
                             text: dialog.item ? dialog.item.remoteSize : ""
-                            color: Theme.ink
-                            font.family: Theme.fontMono
-                            font.pixelSize: Theme.fontSmall + 1
+                            color: Theme.textPrimary
+                            font: Theme.typeMono
                         }
                     }
                     Rectangle {
-                        implicitWidth: 1
-                        implicitHeight: 30
-                        color: Theme.rule
+                        implicitWidth: Theme.hairline
+                        Layout.fillHeight: true
+                        color: Theme.divider
                     }
                     Column {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
-                        spacing: 3
-                        Eyebrow { text: qsTr("This PC"); color: Theme.textSecondary }
+                        spacing: Theme.space1
+                        Eyebrow { text: qsTr("This PC") }
                         Text {
                             text: dialog.item ? dialog.item.localSize : ""
-                            color: Theme.ink
-                            font.family: Theme.fontMono
-                            font.pixelSize: Theme.fontSmall + 1
+                            color: Theme.textPrimary
+                            font: Theme.typeMono
                         }
                     }
                 }
@@ -204,16 +167,15 @@ Dialog {
 
         // The name to use when sending it as a new file.
         ColumnLayout {
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            spacing: 6
+            Layout.fillWidth: true
+            spacing: Theme.space2
             Eyebrow {
                 text: qsTr("New name, to keep both")
             }
             StyledField {
                 id: nameInput
                 Layout.fillWidth: true
-                font.family: Theme.fontMono
+                mono: true
                 onAccepted: if (text.trim().length > 0) dialog.answer("rename")
             }
         }
@@ -221,11 +183,9 @@ Dialog {
         Text {
             visible: dialog.item !== null && dialog.item !== undefined && dialog.item.canReplace === false
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             wrapMode: Text.WordWrap
             color: Theme.textSecondary
-            font.pixelSize: Theme.fontSmall
+            font: Theme.typeCaption
             text: qsTr("A game image where ShadowMountPlus looks is never written over: it may be mounted. "
                        + "Keep both, or delete the one on the console first.")
         }
@@ -233,40 +193,28 @@ Dialog {
         StyledCheck {
             id: applyAll
             visible: dialog.remaining > 0
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
+            Layout.fillWidth: true
             text: qsTr("Do the same for the other %n file(s)", "", dialog.remaining)
         }
     }
 
-    footer: Item {
-        implicitHeight: Theme.dialogFooter
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: Theme.dialogInner
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            spacing: 10
-            StyledButton {
-                text: qsTr("Skip")
-                minimumWidth: 90
-                onClicked: dialog.answer("skip")
-            }
-            Item { Layout.fillWidth: true }
-            StyledButton {
-                text: qsTr("Keep both")
-                iconName: "copy"
-                minimumWidth: 110
-                enabled: nameInput.text.trim().length > 0
-                onClicked: dialog.answer("rename")
-            }
-            StyledButton {
-                visible: !dialog.item || dialog.item.canReplace !== false
-                text: qsTr("Replace")
-                primary: true
-                minimumWidth: 110
-                onClicked: dialog.answer("overwrite")
-            }
+    footer: GlassDialog.Footer {
+        leading: StyledButton {
+            text: qsTr("Skip")
+            subtle: true
+            onClicked: dialog.answer("skip")
+        }
+        StyledButton {
+            text: qsTr("Keep both")
+            iconName: "copy"
+            enabled: nameInput.text.trim().length > 0
+            onClicked: dialog.answer("rename")
+        }
+        StyledButton {
+            visible: !dialog.item || dialog.item.canReplace !== false
+            text: qsTr("Replace")
+            primary: true
+            onClicked: dialog.answer("overwrite")
         }
     }
 }

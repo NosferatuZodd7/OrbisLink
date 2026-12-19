@@ -33,9 +33,6 @@ qml/orbislink/AddConsoleDialog.qml C 1  # to 0 in WP4
 qml/orbislink/AddConsoleDialog.qml D 10  # to 0 in WP4
 qml/orbislink/AddConsoleDialog.qml H 2  # to 0 in WP4
 qml/orbislink/AddConsoleDialog.qml I 34  # old names: to 0 by WP13 (file in WP4)
-qml/orbislink/ArchivePasswordDialog.qml B 2  # to 0 in WP7
-qml/orbislink/ArchivePasswordDialog.qml D 1  # to 0 in WP7
-qml/orbislink/ArchivePasswordDialog.qml I 16  # old names: to 0 by WP13 (file in WP7)
 qml/orbislink/CapturesView.qml A 7  # to 0 in WP7
 qml/orbislink/CapturesView.qml B 7  # to 0 in WP7
 qml/orbislink/CapturesView.qml C 4  # to 0 in WP7
@@ -105,12 +102,6 @@ qml/orbislink/DiagnosticsDialog.qml D 7  # to 0 in WP12
 qml/orbislink/DiagnosticsDialog.qml G 1  # to 0 in WP12
 qml/orbislink/DiagnosticsDialog.qml H 8  # to 0 in WP12
 qml/orbislink/DiagnosticsDialog.qml I 31  # old names: to 0 by WP13 (file in WP12)
-qml/orbislink/DiscDropDialog.qml A 1  # to 0 in WP7
-qml/orbislink/DiscDropDialog.qml B 3  # to 0 in WP7
-qml/orbislink/DiscDropDialog.qml C 1  # to 0 in WP7
-qml/orbislink/DiscDropDialog.qml D 2  # to 0 in WP7
-qml/orbislink/DiscDropDialog.qml H 1  # to 0 in WP7
-qml/orbislink/DiscDropDialog.qml I 13  # old names: to 0 by WP13 (file in WP7)
 qml/orbislink/DiscPlaceholder.qml A 28  # to 0 in WP7
 qml/orbislink/DiscPlaceholder.qml B 1  # to 0 in WP7
 qml/orbislink/DiscPlaceholder.qml C 1  # to 0 in WP7
@@ -132,14 +123,14 @@ qml/orbislink/FirstRunWizard.qml I 54  # old names: to 0 by WP13 (file in WP4)
 qml/orbislink/FolderCard.qml C 2  # to 0 in WP6
 qml/orbislink/FolderCard.qml D 2  # to 0 in WP6
 qml/orbislink/FolderCard.qml I 5  # old names: to 0 by WP13 (file in WP6)
-qml/orbislink/FtpBrowser.qml A 34  # to 0 in WP10
-qml/orbislink/FtpBrowser.qml B 6  # to 0 in WP10
-qml/orbislink/FtpBrowser.qml C 15  # to 0 in WP10
-qml/orbislink/FtpBrowser.qml D 36  # to 0 in WP10
+qml/orbislink/FtpBrowser.qml A 33  # to 0 in WP10
+qml/orbislink/FtpBrowser.qml B 4  # to 0 in WP10
+qml/orbislink/FtpBrowser.qml C 14  # to 0 in WP10
+qml/orbislink/FtpBrowser.qml D 33  # to 0 in WP10
 qml/orbislink/FtpBrowser.qml E 2  # to 0 in WP10
 qml/orbislink/FtpBrowser.qml G 9  # to 0 in WP10
-qml/orbislink/FtpBrowser.qml H 29  # to 0 in WP10
-qml/orbislink/FtpBrowser.qml I 128  # old names: to 0 by WP13 (file in WP10)
+qml/orbislink/FtpBrowser.qml H 28  # to 0 in WP10
+qml/orbislink/FtpBrowser.qml I 116  # old names: to 0 by WP13 (file in WP10)
 qml/orbislink/FtpFolderPicker.qml A 7  # to 0 in WP10
 qml/orbislink/FtpFolderPicker.qml B 2  # to 0 in WP10
 qml/orbislink/FtpFolderPicker.qml C 2  # to 0 in WP10
@@ -244,11 +235,6 @@ qml/orbislink/SectionOverlay.qml D 2  # to 0 in WP3
 qml/orbislink/SectionOverlay.qml G 2  # to 0 in WP3
 qml/orbislink/SectionOverlay.qml H 6  # to 0 in WP3
 qml/orbislink/SectionOverlay.qml I 13  # old names: to 0 by WP13 (file in WP3)
-qml/orbislink/ServiceHelpDialog.qml A 2  # to 0 in WP10
-qml/orbislink/ServiceHelpDialog.qml C 1  # to 0 in WP10
-qml/orbislink/ServiceHelpDialog.qml D 1  # to 0 in WP10
-qml/orbislink/ServiceHelpDialog.qml H 2  # to 0 in WP10
-qml/orbislink/ServiceHelpDialog.qml I 18  # old names: to 0 by WP13 (file in WP10)
 qml/orbislink/ServiceIndicator.qml A 3  # to 0 in WP3
 qml/orbislink/ServiceIndicator.qml B 7  # to 0 in WP3
 qml/orbislink/ServiceIndicator.qml C 5  # to 0 in WP3
@@ -363,9 +349,3 @@ qml/orbislink/UpdateDialog.qml C 2  # to 0 in WP11
 qml/orbislink/UpdateDialog.qml D 4  # to 0 in WP11
 qml/orbislink/UpdateDialog.qml H 7  # to 0 in WP11
 qml/orbislink/UpdateDialog.qml I 26  # old names: to 0 by WP13 (file in WP11)
-qml/orbislink/UploadConflictDialog.qml A 2  # to 0 in WP10
-qml/orbislink/UploadConflictDialog.qml B 1  # to 0 in WP10
-qml/orbislink/UploadConflictDialog.qml C 1  # to 0 in WP10
-qml/orbislink/UploadConflictDialog.qml D 5  # to 0 in WP10
-qml/orbislink/UploadConflictDialog.qml H 2  # to 0 in WP10
-qml/orbislink/UploadConflictDialog.qml I 27  # old names: to 0 by WP13 (file in WP10)
