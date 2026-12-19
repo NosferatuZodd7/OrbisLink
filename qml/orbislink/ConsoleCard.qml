@@ -588,7 +588,8 @@ Item {
         anchors.rightMargin: card.pad - 4
         anchors.bottomMargin: 18
         spacing: 8
-        readonly property real half: (width - spacing) / 2
+        // Whole pixels: the second button starts on a pixel edge.
+        readonly property real half: Math.floor((width - spacing) / 2)
         // Room enough for an icon beside the words.
         readonly property bool roomy: !card.ftpAvailable || half >= 140
 
