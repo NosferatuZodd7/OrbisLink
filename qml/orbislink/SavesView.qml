@@ -592,9 +592,9 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.area === "vault"
                 id: sourceChip
-                chip: true
                 iconName: "gamepad"
-                text: saves.sourceName + (saves.consoles.length > 1 ? "  ▾" : "")
+                menu: saves.consoles.length > 1
+                text: saves.sourceName
                 width: Math.min(implicitWidth, 220)
                 enabled: !saves.busy
                 ToolTip.visible: hovered

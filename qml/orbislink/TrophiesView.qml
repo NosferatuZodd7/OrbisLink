@@ -427,7 +427,6 @@ FocusScope {
             StyledButton {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.level === "game"
-                chip: true
                 iconName: "chevron-left"
                 text: qsTr("All games")
                 onClicked: root.level = "games"
@@ -436,10 +435,10 @@ FocusScope {
             StyledButton {
                 id: userChip
                 anchors.verticalCenter: parent.verticalCenter
-                chip: true
                 iconName: "user"
                 visible: trophies.users.length > 0
-                text: (root.me.name || root.me.folder || qsTr("User")) + (trophies.users.length > 1 ? "  ▾" : "")
+                menu: trophies.users.length > 1
+                text: root.me.name || root.me.folder || qsTr("User")
                 width: Math.min(implicitWidth, 220)
                 enabled: !trophies.busy
                 ToolTip.visible: hovered

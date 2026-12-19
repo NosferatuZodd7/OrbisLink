@@ -31,6 +31,8 @@ Button {
     property bool large: false
     // Name of an icon from Icons.js, drawn before the text.
     property string iconName: ""
+    // A picker: a chevron after the text says a menu opens.
+    property bool menu: false
     // Requested width, as a minimum: in another language the same label may
     // be longer, and a button is never narrower than its text.
     property int minimumWidth: 0
@@ -38,7 +40,8 @@ Button {
     property real maximumWidth: Infinity
 
     readonly property int iconSize: chip ? Theme.iconInline : Theme.iconControl
-    readonly property real iconSpace: iconName.length > 0 ? iconSize + (text.length > 0 ? Theme.space2 : 0) : 0
+    readonly property real iconSpace: (iconName.length > 0 ? iconSize + (text.length > 0 ? Theme.space2 : 0) : 0)
+                                      + (menu ? iconSize + Theme.space2 : 0)
     readonly property real naturalWidth: text.length === 0 && iconName.length > 0
                                          ? implicitHeight
                                          : Math.max(minimumWidth, keyLabel.implicitWidth + iconSpace
@@ -142,6 +145,13 @@ Button {
                 color: button.textColor
                 elide: Text.ElideRight
                 Behavior on color { ColorAnimation { duration: Theme.fast } }
+            }
+            Icon {
+                visible: button.menu
+                anchors.verticalCenter: parent.verticalCenter
+                name: "chevron-down"
+                size: button.iconSize
+                color: button.textColor
             }
         }
     }

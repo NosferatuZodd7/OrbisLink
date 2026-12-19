@@ -55,9 +55,9 @@ Item {
     StyledButton {
         id: chip
         visible: !root.heading
-        chip: true
         iconName: "gamepad"
-        text: app.consoleName + (root.several ? "  ▾" : "")
+        menu: root.several
+        text: app.consoleName
         width: Math.min(implicitWidth, 240)
         ToolTip.visible: hovered && !menu.visible
         ToolTip.text: root.tip

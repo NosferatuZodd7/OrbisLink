@@ -132,7 +132,6 @@ Item {
             StyledButton {
                 visible: root.tab === 1 && games.gamesFolder.length > 0
                 iconName: "folder-open"
-                chip: true
                 text: games.gamesFolder
                 font.family: Theme.fontMono
                 Layout.maximumWidth: 300

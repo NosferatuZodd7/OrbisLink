@@ -307,9 +307,9 @@ Item {
             StyledButton {
                 anchors.verticalCenter: parent.verticalCenter
                 id: consoleChip
-                chip: true
                 iconName: "gamepad"
-                text: payloads.targetName + (payloads.consoles.length > 1 ? "  ▾" : "")
+                menu: payloads.consoles.length > 1
+                text: payloads.targetName
                 width: Math.min(implicitWidth, 220)
                 enabled: !payloads.busy
                 ToolTip.visible: hovered

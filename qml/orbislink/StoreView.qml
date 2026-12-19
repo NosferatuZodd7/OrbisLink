@@ -264,9 +264,9 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 id: targetChip
                 visible: store.consoles.length > 0
-                chip: true
                 iconName: "gamepad"
-                text: store.targetName + (store.consoles.length > 1 ? "  ▾" : "")
+                menu: store.consoles.length > 1
+                text: store.targetName
                 width: Math.min(implicitWidth, 220)
                 enabled: store.working.length === 0
                 ToolTip.visible: hovered
