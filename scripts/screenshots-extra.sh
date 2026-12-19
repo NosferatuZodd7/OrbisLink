@@ -152,7 +152,6 @@ use_ps4
 # ── The other pages.
 shot 72-store-ps4.png --screenshot-delay 12000 --demo-view store
 shot 73-store-local.png --screenshot-delay 8000 --demo-view store-local
-shot 74-payloads-library.png --screenshot-delay 6000 --demo-view payloads-library
 shot 75-trophies.png --screenshot-delay 7000 --demo-view trophies
 shot 76-saves-decrypted.png --screenshot-delay 6000 --demo-view saves --shot-scene saves-decrypted
 shot 77-save-details.png --screenshot-delay 8000 --demo-view saves --shot-scene save-details
@@ -160,6 +159,8 @@ shot 78-prepare-save.png --screenshot-delay 9000 --demo-view saves --shot-scene 
 use_ps5
 shot 79-saves-ps5.png --screenshot-delay 7000 --demo-view saves
 shot 80-trophies-ps5.png --screenshot-delay 7000 --demo-view trophies
+# The payloads' Library tab, which only a PS5's page has.
+shot 74-payloads-library.png --screenshot-delay 6000 --demo-view payloads-library
 shot 81-shadowmount.png --screenshot-delay 6000 --demo-view shadowmount
 shot 82-shadowmount-upload.png --screenshot-delay 6000 --demo-view shadowmount --shot-scene shadowmount-1
 shot 83-shadowmount-settings.png --screenshot-delay 6000 --demo-view shadowmount --shot-scene shadowmount-2
