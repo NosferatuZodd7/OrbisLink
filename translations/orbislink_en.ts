@@ -536,6 +536,15 @@
     </message>
 </context>
 <context>
+    <name>Banner</name>
+    <message>
+        <location filename="../qml/orbislink/Banner.qml" line="104"/>
+        <location filename="../qml/orbislink/Banner.qml" line="106"/>
+        <source>Close</source>
+        <translation>Close</translation>
+    </message>
+</context>
+<context>
     <name>CapturesView</name>
     <message>
         <location filename="../qml/orbislink/CapturesView.qml" line="82"/>
@@ -4242,6 +4251,19 @@
         <location filename="../qml/orbislink/KlogPanel.qml" line="392"/>
         <source>Paused</source>
         <translation>Paused</translation>
+    </message>
+</context>
+<context>
+    <name>ListRow</name>
+    <message>
+        <location filename="../qml/orbislink/ListRow.qml" line="149"/>
+        <source>More for %1</source>
+        <translation>More for %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ListRow.qml" line="151"/>
+        <source>More</source>
+        <translation>More</translation>
     </message>
 </context>
 <context>
@@ -11257,6 +11279,24 @@
     </message>
 </context>
 <context>
+    <name>StateView</name>
+    <message>
+        <location filename="../qml/orbislink/StateView.qml" line="139"/>
+        <source>Details</source>
+        <translation>Details</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StateView.qml" line="140"/>
+        <source>Shown</source>
+        <translation>Shown</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StateView.qml" line="140"/>
+        <source>Hidden</source>
+        <translation>Hidden</translation>
+    </message>
+</context>
+<context>
     <name>StoreView</name>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="109"/>
@@ -12667,6 +12707,15 @@
         <location filename="../qml/orbislink/TitleCard.qml" line="122"/>
         <source>Installed</source>
         <translation>Installed</translation>
+    </message>
+</context>
+<context>
+    <name>Toast</name>
+    <message>
+        <location filename="../qml/orbislink/Toast.qml" line="94"/>
+        <location filename="../qml/orbislink/Toast.qml" line="96"/>
+        <source>Close</source>
+        <translation>Close</translation>
     </message>
 </context>
 <context>

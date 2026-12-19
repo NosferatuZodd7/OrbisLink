@@ -102,8 +102,13 @@
         <file alias="SegmentedControl.qml">SegmentedControl.qml</file>
         <file alias="ElideText.qml">ElideText.qml</file>
         <file alias="GlassDialog.qml">GlassDialog.qml</file>
+        <file alias="ListRow.qml">ListRow.qml</file>
+        <file alias="StateView.qml">StateView.qml</file>
+        <file alias="Banner.qml">Banner.qml</file>
+        <file alias="Toast.qml">Toast.qml</file>
         <file alias="ProgressTrack.qml">ProgressTrack.qml</file>
         <file alias="Pulse.qml">Pulse.qml</file>
+        <file alias="BulletText.qml">BulletText.qml</file>
         <file alias="qmldir">qmldir</file>
     </qresource>
 </RCC>
