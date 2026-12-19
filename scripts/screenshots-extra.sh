@@ -183,3 +183,5 @@ shot 95-settings-general.png --screenshot-delay 3000 --demo-settings-section 5
 shot 96-settings-general-end.png --screenshot-delay 3500 --demo-settings-section 5 --shot-scene settings-end
 shot 97-about-end.png --screenshot-delay 3500 --demo-settings-section 6 --shot-scene settings-end
 shot 98-console-log.png --screenshot-delay 5000 --demo-log --shot-scene klog
+# The shared components, one of each, in this theme (scripts/screenshots-components.qml).
+shot 99-components.png --screenshot-delay 3000 --shot-scene components

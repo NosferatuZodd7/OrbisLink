@@ -218,6 +218,14 @@ Item {
             first("NovaConnectDialog", status).start("connect", status.consoleId, status.address,
                                                      status.ps5, status.ftpPort)
         }],
+        // The shared components, one of each, over the window (ComponentSheet.qml,
+        // copied beside this file from scripts/screenshots-components.qml).
+        "components": [1500, function () {
+            var sheet = Qt.createComponent("ComponentSheet.qml")
+            if (sheet.status !== Component.Ready)
+                throw new Error(sheet.errorString())
+            sheet.createObject(window.contentItem)
+        }],
         // The console's log (--demo-log opens the diagnostics at 1.8 s).
         "klog": [2400, function () { diagnosticsDialog.tab = 1 }]
     })
