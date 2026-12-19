@@ -289,6 +289,16 @@ export const TOKENS = {
         "dialogMedium": 600,
         "dialogLarge": 840,
         "dialogXL": 980,
+        "dialogMaxHeight": 672,
+        "dialogListMaxHeight": 336,
+        "footerStatusMin": 144,
+        "pageTitleMin": 240,
+        "bannerTextMin": 192,
+        "listRowWidth": 384,
+        "stateViewWidth": 480,
+        "disabledOpacity": 0.5,
+        "toneEdgeAlpha": 0.4,
+        "pulseDimOpacity": 0.35,
         "tooltipDelay": 500
     },
     "type": {
@@ -388,7 +398,8 @@ export const TOKENS = {
         "pulseBeat": 1200,
         "pulseBeatsMax": 3,
         "skeletonSweep": 1300,
-        "spinnerTurn": 900
+        "spinnerTurn": 900,
+        "stateDelay": 300
     }
 };
 

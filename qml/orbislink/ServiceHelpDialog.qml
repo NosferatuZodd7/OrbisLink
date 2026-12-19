@@ -60,7 +60,6 @@ GlassDialog {
     footer: GlassDialog.Footer {
         StyledButton {
             text: qsTr("OK")
-            minimumWidth: Theme.space12 * 2
             primary: dialog.kind !== "installer"
             onClicked: dialog.close()
         }

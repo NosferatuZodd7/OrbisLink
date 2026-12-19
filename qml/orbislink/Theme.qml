@@ -205,6 +205,19 @@ QtObject {
     property int dialogMedium
     property int dialogLarge
     property int dialogXL
+    property int dialogMaxHeight      // 672: a tall dialog (lists) in a big window
+    property int dialogListMaxHeight  // 336: a list in a dialog's body before it scrolls
+    property int footerStatusMin      // 144: a dialog footer's status line beside the buttons
+    property int pageTitleMin         // 240: a page title before its actions move down
+    property int bannerTextMin        // 192: a banner's sentence before its action moves down
+    property int listRowWidth         // 384: a list row's own width
+    property int stateViewWidth       // 480: an empty or error state's column
+    // What is off (a row, a control): its opacity.
+    property real disabledOpacity
+    // A toned edge (a banner's, a file's on the console): the tone at this alpha.
+    property real toneEdgeAlpha
+    // The low point of a pulse.
+    property real pulseDimOpacity
 
     // ── Icons: one size per context, one stroke
     property int iconInline           // 14: in text and chips
@@ -278,6 +291,8 @@ QtObject {
     readonly property int pulseBeatsMax: Tokens.TOKENS.motion.pulseBeatsMax
     readonly property int skeletonSweep: Tokens.TOKENS.motion.skeletonSweep
     readonly property int spinnerTurn: Tokens.TOKENS.motion.spinnerTurn
+    // A loading state shows only after this, so a quick read does not flash.
+    readonly property int stateDelay: Tokens.TOKENS.motion.stateDelay
     // easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease
     readonly property var ease: Tokens.TOKENS.motion.ease.concat([1, 1])
     property int tooltipDelay: 500
