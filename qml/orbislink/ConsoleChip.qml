@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The console everything goes to, at the left of the toolbar: a pill with
-// its kind, its name, its address and firmware, and its jailbreak in
-// champagne. A click opens the list of saved consoles to switch to another
-// (and a way to the consoles page); the state is in the ring round the
-// kind — accent when it answers, champagne with a jailbreak, faded when it
-// does not.
+// its kind in a badge, its name, its address, its jailbreak tag and its
+// state in the one word and icon the card and the status line use
+// (Theme.stateWord), then a chevron. A click opens the list of saved
+// consoles to switch to another (and a way to the consoles page).
 //
-// * compact (a narrow window): the kind and the name only.
-// * No console saved: an invitation to add one.
+// * compact (a narrow toolbar): the kind, the name and the state's icon.
+// * No console saved: "Add console", which opens the Add console dialog.
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
@@ -21,23 +20,17 @@ Item {
     property bool compact: false
 
     readonly property bool hasConsole: app.consoleAddress.length > 0 && app.consoles.length > 0
-    readonly property bool streaming: typeof stream !== "undefined" && stream !== null && stream.streaming
     // Why another console cannot be chosen now ("" when it can).
     property string block: ""
+    readonly property string mood: window.consoleMood
+    readonly property bool connected: mood === "ready"
     readonly property bool ftpUp: app.ftpState === "available"
-    // A session streaming from the console in use (it can be on another).
-    readonly property bool connected: ftpUp || app.remotePlayState === "available"
-                                      || window.streamsOn(app.consoleAddress)
-    readonly property bool checking: !connected && (app.ftpState === "checking"
-                                                    || app.remotePlayState === "checking")
     readonly property string jailbreak: ftpUp ? (app.jailbreaks[app.consoleAddress] || "") : ""
     readonly property string henVersion: jailbreak.length > 0 ? (app.henVersions[app.consoleAddress] || "") : ""
     // "GoldHEN 2.4b18", or the name alone when its version is not known.
     readonly property string henLabel: henVersion.length > 0 ? jailbreak + " " + henVersion : jailbreak
     readonly property string firmware: connected ? app.consoleFirmware : ""
-    readonly property bool gold: ftpUp
-    readonly property color tone: gold ? Theme.henFill : Theme.accent
-    // "PS4" or "PS5", for the seal.
+    // "PS4" or "PS5", for the badge.
     readonly property string kind: {
         for (var i = 0; i < app.consoles.length; ++i) {
             var c = app.consoles[i]
@@ -46,14 +39,16 @@ Item {
         }
         return "PS"
     }
+    // The name's room: the rest of the chip keeps its size.
+    readonly property int nameRoom: Theme.sideNavWidth - Theme.space8
 
-    implicitWidth: pill.implicitWidth
-    implicitHeight: 40
+    implicitWidth: row.implicitWidth + row.x + (hasConsole ? Theme.space3 : Theme.space4)
+    implicitHeight: Theme.toolbarGroupHeight
 
     readonly property string tip: (!chip.hasConsole ? qsTr("No console saved yet. Click to add one.")
         : !chip.connected
         ? qsTr("%1 (%2) is not answering. Click to look for it again.").arg(app.consoleName).arg(app.consoleAddress)
-        : chip.gold
+        : chip.ftpUp
         ? qsTr("Connected to %1 (%2) — %3: sending and installing work.")
             .arg(app.consoleName).arg(app.consoleAddress).arg(chip.jailbreak.length > 0 ? chip.henLabel : qsTr("FTP"))
         : qsTr("%1 (%2) answers, but has no FTP: Remote Play works; sending and installing need a jailbreak.")
@@ -62,115 +57,123 @@ Item {
         + (chip.jailbreak.length > 0 && chip.henVersion.length === 0
            ? "\n" + qsTr("%1 does not say its version over the network.").arg(chip.jailbreak) : "")
 
+    // The pill: the secondary button's fill and edge, washed under the pointer.
     Rectangle {
-        id: pill
         anchors.fill: parent
-        implicitWidth: row.implicitWidth + 12 + 16
         radius: height / 2
-        color: mouse.pressed ? Theme.controlHover : mouse.containsMouse ? Theme.controlHover : Theme.controlFill
-        border.width: 1
-        border.color: Theme.light ? Qt.rgba(1, 1, 1, 0.95) : Qt.rgba(1, 1, 1, mouse.containsMouse ? Theme.glassBorder + 0.10 : Theme.glassBorder)
-        Behavior on color { ColorAnimation { duration: Theme.fast } }
-        opacity: chip.connected || !chip.hasConsole ? 1.0 : 0.7
-
+        color: Theme.buttonSecondaryFill
+        border.width: Theme.hairline
+        border.color: Theme.buttonSecondaryEdge
         Rectangle {
             anchors.fill: parent
-            anchors.margins: 1
             radius: height / 2
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.light ? 0.6 : 0.08) }
-                GradientStop { position: 0.6; color: Qt.rgba(1, 1, 1, 0) }
+            color: mouse.pressed ? Theme.pressedFill : Theme.hoverFill
+            opacity: mouse.containsMouse ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+        }
+    }
+
+    RowLayout {
+        id: row
+        x: chip.hasConsole ? Theme.space1 : Theme.space3
+        anchors.verticalCenter: parent.verticalCenter
+        width: Math.max(0, Math.min(implicitWidth, chip.width - x - (chip.hasConsole ? Theme.space3 : Theme.space4)))
+        spacing: chip.hasConsole ? Theme.space3 : Theme.space2
+
+        // No console yet: "+ Add console".
+        Icon {
+            visible: !chip.hasConsole
+            name: "plus"
+            size: Theme.iconControl
+            color: Theme.buttonSecondaryText
+        }
+        Text {
+            visible: !chip.hasConsole
+            text: qsTr("Add console")
+            color: Theme.buttonSecondaryText
+            font: Theme.typeLabel
+        }
+
+        // The kind, in a badge on the selection fill.
+        Rectangle {
+            visible: chip.hasConsole
+            Layout.preferredWidth: Theme.toolbarGroupHeight - 2 * Theme.space1
+            Layout.preferredHeight: Layout.preferredWidth
+            radius: width / 2
+            color: Theme.selectionFill
+            border.width: Theme.hairline
+            border.color: Theme.selectionEdge
+            Text {
+                anchors.centerIn: parent
+                text: chip.kind
+                color: Theme.selectionText
+                font: Theme.typeChip
             }
         }
 
-        RowLayout {
-            id: row
-            anchors.left: parent.left
-            anchors.leftMargin: 4
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 10
-
-            // The seal: the console's kind inside a ring in the state's colour.
-            Rectangle {
-                Layout.preferredWidth: 32
-                Layout.preferredHeight: 32
-                radius: 16
-                color: Theme.alpha(chip.tone, chip.connected ? 0.20 : 0.06)
-                border.width: 1.5
-                border.color: chip.connected ? chip.tone : Theme.glassEdge
-                Text {
-                    anchors.centerIn: parent
-                    text: chip.kind
-                    color: Theme.ink
-                    font.pixelSize: 10
-                    font.weight: Font.Bold
-                }
-                // It pulses a few times when the console answers, then stays lit
-                // (a ring that never stops would keep the window redrawing).
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: -3
-                    radius: width / 2
-                    color: "transparent"
-                    border.width: 2
-                    border.color: Theme.alpha(chip.tone, 0.45)
-                    visible: chip.connected
-                    opacity: 0.3
-                    SequentialAnimation on opacity {
-                        running: chip.connected && chip.visible
-                        SequentialAnimation {
-                            loops: 3
-                            NumberAnimation { to: 1.0; duration: 1600; easing.type: Easing.InOutSine }
-                            NumberAnimation { to: 0.3; duration: 1600; easing.type: Easing.InOutSine }
-                        }
-                        NumberAnimation { to: 0.8; duration: 1600; easing.type: Easing.InOutSine }
-                    }
-                }
+        ColumnLayout {
+            visible: chip.hasConsole
+            Layout.fillWidth: true
+            Layout.maximumWidth: chip.nameRoom
+            spacing: 0
+            Text {
+                Layout.fillWidth: true
+                Layout.maximumWidth: chip.nameRoom
+                text: app.consoleName
+                // A name from the console list: never markup.
+                textFormat: Text.PlainText
+                color: Theme.textPrimary
+                font: Theme.typeBodyStrong
+                elide: Text.ElideRight
             }
-
-            ColumnLayout {
-                spacing: 0
-                Text {
-                    text: chip.hasConsole ? app.consoleName : qsTr("No console yet")
-                    color: Theme.ink
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
-                    Layout.maximumWidth: 200
-                }
-                Text {
-                    visible: !chip.compact
-                    text: !chip.hasConsole ? qsTr("Add one to begin")
-                        : chip.checking ? qsTr("looking…")
-                        : !chip.connected ? qsTr("not connected")
-                        : app.consoleAddress + (chip.firmware.length > 0 ? " · " + chip.firmware : "")
-                    color: Theme.textSecondary
-                    font.family: chip.hasConsole && chip.connected ? Theme.fontMono : Theme.fontSans
-                    font.pixelSize: 10
-                }
-            }
-
-            Tag {
-                visible: chip.jailbreak.length > 0 && !chip.compact
-                text: chip.henLabel
-                tone: "brass"
-                iconName: "unlock"
-            }
-
-            Icon {
-                name: "chevron-down"
-                size: 14
+            Text {
+                visible: !chip.compact
+                text: app.consoleAddress
                 color: Theme.textSecondary
+                font: Theme.typeMonoSmall
             }
+        }
+
+        Tag {
+            visible: chip.hasConsole && chip.jailbreak.length > 0 && !chip.compact
+            text: chip.henLabel
+            tone: "brass"
+        }
+
+        // The state: the same icon and word as the card and the status line.
+        Row {
+            visible: chip.hasConsole
+            spacing: Theme.space1
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                name: Theme.stateIcon(chip.mood)
+                size: Theme.iconInline
+                color: Theme.stateTone(chip.mood)
+                spinning: chip.mood === "busy"
+            }
+            Text {
+                visible: !chip.compact
+                anchors.verticalCenter: parent.verticalCenter
+                text: Theme.stateWord(chip.mood)
+                color: Theme.stateText(chip.mood)
+                font: Theme.typeChip
+            }
+        }
+
+        Icon {
+            visible: chip.hasConsole
+            name: "chevron-down"
+            size: Theme.iconControl
+            color: Theme.textSecondary
         }
     }
 
     function press() {
         if (!chip.hasConsole)
-            chip.showConsoles()
+            addDialog.open()
         else {
             chip.block = app.consoleSwitchBlock()
-            picker.popup(0, chip.height + 6)
+            picker.popup(0, chip.height + Theme.space2)
         }
     }
     MouseArea {
@@ -180,8 +183,9 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: chip.press()
     }
-    Accessible.role: Accessible.ButtonMenu
-    Accessible.name: chip.tip
+    Accessible.role: chip.hasConsole ? Accessible.ButtonMenu : Accessible.Button
+    Accessible.name: chip.hasConsole ? app.consoleName + ", " + Theme.stateWord(chip.mood) : qsTr("Add console")
+    Accessible.description: chip.tip
     Accessible.onPressAction: chip.press()
     activeFocusOnTab: true
     Keys.onReturnPressed: chip.press()
@@ -191,15 +195,15 @@ Item {
         visible: chip.activeFocus
     }
     ToolTip.visible: (mouse.containsMouse || chip.activeFocus) && !picker.visible
-    ToolTip.delay: 600
+    ToolTip.delay: Theme.tooltipDelay
     ToolTip.text: chip.tip
 
     // The saved consoles: pick another to make it the one in use.
     Menu {
         id: picker
         objectName: "consolePicker"
-        topPadding: 6
-        bottomPadding: 6
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
         // As wide as its widest shown item, so no item is cut; a really long
         // console name past the cap is elided.
         readonly property real widest: {
@@ -211,13 +215,11 @@ Item {
             }
             return w
         }
-        background: Rectangle {
-            implicitWidth: Math.min(640, Math.max(picker.widest, chip.block.length > 0 ? 400
-                                                  : window.sessionAddresses.length > 0 ? 340 : 280))
-            color: Theme.menuFill
-            radius: 16
-            border.width: 1
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
+        background: Plate {
+            implicitWidth: Math.min(Theme.dialogMedium, Math.max(picker.widest, chip.width,
+                                                                 chip.block.length > 0 ? Theme.listRowWidth : 0))
+            level: "overlay"
+            radius: Theme.radiusCard
         }
 
         // Any of them, also during a Remote Play session: the session stays
@@ -246,7 +248,7 @@ Item {
             text: chip.block
         }
         MenuSeparator {
-            contentItem: Rectangle { implicitHeight: 1; color: Theme.glassEdge }
+            contentItem: Rectangle { implicitHeight: Theme.hairline; color: Theme.divider }
         }
         StyledMenuItem {
             text: qsTr("Check the services now")
@@ -272,4 +274,5 @@ Item {
     }
 
     TransferDialog { id: transferDialog }
+    AddConsoleDialog { id: addDialog }
 }

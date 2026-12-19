@@ -16,7 +16,6 @@ Item {
 
     // A bold name with a chevron instead of a chip.
     property bool heading: false
-    property int headingSize: 17
     // Why another console cannot be chosen now ("" when it can), asked as
     // the menu opens.
     property string block: ""
@@ -58,31 +57,33 @@ Item {
         iconName: "gamepad"
         opensMenu: root.several
         text: app.consoleName
-        width: Math.min(implicitWidth, 240)
+        maximumWidth: Theme.sideNavWidth
+        width: implicitWidth
         ToolTip.visible: hovered && !menu.visible
-        ToolTip.text: root.tip
+        ToolTip.delay: Theme.tooltipDelay
+        ToolTip.text: app.consoleName + "\n" + root.tip
         onClicked: root.open()
     }
 
     Row {
         id: headingRow
         visible: root.heading
-        spacing: 6
+        spacing: Theme.space2
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, root.width - 22)
+            width: Math.min(implicitWidth, root.width - Theme.iconInline - Theme.space2)
             text: app.consoleName
-            color: Theme.ink
-            font.pixelSize: root.headingSize
-            font.weight: Font.Bold
+            textFormat: Text.PlainText
+            color: Theme.textPrimary
+            font: Theme.typeCardTitle
             elide: Text.ElideRight
         }
         Icon {
             visible: root.several
             anchors.verticalCenter: parent.verticalCenter
             name: "chevron-down"
-            size: 14
-            color: headingArea.containsMouse ? Theme.ink : Theme.textSecondary
+            size: Theme.iconInline
+            color: headingArea.containsMouse ? Theme.textPrimary : Theme.textSecondary
         }
     }
     MouseArea {
@@ -94,13 +95,13 @@ Item {
         onClicked: root.open()
     }
     ToolTip.visible: root.heading && headingArea.containsMouse && !menu.visible
-    ToolTip.delay: 500
-    ToolTip.text: root.tip
+    ToolTip.delay: Theme.tooltipDelay
+    ToolTip.text: app.consoleName + "\n" + root.tip
 
     Menu {
         id: menu
-        topPadding: 8
-        bottomPadding: 8
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
         background: ShelfTile.MenuGlass { implicitWidth: root.block.length > 0 ? 400 : 360 }
         Instantiator {
             model: app.consoles

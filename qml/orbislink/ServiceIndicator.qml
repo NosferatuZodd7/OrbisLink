@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A service of the console in use, under its card in the navigation: a dot
-// in the state's colour, the name and the state in a word (listed), or —
-// with the navigation folded — the icon alone with the dot at its corner.
-// The dot breathes while the service is being checked; what it means and
-// what to do are in the card that opens on hover.
+// A service of the console in use, in the toolbar: its name beside a small
+// disc in the state's colour that carries the state's shape (a check, dots
+// while checking, a cross, a dash), so it reads without the colour. It takes
+// the keyboard and is named "<service>: <state>"; under the pointer or the
+// keyboard a card says what the state means and what to do.
+// `compact`: the service's icon instead of its name (a narrow toolbar).
 import QtQuick
 import QtQuick.Controls.Basic
 
@@ -13,129 +14,75 @@ Item {
     property string label: ""
     property string state_: "unknown"
     property string hint: ""
-    // Empty: the label itself is drawn, in small bold letters.
     property string iconName: ""
-    // A full-width line (dot, name, state) instead of the bare icon.
-    property bool listed: false
+    property bool compact: false
 
     readonly property color tone: Theme.stateColor(root.state_)
     readonly property bool up: root.state_ === "available"
+    readonly property bool shown: hoverHandler.hovered || root.activeFocus
+    // Its width with the name (the toolbar decides from it whether names fit).
+    readonly property real fullWidth: Theme.space3 + Theme.iconControl + Theme.space2
+                                      + Math.ceil(name.implicitWidth) + Theme.space3
 
-    implicitWidth: listed ? line.implicitWidth + 16 : Math.max(34, glyph.width + 18)
-    implicitHeight: listed ? 24 : 32
+    implicitWidth: compact ? Theme.space2 + Theme.iconControl + Theme.space1 + Theme.iconControl + Theme.space2
+                           : fullWidth
+    implicitHeight: Theme.chipHeight
+
+    activeFocusOnTab: true
+    Accessible.role: Accessible.StaticText
+    Accessible.name: root.label + ": " + root.stateWord
+    Accessible.description: root.hint
 
     Rectangle {
         anchors.fill: parent
-        radius: root.listed ? 8 : height / 2
-        color: hoverHandler.hovered ? Theme.controlHover : "transparent"
-        Behavior on color { ColorAnimation { duration: Theme.fast; easing.type: Theme.easeOut } }
+        radius: height / 2
+        color: Theme.hoverFill
+        visible: hoverHandler.hovered
+    }
+    FocusRing {
+        visible: root.activeFocus
     }
 
-    // Listed: the dot, the name, and the state on the right.
-    Item {
-        id: line
-        visible: root.listed
-        anchors.fill: parent
-        anchors.leftMargin: 8
-        anchors.rightMargin: 8
-        implicitWidth: lineDot.width + 8 + lineName.implicitWidth + 12 + lineState.implicitWidth
-        Rectangle {
-            id: lineDot
-            anchors.verticalCenter: parent.verticalCenter
-            width: 7
-            height: 7
-            radius: 3.5
-            color: root.tone
-            SequentialAnimation on opacity {
-                running: root.listed && root.state_ === "checking"
-                loops: Animation.Infinite
-                onStopped: lineDot.opacity = 1
-                NumberAnimation { to: 0.25; duration: 600; easing.type: Easing.InOutSine }
-                NumberAnimation { to: 1.0; duration: 600; easing.type: Easing.InOutSine }
-            }
-        }
-        Text {
-            id: lineName
-            anchors.left: lineDot.right
-            anchors.leftMargin: 8
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.label
-            color: root.up ? Theme.text : Theme.textSecondary
-            font.pixelSize: 12
-            font.weight: Font.Medium
-        }
-        Text {
-            id: lineState
-            anchors.right: parent.right
-            anchors.left: lineName.right
-            anchors.leftMargin: 8
-            anchors.verticalCenter: parent.verticalCenter
-            horizontalAlignment: Text.AlignRight
-            text: root.stateWord
-            color: root.up ? (Theme.light ? Qt.darker(root.tone, 1.3) : root.tone) : Theme.textSecondary
-            font.pixelSize: 11
-            elide: Text.ElideRight
-        }
-    }
-
-    Item {
-        id: glyph
-        visible: !root.listed
-        anchors.centerIn: parent
-        width: root.iconName.length > 0 ? 18 : word.implicitWidth
-        height: 18
-
+    Row {
+        x: root.compact ? Theme.space2 : Theme.space3
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: root.compact ? Theme.space1 : Theme.space2
         Icon {
-            visible: root.iconName.length > 0
-            anchors.centerIn: parent
+            visible: root.compact && root.iconName.length > 0
+            anchors.verticalCenter: parent.verticalCenter
             name: root.iconName
-            size: 18
-            color: root.up ? Theme.text : Theme.textSecondary
+            size: Theme.iconControl
+            color: root.up ? Theme.textPrimary : Theme.textSecondary
+        }
+        // The state: a disc on its tone's fill, its shape in the tone.
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Theme.iconControl
+            height: width
+            radius: width / 2
+            color: root.up ? Theme.okFill
+                 : root.state_ === "checking" ? Theme.warnFill
+                 : root.state_ === "unavailable" ? Theme.errorFill
+                 : Theme.tagFill
+            Icon {
+                anchors.centerIn: parent
+                name: root.up ? "check" : root.state_ === "checking" ? "more-horizontal"
+                    : root.state_ === "unavailable" ? "close" : "minus"
+                size: Theme.iconInline - Theme.space1
+                color: root.tone
+            }
         }
         Text {
-            id: word
-            visible: root.iconName.length === 0
-            anchors.centerIn: parent
+            id: name
+            visible: !root.compact
+            anchors.verticalCenter: parent.verticalCenter
             text: root.label
-            color: root.up ? Theme.text : Theme.textSecondary
-            font.pixelSize: 11
-            font.weight: Font.Black
-            font.letterSpacing: 0.6
-        }
-
-        // The state, at the corner.
-        Rectangle {
-            id: dot
-            x: parent.width - 3
-            y: -3
-            width: 7
-            height: 7
-            radius: 3.5
-            color: root.tone
-            border.width: 1.5
-            border.color: Theme.menuFill
-            // A soft ring when it is up, like the other lit things.
-            Rectangle {
-                anchors.centerIn: parent
-                width: 13
-                height: 13
-                radius: 6.5
-                color: "transparent"
-                border.width: 2.5
-                border.color: Theme.alpha(root.tone, 0.25)
-                visible: root.up
-            }
-            SequentialAnimation on opacity {
-                running: root.state_ === "checking"
-                loops: Animation.Infinite
-                onStopped: dot.opacity = 1
-                NumberAnimation { to: 0.25; duration: 600; easing.type: Easing.InOutSine }
-                NumberAnimation { to: 1.0; duration: 600; easing.type: Easing.InOutSine }
-            }
+            color: root.up ? Theme.textPrimary : Theme.textSecondary
+            font: Theme.typeChip
         }
     }
 
-    // In words, for the card under it.
+    // In words, for the card and the accessible name.
     readonly property string stateWord: root.state_ === "available" ? qsTr("available")
         : root.state_ === "checking" ? qsTr("checking…")
         : root.state_ === "unavailable" ? qsTr("not answering")
@@ -143,55 +90,46 @@ Item {
         : qsTr("not checked yet")
 
     // A small card under it: the name and its state in the state's colour,
-    // then what it means and what to do — not a bare line of text.
+    // then what it means and what to do.
     ToolTip {
         id: tip
-        visible: hoverHandler.hovered
-        delay: 200
-        x: root.listed ? root.width + 12 : (root.width - width) / 2
-        y: root.listed ? (root.height - height) / 2 : root.height + 8
-        margins: 12
-        padding: 14
-        topPadding: 12
-        bottomPadding: 12
-        width: Math.min(380, Math.max(titleRow.implicitWidth, hintText.implicitWidth) + leftPadding + rightPadding)
+        visible: root.shown
+        delay: Theme.tooltipDelay
+        x: Math.round((root.width - width) / 2)
+        y: root.height + Theme.space2
+        margins: Theme.space3
+        padding: Theme.space3
+        leftPadding: Theme.space4
+        rightPadding: Theme.space4
+        width: Math.min(Theme.listRowWidth, Math.max(titleRow.implicitWidth, hintText.implicitWidth) + leftPadding + rightPadding)
 
-        // A small card of floating glass.
         background: Plate {
-            level: "secondary"
-            radius: 16
-            color: Theme.menuFill
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
+            level: "overlay"
+            radius: Theme.radiusRow
         }
         enter: Transition {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fast; easing.type: Theme.easeOut }
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fast }
         }
 
         contentItem: Column {
-            spacing: 6
+            spacing: Theme.space1
             Row {
                 id: titleRow
-                spacing: 8
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 8
-                    height: 8
-                    radius: 4
-                    color: root.tone
-                }
+                spacing: Theme.space2
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.label
-                    color: Theme.ink
-                    font.pixelSize: 13
-                    font.weight: Font.Bold
+                    color: Theme.textPrimary
+                    font: Theme.typeBodyStrong
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.stateWord
-                    color: Theme.light ? Qt.darker(root.tone, 1.3) : root.tone
-                    font.pixelSize: 12
-                    font.weight: Font.Medium
+                    color: root.up ? Theme.okText
+                         : root.state_ === "checking" ? Theme.warnText
+                         : root.state_ === "unavailable" ? Theme.errorText
+                         : Theme.textSecondary
+                    font: Theme.typeCaption
                 }
             }
             Text {
@@ -200,8 +138,7 @@ Item {
                 width: tip.availableWidth
                 text: root.hint
                 color: Theme.textSecondary
-                font.pixelSize: 12
-                lineHeight: 1.2
+                font: Theme.typeCaption
                 wrapMode: Text.WordWrap
             }
         }
