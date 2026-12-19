@@ -1,25 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The window background: the room the glass floats in.
+// The window's backdrop, behind the panes, for the themes without the Orbit
+// scene (Theme.backdropKind):
+//   "graphite-still" (Graphite)  a still graphite gradient, a faint azure glow
+//   "room"           (Glass)     the room out of focus, recoloured in the
+//                                logo's colours: what makes clearer panes
+//                                read as glass
+//   "paper"          (Light)     lavender paper
+// All three are pictures painted once (scripts/make-room.py); there is no
+// live blur to pay for. Or a picture of one's own (Settings → Appearance),
+// shown the same way: the app keeps a blurred copy of it
+// (AppController::backgroundUrl), under a veil in the theme's own colour,
+// since nobody chose it for its contrast.
 //
-// A real-looking interior, completely out of focus — a window of daylight,
-// a lamp, a sofa, wooden slats — painted once and shipped as a picture
-// (scripts/make-room.py makes it). It is what makes the panes read as
-// glass: a translucent surface only looks like glass when what is behind it
-// has colour and light of its own. There is no live blur to pay for: the
-// room is already blurred.
-//
-// Or a picture of one's own (Settings → Personalisation), shown the same
-// way: the app keeps a blurred copy of it (AppController::backgroundUrl).
-//
-// Daylight has a bright room; Graphite and Ambient a warm evening one, a
-// little darker under Graphite so the glass keeps its contrast.
-//
-// Over it, when asked for, light moves as through water: two sheets of the
-// same caustic pattern (scripts/make-caustics.py), at different sizes and
-// angles, drifting slowly across each other. Only here, behind the glass —
-// the panes stay still. It rests while Remote Play streams and while the
-// window is in the background, so it never costs anything there.
+// Over it, when asked for and only with Motion at Full, light moves as
+// through water: two sheets of the same caustic pattern
+// (scripts/make-caustics.py) drifting across each other, stepped 20 times a
+// second. It rests while Remote Play streams, while the window is in the
+// background and after 30 s without the pointer moving; at rest the sheets
+// stay where they were, a still picture.
 import QtQuick
 
 Item {
@@ -28,48 +27,70 @@ Item {
 
     readonly property bool custom: app.backgroundUrl.length > 0
     readonly property bool streaming: typeof window !== "undefined" && window !== null && window.anyStreaming === true
-    readonly property bool moving: app.backgroundMotion && !streaming
+    readonly property bool water: app.backgroundMotion && Theme.motion === "full"
+    readonly property bool moving: water && awake && !streaming
                                    && Qt.application.state === Qt.ApplicationActive
+    // Seconds of drift: every sheet's place is a function of it.
+    property real time: 0
+    property bool awake: true
 
     Rectangle {
         anchors.fill: parent
-        color: Theme.background
+        color: Theme.backdropBase
     }
 
     Image {
         anchors.fill: parent
         source: room.custom ? app.backgroundUrl
-                            : Theme.light ? "qrc:/icons/room-light.jpg" : "qrc:/icons/room-dark.jpg"
+              : Theme.backdropKind === "room" ? "qrc:/icons/room-orbis.jpg"
+              : Theme.backdropKind === "paper" ? "qrc:/icons/paper-light.jpg"
+              : "qrc:/icons/graphite-still.jpg"
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         smooth: true
         cache: true
     }
 
-    // A veil in the appearance's own colour: keeps the room from competing
-    // with what is on the glass. A picture of one's own gets a little more,
-    // since nobody chose it for its contrast.
     Rectangle {
         anchors.fill: parent
-        color: Theme.background
-        opacity: (Theme.light ? 0.15 : Theme.glass ? 0.04 : 0.20) + (room.custom ? 0.10 : 0)
+        visible: room.custom
+        color: Theme.backdropBase
+        opacity: 0.30
     }
 
     // ── The water light
-    Item {
-        id: water
-        anchors.fill: parent
-        visible: app.backgroundMotion
-        // White light reads less on a light room: a little more of it there.
-        readonly property real gain: Theme.light ? 1.8 : Theme.glass ? 1.2 : 1.0
-        property real swell: 0.8
-        // A slow swell in the brightness of the nearer sheet.
-        SequentialAnimation on swell {
-            running: room.moving
-            loops: Animation.Infinite
-            NumberAnimation { to: 1.0; duration: 5200; easing.type: Easing.InOutSine }
-            NumberAnimation { to: 0.55; duration: 6100; easing.type: Easing.InOutSine }
+    Timer {
+        interval: 50
+        repeat: true
+        running: room.moving
+        onTriggered: room.time += 0.05
+    }
+    // Rests after 30 s without the pointer moving over the window.
+    // shortcut: the pointer is the only sign of use read here (keys are not);
+    // read the window's input events if the light should keep moving while
+    // someone types.
+    Timer {
+        id: idle
+        interval: 30000
+        running: room.water && room.awake
+        onTriggered: room.awake = false
+    }
+    HoverHandler {
+        onPointChanged: {
+            room.awake = true
+            idle.restart()
         }
+    }
+
+    Item {
+        id: sheets
+        anchors.fill: parent
+        visible: room.water
+        // White light reads less on a light backdrop: a little more of it there.
+        readonly property real gain: Theme.light ? 1.8 : Theme.glass ? 1.2 : 1.0
+        // A slow swell in the brightness of the nearer sheet (0.55 to 1).
+        readonly property real swell: 0.775 + 0.225 * Math.sin(room.time * 2 * Math.PI / 11.3)
+        function drift(period, tile) { return (room.time % period) / period * tile }
 
         // The larger, slower sheet, turned a little.
         Image {
@@ -78,28 +99,14 @@ Item {
             readonly property real span: Math.ceil(Math.hypot(room.width, room.height) / tile + 2) * tile
             width: span
             height: span
-            x: (room.width - span) / 2 + driftX
-            y: (room.height - span) / 2 + driftY
+            x: (room.width - span) / 2 - sheets.drift(140, tile)
+            y: (room.height - span) / 2 - sheets.drift(190, tile)
             rotation: 24
             source: "qrc:/icons/caustics.png"
             sourceSize: Qt.size(tile, tile)
             fillMode: Image.Tile
             smooth: true
-            opacity: 0.06 * water.gain
-            property real driftX: 0
-            property real driftY: 0
-            NumberAnimation on driftX {
-                running: room.moving
-                from: 0; to: -wide.tile
-                duration: 140000
-                loops: Animation.Infinite
-            }
-            NumberAnimation on driftY {
-                running: room.moving
-                from: 0; to: -wide.tile
-                duration: 190000
-                loops: Animation.Infinite
-            }
+            opacity: 0.06 * sheets.gain
         }
 
         // The smaller sheet, drifting the other way: where the two cross,
@@ -109,27 +116,13 @@ Item {
             readonly property int tile: 560
             width: room.width + tile * 2
             height: room.height + tile * 2
-            x: -tile + driftX
-            y: -tile + driftY
+            x: -tile + sheets.drift(100, tile)
+            y: -tile + sheets.drift(72, tile)
             source: "qrc:/icons/caustics.png"
             sourceSize: Qt.size(tile, tile)
             fillMode: Image.Tile
             smooth: true
-            opacity: 0.09 * water.gain * water.swell
-            property real driftX: 0
-            property real driftY: 0
-            NumberAnimation on driftX {
-                running: room.moving
-                from: 0; to: near.tile
-                duration: 100000
-                loops: Animation.Infinite
-            }
-            NumberAnimation on driftY {
-                running: room.moving
-                from: 0; to: near.tile
-                duration: 72000
-                loops: Animation.Infinite
-            }
+            opacity: 0.09 * sheets.gain * sheets.swell
         }
     }
 }

@@ -17,6 +17,10 @@
         <file>caustics.png</file>
         <file>room-dark.jpg</file>
         <file>room-light.jpg</file>
+        <!-- The Orbis backdrops (scripts/make-room.py): Glass, Graphite, Light. -->
+        <file>room-orbis.jpg</file>
+        <file>graphite-still.jpg</file>
+        <file>paper-light.jpg</file>
         <!-- Shadows under floating surfaces (scripts/make-shadows.py). -->
         <file>shadow/e1-dark.png</file>
         <file>shadow/e1-light.png</file>
