@@ -45,14 +45,6 @@ qml/orbislink/ColorPicker.qml C 6  # to 0 in WP11
 qml/orbislink/ColorPicker.qml D 2  # to 0 in WP11
 qml/orbislink/ColorPicker.qml H 2  # to 0 in WP11
 qml/orbislink/ColorPicker.qml I 6  # old names: to 0 by WP13 (file in WP11)
-qml/orbislink/ConsoleCard.qml A 12  # to 0 in WP4
-qml/orbislink/ConsoleCard.qml B 5  # to 0 in WP4
-qml/orbislink/ConsoleCard.qml C 1  # to 0 in WP4
-qml/orbislink/ConsoleCard.qml D 13  # to 0 in WP4
-qml/orbislink/ConsoleCard.qml E 5  # to 0 in WP4
-qml/orbislink/ConsoleCard.qml G 6  # to 0 in WP4
-qml/orbislink/ConsoleCard.qml H 7  # to 0 in WP4
-qml/orbislink/ConsoleCard.qml I 15  # old names: to 0 by WP13 (file in WP4)
 qml/orbislink/ConsoleManager.qml A 6  # to 0 in WP11
 qml/orbislink/ConsoleManager.qml B 2  # to 0 in WP11
 qml/orbislink/ConsoleManager.qml C 1  # to 0 in WP11
