@@ -261,6 +261,7 @@ if [ -n "$SIZE$EXTRA" ]; then
 	cp -r "${ORBISLINK_QML_DIR:-$REPO/qml/orbislink}" "$WORK/qml"
 	cp "$REPO/scripts/screenshots-driver.qml" "$WORK/qml/ShotDriver.qml"
 	cp "$REPO/scripts/screenshots-components.qml" "$WORK/qml/ComponentSheet.qml"
+	cp "$REPO/scripts/screenshots-patterns.qml" "$WORK/qml/PatternSheet.qml"
 	[ "$(tail -n 1 "$WORK/qml/Main.qml")" = "}" ] \
 		|| { echo "Main.qml does not end with its window's }." >&2; exit 1; }
 	sed -i '$ s/^}$/    ShotDriver {}\n}/' "$WORK/qml/Main.qml"
