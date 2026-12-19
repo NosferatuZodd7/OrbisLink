@@ -128,6 +128,8 @@ ShelfTile {
                 tone: modelData.tone
                 mono: modelData.mono
                 iconName: modelData.icon
+                // The last that does not fit is cut with "…", never past the cover.
+                maximumWidth: Math.max(0, parent.width - x)
             }
         }
     }

@@ -9981,20 +9981,6 @@
     </message>
 </context>
 <context>
-    <name>ShelfTile</name>
-    <message>
-        <location filename="../qml/orbislink/ShelfTile.qml" line="218"/>
-        <source>Back</source>
-        <translation>Back</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ShelfTile.qml" line="267"/>
-        <location filename="../qml/orbislink/ShelfTile.qml" line="269"/>
-        <source>Close</source>
-        <translation>Close</translation>
-    </message>
-</context>
-<context>
     <name>ShelfView</name>
     <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="123"/>
