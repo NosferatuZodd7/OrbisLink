@@ -1204,8 +1204,8 @@ Item {
         topPadding: 8
         bottomPadding: 8
 
-        // Kept inside the window's pane, wider as it now may be.
-        margins: Theme.space4
+        // Clear of the window frame (16) and inside the panes' edge (30), never flush with either.
+        margins: Theme.space10
         // As wide as its widest shown item, so no item is cut (pt-PT).
         readonly property real widest: {
             var w = 0
