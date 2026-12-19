@@ -196,8 +196,6 @@ qml/orbislink/SourceCard.qml C 2  # to 0 in WP6
 qml/orbislink/SourceCard.qml D 3  # to 0 in WP6
 qml/orbislink/SourceCard.qml H 1  # to 0 in WP6
 qml/orbislink/SourceCard.qml I 10  # old names: to 0 by WP13 (file in WP6)
-qml/orbislink/StageLoader.qml A 1  # to 0 in WP5
-qml/orbislink/StageLoader.qml E 10  # to 0 in WP5
 qml/orbislink/StoreView.qml A 12  # to 0 in WP8
 qml/orbislink/StoreView.qml B 46  # to 0 in WP8
 qml/orbislink/StoreView.qml C 10  # to 0 in WP8
