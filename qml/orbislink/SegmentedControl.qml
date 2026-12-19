@@ -21,11 +21,14 @@ FocusScope {
     property bool chip: true
     property bool vertical: false
     property real segmentWidth: 0
+    // Where its colours come from: Theme, or Theme.stageLook on the stage.
+    property var look: Theme
     signal activated(int index)
 
     readonly property int segmentHeight: chip ? Theme.chipHeight : Theme.controlHeight
     implicitWidth: row.implicitWidth + 2 * Theme.space1
     implicitHeight: segmentHeight + 2 * Theme.space1
+    opacity: enabled ? 1 : Theme.disabledOpacity
     activeFocusOnTab: true
     Accessible.role: Accessible.PageTabList
 
@@ -48,9 +51,9 @@ FocusScope {
     Rectangle {
         anchors.fill: parent
         radius: height / 2
-        color: Theme.surfaceSunken
+        color: control.look.surfaceSunken
         border.width: Theme.hairline
-        border.color: Theme.strokeSubtle
+        border.color: control.look.strokeSubtle
     }
 
     // The chosen segment's pill, sliding from one to the next.
@@ -63,9 +66,9 @@ FocusScope {
         width: target ? target.width : 0
         height: control.segmentHeight
         radius: height / 2
-        color: Theme.selectionFill
+        color: control.look.selectionFill
         border.width: 2 * Theme.hairline
-        border.color: Theme.selectionEdge
+        border.color: control.look.selectionEdge
         Behavior on x { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
         Behavior on y { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
         Behavior on width { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
@@ -73,6 +76,7 @@ FocusScope {
 
     FocusRing {
         visible: control.activeFocus
+        border.color: control.look.focusRing
     }
 
     Grid {
@@ -102,7 +106,7 @@ FocusScope {
                 Rectangle {
                     anchors.fill: parent
                     radius: height / 2
-                    color: Theme.hoverFill
+                    color: control.look.hoverFill
                     visible: hover.hovered && !segment.chosen
                 }
                 Row {
@@ -115,13 +119,13 @@ FocusScope {
                         anchors.verticalCenter: parent.verticalCenter
                         name: segment.info.icon
                         size: control.chip ? Theme.iconInline : Theme.iconControl
-                        color: segment.chosen ? Theme.selectionText : Theme.textSecondary
+                        color: segment.chosen ? control.look.selectionText : control.look.textSecondary
                     }
                     Text {
                         visible: segment.info.text.length > 0
                         anchors.verticalCenter: parent.verticalCenter
                         text: segment.info.text
-                        color: segment.chosen ? Theme.selectionText : Theme.textPrimary
+                        color: segment.chosen ? control.look.selectionText : control.look.textPrimary
                         font: control.chip ? Theme.typeChip : Theme.typeLabel
                     }
                 }

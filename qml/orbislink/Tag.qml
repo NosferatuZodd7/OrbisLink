@@ -21,34 +21,36 @@ Rectangle {
     property bool solid: false
     property string iconName: ""
     property real maximumWidth: Infinity
+    // Where its colours come from: Theme, or Theme.stageLook on the stage.
+    property var look: Theme
 
     readonly property bool jailbreak: tone === "brass"
     readonly property bool neutral: tone === "neutral" || jailbreak
-    readonly property color toneColor: tone === "accent" || tone === "info" ? Theme.info
-                                     : tone === "ok" ? Theme.ok
-                                     : tone === "warn" ? Theme.warn
-                                     : tone === "error" ? Theme.error
-                                     : Theme.textSecondary
-    readonly property color inkColor: neutral ? Theme.tagText
-                                    : solid ? Theme.surfaceBase
-                                    : tone === "accent" || tone === "info" ? Theme.infoText
-                                    : tone === "ok" ? Theme.okText
-                                    : tone === "warn" ? Theme.warnText
-                                    : Theme.errorText
+    readonly property color toneColor: tone === "accent" || tone === "info" ? tag.look.info
+                                     : tone === "ok" ? tag.look.ok
+                                     : tone === "warn" ? tag.look.warn
+                                     : tone === "error" ? tag.look.error
+                                     : tag.look.textSecondary
+    readonly property color inkColor: neutral ? tag.look.tagText
+                                    : solid ? tag.look.surfaceBase
+                                    : tone === "accent" || tone === "info" ? tag.look.infoText
+                                    : tone === "ok" ? tag.look.okText
+                                    : tone === "warn" ? tag.look.warnText
+                                    : tag.look.errorText
     readonly property string shownIcon: iconName.length > 0 ? iconName : jailbreak ? "unlock" : ""
 
     readonly property real iconPart: shownIcon.length > 0 ? 12 + (text.length > 0 ? Theme.space1 : 0) : 0
     implicitWidth: Math.min(maximumWidth, iconPart + Math.ceil(label.implicitWidth) + 2 * Theme.space2 + 2)
     implicitHeight: Theme.tagHeight
     radius: height / 2
-    color: neutral ? Theme.tagFill
+    color: neutral ? tag.look.tagFill
          : solid ? toneColor
-         : tone === "accent" || tone === "info" ? Theme.infoFill
-         : tone === "ok" ? Theme.okFill
-         : tone === "warn" ? Theme.warnFill
-         : Theme.errorFill
+         : tone === "accent" || tone === "info" ? tag.look.infoFill
+         : tone === "ok" ? tag.look.okFill
+         : tone === "warn" ? tag.look.warnFill
+         : tag.look.errorFill
     border.width: neutral ? Theme.hairline : 0
-    border.color: Theme.strokeSubtle
+    border.color: tag.look.strokeSubtle
 
     Accessible.role: Accessible.StaticText
     Accessible.name: text
@@ -69,7 +71,7 @@ Rectangle {
             name: tag.shownIcon
             // Tags are 24 px with 12 px text: their icon is a step under iconInline.
             size: 12
-            color: tag.jailbreak ? Theme.henIcon : label.color
+            color: tag.jailbreak ? tag.look.henIcon : label.color
         }
         Text {
             id: label
