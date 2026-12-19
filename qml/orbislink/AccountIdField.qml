@@ -55,11 +55,11 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         visible: field.text.trim().length > 0
-        color: Theme.light ? Qt.rgba(1, 1, 1, 0.40) : Qt.rgba(0, 0, 0, 0.20)
+        color: Theme.surfaceSunken
         border.color: root.ok ? Theme.glassEdge
                               : Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.5)
         border.width: 1
-        radius: Theme.radiusSmall
+        radius: Theme.radiusRow
         implicitHeight: content.implicitHeight + 24
 
         Behavior on border.color { ColorAnimation { duration: Theme.fast } }
@@ -69,9 +69,9 @@ ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: 14
-            anchors.rightMargin: 14
-            spacing: 7
+            anchors.leftMargin: Theme.rowPadding
+            anchors.rightMargin: Theme.rowPadding
+            spacing: Theme.space2
 
             // When it does not work, say why instead of leaving the box empty.
             Text {
@@ -79,8 +79,8 @@ ColumnLayout {
                 visible: !root.ok
                 wrapMode: Text.WordWrap
                 text: root.forms.error ? root.forms.error : ""
-                color: Theme.error
-                font.pixelSize: 11
+                color: Theme.errorText
+                font.pixelSize: Theme.typeCaption.pixelSize
             }
 
             Eyebrow {
@@ -107,7 +107,7 @@ ColumnLayout {
                         Layout.preferredWidth: 180
                         text: modelData.tag
                         color: Theme.textSecondary
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.typeCaption.pixelSize
                         wrapMode: Text.WordWrap
                     }
                     // Selectable: the converted value is only useful if it
@@ -128,9 +128,9 @@ ColumnLayout {
 
             Rectangle {
                 Layout.fillWidth: true
-                Layout.topMargin: 3
+                Layout.topMargin: Theme.space1
                 visible: root.ok
-                height: 1
+                height: Theme.hairline
                 color: Theme.glassEdge
             }
 
@@ -142,7 +142,7 @@ ColumnLayout {
                 visible: root.ok
                 text: qsTr("The bytes are in the opposite order")
                 labelColor: Theme.textSecondary
-                font.pixelSize: 11
+                font.pixelSize: Theme.typeCaption.pixelSize
                 onCheckedChanged: root.reload()
             }
 
@@ -155,9 +155,9 @@ ColumnLayout {
                            + "match what the console shows.")
                     : qsTr("Only turn this on if the lines above do not match what you saw on "
                            + "the console. What you typed is not changed.")
-                color: inverse.checked ? (Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn)
+                color: inverse.checked ? Theme.warnText
                                        : Theme.textSecondary
-                font.pixelSize: 11
+                font.pixelSize: Theme.typeCaption.pixelSize
             }
         }
     }

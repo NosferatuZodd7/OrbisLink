@@ -12498,39 +12498,47 @@
     </message>
 </context>
 <context>
+    <name>StyledField</name>
+    <message>
+        <location filename="../qml/orbislink/StyledField.qml" line="66"/>
+        <source>Clear</source>
+        <translation>Limpar</translation>
+    </message>
+</context>
+<context>
     <name>Theme</name>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="358"/>
+        <location filename="../qml/orbislink/Theme.qml" line="360"/>
         <source>Ready</source>
         <translation>Pronta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="359"/>
+        <location filename="../qml/orbislink/Theme.qml" line="361"/>
         <source>Connects directly</source>
         <translation>Liga diretamente</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="360"/>
+        <location filename="../qml/orbislink/Theme.qml" line="362"/>
         <source>Not registered for Remote Play</source>
         <translation>Não registada para Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="361"/>
+        <location filename="../qml/orbislink/Theme.qml" line="363"/>
         <source>Not responding</source>
         <translation>Não responde</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="362"/>
+        <location filename="../qml/orbislink/Theme.qml" line="364"/>
         <source>In rest mode</source>
         <translation>Em repouso</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="363"/>
+        <location filename="../qml/orbislink/Theme.qml" line="365"/>
         <source>Checking…</source>
         <translation>A verificar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="364"/>
+        <location filename="../qml/orbislink/Theme.qml" line="366"/>
         <source>Remote Play is not in this build</source>
         <translation>Remote Play não incluído nesta versão</translation>
     </message>
@@ -13627,48 +13635,48 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <translation>Não foi possível carregar a interface (%1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="606"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="608"/>
         <source>The interface was never created.</source>
         <translation>A interface não chegou a ser criada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="638"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="640"/>
         <source>Drag and drop</source>
         <translation>Arrastar e largar</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="647"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="649"/>
         <source>It was already in software mode.</source>
         <translation>Já estava em modo de software.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="648"/>
-        <location filename="../src/orbislink/qt/main.cpp" line="667"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="650"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="669"/>
         <source>Try the &quot;OrbisLink (compatibility mode)&quot; shortcut, or run it with the --software option.</source>
         <translation>Experimenta o atalho &quot;OrbisLink (compatibility mode)&quot;, ou corre-o com a opção --software.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="651"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="653"/>
         <source>OrbisLink — graphics error</source>
         <translation>OrbisLink — erro gráfico</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="664"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="666"/>
         <source>Windows refused to create the window.</source>
         <translation>O Windows recusou criar a janela.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="665"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="667"/>
         <source>The window was created but nothing was ever drawn.</source>
         <translation>A janela foi criada mas nada chegou a ser desenhado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="670"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="672"/>
         <source>OrbisLink could not open</source>
         <translation>O OrbisLink não conseguiu abrir</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="830"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="832"/>
         <source>OrbisLink ended with an error</source>
         <translation>O OrbisLink terminou com um erro</translation>
     </message>

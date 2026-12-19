@@ -1,73 +1,93 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The application's button.
+// The application's button: a pill.
 //
-// Four kinds, all round-ended: primary (solid accent, one per screen at
-// most), secondary (the default: drawn in outline, filled on hover), danger
-// (red outline; solid for the one action that must stand out) and chip (a
-// smaller secondary). An optional line icon sits before the text.
+// Variants: primary (solid, one per screen at most), secondary (the
+// default: a quiet fill with an edge), subtle (text only until the mouse
+// comes), danger (outline in the danger colour) and danger + solid (the one
+// destructive action that must stand out). Sizes, one height each: `chip`
+// 28 (inside a card or a list row), regular 36 (page header, dialog footer,
+// toolbar, forms) and `large` 44 (the empty state's action, Play on the
+// stage and on the card in use). An optional line icon sits before the text.
+//
+// The fit contract: a button is never wider than `maximumWidth` (set it, or
+// Layout.maximumWidth, to the room its container has); a label that does
+// not fit is cut with "…" and shown whole in a tooltip and in its accessible
+// name. Rows of buttons in cards wrap (a Flow) instead of overflowing.
+// Disabled: no fill, a hairline outline and the disabled text colour.
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Layouts
 
 Button {
     id: button
 
     property bool primary: false
+    property bool subtle: false
     property bool danger: false
-    // With danger: a solid red button, for the one destructive action that
-    // must stand out (ending a session).
+    // With danger: solid, for the one destructive action that must stand out.
     property bool solid: false
     property bool chip: false
+    property bool large: false
     // Name of an icon from Icons.js, drawn before the text.
     property string iconName: ""
-    // Requested width — and it is a minimum, not a maximum: in another
-    // language the same label may be longer, and a button is never narrower
-    // than its text.
+    // Requested width, as a minimum: in another language the same label may
+    // be longer, and a button is never narrower than its text.
     property int minimumWidth: 0
+    // The most the button may take; past it the label elides.
+    property real maximumWidth: Infinity
 
-    // Icon and text, or the icon alone when there is no text.
-    readonly property real iconSpace: iconName.length > 0 ? (chip ? 14 : 16) + (text.length > 0 ? 8 : 0) : 0
-    implicitWidth: Math.max(minimumWidth, keyLabel.implicitWidth + iconSpace + leftPadding + rightPadding)
-    implicitHeight: chip ? 28 : Theme.controlHeight
-    // Side padding only: 20 above plus 20 below would not fit in the height.
-    leftPadding: chip ? 12 : 18
-    rightPadding: chip ? 12 : 18
+    readonly property int iconSize: chip ? Theme.iconInline : Theme.iconControl
+    readonly property real iconSpace: iconName.length > 0 ? iconSize + (text.length > 0 ? Theme.space2 : 0) : 0
+    readonly property real naturalWidth: text.length === 0 && iconName.length > 0
+                                         ? implicitHeight
+                                         : Math.max(minimumWidth, keyLabel.implicitWidth + iconSpace
+                                                    + leftPadding + rightPadding)
+    implicitWidth: Math.min(naturalWidth, maximumWidth)
+    implicitHeight: chip ? Theme.chipHeight : large ? Theme.controlHeightLarge : Theme.controlHeight
+    Layout.maximumWidth: maximumWidth
+    // An icon alone is a circle; text keeps the pill's ends clear of it.
+    leftPadding: text.length === 0 ? 0 : chip ? Theme.space3 : large ? Theme.space6 : Theme.space4
+    rightPadding: leftPadding
     topPadding: 0
     bottomPadding: 0
-    font.pixelSize: chip ? 12 : 13
-    font.weight: primary ? Font.DemiBold : Font.Medium
+    font: chip ? Theme.typeChip : Theme.typeLabel
 
     scale: down ? Theme.pressScale : 1.0
-    Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Theme.easeOut } }
+    Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
 
-    // The primary button is the one solid thing on a screen: frosted white on
-    // graphite, graphite on daylight.
-    readonly property color primaryFill: Theme.light ? "#1E1D1B" : "#F4F1EA"
-    readonly property color primaryText: Theme.light ? "#FFFFFF" : "#16161A"
-
-    readonly property color backgroundColor: {
+    readonly property color fillColor: {
         if (!enabled)
-            return primary ? Theme.alpha(primaryFill, 0.30) : Theme.alpha(Theme.controlFill, Theme.light ? 0.35 : 0.04)
+            return "transparent"
         if (primary)
-            return down ? Theme.alpha(primaryFill, 0.82) : hovered ? Theme.alpha(primaryFill, 1.0) : Theme.alpha(primaryFill, 0.92)
+            return down ? Theme.buttonPrimaryPressed : hovered ? Theme.buttonPrimaryHover : Theme.buttonPrimaryFill
         if (danger && solid)
-            return down ? Qt.darker(Theme.error, 1.12) : hovered ? Qt.lighter(Theme.error, 1.06) : Theme.error
-        if (danger)
-            return Theme.alpha(Theme.error, down ? 0.26 : hovered ? 0.18 : 0.10)
-        return down ? Theme.alpha(Theme.controlHover, Theme.light ? 1.0 : 0.22)
-             : hovered ? Theme.controlHover : Theme.controlFill
+            return Theme.buttonDangerSolidFill
+        if (danger || subtle)
+            return "transparent"
+        return Theme.buttonSecondaryFill
     }
+    readonly property color edgeColor: !enabled ? Theme.strokeSubtle
+                                     : primary || solid || subtle ? "transparent"
+                                     : danger ? Theme.buttonDangerEdge
+                                     : Theme.buttonSecondaryEdge
+    readonly property color textColor: !enabled ? Theme.textDisabled
+                                     : primary ? Theme.buttonPrimaryText
+                                     : danger && solid ? Theme.buttonDangerSolidText
+                                     : danger ? Theme.buttonDangerText
+                                     : subtle ? Theme.buttonSubtleText
+                                     : Theme.buttonSecondaryText
 
-    readonly property color textColor: {
-        if (!enabled)
-            return primary ? Theme.alpha(primaryText, 0.6) : Theme.alpha(Theme.textSecondary, 0.6)
-        if (primary)
-            return primaryText
-        if (danger && solid)
-            return "#FFFFFF"
-        if (danger)
-            return Theme.light ? Qt.darker(Theme.error, 1.1) : Theme.error
-        return Theme.ink
+    // Named for a screen reader even when it is an icon alone (from its tooltip).
+    Accessible.name: text.length > 0 ? text : ToolTip.text
+    Accessible.onPressAction: if (enabled) clicked()
+    // The whole label when it is cut.
+    ToolTip.visible: hovered && keyLabel.truncated
+    ToolTip.text: text
+    ToolTip.delay: Theme.tooltipDelay
+    Component.onCompleted: {
+        if (text.length === 0 && iconName.length > 0 && ToolTip.text.length === 0 && Accessible.name.length === 0)
+            console.warn("StyledButton with the icon \"" + iconName + "\" alone has no name (Accessible.name or ToolTip.text)")
     }
 
     // The hand over anything that can be clicked.
@@ -75,54 +95,39 @@ Button {
         cursorShape: button.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
     }
 
-    readonly property color hoverTone: danger ? Theme.error : Theme.accent
-
-    // A pill of glass: a translucent fill, an edge lit from above, and a
-    // sheen that brightens under the mouse.
     background: Rectangle {
         radius: height / 2
-        color: button.backgroundColor
-        border.width: button.primary || button.solid ? 0 : 1
-        border.color: button.danger ? Theme.alpha(Theme.error, button.hovered ? 0.55 : 0.32)
-                    : Theme.light ? (button.hovered ? Theme.lightHairlineStrong : Theme.lightHairline)
-                    : Qt.rgba(1, 1, 1, button.hovered ? Theme.glassBorder + 0.12 : Theme.glassBorder)
-        Behavior on color { ColorAnimation { duration: Theme.fast; easing.type: Theme.easeOut } }
-        Behavior on border.color { ColorAnimation { duration: Theme.fast } }
+        color: button.fillColor
+        border.width: Theme.hairline
+        border.color: button.edgeColor
+        Behavior on color { ColorAnimation { duration: Theme.fast } }
 
+        // Hover and press: a wash over the button's own fill (the primary
+        // and the solid danger change their fill instead).
         Rectangle {
             anchors.fill: parent
-            anchors.margins: 1
             radius: height / 2
-            visible: button.enabled && !button.solid
-            opacity: button.hovered ? 1.0 : 0.6
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, button.primary ? 0.30 : Theme.light ? 0.6 : 0.10) }
-                GradientStop { position: 0.55; color: Qt.rgba(1, 1, 1, 0) }
-            }
+            visible: button.enabled && !button.primary
+            color: button.down ? Theme.pressedFill : Theme.hoverFill
+            opacity: button.down || button.hovered ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.fast } }
         }
 
-        // Keyboard focus: a ring a little outside.
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: -3
-            radius: height / 2
-            color: "transparent"
-            border.width: 2
-            // Ink on the coral of a destructive button: coral on coral is hard to see.
-            border.color: button.danger ? Theme.ink : Theme.alpha(button.hoverTone, 0.6)
+        FocusRing {
             visible: button.visualFocus
         }
     }
 
     contentItem: Item {
         Row {
-            anchors.centerIn: parent
-            spacing: 8
+            // Whole pixels: a centred row would otherwise sit on half a pixel.
+            x: Math.round((parent.width - width) / 2)
+            y: Math.round((parent.height - height) / 2)
+            spacing: Theme.space2
             Icon {
                 anchors.verticalCenter: parent.verticalCenter
                 name: button.iconName
-                size: button.chip ? 14 : 16
+                size: button.iconSize
                 color: button.textColor
                 // The waiting icon turns on its own.
                 spinning: button.iconName === "loader"

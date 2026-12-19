@@ -360,6 +360,12 @@ export const TOKENS = {
             "size": 13,
             "line": 18
         },
+        "typeChip": {
+            "family": "sans",
+            "weight": 600,
+            "size": 13,
+            "line": 18
+        },
         "typeMonoSmall": {
             "family": "mono",
             "weight": 400,

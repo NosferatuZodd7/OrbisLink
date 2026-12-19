@@ -1,9 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A small round-ended tag: a version, a state, a kind. Its tone says what
-// kind of fact it is: "neutral", "accent", "ok", "warn", "error" or "brass"
-// (a jailbreak). Solid tags are for the one fact that matters on a card.
+// A tag, 24 px, round-ended: a version, a state, a kind, a count. Its tone
+// says what kind of fact it is: "neutral", "accent", "info", "ok", "warn",
+// "error", or "brass" for a jailbreak, which is drawn neutral with the open
+// padlock in the jailbreak's colour (a jailbreak is not a state). A state
+// tag carries its icon as well as its colour. `solid` for the one fact
+// that matters on a card.
+//
+// The fit contract: never wider than `maximumWidth`; a text that does not
+// fit is cut with "…" and shown whole in a tooltip.
 import QtQuick
+import QtQuick.Controls.Basic
 
 Rectangle {
     id: tag
@@ -13,44 +20,67 @@ Rectangle {
     property bool mono: false
     property bool solid: false
     property string iconName: ""
+    property real maximumWidth: Infinity
 
-    readonly property color toneColor: tone === "accent" ? Theme.accent
+    readonly property bool jailbreak: tone === "brass"
+    readonly property bool neutral: tone === "neutral" || jailbreak
+    readonly property color toneColor: tone === "accent" || tone === "info" ? Theme.info
                                      : tone === "ok" ? Theme.ok
                                      : tone === "warn" ? Theme.warn
                                      : tone === "error" ? Theme.error
-                                     : tone === "brass" ? Theme.henFill
                                      : Theme.textSecondary
-    // On paper the tones are too light to read as text: a shade darker.
-    readonly property color inkColor: tone === "neutral" ? Theme.text
-                                    : Theme.light ? Qt.darker(toneColor, 1.35) : toneColor
+    readonly property color inkColor: neutral ? Theme.tagText
+                                    : solid ? Theme.surfaceBase
+                                    : tone === "accent" || tone === "info" ? Theme.infoText
+                                    : tone === "ok" ? Theme.okText
+                                    : tone === "warn" ? Theme.warnText
+                                    : Theme.errorText
+    readonly property string shownIcon: iconName.length > 0 ? iconName : jailbreak ? "unlock" : ""
 
-    implicitWidth: row.implicitWidth + 18
-    implicitHeight: 22
+    readonly property real iconPart: shownIcon.length > 0 ? 12 + Theme.space1 : 0
+    implicitWidth: Math.min(maximumWidth, iconPart + label.implicitWidth + 2 * Theme.space2 + 2)
+    implicitHeight: Theme.tagHeight
     radius: height / 2
-    color: solid ? (tone === "brass" ? Theme.henFill : toneColor)
-         : tone === "neutral" ? Theme.controlFill : Theme.alpha(toneColor, Theme.light ? 0.13 : 0.16)
-    border.width: solid ? 0 : 1
-    border.color: tone === "neutral" ? Theme.glassEdge : Theme.alpha(toneColor, 0.45)
+    color: neutral ? Theme.tagFill
+         : solid ? toneColor
+         : tone === "accent" || tone === "info" ? Theme.infoFill
+         : tone === "ok" ? Theme.okFill
+         : tone === "warn" ? Theme.warnFill
+         : Theme.errorFill
+    border.width: neutral ? Theme.hairline : 0
+    border.color: Theme.strokeSubtle
+
+    Accessible.role: Accessible.StaticText
+    Accessible.name: text
+    ToolTip.visible: hover.hovered && label.truncated
+    ToolTip.text: text
+    ToolTip.delay: Theme.tooltipDelay
+    HoverHandler { id: hover }
 
     Row {
         id: row
-        anchors.centerIn: parent
-        spacing: 5
+        x: Math.round((parent.width - width) / 2)
+        y: Math.round((parent.height - height) / 2)
+        spacing: Theme.space1
         Icon {
-            visible: tag.iconName.length > 0
+            id: glyph
+            visible: tag.shownIcon.length > 0
             anchors.verticalCenter: parent.verticalCenter
-            name: tag.iconName
+            name: tag.shownIcon
+            // Tags are 24 px with 12 px text: their icon is a step under iconInline.
             size: 12
-            color: label.color
+            color: tag.jailbreak ? Theme.henIcon : label.color
         }
         Text {
             id: label
             anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, Math.max(0, tag.width - 2 * Theme.space2 - 2 - tag.iconPart))
             text: tag.text
-            color: tag.solid ? (tag.tone === "brass" ? Theme.textOnHen : Theme.textOnAccent) : tag.inkColor
+            color: tag.inkColor
             font.family: tag.mono ? Theme.fontMono : Theme.fontSans
-            font.pixelSize: 11
+            font.pixelSize: Theme.typeCaption.pixelSize
             font.weight: Font.DemiBold
+            elide: Text.ElideRight
         }
     }
 }

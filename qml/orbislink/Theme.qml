@@ -227,6 +227,8 @@ QtObject {
     readonly property font typeLabel: fontOf("typeLabel")
     readonly property font typeBody: fontOf("typeBody")
     readonly property font typeCaption: fontOf("typeCaption")
+    // The label of a 28 px chip button.
+    readonly property font typeChip: fontOf("typeChip")
     readonly property font typeMono: fontOf("typeMono")
     readonly property font typeMonoSmall: fontOf("typeMonoSmall")
     readonly property font typeGroupLabel: fontOf("typeGroupLabel")

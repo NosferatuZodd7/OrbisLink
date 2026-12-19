@@ -100,6 +100,8 @@
         <file alias="OrbitSoft.qml">OrbitSoft.qml</file>
         <file alias="Orbit.mjs">Orbit.mjs</file>
         <file alias="Tokens.mjs">Tokens.mjs</file>
+        <file alias="SegmentedControl.qml">SegmentedControl.qml</file>
+        <file alias="ElideText.qml">ElideText.qml</file>
         <file alias="qmldir">qmldir</file>
     </qresource>
 </RCC>

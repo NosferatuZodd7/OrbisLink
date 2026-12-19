@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// A choice of one among a few, side by side: filters (All, Installed,
+// Updates), a resolution, Motion. A sunken pill track; the chosen segment
+// carries the selection fill and edge, which slide to the next choice.
+// Segments are 28 px (`chip`, the default: in rows and headers) or 36.
+//
+// `model`: a list of strings, or of { text, icon, tip } (an icon alone needs
+// a tip: it is the segment's name). `currentIndex` is the choice;
+// `activated(index)` says the person chose. Arrow keys move the choice.
+import QtQuick
+import QtQuick.Controls.Basic
+
+FocusScope {
+    id: control
+
+    property var model: []
+    property int currentIndex: 0
+    property bool chip: true
+    signal activated(int index)
+
+    readonly property int segmentHeight: chip ? Theme.chipHeight : Theme.controlHeight
+    implicitWidth: row.implicitWidth + 2 * Theme.space1
+    implicitHeight: segmentHeight + 2 * Theme.space1
+    activeFocusOnTab: true
+    Accessible.role: Accessible.PageTabList
+
+    function entry(i) {
+        var m = model[i]
+        return typeof m === "string" ? { text: m, icon: "", tip: "" }
+                                     : { text: m.text || "", icon: m.icon || "", tip: m.tip || "" }
+    }
+    function choose(i) {
+        if (i < 0 || i >= model.length || i === currentIndex)
+            return
+        currentIndex = i
+        activated(i)
+    }
+    Keys.onLeftPressed: choose(currentIndex - 1)
+    Keys.onRightPressed: choose(currentIndex + 1)
+
+    Rectangle {
+        anchors.fill: parent
+        radius: height / 2
+        color: Theme.surfaceSunken
+        border.width: Theme.hairline
+        border.color: Theme.strokeSubtle
+    }
+
+    // The chosen segment's pill, sliding from one to the next.
+    Rectangle {
+        readonly property Item target: repeater.count > control.currentIndex && control.currentIndex >= 0
+                                       ? repeater.itemAt(control.currentIndex) : null
+        visible: target !== null
+        x: row.x + (target ? target.x : 0)
+        y: row.y
+        width: target ? target.width : 0
+        height: control.segmentHeight
+        radius: height / 2
+        color: Theme.selectionFill
+        border.width: 2 * Theme.hairline
+        border.color: Theme.selectionEdge
+        Behavior on x { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
+        Behavior on width { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
+    }
+
+    FocusRing {
+        visible: control.activeFocus
+    }
+
+    Row {
+        id: row
+        x: Theme.space1
+        y: Theme.space1
+        Repeater {
+            id: repeater
+            model: control.model.length
+            delegate: Item {
+                id: segment
+                readonly property var info: control.entry(index)
+                readonly property bool chosen: index === control.currentIndex
+                implicitWidth: content.implicitWidth + 2 * Theme.space3
+                width: info.text.length === 0 ? control.segmentHeight : implicitWidth
+                height: control.segmentHeight
+                Accessible.role: Accessible.PageTab
+                Accessible.name: info.text.length > 0 ? info.text : info.tip
+                Accessible.selected: chosen
+                Accessible.onPressAction: control.choose(index)
+                ToolTip.visible: hover.hovered && info.tip.length > 0
+                ToolTip.text: info.tip
+                ToolTip.delay: Theme.tooltipDelay
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: height / 2
+                    color: Theme.hoverFill
+                    visible: hover.hovered && !segment.chosen
+                }
+                Row {
+                    id: content
+                    x: Math.round((parent.width - width) / 2)
+                    y: Math.round((parent.height - height) / 2)
+                    spacing: Theme.space1 + 2
+                    Icon {
+                        visible: segment.info.icon.length > 0
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: segment.info.icon
+                        size: control.chip ? Theme.iconInline : Theme.iconControl
+                        color: segment.chosen ? Theme.selectionText : Theme.textSecondary
+                    }
+                    Text {
+                        visible: segment.info.text.length > 0
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: segment.info.text
+                        color: segment.chosen ? Theme.selectionText : Theme.textPrimary
+                        font: control.chip ? Theme.typeChip : Theme.typeLabel
+                    }
+                }
+                HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: control.choose(index) }
+            }
+        }
+    }
+}

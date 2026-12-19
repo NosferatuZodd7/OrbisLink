@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A row of the context menu: a line icon and the text, and red for the one
-// that destroys something.
+// A row of a menu: 36 px, a 16 px icon column, the text; the danger colour
+// for the one that destroys something (it goes last, after a divider).
 //
-// The highlight does not take the full width: it is inset at the sides and
-// has its own corners, so it never touches the menu's rounded edges.
+// The highlight is inset at the sides with its own corners (concentric with
+// the menu's), so it never touches the menu's rounded edges.
 import QtQuick
 import QtQuick.Controls.Basic
 
@@ -12,30 +12,31 @@ MenuItem {
     id: control
     property string iconName: ""
     property bool danger: false
-    implicitHeight: 38
+    implicitHeight: Theme.menuRowHeight
+    font: Theme.typeBody
     // The width the row needs to show its text whole (a menu widens to its
     // widest item), and whether the text is cut short anyway.
     readonly property real naturalWidth: label.implicitWidth + 60 + leftPadding + rightPadding
     readonly property bool truncated: label.truncated
 
-    readonly property color tone: !control.enabled ? Theme.textSecondary
-                                : control.danger ? Theme.error
-                                : Theme.text
+    readonly property color tone: !control.enabled ? Theme.textDisabled
+                                : control.danger ? Theme.buttonDangerText
+                                : Theme.textPrimary
 
     HoverHandler {
         cursorShape: control.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
     }
 
     contentItem: Row {
-        leftPadding: 16
-        rightPadding: 16
-        spacing: 12
+        leftPadding: Theme.space4
+        rightPadding: Theme.space4
+        spacing: Theme.space3
         Icon {
             anchors.verticalCenter: parent.verticalCenter
             name: control.iconName
-            size: 16
-            color: control.danger ? Theme.error : Theme.textSecondary
-            opacity: control.enabled ? 1.0 : 0.5
+            size: Theme.iconControl
+            color: !control.enabled ? Theme.textDisabled
+                 : control.danger ? Theme.buttonDangerText : Theme.textSecondary
         }
         Text {
             id: label
@@ -46,19 +47,18 @@ MenuItem {
             // Menus list console-supplied paths: never markup that could fetch.
             textFormat: Text.PlainText
             color: control.tone
-            opacity: control.enabled ? 1.0 : 0.6
-            font.pixelSize: 13
+            font: control.font
             elide: Text.ElideRight
         }
     }
 
     background: Rectangle {
         anchors.fill: parent
-        anchors.leftMargin: 6
-        anchors.rightMargin: 6
-        radius: 10
+        anchors.leftMargin: Theme.space1
+        anchors.rightMargin: Theme.space1
+        radius: Theme.radiusRow
         color: !control.highlighted ? "transparent"
-             : control.danger ? Theme.alpha(Theme.error, 0.16) : Theme.controlHover
+             : control.danger ? Theme.errorFill : Theme.hoverFill
         Behavior on color { ColorAnimation { duration: Theme.fast } }
     }
 }

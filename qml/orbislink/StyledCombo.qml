@@ -1,76 +1,77 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Drop-down list, with the same body as the text fields.
+// A drop-down list: the field's 36 px pill with a chevron; its list floats
+// as a menu does (overlay surface, 36 px rows).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
 
 ComboBox {
     id: control
-    implicitHeight: Theme.fieldHeight
-    // Locked choices look it.
-    opacity: enabled ? 1.0 : 0.5
+    implicitHeight: Theme.controlHeight
+    font: Theme.typeBody
+    Accessible.name: displayText
 
     HoverHandler {
         cursorShape: control.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
     }
 
     background: Rectangle {
-        radius: Theme.radiusField
-        color: Theme.light ? (control.hovered ? Qt.rgba(1, 1, 1, 0.95) : Theme.lightWell)
-                           : Qt.rgba(1, 1, 1, control.hovered ? 0.12 : 0.07)
-        border.width: 1
-        border.color: control.activeFocus || control.popup.visible ? Theme.accent
-                    : Theme.light ? Theme.lightHairline : Theme.glassEdge
+        radius: height / 2
+        color: control.hovered && control.enabled ? Theme.hoverFill : "transparent"
+        border.width: control.popup.visible ? 2 * Theme.hairline : Theme.hairline
+        border.color: !control.enabled ? Theme.strokeSubtle
+                    : control.popup.visible ? Theme.accent : Theme.strokeControl
+        FocusRing {
+            visible: control.visualFocus
+        }
     }
     contentItem: Text {
-        leftPadding: 14
-        rightPadding: 36
+        leftPadding: Theme.space4
+        rightPadding: Theme.space4 + Theme.iconControl + Theme.space2
         text: control.displayText
         // Choices can be console-supplied paths: never markup that could fetch.
         textFormat: Text.PlainText
-        color: Theme.text
-        font.pixelSize: 13
+        color: control.enabled ? Theme.textPrimary : Theme.textDisabled
+        font: control.font
         elide: Text.ElideRight
         verticalAlignment: Text.AlignVCenter
     }
     indicator: Icon {
-        x: control.width - width - 12
-        y: (control.height - height) / 2
+        x: control.width - width - Theme.space3
+        y: Math.round((control.height - height) / 2)
         name: "chevron-down"
-        size: 16
-        color: Theme.textSecondary
+        size: Theme.iconControl
+        color: control.enabled ? Theme.textSecondary : Theme.textDisabled
     }
     delegate: ItemDelegate {
         id: row
-        width: control.width - 8
-        x: 4
-        implicitHeight: 36
+        width: control.width - 2 * Theme.space1
+        x: Theme.space1
+        implicitHeight: Theme.menuRowHeight
         contentItem: Text {
-            leftPadding: 10
+            leftPadding: Theme.space3
             text: modelData
             textFormat: Text.PlainText
-            color: Theme.text
-            font.pixelSize: 13
-            font.weight: control.currentIndex === index ? Font.DemiBold : Font.Normal
+            color: Theme.textPrimary
+            font: control.currentIndex === index ? Theme.typeBodyStrong : Theme.typeBody
             elide: Text.ElideRight
             verticalAlignment: Text.AlignVCenter
         }
         background: Rectangle {
-            radius: 10
-            color: row.highlighted ? Theme.controlHover : "transparent"
+            radius: Theme.radiusRow
+            color: row.highlighted ? Theme.hoverFill : "transparent"
         }
         highlighted: control.highlightedIndex === index
     }
     popup: Popup {
-        y: control.height + 4
+        y: control.height + Theme.space1
         width: control.width
-        implicitHeight: Math.min(contentItem.implicitHeight + 8, 320)
-        padding: 4
-        background: Rectangle {
-            color: Theme.menuFill
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-            radius: 14
+        implicitHeight: Math.min(contentItem.implicitHeight + 2 * Theme.space1, 320)
+        padding: Theme.space1
+        background: Plate {
+            level: "overlay"
+            radius: Theme.radiusRow + Theme.space1
         }
         contentItem: ListView {
             clip: true
