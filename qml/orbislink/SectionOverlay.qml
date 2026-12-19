@@ -41,30 +41,22 @@ FocusScope {
         id: panel
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: bar.bottom
-        anchors.topMargin: 8
+        anchors.topMargin: Theme.space2
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 16
-        width: Math.min(parent.width - 32, Math.max(Math.min(720, parent.width - 32), parent.width * 0.74))
+        anchors.bottomMargin: Theme.space4
+        width: Math.round(Math.min(parent.width - 2 * Theme.space4,
+                                   Math.max(Math.min(720, parent.width - 2 * Theme.space4),
+                                            parent.width * 0.74)))
         clip: true
 
         Rectangle {
             anchors.fill: parent
             radius: Theme.radiusPane
             // Solid: how much of the picture shows through is the slider's alone.
-            color: Qt.rgba(Theme.panel.r, Theme.panel.g, Theme.panel.b, 1)
-            border.width: 1
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
+            color: Theme.surfaceContent
+            border.width: Theme.hairline
+            border.color: Theme.strokeSubtle
             opacity: overlay.shownOpacity
-            // The light on the glass, as on every pane.
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: Math.max(0, parent.radius - 1)
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.light ? 0.38 : 0.05) }
-                    GradientStop { position: 0.3; color: Qt.rgba(1, 1, 1, 0) }
-                }
-            }
         }
 
         // Clicks on the panel stay on it (the picture under it is not touched).
@@ -79,29 +71,26 @@ FocusScope {
             anchors.fill: parent
             // The page draws no panel of its own over the picture (margins 0
             // there): the room around it on this plate is given here.
-            anchors.margins: 20
-            anchors.topMargin: 16
+            anchors.margins: Theme.space5
+            anchors.topMargin: Theme.space4
             opacity: overlay.contentOpacity
             // As one picture, so what overlaps inside does not show through itself.
             layer.enabled: opacity < 1
         }
     }
 
-    // The bar: what is open, how see-through, and the way out — the page's
-    // head, as PageHeader draws it elsewhere: a glass disc with the page's
-    // icon, the champagne eyebrow ("Over Remote Play") and the title in bold,
-    // on a pill of floating glass.
+    // The bar: what is open, how see-through, and the way out: the page's
+    // icon in a disc, the group label ("Over Remote Play") and the title, on
+    // an overlay pill as tall as the toolbar.
     Plate {
         id: bar
-        level: "secondary"
+        level: "overlay"
         anchors.top: parent.top
-        anchors.topMargin: 14
+        anchors.topMargin: Theme.space3
         anchors.horizontalCenter: panel.horizontalCenter
         width: panel.width
-        height: 60
+        height: Theme.toolbarHeight
         radius: height / 2
-        color: Theme.menuFill
-        border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.06)
         opacity: overlay.barOpacity
 
         MouseArea {
@@ -110,24 +99,24 @@ FocusScope {
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 14
-            spacing: 12
+            anchors.leftMargin: Theme.space2
+            anchors.rightMargin: Theme.space2
+            spacing: Theme.space3
 
-            // The page's icon on a glass disc.
+            // The page's icon in a disc.
             Rectangle {
                 visible: overlay.iconName.length > 0
-                implicitWidth: 38
-                implicitHeight: 38
-                radius: 19
-                color: Theme.controlFill
-                border.width: 1
-                border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.06)
+                implicitWidth: Theme.toolbarGroupHeight
+                implicitHeight: Theme.toolbarGroupHeight
+                radius: width / 2
+                color: Theme.buttonSecondaryFill
+                border.width: Theme.hairline
+                border.color: Theme.buttonSecondaryEdge
                 Icon {
                     anchors.centerIn: parent
                     name: overlay.iconName
-                    size: 17
-                    color: Theme.ink
+                    size: Theme.iconNav
+                    color: Theme.textPrimary
                 }
             }
             ColumnLayout {
@@ -140,23 +129,20 @@ FocusScope {
                 Text {
                     Layout.fillWidth: true
                     text: overlay.title
-                    color: Theme.ink
-                    font.family: Theme.fontDisplay
-                    font.pixelSize: Theme.fontHeading
-                    font.weight: Font.Bold
-                    font.letterSpacing: -0.2
+                    color: Theme.textPrimary
+                    font: Theme.typeCardTitle
                     elide: Text.ElideRight
                 }
             }
             Rectangle {
-                implicitWidth: 1
-                implicitHeight: 28
-                color: Theme.rule
+                implicitWidth: Theme.hairline
+                implicitHeight: Theme.chipHeight
+                color: Theme.divider
                 visible: bar.width > 520
             }
             Icon {
                 name: "contrast"
-                size: 15
+                size: Theme.iconControl
                 color: Theme.textSecondary
             }
             Slider {
@@ -170,48 +156,51 @@ FocusScope {
                 onPressedChanged: if (!pressed) app.setOverlayOpacity(value)
                 Accessible.name: ToolTip.text
                 ToolTip.visible: hovered || pressed
+                ToolTip.delay: Theme.tooltipDelay
                 ToolTip.text: qsTr("How opaque this page is over the picture")
 
                 background: Rectangle {
                     x: opacitySlider.leftPadding
                     y: opacitySlider.topPadding + opacitySlider.availableHeight / 2 - height / 2
                     width: opacitySlider.availableWidth
-                    height: 4
-                    radius: 2
-                    color: Theme.light ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.14)
+                    height: Theme.space1
+                    radius: height / 2
+                    color: Theme.trackFill
                     Rectangle {
                         width: opacitySlider.visualPosition * parent.width
                         height: parent.height
-                        radius: 2
-                        color: Theme.accent
+                        radius: height / 2
+                        color: Theme.progressFill
                     }
                 }
                 handle: Rectangle {
                     x: opacitySlider.leftPadding + opacitySlider.visualPosition * (opacitySlider.availableWidth - width)
                     y: opacitySlider.topPadding + opacitySlider.availableHeight / 2 - height / 2
-                    width: 20
-                    height: 20
-                    radius: 10
-                    // A glass bead, white and lit, as the switches' knobs are.
-                    color: "#FBFAF7"
-                    border.width: 1
-                    border.color: Theme.light ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.6)
-                    scale: opacitySlider.pressed ? 1.08 : 1
-                    Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Theme.easeOut } }
+                    width: Theme.space5
+                    height: width
+                    radius: width / 2
+                    // The knob in the primary's colours, as the switches' knobs are.
+                    color: Theme.buttonPrimaryText
+                    border.width: 2 * Theme.hairline
+                    border.color: Theme.buttonPrimaryFill
+                    FocusRing {
+                        visible: opacitySlider.visualFocus
+                    }
                 }
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
             }
             Text {
                 text: Math.round(overlay.shownOpacity * 100) + "%"
                 color: Theme.textSecondary
-                font.pixelSize: 12
-                font.family: Theme.fontMono
-                Layout.preferredWidth: 38
+                font: Theme.typeMonoSmall
+                horizontalAlignment: Text.AlignRight
+                Layout.preferredWidth: Theme.space10
             }
             StyledToolButton {
                 iconName: "close"
                 Accessible.name: ToolTip.text
                 ToolTip.visible: hovered
+                ToolTip.delay: Theme.tooltipDelay
                 ToolTip.text: qsTr("Close (Esc) — back to the picture")
                 onClicked: overlay.closed()
             }

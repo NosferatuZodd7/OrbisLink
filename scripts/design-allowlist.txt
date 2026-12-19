@@ -102,12 +102,6 @@ qml/orbislink/DiscPlaceholder.qml B 1  # to 0 in WP7
 qml/orbislink/DiscPlaceholder.qml C 1  # to 0 in WP7
 qml/orbislink/DiscPlaceholder.qml H 17  # to 0 in WP7
 qml/orbislink/DiscPlaceholder.qml I 2  # old names: to 0 by WP13 (file in WP7)
-qml/orbislink/DropOverlay.qml A 5  # to 0 in WP3
-qml/orbislink/DropOverlay.qml B 1  # to 0 in WP3
-qml/orbislink/DropOverlay.qml D 2  # to 0 in WP3
-qml/orbislink/DropOverlay.qml E 1  # to 0 in WP3
-qml/orbislink/DropOverlay.qml H 3  # to 0 in WP3
-qml/orbislink/DropOverlay.qml I 8  # old names: to 0 by WP13 (file in WP3)
 qml/orbislink/FirstRunWizard.qml A 9  # to 0 in WP4
 qml/orbislink/FirstRunWizard.qml B 7  # to 0 in WP4
 qml/orbislink/FirstRunWizard.qml C 3  # to 0 in WP4
@@ -223,13 +217,6 @@ qml/orbislink/SavesView.qml E 1  # to 0 in WP9
 qml/orbislink/SavesView.qml G 15  # to 0 in WP9
 qml/orbislink/SavesView.qml H 13  # to 0 in WP9
 qml/orbislink/SavesView.qml I 139  # old names: to 0 by WP13 (file in WP9)
-qml/orbislink/SectionOverlay.qml A 13  # to 0 in WP3
-qml/orbislink/SectionOverlay.qml B 2  # to 0 in WP3
-qml/orbislink/SectionOverlay.qml C 4  # to 0 in WP3
-qml/orbislink/SectionOverlay.qml D 2  # to 0 in WP3
-qml/orbislink/SectionOverlay.qml G 2  # to 0 in WP3
-qml/orbislink/SectionOverlay.qml H 6  # to 0 in WP3
-qml/orbislink/SectionOverlay.qml I 13  # old names: to 0 by WP13 (file in WP3)
 qml/orbislink/ServiceIndicator.qml A 3  # to 0 in WP3
 qml/orbislink/ServiceIndicator.qml B 7  # to 0 in WP3
 qml/orbislink/ServiceIndicator.qml C 5  # to 0 in WP3
