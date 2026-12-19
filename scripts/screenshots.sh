@@ -19,6 +19,9 @@
 #   ORBISLINK_SHOTS_EXTRA  1: also the states the README does not show, from
 #                          30- on (scripts/screenshots-extra.sh)
 #   ORBISLINK_SHOTS_ONLY   only the pictures whose name matches (grep -E)
+#   ORBISLINK_SHOTS_LAYOUT 1: beside each picture, NAME.layout.txt: controls
+#                          that outgrow their card, cut text, odd sizes
+#                          (src/orbislink/qt/layout_report.h; "clean" if none)
 #   ORBISLINK_DISPLAY      the X display (:97); "auto" takes a free one, for
 #                          several runs at the same time
 #   ORBISLINK_BUILD_DIR    where orbislink-gui was built (build/)
@@ -35,6 +38,7 @@ SIZE="${ORBISLINK_SHOTS_SIZE:-}"
 SCALE="${ORBISLINK_SHOTS_SCALE:-}"
 EXTRA="${ORBISLINK_SHOTS_EXTRA:-}"
 ONLY="${ORBISLINK_SHOTS_ONLY:-}"
+LAYOUT="${ORBISLINK_SHOTS_LAYOUT:-}"
 
 # The pictures show example addresses (RFC 5737), never loopback: the fake
 # consoles, this PC's server and the app run in a network namespace of their
@@ -280,9 +284,11 @@ shot() {
 	local scene=""
 	[[ " $* " != *" --shot-scene "* ]] || scene=1
 	rm -f "$OUT/$name"
+	local report=()
+	[ -z "$LAYOUT" ] || report=(--layout-report "$OUT/${name%.png}.layout.txt")
 	for _ in 1 2 3; do
 		DISPLAY="$DISPLAY_NUM" XDG_CONFIG_HOME="$CONFIG" HOME="$DEMO_HOME" QT_QPA_PLATFORM=xcb \
-			timeout -k 5 180 "$GUI" --screenshot "$OUT/$name" "${DRIVER[@]}" "$@" > "$output" 2>&1 || true
+			timeout -k 5 180 "$GUI" --screenshot "$OUT/$name" "${report[@]}" "${DRIVER[@]}" "$@" > "$output" 2>&1 || true
 		if [ -s "$OUT/$name" ] && { [ -z "$scene" ] || grep -q "shot scene: .* done\|shot driver: " "$output"; }; then
 			break
 		fi

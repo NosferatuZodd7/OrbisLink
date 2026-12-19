@@ -810,7 +810,7 @@ ApplicationWindow {
             firstRunWizard.begin()
         }
     }
-    DiagnosticsDialog { id: diagnosticsDialog }
+    DiagnosticsDialog { id: diagnosticsDialog; objectName: "diagnosticsDialog" }
     UploadConflictDialog { id: uploadConflictDialog }
     ServiceHelpDialog {
         id: serviceHelpDialog

@@ -33,6 +33,7 @@
 #include "orbislink/qt/dragselftest.h"
 #include "orbislink/qt/sibling_tip_selftest.h"
 #include "orbislink/qt/confirm_selftest.h"
+#include "orbislink/qt/layout_report.h"
 #include "orbislink/qt/notifier.h"
 #ifdef ORBISLINK_HAS_STREAM
 #include "orbislink/qt/stream_controller.h"
@@ -214,6 +215,10 @@ int main(int argc, char **argv)
 	bool selfTestDrag = false;
 	bool selfTestSiblingTip = false;
 	bool selfTestConfirm = false;
+	// --selftest-layout <pages>: layout_report.h; --layout-report <file>: the
+	// same check written next to a screenshot.
+	QStringList selfTestLayout;
+	QString layoutReportPath;
 	bool selfTestShadowMount = false;
 	QStringList enqueuePaths;
 	QStringList uploadPaths;
@@ -271,6 +276,10 @@ int main(int argc, char **argv)
 			selfTestSiblingTip = true;
 		else if(argument == QStringLiteral("--selftest-confirm"))
 			selfTestConfirm = true;
+		else if(argument == QStringLiteral("--selftest-layout") && i + 1 < arguments.size())
+			selfTestLayout = arguments[++i].split(QLatin1Char(','), Qt::SkipEmptyParts);
+		else if(argument == QStringLiteral("--layout-report") && i + 1 < arguments.size())
+			layoutReportPath = arguments[++i];
 		else if(argument == QStringLiteral("--selftest-shadowmount"))
 			selfTestShadowMount = true;
 		else if(argument == QStringLiteral("--enqueue") && i + 1 < arguments.size())
@@ -678,7 +687,7 @@ int main(int argc, char **argv)
 	// version. Waits a few seconds so as not to compete with the window
 	// startup or the first service check.
 	if(controller->settings().checkForUpdates && screenshotPath.isEmpty() && !printDiagnostics
-		&& !selfTestDrag && !selfTestSiblingTip && !selfTestConfirm)
+		&& !selfTestDrag && !selfTestSiblingTip && !selfTestConfirm && selfTestLayout.isEmpty())
 	{
 		QTimer::singleShot(6000, &app, [&controller]() {
 			controller->checkForUpdatesNow(true);
@@ -751,6 +760,16 @@ int main(int argc, char **argv)
 		});
 	}
 
+	// The main screens checked for controls that outgrow their cards, cut
+	// text and odd sizes (layout_report.h).
+	if(!selfTestLayout.isEmpty())
+	{
+		QTimer::singleShot(3000, &app, [&engine, selfTestLayout]() {
+			const int faults = layoutreport::run(engine, selfTestLayout);
+			QCoreApplication::exit(faults > 0 ? 1 : 0);
+		});
+	}
+
 	// The question before a removal, clicked through (confirm_selftest.h).
 	if(selfTestConfirm)
 	{
@@ -809,7 +828,7 @@ int main(int argc, char **argv)
 
 	if(!screenshotPath.isEmpty())
 	{
-		QTimer::singleShot(screenshotDelayMs, &app, [&engine, screenshotPath]() {
+		QTimer::singleShot(screenshotDelayMs, &app, [&engine, screenshotPath, layoutReportPath]() {
 			auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
 			if(window)
 			{
@@ -818,6 +837,8 @@ int main(int argc, char **argv)
 					qInfo("Screenshot saved to %s", qPrintable(screenshotPath));
 				else
 					qWarning("Could not save the screenshot.");
+				if(!layoutReportPath.isEmpty() && !layoutreport::write(window, layoutReportPath))
+					qWarning("Could not write the layout report.");
 			}
 			QCoreApplication::quit();
 		});

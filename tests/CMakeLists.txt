@@ -330,6 +330,29 @@ if(TARGET orbislink-gui)
 				TIMEOUT 60)
 		endforeach()
 	endif()
+	# The main screens and two dialogs, with two made-up consoles, at
+	# 1280x800 and at 910x560 (1366x768 at 150 %), in both languages: no
+	# control outgrows its card or the window, none drawn over another, no
+	# text cut without a tooltip, one height per control size
+	# (src/orbislink/qt/layout_report.h). A page joins the list when it is
+	# clean.
+	set(layout_pages "home,games,store,payloads,saves,trophies,settings,diagnostics")
+	set(layout_console "\"first_run_done\": true, \"console_name\": \"Sala PS4\", \"console_address\": \"192.0.2.10\", \"consoles\": [{\"name\": \"Sala PS4\", \"address\": \"192.0.2.10\", \"type\": \"ps4\"}, {\"name\": \"Quarto PS5\", \"address\": \"192.0.2.24\", \"type\": \"ps5\"}]")
+	foreach(layout_case en pt)
+		set(layout_home "${gui_home}-layout-${layout_case}")
+		if(layout_case STREQUAL "pt")
+			file(WRITE "${layout_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"language\": \"pt_PT\", ${layout_console}}\n")
+		else()
+			file(WRITE "${layout_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, ${layout_console}}\n")
+		endif()
+		add_test(NAME gui_layout_${layout_case} COMMAND orbislink-gui --software
+			--selftest-layout "size=1280x800,${layout_pages},size=910x560,${layout_pages}")
+		set_tests_properties(gui_layout_${layout_case} PROPERTIES
+			ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${layout_home};XDG_CONFIG_HOME=${layout_home}/config"
+			PASS_REGULAR_EXPRESSION "Layout diagnostics 910x560: clean\n"
+			FAIL_REGULAR_EXPRESSION "fault\\(s\\)|missing|no window"
+			TIMEOUT 180)
+	endforeach()
 	# The card about OrbisLink TV, with a made-up console: clicked through in
 	# English and in Portuguese (details, the releases URL, "Don't show again",
 	# the switch in Settings, the "×"); absent with no console, and absent
