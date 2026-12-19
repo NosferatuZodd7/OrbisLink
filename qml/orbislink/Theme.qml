@@ -594,6 +594,9 @@ QtObject {
     readonly property color shadow: elevation1.color
     readonly property color dialogFill: withAlpha(surfaceDialog, surfaceDialogOpacity)
     readonly property color menuFill: surfaceOverlay
-    readonly property color controlFill: buttonSecondaryFill
-    readonly property color controlHover: over(hoverFill, buttonSecondaryFill)
+    // In Light the secondary button is white, as white as the content it sits
+    // on: the old round controls have only a faint edge, so they take the
+    // sunken tint there to stay visible (opaque, so controlHover stays right).
+    readonly property color controlFill: light ? surfaceSunken : buttonSecondaryFill
+    readonly property color controlHover: over(hoverFill, controlFill)
 }
