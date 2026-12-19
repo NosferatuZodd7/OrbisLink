@@ -299,6 +299,11 @@ export const TOKENS = {
         "bannerTextMin": 192,
         "listRowWidth": 384,
         "stateViewWidth": 480,
+        "fieldNameWidth": 160,
+        "hoverLift": 2,
+        "qrSize": 123,
+        "tipShotMin": 120,
+        "tipShotReserve": 560,
         "disabledOpacity": 0.5,
         "toneEdgeAlpha": 0.4,
         "pulseDimOpacity": 0.35,
@@ -402,7 +407,8 @@ export const TOKENS = {
         "pulseBeatsMax": 3,
         "skeletonSweep": 1300,
         "spinnerTurn": 900,
-        "stateDelay": 300
+        "stateDelay": 300,
+        "confirmTimeout": 4000
     }
 };
 

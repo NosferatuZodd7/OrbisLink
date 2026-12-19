@@ -37,7 +37,7 @@ Rectangle {
                                     : Theme.errorText
     readonly property string shownIcon: iconName.length > 0 ? iconName : jailbreak ? "unlock" : ""
 
-    readonly property real iconPart: shownIcon.length > 0 ? 12 + Theme.space1 : 0
+    readonly property real iconPart: shownIcon.length > 0 ? 12 + (text.length > 0 ? Theme.space1 : 0) : 0
     implicitWidth: Math.min(maximumWidth, iconPart + Math.ceil(label.implicitWidth) + 2 * Theme.space2 + 2)
     implicitHeight: Theme.tagHeight
     radius: height / 2
@@ -73,6 +73,7 @@ Rectangle {
         }
         Text {
             id: label
+            visible: tag.text.length > 0
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, Math.max(0, tag.width - 2 * Theme.space2 - 2 - tag.iconPart))
             text: tag.text

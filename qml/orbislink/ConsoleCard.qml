@@ -4,23 +4,26 @@
 // with its glow).
 //
 // From the top: the kind (PS4 / PS5) as the title, with the jailbreak's tag
-// beside it, and on the right the account chip (on the console in use) or
+// beside it (its padlock alone when the head is short; left out on the
+// console in use when even that would cut the account's name, which the
+// page's subtitle and the toolbar's chip name anyway), and on the right the account chip (on the console in use) or
 // "Use this console" and the trash (on the others), then "⋯"; the name and
 // the address in mono; one status row from the one state table
-// (Theme.stateIcon / stateWord); a line saying what to check, when there is
-// one; and at the foot the ways in:
+// (Theme.stateIcon / stateWord); what to check and why Files is off, when
+// there is something to say; and at the foot the ways in, on one line of
+// 44 px on every card, so the buttons of a row of cards line up:
 //
 // * The main button, by state: Play, Wake (rest mode), Register this PC (on
 //   the console in use, not registered yet) or Cancel (while it connects).
 //   Only the card in use has it as the primary, at the large size (44); on
-//   the others it is a 28 px chip, and it makes that console the one in use
-//   and connects, in one click.
+//   the others it is a regular secondary (36), and it makes that console the
+//   one in use and connects, in one click.
 // * Files (FTP): the file browser only. A console that had FTP keeps the
-//   button while its FTP does not answer, disabled, with the reason under it.
+//   button while its FTP does not answer, disabled, with the reason above.
 //
 // One meaning per gesture: a click on the body of a card that is not in use
 // makes that console the one in use (tooltip "Use Sala PS4"); on the card in
-// use it only takes the focus. Forget: the trash arms in place into
+// use it only takes the focus, and there Enter or Space does the main button. Forget: the trash arms in place into
 // "Forget Sala PS4?" (Esc or 4 s disarm it; Delete on the card arms it too),
 // a second click forgets it, and the page offers Undo. "⋯ › Forget this
 // console…" arms the same button.
@@ -111,7 +114,7 @@ Item {
     onConfirmRemovalChanged: if (!confirmRemoval && forgetArmed.activeFocus) card.forceActiveFocus()
     Timer {
         running: card.confirmRemoval
-        interval: 4000
+        interval: Theme.confirmTimeout
         onTriggered: card.confirmRemoval = false
     }
 
@@ -203,7 +206,7 @@ Item {
 
     // The card lifts a little under the mouse (Motion Full only).
     transform: Translate {
-        y: card.hover && !area.pressed && Theme.motion === "full" ? -2 : 0
+        y: card.hover && !area.pressed && Theme.motion === "full" ? -Theme.hoverLift : 0
         Behavior on y { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
     }
 
@@ -260,10 +263,19 @@ Item {
         if (card.usable)
             card.use()
     }
+    // The keyboard: on the card in use, the main button; elsewhere, as a click.
+    function activate() {
+        if (card.current) {
+            if (mainButton.enabled)
+                card.mainAction()
+        } else {
+            card.press()
+        }
+    }
     activeFocusOnTab: true
-    Keys.onReturnPressed: card.press()
-    Keys.onEnterPressed: card.press()
-    Keys.onSpacePressed: card.press()
+    Keys.onReturnPressed: card.activate()
+    Keys.onEnterPressed: card.activate()
+    Keys.onSpacePressed: card.activate()
     Keys.onDeletePressed: card.arm()
     Keys.onEscapePressed: (event) => {
         event.accepted = card.confirmRemoval
@@ -282,14 +294,34 @@ Item {
     // bottom, a gap between. The page gives every card of a row the tallest.
     readonly property real neededHeight: Math.ceil(pad + body.height + Theme.space4 + foot.height + pad)
 
-    // ── Head: the kind, the jailbreak beside it when there is room, and the
-    // card's own buttons on the right.
+    // ── Head: the kind, the jailbreak always beside it, and the card's own
+    // buttons on the right.
     readonly property real kindWidth: Math.ceil(kindLabel.implicitWidth)
-    readonly property real henWidth: henTag.visible || henInStatus.visible ? Math.ceil(henTag.implicitWidth) : 0
-    // The room the right-hand buttons have, after the kind.
+    readonly property string henName: jailbreak.length > 0 ? jailbreak : "HEN"
+    // The tag with its name, measured apart (Tag's own sizes).
+    readonly property real henFullWidth: 12 + Theme.space1 + Math.ceil(henMetrics.advanceWidth) + 2 * Theme.space2 + 2
+    TextMetrics {
+        id: henMetrics
+        font.family: Theme.fontSans
+        font.pixelSize: Theme.typeCaption.pixelSize
+        font.weight: Font.DemiBold
+        text: card.henName
+    }
+    // The least the right-hand buttons need: the account's name whole, or
+    // the tick, the trash and "⋯".
+    readonly property real accountNatural: Math.ceil(accountMetrics.advanceWidth) + 2 * Theme.space3
+                                           + 2 * (Theme.iconInline + Theme.space2)
+    readonly property real actionsMin: moreButton.width
+        + (showsAccount ? accountNatural + Theme.space1 : 0)
+        + (registerAgain.visible ? registerAgain.width + Theme.space1 : 0)
+        + (!current ? Theme.chipHeight + trash.width + 2 * Theme.space1 : 0)
+    // Short of room, the tag folds to its padlock before a button shrinks.
+    readonly property real henRoom: inner - kindWidth - Theme.space2 - Theme.space3 - actionsMin
+    readonly property bool henFolded: henRoom < henFullWidth
+    readonly property bool showsHen: ftpAvailable && henRoom >= 12 + 2 * Theme.space2 + 2
+    // The room the right-hand buttons have, after the kind and the tag.
     readonly property real actionsRoom: inner - kindWidth - Theme.space3
-    readonly property bool henInHead: card.ftpAvailable
-                                      && kindWidth + Theme.space2 + henWidth + Theme.space3 + actions.width <= inner
+                                        - (henTag.visible ? henTag.width + Theme.space2 : 0)
 
     Item {
         id: body
@@ -306,17 +338,19 @@ Item {
         }
         Tag {
             id: henTag
-            visible: card.henInHead
+            visible: card.showsHen
             // Whole pixels: the kind's width and height are fractional.
             x: card.kindWidth + Theme.space2
             y: Math.round((kindLabel.height - height) / 2)
-            text: card.jailbreak.length > 0 ? card.jailbreak : "HEN"
+            text: card.henFolded ? "" : card.henName
             tone: "brass"
+            Accessible.name: card.henName
             HoverHandler { id: henHover }
             ToolTip.visible: henHover.hovered
             ToolTip.delay: Theme.tooltipDelay
-            ToolTip.text: qsTr("This console has a jailbreak: its FTP server answers, so files and "
-                               + "packages can be sent to it.")
+            ToolTip.text: (card.henFolded ? card.henName + "\n" : "")
+                          + qsTr("This console has a jailbreak: its FTP server answers, so files and "
+                                 + "packages can be sent to it.")
         }
 
         Row {
@@ -334,8 +368,7 @@ Item {
                 opensMenu: true
                 // The person icon when the name has its room (measured apart:
                 // the button's width depends on its icon).
-                iconName: Math.ceil(accountMetrics.advanceWidth) + 2 * Theme.space3
-                          + 2 * (Theme.iconInline + Theme.space2) <= maximumWidth ? "user" : ""
+                iconName: card.accountNatural <= maximumWidth ? "user" : ""
                 TextMetrics { id: accountMetrics; font: Theme.typeChip; text: card.accountLabel }
                 text: card.accountLabel
                 maximumWidth: Math.max(Theme.chipHeight, card.actionsRoom - moreButton.width - actions.spacing
@@ -507,9 +540,7 @@ Item {
             font: Theme.typeMono
         }
 
-        // One status row: the state's icon and word; the jailbreak after it
-        // when the head has no room for it (on a line of its own when the
-        // word needs the width).
+        // One status row: the state's icon and word.
         Flow {
             id: statusRow
             y: Math.ceil(nameText.y + nameText.height) + Theme.space2
@@ -543,26 +574,20 @@ Item {
                     lineHeight: Theme.lineBody
                 }
             }
-            Tag {
-                id: henInStatus
-                visible: card.ftpAvailable && !card.henInHead
-                maximumWidth: card.inner
-                text: card.jailbreak.length > 0 ? card.jailbreak : "HEN"
-                tone: "brass"
-            }
         }
 
-        // What to check, in the card that needs it.
+        // What to check, and why Files is off, in the card that needs it:
+        // here and not at the foot, so the foot is the same on every card.
         Text {
             id: reasonText
             visible: text.length > 0
             y: Math.ceil(statusRow.y + statusRow.height) + Theme.space1
             width: card.inner
-            text: card.reason
+            text: [card.reason, card.filesReason].filter(function (s) { return s.length > 0 }).join("\n")
             color: Theme.textSecondary
             font: Theme.typeCaption
             wrapMode: Text.Wrap
-            maximumLineCount: 2
+            maximumLineCount: 4
             elide: Text.ElideRight
             lineHeightMode: Text.FixedHeight
             lineHeight: Theme.lineCaption
@@ -570,8 +595,19 @@ Item {
     }
 
     // ── Foot: the ways in, on one line, or one under the other when they do
-    // not fit; under them, why Files is off.
-    Column {
+    // not fit. Every card's line is 44 px with its buttons centred on it, so
+    // the buttons of the cards in a row share their centre and their foot.
+    function mainAction() {
+        if (!card.current)
+            card.runAction("choose")
+        else if (mainButton.cancelling)
+            card.runAction("cancel")
+        else if (card.mood === "unregistered")
+            card.edit()
+        else
+            card.runAction("connect")
+    }
+    Flow {
         id: foot
         x: card.pad
         anchors.bottom: parent.bottom
@@ -580,77 +616,49 @@ Item {
         spacing: Theme.space2
 
         // The console in use: the preferred way in at the large size, the
-        // other at the regular one; elsewhere both are chips.
-        readonly property int lineHeight: card.current ? Theme.controlHeightLarge : Theme.chipHeight
-
-        Flow {
-            id: buttons
-            width: parent.width
-            spacing: Theme.space2
-
-            // Each in a slot of the line's height, centred in it.
-            Item {
-                width: mainButton.width
-                height: foot.lineHeight
-                StyledButton {
-                    id: mainButton
-                    anchors.verticalCenter: parent.verticalCenter
-                    readonly property bool cancelling: card.current && card.busy
-                    readonly property bool lead: card.current && !card.prefersFtp
-                    maximumWidth: card.inner
-                    chip: !card.current
-                    large: lead
-                    primary: lead && !cancelling && card.available
-                    text: cancelling ? qsTr("Cancel")
-                        : card.mood === "unregistered" ? qsTr("Register this PC")
-                        : card.mood === "standby" ? qsTr("Wake")
-                        : qsTr("Play")
-                    iconName: cancelling ? "close"
-                            : card.mood === "unregistered" ? "link"
-                            : card.mood === "standby" ? "power"
-                            : "play"
-                    enabled: card.available && (cancelling ? card.cancelReady : !card.clickLocked)
-                    onClicked: {
-                        if (!card.current)
-                            card.runAction("choose")
-                        else if (cancelling)
-                            card.runAction("cancel")
-                        else if (card.mood === "unregistered")
-                            card.edit()
-                        else
-                            card.runAction("connect")
-                    }
-                }
-            }
-            Item {
-                visible: card.showsFiles
-                width: filesButton.width
-                height: foot.lineHeight
-                StyledButton {
-                    id: filesButton
-                    anchors.verticalCenter: parent.verticalCenter
-                    readonly property bool lead: card.current && card.prefersFtp
-                    maximumWidth: card.inner
-                    chip: !card.current
-                    large: lead
-                    primary: lead
-                    text: qsTr("Files (FTP)")
-                    iconName: "folder"
-                    enabled: card.ftpAvailable && !card.clickLocked
-                    ToolTip.visible: hovered
-                    ToolTip.delay: Theme.tooltipDelay
-                    ToolTip.text: qsTr("Browse the console's files over FTP, without Remote Play")
-                    onClicked: card.runAction("ftp")
-                }
+        // other at the regular one; elsewhere both regular.
+        Item {
+            width: mainButton.width
+            height: Theme.controlHeightLarge
+            StyledButton {
+                id: mainButton
+                anchors.verticalCenter: parent.verticalCenter
+                readonly property bool cancelling: card.current && card.busy
+                readonly property bool lead: card.current && !card.prefersFtp
+                maximumWidth: card.inner
+                large: lead
+                primary: lead && !cancelling && card.available
+                text: cancelling ? qsTr("Cancel")
+                    : card.mood === "unregistered" ? qsTr("Register this PC")
+                    : card.mood === "standby" ? qsTr("Wake")
+                    : qsTr("Play")
+                iconName: cancelling ? "close"
+                        : card.mood === "unregistered" ? "link"
+                        : card.mood === "standby" ? "power"
+                        : "play"
+                enabled: card.available && (cancelling ? card.cancelReady : !card.clickLocked)
+                onClicked: card.mainAction()
             }
         }
-        Text {
-            visible: text.length > 0
-            width: parent.width
-            text: card.filesReason
-            color: Theme.textSecondary
-            font: Theme.typeCaption
-            elide: Text.ElideRight
+        Item {
+            visible: card.showsFiles
+            width: filesButton.width
+            height: Theme.controlHeightLarge
+            StyledButton {
+                id: filesButton
+                anchors.verticalCenter: parent.verticalCenter
+                readonly property bool lead: card.current && card.prefersFtp
+                maximumWidth: card.inner
+                large: lead
+                primary: lead
+                text: qsTr("Files (FTP)")
+                iconName: "folder"
+                enabled: card.ftpAvailable && !card.clickLocked
+                ToolTip.visible: hovered
+                ToolTip.delay: Theme.tooltipDelay
+                ToolTip.text: qsTr("Browse the console's files over FTP, without Remote Play")
+                onClicked: card.runAction("ftp")
+            }
         }
     }
 }
