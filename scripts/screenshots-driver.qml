@@ -131,6 +131,8 @@ Item {
         // The card's Remote Play button: with two accounts and none chosen it
         // asks which; with --demo-stream it goes into a session with no console.
         "connect": [2500, function () { first("ConsoleCard").connect() }],
+        // "Change ›" on the card in use: Remote Play's launch view.
+        "launch": [2500, function () { first("ConsoleCard").launch() }],
         "rest-mode": [2500, function () { first("ConsoleCard").connect() }, 2500, function () {
             named("restDialog", first("StreamArea")).ask(stream)
         }],

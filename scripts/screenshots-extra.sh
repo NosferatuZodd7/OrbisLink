@@ -111,6 +111,7 @@ setting stream_account_id ""
 shot 45-account-picker.png --screenshot-delay 4500 --shot-scene connect
 setting stream_account_id "782riWdFIwE="
 shot 46-login-pin.png --screenshot-delay 4500 --shot-scene login-pin
+shot 54-remote-play-launch.png --screenshot-delay 4500 --shot-scene launch
 shot 47-send-to-tv.png --screenshot-delay 4500 --shot-scene send-to-tv
 shot 48-orbislink-tv-details.png --screenshot-delay 4000 --demo-sibling-tip details
 

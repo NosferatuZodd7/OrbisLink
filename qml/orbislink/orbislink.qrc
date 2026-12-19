@@ -3,6 +3,7 @@
     <qresource prefix="/qml">
         <file alias="Main.qml">Main.qml</file>
         <file alias="StreamArea.qml">StreamArea.qml</file>
+        <file alias="LaunchView.qml">LaunchView.qml</file>
         <file alias="SiblingTipCard.qml">SiblingTipCard.qml</file>
         <file alias="StreamRegisterDialog.qml">StreamRegisterDialog.qml</file>
         <file alias="AccountPickerDialog.qml">AccountPickerDialog.qml</file>
