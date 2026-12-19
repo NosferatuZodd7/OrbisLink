@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // A short note at the bottom centre of the window: a pill on the overlay
-// surface with its shadow, the tone's icon, one sentence, one action (Undo,
+// surface with its shadow, the tone's icon, the notice (up to three lines,
+// then a card's corners), one action (Undo,
 // Try again, Show) and a close. It goes away by itself after `timeout` ms
 // (5 s), not while the pointer is on it. It fades in `normal`.
 //
@@ -39,8 +40,8 @@ Plate {
     }
 
     level: "overlay"
-    radius: height / 2
-    implicitHeight: Theme.chipHeight + 2 * Theme.space2
+    radius: message.lineCount > 1 ? Theme.radiusCard : height / 2
+    implicitHeight: Math.max(Theme.chipHeight, message.implicitHeight) + 2 * Theme.space2
     implicitWidth: row.implicitWidth + Theme.space4 + Theme.space2
     width: Math.min(implicitWidth, parent ? parent.width - 2 * Theme.space6 : implicitWidth)
     opacity: shown ? 1 : 0
@@ -76,11 +77,14 @@ Plate {
                  : toast.tone === "error" ? Theme.error : Theme.info
         }
         ElideText {
+            id: message
             // Read by the ShadowMountPlus self-test: notices carry console text, never markup.
             objectName: "toastText"
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
             textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            maximumLineCount: 3
             text: toast.text
         }
         StyledButton {
