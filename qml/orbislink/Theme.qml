@@ -40,6 +40,10 @@ QtObject {
     // What GlassBackground shows: "graphite-still", "room", "paper", or the
     // Orbit scene ("orbit-indigo", "orbit-graphite").
     property string backdropKind: "graphite-still"
+    // Its picture (the Orbit themes draw a scene instead).
+    readonly property url backdropPicture: backdropKind === "room" ? "qrc:/icons/room-orbis.jpg"
+                                         : backdropKind === "paper" ? "qrc:/icons/paper-light.jpg"
+                                         : "qrc:/icons/graphite-still.jpg"
 
     // ── Set by Main.qml
     // "full", "reduced" or "off": the one Motion setting (saved as

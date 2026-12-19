@@ -41,10 +41,7 @@ Item {
 
     Image {
         anchors.fill: parent
-        source: room.custom ? app.backgroundUrl
-              : Theme.backdropKind === "room" ? "qrc:/icons/room-orbis.jpg"
-              : Theme.backdropKind === "paper" ? "qrc:/icons/paper-light.jpg"
-              : "qrc:/icons/graphite-still.jpg"
+        source: room.custom ? app.backgroundUrl : Theme.backdropPicture
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         smooth: true

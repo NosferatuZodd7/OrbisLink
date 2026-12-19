@@ -1364,7 +1364,7 @@ Dialog {
                                 label: qsTr("Picture")
                                 description: custom
                                              ? qsTr("Yours, out of focus behind the glass.")
-                                             : qsTr("The room the app comes with. Choose a picture of your own to "
+                                             : qsTr("The theme's own picture. Choose a picture of your own to "
                                                     + "put behind the glass.")
                                 controlWidth: 0
 
@@ -1379,8 +1379,7 @@ Dialog {
                                     Image {
                                         anchors.fill: parent
                                         anchors.margins: 3
-                                        source: app.backgroundUrl.length > 0 ? app.backgroundUrl
-                                              : Theme.light ? "qrc:/icons/room-light.jpg" : "qrc:/icons/room-dark.jpg"
+                                        source: app.backgroundUrl.length > 0 ? app.backgroundUrl : Theme.backdropPicture
                                         sourceSize.width: 184
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
@@ -1396,9 +1395,9 @@ Dialog {
                                     visible: app.backgroundUrl.length > 0
                                     iconName: "rotate-ccw"
                                     iconSize: 15
-                                    Accessible.name: qsTr("Back to the room")
+                                    Accessible.name: qsTr("Back to the theme's picture")
                                     ToolTip.visible: hovered
-                                    ToolTip.text: qsTr("Back to the room")
+                                    ToolTip.text: qsTr("Back to the theme's picture")
                                     onClicked: app.clearBackground()
                                 }
                             }
