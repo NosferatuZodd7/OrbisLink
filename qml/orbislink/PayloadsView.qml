@@ -942,39 +942,19 @@ Item {
             }
 
             // Could not read the list (perhaps showing last time's).
-            Rectangle {
+            Banner {
                 visible: payloads.catalogError.length > 0 && !payloads.catalogLoading
                 Layout.fillWidth: true
                 // Never squeezed under the text around it when the page is short.
                 Layout.minimumHeight: implicitHeight
-                implicitHeight: catalogErrorRow.implicitHeight + 24
-                radius: Theme.radius
-                color: Theme.alpha(Theme.warn, 0.08)
-                border.width: 1
-                border.color: Theme.alpha(Theme.warn, 0.4)
-                RowLayout {
-                    id: catalogErrorRow
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: 16
-                    anchors.rightMargin: 12
-                    spacing: 12
-                    Icon { name: "warning"; size: 18; color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn }
-                    Text {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        color: Theme.text
-                        font.pixelSize: 12
-                        text: payloads.catalogError
-                              + (payloads.catalogOffline ? " " + qsTr("Shown: the list from last time.") : "")
-                    }
-                    StyledButton {
-                        chip: true
-                        iconName: "refresh"
-                        text: qsTr("Try again")
-                        onClicked: payloads.refreshCatalog()
-                    }
+                tone: "warn"
+                text: payloads.catalogError
+                      + (payloads.catalogOffline ? " " + qsTr("Shown: the list from last time.") : "")
+                StyledButton {
+                    chip: true
+                    iconName: "refresh"
+                    text: qsTr("Try again")
+                    onClicked: payloads.refreshCatalog()
                 }
             }
 

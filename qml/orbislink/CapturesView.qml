@@ -163,11 +163,16 @@ Item {
                 anchors.centerIn: parent
                 width: Math.min(parent.width - 40, 460)
                 visible: !captures.busy && captures.captures.length === 0
+                // A failed read is an error, with what went wrong under Details.
+                kind: !app.canUseFtp ? "offline" : captures.readError.length > 0 ? "error" : "empty"
+                details: app.canUseFtp ? captures.readError : ""
                 heading: !app.canUseFtp ? qsTr("The console's FTP is not answering")
                        : captures.readError.length > 0 ? qsTr("Could not read the captures")
                        : captures.scanned ? qsTr("No captures on the console") : qsTr("The console's captures")
                 line: !app.canUseFtp ? qsTr("Its captures are read over FTP: once it answers, they show here.")
-                    : captures.readError.length > 0 ? captures.readError
+                    : captures.readError.length > 0
+                    ? qsTr("%1 could not be read on the console. Check that its FTP server is running, then try again.")
+                      .arg(captures.where)
                     : captures.scanned && captures.ps5
                     ? qsTr("Looked in %1 for the previews a PS5 makes of its captures (it keeps the originals "
                            + "encrypted). Full-size copies come from its Media Gallery: copy them to a USB drive.")
