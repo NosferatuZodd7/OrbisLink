@@ -7,6 +7,7 @@
 //
 //   Toast { id: toast; actionText: qsTr("Undo"); onAction: … }
 //   toast.show(qsTr("Sala PS4 was forgotten."))
+//   toast.show(message, error)   // error: true, false (done), or a tone
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
@@ -23,9 +24,11 @@ Plate {
     signal action()
     signal dismissed()
 
-    function show(message) {
+    function show(message, error) {
         if (message !== undefined)
             text = message
+        if (error !== undefined)
+            tone = error === true ? "error" : error === false ? "ok" : error
         shown = true
         if (timeout > 0)
             timer.restart()
@@ -73,8 +76,11 @@ Plate {
                  : toast.tone === "error" ? Theme.error : Theme.info
         }
         ElideText {
+            // Read by the ShadowMountPlus self-test: notices carry console text, never markup.
+            objectName: "toastText"
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
+            textFormat: Text.PlainText
             text: toast.text
         }
         StyledButton {
