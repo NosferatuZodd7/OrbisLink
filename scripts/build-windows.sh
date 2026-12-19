@@ -37,7 +37,7 @@ version_numeric() {
 	echo "${parts[0]}.${parts[1]}.${parts[2]}.${parts[3]}"
 }
 VERSION_NUMERIC="$(version_numeric "$VERSION")"
-CURL_TAG="${CURL_TAG:-curl-8_11_1}"
+CURL_TAG="${CURL_TAG:-curl-8_24_0}"
 WORK="${ORBISLINK_BUILD_DIR:-$REPO/build-windows}"
 CURL_PREFIX="$WORK/curl-install"
 DIST="$REPO/dist"
