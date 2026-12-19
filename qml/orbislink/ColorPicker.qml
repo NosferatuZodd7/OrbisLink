@@ -6,6 +6,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import "Tokens.mjs" as Tokens
 
 Popup {
     id: picker
@@ -34,8 +35,12 @@ Popup {
         picked(color)
     }
 
-    readonly property var suggestions: ["#9EBCD8", "#4A7AA3", "#D8C3A0", "#C9A473", "#9C7442", "#E2B66E",
-                                        "#8CC7A1", "#E58A80", "#28282C", "#141416", "#E7E2DA", "#F4F1EA"]
+    // The Orbis colours: accents, primaries, states, then surfaces and ink.
+    readonly property var suggestions: {
+        var d = Tokens.TOKENS.dark, l = Tokens.TOKENS.light, g = Tokens.TOKENS.graphite
+        return [d.accent, l.accent, d.buttonPrimaryFill, l.buttonPrimaryFill, d.selectionEdge, d.ok,
+                d.warn, d.error, d.surfaceRaised, g.surfaceRaised, l.backdropBase, l.textPrimary]
+    }
 
     width: 272
     padding: 16

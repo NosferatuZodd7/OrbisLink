@@ -41,9 +41,14 @@ QtObject {
     // Orbit scene ("orbit-indigo", "orbit-graphite").
     property string backdropKind: "graphite-still"
     // Its picture (the Orbit themes draw a scene instead).
-    readonly property url backdropPicture: backdropKind === "room" ? "qrc:/icons/room-orbis.jpg"
-                                         : backdropKind === "paper" ? "qrc:/icons/paper-light.jpg"
-                                         : "qrc:/icons/graphite-still.jpg"
+    readonly property url backdropPicture: pictureOf(backdropKind)
+    function pictureOf(kind) {
+        return kind === "room" ? "qrc:/icons/room-orbis.jpg"
+             : kind === "paper" ? "qrc:/icons/paper-light.jpg"
+             : "qrc:/icons/graphite-still.jpg"
+    }
+    // Another theme's tokens, for the previews in Settings.
+    function tokensOf(which) { return Tokens.resolve(which) }
 
     // ── Set by Main.qml
     // "full", "reduced" or "off": the one Motion setting (saved as

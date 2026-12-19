@@ -1205,26 +1205,21 @@ Dialog {
                                 columnSpacing: 12
                                 rowSpacing: 12
                                 Repeater {
-                                    // Each appearance's own colours (artwork: these do
-                                    // not follow the theme in use, they show the others).
+                                    // Each appearance is drawn from its own tokens (not the
+                                    // theme in use): its backdrop, a card, a line of text, its primary.
                                     model: [
-                                        { name: "dark", label: qsTr("Dark"), icon: "moon",
-                                          bg: "#141416", pane: "#28282C", ink: "#F4F1EA", tint: "#9EBCD8" },
-                                        { name: "glass", label: qsTr("Glass"), icon: "contrast",
-                                          bg: "#17161A", pane: "#38373D", ink: "#FBF9F5", tint: "#A9C6E0" },
-                                        { name: "light", label: qsTr("Light"), icon: "sun",
-                                          bg: "#E7E2DA", pane: "#FFFFFF", ink: "#1C1B19", tint: "#4A7AA3" },
-                                        { name: "orbit-graphite", label: qsTr("Orbit · Graphite"), icon: "globe",
-                                          bg: "#0B0B0D", pane: "#232328", ink: "#F4F1EA", tint: "#D2E1F0" },
-                                        { name: "orbit-indigo", label: qsTr("Orbit · Indigo"), icon: "globe",
-                                          bg: "#06050D", pane: "#2A2152", ink: "#EEF6FF", tint: "#AFBEFF" },
-                                        { name: "custom", label: qsTr("Custom"), icon: "sparkles",
-                                          bg: "", pane: "", ink: "", tint: "" }
+                                        { name: "dark", label: qsTr("Dark"), icon: "moon" },
+                                        { name: "glass", label: qsTr("Glass"), icon: "contrast" },
+                                        { name: "light", label: qsTr("Light"), icon: "sun" },
+                                        { name: "orbit-graphite", label: qsTr("Orbit · Graphite"), icon: "globe" },
+                                        { name: "orbit-indigo", label: qsTr("Orbit · Indigo"), icon: "globe" },
+                                        { name: "custom", label: qsTr("Custom"), icon: "sparkles" }
                                     ]
                                     delegate: Rectangle {
                                         id: themeCard
                                         required property var modelData
                                         readonly property bool custom: modelData.name === "custom"
+                                        readonly property var tk: Theme.tokensOf(custom ? Theme.name : modelData.name)
                                         readonly property bool chosen: custom ? app.customLook
                                                                        : Theme.name === modelData.name && !app.customLook
                                         Layout.fillWidth: true
@@ -1251,15 +1246,25 @@ Dialog {
                                             height: 64
                                             radius: 10
                                             clip: true
-                                            color: themeCard.custom ? Theme.background : themeCard.modelData.bg
+                                            color: themeCard.custom ? Theme.background : themeCard.tk.backdropBase
                                             border.width: 1
                                             border.color: Theme.light ? Theme.lightHairline : Theme.glassEdge
+                                            // Its picture behind the panes (the Orbit themes draw a scene: their base colour).
+                                            Image {
+                                                anchors.fill: parent
+                                                anchors.margins: 1
+                                                visible: !themeCard.custom && themeCard.tk.backdropKind.indexOf("orbit") !== 0
+                                                source: visible ? Theme.pictureOf(themeCard.tk.backdropKind) : ""
+                                                sourceSize.width: 320
+                                                fillMode: Image.PreserveAspectCrop
+                                                asynchronous: true
+                                            }
                                             Rectangle {
                                                 x: 8; y: 8
                                                 width: parent.width * 0.30
                                                 height: parent.height - 16
                                                 radius: 6
-                                                color: themeCard.custom ? Theme.panel : themeCard.modelData.pane
+                                                color: themeCard.custom ? Theme.panel : themeCard.tk.surfaceRaised
                                                 opacity: 0.9
                                             }
                                             Rectangle {
@@ -1267,7 +1272,7 @@ Dialog {
                                                 width: parent.width * 0.42
                                                 height: 6
                                                 radius: 3
-                                                color: themeCard.custom ? Theme.ink : themeCard.modelData.ink
+                                                color: themeCard.custom ? Theme.ink : themeCard.tk.textPrimary
                                                 opacity: 0.85
                                             }
                                             Rectangle {
@@ -1275,7 +1280,7 @@ Dialog {
                                                 width: parent.width * 0.28
                                                 height: 4
                                                 radius: 2
-                                                color: themeCard.custom ? Theme.ink : themeCard.modelData.ink
+                                                color: themeCard.custom ? Theme.ink : themeCard.tk.textPrimary
                                                 opacity: 0.4
                                             }
                                             Rectangle {
@@ -1284,7 +1289,7 @@ Dialog {
                                                 width: 34
                                                 height: 12
                                                 radius: 6
-                                                color: themeCard.custom ? Theme.accent : themeCard.modelData.tint
+                                                color: themeCard.custom ? Theme.buttonPrimaryFill : themeCard.tk.buttonPrimaryFill
                                             }
                                         }
                                         Row {
