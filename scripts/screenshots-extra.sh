@@ -102,7 +102,7 @@ ps4_mock 2121
 sleep 2
 
 # ── The consoles' page: its dialogs and menus.
-shot 42-add-console.png --screenshot-delay 3500 --shot-scene add-console
+shot 42-add-console.png --screenshot-delay 5000 --shot-scene add-console
 shot 43-console-menu.png --screenshot-delay 4500 --shot-scene console-menu
 setting accounts '[{"label":"PlayerOne","account_id":"782riWdFIwE="},
  {"label":"PlayerTwo","account_id":"EDJUdpi63P4="}]'

@@ -61,7 +61,8 @@ Dialog {
         NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.fast; easing.type: Theme.easeOut }
     }
 
-    onOpened: {
+    // Before the fade-in, so it opens on "Searching…" and not on "No console answered".
+    onAboutToShow: {
         consoleNameField.text = ""
         addressInput.text = ""
         startBox.currentIndex = 0
