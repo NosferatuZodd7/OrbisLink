@@ -169,8 +169,6 @@ qml/orbislink/KlogPanel.qml E 3  # to 0 in WP12
 qml/orbislink/KlogPanel.qml G 1  # to 0 in WP12
 qml/orbislink/KlogPanel.qml H 5  # to 0 in WP12
 qml/orbislink/KlogPanel.qml I 20  # old names: to 0 by WP13 (file in WP12)
-qml/orbislink/LogoButton.qml A 2  # to 0 in WP3
-qml/orbislink/LogoButton.qml E 4  # to 0 in WP3
 qml/orbislink/NovaConnectDialog.qml B 5  # to 0 in WP12
 qml/orbislink/NovaConnectDialog.qml D 1  # to 0 in WP12
 qml/orbislink/NovaConnectDialog.qml I 22  # old names: to 0 by WP13 (file in WP12)
@@ -250,14 +248,6 @@ qml/orbislink/SiblingTipCard.qml D 4  # to 0 in WP4
 qml/orbislink/SiblingTipCard.qml G 1  # to 0 in WP4
 qml/orbislink/SiblingTipCard.qml H 3  # to 0 in WP4
 qml/orbislink/SiblingTipCard.qml I 21  # old names: to 0 by WP13 (file in WP4)
-qml/orbislink/SideNav.qml A 5  # to 0 in WP3
-qml/orbislink/SideNav.qml B 6  # to 0 in WP3
-qml/orbislink/SideNav.qml C 5  # to 0 in WP3
-qml/orbislink/SideNav.qml D 10  # to 0 in WP3
-qml/orbislink/SideNav.qml E 3  # to 0 in WP3
-qml/orbislink/SideNav.qml G 3  # to 0 in WP3
-qml/orbislink/SideNav.qml H 3  # to 0 in WP3
-qml/orbislink/SideNav.qml I 5  # old names: to 0 by WP13 (file in WP3)
 qml/orbislink/SourceCard.qml A 2  # to 0 in WP6
 qml/orbislink/SourceCard.qml C 2  # to 0 in WP6
 qml/orbislink/SourceCard.qml D 3  # to 0 in WP6
@@ -288,9 +278,6 @@ qml/orbislink/StreamRegisterDialog.qml D 6  # to 0 in WP4
 qml/orbislink/StreamRegisterDialog.qml H 2  # to 0 in WP4
 qml/orbislink/StreamRegisterDialog.qml I 21  # old names: to 0 by WP13 (file in WP4)
 qml/orbislink/Theme.qml A 34  # the token singleton (black and white for the contrast helpers)
-qml/orbislink/ThemeSwitcher.qml A 1  # to 0 in WP3
-qml/orbislink/ThemeSwitcher.qml G 2  # to 0 in WP3
-qml/orbislink/ThemeSwitcher.qml I 3  # old names: to 0 by WP13 (file in WP3)
 qml/orbislink/TitleCard.qml A 5  # to 0 in WP6
 qml/orbislink/TitleCard.qml C 1  # to 0 in WP6
 qml/orbislink/TitleCard.qml H 2  # to 0 in WP6
