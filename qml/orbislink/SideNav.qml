@@ -77,8 +77,6 @@ Plate {
         property string hint: ""
         // The page shown (the sliding pill is under it).
         property bool selected: false
-        // A tool that is on (the transfers open): its own fill.
-        property bool toggled: false
         // Not usable just now (the tooltip says why): drawn quieter.
         property bool muted: false
         property int badge: 0
@@ -93,7 +91,7 @@ Plate {
         implicitHeight: Theme.navItemHeight
         Accessible.role: Accessible.Button
         Accessible.name: text + (badge > 0 ? " (" + badge + ")" : "")
-        Accessible.description: [hint, note].filter(function (part) { return part.length > 0 }).join(" — ")
+        Accessible.description: [live ? qsTr("live") : "", hint, note].filter(function (part) { return part.length > 0 }).join(" — ")
         Accessible.onPressAction: item.clicked()
         activeFocusOnTab: visible
         Keys.onReturnPressed: item.clicked()
@@ -105,12 +103,16 @@ Plate {
         // name in pt-PT); otherwise a dot, never cutting the name.
         readonly property bool noteFits: Theme.space4 + Theme.iconNav + Theme.space3 + navLabel.implicitWidth
                                          + Theme.space2 + noteTag.implicitWidth + Theme.space3 <= width
+        // The same for the live word (pt-PT "em direto"): else the dot alone.
+        readonly property bool liveFits: Theme.space4 + Theme.iconNav + Theme.space3 + navLabel.implicitWidth
+                                         + Theme.space2 + livePulse.width + Theme.space1 + liveWord.implicitWidth
+                                         + Theme.space3 <= width
 
         Rectangle {
             anchors.fill: parent
             radius: height / 2
-            color: item.toggled ? Theme.selectionFill : Theme.hoverFill
-            visible: item.toggled || (item.hovered && !item.selected)
+            color: Theme.hoverFill
+            visible: item.hovered && !item.selected
         }
 
         Icon {
@@ -120,7 +122,6 @@ Plate {
             name: item.iconName
             size: Theme.iconNav
             color: item.selected ? Theme.accent
-                 : item.toggled ? Theme.selectionText
                  : item.muted ? Theme.textTertiary
                  : item.hovered ? Theme.textPrimary : Theme.textSecondary
         }
@@ -133,7 +134,7 @@ Plate {
             anchors.rightMargin: Theme.space2
             anchors.verticalCenter: parent.verticalCenter
             text: item.text
-            color: item.selected || item.toggled ? Theme.selectionText
+            color: item.selected ? Theme.selectionText
                  : item.muted ? Theme.textTertiary
                  : item.hovered ? Theme.textPrimary : Theme.textSecondary
             font: Theme.typeLabel
@@ -170,10 +171,13 @@ Plate {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.space1
                 Pulse {
+                    id: livePulse
                     anchors.verticalCenter: parent.verticalCenter
                     tone: Theme.ok
                 }
                 Text {
+                    id: liveWord
+                    visible: item.liveFits
                     anchors.verticalCenter: parent.verticalCenter
                     text: qsTr("live")
                     color: Theme.okText
@@ -215,7 +219,7 @@ Plate {
         readonly property bool noteHidden: item.note.length > 0 && (nav.compact || !nav.notesFit)
         SideTip {
             visible: (item.hovered || item.activeFocus) && text.length > 0
-            text: [nav.compact ? item.text : "", item.hint, item.noteHidden ? item.note : ""]
+            text: [nav.compact ? item.text : "", item.live && (nav.compact || !item.liveFits) ? qsTr("live") : "", item.hint, item.noteHidden ? item.note : ""]
                   .filter(function (part) { return part.length > 0 }).join(" — ")
                   + (item.note.length > 0 ? "\n" + nav.noFtpHint : "")
         }
@@ -376,7 +380,9 @@ Plate {
                     iconName: "arrow-up-down"
                     text: qsTr("Transfers")
                     hint: nav.transfersAllowed ? qsTr("The queue and the console's files (F9)") : window.panelLockReason
-                    toggled: nav.transfersOpen
+                    // Open or shut is the toolbar button's to show: one pill in the list.
+                    Accessible.checkable: true
+                    Accessible.checked: nav.transfersOpen
                     muted: !nav.transfersAllowed
                     badge: nav.transfers
                     onClicked: nav.transfersToggled()
