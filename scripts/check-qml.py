@@ -77,7 +77,7 @@ RULES = {
 # Rule H: the files that may branch on the theme's name.
 THEME_FILES = {"Theme.qml", "GlassBackground.qml", "OrbitBackground.qml", "Main.qml",
                "ThemeSwitcher.qml", "SettingsDialog.qml"}
-NAMES = re.compile(r"macOS|Fluent|Liquid Glass|SF Symbols|Segoe|Windows 11")
+NAMES = re.compile(r"macOS|Fluent|Liquid Glass|SF Symbols|SF Pro|Segoe|Windows 11")
 
 
 def masked(text):
@@ -165,7 +165,8 @@ def census(path, aliases):
       keep=lambda m: not re.search(r"Theme\.(?:loops|spinnerTurns)", own_text(code, pairs, m.start())))
     for m in re.finditer(r"(?<![\w.])(?:Text|Label)\s*\{", code):
         body = own_text(code, pairs, m.end())
-        count["F"] += len(re.findall(r"^\s*opacity\s*:\s*0?\.\d", body, re.M))
+        # Any value below 1 in the binding: "opacity: 0.6", "Text { opacity: 0.6 }", "a ? 0.7 : 0.6".
+        count["F"] += len(re.findall(r"(?<![\w.])opacity\s*:[^\n;}]*?(?<![\w.])0?\.\d*[1-9]", body))
     n("G", r"\bToolTip\.visible\s*:", where=code,
       keep=lambda m: "ToolTip.delay" not in own_text(code, pairs, m.start()))
     if path.name not in THEME_FILES:
@@ -204,7 +205,8 @@ def guard(tighten=False):
         now, may = found.get(key, 0), allowed.get(key, 0)
         if now > may:
             problems.append(f"{key[0]}: rule {key[1]} ({RULES[key[1]]}) counts {now}, "
-                            f"the allow-list {may}: use the tokens (Theme.*) instead")
+                            f"the allow-list {may}: " + ("leave the name out (inspiration only)" if key[1] == "J"
+                                                         else "use the tokens (Theme.*) instead"))
         elif now < may:
             lower[key] = now
     if tighten and lower:
