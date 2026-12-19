@@ -26,7 +26,7 @@ Item {
 
     // The same lift as the console cards (Motion Full only).
     transform: Translate {
-        y: area.containsMouse && !area.pressed && Theme.motion === "full" ? -2 : 0
+        y: area.containsMouse && !area.pressed && Theme.motion === "full" ? -Theme.hoverLift : 0
         Behavior on y { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
     }
 

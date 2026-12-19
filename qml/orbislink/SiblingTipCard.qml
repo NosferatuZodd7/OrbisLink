@@ -132,8 +132,8 @@ Item {
                             // From the native 256 render, like the app's own orb: no
                             // file is drawn at 56, and the 96 one would be stretched at 2x.
                             source: "qrc:/icons/sibling/tv-logo-256.png"
-                            sourceSize.width: 112
-                            sourceSize.height: 112
+                            sourceSize.width: 2 * (Theme.controlHeightLarge + Theme.space3)
+                            sourceSize.height: 2 * (Theme.controlHeightLarge + Theme.space3)
                             smooth: true
                             mipmap: true
                         }
@@ -186,8 +186,8 @@ Item {
                         Image {
                             id: qr
                             anchors.centerIn: parent
-                            width: 123
-                            height: 123
+                            width: Theme.qrSize
+                            height: Theme.qrSize
                             source: "qrc:/icons/sibling/releases-qr.png"
                             smooth: false
                             mipmap: false
@@ -209,8 +209,8 @@ Item {
             // One of its own screens, smaller when the window is short.
             Image {
                 readonly property real fitHeight: Math.min(body.width * 9 / 16,
-                                                           details.parent ? details.parent.height - 560 : 0)
-                visible: fitHeight >= 120
+                                                           details.parent ? details.parent.height - Theme.tipShotReserve : 0)
+                visible: fitHeight >= Theme.tipShotMin
                 Layout.fillWidth: true
                 Layout.preferredHeight: visible ? fitHeight : 0
                 source: "qrc:/icons/sibling/tv-consoles.png"

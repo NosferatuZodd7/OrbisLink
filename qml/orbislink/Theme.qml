@@ -219,6 +219,11 @@ QtObject {
     property int bannerTextMin        // 192: a banner's sentence before its action moves down
     property int listRowWidth         // 384: a list row's own width
     property int stateViewWidth       // 480: an empty or error state's column
+    property int fieldNameWidth       // 160: a name field beside the address field
+    property int hoverLift            // 2: how far a clickable card rises under the mouse (Motion Full)
+    property int qrSize               // 123: a QR code at a whole 3x of its 41 px, so it stays crisp
+    property int tipShotMin           // 120: under this height a tip's screenshot is left out
+    property int tipShotReserve       // 560: the room a tip dialog keeps for everything but its screenshot
     // What is off (a row, a control): its opacity.
     property real disabledOpacity
     // A toned edge (a banner's, a file's on the console): the tone at this alpha.
@@ -300,6 +305,8 @@ QtObject {
     readonly property int spinnerTurn: Tokens.TOKENS.motion.spinnerTurn
     // A loading state shows only after this, so a quick read does not flash.
     readonly property int stateDelay: Tokens.TOKENS.motion.stateDelay
+    // An armed confirm (Forget) goes back to rest after this.
+    readonly property int confirmTimeout: Tokens.TOKENS.motion.confirmTimeout
     // easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease
     readonly property var ease: Tokens.TOKENS.motion.ease.concat([1, 1])
     property int tooltipDelay: 500
