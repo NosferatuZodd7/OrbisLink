@@ -50,6 +50,12 @@ option(ORBISLINK_WITH_CONSOLE_ENV "Show the console's environment (activator set
 # tried on a real PS5; the testing builds (release.yml, beta) turn it on,
 # marked experimental.
 option(ORBISLINK_WITH_SHADOWMOUNT "Offer ShadowMountPlus's page (games, moves, uploads)" OFF)
+# Titan Core and kstuff-lite in the payload library: downloaded when used,
+# only from their authors' own GitHub releases, checked by SHA-256, after the
+# user agrees to each. Off by default and in the stable releases; the testing
+# builds (release.yml, beta) turn it on. The community list never offers them,
+# whatever this says.
+option(ORBISLINK_WITH_PAYLOAD_FETCH "Offer Titan Core and kstuff-lite from their authors' releases" OFF)
 set(NOVA_SDK_DIR "" CACHE PATH "A NOVA-SDK checkout; empty: fetched at NOVA_SDK_COMMIT")
 # The NOVA-SDK commit this tree is tested with (a full SHA, never a branch);
 # NOVA-HEN pins the same one, since a Bridge and a client on different SDKs may
@@ -421,6 +427,9 @@ if(ORBISLINK_BUILD_GUI)
 			set_source_files_properties(src/orbislink/qt/shadowmount_selftest.cpp PROPERTIES
 				INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/tests")
 			target_compile_definitions(orbislink-gui PRIVATE ORBISLINK_HAS_SHADOWMOUNT=1)
+		endif()
+		if(ORBISLINK_WITH_PAYLOAD_FETCH)
+			target_compile_definitions(orbislink-gui PRIVATE ORBISLINK_HAS_PAYLOAD_FETCH=1)
 		endif()
 		if(TARGET orbislink_store)
 			target_sources(orbislink-gui PRIVATE src/orbislink/qt/store_controller.cpp

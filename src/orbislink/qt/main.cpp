@@ -716,6 +716,12 @@ int main(int argc, char **argv)
 #else
 			fputs("ShadowMountPlus page: not in this build\n", stdout);
 #endif
+			// Titan Core and kstuff-lite from their authors' releases (ORBISLINK_WITH_PAYLOAD_FETCH).
+#ifdef ORBISLINK_HAS_PAYLOAD_FETCH
+			fputs("Payloads from their authors' releases: offered\n", stdout);
+#else
+			fputs("Payloads from their authors' releases: not in this build\n", stdout);
+#endif
 			// The console picker opened: no item may be cut short
 			// (tests/CMakeLists.txt checks this line, in English and Portuguese).
 			QObject *picker = nullptr;

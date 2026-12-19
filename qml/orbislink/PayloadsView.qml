@@ -964,6 +964,17 @@ Item {
                                + "in place of an older copy there.")
             }
 
+            // A tool from its author's release that could not be checked.
+            Text {
+                visible: payloads.catalogNote.length > 0 && !payloads.catalogLoading
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+                color: Theme.textSecondary
+                font.pixelSize: 12
+                text: payloads.catalogNote
+            }
+
             // What the last payload run said (all of it under "On the console").
             Plate {
                 visible: payloads.output.length > 0
@@ -1165,6 +1176,34 @@ Item {
                                     }
                                     Item { Layout.fillWidth: true; visible: !payloadCard.modelData.installed }
                                 }
+                                // A tool from its author's own release: where from,
+                                // its licence, and whether new versions need asking.
+                                RowLayout {
+                                    visible: (payloadCard.modelData.origin || "").length > 0
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    Text {
+                                        Layout.fillWidth: true
+                                        wrapMode: Text.WordWrap
+                                        textFormat: Text.PlainText
+                                        text: qsTr("From %1 · licence: %2").arg(payloadCard.modelData.origin || "")
+                                              .arg((payloadCard.modelData.licence || "").length > 0
+                                                   ? payloadCard.modelData.licence : qsTr("none stated in its repository"))
+                                        color: Theme.textSecondary
+                                        font.pixelSize: 11
+                                    }
+                                    StyledCheck {
+                                        objectName: "autoUpdateSwitch"
+                                        Layout.fillWidth: false
+                                        visible: payloadCard.modelData.agreed === true
+                                        text: qsTr("Update automatically")
+                                        checked: payloadCard.modelData.autoUpdate === true
+                                        ToolTip.visible: hovered
+                                        ToolTip.text: qsTr("Newer versions are downloaded without asking again, still "
+                                                           + "checked against the SHA-256 of their release.")
+                                        onToggled: payloads.setAutoUpdate(payloadCard.modelData.name, checked)
+                                    }
+                                }
                             }
                             StyledToolButton {
                                 visible: payloadCard.modelData.source.length > 0
@@ -1182,7 +1221,9 @@ Item {
                                 ToolTip.text: qsTr("Run it now, without installing it (port %1)")
                                               .arg(payloadCard.modelData.port)
                                 Accessible.name: ToolTip.text
-                                onClicked: payloads.runFromCatalog(payloadCard.modelData.name)
+                                onClicked: payloadCard.modelData.askFirst
+                                           ? fetchConsent.ask(payloadCard.modelData, "")
+                                           : payloads.runFromCatalog(payloadCard.modelData.name)
                             }
                             StyledButton {
                                 id: installButton
@@ -1233,13 +1274,48 @@ Item {
                               : "")
                 iconName: root.folderIcon(modelData)
                 onTriggered: {
-                    var name = installMenu.payload.name
+                    var p = installMenu.payload
                     installMenu.close()
-                    payloads.installFromCatalog(name, modelData)
+                    if (p.askFirst)
+                        fetchConsent.ask(p, modelData)
+                    else
+                        payloads.installFromCatalog(p.name, modelData)
                 }
             }
             onObjectAdded: (index, object) => installMenu.insertItem(index, object)
             onObjectRemoved: (index, object) => installMenu.removeItem(object)
+        }
+    }
+
+    // Before a tool from its author's own release is first downloaded (and
+    // before each newer version, unless it updates automatically): where it
+    // comes from, which version and under what licence. The C++ side refuses
+    // to download it until agreed.
+    ConfirmDialog {
+        id: fetchConsent
+        objectName: "fetchConsent"
+        // "" runs it now; else the folder it is installed in.
+        property string folderId: ""
+        confirmText: qsTr("Download")
+        function ask(p, folder) {
+            folderId = folder
+            payload = { name: p.name, tag: p.tag }
+            heading = qsTr("Download %1 %2?").arg(p.name).arg(p.version)
+            body = qsTr("OrbisLink downloads it now from its author's own release on GitHub and uses it only if its "
+                        + "SHA-256 matches the one the release gives. It is not part of OrbisLink.") + "\n\n"
+                   + qsTr("Origin: %1").arg(p.origin) + "\n"
+                   + qsTr("Version: %1").arg(p.tag) + "\n"
+                   + qsTr("Licence: %1").arg(p.licence.length > 0 ? p.licence : qsTr("none stated in its repository"))
+                   + "\n\n" + qsTr("Click Download to agree. Later versions ask again, unless you turn on "
+                                    + "\"Update automatically\" on its card.")
+            open()
+        }
+        onConfirmed: (value) => {
+            payloads.agreeToFetch(value.name, value.tag)
+            if (folderId.length > 0)
+                payloads.installFromCatalog(value.name, folderId)
+            else
+                payloads.runFromCatalog(value.name)
         }
     }
 

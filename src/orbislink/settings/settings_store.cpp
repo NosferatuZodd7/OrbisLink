@@ -258,6 +258,23 @@ std::string Settings::toJson() const
 	root.set("install_storage", Json::fromString(installStorage));
 	root.set("save_vault_folder", Json::fromString(saveVaultFolder));
 	root.set("save_helper_file", Json::fromString(saveHelperFile));
+	Json agreed = Json::makeObject();
+	for(const auto &pair : payloadFetchAgreed)
+		agreed.set(pair.first, Json::fromString(pair.second));
+	root.set("payload_fetch_agreed_tag", agreed);
+	Json autoUpdate = Json::makeObject();
+	for(const auto &pair : payloadAutoUpdate)
+		autoUpdate.set(pair.first, Json::fromBool(pair.second));
+	root.set("payload_auto_update", autoUpdate);
+	Json pins = Json::makeObject();
+	for(const auto &tool : payloadPins)
+	{
+		Json tags = Json::makeObject();
+		for(const auto &pair : tool.second)
+			tags.set(pair.first, Json::fromString(pair.second));
+		pins.set(tool.first, tags);
+	}
+	root.set("payload_pins", pins);
 	Json places = Json::makeArray();
 	for(const LibraryLocation &place : libraryLocations)
 	{
@@ -525,6 +542,23 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 		settings.installStorage = "internal";
 	settings.saveVaultFolder = root["save_vault_folder"].toString(settings.saveVaultFolder);
 	settings.saveHelperFile = root["save_helper_file"].toString(settings.saveHelperFile);
+	// By exact tag. What older builds kept ("payload_fetch_agreed", by
+	// version) is not read: it never counts as agreeing to a tag.
+	for(const auto &pair : root["payload_fetch_agreed_tag"].members())
+		if(pair.second.isString() && !pair.second.toString().empty())
+			settings.payloadFetchAgreed[pair.first] = pair.second.toString();
+	// Only a plain true turns it on.
+	for(const auto &pair : root["payload_auto_update"].members())
+		if(pair.second.toBool(false))
+			settings.payloadAutoUpdate[pair.first] = true;
+	// Only a SHA-256 (64 lower-case hex digits) for a tag.
+	for(const auto &tool : root["payload_pins"].members())
+		for(const auto &pair : tool.second.members())
+		{
+			const std::string hash = pair.second.toString();
+			if(!pair.first.empty() && hash.size() == 64 && hash.find_first_not_of("0123456789abcdef") == std::string::npos)
+				settings.payloadPins[tool.first][pair.first] = hash;
+		}
 	if(root["library_locations"].isArray())
 		for(const Json &input : root["library_locations"].items())
 		{

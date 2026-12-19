@@ -197,7 +197,8 @@ const KnownPayload kKnown[] = {
 	{ "ps5debug", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "A debugger for PS5 cheat tools."), "" },
 	// ps5-payload-dev/klogsrv README: /dev/klog to TCP 3232, PS4 and PS5.
 	{ "klogsrv|klog", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Sends the kernel's log over the network."), "https://github.com/ps5-payload-dev/klogsrv" },
-	{ "byepervisor", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Lifts the hypervisor's protections, on the early firmwares it works on."), "" },
+	// An exploit: named only, never linked or explained (project rule).
+	{ "byepervisor", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Byepervisor: a hypervisor exploit. OrbisLink does not provide, run or link to exploits."), "" },
 	{ "titan-core|titan core|titan_core", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Starts installed PS5 fake packages on firmware up to 13.60, with "
 		"kstuff-lite and ShadowMountPlus inside: load it alone, not with them or Kraken Mount. Experimental."),
 		"https://github.com/devchmod/TITAN-CORE" },
@@ -212,16 +213,11 @@ const KnownPayload kKnown[] = {
 	{ "onionhen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). "
 		"Load your own kstuff first; afterwards it takes payloads on port 9020."),
 		"https://github.com/aydencharles/onionHEN" },
-	// Michele-M-Media/HYPERHEN README: built on OnionHEN, exact firmware
-	// profiles only (1.00–13.60 as listed), "unsupported ... fail closed".
-	{ "hyperhen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "HyperHEN: a PS5 homebrew enabler built on OnionHEN. It runs only on the exact firmwares "
-		"its page lists and refuses the others; afterwards it takes payloads on port 9020."),
-		"https://github.com/Michele-M-Media/HYPERHEN" },
-	// ntfargo/Relapse-Exploit README: a browser (WebKit) then kernel exploit
-	// for 7.00–13.60 that leaves the ELF loader on 9021. Not a PC payload.
-	{ "relapse|relapse-exploit", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Relapse: the PS5 exploit for firmware 7.00 to 13.60. It runs from the console's "
-		"web browser, not from a PC, and leaves the ELF loader on port 9021. It can take several tries and may "
-		"hang the console."), "https://github.com/ntfargo/Relapse-Exploit" },
+	// Described in a line, with no link: it carries firmware-library loaders
+	// and a hypervisor exploit, and its page gives exploit steps.
+	{ "hyperhen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "HyperHEN: a PS5 homebrew enabler built on OnionHEN."), "" },
+	// An exploit: named only, never linked or explained (project rule).
+	{ "relapse|relapse-exploit", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Relapse: a PS5 exploit. OrbisLink does not provide, run or link to exploits."), "" },
 };
 
 

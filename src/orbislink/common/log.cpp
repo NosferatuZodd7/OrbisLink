@@ -229,6 +229,11 @@ std::string redactForSharing(const std::string &text, const std::vector<std::str
 
 static std::string redactLineForSharing(const std::string &line)
 {
+	// libstdc++'s regex recurses once per character matched: a line of ~5000
+	// characters overflows a 2 MB stack (mingw's default), a crash no catch
+	// can stop. Longer lines are left out, as MSVC's complexity limit does.
+	if(line.size() > 2048)
+		return "(line left out: it could not be redacted)";
 	std::string out = redactSensitive(line);
 	try
 	{

@@ -1,10 +1,10 @@
 {
   "ps4": {
-    "PPPwn": "https://github.com/TheOfficialFloW/PPPwn/blob/fb4ab5ffa97e083775ccad3a95e2348fc6b53e1c/README.md#L2-L14",
-    "PSFree": "https://github.com/Al-Azif/psfree-lapse/blob/08ecf038c94aa99b56e46c9f32e2e486f83656b6/README.md#L19-L26"
+    "PPPwn": "TheOfficialFloW/PPPwn@fb4ab5ffa97e083775ccad3a95e2348fc6b53e1c:README.md",
+    "PSFree": "Al-Azif/psfree-lapse@08ecf038c94aa99b56e46c9f32e2e486f83656b6:README.md"
   },
   "ps5": {
-    "IPV6 kernel exploit": "https://github.com/Cryptogenic/PS5-IPV6-Kernel-Exploit/blob/4d4c5b25eb74ba47ca136b7827a8cffabc522736/README.md#L10-L20",
-    "Y2JB": "https://github.com/Gezine/Y2JB/blob/79c1be475ef89d437ea52c6afd6dcb5e700d2875/README.md"
+    "IPV6 kernel exploit": "Cryptogenic/PS5-IPV6-Kernel-Exploit@4d4c5b25eb74ba47ca136b7827a8cffabc522736:README.md",
+    "Y2JB": "Gezine/Y2JB@79c1be475ef89d437ea52c6afd6dcb5e700d2875:README.md"
   }
 }

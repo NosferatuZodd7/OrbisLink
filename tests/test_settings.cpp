@@ -570,6 +570,48 @@ ORBISLINK_TEST(save_helper_file_round_trip)
 	CHECK(Settings::fromJson("{}", &ok).saveHelperFile.empty());
 }
 
+// The tools from their authors' releases: nothing agreed and no automatic
+// updates until the user says so; what they said is kept.
+ORBISLINK_TEST(payload_fetch_consent_is_off_until_given_and_kept)
+{
+	CHECK(Settings().payloadFetchAgreed.empty());
+	CHECK(Settings().payloadAutoUpdate.empty());
+	bool ok = false;
+	const Settings empty = Settings::fromJson("{}", &ok);
+	CHECK(ok);
+	CHECK(empty.payloadFetchAgreed.empty());
+	CHECK(empty.payloadAutoUpdate.empty());
+	Settings settings;
+	settings.payloadFetchAgreed["kstuff-lite"] = "v1.11";
+	settings.payloadAutoUpdate["TITAN-CORE"] = true;
+	const Settings back = Settings::fromJson(settings.toJson(), &ok);
+	CHECK(back.payloadFetchAgreed == settings.payloadFetchAgreed);
+	CHECK(back.payloadAutoUpdate == settings.payloadAutoUpdate);
+	// A consent older builds kept by version is not read back.
+	CHECK(Settings::fromJson(R"({"payload_fetch_agreed": {"kstuff-lite": "1.11"}})", &ok).payloadFetchAgreed.empty());
+	// Anything but a plain true leaves it off.
+	const Settings loose = Settings::fromJson(R"({"payload_auto_update": {"kstuff-lite": "yes", "TITAN-CORE": 1}})", &ok);
+	CHECK(loose.payloadAutoUpdate.empty());
+}
+
+// The SHA-256 first verified for each release is kept, by tool and tag; only
+// a SHA-256 is read back.
+ORBISLINK_TEST(payload_release_pins_are_kept)
+{
+	CHECK(Settings().payloadPins.empty());
+	Settings settings;
+	settings.payloadPins["kstuff-lite"]["v1.11"] = std::string(64, 'a');
+	settings.payloadPins["kstuff-lite"]["v1.12"] = std::string(64, 'b');
+	settings.payloadPins["TITAN-CORE"]["v1.0.0"] = std::string(64, 'c');
+	bool ok = false;
+	CHECK(Settings::fromJson(settings.toJson(), &ok).payloadPins == settings.payloadPins);
+	CHECK(ok);
+	const Settings bad = Settings::fromJson(R"({"payload_pins": {"kstuff-lite": {"v1.11": "abc", "v1.12": 5,)"
+		R"("v1.13": ")" + std::string(64, 'A') + R"(", "": ")" + std::string(64, 'a') + R"("}, "TITAN-CORE": "x"}})", &ok);
+	CHECK(ok);
+	CHECK(bad.payloadPins.empty());
+}
+
 ORBISLINK_TEST(overlay_opacity_round_trip_within_its_limits)
 {
 	Settings settings;

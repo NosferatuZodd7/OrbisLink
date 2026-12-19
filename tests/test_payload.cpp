@@ -8,6 +8,7 @@
 #include "orbislink/payloads/payload_catalog.h"
 #include "orbislink/payloads/payload_layout.h"
 #include "orbislink/net/socket_compat.h"
+#include "orbislink/update/sha256.h"
 #include "test_support.h"
 
 #include <atomic>
@@ -110,26 +111,366 @@ const char *kPayloadSays =
 
 ORBISLINK_TEST(titan_core_comes_from_its_release_with_its_checksum)
 {
+	using payloads::kTitanCore;
 	const std::string release = R"({"tag_name":"v1.0.0","published_at":"2026-11-16T10:00:00Z",)"
 		R"("html_url":"https://github.com/devchmod/TITAN-CORE/releases/tag/v1.0.0","assets":[)"
 		R"({"name":"TITAN-CORE-v1.0.elf","browser_download_url":"https://github.com/devchmod/TITAN-CORE/releases/download/v1.0.0/TITAN-CORE-v1.0.elf"},)"
 		R"({"name":"SHA256SUMS","browser_download_url":"https://github.com/devchmod/TITAN-CORE/releases/download/v1.0.0/SHA256SUMS"}]})";
-	CHECK_EQ(payloads::titanCoreChecksumsUrl(release),
+	CHECK_EQ(payloads::checksumsUrl(kTitanCore, release),
 		std::string("https://github.com/devchmod/TITAN-CORE/releases/download/v1.0.0/SHA256SUMS"));
 	const std::string hash(64, 'a');
 	payloads::CatalogPayload titan;
 	std::string why;
-	CHECK(payloads::titanCoreFromRelease(release, hash + "  TITAN-CORE-v1.0.elf\n", &titan, &why));
+	CHECK(payloads::fromRelease(kTitanCore, release, hash + "  TITAN-CORE-v1.0.elf\n", &titan, &why));
 	CHECK_EQ(titan.name, std::string("TITAN-CORE"));
 	CHECK_EQ(titan.filename, std::string("TITAN-CORE-v1.0.elf"));
 	CHECK_EQ(titan.version, std::string("1.0.0"));
 	CHECK_EQ(titan.checksum, hash);
 	CHECK_EQ(titan.lastUpdate, std::string("2026-11-16"));
+	CHECK_EQ(titan.origin, std::string("https://github.com/devchmod/TITAN-CORE"));
+	CHECK_EQ(titan.licence, std::string("GPL-3.0"));
 	// No checksum for the file: not offered.
-	CHECK(!payloads::titanCoreFromRelease(release, hash + "  other.elf\n", &titan, &why));
-	CHECK(!payloads::titanCoreFromRelease(R"({"assets":[]})", hash + "  TITAN-CORE-v1.0.elf", &titan, &why));
+	CHECK(!payloads::fromRelease(kTitanCore, release, hash + "  other.elf\n", &titan, &why));
+	CHECK_EQ(why, std::string("SHA256SUMS does not list TITAN-CORE-v1.0.elf"));
+	CHECK(!payloads::fromRelease(kTitanCore, R"({"assets":[]})", hash + "  TITAN-CORE-v1.0.elf", &titan, &why));
 	// A list of releases (pre-releases only): the newest.
-	CHECK(payloads::titanCoreFromRelease("[" + release + "]", hash + " *TITAN-CORE-v1.0.elf", &titan, &why));
+	CHECK(payloads::fromRelease(kTitanCore, "[" + release + "]", hash + " *TITAN-CORE-v1.0.elf", &titan, &why));
+}
+
+ORBISLINK_TEST(kstuff_lite_comes_only_from_its_own_release_with_a_known_checksum)
+{
+	using payloads::kKstuffLite;
+	const std::string base = "https://github.com/EchoStretch/kstuff-lite/releases/download/v1.11/";
+	const std::string release = R"({"tag_name":"v1.11","published_at":"2026-09-20T16:36:39Z",)"
+		R"("html_url":"https://github.com/EchoStretch/kstuff-lite/releases/tag/v1.11","assets":[)"
+		R"({"name":"kstuff.elf","browser_download_url":")" + base + R"(kstuff.elf"},)"
+		R"({"name":"SHA256SUMS","browser_download_url":")" + base + R"(SHA256SUMS"}]})";
+	const std::string hash(64, 'b');
+	payloads::CatalogPayload kstuff;
+	std::string why;
+	CHECK_EQ(payloads::checksumsUrl(kKstuffLite, release), base + "SHA256SUMS");
+	CHECK(payloads::fromRelease(kKstuffLite, release, hash + "  kstuff.elf\n", &kstuff, &why));
+	CHECK_EQ(kstuff.name, std::string("kstuff-lite"));
+	CHECK_EQ(kstuff.filename, std::string("kstuff.elf"));
+	CHECK_EQ(kstuff.version, std::string("1.11"));
+	CHECK_EQ(kstuff.url, base + "kstuff.elf");
+	CHECK_EQ(kstuff.checksum, hash);
+	CHECK_EQ(kstuff.origin, std::string("https://github.com/EchoStretch/kstuff-lite"));
+	// Its repository states no licence: shown as such, never made up.
+	CHECK(kstuff.licence.empty());
+	// The file the payload page finds on the console is still this one.
+	CHECK(payloads::isFileOf(kstuff, "kstuff.elf"));
+	CHECK(payloads::isFileOf(kstuff, "KSTUFF-LITE_v1.10.elf"));
+
+	CHECK_EQ(kstuff.tag, std::string("v1.11"));
+
+	// A release with no checksums file, no digest and no hash pinned for it:
+	// refused, saying so. A null digest is no digest.
+	const auto withDigest = [&base](const std::string &digest) {
+		return R"({"tag_name":"v1.11","assets":[{"name":"kstuff.elf",)" + digest + R"("browser_download_url":")" + base
+			+ R"(kstuff.elf"}]})";
+	};
+	const std::string bare = withDigest("");
+	CHECK(payloads::checksumsUrl(kKstuffLite, bare).empty());
+	for(const std::string &none : { bare, withDigest(R"("digest":null,)") })
+	{
+		CHECK(!payloads::fromRelease(kKstuffLite, none, "", &kstuff, &why));
+		CHECK_EQ(why, std::string("release v1.11 publishes no SHA-256 (no checksums file, no digest) and none is pinned for it"));
+	}
+	// Without a checksums file, GitHub's own digest of the asset gives it.
+	const std::string digest(64, 'd');
+	CHECK(payloads::fromRelease(kKstuffLite, withDigest(R"("digest":"sha256:)" + digest + R"(",)"), "", &kstuff, &why));
+	CHECK_EQ(kstuff.checksum, digest);
+	CHECK(payloads::fromRelease(kKstuffLite, withDigest(R"("digest":"sha256:)" + std::string(64, 'D') + R"(",)"), "",
+		&kstuff, &why));
+	CHECK_EQ(kstuff.checksum, digest);
+	// A digest that is not a SHA-256, or not one at all: refused.
+	for(const std::string &bad : { R"("digest":"sha512:)" + std::string(128, 'd') + R"(",)",
+			 R"("digest":"sha256:)" + std::string(63, 'd') + R"(",)", R"("digest":"sha256:)" + std::string(65, 'd') + R"(",)",
+			 R"("digest":"sha256:)" + std::string(63, 'd') + R"(g",)", R"("digest":"SHA256:)" + digest + R"(",)",
+			 R"("digest":")" + digest + R"(",)", std::string(R"("digest":"sha256:",)"), std::string(R"("digest":"",)"), std::string(R"("digest":5,)"),
+			 R"("digest":{"sha256":")" + digest + R"("},)" })
+	{
+		CHECK(!payloads::fromRelease(kKstuffLite, withDigest(bad), "", &kstuff, &why));
+		CHECK_EQ(why, std::string("GitHub's digest of kstuff.elf is not a SHA-256"));
+	}
+	// A checksums file, when the release has one, comes first.
+	const std::string both = R"({"tag_name":"v1.11","assets":[)"
+		R"({"name":"kstuff.elf","digest":"sha256:)" + digest + R"(","browser_download_url":")" + base + R"(kstuff.elf"},)"
+		R"({"name":"SHA256SUMS","browser_download_url":")" + base + R"(SHA256SUMS"}]})";
+	CHECK(payloads::fromRelease(kKstuffLite, both, hash + "  kstuff.elf\n", &kstuff, &why));
+	CHECK_EQ(kstuff.checksum, hash);
+
+	// A file anywhere but the tool's own releases: refused, the checksums file too.
+	const std::string elsewhere = R"({"tag_name":"v1.11","assets":[)"
+		R"({"name":"kstuff.elf","browser_download_url":"https://example.org/kstuff.elf"},)"
+		R"({"name":"SHA256SUMS","browser_download_url":"https://example.org/SHA256SUMS"}]})";
+	CHECK(payloads::checksumsUrl(kKstuffLite, elsewhere).empty());
+	CHECK(!payloads::fromRelease(kKstuffLite, elsewhere, hash + "  kstuff.elf\n", &kstuff, &why));
+	CHECK_EQ(why, std::string("kstuff.elf is not at https://github.com/EchoStretch/kstuff-lite/releases/download/v1.11/"));
+
+	// A forged answer: an address that starts right but leads elsewhere once
+	// a client reads it, or a tag or name that does. Each one refused, and
+	// the checksums file too.
+	const auto forged = [](const std::string &tag, const std::string &file, const std::string &url) {
+		return R"({"tag_name":")" + tag + R"(","assets":[{"name":")" + file + R"(","browser_download_url":")" + url
+			+ R"("}]})";
+	};
+	const std::string repo = "https://github.com/EchoStretch/kstuff-lite/releases/download/";
+	for(const std::string &bad : {
+			forged("v1.11", "kstuff.elf", repo + "../../../../other/repo/releases/download/v1/kstuff.elf"),
+			forged("v1.11", "kstuff.elf", repo + "v1.11/%2e%2e/kstuff.elf"),
+			forged("v1.11", "kstuff.elf", repo + "v1.11/kstuff.elf?x=../other"),
+			forged("v1.11", "kstuff.elf", repo + "v1.11/kstuff.elf#frag"),
+			forged("v1.11", "kstuff.elf", repo + "v1.11\\\\..\\\\kstuff.elf"),
+			forged("v1.11", "kstuff.elf", repo + "v1.10/kstuff.elf"),
+			forged("..", "kstuff.elf", repo + "../kstuff.elf"),
+			forged("v1/../../../other/repo/releases/download/v1", "kstuff.elf",
+				repo + "v1/../../../other/repo/releases/download/v1/kstuff.elf"),
+			forged("v1.11", "%2e%2e.elf", repo + "v1.11/%2e%2e.elf"),
+			forged("v1.11", "a?b.elf", repo + "v1.11/a?b.elf"),
+			forged("v1.11", "a#b.elf", repo + "v1.11/a#b.elf") })
+	{
+		CHECK(!payloads::fromRelease(kKstuffLite, bad, hash + "  kstuff.elf\n", &kstuff, &why));
+		CHECK(why.find(" is not at ") != std::string::npos); // read, then refused for its address
+	}
+	// The same answer with the exact address is taken (with GitHub's digest:
+	// it has no checksums file). Its host, owner and repository in any case
+	// too, but never its tag or file name.
+	const auto digested = [&digest](const std::string &tag, const std::string &file, const std::string &url) {
+		return R"({"tag_name":")" + tag + R"(","assets":[{"name":")" + file + R"(","digest":"sha256:)" + digest
+			+ R"(","browser_download_url":")" + url + R"("}]})";
+	};
+	CHECK(payloads::fromRelease(kKstuffLite, digested("v1.11", "kstuff.elf", repo + "v1.11/kstuff.elf"), "", &kstuff, &why));
+	CHECK(payloads::fromRelease(kKstuffLite,
+		digested("v1.11", "kstuff.elf", "HTTPS://GitHub.com/echostretch/KSTUFF-LITE/releases/download/v1.11/kstuff.elf"), "",
+		&kstuff, &why));
+	for(const std::string &url : { repo + "V1.11/kstuff.elf", repo + "v1.11/KSTUFF.elf", repo + "v1.11/kstuff.ELF" })
+	{
+		CHECK(!payloads::fromRelease(kKstuffLite, digested("v1.11", "kstuff.elf", url), "", &kstuff, &why));
+		CHECK(why.find(" is not at ") != std::string::npos);
+	}
+	CHECK(!payloads::fromRelease(kKstuffLite, digested("V1.11", "kstuff.elf", repo + "v1.11/kstuff.elf"), "", &kstuff, &why));
+	CHECK(payloads::checksumsUrl(kKstuffLite, forged("v1.11", "SHA256SUMS", repo + "V1.11/SHA256SUMS")).empty());
+
+	// A release with a checksums file is checked against it or not at all:
+	// never GitHub's digest instead, when that file is elsewhere, empty or
+	// silent about the .elf.
+	const auto withSums = [&](const std::string &sumsUrl) {
+		return R"({"tag_name":"v1.11","assets":[{"name":"kstuff.elf","digest":"sha256:)" + digest
+			+ R"(","browser_download_url":")" + base + R"(kstuff.elf"},{"name":"SHA256SUMS","browser_download_url":")"
+			+ sumsUrl + R"("}]})";
+	};
+	for(const std::string &url : { repo + "v1.10/SHA256SUMS", repo + "V1.11/SHA256SUMS", std::string("https://example.org/SHA256SUMS") })
+	{
+		CHECK(payloads::checksumsUrl(kKstuffLite, withSums(url)).empty());
+		CHECK(!payloads::fromRelease(kKstuffLite, withSums(url), "", &kstuff, &why));
+		CHECK_EQ(why, "SHA256SUMS is not at " + base);
+	}
+	CHECK(!payloads::fromRelease(kKstuffLite, withSums(base + "SHA256SUMS"), "", &kstuff, &why));
+	CHECK_EQ(why, std::string("its SHA256SUMS is empty"));
+	CHECK(!payloads::fromRelease(kKstuffLite, withSums(base + "SHA256SUMS"), hash + "  other.elf\n", &kstuff, &why));
+	CHECK_EQ(why, std::string("SHA256SUMS does not list kstuff.elf"));
+	CHECK(payloads::fromRelease(kKstuffLite, withSums(base + "SHA256SUMS"), hash + "  kstuff.elf\n", &kstuff, &why));
+	CHECK_EQ(kstuff.checksum, hash);
+	for(const std::string &url : { repo + "../../../../other/repo/releases/download/v1/SHA256SUMS",
+			 repo + "v1.11/%2e%2e/SHA256SUMS", repo + "v1.11/SHA256SUMS?x=1", repo + "v1.11/SHA256SUMS#x",
+			 repo + "v1.11\\\\..\\\\SHA256SUMS", repo + "v1.10/SHA256SUMS" })
+		CHECK(payloads::checksumsUrl(kKstuffLite, forged("v1.11", "SHA256SUMS", url)).empty());
+	CHECK_EQ(payloads::checksumsUrl(kKstuffLite, forged("v1.11", "SHA256SUMS", repo + "v1.11/SHA256SUMS")),
+		repo + "v1.11/SHA256SUMS");
+
+	// A hash pinned here for that release is used where it publishes none;
+	// where it publishes one, the two must agree.
+	payloads::OfficialTool pinned = kKstuffLite;
+	const std::string pin = std::string(64, 'c') + "  kstuff.elf\n";
+	pinned.pinnedTag = "v1.11";
+	pinned.pinnedSums = pin.c_str();
+	CHECK(payloads::fromRelease(pinned, bare, "", &kstuff, &why));
+	CHECK_EQ(kstuff.checksum, std::string(64, 'c'));
+	CHECK(payloads::fromRelease(pinned, release, pin, &kstuff, &why));
+	CHECK(!payloads::fromRelease(pinned, release, hash + "  kstuff.elf\n", &kstuff, &why));
+	CHECK_EQ(why, std::string("release v1.11 gives kstuff.elf another SHA-256 than the one pinned for it"));
+	CHECK(!payloads::fromRelease(pinned, withDigest(R"("digest":"sha256:)" + digest + R"(",)"), "", &kstuff, &why));
+	// The pin is for that release only.
+	pinned.pinnedTag = "v1.10";
+	CHECK(!payloads::fromRelease(pinned, bare, "", &kstuff, &why));
+}
+
+// Trust on first use, per release: the SHA-256 first verified for a tag is
+// kept, and that tag is never taken with another one; a new tag asks first
+// (unless its automatic updates are on) and gets its own.
+ORBISLINK_TEST(a_release_whose_file_changed_since_first_use_is_refused)
+{
+	using payloads::kKstuffLite;
+	const auto releaseOf = [](const std::string &tag, const std::string &bytes) {
+		const std::string at = "https://github.com/EchoStretch/kstuff-lite/releases/download/" + tag + "/kstuff.elf";
+		payloads::CatalogPayload payload;
+		std::string why;
+		CHECK(payloads::fromRelease(kKstuffLite,
+			R"({"tag_name":")" + tag + R"(","assets":[{"name":"kstuff.elf","digest":"sha256:)" + sha256Hex(bytes)
+				+ R"(","browser_download_url":")" + at + R"("}]})",
+			"", &payload, &why));
+		return payload;
+	};
+	std::map<std::string, std::map<std::string, std::string>> pins;
+	std::string why;
+
+	// The right file: taken, and its SHA-256 kept for that tag.
+	const payloads::CatalogPayload first = releaseOf("v1.11", "kstuff v1.11");
+	CHECK(payloads::keepsItsPin(pins, first, &why));
+	CHECK(payloads::matchesChecksum(first, "kstuff v1.11", &why));
+	payloads::pinOnFirstUse(&pins, first);
+	CHECK_EQ(pins["kstuff-lite"]["v1.11"], sha256Hex("kstuff v1.11"));
+	CHECK(payloads::keepsItsPin(pins, first, &why));
+	// The wrong bytes: refused, saying so.
+	CHECK(!payloads::matchesChecksum(first, "something else", &why));
+	CHECK(why.find("kstuff.elf's SHA-256 is " + sha256Hex("something else")) == 0);
+
+	// The same tag published again with another file: refused before any
+	// download, whatever was agreed, and the pin stays.
+	const payloads::CatalogPayload changed = releaseOf("v1.11", "kstuff v1.11, replaced");
+	CHECK(payloads::fetchAgreed("v1.11", true, changed.tag));
+	CHECK(!payloads::keepsItsPin(pins, changed, &why));
+	CHECK_EQ(why, "kstuff-lite v1.11: its release now gives kstuff.elf the SHA-256 " + sha256Hex("kstuff v1.11, replaced")
+		+ "; " + sha256Hex("kstuff v1.11") + " was verified when v1.11 was first downloaded");
+	payloads::pinOnFirstUse(&pins, changed);
+	CHECK_EQ(pins["kstuff-lite"]["v1.11"], sha256Hex("kstuff v1.11"));
+
+	// A new tag: asked first unless its automatic updates are on, then its own pin.
+	const payloads::CatalogPayload next = releaseOf("v1.12", "kstuff v1.12");
+	CHECK(!payloads::fetchAgreed("v1.11", false, next.tag));
+	CHECK(payloads::fetchAgreed("v1.11", true, next.tag));
+	CHECK(payloads::keepsItsPin(pins, next, &why));
+	payloads::pinOnFirstUse(&pins, next);
+	CHECK_EQ(pins["kstuff-lite"].size(), size_t(2));
+	CHECK_EQ(pins["kstuff-lite"]["v1.12"], sha256Hex("kstuff v1.12"));
+	CHECK_EQ(pins["kstuff-lite"]["v1.11"], sha256Hex("kstuff v1.11"));
+
+	// The same version under another tag ("V1.11", "1.11", " v1.11 "): a new
+	// tag, so asked again; the same file is taken, another one refused.
+	for(const std::string &tag : { "V1.11", "1.11" })
+	{
+		const payloads::CatalogPayload same = releaseOf(tag, "kstuff v1.11");
+		CHECK_EQ(same.version, std::string("1.11"));
+		CHECK(!payloads::fetchAgreed("v1.11", false, same.tag));
+		CHECK(payloads::keepsItsPin(pins, same, &why));
+		const payloads::CatalogPayload other = releaseOf(tag, "kstuff 1.11, another file");
+		CHECK(!payloads::keepsItsPin(pins, other, &why));
+		CHECK(why.find("kstuff-lite " + tag + ": its release now gives") == 0);
+		CHECK(why.find("was verified when v1.11 was first downloaded") != std::string::npos);
+	}
+	payloads::CatalogPayload spaced = releaseOf("v1.11", "kstuff 1.11, another file");
+	spaced.tag = " v1.11 ";
+	CHECK(!payloads::keepsItsPin(pins, spaced, &why));
+	// And the other way round: kept under "V1.12", "v1.12" with another file is refused.
+	std::map<std::string, std::map<std::string, std::string>> upper;
+	payloads::pinOnFirstUse(&upper, releaseOf("V1.12", "kstuff V1.12"));
+	CHECK(!payloads::keepsItsPin(upper, releaseOf("v1.12", "kstuff v1.12"), &why));
+	CHECK(payloads::keepsItsPin(upper, releaseOf("v1.13", "kstuff v1.13"), &why));
+
+	// Pins are per tool, and entries of the community list have none.
+	payloads::CatalogPayload titan = first;
+	titan.name = "TITAN-CORE";
+	CHECK(payloads::keepsItsPin(pins, titan, &why));
+	payloads::CatalogPayload listed;
+	listed.name = "kstuff-lite";
+	listed.tag = "v1.11";
+	listed.checksum = std::string(64, 'e');
+	CHECK(payloads::keepsItsPin(pins, listed, &why));
+	payloads::pinOnFirstUse(&pins, listed);
+	CHECK_EQ(pins["kstuff-lite"]["v1.11"], sha256Hex("kstuff v1.11"));
+}
+
+ORBISLINK_TEST(a_download_whose_checksum_differs_is_refused_and_says_why)
+{
+	payloads::CatalogPayload kstuff;
+	kstuff.name = "kstuff-lite";
+	kstuff.filename = "kstuff.elf";
+	kstuff.origin = "https://github.com/EchoStretch/kstuff-lite";
+	kstuff.checksum = sha256Hex("the release's file");
+	std::string why;
+	CHECK(payloads::matchesChecksum(kstuff, "the release's file", &why));
+	CHECK(!payloads::matchesChecksum(kstuff, "another file", &why));
+	CHECK_EQ(why, "kstuff.elf's SHA-256 is " + sha256Hex("another file")
+		+ "; its release at https://github.com/EchoStretch/kstuff-lite gives " + kstuff.checksum);
+	// A tool from its author's release is never taken without a checksum.
+	kstuff.checksum.clear();
+	CHECK(!payloads::matchesChecksum(kstuff, "the release's file", &why));
+	// An entry of the community list without one is taken as it is (as before).
+	payloads::CatalogPayload listed;
+	listed.filename = "ftpsrv.elf";
+	CHECK(payloads::matchesChecksum(listed, "anything", &why));
+	listed.checksum = sha256Hex("ftpsrv");
+	CHECK(!payloads::matchesChecksum(listed, "anything", &why));
+	CHECK(why.find("the list gives") != std::string::npos);
+}
+
+ORBISLINK_TEST(a_tool_from_its_release_is_downloaded_only_once_agreed)
+{
+	// Never asked: not downloaded, whatever the automatic updates say.
+	CHECK(!payloads::fetchAgreed("", false, "v1.11"));
+	CHECK(!payloads::fetchAgreed("", true, "v1.11"));
+	// Agreed to this tag, exactly.
+	CHECK(payloads::fetchAgreed("v1.11", false, "v1.11"));
+	// Another tag asks again, even one that reads as the same version (and a
+	// consent kept by version, as older builds did, matches no "v" tag),
+	// unless its automatic updates are on.
+	CHECK(!payloads::fetchAgreed("v1.11", false, "v1.12"));
+	CHECK(!payloads::fetchAgreed("v1.11", false, "V1.11"));
+	CHECK(!payloads::fetchAgreed("v1.11", false, "1.11"));
+	CHECK(!payloads::fetchAgreed("1.11", false, "v1.11"));
+	CHECK(payloads::fetchAgreed("v1.11", true, "v1.12"));
+}
+
+ORBISLINK_TEST(the_community_list_never_serves_bypass_tools_exploits_or_loaders)
+{
+	using namespace payloads;
+	// As the mirror lists them, names and addresses as published.
+	const std::string json = R"({"payloads":[
+		{"name":"kstuff-lite","filename":"kstuff-lite_v1.11.elf","url":"https://example.org/kstuff-lite_v1.11.elf",
+		 "source_direct":"https://github.com/EchoStretch/kstuff-lite/releases/download/v1.11/kstuff.elf"},
+		{"name":"kstuff-ng","filename":"kstuff-ng_v1.05.elf","url":"https://example.org/kstuff-ng_v1.05.elf"},
+		{"name":"kstuff","filename":"kstuff.elf","url":"https://example.org/kstuff.elf"},
+		{"name":"Titan Core","filename":"titan.elf","url":"https://example.org/titan.elf"},
+		{"name":"byepervisor","filename":"byepervisor.elf","url":"https://example.org/byepervisor.elf"},
+		{"name":"BackPork","filename":"BackPork_0.1.elf","url":"https://example.org/BackPork_0.1.elf"},
+		{"name":"fakelibs","filename":"fakelibs.zip","url":"https://example.org/fakelibs.zip"},
+		{"name":"PS5-Relapse","filename":"relapse.elf","url":"https://example.org/relapse.elf"},
+		{"name":"Y2JB","filename":"y2jb.js","url":"https://example.org/y2jb.js"},
+		{"name":"PPPwn_cpp","filename":"pppwn.bin","url":"https://example.org/pppwn.bin"},
+		{"name":"psfree-lapse","filename":"lapse.bin","url":"https://example.org/lapse.bin"},
+		{"name":"WebKit-Autoloader-Installer","filename":"WebKit-Autoloader-Installer_v0.9.0.elf",
+		 "url":"https://example.org/WebKit-Autoloader-Installer_v0.9.0.elf"},
+		{"name":"ps5-linux-loader","filename":"ps5-linux-loader_v2.5.elf","url":"https://example.org/l.elf"},
+		{"name":"PSWloader","filename":"PSWloader_v1.3.31.elf","url":"https://example.org/w.elf"},
+		{"name":"renamed","filename":"renamed.elf","url":"https://example.org/renamed.elf",
+		 "source":"https://github.com/EchoStretch/kstuff-lite/releases"},
+		{"name":"PS5Relapse","filename":"a.elf","url":"https://example.org/a.elf"},
+		{"name":"kstuffLite","filename":"b.elf","url":"https://example.org/b.elf"},
+		{"name":"kstuff2","filename":"c.elf","url":"https://example.org/c.elf"},
+		{"name":"TitanCore","filename":"d.elf","url":"https://example.org/d.elf"},
+		{"name":"Titan.Core","filename":"e.elf","url":"https://example.org/e.elf"},
+		{"name":"BackPork2","filename":"f.elf","url":"https://example.org/f.elf"},
+		{"name":"PPPwn2","filename":"g.elf","url":"https://example.org/g.elf"},
+		{"name":"umtx2","filename":"h.elf","url":"https://example.org/h.elf"},
+		{"name":"BD-JB","filename":"i.jar","url":"https://example.org/i.jar"},
+		{"name":"bdjb-loader","filename":"j.jar","url":"https://example.org/j.jar"},
+		{"name":"HyperHEN","filename":"HyperHEN_v0.9.5.elf","url":"https://example.org/k.elf"},
+		{"name":"tool","filename":"Lapse.elf","url":"https://example.org/l.elf"},
+		{"name":"fakelib-loader","filename":"m.elf","url":"https://example.org/m.elf"},
+		{"name":"ftpsrv","filename":"ftpsrv_v0.23.elf","url":"https://example.org/ftpsrv_v0.23.elf"},
+		{"name":"ShadowMountPlus","filename":"ShadowMountPlus_1.7.elf","url":"https://example.org/smp.elf"},
+		{"name":"Lapy-JB-Daemon","filename":"Lapy-JB-Daemon_v1.2.elf","url":"https://example.org/lapy.elf"},
+		{"name":"collapse-tool","filename":"collapse.elf","url":"https://example.org/collapse.elf"}
+	]})";
+	std::string error;
+	const std::vector<CatalogPayload> list = parseCatalog(json, &error);
+	std::vector<std::string> names;
+	for(const CatalogPayload &payload : list)
+		names.push_back(payload.name);
+	// Only what is none of those; a word inside another word is not one.
+	CHECK(names == std::vector<std::string>({ "ftpsrv", "ShadowMountPlus", "Lapy-JB-Daemon", "collapse-tool" }));
 }
 
 ORBISLINK_TEST(sends_the_whole_payload_and_reads_what_it_prints)
@@ -301,10 +642,10 @@ ORBISLINK_TEST(reads_the_payload_catalog)
 {
 	using namespace payloads;
 	const std::string json = R"([
-		{"name":"kstuff-lite","filename":"kstuff-lite_v1.11.elf",
-		 "url":"https://example.org/kstuff-lite_v1.11.elf","source":"https://example.org/releases",
-		 "description":"Lite version","last_update":"2026-09-20","version":"v1.11",
-		 "category":"System & Jailbreak","checksum":"AB9A"},
+		{"name":"ps5-app-dumper","filename":"ps5-app-dumper_v2.10.elf",
+		 "url":"https://example.org/ps5-app-dumper_v2.10.elf","source":"https://example.org/releases",
+		 "description":"Dumps games","last_update":"2026-09-20","version":"v2.10",
+		 "category":"Games","checksum":"AB9A"},
 		{"name":"no-url","filename":"x.elf"},
 		{"name":"sneaky","filename":"../../etc/passwd","url":"https://example.org/x"},
 		{"name":"plain","filename":"plain.elf","url":"http://example.org/plain.elf"},
@@ -318,9 +659,9 @@ ORBISLINK_TEST(reads_the_payload_catalog)
 	CHECK(parseCatalog("not json", &error).empty());
 	CHECK(!error.empty());
 
-	CHECK(isFileOf(list[0], "kstuff-lite_v1.11.elf"));
-	CHECK(isFileOf(list[0], "KSTUFF-LITE_v1.10.elf"));
-	CHECK(isFileOf(list[0], "kstuff-lite.elf"));
+	CHECK(isFileOf(list[0], "ps5-app-dumper_v2.10.elf"));
+	CHECK(isFileOf(list[0], "PS5-APP-DUMPER_v2.9.elf"));
+	CHECK(isFileOf(list[0], "ps5-app-dumper.elf"));
 	CHECK(isFileOf(list[1], "ftpsrv.elf"));
 	CHECK(!isFileOf(list[1], "ftpsrv-drakmor_1.16.elf"));
 	CHECK(!isFileOf(list[1], "ftpsrvx.elf"));
@@ -329,8 +670,8 @@ ORBISLINK_TEST(reads_the_payload_catalog)
 	std::string name;
 	std::string version;
 	readDetails(detailsJson(list[0], "2026-10-10T12:00:00Z"), &name, &version);
-	CHECK_EQ(name, std::string("kstuff-lite"));
-	CHECK_EQ(version, std::string("v1.11"));
+	CHECK_EQ(name, std::string("ps5-app-dumper"));
+	CHECK_EQ(version, std::string("v2.10"));
 }
 
 ORBISLINK_TEST(edits_an_autoload_sequence)
@@ -359,7 +700,7 @@ ORBISLINK_TEST(knows_the_common_payloads_by_their_whole_name)
 	};
 	// The new ones, whatever their version or case.
 	CHECK_EQ(source("OnionHEN.elf"), std::string("https://github.com/aydencharles/onionHEN"));
-	CHECK_EQ(source("HyperHEN_v0.9.5.elf"), std::string("https://github.com/Michele-M-Media/HYPERHEN"));
+	CHECK(source("HyperHEN_v0.9.5.elf").empty()); // described, never linked
 	CHECK_EQ(source("ps5debug-NG.elf"), std::string("https://github.com/Pharaoh2k/ps5debug-NG"));
 	CHECK_EQ(source("ps5debug-NG_v1.3.3.elf"), std::string("https://github.com/Pharaoh2k/ps5debug-NG"));
 	CHECK_EQ(source("klogsrv.elf"), std::string("https://github.com/ps5-payload-dev/klogsrv"));
@@ -385,12 +726,14 @@ ORBISLINK_TEST(knows_the_common_payloads_by_their_whole_name)
 	CHECK(knownPayload("") == nullptr);
 	CHECK(knownPayload(".elf") == nullptr);
 	// A source is the project's page, never a file to download.
-	for(const char *file : { "OnionHEN.elf", "HyperHEN.elf", "ps5debug-NG.elf", "klogsrv.elf", "relapse.elf" })
+	for(const char *file : { "OnionHEN.elf", "ps5debug-NG.elf", "klogsrv.elf" })
 	{
 		const std::string url = source(file);
 		CHECK(url.rfind("https://github.com/", 0) == 0);
 		CHECK(url.find("/download/") == std::string::npos);
 	}
+	// An exploit is named only: no page at all.
+	CHECK(source("relapse.elf").empty());
 }
 
 TEST_MAIN()
