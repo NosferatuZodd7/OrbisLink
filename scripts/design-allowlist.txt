@@ -368,7 +368,7 @@ qml/orbislink/StreamRegisterDialog.qml C 1  # to 0 in WP4
 qml/orbislink/StreamRegisterDialog.qml D 6  # to 0 in WP4
 qml/orbislink/StreamRegisterDialog.qml H 2  # to 0 in WP4
 qml/orbislink/StreamRegisterDialog.qml I 21  # old names: to 0 by WP13 (file in WP4)
-qml/orbislink/Theme.qml A 34  # the token singleton
+qml/orbislink/Theme.qml A 40  # the token singleton (black and white for the contrast helpers)
 qml/orbislink/ThemeSwitcher.qml A 1  # to 0 in WP3
 qml/orbislink/ThemeSwitcher.qml G 2  # to 0 in WP3
 qml/orbislink/ThemeSwitcher.qml I 3  # old names: to 0 by WP13 (file in WP3)

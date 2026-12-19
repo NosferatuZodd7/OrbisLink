@@ -319,6 +319,7 @@ QtObject {
         if (toward === undefined)
             toward = luminance(backs[0]) > 0.4 ? "#000000" : "#FFFFFF"
         var c = fg
+        min += 0.02 // the colour is stored and drawn in 8 bits a channel
         for (var step = 1; step <= 20 && worst(c) < min; ++step)
             c = mix(fg, toward, 0.05 * step)
         return Qt.rgba(c.r, c.g, c.b, 1)
@@ -474,16 +475,48 @@ QtObject {
             theme[key + "Text"] = ensureContrast(mix(tone, textPrimary, light ? 0.2 : 0.4),
                                                  over(theme[key + "Fill"], surfaceRaised), 4.5, textPrimary)
         }
-        // Text keeps its steps on whatever moved under it.
-        if (custom.text || custom.panel || custom.accent) {
-            var under = reading.concat([selectionFill])
-            textPrimary = ensureContrast(textPrimary, under, 4.5)
-            textSecondary = ensureContrast(textSecondary, under, 4.5, textPrimary)
-            textTertiary = ensureContrast(textTertiary, under, 4.5, textPrimary)
-            tagText = ensureContrast(tagText, over(tagFill, surfaceRaised), 4.5, textPrimary)
-            buttonSubtleText = tagText
-            buttonSecondaryText = ensureContrast(buttonSecondaryText, buttonSecondaryFill, 4.5)
+        keepContrast()
+    }
+
+    // After custom colours: every pair a screen draws keeps WCAG AA on
+    // whatever moved under it (the pairs of scripts/check-contrast.py). A
+    // translucent pane is taken over black and over white, the two ends of
+    // any backdrop. Tokens already at AA do not move.
+    function keepContrast() {
+        function pane(c, a) { return [over(withAlpha(c, a), "#000000"), over(withAlpha(c, a), "#FFFFFF")] }
+        var raised = surfaceRaised
+        var content = pane(surfaceContent, surfaceContentOpacity)
+        var marks = [raised].concat(content)
+        var reading = marks.concat([surfaceSunken], pane(surfaceChrome, surfaceChromeOpacity),
+                                   pane(surfaceOverlay, surfaceOverlayOpacity),
+                                   pane(surfaceDialog, surfaceDialogOpacity), [over(selectionFill, raised)])
+        textPrimary = ensureContrast(textPrimary, reading, 4.5)
+        textSecondary = ensureContrast(textSecondary, reading, 4.5, textPrimary)
+        textTertiary = ensureContrast(textTertiary, reading, 4.5, textPrimary)
+        accentText = ensureContrast(accentText, reading, 4.5, textPrimary)
+        textDisabled = ensureContrast(ensureContrast(textDisabled, marks, 2.5, textPrimary),
+                                      over(buttonSecondaryFill, raised), 3, textPrimary)
+        var tones = ["ok", "warn", "error", "info"]
+        for (var i = 0; i < tones.length; ++i) {
+            theme[tones[i]] = ensureContrast(theme[tones[i]], marks, 3, textPrimary)
+            theme[tones[i] + "Text"] = ensureContrast(theme[tones[i] + "Text"],
+                                                      over(theme[tones[i] + "Fill"], raised), 4.5, textPrimary)
         }
+        accent = ensureContrast(accent, marks, 3, textPrimary)
+        if (contrast(onAccent, accent) < 4.5) {
+            var inkDark = "#0B0919", inkLight = "#FFFFFF"
+            var ink = contrast(inkDark, accent) >= contrast(inkLight, accent) ? inkDark : inkLight
+            onAccent = ink
+            accent = ensureContrast(accent, ink, 4.5, ink === inkDark ? "#FFFFFF" : "#000000")
+        }
+        strokeControl = ensureContrast(strokeControl, marks, 3, textPrimary)
+        focusRing = ensureContrast(focusRing, marks, 3, textPrimary)
+        selectionEdge = ensureContrast(selectionEdge, marks, 3, textPrimary)
+        henIcon = ensureContrast(henIcon, marks, 3, textPrimary)
+        tagText = ensureContrast(tagText, over(tagFill, raised), 4.5, textPrimary)
+        buttonSubtleText = ensureContrast(buttonSubtleText, marks, 4.5, textPrimary)
+        buttonDangerText = ensureContrast(buttonDangerText, marks, 4.5, textPrimary)
+        buttonSecondaryText = ensureContrast(buttonSecondaryText, over(buttonSecondaryFill, raised), 4.5)
     }
 
     // The colours a picture of one's own gives the theme (Settings →

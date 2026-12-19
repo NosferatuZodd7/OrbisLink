@@ -131,7 +131,7 @@ export const TOKENS = {
         "onStageMuted": "#B9BCE4",
         "textPrimary": "#120E33",
         "textSecondary": "#4A4675",
-        "textTertiary": "#5C5885",
+        "textTertiary": "#5A5683",
         "textDisabled": "#8783A9",
         "accent": "#3D5CF0",
         "accentHover": "#3550D4",

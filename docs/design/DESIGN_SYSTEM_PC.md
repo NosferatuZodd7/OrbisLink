@@ -338,7 +338,7 @@ Controls are pills. The saved name `dark` stays **Graphite**, a neutral, still l
 | `surfaceBase` / `surfaceChrome` (opacity) | #0B0919 / #110E26 (0.90 / 0.90) | #FFFFFF / #F3F1FB (0.92 / 0.88) | #0F1115 / #14161B |
 | `surfaceContent` (opacity) / `surfaceRaised` / `surfaceSunken` | #0B0919 (0.95) / #17132F / #07060F | #FFFFFF (0.95) / #F7F5FD / #EFECF8 | #0F1115 / #191C22 / #0A0B0E |
 | `surfaceOverlay` / `surfaceDialog` | #161233 (0.97) / #120F2A (0.98) | #FCFBFF / #FFFFFF (1.0) | #1D2026 / #16181D |
-| `textPrimary` / `textSecondary` / `textTertiary` / `textDisabled` | #EEF0FF / #B9BCE4 / #9C9ECD / #6E6C98 | #120E33 / #4A4675 / #5C5885 / #8783A9 | #EDEFF3 / #B5BBC6 / #9AA1AE / #737985 |
+| `textPrimary` / `textSecondary` / `textTertiary` / `textDisabled` | #EEF0FF / #B9BCE4 / #9C9ECD / #6E6C98 | #120E33 / #4A4675 / #5A5683 / #8783A9 | #EDEFF3 / #B5BBC6 / #9AA1AE / #737985 |
 | `accent` = `accentText` (azure, links and progress) | #5AD7FF | #3D5CF0 (text #3248C1) | as dark |
 | `buttonPrimaryFill` / `Text` (violet) | #9C86FF / #0B0919 | #5532D6 / #FFFFFF | as dark |
 | `focusRing` (2 px, 2 px gap) | #F2F4FF | #120E33 | as dark |
