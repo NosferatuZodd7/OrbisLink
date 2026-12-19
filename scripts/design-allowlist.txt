@@ -327,24 +327,11 @@ qml/orbislink/SideNav.qml E 3  # to 0 in WP3
 qml/orbislink/SideNav.qml G 3  # to 0 in WP3
 qml/orbislink/SideNav.qml H 3  # to 0 in WP3
 qml/orbislink/SideNav.qml I 5  # old names: to 0 by WP13 (file in WP3)
-qml/orbislink/SkeletonRow.qml A 2  # to 0 in WP2
-qml/orbislink/SkeletonRow.qml C 7  # to 0 in WP2
-qml/orbislink/SkeletonRow.qml E 2  # to 0 in WP2
-qml/orbislink/SkeletonRow.qml H 3  # to 0 in WP2
-qml/orbislink/SkeletonRow.qml I 4  # old names: to 0 by WP13 (file in WP2)
-qml/orbislink/SkeletonTile.qml A 2  # to 0 in WP2
-qml/orbislink/SkeletonTile.qml C 3  # to 0 in WP2
-qml/orbislink/SkeletonTile.qml D 2  # to 0 in WP2
-qml/orbislink/SkeletonTile.qml E 3  # to 0 in WP2
-qml/orbislink/SkeletonTile.qml H 2  # to 0 in WP2
-qml/orbislink/SkeletonTile.qml I 2  # old names: to 0 by WP13 (file in WP2)
 qml/orbislink/SourceCard.qml A 2  # to 0 in WP6
 qml/orbislink/SourceCard.qml C 2  # to 0 in WP6
 qml/orbislink/SourceCard.qml D 3  # to 0 in WP6
 qml/orbislink/SourceCard.qml H 1  # to 0 in WP6
 qml/orbislink/SourceCard.qml I 10  # old names: to 0 by WP13 (file in WP6)
-qml/orbislink/Sparkle.qml I 1  # old names: to 0 by WP13 (file in WP2)
-qml/orbislink/Spinner.qml E 2  # to 0 in WP2
 qml/orbislink/StageLoader.qml A 1  # to 0 in WP5
 qml/orbislink/StageLoader.qml E 10  # to 0 in WP5
 qml/orbislink/StoreView.qml A 12  # to 0 in WP8
