@@ -197,6 +197,8 @@ QtObject {
     property int sideNavWidth
     property int sideNavCompact
     property int toolbarHeight
+    // 40: the console chip and the services group, a step inside the toolbar band.
+    readonly property int toolbarGroupHeight: toolbarHeight - 2 * space2
     property int statusHeight
     property int inspectorWidth
     property int paneGap

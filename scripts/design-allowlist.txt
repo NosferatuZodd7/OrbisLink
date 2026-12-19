@@ -53,13 +53,6 @@ qml/orbislink/ConsoleCard.qml E 5  # to 0 in WP4
 qml/orbislink/ConsoleCard.qml G 6  # to 0 in WP4
 qml/orbislink/ConsoleCard.qml H 7  # to 0 in WP4
 qml/orbislink/ConsoleCard.qml I 15  # old names: to 0 by WP13 (file in WP4)
-qml/orbislink/ConsoleChip.qml A 5  # to 0 in WP3
-qml/orbislink/ConsoleChip.qml B 3  # to 0 in WP3
-qml/orbislink/ConsoleChip.qml C 2  # to 0 in WP3
-qml/orbislink/ConsoleChip.qml D 4  # to 0 in WP3
-qml/orbislink/ConsoleChip.qml E 3  # to 0 in WP3
-qml/orbislink/ConsoleChip.qml H 3  # to 0 in WP3
-qml/orbislink/ConsoleChip.qml I 12  # old names: to 0 by WP13 (file in WP3)
 qml/orbislink/ConsoleManager.qml A 6  # to 0 in WP11
 qml/orbislink/ConsoleManager.qml B 2  # to 0 in WP11
 qml/orbislink/ConsoleManager.qml C 1  # to 0 in WP11
@@ -73,9 +66,6 @@ qml/orbislink/ConsoleStatus.qml C 1  # to 0 in WP11
 qml/orbislink/ConsoleStatus.qml D 4  # to 0 in WP11
 qml/orbislink/ConsoleStatus.qml H 5  # to 0 in WP11
 qml/orbislink/ConsoleStatus.qml I 14  # old names: to 0 by WP13 (file in WP11)
-qml/orbislink/ConsoleSwitch.qml D 1  # to 0 in WP3
-qml/orbislink/ConsoleSwitch.qml G 1  # to 0 in WP3
-qml/orbislink/ConsoleSwitch.qml I 2  # old names: to 0 by WP13 (file in WP3)
 qml/orbislink/ControllerProfiles.qml B 2  # to 0 in WP5
 qml/orbislink/ControllerProfiles.qml D 1  # to 0 in WP5
 qml/orbislink/ControllerProfiles.qml G 3  # to 0 in WP5
@@ -209,13 +199,6 @@ qml/orbislink/SavesView.qml E 1  # to 0 in WP9
 qml/orbislink/SavesView.qml G 15  # to 0 in WP9
 qml/orbislink/SavesView.qml H 13  # to 0 in WP9
 qml/orbislink/SavesView.qml I 139  # old names: to 0 by WP13 (file in WP9)
-qml/orbislink/ServiceIndicator.qml A 3  # to 0 in WP3
-qml/orbislink/ServiceIndicator.qml B 7  # to 0 in WP3
-qml/orbislink/ServiceIndicator.qml C 5  # to 0 in WP3
-qml/orbislink/ServiceIndicator.qml D 2  # to 0 in WP3
-qml/orbislink/ServiceIndicator.qml E 6  # to 0 in WP3
-qml/orbislink/ServiceIndicator.qml H 3  # to 0 in WP3
-qml/orbislink/ServiceIndicator.qml I 10  # old names: to 0 by WP13 (file in WP3)
 qml/orbislink/SettingsDialog.qml A 19  # to 0 in WP11
 qml/orbislink/SettingsDialog.qml B 7  # to 0 in WP11
 qml/orbislink/SettingsDialog.qml C 14  # to 0 in WP11
@@ -282,11 +265,6 @@ qml/orbislink/TitleCard.qml A 5  # to 0 in WP6
 qml/orbislink/TitleCard.qml C 1  # to 0 in WP6
 qml/orbislink/TitleCard.qml H 2  # to 0 in WP6
 qml/orbislink/Tokens.mjs A 165  # the token data
-qml/orbislink/TopBar.qml B 1  # to 0 in WP3
-qml/orbislink/TopBar.qml C 1  # to 0 in WP3
-qml/orbislink/TopBar.qml D 2  # to 0 in WP3
-qml/orbislink/TopBar.qml G 3  # to 0 in WP3
-qml/orbislink/TopBar.qml I 1  # old names: to 0 by WP13 (file in WP3)
 qml/orbislink/TransferDialog.qml B 13  # to 0 in WP10
 qml/orbislink/TransferDialog.qml D 1  # to 0 in WP10
 qml/orbislink/TransferDialog.qml G 1  # to 0 in WP10

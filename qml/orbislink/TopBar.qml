@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The toolbar: a pane of glass across the top of the page. On the left, the
+// The toolbar: a chrome band across the top of the page. On the left, the
 // console in use (a click switches to another); next to it its three
-// services; on the right the actions that are always at hand — look for the
-// services again, the transfers, the log.
+// services, each named with its state; on the right the actions always at
+// hand: check the services again, the log, the transfers (lit while open,
+// with the queue's count).
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
@@ -11,6 +12,7 @@ import QtQuick.Layouts
 Plate {
     id: bar
     level: "chrome"
+    radius: height / 2
 
     property int transfers: 0
     property bool transfersOpen: false
@@ -18,78 +20,118 @@ Plate {
     signal transfersToggled()
     signal logRequested()
 
-    readonly property bool narrow: width < 620
+    // The room left for the chip and the services, once the tools have theirs.
+    readonly property real room: width - 2 * Theme.space2 - tools.width - 2 * Theme.space3
+    readonly property real servicesFull: rp.fullWidth + ftp.fullWidth + installer.fullWidth + 2 * Theme.space1
+                                         + 2 * Theme.space1 + Theme.space3
+    // The services fold to their icons first, so a full chip (a short name,
+    // its tag and its state, about 360 px) keeps its room; the chip folds to
+    // its kind, name and icon only when even that leaves it under 300 px.
+    readonly property bool servicesCompact: room - servicesFull < 360
+    readonly property bool chipCompact: room - (servicesCompact ? group.width + Theme.space3 : servicesFull) < 300
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 8
-        anchors.rightMargin: 10
-        spacing: 10
+        anchors.leftMargin: Theme.space2
+        anchors.rightMargin: Theme.space2
+        spacing: Theme.space3
 
         ConsoleChip {
-            compact: bar.narrow
+            Layout.maximumWidth: Math.max(0, bar.room - (group.visible ? group.width + Theme.space3 : 0))
+            compact: bar.chipCompact
             onShowConsoles: window.showConsoles()
         }
 
-        // The three services, an icon each with its state at the corner.
-        Row {
+        // The three services, each a name and a shape for its state.
+        Rectangle {
+            id: group
             visible: app.consoles.length > 0
-            spacing: 2
-            ServiceIndicator {
-                label: qsTr("Remote Play")
-                iconName: "gamepad"
-                state_: app.remotePlayState
-                hint: app.remotePlayHint
-            }
-            ServiceIndicator {
-                label: qsTr("FTP")
-                state_: app.ftpState
-                hint: app.ftpHint
-            }
-            ServiceIndicator {
-                label: qsTr("Installer")
-                iconName: "package"
-                state_: app.installerState
-                hint: app.installerHint
+            implicitWidth: services.implicitWidth + 2 * Theme.space1
+            implicitHeight: Theme.toolbarGroupHeight
+            radius: height / 2
+            color: "transparent"
+            border.width: Theme.hairline
+            border.color: Theme.strokeSubtle
+            Row {
+                id: services
+                anchors.centerIn: parent
+                spacing: Theme.space1
+                ServiceIndicator {
+                    id: rp
+                    label: qsTr("Remote Play")
+                    compact: bar.servicesCompact
+                    iconName: "gamepad"
+                    state_: app.remotePlayState
+                    hint: app.remotePlayHint
+                }
+                ServiceIndicator {
+                    id: ftp
+                    label: qsTr("FTP")
+                    compact: bar.servicesCompact
+                    iconName: "folder"
+                    state_: app.ftpState
+                    hint: app.ftpHint
+                }
+                ServiceIndicator {
+                    id: installer
+                    label: qsTr("Installer")
+                    compact: bar.servicesCompact
+                    iconName: "package"
+                    state_: app.installerState
+                    hint: app.installerHint
+                }
             }
         }
 
         Item { Layout.fillWidth: true }
 
-        StyledToolButton {
-            iconName: "refresh"
-            ToolTip.visible: hovered
-            ToolTip.text: qsTr("Check the services now")
-            onClicked: app.checkServicesNow()
-        }
-        StyledToolButton {
-            iconName: "log"
-            ToolTip.visible: hovered
-            ToolTip.text: qsTr("Log and diagnostics (Ctrl+L)")
-            onClicked: bar.logRequested()
-        }
-        StyledToolButton {
-            iconName: "panel"
-            active: bar.transfersOpen
-            opacity: bar.transfersAllowed ? 1.0 : 0.45
-            ToolTip.visible: hovered
-            ToolTip.text: bar.transfersAllowed ? qsTr("The queue and the console's files (F9)") : window.panelLockReason
-            onClicked: bar.transfersToggled()
-            Rectangle {
-                visible: bar.transfers > 0
-                x: parent.width - width + 2
-                y: -2
-                width: Math.max(16, n.implicitWidth + 8)
-                height: 16
-                radius: 8
-                color: Theme.accent
-                Text {
-                    id: n
-                    anchors.centerIn: parent
-                    text: bar.transfers
-                    color: Theme.textOnAccent
-                    font.pixelSize: 10
-                    font.weight: Font.Bold
+        Row {
+            id: tools
+            spacing: Theme.space3
+            StyledToolButton {
+                iconName: "refresh"
+                ToolTip.visible: hovered
+                ToolTip.delay: Theme.tooltipDelay
+                ToolTip.text: qsTr("Check the services now")
+                onClicked: app.checkServicesNow()
+            }
+            StyledToolButton {
+                iconName: "log"
+                ToolTip.visible: hovered
+                ToolTip.delay: Theme.tooltipDelay
+                ToolTip.text: qsTr("Log and diagnostics (Ctrl+L)")
+                onClicked: bar.logRequested()
+            }
+            // The transfers: the icon and, with jobs, their count beside it.
+            StyledToolButton {
+                id: transfersButton
+                iconName: "arrow-up-down"
+                active: bar.transfersOpen
+                implicitWidth: bar.transfers > 0 ? transfersRow.implicitWidth + 2 * Theme.space2 : Theme.controlHeight
+                implicitHeight: Theme.controlHeight
+                Accessible.name: qsTr("Transfers") + (bar.transfers > 0 ? " (" + bar.transfers + ")" : "")
+                ToolTip.visible: hovered
+                ToolTip.delay: Theme.tooltipDelay
+                ToolTip.text: bar.transfersAllowed ? qsTr("The queue and the console's files (F9)") : window.panelLockReason
+                onClicked: bar.transfersToggled()
+                contentItem: Item {
+                    Row {
+                        id: transfersRow
+                        x: Math.round((parent.width - width) / 2)
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Theme.space2
+                        Icon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: transfersButton.iconName
+                            size: transfersButton.iconSize
+                            color: bar.transfersAllowed ? transfersButton.tone : Theme.textTertiary
+                        }
+                        Tag {
+                            visible: bar.transfers > 0
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: bar.transfers
+                        }
+                    }
                 }
             }
         }
