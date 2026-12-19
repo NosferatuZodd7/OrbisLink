@@ -76,16 +76,8 @@ ColumnLayout {
         // Room on the right for the settings dialog's round close button.
         Layout.rightMargin: 40
         Layout.bottomMargin: 8
-        eyebrow: qsTr("PlayStation Network")
+        eyebrow: qsTr("Accounts")
         title: qsTr("Account IDs (PSN)")
-        StyledButton {
-            text: qsTr("Add Account ID…")
-            primary: true
-            iconName: "plus"
-            minimumWidth: 130
-            enabled: manager.editing === ""
-            onClicked: manager.startEdit("+", "", "", "")
-        }
     }
 
     Text {
@@ -109,6 +101,16 @@ ColumnLayout {
         color: Theme.textSecondary
         font.pixelSize: 12
         wrapMode: Text.WordWrap
+    }
+
+    // Under the text, not in the header: there it was cut by the dialog's edge.
+    StyledButton {
+        Layout.bottomMargin: 4
+        text: qsTr("Add Account ID…")
+        primary: true
+        iconName: "plus"
+        enabled: manager.editing === ""
+        onClicked: manager.startEdit("+", "", "", "")
     }
 
     // Nothing saved yet: the empty state, with the one action it needs.

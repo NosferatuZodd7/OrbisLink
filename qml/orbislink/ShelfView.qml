@@ -982,7 +982,7 @@ FocusScope {
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
                 font.pixelSize: 13
-                text: qsTr("Its path on the console, as the Files tab shows it: /data/games, /mnt/usb0/games…")
+                text: qsTr("Its path on the console, as the Files (FTP) tab in Transfers shows it: /data/games, /mnt/usb0/games…")
             }
             StyledField {
                 id: consolePath

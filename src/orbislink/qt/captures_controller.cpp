@@ -262,6 +262,7 @@ CapturesController::CapturesController(AppController *app, QObject *parent) : QO
 		captures_.clear();
 		thumbs_.clear();
 		scanned_ = false;
+		readError_.clear();
 		emit capturesChanged();
 		emit thumbsChanged();
 	});
@@ -503,15 +504,13 @@ void CapturesController::run(const QString &what, Job job, bool list)
 		{
 			std::string why;
 			const std::vector<Capture> captures = listCaptures(ftp, ps5, &why, stopping_);
+			// Shown by the view in place of the empty state, so not also as a toast.
+			QString readError;
 			if(!why.empty() && captures.empty())
 			{
 				logInfo("Captures: " + std::string(kRoot) + " could not be read: " + why);
-				if(message.isEmpty())
-				{
-					message = tr("%1 could not be read on this console: %2").arg(QString::fromLatin1(kRoot),
-						translateMessage(why));
-					error = true;
-				}
+				readError = tr("%1 could not be read on this console: %2").arg(QString::fromLatin1(kRoot),
+					translateMessage(why));
 			}
 			else
 				logInfo("Captures: " + std::to_string(captures.size()) + " found on the console ("
@@ -523,12 +522,13 @@ void CapturesController::run(const QString &what, Job job, bool list)
 				return app_->settings().consoleAddress == address && app_->activeIsPs5() == ps5;
 			};
 			const QString cache = cacheFolder(address);
-			life->post([this, stillListed, list = toList(captures), thumbs = thumbsOf(cache, captures)]() {
+			life->post([this, stillListed, readError, list = toList(captures), thumbs = thumbsOf(cache, captures)]() {
 				if(!stillListed())
 					return;
 				captures_ = list;
 				thumbs_ = thumbs;
 				scanned_ = true;
+				readError_ = readError;
 				thumbnailing_ = true;
 				emit capturesChanged();
 				emit thumbsChanged();

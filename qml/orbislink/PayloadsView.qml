@@ -914,10 +914,28 @@ Item {
                 }
             }
 
+            Text {
+                Layout.fillWidth: true
+                Layout.minimumHeight: implicitHeight
+                wrapMode: Text.WordWrap
+                color: Theme.textSecondary
+                font.pixelSize: 12
+                text: payloads.catalogLoading && payloads.catalog.length === 0
+                      ? qsTr("Reading the payload list…")
+                      : !root.online
+                        ? qsTr("%1's FTP is not answering: installing needs it. ▶ runs a payload without it.")
+                          .arg(payloads.targetName)
+                        : qsTr("The payloads PLK's Payload Manager lists, each one checked against its "
+                               + "SHA-256. ▶ runs one now; installing puts it in a folder on the console, "
+                               + "in place of an older copy there.")
+            }
+
             // Could not read the list (perhaps showing last time's).
             Rectangle {
                 visible: payloads.catalogError.length > 0 && !payloads.catalogLoading
                 Layout.fillWidth: true
+                // Never squeezed under the text around it when the page is short.
+                Layout.minimumHeight: implicitHeight
                 implicitHeight: catalogErrorRow.implicitHeight + 24
                 radius: Theme.radius
                 color: Theme.alpha(Theme.warn, 0.08)
@@ -947,21 +965,6 @@ Item {
                         onClicked: payloads.refreshCatalog()
                     }
                 }
-            }
-
-            Text {
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                color: Theme.textSecondary
-                font.pixelSize: 12
-                text: payloads.catalogLoading && payloads.catalog.length === 0
-                      ? qsTr("Reading the payload list…")
-                      : !root.online
-                        ? qsTr("%1's FTP is not answering: installing needs it. ▶ runs a payload without it.")
-                          .arg(payloads.targetName)
-                        : qsTr("The payloads PLK's Payload Manager lists, each one checked against its "
-                               + "SHA-256. ▶ runs one now; installing puts it in a folder on the console, "
-                               + "in place of an older copy there.")
             }
 
             // A tool from its author's release that could not be checked.

@@ -164,21 +164,23 @@ Item {
                 width: Math.min(parent.width - 40, 460)
                 visible: !captures.busy && captures.captures.length === 0
                 heading: !app.canUseFtp ? qsTr("The console's FTP is not answering")
+                       : captures.readError.length > 0 ? qsTr("Could not read the captures")
                        : captures.scanned ? qsTr("No captures on the console") : qsTr("The console's captures")
                 line: !app.canUseFtp ? qsTr("Its captures are read over FTP: once it answers, they show here.")
+                    : captures.readError.length > 0 ? captures.readError
                     : captures.scanned && captures.ps5
                     ? qsTr("Looked in %1 for the previews a PS5 makes of its captures (it keeps the originals "
                            + "encrypted). Full-size copies come from its Media Gallery: copy them to a USB drive.")
                       .arg(captures.where)
                     : captures.scanned
                     ? qsTr("Looked in %1, where a PS4 keeps its screenshots and clips (a folder per game). On a PS5 "
-                           + "they may be elsewhere: the Files tab shows the console's folders.").arg(captures.where)
+                           + "they may be elsewhere: the Files (FTP) tab in Transfers shows the console's folders.").arg(captures.where)
                     : qsTr("Its screenshots and video clips, to look at and copy to this PC.")
                 StyledButton {
-                    visible: app.canUseFtp && !captures.scanned
+                    visible: app.canUseFtp && (!captures.scanned || captures.readError.length > 0)
                     primary: true
-                    iconName: "image"
-                    text: qsTr("Read the console")
+                    iconName: captures.readError.length > 0 ? "refresh" : "image"
+                    text: captures.readError.length > 0 ? qsTr("Try again") : qsTr("Read the console")
                     onClicked: captures.refresh()
                 }
             }

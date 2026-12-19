@@ -34,6 +34,9 @@ class CapturesController : public QObject
 	// apart from the list so the grid is not rebuilt as they come.
 	Q_PROPERTY(QVariantMap thumbs READ thumbs NOTIFY thumbsChanged)
 	Q_PROPERTY(bool scanned READ scanned NOTIFY capturesChanged)
+	// Why the last listing found nothing because the folder could not be
+	// read (empty after a good read): the view shows it instead of "none".
+	Q_PROPERTY(QString readError READ readError NOTIFY capturesChanged)
 	// Only the small pictures are being made: Copy and Delete stop them.
 	Q_PROPERTY(bool thumbnailing READ thumbnailing NOTIFY thumbsChanged)
 	Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
@@ -52,6 +55,7 @@ public:
 	QVariantList captures() const { return captures_; }
 	QVariantMap thumbs() const { return thumbs_; }
 	bool scanned() const { return scanned_; }
+	QString readError() const { return readError_; }
 	bool thumbnailing() const { return thumbnailing_; }
 	bool busy() const { return busy_; }
 	QString status() const { return status_; }
@@ -105,6 +109,7 @@ private:
 	bool thumbnailing_ = false;
 	std::atomic<bool> thumbStop_ { false };
 	bool scanned_ = false;
+	QString readError_;
 	bool busy_ = false;
 	QString status_;
 	double progress_ = 0.0;
