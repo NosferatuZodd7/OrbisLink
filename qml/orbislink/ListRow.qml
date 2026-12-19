@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// A row of a list: 40 px, or 56 with a meta line. From the left: something
+// leading (`leading`: a picture 32/40, an icon or a switch), the title (cut
+// with a tooltip) over the meta line (mono when technical), a value on the
+// right in mono, the row's main action (the children: one labelled chip
+// button, always visible) and "⋯" for the rest. Under the mouse the hover
+// wash; picked, the selection fill and a 3 px bar on the left; keyboard
+// focus draws the ring inside the row. Enter does the main thing
+// (`activated`), Shift+F10 or the menu key opens the menu.
+//
+//   ListRow {
+//       title: "Emulador de Exemplo"; meta: "Autor de Exemplo · v1.8.0"; metaMono: true
+//       trailing: "22 MB"; hasMenu: true
+//       leading: CoverArt { … }
+//       StyledButton { chip: true; iconName: "download"; text: qsTr("Install") }
+//       onMenuRequested: (from) => menu.popup(from)
+//   }
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Layouts
+
+FocusScope {
+    id: row
+
+    property string title: ""
+    property string meta: ""
+    property bool metaMono: false
+    property string trailing: ""
+    property bool selected: false
+    property bool hasMenu: false
+    property alias leading: leadingSlot.data
+    default property alias actions: actionRow.data
+    readonly property bool hovered: hover.hovered
+
+    signal activated()
+    signal menuRequested(Item from)
+
+    implicitHeight: meta.length > 0 ? Theme.rowHeightTwoLine : Theme.rowHeight
+    implicitWidth: Theme.space12 * 8
+    activeFocusOnTab: true
+    opacity: enabled ? 1 : 0.5
+
+    Accessible.role: Accessible.ListItem
+    Accessible.name: meta.length > 0 ? title + ", " + meta : title
+    Accessible.selected: selected
+
+    Keys.onReturnPressed: activated()
+    Keys.onEnterPressed: activated()
+    Keys.onMenuPressed: if (hasMenu) menuRequested(moreButton)
+    Keys.onPressed: (event) => {
+        if (hasMenu && event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)) {
+            menuRequested(moreButton)
+            event.accepted = true
+        }
+    }
+
+    Rectangle {
+        id: surface
+        anchors.fill: parent
+        radius: Theme.radiusRow
+        color: row.selected ? Theme.selectionFill : row.hovered ? Theme.hoverFill : "transparent"
+        Behavior on color { ColorAnimation { duration: Theme.fast } }
+
+        // The selection bar.
+        Rectangle {
+            visible: row.selected
+            x: 0
+            y: Theme.space2
+            width: Theme.markWidth
+            height: parent.height - 2 * Theme.space2
+            radius: width / 2
+            color: Theme.selectionEdge
+        }
+        // The keyboard's ring, inside the row so a list does not clip it.
+        Rectangle {
+            visible: row.activeFocus
+            anchors.fill: parent
+            radius: parent.radius
+            color: "transparent"
+            border.width: Theme.focusWidth
+            border.color: Theme.focusRing
+        }
+    }
+
+    HoverHandler { id: hover }
+    TapHandler {
+        onTapped: {
+            row.forceActiveFocus()
+            row.activated()
+        }
+    }
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        enabled: row.hasMenu
+        onTapped: row.menuRequested(moreButton)
+    }
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: Theme.rowPadding
+        anchors.rightMargin: Theme.space2
+        spacing: Theme.space3
+
+        Item {
+            id: leadingSlot
+            Layout.alignment: Qt.AlignVCenter
+            implicitWidth: childrenRect.width
+            implicitHeight: childrenRect.height
+            visible: children.length > 0
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
+            spacing: 0
+            ElideText {
+                Layout.fillWidth: true
+                text: row.title
+                font: Theme.typeBodyStrong
+            }
+            ElideText {
+                Layout.fillWidth: true
+                visible: row.meta.length > 0
+                text: row.meta
+                color: Theme.textSecondary
+                font: row.metaMono ? Theme.typeMonoSmall : Theme.typeCaption
+            }
+        }
+        Text {
+            Layout.alignment: Qt.AlignVCenter
+            visible: row.trailing.length > 0
+            text: row.trailing
+            color: Theme.textSecondary
+            font: Theme.typeMonoSmall
+            horizontalAlignment: Text.AlignRight
+        }
+        RowLayout {
+            id: actionRow
+            Layout.alignment: Qt.AlignVCenter
+            spacing: Theme.space2
+        }
+        StyledToolButton {
+            id: moreButton
+            Layout.alignment: Qt.AlignVCenter
+            visible: row.hasMenu
+            chip: true
+            iconName: "more-horizontal"
+            focusPolicy: Qt.NoFocus
+            Accessible.name: qsTr("More for %1").arg(row.title)
+            ToolTip.visible: hovered
+            ToolTip.text: qsTr("More")
+            ToolTip.delay: Theme.tooltipDelay
+            onClicked: row.menuRequested(moreButton)
+        }
+    }
+}
