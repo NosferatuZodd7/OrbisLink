@@ -10,6 +10,7 @@
 #include <QQuickWindow>
 #include <QSet>
 #include <QTimer>
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -184,8 +185,9 @@ struct Walk
 			}
 		}
 
-		// One height per size.
-		const qreal h = item->height();
+		// One height per size (a segmented control stacked in a column: its width).
+		const qreal h = type == QLatin1String("SegmentedControl") ? std::min(item->width(), item->height())
+																   : item->height();
 		QList<qreal> allowed;
 		if(type == QLatin1String("StyledButton") || type == QLatin1String("StyledToolButton"))
 			allowed = {28, 36, 44};
