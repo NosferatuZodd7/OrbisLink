@@ -15,17 +15,6 @@ qml/orbislink/AccountManager.qml B 2  # to 0 in WP11
 qml/orbislink/AccountManager.qml D 4  # to 0 in WP11
 qml/orbislink/AccountManager.qml G 1  # to 0 in WP11
 qml/orbislink/AccountManager.qml I 12  # old names: to 0 by WP13 (file in WP11)
-qml/orbislink/AccountPickerDialog.qml A 6  # to 0 in WP4
-qml/orbislink/AccountPickerDialog.qml B 5  # to 0 in WP4
-qml/orbislink/AccountPickerDialog.qml C 2  # to 0 in WP4
-qml/orbislink/AccountPickerDialog.qml D 3  # to 0 in WP4
-qml/orbislink/AccountPickerDialog.qml H 4  # to 0 in WP4
-qml/orbislink/AccountPickerDialog.qml I 22  # old names: to 0 by WP13 (file in WP4)
-qml/orbislink/AddConsoleDialog.qml A 1  # to 0 in WP4
-qml/orbislink/AddConsoleDialog.qml C 1  # to 0 in WP4
-qml/orbislink/AddConsoleDialog.qml D 10  # to 0 in WP4
-qml/orbislink/AddConsoleDialog.qml H 2  # to 0 in WP4
-qml/orbislink/AddConsoleDialog.qml I 34  # old names: to 0 by WP13 (file in WP4)
 qml/orbislink/CapturesView.qml A 7  # to 0 in WP7
 qml/orbislink/CapturesView.qml B 7  # to 0 in WP7
 qml/orbislink/CapturesView.qml C 4  # to 0 in WP7
