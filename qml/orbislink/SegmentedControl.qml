@@ -100,7 +100,7 @@ FocusScope {
                     id: content
                     x: Math.round((parent.width - width) / 2)
                     y: Math.round((parent.height - height) / 2)
-                    spacing: Theme.space1 + 2
+                    spacing: Theme.space2
                     Icon {
                         visible: segment.info.icon.length > 0
                         anchors.verticalCenter: parent.verticalCenter

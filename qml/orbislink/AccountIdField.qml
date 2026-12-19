@@ -117,9 +117,8 @@ ColumnLayout {
                         text: modelData.value
                         readOnly: true
                         selectByMouse: true
-                        color: modelData.highlight
-                               ? (Theme.light ? Qt.darker(Theme.accent, 1.3) : Theme.accent) : Theme.text
-                        font.pixelSize: 12
+                        color: modelData.highlight ? Theme.accentText : Theme.textPrimary
+                        font.pixelSize: Theme.typeCaption.pixelSize
                         font.family: Theme.fontMono
                         font.weight: modelData.highlight ? Font.DemiBold : Font.Normal
                     }

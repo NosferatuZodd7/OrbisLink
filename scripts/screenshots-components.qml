@@ -25,15 +25,22 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: Theme.paneGap
 
+        // Clipped at the pane's edge, not at the content's: the overlay
+        // shadows in the right column have room to show.
         Flickable {
+            id: sheetFlick
             anchors.fill: parent
-            anchors.margins: Theme.pagePadding
+            anchors.margins: Theme.space2
+            leftMargin: Theme.pagePadding - Theme.space2
+            rightMargin: Theme.pagePadding - Theme.space2
+            topMargin: Theme.pagePadding - Theme.space2
+            bottomMargin: Theme.pagePadding - Theme.space2
             contentHeight: columns.implicitHeight
             clip: true
 
             RowLayout {
                 id: columns
-                width: parent.width
+                width: sheetFlick.width - sheetFlick.leftMargin - sheetFlick.rightMargin
                 spacing: Theme.space8
 
                 // ── Left column: controls

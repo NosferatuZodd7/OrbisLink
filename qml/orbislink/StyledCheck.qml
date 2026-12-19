@@ -39,11 +39,11 @@ CheckBox {
         }
 
         Rectangle {
-            width: 16
-            height: 16
-            radius: 8
-            y: 4
-            x: control.checked ? parent.width - width - 4 : 4
+            height: parent.height - 2 * Theme.space1
+            width: height
+            radius: height / 2
+            y: Theme.space1
+            x: control.checked ? parent.width - width - Theme.space1 : Theme.space1
             color: control.checked ? Theme.buttonPrimaryText
                  : control.enabled ? Theme.strokeControl : Theme.strokeSubtle
             Behavior on x { NumberAnimation { duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }

@@ -4,7 +4,7 @@
 // 3:1), the accent edge while typing, and the focus ring when reached with
 // the keyboard. `mono` for addresses, ports and IDs; `error` turns the edge
 // to the error colour (the message goes under it, with an icon); `search`
-// adds the search icon in front and a button that clears it.
+// adds the search icon in front and a button that clears it (Esc too).
 import QtQuick
 import QtQuick.Controls.Basic
 
@@ -32,6 +32,21 @@ TextField {
     readonly property bool keyboardFocus: activeFocus && (focusReason === Qt.TabFocusReason
                                                          || focusReason === Qt.BacktabFocusReason
                                                          || focusReason === Qt.ShortcutFocusReason)
+
+    // Clears as a person would: textEdited follows, so callers that filter on it see the empty text.
+    function clearSearch() {
+        clear()
+        textEdited()
+    }
+    // Esc clears a search field (its Clear button stays out of the Tab
+    // order). onPressed, not onEscapePressed: a caller's own Esc handler runs
+    // first and wins, and a field with nothing to clear passes Esc on.
+    Keys.onPressed: (event) => {
+        if (event.key === Qt.Key_Escape && search && text.length > 0) {
+            clearSearch()
+            event.accepted = true
+        }
+    }
 
     background: Rectangle {
         radius: height / 2
@@ -64,6 +79,6 @@ TextField {
         iconName: "close"
         focusPolicy: Qt.NoFocus
         ToolTip.text: qsTr("Clear")
-        onClicked: field.clear()
+        onClicked: field.clearSearch()
     }
 }
