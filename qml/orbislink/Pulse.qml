@@ -21,7 +21,9 @@ Rectangle {
         id: beats
         running: pulse.visible && Theme.loops
         loops: Theme.pulseBeatsMax
-        NumberAnimation { target: pulse; property: "opacity"; to: 0.35; duration: Theme.pulseBeat / 2 }
+        // Stopped mid-beat (Motion turned down, the dot hidden): whole again.
+        onRunningChanged: if (!running) pulse.opacity = 1
+        NumberAnimation { target: pulse; property: "opacity"; to: Theme.pulseDimOpacity; duration: Theme.pulseBeat / 2 }
         NumberAnimation { target: pulse; property: "opacity"; to: 1; duration: Theme.pulseBeat / 2 }
     }
 }

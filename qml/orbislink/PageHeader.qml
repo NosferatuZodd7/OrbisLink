@@ -36,7 +36,7 @@ Item {
     // The title's need (up to 240 px of it): past it the actions move down
     // instead of squeezing the title to a few letters.
     readonly property real titleNeed: header.title.length > 0
-                                      ? Math.min(Math.ceil(titleMetrics.advanceWidth), Theme.space12 * 5) + Theme.space4
+                                      ? Math.min(Math.ceil(titleMetrics.advanceWidth), Theme.pageTitleMin) + Theme.space4
                                       : 0
     readonly property bool stacked: header.width > 0 && actionRow.implicitWidth > 0 && header.title.length > 0
                                     && titleNeed + actionRow.implicitWidth > header.width

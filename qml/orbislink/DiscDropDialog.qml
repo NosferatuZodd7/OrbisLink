@@ -43,7 +43,7 @@ GlassDialog {
     contentItem: ScrollView {
         id: scroll
         clip: true
-        implicitHeight: Math.min(column.implicitHeight, Theme.space12 * 7)
+        implicitHeight: Math.min(column.implicitHeight, Theme.dialogListMaxHeight)
         contentWidth: availableWidth
         // Plain positioners in the delegates (no Layouts inside a Repeater).
         Column {

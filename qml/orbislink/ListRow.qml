@@ -37,9 +37,9 @@ FocusScope {
     signal menuRequested(Item from)
 
     implicitHeight: meta.length > 0 ? Theme.rowHeightTwoLine : Theme.rowHeight
-    implicitWidth: Theme.space12 * 8
+    implicitWidth: Theme.listRowWidth
     activeFocusOnTab: true
-    opacity: enabled ? 1 : 0.5
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     Accessible.role: Accessible.ListItem
     Accessible.name: meta.length > 0 ? title + ", " + meta : title
