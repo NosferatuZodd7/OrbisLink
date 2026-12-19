@@ -86,8 +86,8 @@ GlassDialog {
                     model: dialog.searching && dialog.found.length === 0 ? 2 : 0
                     SkeletonRow {
                         Layout.fillWidth: true
-                        Layout.topMargin: Theme.space2
-                        Layout.bottomMargin: Theme.space2
+                        flat: true
+                        delay: index * Theme.fast
                     }
                 }
 
@@ -146,7 +146,7 @@ GlassDialog {
             spacing: Theme.space2
             StyledField {
                 id: consoleNameField
-                Layout.preferredWidth: 160
+                Layout.preferredWidth: Theme.fieldNameWidth
                 placeholderText: qsTr("Name (optional)")
             }
             StyledField {

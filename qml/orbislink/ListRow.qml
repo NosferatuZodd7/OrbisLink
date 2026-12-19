@@ -6,7 +6,7 @@
 // right in mono, the row's main action (the children: one labelled chip
 // button, always visible) and "⋯" for the rest. Under the mouse the hover
 // wash; picked, the selection fill and a 3 px bar on the left; keyboard
-// focus draws the ring inside the row. Enter does the main thing
+// focus draws the ring inside the row. Enter or Space does the main thing
 // (`activated`), Shift+F10 or the menu key opens the menu.
 //
 //   ListRow {
@@ -45,8 +45,10 @@ FocusScope {
     Accessible.name: meta.length > 0 ? title + ", " + meta : title
     Accessible.selected: selected
 
+    Accessible.onPressAction: activated()
     Keys.onReturnPressed: activated()
     Keys.onEnterPressed: activated()
+    Keys.onSpacePressed: activated()
     Keys.onMenuPressed: if (hasMenu) menuRequested(moreButton)
     Keys.onPressed: (event) => {
         if (hasMenu && event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)) {

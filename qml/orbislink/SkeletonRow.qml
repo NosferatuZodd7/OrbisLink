@@ -10,13 +10,16 @@ Rectangle {
     id: row
     // A file's line (an icon, its name, its size) instead of a card.
     property bool compact: false
+    // A list row's shape (ListRow, two lines): no plate of its own, for a
+    // list whose rows have none.
+    property bool flat: false
     // Rows one under the other start their sweep a little apart.
     property int delay: 0
 
     implicitHeight: compact ? Theme.rowHeight : Theme.rowHeightTwoLine
     radius: Theme.radiusRow
-    color: compact ? "transparent" : Theme.surfaceRaised
-    border.width: compact ? 0 : Theme.hairline
+    color: compact || flat ? "transparent" : Theme.surfaceRaised
+    border.width: compact || flat ? 0 : Theme.hairline
     border.color: Theme.strokeSubtle
     clip: true
 
