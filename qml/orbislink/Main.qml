@@ -346,6 +346,11 @@ ApplicationWindow {
         anchors.fill: parent
         sourceComponent: Theme.orbit ? orbitRoom : glassRoom
     }
+    // The theme's three inputs: Motion is the saved background_animation
+    // ("on" is Full), for the whole interface; the pixel ratio; the renderer.
+    Binding { target: Theme; property: "motion"; value: ["reduced", "off"].indexOf(app.backgroundAnimation) >= 0 ? app.backgroundAnimation : "full" }
+    Binding { target: Theme; property: "dpr"; value: Screen.devicePixelRatio }
+    Binding { target: Theme; property: "software"; value: typeof softwareRendering !== "undefined" && softwareRendering === true }
     Component {
         id: glassRoom
         GlassBackground {}
@@ -354,7 +359,7 @@ ApplicationWindow {
         id: orbitRoom
         OrbitBackground {
             scenePalette: Theme.orbitPalette
-            fps: Orbit.frameRate(app.backgroundAnimation, window.anyStreaming,
+            fps: Orbit.frameRate(Theme.software && Theme.motion === "full" ? "reduced" : app.backgroundAnimation, window.anyStreaming,
                                  window.visibility === Window.Minimized,
                                  !window.visible || window.visibility === Window.Hidden
                                  || Qt.application.state === Qt.ApplicationInactive
@@ -432,7 +437,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     // In full screen the picture has the whole window.
-                    color: window.streamFullscreen ? "transparent" : Qt.rgba(1, 1, 1, fillAlpha)
+                    color: window.streamFullscreen ? "transparent" : fill
                     border.width: window.streamFullscreen ? 0 : 1
                     radius: window.streamFullscreen ? 0 : Theme.radiusPane
 
@@ -596,7 +601,7 @@ ApplicationWindow {
                     level: window.panelFloats ? "secondary" : "primary"
                     // Floating over the page: as solid as a dialog, so the page
                     // under it does not show through the files.
-                    color: window.panelFloats ? Theme.dialogFill : Qt.rgba(1, 1, 1, fillAlpha)
+                    color: window.panelFloats ? Theme.dialogFill : fill
                     visible: window.panelShown
 
                     ColumnLayout {

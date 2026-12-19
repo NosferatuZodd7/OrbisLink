@@ -4301,37 +4301,37 @@
         <translation>ShadowMountPlus</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="616"/>
+        <location filename="../qml/orbislink/Main.qml" line="621"/>
         <source>Transfers</source>
         <translation>Transferências</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="628"/>
+        <location filename="../qml/orbislink/Main.qml" line="633"/>
         <source>Hide the transfers (F9)</source>
         <translation>Esconder as transferências (F9)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="652"/>
+        <location filename="../qml/orbislink/Main.qml" line="657"/>
         <source>Queue (%1)</source>
         <translation>Fila (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="653"/>
+        <location filename="../qml/orbislink/Main.qml" line="658"/>
         <source>Queue</source>
         <translation>Fila</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="655"/>
+        <location filename="../qml/orbislink/Main.qml" line="660"/>
         <source>Files (FTP)</source>
         <translation>Ficheiros (FTP)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="795"/>
+        <location filename="../qml/orbislink/Main.qml" line="800"/>
         <source>Nothing was sent: drop the files on “Install directly” or “Send over FTP”.</source>
         <translation>Nada foi enviado: larga os ficheiros em “Instalar diretamente” ou “Enviar por FTP”.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="566"/>
+        <location filename="../qml/orbislink/Main.qml" line="571"/>
         <source>Local HTTP: %1</source>
         <translation>HTTP local: %1</translation>
     </message>
@@ -12495,6 +12495,44 @@
         <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="263"/>
         <source>The Account ID is a 64-bit number belonging to the PSN account that uses the console — it is not the username. Paste it however you have it: hexadecimal, decimal or already in base64. The console only accepts the base64 form, and that conversion now happens here.</source>
         <translation>O Account ID é um número de 64 bits da conta PSN que usa a consola — não é o nome de utilizador. Cola-o como o tiveres: em hexadecimal, em decimal ou já em base64. A consola só aceita a forma em base64, e essa conversão passa a ser feita aqui.</translation>
+    </message>
+</context>
+<context>
+    <name>Theme</name>
+    <message>
+        <location filename="../qml/orbislink/Theme.qml" line="358"/>
+        <source>Ready</source>
+        <translation>Pronta</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/Theme.qml" line="359"/>
+        <source>Connects directly</source>
+        <translation>Liga diretamente</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/Theme.qml" line="360"/>
+        <source>Not registered for Remote Play</source>
+        <translation>Não registada para Remote Play</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/Theme.qml" line="361"/>
+        <source>Not responding</source>
+        <translation>Não responde</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/Theme.qml" line="362"/>
+        <source>In rest mode</source>
+        <translation>Em repouso</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/Theme.qml" line="363"/>
+        <source>Checking…</source>
+        <translation>A verificar…</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/Theme.qml" line="364"/>
+        <source>Remote Play is not in this build</source>
+        <translation>Remote Play não incluído nesta versão</translation>
     </message>
 </context>
 <context>

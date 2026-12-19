@@ -409,6 +409,8 @@ int main(int argc, char **argv)
 	engine.rootContext()->setContextProperty(QStringLiteral("softwareRendering"),
 		QQuickWindow::sceneGraphBackend() == QLatin1String("software")
 			|| qEnvironmentVariable("QT_QUICK_BACKEND") == QLatin1String("software"));
+	// The Qt the app runs on (OrbitBackground.qml: the soft filter needs 6.5).
+	engine.rootContext()->setContextProperty(QStringLiteral("qtRuntimeVersion"), QString::fromLatin1(qVersion()));
 	engine.rootContext()->setContextProperty(QStringLiteral("app"), controller.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("games"), games.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("saves"), saves.get());

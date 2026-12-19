@@ -10,7 +10,7 @@ import QtQuick.Layouts
 
 Plate {
     id: bar
-    level: "primary"
+    level: "chrome"
 
     property int transfers: 0
     property bool transfersOpen: false

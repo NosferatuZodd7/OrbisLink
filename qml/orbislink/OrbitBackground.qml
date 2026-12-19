@@ -70,8 +70,9 @@ Item {
 
     Loader {
         anchors.fill: parent
-        readonly property var qtVersion: Qt.version.split(".").map(Number)
-        active: (qtVersion[0] > 6 || qtVersion[1] >= 5)
+        readonly property var qtVersion: (typeof qtRuntimeVersion === "string" ? qtRuntimeVersion : "6.4")
+                                         .split(".").map(Number)
+        active: (qtVersion[0] > 6 || qtVersion[1] >= 5) && !Theme.software
                 && GraphicsInfo.api !== GraphicsInfo.Unknown && GraphicsInfo.api !== GraphicsInfo.Software
         source: "OrbitSoft.qml"
         onLoaded: item.source = canvas

@@ -1,115 +1,110 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A pane of glass: the one surface the interface is built of.
+// A surface: the one shape the interface is built of. Its level says where
+// it sits, back to front (Theme tokens):
+// * "chrome"  — the sidebar and the toolbar band: translucent over the
+//               backdrop, a hairline edge lit along the top.
+// * "content" — the page pane and the docked transfers: the same, a little
+//               more opaque. (The old "primary".)
+// * "raised"  — what sits inside a pane: a card, a group of settings, a list.
+//               Solid, so nothing translucent sits on something translucent.
+//               The default (the old "subtle").
+// * "sunken"  — a well one step below its pane: a log, a file list, a track.
+//               (Also `sunken: true`.)
+// * "overlay" — menus, tooltips, toasts, a floating pane: with a shadow.
+//               (The old "secondary".)
+// * "dialog"  — a dialog's sheet, with the deepest shadow.
+// * "window"  — the one pane the application may sit in.
 //
-// Four weights (level):
-// * "window"    — the one large pane the whole application sits in, floating
-//                 over the room, with a soft shadow.
-// * "primary"   — a pane inside it (navigation, toolbar, the page, the
-//                 transfers): clearer glass with a luminous white edge.
-// * "secondary" — toolbars, menus, popovers and floating actions over a pane.
-// * "subtle"    — what sits inside a pane (a card, a group of settings, a
-//                 list): barely there, so glass is never stacked on glass.
-//
-// Every weight has the same parts: a translucent fill a little lighter at
-// the top, a fine edge lit along its upper side, and — for the two that
-// float — a shadow underneath. There is no live blur: the room behind is
-// painted already out of focus (GlassBackground), so the panes read as
-// frosted without costing the GPU anything.
-//
-// * ornate: a champagne edge, for the single thing a screen is about (the
-//   console in use, the makers in About). Rarely.
-// * sunken: a well one step below its pane (a log, a file list).
-// * hoverable: the edge brightens under the mouse.
+// * selected: what is chosen (the console in use): the selection fill and a
+//   stronger edge. (`ornate` is its old name.)
+// * glow: the soft glow under the console card in use.
+// * hoverable: a wash under the mouse.
+// * padding: the card padding its content keeps from the edge; children
+//   anchor to `contentRect`-style margins of this much, never to the edge.
 import QtQuick
 
 Rectangle {
     id: plate
 
-    property string level: "subtle"
+    property string level: "raised"
+    property bool selected: false
     property bool ornate: false
     property bool sunken: false
+    property bool glow: false
     property bool hoverable: false
+    property int padding: Theme.cardPadding
     readonly property bool hovered: hoverable && hover.hovered
 
-    readonly property bool floating: (level === "window" || level === "secondary") && !sunken
-    readonly property real fillAlpha: sunken ? (Theme.light ? 0.30 : 0.22)
-                                     : level === "window" ? Theme.glassWindow
-                                     : level === "primary" ? Theme.glassPrimary
-                                     : level === "secondary" ? Theme.glassSecondary
-                                     : Theme.light ? Theme.glassSubtle : Theme.glassSubtle + (hovered ? 0.04 : 0)
+    // The old names of the levels still work.
+    readonly property string kind: sunken ? "sunken"
+                                 : level === "primary" ? "content"
+                                 : level === "secondary" ? "overlay"
+                                 : level === "subtle" ? "raised"
+                                 : level
+    readonly property bool chosen: selected || ornate
+    readonly property bool floating: kind === "overlay" || kind === "dialog" || kind === "window"
+    readonly property bool pane: kind === "chrome" || kind === "content" || kind === "window"
 
-    radius: level === "window" ? Theme.radiusWindow : level === "primary" ? Theme.radiusPane : Theme.radius
-    color: sunken ? (Theme.light ? Qt.rgba(1, 1, 1, fillAlpha) : Qt.rgba(0, 0, 0, fillAlpha))
-         : (level === "subtle" || level === "primary") && !Theme.light ? Qt.rgba(1, 1, 1, fillAlpha)
-         : level === "primary" ? Qt.rgba(1, 1, 1, fillAlpha)
-         : Qt.rgba(Theme.panel.r, Theme.panel.g, Theme.panel.b, fillAlpha)
-    border.width: 1
-    border.color: plate.ornate ? Theme.alpha(Theme.brass, 0.70)
-                : plate.hovered ? (Theme.light ? Theme.lightHairlineStrong : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.16))
-                : plate.sunken ? Theme.glassEdge
-                : level === "primary" || level === "window" ? (Theme.light ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.12))
-                // On Daylight a white edge would vanish on a white dialog.
-                : Theme.light ? Theme.lightHairline : Theme.glassEdge
-    Behavior on border.color { ColorAnimation { duration: Theme.fast } }
+    radius: kind === "window" ? Theme.radiusWindow
+          : kind === "chrome" || kind === "content" ? Theme.radiusPane
+          : kind === "dialog" ? Theme.radiusDialog
+          : Theme.radiusCard
+    // The level's own fill (callers that change `color` for a while go back to it).
+    readonly property color fill: chosen ? Theme.selectionFill
+         : kind === "chrome" ? Theme.withAlpha(Theme.surfaceChrome, Theme.surfaceChromeOpacity)
+         : kind === "content" ? Theme.withAlpha(Theme.surfaceContent, Theme.surfaceContentOpacity)
+         : kind === "sunken" ? Theme.surfaceSunken
+         : kind === "overlay" ? Theme.withAlpha(Theme.surfaceOverlay, Theme.surfaceOverlayOpacity)
+         : kind === "dialog" ? Theme.withAlpha(Theme.surfaceDialog, Theme.surfaceDialogOpacity)
+         : kind === "window" ? Theme.withAlpha(Theme.surfaceBase, Theme.surfaceBaseOpacity)
+         : Theme.surfaceRaised
+    color: fill
+    border.width: chosen ? 2 * Theme.hairline : Theme.hairline
+    border.color: chosen ? Theme.selectionEdge : Theme.strokeSubtle
     Behavior on color { ColorAnimation { duration: Theme.fast } }
+    Behavior on border.color { ColorAnimation { duration: Theme.fast } }
 
-    // The shadow, under the pane (below the parent's own fill).
-    Rectangle {
+    // The shadow (or the glow of the card in use), under the surface: a
+    // 9-slice picture, the same under every renderer.
+    BorderImage {
+        readonly property var spec: Theme.shadowFor(plate.glow ? "inUse" : plate.kind)
         z: -1
-        visible: plate.floating
+        visible: plate.floating || plate.glow
         anchors.fill: parent
-        anchors.topMargin: 10
-        anchors.bottomMargin: -14
-        anchors.leftMargin: 6
-        anchors.rightMargin: 6
-        radius: plate.radius + 6
-        color: Qt.rgba(0, 0, 0, Theme.light ? 0.06 : 0.20)
+        anchors.margins: -spec.inset
+        anchors.topMargin: -spec.inset + spec.y
+        anchors.bottomMargin: -spec.inset - spec.y
+        source: visible ? spec.source : ""
+        border { left: spec.border; right: spec.border; top: spec.border; bottom: spec.border }
+        opacity: spec.opacity
+        smooth: true
+    }
+
+    // The lit top edge of the panes: the frame's upper part in the highlight.
+    Item {
+        visible: plate.pane && !plate.chosen
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        height: plate.radius
+        clip: true
         Rectangle {
-            anchors.fill: parent
-            anchors.margins: -6
-            radius: parent.radius + 6
-            color: Qt.rgba(0, 0, 0, Theme.light ? 0.03 : 0.10)
+            width: parent.width
+            height: plate.height
+            radius: plate.radius
+            color: "transparent"
+            border.width: Theme.hairline
+            border.color: Theme.strokeHighlight
         }
     }
 
-    // The light on the glass: a sheen from the top, fading by mid-height.
+    // The hover wash, over the surface's own fill.
     Rectangle {
-        visible: !plate.sunken
         anchors.fill: parent
-        anchors.margins: 1
-        radius: Math.max(0, plate.radius - 1)
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.light ? 0.38 : Theme.glassHighlight + (plate.floating ? 0.03 : 0)) }
-            GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0) }
-        }
-    }
-
-    // The lit upper edge: a hairline that is brightest in the middle.
-    Rectangle {
-        visible: !plate.sunken
-        anchors.top: parent.top
-        anchors.topMargin: 1
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: parent.width - plate.radius * 1.6
-        height: 1
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0) }
-            GradientStop { position: 0.5; color: plate.ornate ? Theme.alpha(Theme.brass, 0.9) : Theme.glassStrokeTop }
-            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
-        }
-    }
-
-    // Ornate: a second, fainter champagne edge inside the first.
-    Rectangle {
-        visible: plate.ornate
-        anchors.fill: parent
-        anchors.margins: 4
-        radius: Math.max(0, plate.radius - 4)
-        color: "transparent"
-        border.width: 1
-        border.color: Theme.alpha(Theme.brass, 0.22)
+        radius: plate.radius
+        color: Theme.hoverFill
+        opacity: plate.hovered ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: Theme.fast } }
     }
 
     HoverHandler { id: hover; enabled: plate.hoverable }

@@ -22,11 +22,12 @@ export const PALETTES = {
         highlight: [90, 215, 255], dot: [238, 246, 255], glow: [140, 180, 255],
         crystal: [190, 185, 255], star: [200, 210, 255], wire: [150, 175, 255]
     },
+    // Neutral greys with a cool highlight: no warm hue (Orbis graphite).
     graphite: {
-        bgInner: '#232328', bgOuter: '#0b0b0d',
+        bgInner: '#1a1d23', bgOuter: '#0a0b0e',
         rod: [158, 188, 216], rodEdge: [210, 225, 240],
-        highlight: [216, 195, 160], dot: [244, 241, 234], glow: [216, 195, 160],
-        crystal: [244, 241, 234], star: [244, 241, 234], wire: [169, 164, 156]
+        highlight: [120, 205, 245], dot: [237, 239, 243], glow: [150, 190, 232],
+        crystal: [237, 239, 243], star: [237, 239, 243], wire: [154, 161, 174]
     }
 };
 

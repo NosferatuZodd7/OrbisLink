@@ -17,6 +17,15 @@
         <file>caustics.png</file>
         <file>room-dark.jpg</file>
         <file>room-light.jpg</file>
+        <!-- Shadows under floating surfaces (scripts/make-shadows.py). -->
+        <file>shadow/e1-dark.png</file>
+        <file>shadow/e1-light.png</file>
+        <file>shadow/e2-dark.png</file>
+        <file>shadow/e2-light.png</file>
+        <file>shadow/e3-dark.png</file>
+        <file>shadow/e3-light.png</file>
+        <file>shadow/glow-dark.png</file>
+        <file>shadow/glow-light.png</file>
         <!-- The card about OrbisLink TV (scripts/make-sibling-tip-assets.py). -->
         <file>sibling/tv-logo.png</file>
         <file>sibling/tv-logo@2x.png</file>

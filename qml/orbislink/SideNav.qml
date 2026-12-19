@@ -14,7 +14,7 @@ import QtQuick.Layouts
 
 Plate {
     id: nav
-    level: "primary"
+    level: "chrome"
 
     property bool compact: false
     // The queue's count and whether the transfers' panel is open (Main.qml).
