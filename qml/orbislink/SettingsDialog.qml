@@ -1751,7 +1751,7 @@ Dialog {
                                 }
                             }
                             // On the test builds: the stable channel, apart. A newer stable
-                            // version is lit in pink; a click offers to switch.
+                            // version is lit in the accent; a click offers to switch.
                             Item {
                                 id: stableBox
                                 readonly property bool fresh: app.stableUpdateVersion.length > 0
@@ -1770,12 +1770,12 @@ Dialog {
                                     anchors.verticalCenter: parent.verticalCenter
                                     height: stableColumn.implicitHeight + 16
                                     radius: Theme.radiusField
-                                    // Always night, so the pink reads in every theme.
-                                    color: "#141019"
+                                    readonly property color lit: Theme.light ? Qt.darker(Theme.accent, 1.3) : Theme.accent
+                                    color: Theme.controlFill
                                     border.width: 1
                                     border.color: stableBox.fresh
-                                                  ? (stableArea.containsMouse ? "#FF4FD8" : Qt.rgba(1, 0.31, 0.85, 0.55))
-                                                  : Qt.rgba(1, 1, 1, 0.10)
+                                                  ? (stableArea.containsMouse ? lit : Theme.alpha(lit, 0.55))
+                                                  : Theme.glassEdge
                                     Behavior on border.color { ColorAnimation { duration: Theme.fast } }
                                     ColumnLayout {
                                         id: stableColumn
@@ -1793,7 +1793,7 @@ Dialog {
                                             Layout.bottomMargin: 4
                                             text: stableBox.fresh ? qsTr("STABLE %1").arg(app.stableUpdateVersion)
                                                                   : qsTr("STABLE")
-                                            color: stableBox.fresh ? "#FF8FE5" : "#F6F3EE"
+                                            color: stableBox.fresh ? stableCard.lit : Theme.ink
                                             font.family: Theme.fontMono
                                             font.pixelSize: 22
                                             font.weight: Font.DemiBold
@@ -1805,7 +1805,7 @@ Dialog {
                                             Layout.rightMargin: 16
                                             horizontalAlignment: Text.AlignHCenter
                                             wrapMode: Text.WordWrap
-                                            color: stableBox.fresh ? "#F6C6EC" : Qt.rgba(246 / 255, 243 / 255, 238 / 255, 0.6)
+                                            color: stableBox.fresh ? Theme.text : Theme.textSecondary
                                             font.pixelSize: Theme.fontSmall
                                             text: stableBox.fresh
                                                   ? qsTr("A new stable version is out. Click to leave the test builds "

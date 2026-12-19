@@ -31,7 +31,8 @@ Plate {
     readonly property bool live: window.anyStreaming
     // The console in use has no FTP answering (checked, not still being
     // checked): the pages that read it over FTP say so in the list.
-    readonly property bool noFtp: app.ftpState === "unavailable" || app.ftpState === "not-applicable"
+    readonly property bool noFtp: app.consoles.length > 0
+                                  && (app.ftpState === "unavailable" || app.ftpState === "not-applicable")
     readonly property string noFtpHint: qsTr("The console's FTP is not answering: this page shows only what is "
                                              + "on this PC until it does.")
     // The page lit: the one open over the picture, or in the main area.

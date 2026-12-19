@@ -527,6 +527,14 @@ FocusScope {
                         : root.onlyCopied ? qsTr("No game's trophies are copied to this PC yet.")
                         : qsTr("Read the console to see its users' trophies.")
                 }
+                StyledButton {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: app.canUseFtp && !trophies.ps5
+                    primary: true
+                    iconName: "refresh"
+                    text: qsTr("Read the console")
+                    onClicked: trophies.refresh()
+                }
             }
         }
 

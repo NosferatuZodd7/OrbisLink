@@ -377,6 +377,13 @@ Item {
                                  + "kstuff and ShadowMountPlus running, to install app folders; packages wait "
                                  + "in the queue for its installer.").arg(store.targetName)
                 }
+                StyledButton {
+                    visible: store.consoles.length === 0
+                    chip: true
+                    iconName: "settings"
+                    text: qsTr("Open the settings")
+                    onClicked: window.openSettings(0)
+                }
             }
         }
 

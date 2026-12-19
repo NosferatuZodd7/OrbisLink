@@ -183,6 +183,13 @@ Item {
                     text: captures.readError.length > 0 ? qsTr("Try again") : qsTr("Read the console")
                     onClicked: captures.refresh()
                 }
+                // The hint above names the tab: one click opens it.
+                StyledButton {
+                    visible: app.canUseFtp && captures.scanned && captures.readError.length === 0 && !captures.ps5
+                    iconName: "folder"
+                    text: qsTr("Open the Files (FTP) tab")
+                    onClicked: app.openFiles()
+                }
             }
 
             GridView {

@@ -132,8 +132,7 @@ Item {
         // asks which; with --demo-stream it goes into a session with no console.
         "connect": [2500, function () { first("ConsoleCard").connect() }],
         "rest-mode": [2500, function () { first("ConsoleCard").connect() }, 2500, function () {
-            first(function (o) { return o.ctrl !== undefined && typeof o.ask === "function" },
-                  first("StreamArea")).ask(stream)
+            named("restDialog", first("StreamArea")).ask(stream)
         }],
         "login-pin": [2500, function () {
             first(function (o) { return o.incorrect !== undefined && o.asker !== undefined },

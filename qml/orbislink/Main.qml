@@ -236,6 +236,12 @@ ApplicationWindow {
         showHome()
     }
     // The consoles — or, while Remote Play plays, the picture alone.
+    // Settings, open at one section (the hints that name a setting).
+    function openSettings(section) {
+        settingsDialog.loadValues()
+        settingsDialog.section = section
+        settingsDialog.open()
+    }
     function showHome() {
         overSection = ""
         view = "home"
@@ -780,10 +786,14 @@ ApplicationWindow {
         onExited: overlay.hide()
         onDropped: function(drop) {
             app.noteDrag("dropped", drop.hasUrls)
-            if (drop.hasUrls && overlay.dropAt(drop.x, drop.y, drop.urls))
+            if (drop.hasUrls && overlay.dropAt(drop.x, drop.y, drop.urls)) {
                 drop.accept()
-            else
+            } else {
                 overlay.hide()
+                // A drop that missed both targets says so, rather than vanish.
+                if (drop.hasUrls)
+                    toast.show(qsTr("Nothing was sent: drop the files on “Install directly” or “Send over FTP”."), false)
+            }
         }
     }
 

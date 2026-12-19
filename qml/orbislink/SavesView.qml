@@ -2263,6 +2263,13 @@ Item {
                     text: qsTr("Unlink")
                     onClicked: { saves.linkAccount(linkDialog.user.user, ""); linkDialog.close() }
                 }
+                // No Account IDs yet: the way to Settings → Account IDs, which the text names.
+                StyledButton {
+                    visible: app.accounts.length === 0
+                    iconName: "settings"
+                    text: qsTr("Open the settings")
+                    onClicked: { linkDialog.close(); window.openSettings(1) }
+                }
                 Item { Layout.fillWidth: true }
                 StyledButton {
                     text: qsTr("Close")
