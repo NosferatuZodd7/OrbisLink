@@ -3,8 +3,10 @@
 // The top of every dialog (GlassDialog's header): an optional group label
 // over the title (what kind of dialog this is, or whose: a game's name), the
 // title in the heading type (two lines at most), an optional ‹ back before it
-// and the close button in the top right corner, always at the same place.
-// The dialog padding (24) on the left, a fixed gap under it.
+// and the close button in the top right corner; both buttons are centred on
+// the title's first line. The dialog padding (24) on the left, a fixed gap
+// under it. With a back button the title (and group label) starts after it,
+// indented from the body's column: the ‹ sits in the padding's place.
 import QtQuick
 import QtQuick.Controls.Basic
 
@@ -75,8 +77,8 @@ Item {
         id: closeButton
         visible: header.closable
         x: parent.width - width - Theme.space4
-        // centred on the title's first line when there is no group label
-        y: Theme.dialogPadding + Math.round((Theme.lineHeading - height) / 2)
+        // centred on the title's first line, as the back button, group label or not
+        y: titleColumn.y + titleText.y + Math.round((Theme.lineHeading - height) / 2)
         iconName: "close"
         Accessible.name: qsTr("Close")
         ToolTip.visible: hovered
