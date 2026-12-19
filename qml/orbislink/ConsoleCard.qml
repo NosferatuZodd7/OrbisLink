@@ -1,24 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A saved console, as a card of glass you click.
+// A saved console, as a card (Plate "raised"; the console in use selected,
+// with its glow).
 //
-// Two ways in, one button each at the foot of the plate:
+// From the top: the kind (PS4 / PS5) as the title, with the jailbreak's tag
+// beside it, and on the right the account chip (on the console in use) or
+// "Use this console" and the trash (on the others), then "⋯"; the name and
+// the address in mono; one status row from the one state table
+// (Theme.stateIcon / stateWord); a line saying what to check, when there is
+// one; and at the foot the ways in:
 //
-// * Remote Play: the app asks the console how it is, wakes it if it is in
-//   rest mode, waits for it to be ready and connects — or opens registration,
-//   if this PC is not registered on it yet. While that is going on, the
-//   button cancels. FTP and the installer work alongside.
-// * FTP: only the file browser, as an alternative to FileZilla.
+// * The main button, by state: Play, Wake (rest mode), Register this PC (on
+//   the console in use, not registered yet) or Cancel (while it connects).
+//   Only the card in use has it as the primary, at the large size (44); on
+//   the others it is a 28 px chip, and it makes that console the one in use
+//   and connects, in one click.
+// * Files (FTP): the file browser only. A console that had FTP keeps the
+//   button while its FTP does not answer, disabled, with the reason under it.
 //
-// A click anywhere else on the plate starts the console's preferred one
-// (chosen when adding or editing it). On another console (not the one in
-// use), either makes it the console in use first; the ✕ in its corner
-// removes it from the list.
-//
-// The console in use is a brighter pane with a ring of glass around it and
-// the selection edge: it is what the rest of the page is about. The others
-// are barely-there glass that brightens under the mouse. A console with a
-// jailbreak carries its tag (padlock and the jailbreak's name).
+// One meaning per gesture: a click on the body of a card that is not in use
+// makes that console the one in use (tooltip "Use Sala PS4"); on the card in
+// use it only takes the focus. Forget: the trash arms in place into
+// "Forget Sala PS4?" (Esc or 4 s disarm it; Delete on the card arms it too),
+// a second click forgets it, and the page offers Undo. "⋯ › Forget this
+// console…" arms the same button.
 import QtQuick
 import QtQuick.Controls.Basic
 
@@ -46,20 +51,20 @@ Item {
     property string address: ""
     // False for the other consoles in the list.
     property bool current: true
-    // Whether the console answers on FTP. Without it (a PS5 with no
-    // jailbreak, a PS4 without GoldHEN's FTP) there is no FTP button, and
-    // the card always starts Remote Play.
+    // Whether the console answers on FTP now.
     property bool ftpAvailable: false
     // Lit for a moment, to show where a console that was just registered is.
     property bool spotlight: false
-    // What a click on the card starts: "remoteplay" or "ftp".
+    // The preferred way in: "remoteplay" or "ftp" (chosen when adding it).
     property string startMode: "remoteplay"
     readonly property bool prefersFtp: startMode === "ftp" && ftpAvailable
     // Which homebrew enabler it runs ("GoldHEN", "etaHEN", "HEN"), once known.
     property string jailbreak: ""
-    // The card's colour: bronze when the console has a jailbreak (its FTP
-    // answers), the accent otherwise.
-    readonly property color tone: ftpAvailable ? Theme.hen : Theme.accent
+    // A console known to have FTP (it answered before, or it was added for
+    // FTP) keeps its Files button while FTP does not answer, disabled.
+    readonly property bool showsFiles: ftpAvailable || jailbreak.length > 0 || startMode === "ftp"
+    // The last console cannot be forgotten (AppController::removeConsole).
+    property bool forgettable: true
 
     // The saved accounts ([{ label, accountId }]), the one Remote Play uses
     // on this console (base64) and the ones registered on it. Only the
@@ -74,32 +79,42 @@ Item {
                 return accounts[i].label.length > 0 ? accounts[i].label : qsTr("Account %1").arg(i + 1)
         return qsTr("Choose an account")
     }
+    readonly property string shownName: name.length > 0 ? name : qsTr("Console")
 
     signal connect()
     signal cancel()
     signal edit()
+    // Make this console the one in use, without connecting.
+    signal use()
+    // Make it the one in use and connect, in one click.
     signal choose()
     signal remove()
     signal openFtp()
+    signal details()
     signal chooseAccount(string accountId)
     signal manageAccounts()
 
-    // The ✕ asks for a second click before removing.
+    // Forget: the first click arms, the second forgets.
     property bool confirmRemoval: false
+    function arm() {
+        if (!forgettable)
+            return
+        confirmRemoval = true
+        forgetArmed.forceActiveFocus()
+    }
+    function disarm() {
+        if (!confirmRemoval)
+            return
+        confirmRemoval = false
+        card.forceActiveFocus()
+    }
+    onConfirmRemovalChanged: if (!confirmRemoval && forgetArmed.activeFocus) card.forceActiveFocus()
     Timer {
         running: card.confirmRemoval
-        interval: 3500
+        interval: 4000
         onTriggered: card.confirmRemoval = false
     }
 
-    // What the click does now.
-    readonly property string actionName: {
-        if (prefersFtp) return "ftp"
-        if (!available) return ""
-        if (!current) return "choose"
-        if (connecting || stage.length > 0) return "cancel"
-        return "connect"
-    }
     readonly property bool busy: connecting || stage.length > 0 || (current && searching)
 
     // One click, one request: after a click the card takes no other until
@@ -125,12 +140,10 @@ Item {
         interval: 30000
         onTriggered: card.clickLocked = false
     }
-    readonly property bool checking: busy || (status === "unknown" && available)
 
-    // The state as one word, which decides the colour and the icon.
+    // The state as one word (Theme's table gives its colour, icon and word).
     readonly property string mood: {
         if (!available) return "off"
-        if (confirmRemoval) return "remove"
         if (busy) return "busy"
         if (status === "offline") return direct && ftpAvailable ? "direct" : "offline"
         if (status === "unknown") return "busy"
@@ -139,39 +152,25 @@ Item {
         return "ready"
     }
 
-    readonly property color statusColor: mood === "ready" || mood === "direct" ? Theme.ok
-                                       : mood === "unregistered" || mood === "busy" ? Theme.accent
-                                       : mood === "standby" ? Theme.warn
-                                       : mood === "offline" || mood === "remove" ? Theme.error
-                                       : Theme.textSecondary
-    // As text: on Daylight the tones need a darker shade to be read.
-    readonly property color statusInk: Theme.light ? Qt.darker(statusColor, 1.35)
-                                                   : Qt.lighter(statusColor, 1.2)
-
-    readonly property string stateIcon: mood === "ready" || mood === "direct" ? "play"
-                                      : mood === "busy" ? "loader"
-                                      : mood === "standby" ? "moon"
-                                      : mood === "offline" ? "warning"
-                                      : mood === "unregistered" ? "link"
-                                      : mood === "remove" ? "close"
-                                      : "info"
-
-    // The state in a few words; what to do is on the buttons below.
+    // The state in a few words: the table's word, or the step under way.
     readonly property string statusText: {
-        if (!available) return qsTr("Remote Play is not in this build")
-        if (confirmRemoval) return qsTr("Click ✕ again to remove")
         if (current && connecting) return qsTr("Connecting…")
         if (current && stage === "waking") return qsTr("Waking the console…")
         if (current && stage === "checking") return qsTr("Checking the console…")
         if (current && stage === "locating") return qsTr("Looking for it on the network…")
         if (current && searching) return qsTr("Searching for the console…")
-        if (status === "offline" && direct && ftpAvailable) return qsTr("Connects directly")
-        if (status === "offline") return qsTr("Not responding")
-        if (status === "unknown") return qsTr("Checking…")
-        if (current && !registered) return qsTr("Not registered for Remote Play")
-        if (status === "standby") return qsTr("In rest mode")
-        return qsTr("Ready")
+        return Theme.stateWord(mood)
     }
+    // What to check, when the state calls for it (the console in use has
+    // the page's own line for it).
+    readonly property string reason: {
+        if (!available) return qsTr("This build was made without Remote Play.")
+        if (mood === "offline" && !current) return qsTr("Check that it is on and on this network.")
+        return ""
+    }
+    readonly property string filesReason: !showsFiles || ftpAvailable ? ""
+        : status === "offline" ? qsTr("Files need the console to answer.")
+        : qsTr("Its FTP server does not answer.")
 
     function runAction(name) {
         if (name === "cancel") {
@@ -196,433 +195,462 @@ Item {
     // The page sets the width (its grid reflows with the window); this is
     // the plate's natural size.
     implicitWidth: 280
-    implicitHeight: 240
+    implicitHeight: neededHeight
 
-    readonly property bool hover: area.containsMouse && actionName.length > 0 && actionName !== "cancel"
-                                  && !clickLocked
+    // The body: on a card not in use, it makes that console the one in use.
+    readonly property bool usable: !current
+    readonly property bool hover: area.containsMouse && usable
 
-    opacity: !available || (status === "offline" && !area.containsMouse) ? 0.85 : 1.0
-    Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Theme.easeOut } }
-
-    // With the mouse over it, it lifts a little; when pressed, it sinks.
-    scale: area.pressed && hover ? 0.99 : 1.0
-    Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Theme.easeOut } }
+    // The card lifts a little under the mouse (Motion Full only).
     transform: Translate {
-        y: card.hover && !area.pressed ? -3 : 0
-        Behavior on y { NumberAnimation { duration: Theme.normal; easing.type: Theme.easeOut } }
+        y: card.hover && !area.pressed && Theme.motion === "full" ? -2 : 0
+        Behavior on y { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
     }
 
-    // ── The spotlight: an accent ring that breathes a few times.
-    Rectangle {
+    // ── The spotlight: a ring in the focus colour, three beats under Motion
+    // Full, still while it lasts otherwise.
+    FocusRing {
         id: spotlightRing
         anchors.fill: plate
-        anchors.margins: -4
-        radius: plate.radius + 4
-        color: "transparent"
-        border.width: 2
-        border.color: Theme.accent
-        opacity: 0
+        radius: plate.radius + gap
+        border.color: Theme.selectionEdge
+        opacity: card.spotlight && !Theme.loops ? 1 : 0
         SequentialAnimation {
-            running: card.spotlight
-            loops: 3
+            running: card.spotlight && Theme.loops
+            loops: Theme.pulseBeatsMax
             onStopped: spotlightRing.opacity = 0
-            NumberAnimation {
-                target: spotlightRing; property: "opacity"
-                from: 0; to: 0.9; duration: 450; easing.type: Easing.OutCubic
-            }
-            NumberAnimation {
-                target: spotlightRing; property: "opacity"
-                to: 0.2; duration: 650; easing.type: Easing.InOutCubic
-            }
+            NumberAnimation { target: spotlightRing; property: "opacity"; from: 0; to: 1; duration: Theme.pulseBeat / 2 }
+            NumberAnimation { target: spotlightRing; property: "opacity"; to: Theme.pulseDimOpacity; duration: Theme.pulseBeat / 2 }
         }
     }
 
-    // A soft shadow that only appears as the card lifts under the mouse
-    // (glass inside a pane does not float until it is touched).
-    Rectangle {
-        anchors.fill: plate
-        anchors.topMargin: 10
-        anchors.bottomMargin: -10
-        anchors.leftMargin: 8
-        anchors.rightMargin: 8
-        radius: plate.radius + 4
-        color: Qt.rgba(0, 0, 0, Theme.light ? 0.07 : 0.24)
-        opacity: card.hover || card.lead ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Theme.easeOut } }
-    }
-
-    // The console in use: the plate's selection edge says it (inside the
-    // card, so every card's edge lines up with the page's column).
-    readonly property bool lead: card.current && card.available
+    // The console in use: the selection fill and edge, and its glow.
     Plate {
         id: plate
         anchors.fill: parent
-        hoverable: true
-        ornate: card.lead
-        // Brighter glass for the console in use; the others barely there,
-        // a touch brighter under the mouse.
-        color: card.lead ? (Theme.light ? Qt.rgba(1, 1, 1, 0.74) : Qt.rgba(1, 1, 1, 0.10))
-             : card.hover ? (Theme.light ? Qt.rgba(1, 1, 1, 0.66) : Qt.rgba(1, 1, 1, 0.085))
-             : (Theme.light ? Qt.rgba(1, 1, 1, 0.48) : Qt.rgba(1, 1, 1, 0.055))
-        // A jailbreak is told by its tag (padlock and name), not by a tint.
+        hoverable: card.usable
+        selected: card.current && card.available
+        glow: selected
     }
 
     MouseArea {
         id: area
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: card.actionName.length > 0 && card.actionName !== "cancel" && !card.clickLocked
-                     ? Qt.PointingHandCursor : Qt.ArrowCursor
-        // The card itself only starts things; cancelling is the button's.
-        onClicked: if (card.actionName !== "cancel") card.runAction(card.actionName)
+        cursorShape: card.usable ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: card.press()
         Accessible.role: Accessible.Button
-        Accessible.name: (card.name.length > 0 ? card.name : qsTr("Console")) + " — " + card.statusText
+        Accessible.name: card.shownName + ", " + card.statusText
+        Accessible.description: card.usable ? useTip.text : ""
         Accessible.onPressAction: card.press()
+        ToolTip {
+            id: useTip
+            // Under the pointer, as a tooltip of the whole card.
+            x: Math.round(area.mouseX)
+            y: Math.round(area.mouseY) + Theme.space5
+            // Not over one of the card's own buttons, which say their own.
+            visible: card.hover && !card.confirmRemoval && !mainButton.hovered && !filesButton.hovered
+                     && !useButton.hovered && !trash.hovered && !moreButton.hovered
+            delay: Theme.tooltipDelay
+            text: qsTr("Use %1").arg(card.shownName)
+        }
     }
-    // The keyboard reaches the card too: Enter or Space does what a click does.
     function press() {
-        if (card.actionName.length > 0 && card.actionName !== "cancel")
-            card.runAction(card.actionName)
+        card.forceActiveFocus()
+        if (card.usable)
+            card.use()
     }
     activeFocusOnTab: true
     Keys.onReturnPressed: card.press()
     Keys.onEnterPressed: card.press()
     Keys.onSpacePressed: card.press()
+    Keys.onDeletePressed: card.arm()
+    Keys.onEscapePressed: (event) => {
+        event.accepted = card.confirmRemoval
+        card.disarm()
+    }
     FocusRing {
         anchors.fill: plate
-        gap: 3
         radius: plate.radius + gap
         visible: card.activeFocus
     }
 
-    readonly property int pad: 20
+    readonly property int pad: Theme.cardPadding
+    readonly property real inner: width - 2 * pad
 
-    // The height the content needs: the head and its tags, then the foot
-    // (hairline, state and buttons) under them. When the tags take two
-    // lines (a narrow card, a longer name for the jailbreak, a longer
-    // translation) the page makes the cards taller, rather than the tags
-    // running under the foot.
-    readonly property real footHeight: footRule.height + 5 + stateLine.height + 14 + buttons.height + 18
-    readonly property real neededHeight: Math.ceil(tags.y + tags.height + 6 + footHeight)
+    // The height the content needs: the body from the top, the foot from the
+    // bottom, a gap between. The page gives every card of a row the tallest.
+    readonly property real neededHeight: Math.ceil(pad + body.height + Theme.space4 + foot.height + pad)
 
-    // ── Head: PS4/PS5 large and bold; on the right the account (on the
-    // console in use) and the registration button, or the ✕ on the others.
-    Text {
-        id: kindLabel
+    // ── Head: the kind, the jailbreak beside it when there is room, and the
+    // card's own buttons on the right.
+    readonly property real kindWidth: Math.ceil(kindLabel.implicitWidth)
+    readonly property real henWidth: henTag.visible || henInStatus.visible ? Math.ceil(henTag.implicitWidth) : 0
+    // The room the right-hand buttons have, after the kind.
+    readonly property real actionsRoom: inner - kindWidth - Theme.space3
+    readonly property bool henInHead: card.ftpAvailable
+                                      && kindWidth + Theme.space2 + henWidth + Theme.space3 + actions.width <= inner
+
+    Item {
+        id: body
         x: card.pad
-        y: 16
-        text: card.known ? card.kind.toUpperCase() : qsTr("Console")
-        color: Theme.ink
-        font.family: Theme.fontDisplay
-        font.pixelSize: card.known ? 34 : 26
-        font.weight: Font.Bold
-        font.letterSpacing: -0.6
-    }
-
-    StyledToolButton {
-        id: cornerButton
-        x: parent.width - width - 14
-        y: 18
-        chip: true
-        visible: card.available && card.current
-        iconName: "link"
-        Accessible.name: ToolTip.text
-        ToolTip.visible: hovered
-        ToolTip.text: card.registered ? qsTr("Register this PC again")
-                                      : qsTr("Register this PC on the console")
-        onClicked: card.edit()
-    }
-    StyledToolButton {
-        x: parent.width - width - 14
-        y: 18
-        chip: true
-        visible: !card.current
-        danger: card.confirmRemoval
-        iconName: "close"
-        Accessible.name: ToolTip.text
-        ToolTip.visible: hovered
-        ToolTip.text: qsTr("Remove this console from the list")
-        onClicked: {
-            if (card.confirmRemoval)
-                card.remove()
-            else
-                card.confirmRemoval = true
-        }
-    }
-
-    // The account Remote Play goes in with, on the console in use: level
-    // with PS4/PS5, beside the registration button. A click opens the list.
-    Rectangle {
-        id: accountChip
-        anchors.right: cornerButton.left
-        anchors.rightMargin: 6
-        anchors.verticalCenter: cornerButton.verticalCenter
-        visible: card.showsAccount
-        height: 26
-        // Measured apart: the label's width must not depend on the
-        // chip's, which depends on the label. In a narrow card the person
-        // icon gives its room to the name, which is cut only when it is long.
-        readonly property real room: cornerButton.x - 6 - kindLabel.x - kindLabel.implicitWidth - 12
-        readonly property real fullChrome: 10 + 12 + 10 + 2 * accountRow.spacing + 10
-        readonly property bool compact: fullChrome + Math.ceil(labelMetrics.advanceWidth) > room
-        readonly property real chrome: compact ? fullChrome - 12 - accountRow.spacing : fullChrome
-        width: Math.max(0, Math.min(chrome + Math.ceil(labelMetrics.advanceWidth), room))
-        radius: height / 2
-        color: chipArea.containsMouse || accountMenu.visible ? Theme.controlHover : Theme.controlFill
-        border.width: 1
-        border.color: Theme.light ? Qt.rgba(1, 1, 1, chipArea.containsMouse || accountMenu.visible ? 1 : 0.85)
-                    : Qt.rgba(1, 1, 1, Theme.glassBorder + (chipArea.containsMouse || accountMenu.visible ? 0.14 : 0.02))
-        Behavior on color { ColorAnimation { duration: Theme.fast } }
-
-        Row {
-            id: accountRow
-            anchors.verticalCenter: parent.verticalCenter
-            x: 10
-            spacing: 5
-            Icon {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !accountChip.compact
-                name: "user"
-                size: 12
-                color: Theme.textSecondary
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(0, accountChip.width - accountChip.chrome)
-                elide: Text.ElideRight
-                text: card.accountLabel
-                // Cut in a narrow card: whole under the pointer.
-                ToolTip.visible: chipArea.containsMouse && truncated && !accountMenu.visible
-                ToolTip.text: text
-                ToolTip.delay: Theme.tooltipDelay
-                color: Theme.text
-                font.pixelSize: 11
-                font.weight: Font.Medium
-            }
-            Icon {
-                anchors.verticalCenter: parent.verticalCenter
-                name: "chevron-down"
-                size: 10
-                color: Theme.textSecondary
-            }
-        }
-
-        TextMetrics {
-            id: labelMetrics
-            font.pixelSize: 11
-            font.weight: Font.Medium
-            text: card.accountLabel
-        }
-
-        MouseArea {
-            id: chipArea
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: accountMenu.popup(accountChip, 0, accountChip.height + 4)
-            Accessible.role: Accessible.ButtonMenu
-            Accessible.name: card.accountLabel
-            Accessible.onPressAction: accountMenu.popup(accountChip, 0, accountChip.height + 4)
-        }
-        activeFocusOnTab: visible
-        Keys.onReturnPressed: accountMenu.popup(accountChip, 0, accountChip.height + 4)
-        Keys.onEnterPressed: accountMenu.popup(accountChip, 0, accountChip.height + 4)
-        Keys.onSpacePressed: accountMenu.popup(accountChip, 0, accountChip.height + 4)
-        FocusRing {
-            visible: accountChip.activeFocus
-        }
-        ToolTip.visible: chipArea.containsMouse && !accountMenu.visible
-        ToolTip.text: qsTr("The PSN account Remote Play uses on this console")
-
-        Menu {
-            id: accountMenu
-            topPadding: 8
-            bottomPadding: 8
-            background: Rectangle {
-                implicitWidth: 280
-                color: Theme.menuFill
-                border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-                border.width: 1
-                radius: 16
-            }
-
-            Instantiator {
-                model: card.accounts
-                delegate: StyledMenuItem {
-                    readonly property bool chosen: modelData.accountId === card.account
-                    readonly property bool registeredHere:
-                        card.registeredAccounts.indexOf(modelData.accountId) >= 0
-                    iconName: chosen ? "check" : "user"
-                    text: (modelData.label.length > 0 ? modelData.label : qsTr("Account %1").arg(index + 1))
-                          + (registeredHere ? "" : "  ·  " + qsTr("not registered here"))
-                    onTriggered: if (!chosen) card.chooseAccount(modelData.accountId)
-                }
-                onObjectAdded: function (index, object) { accountMenu.insertItem(index, object) }
-                onObjectRemoved: function (index, object) { accountMenu.removeItem(object) }
-            }
-            MenuSeparator {
-                padding: 6
-                leftPadding: 16
-                rightPadding: 16
-                contentItem: Rectangle { implicitHeight: 1; color: Theme.rule }
-            }
-            StyledMenuItem {
-                iconName: "users"
-                text: qsTr("Manage accounts…")
-                onTriggered: card.manageAccounts()
-            }
-        }
-    }
-
-    // ── The name in bold, the address in mono, then the tags.
-    Column {
-        id: identity
-        x: card.pad
-        y: kindLabel.y + kindLabel.height - 2
-        width: parent.width - 2 * card.pad
-        spacing: 2
+        y: card.pad
+        width: card.inner
+        height: Math.ceil(reasonText.visible ? reasonText.y + reasonText.height : statusRow.y + statusRow.height)
 
         Text {
-            width: parent.width
-            elide: Text.ElideRight
-            text: card.name.length > 0 ? card.name : qsTr("Console")
-            color: Theme.ink
-            font.pixelSize: Theme.fontCardTitle
-            font.family: Theme.fontDisplay
-            font.weight: Font.DemiBold
+            id: kindLabel
+            text: card.known ? card.kind.toUpperCase() : qsTr("Console")
+            color: Theme.textPrimary
+            font: Theme.typeConsoleKind
         }
-        Text {
-            visible: card.address.length > 0
-            text: card.address
-            color: Theme.textSecondary
-            font.pixelSize: 12
-            font.family: Theme.fontMono
-        }
-    }
-
-    Flow {
-        id: tags
-        x: card.pad
-        y: identity.y + identity.height + 10
-        width: parent.width - 2 * card.pad
-        spacing: 6
-
         Tag {
-            visible: card.current && card.available
-            text: qsTr("In use")
-            tone: "ok"
-            iconName: "check"
-        }
-        // The jailbreak, in solid bronze: the first fact the eye finds.
-        Tag {
-            visible: card.ftpAvailable
+            id: henTag
+            visible: card.henInHead
+            // Whole pixels: the kind's width and height are fractional.
+            x: card.kindWidth + Theme.space2
+            y: Math.round((kindLabel.height - height) / 2)
             text: card.jailbreak.length > 0 ? card.jailbreak : "HEN"
             tone: "brass"
-            solid: true
-            iconName: "unlock"
             HoverHandler { id: henHover }
             ToolTip.visible: henHover.hovered
+            ToolTip.delay: Theme.tooltipDelay
             ToolTip.text: qsTr("This console has a jailbreak: its FTP server answers, so files and "
                                + "packages can be sent to it.")
         }
-        Tag {
-            visible: card.registered
-            text: qsTr("Registered")
-            iconName: "link"
+
+        Row {
+            id: actions
+            x: parent.width - width
+            y: Math.round((kindLabel.height - height) / 2)
+            spacing: Theme.space1
+
+            // The account Remote Play goes in with, on the console in use.
+            StyledButton {
+                id: accountChip
+                visible: card.showsAccount && !card.confirmRemoval
+                chip: true
+                subtle: true
+                opensMenu: true
+                // The person icon when the name has its room (measured apart:
+                // the button's width depends on its icon).
+                iconName: Math.ceil(accountMetrics.advanceWidth) + 2 * Theme.space3
+                          + 2 * (Theme.iconInline + Theme.space2) <= maximumWidth ? "user" : ""
+                TextMetrics { id: accountMetrics; font: Theme.typeChip; text: card.accountLabel }
+                text: card.accountLabel
+                maximumWidth: Math.max(Theme.chipHeight, card.actionsRoom - moreButton.width - actions.spacing
+                                       - (registerAgain.visible ? registerAgain.width + actions.spacing : 0))
+                ToolTip.visible: hovered && !accountMenu.visible
+                ToolTip.delay: Theme.tooltipDelay
+                ToolTip.text: card.accountLabel + "\n" + qsTr("The PSN account Remote Play uses on this console")
+                Accessible.description: qsTr("The PSN account Remote Play uses on this console")
+                onClicked: accountMenu.popup(accountChip, 0, accountChip.height + Theme.space1)
+
+                Menu {
+                    id: accountMenu
+                    objectName: "accountMenu"
+                    topPadding: Theme.space2
+                    bottomPadding: Theme.space2
+                    background: Plate {
+                        implicitWidth: Theme.listRowWidth
+                        level: "overlay"
+                    }
+                    Instantiator {
+                        model: card.accounts
+                        delegate: StyledMenuItem {
+                            readonly property bool chosen: modelData.accountId === card.account
+                            readonly property bool registeredHere:
+                                card.registeredAccounts.indexOf(modelData.accountId) >= 0
+                            iconName: chosen ? "check" : "user"
+                            text: (modelData.label.length > 0 ? modelData.label : qsTr("Account %1").arg(index + 1))
+                                  + (registeredHere ? "" : "  ·  " + qsTr("not registered here"))
+                            onTriggered: if (!chosen) card.chooseAccount(modelData.accountId)
+                        }
+                        onObjectAdded: function (index, object) { accountMenu.insertItem(index, object) }
+                        onObjectRemoved: function (index, object) { accountMenu.removeItem(object) }
+                    }
+                    MenuSeparator {
+                        contentItem: Rectangle { implicitHeight: Theme.hairline; color: Theme.divider }
+                    }
+                    StyledMenuItem {
+                        iconName: "users"
+                        text: qsTr("Manage accounts…")
+                        onTriggered: card.manageAccounts()
+                    }
+                }
+            }
+            // Registered already: registering again, in one click as before.
+            StyledToolButton {
+                id: registerAgain
+                visible: card.current && card.available && card.registered && !card.confirmRemoval
+                chip: true
+                iconName: "link"
+                ToolTip.visible: hovered
+                ToolTip.delay: Theme.tooltipDelay
+                ToolTip.text: qsTr("Register this PC again")
+                onClicked: card.edit()
+            }
+            // On the others: use it, without connecting.
+            StyledButton {
+                id: useButton
+                visible: !card.current && !card.confirmRemoval
+                chip: true
+                subtle: true
+                iconName: "check"
+                // The words when there is room, the tick alone otherwise.
+                // Measured apart: the button's own width depends on its text.
+                readonly property real naturalWithText: Math.ceil(useMetrics.advanceWidth) + Theme.iconInline
+                                                        + Theme.space2 + 2 * Theme.space3
+                text: naturalWithText + trash.width + moreButton.width + 2 * actions.spacing <= card.actionsRoom
+                      ? qsTr("Use this console") : ""
+                ToolTip.visible: hovered && text.length === 0
+                ToolTip.delay: Theme.tooltipDelay
+                ToolTip.text: qsTr("Use this console")
+                onClicked: card.press()
+                TextMetrics { id: useMetrics; font: Theme.typeChip; text: qsTr("Use this console") }
+            }
+            StyledToolButton {
+                id: trash
+                visible: !card.current && !card.confirmRemoval
+                chip: true
+                iconName: "trash"
+                ToolTip.visible: hovered
+                ToolTip.delay: Theme.tooltipDelay
+                ToolTip.text: qsTr("Forget %1").arg(card.shownName)
+                onClicked: card.arm()
+            }
+            // Armed: the second click forgets.
+            StyledButton {
+                id: forgetArmed
+                objectName: "forgetArmed"
+                visible: card.confirmRemoval
+                chip: true
+                danger: true
+                solid: true
+                iconName: "trash"
+                text: qsTr("Forget %1?").arg(card.shownName)
+                maximumWidth: Math.max(Theme.chipHeight, card.actionsRoom - moreButton.width - actions.spacing)
+                onClicked: {
+                    card.confirmRemoval = false
+                    card.remove()
+                }
+                Keys.onEscapePressed: card.disarm()
+            }
+            StyledToolButton {
+                id: moreButton
+                chip: true
+                iconName: "more-horizontal"
+                ToolTip.visible: hovered && !moreMenu.visible
+                ToolTip.delay: Theme.tooltipDelay
+                ToolTip.text: qsTr("More for %1").arg(card.shownName)
+                onClicked: moreMenu.popup(moreButton, 0, moreButton.height + Theme.space1)
+
+                Menu {
+                    id: moreMenu
+                    topPadding: Theme.space2
+                    bottomPadding: Theme.space2
+                    background: Plate {
+                        implicitWidth: Theme.listRowWidth
+                        level: "overlay"
+                    }
+                    StyledMenuItem {
+                        visible: card.current && card.available
+                        height: visible ? implicitHeight : 0
+                        iconName: "link"
+                        text: card.registered ? qsTr("Register this PC again")
+                                              : qsTr("Register this PC on the console")
+                        onTriggered: card.edit()
+                    }
+                    StyledMenuItem {
+                        iconName: "settings"
+                        text: qsTr("Details…")
+                        onTriggered: card.details()
+                    }
+                    StyledMenuItem {
+                        visible: card.showsAccount
+                        height: visible ? implicitHeight : 0
+                        iconName: "users"
+                        text: qsTr("Manage accounts…")
+                        onTriggered: card.manageAccounts()
+                    }
+                    MenuSeparator {
+                        contentItem: Rectangle { implicitHeight: Theme.hairline; color: Theme.divider }
+                    }
+                    StyledMenuItem {
+                        danger: true
+                        enabled: card.forgettable
+                        iconName: "trash"
+                        text: qsTr("Forget this console…")
+                        onTriggered: card.arm()
+                    }
+                }
+            }
+        }
+
+        // The name, and the address in mono on the same baseline.
+        ElideText {
+            id: nameText
+            y: Math.ceil(kindLabel.height) + Theme.space1
+            width: Math.min(Math.ceil(implicitWidth), card.inner - (addressText.visible ? addressText.width + Theme.space2 : 0))
+            text: card.shownName
+            color: Theme.textPrimary
+            font: Theme.typeCardTitle
+        }
+        Text {
+            id: addressText
+            visible: card.address.length > 0
+            anchors.left: nameText.right
+            anchors.leftMargin: Theme.space2
+            anchors.baseline: nameText.baseline
+            text: card.address
+            color: Theme.textSecondary
+            font: Theme.typeMono
+        }
+
+        // One status row: the state's icon and word; the jailbreak after it
+        // when the head has no room for it (on a line of its own when the
+        // word needs the width).
+        Flow {
+            id: statusRow
+            y: Math.ceil(nameText.y + nameText.height) + Theme.space2
+            width: card.inner
+            spacing: Theme.space2
+            // The word wraps to a second line in a narrow card rather than
+            // being cut; the icon stays on the first line.
+            Item {
+                width: stateGlyph.width + Theme.space2 + stateWord.width
+                height: Math.max(Theme.tagHeight, stateWord.y + Math.ceil(stateWord.height))
+                Icon {
+                    id: stateGlyph
+                    y: Math.round((Theme.tagHeight - height) / 2)
+                    name: Theme.stateIcon(card.mood)
+                    size: Theme.iconInline
+                    spinning: card.mood === "busy"
+                    color: Theme.stateTone(card.mood)
+                }
+                Text {
+                    id: stateWord
+                    x: stateGlyph.width + Theme.space2
+                    y: Math.round((Theme.tagHeight - Theme.lineBody) / 2)
+                    width: Math.min(Math.ceil(implicitWidth), card.inner - x)
+                    text: card.statusText
+                    color: Theme.stateText(card.mood)
+                    font: Theme.typeBodyStrong
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Theme.lineBody
+                }
+            }
+            Tag {
+                id: henInStatus
+                visible: card.ftpAvailable && !card.henInHead
+                maximumWidth: card.inner
+                text: card.jailbreak.length > 0 ? card.jailbreak : "HEN"
+                tone: "brass"
+            }
+        }
+
+        // What to check, in the card that needs it.
+        Text {
+            id: reasonText
+            visible: text.length > 0
+            y: Math.ceil(statusRow.y + statusRow.height) + Theme.space1
+            width: card.inner
+            text: card.reason
+            color: Theme.textSecondary
+            font: Theme.typeCaption
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.lineCaption
         }
     }
 
-    // ── Foot: a fading hairline, the state in one line, and the two ways in.
-    EngravedRule {
-        id: footRule
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: stateLine.top
-        anchors.leftMargin: card.pad - 6
-        anchors.rightMargin: card.pad - 6
-        anchors.bottomMargin: 5
-    }
+    // ── Foot: the ways in, on one line, or one under the other when they do
+    // not fit; under them, why Files is off.
+    Column {
+        id: foot
+        x: card.pad
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: card.pad
+        width: card.inner
+        spacing: Theme.space2
 
-    Row {
-        id: stateLine
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: buttons.top
-        anchors.leftMargin: card.pad
-        anchors.rightMargin: card.pad
-        anchors.bottomMargin: 14
-        spacing: 8
-        // The state's sign, pulsing while the console is being asked.
-        Icon {
-            id: stateGlyph
-            anchors.verticalCenter: parent.verticalCenter
-            name: card.stateIcon
-            size: 14
-            spinning: card.mood === "busy"
-            color: card.statusInk
-            SequentialAnimation on opacity {
-                running: card.checking && card.mood !== "busy"
-                loops: Animation.Infinite
-                onStopped: stateGlyph.opacity = 1
-                NumberAnimation { to: 0.35; duration: 550 }
-                NumberAnimation { to: 1.0; duration: 550 }
+        // The console in use: the preferred way in at the large size, the
+        // other at the regular one; elsewhere both are chips.
+        readonly property int lineHeight: card.current ? Theme.controlHeightLarge : Theme.chipHeight
+
+        Flow {
+            id: buttons
+            width: parent.width
+            spacing: Theme.space2
+
+            // Each in a slot of the line's height, centred in it.
+            Item {
+                width: mainButton.width
+                height: foot.lineHeight
+                StyledButton {
+                    id: mainButton
+                    anchors.verticalCenter: parent.verticalCenter
+                    readonly property bool cancelling: card.current && card.busy
+                    readonly property bool lead: card.current && !card.prefersFtp
+                    maximumWidth: card.inner
+                    chip: !card.current
+                    large: lead
+                    primary: lead && !cancelling && card.available
+                    text: cancelling ? qsTr("Cancel")
+                        : card.mood === "unregistered" ? qsTr("Register this PC")
+                        : card.mood === "standby" ? qsTr("Wake")
+                        : qsTr("Play")
+                    iconName: cancelling ? "close"
+                            : card.mood === "unregistered" ? "link"
+                            : card.mood === "standby" ? "power"
+                            : "play"
+                    enabled: card.available && (cancelling ? card.cancelReady : !card.clickLocked)
+                    onClicked: {
+                        if (!card.current)
+                            card.runAction("choose")
+                        else if (cancelling)
+                            card.runAction("cancel")
+                        else if (card.mood === "unregistered")
+                            card.edit()
+                        else
+                            card.runAction("connect")
+                    }
+                }
+            }
+            Item {
+                visible: card.showsFiles
+                width: filesButton.width
+                height: foot.lineHeight
+                StyledButton {
+                    id: filesButton
+                    anchors.verticalCenter: parent.verticalCenter
+                    readonly property bool lead: card.current && card.prefersFtp
+                    maximumWidth: card.inner
+                    chip: !card.current
+                    large: lead
+                    primary: lead
+                    text: qsTr("Files (FTP)")
+                    iconName: "folder"
+                    enabled: card.ftpAvailable && !card.clickLocked
+                    ToolTip.visible: hovered
+                    ToolTip.delay: Theme.tooltipDelay
+                    ToolTip.text: qsTr("Browse the console's files over FTP, without Remote Play")
+                    onClicked: card.runAction("ftp")
+                }
             }
         }
         Text {
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - stateGlyph.width - parent.spacing
+            visible: text.length > 0
+            width: parent.width
+            text: card.filesReason
+            color: Theme.textSecondary
+            font: Theme.typeCaption
             elide: Text.ElideRight
-            text: card.statusText
-            color: card.statusInk
-            font.pixelSize: 12
-            font.weight: Font.DemiBold
-        }
-    }
-
-    Row {
-        id: buttons
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.leftMargin: card.pad - 4
-        anchors.rightMargin: card.pad - 4
-        anchors.bottomMargin: 18
-        spacing: 8
-        // Whole pixels: the second button starts on a pixel edge.
-        readonly property real half: Math.floor((width - spacing) / 2)
-        // Room enough for an icon beside the words.
-        readonly property bool roomy: !card.ftpAvailable || half >= 140
-
-        // Remote Play: connects (or wakes, or registers); on the console
-        // being connected, cancels.
-        StyledButton {
-            // Alone, it takes the whole width.
-            width: card.ftpAvailable ? buttons.half : buttons.width
-            leftPadding: 10
-            rightPadding: 10
-            readonly property bool cancelling: card.current && card.busy
-            text: cancelling ? qsTr("Cancel") : qsTr("Remote Play")
-            iconName: !buttons.roomy ? "" : cancelling ? "loader" : "play"
-            primary: !card.prefersFtp
-            enabled: card.available && (cancelling ? card.cancelReady : !card.clickLocked)
-            ToolTip.visible: hovered && !card.available
-            ToolTip.text: qsTr("Remote Play is not in this build")
-            onClicked: card.runAction(!card.current ? "choose"
-                                      : cancelling ? "cancel" : "connect")
-        }
-        // FTP: only the file browser.
-        StyledButton {
-            visible: card.ftpAvailable
-            width: buttons.half
-            leftPadding: 10
-            rightPadding: 10
-            text: qsTr("FTP")
-            iconName: buttons.roomy ? "folder-open" : ""
-            primary: card.prefersFtp
-            enabled: !card.clickLocked
-            ToolTip.visible: hovered
-            ToolTip.text: qsTr("Browse the console's files over FTP, without Remote Play")
-            onClicked: card.runAction("ftp")
         }
     }
 }

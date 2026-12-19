@@ -125,7 +125,7 @@ Item {
             named("consolePicker", chip).popup(0, chip.height + 6)
         }],
         "account-menu": [2500, function () {
-            var menu = first("Menu", first("ConsoleCard"))
+            var menu = named("accountMenu", first("ConsoleCard"))
             menu.popup(menu.parent, 0, menu.parent.height + 4)
         }],
         // The card's Remote Play button: with two accounts and none chosen it

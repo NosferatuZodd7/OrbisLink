@@ -92,9 +92,10 @@ Plate {
             visible: toast.actionText.length > 0
             chip: true
             text: toast.actionText
+            // The action before the hide: whoever listens to both knows which came first.
             onClicked: {
-                toast.hide()
                 toast.action()
+                toast.hide()
             }
         }
         StyledToolButton {

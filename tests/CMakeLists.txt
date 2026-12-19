@@ -353,6 +353,22 @@ if(TARGET orbislink-gui)
 			FAIL_REGULAR_EXPRESSION "fault\\(s\\)|missing|no window"
 			TIMEOUT 180)
 	endforeach()
+	# Forgetting a console from its card: the trash arms, the armed button
+	# hides the card and keeps the console until the notice goes, Undo
+	# brings it back (ConsoleCard.qml, StreamArea.qml).
+	# The settings are written afresh before each run, since the run forgets one.
+	set(forget_home "${gui_home}-forget")
+	file(MAKE_DIRECTORY "${forget_home}/config/orbislink")
+	file(WRITE "${forget_home}-settings.json" "{\"check_for_updates\": false, ${layout_console}}\n")
+	add_test(NAME gui_forget_console_seed COMMAND ${CMAKE_COMMAND} -E copy
+		"${forget_home}-settings.json" "${forget_home}/config/orbislink/settings.json")
+	set_tests_properties(gui_forget_console_seed PROPERTIES FIXTURES_SETUP gui_forget_console)
+	add_test(NAME gui_forget_console COMMAND orbislink-gui --software --selftest-forget)
+	set_tests_properties(gui_forget_console PROPERTIES
+		FIXTURES_REQUIRED gui_forget_console
+		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${forget_home};XDG_CONFIG_HOME=${forget_home}/config"
+		PASS_REGULAR_EXPRESSION "Forget: armed yes\nForget: card hidden, 2 saved\nForget after Undo: card shown, 2 saved\nForget after the notice: 1 saved\n"
+		TIMEOUT 60)
 	# The card about OrbisLink TV, with a made-up console: clicked through in
 	# English and in Portuguese (details, the releases URL, "Don't show again",
 	# the switch in Settings, the "×"); absent with no console, and absent

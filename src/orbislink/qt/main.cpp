@@ -32,6 +32,7 @@
 #include "orbislink/qt/diagnostics.h"
 #include "orbislink/qt/dragselftest.h"
 #include "orbislink/qt/sibling_tip_selftest.h"
+#include "orbislink/qt/forget_selftest.h"
 #include "orbislink/qt/confirm_selftest.h"
 #include "orbislink/qt/layout_report.h"
 #include "orbislink/qt/notifier.h"
@@ -273,6 +274,7 @@ int main(int argc, char **argv)
 	bool printDiagnostics = false;
 	bool selfTestDrag = false;
 	bool selfTestSiblingTip = false;
+	bool selfTestForget = false;
 	bool selfTestConfirm = false;
 	// --selftest-layout <pages>: layout_report.h; --layout-report <file>: the
 	// same check written next to a screenshot.
@@ -333,6 +335,8 @@ int main(int argc, char **argv)
 			selfTestDrag = true;
 		else if(argument == QStringLiteral("--selftest-sibling-tip"))
 			selfTestSiblingTip = true;
+		else if(argument == QStringLiteral("--selftest-forget"))
+			selfTestForget = true;
 		else if(argument == QStringLiteral("--selftest-confirm"))
 			selfTestConfirm = true;
 		else if(argument == QStringLiteral("--selftest-layout") && i + 1 < arguments.size())
@@ -746,7 +750,7 @@ int main(int argc, char **argv)
 	// version. Waits a few seconds so as not to compete with the window
 	// startup or the first service check.
 	if(controller->settings().checkForUpdates && screenshotPath.isEmpty() && !printDiagnostics
-		&& !selfTestDrag && !selfTestSiblingTip && !selfTestConfirm && selfTestLayout.isEmpty())
+		&& !selfTestDrag && !selfTestSiblingTip && !selfTestForget && !selfTestConfirm && selfTestLayout.isEmpty())
 	{
 		QTimer::singleShot(6000, &app, [&controller]() {
 			controller->checkForUpdatesNow(true);
@@ -860,6 +864,15 @@ int main(int argc, char **argv)
 	{
 		QTimer::singleShot(2500, &app, [&engine]() {
 			siblingtipselftest::run(engine);
+			QCoreApplication::quit();
+		});
+	}
+
+	// Forgetting a console from its card, with Undo (forget_selftest.h).
+	if(selfTestForget)
+	{
+		QTimer::singleShot(2500, &app, [&engine]() {
+			forgetselftest::run(engine);
 			QCoreApplication::quit();
 		});
 	}

@@ -49,6 +49,49 @@ Item {
                             : app.ftpReachable[entry.address] === true
     }
 
+    // A click on a card's body: that console becomes the one in use, unless
+    // something under way would be cut (the console chip says the same).
+    function useConsole(address) {
+        var block = app.consoleSwitchBlock()
+        if (block.length > 0)
+            toast.show(block, "warn")
+        else
+            app.selectConsole(address)
+    }
+
+    // Forget, with Undo: the card goes at once, the console leaves the list
+    // when the notice does (5 s), unless Undo was pressed.
+    // shortcut: a forget still pending when the app quits is not done (the console stays), fine for 5 s.
+    property string forgetting: ""
+    property string forgetText: ""
+    function forget(address, name) {
+        commitForget()
+        forgetting = address
+        forgetText = qsTr("%1 was forgotten.").arg(name)
+        toast.actionText = qsTr("Undo")
+        toast.show(forgetText, "info")
+    }
+    function commitForget() {
+        if (forgetting.length === 0)
+            return
+        var address = forgetting
+        forgetting = ""
+        toast.actionText = ""
+        app.removeConsole(address)
+    }
+    Connections {
+        target: toast
+        function onAction() {
+            if (root.forgetting.length > 0) {
+                root.forgetting = ""
+                toast.actionText = ""
+            }
+        }
+        function onShownChanged() { if (!toast.shown) root.commitForget() }
+        // Another notice took its place: the Undo goes with it.
+        function onTextChanged() { if (toast.text !== root.forgetText) root.commitForget() }
+    }
+
     // FTP only: the console becomes the one in use (if it was not) and the
     // file browser opens on it.
     function openFtp(address) {
@@ -538,6 +581,7 @@ Item {
                     model: app.consoles
 
                     ConsoleCard {
+                        objectName: "consoleCard"
                         // Remote Play's own console: the one in use, except
                         // while a session holds another — what Remote Play says
                         // (state, name, stage) is that one's.
@@ -600,7 +644,11 @@ Item {
                         // Another console: it becomes the console in use and connects
                         // right away, in the same click (see chooseAndConnect).
                         onChoose: root.chooseAndConnect(modelData.address)
-                        onRemove: app.removeConsole(modelData.address)
+                        onUse: root.useConsole(modelData.address)
+                        onDetails: window.openSettings(0)
+                        visible: root.forgetting !== modelData.address
+                        forgettable: app.consoles.length > 1
+                        onRemove: root.forget(modelData.address, name)
                         onOpenFtp: root.openFtp(modelData.address)
                         spotlight: root.spotlightAddress.length > 0
                                    && root.spotlightAddress === modelData.address

@@ -1109,6 +1109,7 @@ ApplicationWindow {
     // or a tone ("info", "warn").
     Toast {
         id: toast
+        objectName: "toast"
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Theme.paneGap + Theme.statusHeight + Theme.space4
