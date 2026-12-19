@@ -13,6 +13,13 @@ window opens. It is caught by reading the file, which is what this does.
 It also refuses Theme.onStage inside a dialog: that colour is white on
 purpose, for writing over the video, and has no business on a glass
 surface.
+
+And it guards the design tokens (docs/design/DESIGN_SYSTEM_PC.md): every
+file under qml/ is counted for the literals and old names the tokens
+replace (rules A-J below), against scripts/design-allowlist.txt
+("file rule count  # reason"). A count may only go down: above the listed
+one fails, below it fails too until the list is lowered (--tighten writes
+the lower counts, never higher ones), and a file not listed must be at 0.
 """
 import pathlib
 import re
@@ -52,8 +59,175 @@ def no_nesting(body):
     return body
 
 
+# ── The design guard
+
+ALLOWLIST = ROOT / "scripts/design-allowlist.txt"
+RULES = {
+    "A": "colour literal (hex, Qt.rgba/hsla/hsva/darker/lighter/tint)",
+    "B": "type literal (pixelSize/pointSize number, font.family string, AllUppercase, letterSpacing number)",
+    "C": "radius number other than 0",
+    "D": "spacing, margin or padding off the 4 px grid",
+    "E": "motion literal (duration number, an endless loop not gated by Theme.loops/spinnerTurns)",
+    "F": "opacity below 1 on a Text or Label",
+    "G": "ToolTip.visible without ToolTip.delay in the same item",
+    "H": "Theme.light/glass/orbit/name outside the theme files",
+    "I": "an old Theme name from the alias block",
+    "J": "a third-party product name",
+}
+# Rule H: the files that may branch on the theme's name.
+THEME_FILES = {"Theme.qml", "GlassBackground.qml", "OrbitBackground.qml", "Main.qml",
+               "ThemeSwitcher.qml", "SettingsDialog.qml"}
+NAMES = re.compile(r"macOS|Fluent|Liquid Glass|SF Symbols|Segoe|Windows 11")
+
+
+def masked(text):
+    """(no_comments, code): comments blanked; and strings blanked as well.
+
+    Positions and newlines are kept, so a match in either maps to the same
+    line and both can be brace-matched or searched.
+    """
+    nc, code = list(text), list(text)
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if text.startswith("//", i) or text.startswith("/*", i):
+            end = text.find("\n", i) if c + text[i + 1] == "//" else text.find("*/", i) + 2
+            end = n if end <= 1 or end == -1 else end
+            for k in range(i, end):
+                if text[k] != "\n":
+                    nc[k] = code[k] = " "
+            i = end
+        elif c in "\"'`":
+            k = i + 1
+            while k < n and text[k] != c and (c == "`" or text[k] != "\n"):
+                k += 2 if text[k] == "\\" else 1
+            for j in range(i + 1, min(k, n)):
+                if text[j] != "\n":
+                    code[j] = " "
+            i = k + 1
+        else:
+            i += 1
+    return "".join(nc), "".join(code)
+
+
+def brace_pairs(code):
+    pairs, stack = [], []
+    for i, c in enumerate(code):
+        if c == "{":
+            stack.append(i)
+        elif c == "}" and stack:
+            pairs.append((stack.pop(), i))
+    return pairs
+
+
+def own_text(text, pairs, pos):
+    """The innermost {…} around pos, without the blocks nested in it."""
+    inner = [(s, e) for s, e in pairs if s < pos < e]
+    if not inner:
+        return text
+    s, e = max(inner)
+    out = list(text[s:e + 1])
+    for a, b in pairs:
+        if s < a and b < e and not any(s < x < a and b < y < e for x, y in pairs):
+            for k in range(a - s, b - s + 1):
+                if out[k] != "\n":
+                    out[k] = " "
+    return "".join(out)
+
+
+def old_names():
+    theme = (ROOT / "qml/orbislink/Theme.qml").read_text(encoding="utf-8")
+    block = theme.split("── Old names", 1)[1]
+    return re.findall(r"readonly property \w+ (\w+)\s*:", block)
+
+
+def census(path, aliases):
+    """{rule: count} for one file."""
+    text = path.read_text(encoding="utf-8")
+    nc, code = masked(text)
+    pairs = brace_pairs(code)
+    count = dict.fromkeys(RULES, 0)
+
+    def n(rule, pattern, where=nc, keep=lambda m: True):
+        count[rule] += sum(1 for m in re.finditer(pattern, where) if keep(m))
+
+    n("A", r"[\"']#[0-9A-Fa-f]{3,8}[\"']")
+    n("A", r"\bQt\.(?:rgba|hsla|hsva|darker|lighter|tint)\s*\(")
+    n("B", r"\b(?:pixelSize|pointSize)\s*:\s*\d")
+    n("B", r"\bfont\.family\s*:\s*[\"']")
+    n("B", r"\bFont\.AllUppercase\b")
+    n("B", r"\bletterSpacing\s*:\s*-?\d")
+    n("C", r"\bradius\s*:\s*(\d+(?:\.\d+)?)\b", keep=lambda m: float(m.group(1)) != 0)
+    n("D", r"(?m)\b(?!letterSpacing|wordSpacing)\w*(?:[sS]pacing|[mM]argins?|[pP]adding)\s*:\s*(-?\d+(?:\.\d+)?)\s*(?=$|[;}/,)])",
+      keep=lambda m: not (float(m.group(1)) in (0, 1, 2) or float(m.group(1)) % 4 == 0), where=nc.replace("\r", ""))
+    n("E", r"\bduration\s*:\s*\d")
+    n("E", r"\bloops\s*:\s*Animation\.Infinite",
+      keep=lambda m: not re.search(r"Theme\.(?:loops|spinnerTurns)", own_text(code, pairs, m.start())))
+    for m in re.finditer(r"(?<![\w.])(?:Text|Label)\s*\{", code):
+        body = own_text(code, pairs, m.end())
+        count["F"] += len(re.findall(r"^\s*opacity\s*:\s*0?\.\d", body, re.M))
+    n("G", r"\bToolTip\.visible\s*:", where=code,
+      keep=lambda m: "ToolTip.delay" not in own_text(code, pairs, m.start()))
+    if path.name not in THEME_FILES:
+        n("H", r"\bTheme\.(?:light|glass|orbit|name)\b", where=code)
+    if path.name != "Theme.qml" and aliases:
+        n("I", r"\bTheme\.(?:" + "|".join(aliases) + r")\b", where=code)
+    n("J", NAMES, where=nc)
+    return {k: v for k, v in count.items() if v}
+
+
+def read_allowlist():
+    allowed, reasons = {}, {}
+    for line in ALLOWLIST.read_text(encoding="utf-8").splitlines() if ALLOWLIST.exists() else []:
+        body, _, reason = line.partition("#")
+        parts = body.split()
+        if len(parts) == 3:
+            allowed[(parts[0], parts[1])] = int(parts[2])
+            reasons[(parts[0], parts[1])] = reason.strip()
+    return allowed, reasons
+
+
+def guard(tighten=False):
+    aliases = old_names()
+    files = sorted(p for p in (ROOT / "qml").rglob("*") if p.suffix in (".qml", ".js", ".mjs"))
+    found = {}
+    for path in files:
+        for rule, c in census(path, aliases).items():
+            found[(str(path.relative_to(ROOT)), rule)] = c
+    for ts in sorted((ROOT / "translations").glob("*.ts")):
+        c = len(NAMES.findall(ts.read_text(encoding="utf-8")))
+        if c:
+            found[(str(ts.relative_to(ROOT)), "J")] = c
+    allowed, reasons = read_allowlist()
+    problems, lower = [], {}
+    for key in sorted(set(found) | set(allowed)):
+        now, may = found.get(key, 0), allowed.get(key, 0)
+        if now > may:
+            problems.append(f"{key[0]}: rule {key[1]} ({RULES[key[1]]}) counts {now}, "
+                            f"the allow-list {may}: use the tokens (Theme.*) instead")
+        elif now < may:
+            lower[key] = now
+    if tighten and lower:
+        lines = [f"{f} {r} {found[(f, r)] if (f, r) not in lower else lower[(f, r)]}"
+                 + (f"  # {reasons[(f, r)]}" if reasons.get((f, r)) else "")
+                 for f, r in sorted(allowed) if lower.get((f, r), allowed[(f, r)])]
+        header = [l for l in ALLOWLIST.read_text(encoding="utf-8").splitlines() if l.startswith("#")]
+        ALLOWLIST.write_text("\n".join(header + lines) + "\n", encoding="utf-8")
+        print(f"design-allowlist.txt: {len(lower)} count(s) lowered.")
+    elif lower:
+        for (f, r), now in sorted(lower.items()):
+            problems.append(f"{f}: rule {r} is down to {now} from {allowed[(f, r)]}: lower it in "
+                            f"scripts/design-allowlist.txt (check-qml.py --tighten)")
+    return problems, found
+
+
 def main():
-    problems = []
+    if "--census" in sys.argv:
+        _, found = guard()
+        for (f, r), c in sorted(found.items()):
+            print(f"{f} {r} {c}")
+        return 0
+    problems, found = guard("--tighten" in sys.argv)
     for file in sorted((ROOT / "qml").rglob("*.qml")):
         text = file.read_text(encoding="utf-8")
         for kind in KINDS:
@@ -103,6 +277,11 @@ def main():
         return 1
 
     print("QML: every dialog, popup and menu has its own background.")
+    total = {}
+    for (_, r), c in found.items():
+        total[r] = total.get(r, 0) + c
+    print("Design guard: within scripts/design-allowlist.txt ("
+          + ", ".join(f"{r} {total[r]}" for r in sorted(total)) + ").")
     return 0
 
 

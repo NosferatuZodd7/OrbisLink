@@ -1,0 +1,414 @@
+# The design guard's allow-list (scripts/check-qml.py, ctest qml_checks).
+# "file rule count  # reason": the literals and old names a file may still hold.
+# Rules: A colour, B type, C radius, D 4 px grid, E motion, F text opacity,
+# G tooltip delay, H theme branch, I old Theme names, J third-party names.
+# Seeded with the counts of WP0b; a count may only go down (check-qml.py
+# --tighten lowers it), a file not listed must be at 0. At WP13 only the
+# token files and the owner's keeps are left, each with its reason.
+qml/orbislink/AboutPage.qml A 3  # to 0 in WP11
+qml/orbislink/AboutPage.qml B 8  # to 0 in WP11
+qml/orbislink/AboutPage.qml D 12  # to 0 in WP11
+qml/orbislink/AboutPage.qml G 1  # to 0 in WP11
+qml/orbislink/AboutPage.qml H 5  # to 0 in WP11
+qml/orbislink/AboutPage.qml I 19  # old names: to 0 by WP13 (file in WP11)
+qml/orbislink/AccountIdField.qml A 1  # to 0 in WP1
+qml/orbislink/AccountIdField.qml I 2  # old names: to 0 by WP13 (file in WP1)
+qml/orbislink/AccountManager.qml B 2  # to 0 in WP11
+qml/orbislink/AccountManager.qml D 4  # to 0 in WP11
+qml/orbislink/AccountManager.qml G 1  # to 0 in WP11
+qml/orbislink/AccountManager.qml I 12  # old names: to 0 by WP13 (file in WP11)
+qml/orbislink/AccountPickerDialog.qml A 6  # to 0 in WP4
+qml/orbislink/AccountPickerDialog.qml B 5  # to 0 in WP4
+qml/orbislink/AccountPickerDialog.qml C 2  # to 0 in WP4
+qml/orbislink/AccountPickerDialog.qml D 3  # to 0 in WP4
+qml/orbislink/AccountPickerDialog.qml H 4  # to 0 in WP4
+qml/orbislink/AccountPickerDialog.qml I 22  # old names: to 0 by WP13 (file in WP4)
+qml/orbislink/AddConsoleCard.qml A 8  # to 0 in WP4
+qml/orbislink/AddConsoleCard.qml B 1  # to 0 in WP4
+qml/orbislink/AddConsoleCard.qml D 1  # to 0 in WP4
+qml/orbislink/AddConsoleCard.qml H 6  # to 0 in WP4
+qml/orbislink/AddConsoleCard.qml I 12  # old names: to 0 by WP13 (file in WP4)
+qml/orbislink/AddConsoleDialog.qml A 1  # to 0 in WP4
+qml/orbislink/AddConsoleDialog.qml C 1  # to 0 in WP4
+qml/orbislink/AddConsoleDialog.qml D 10  # to 0 in WP4
+qml/orbislink/AddConsoleDialog.qml H 2  # to 0 in WP4
+qml/orbislink/AddConsoleDialog.qml I 34  # old names: to 0 by WP13 (file in WP4)
+qml/orbislink/ArchivePasswordDialog.qml B 2  # to 0 in WP7
+qml/orbislink/ArchivePasswordDialog.qml D 1  # to 0 in WP7
+qml/orbislink/ArchivePasswordDialog.qml I 16  # old names: to 0 by WP13 (file in WP7)
+qml/orbislink/CapturesView.qml A 7  # to 0 in WP7
+qml/orbislink/CapturesView.qml B 7  # to 0 in WP7
+qml/orbislink/CapturesView.qml C 4  # to 0 in WP7
+qml/orbislink/CapturesView.qml D 8  # to 0 in WP7
+qml/orbislink/CapturesView.qml E 1  # to 0 in WP7
+qml/orbislink/CapturesView.qml G 3  # to 0 in WP7
+qml/orbislink/CapturesView.qml I 17  # old names: to 0 by WP13 (file in WP7)
+qml/orbislink/CheatsDialog.qml A 4  # to 0 in WP7
+qml/orbislink/CheatsDialog.qml B 13  # to 0 in WP7
+qml/orbislink/CheatsDialog.qml D 13  # to 0 in WP7
+qml/orbislink/CheatsDialog.qml H 5  # to 0 in WP7
+qml/orbislink/CheatsDialog.qml I 36  # old names: to 0 by WP13 (file in WP7)
+qml/orbislink/ColorPicker.qml A 20  # to 0 in WP11
+qml/orbislink/ColorPicker.qml C 6  # to 0 in WP11
+qml/orbislink/ColorPicker.qml D 2  # to 0 in WP11
+qml/orbislink/ColorPicker.qml H 2  # to 0 in WP11
+qml/orbislink/ColorPicker.qml I 6  # old names: to 0 by WP13 (file in WP11)
+qml/orbislink/ConfirmDialog.qml A 1  # to 0 in WP2
+qml/orbislink/ConfirmDialog.qml B 2  # to 0 in WP2
+qml/orbislink/ConfirmDialog.qml D 2  # to 0 in WP2
+qml/orbislink/ConfirmDialog.qml H 1  # to 0 in WP2
+qml/orbislink/ConfirmDialog.qml I 10  # old names: to 0 by WP13 (file in WP2)
+qml/orbislink/ConsoleCard.qml A 12  # to 0 in WP4
+qml/orbislink/ConsoleCard.qml B 5  # to 0 in WP4
+qml/orbislink/ConsoleCard.qml C 1  # to 0 in WP4
+qml/orbislink/ConsoleCard.qml D 13  # to 0 in WP4
+qml/orbislink/ConsoleCard.qml E 5  # to 0 in WP4
+qml/orbislink/ConsoleCard.qml G 6  # to 0 in WP4
+qml/orbislink/ConsoleCard.qml H 7  # to 0 in WP4
+qml/orbislink/ConsoleCard.qml I 15  # old names: to 0 by WP13 (file in WP4)
+qml/orbislink/ConsoleChip.qml A 5  # to 0 in WP3
+qml/orbislink/ConsoleChip.qml B 3  # to 0 in WP3
+qml/orbislink/ConsoleChip.qml C 2  # to 0 in WP3
+qml/orbislink/ConsoleChip.qml D 4  # to 0 in WP3
+qml/orbislink/ConsoleChip.qml E 3  # to 0 in WP3
+qml/orbislink/ConsoleChip.qml H 3  # to 0 in WP3
+qml/orbislink/ConsoleChip.qml I 12  # old names: to 0 by WP13 (file in WP3)
+qml/orbislink/ConsoleManager.qml A 6  # to 0 in WP11
+qml/orbislink/ConsoleManager.qml B 3  # to 0 in WP11
+qml/orbislink/ConsoleManager.qml C 1  # to 0 in WP11
+qml/orbislink/ConsoleManager.qml D 7  # to 0 in WP11
+qml/orbislink/ConsoleManager.qml G 3  # to 0 in WP11
+qml/orbislink/ConsoleManager.qml H 4  # to 0 in WP11
+qml/orbislink/ConsoleManager.qml I 20  # old names: to 0 by WP13 (file in WP11)
+qml/orbislink/ConsoleStatus.qml A 5  # to 0 in WP11
+qml/orbislink/ConsoleStatus.qml B 5  # to 0 in WP11
+qml/orbislink/ConsoleStatus.qml C 1  # to 0 in WP11
+qml/orbislink/ConsoleStatus.qml D 4  # to 0 in WP11
+qml/orbislink/ConsoleStatus.qml H 5  # to 0 in WP11
+qml/orbislink/ConsoleStatus.qml I 14  # old names: to 0 by WP13 (file in WP11)
+qml/orbislink/ConsoleSwitch.qml D 1  # to 0 in WP3
+qml/orbislink/ConsoleSwitch.qml G 1  # to 0 in WP3
+qml/orbislink/ConsoleSwitch.qml I 2  # old names: to 0 by WP13 (file in WP3)
+qml/orbislink/ControllerProfiles.qml B 2  # to 0 in WP5
+qml/orbislink/ControllerProfiles.qml D 1  # to 0 in WP5
+qml/orbislink/ControllerProfiles.qml G 3  # to 0 in WP5
+qml/orbislink/ControllerProfiles.qml I 1  # old names: to 0 by WP13 (file in WP5)
+qml/orbislink/ControllerSketch.qml A 5  # owner keep: the controller outline
+qml/orbislink/ControllerSketch.qml H 1  # owner keep: the controller outline
+qml/orbislink/ControllerSketch.qml I 3  # old names: to 0 by WP13 (file in WP5)
+qml/orbislink/CoverArt.qml C 1  # to 0 in WP6
+qml/orbislink/CoverArt.qml I 2  # old names: to 0 by WP13 (file in WP6)
+qml/orbislink/DecryptedSavesPanel.qml A 3  # to 0 in WP9
+qml/orbislink/DecryptedSavesPanel.qml B 22  # to 0 in WP9
+qml/orbislink/DecryptedSavesPanel.qml C 3  # to 0 in WP9
+qml/orbislink/DecryptedSavesPanel.qml D 9  # to 0 in WP9
+qml/orbislink/DecryptedSavesPanel.qml G 10  # to 0 in WP9
+qml/orbislink/DecryptedSavesPanel.qml H 3  # to 0 in WP9
+qml/orbislink/DecryptedSavesPanel.qml I 45  # old names: to 0 by WP13 (file in WP9)
+qml/orbislink/DiagnosticsDialog.qml A 11  # to 0 in WP12
+qml/orbislink/DiagnosticsDialog.qml D 7  # to 0 in WP12
+qml/orbislink/DiagnosticsDialog.qml G 1  # to 0 in WP12
+qml/orbislink/DiagnosticsDialog.qml H 8  # to 0 in WP12
+qml/orbislink/DiagnosticsDialog.qml I 31  # old names: to 0 by WP13 (file in WP12)
+qml/orbislink/DialogHeader.qml A 4  # to 0 in WP2
+qml/orbislink/DialogHeader.qml B 2  # to 0 in WP2
+qml/orbislink/DialogHeader.qml D 2  # to 0 in WP2
+qml/orbislink/DialogHeader.qml G 2  # to 0 in WP2
+qml/orbislink/DialogHeader.qml H 2  # to 0 in WP2
+qml/orbislink/DialogHeader.qml I 6  # old names: to 0 by WP13 (file in WP2)
+qml/orbislink/DiscDropDialog.qml A 1  # to 0 in WP7
+qml/orbislink/DiscDropDialog.qml B 3  # to 0 in WP7
+qml/orbislink/DiscDropDialog.qml C 1  # to 0 in WP7
+qml/orbislink/DiscDropDialog.qml D 2  # to 0 in WP7
+qml/orbislink/DiscDropDialog.qml H 1  # to 0 in WP7
+qml/orbislink/DiscDropDialog.qml I 13  # old names: to 0 by WP13 (file in WP7)
+qml/orbislink/DiscPlaceholder.qml A 28  # to 0 in WP7
+qml/orbislink/DiscPlaceholder.qml B 1  # to 0 in WP7
+qml/orbislink/DiscPlaceholder.qml C 1  # to 0 in WP7
+qml/orbislink/DiscPlaceholder.qml H 17  # to 0 in WP7
+qml/orbislink/DiscPlaceholder.qml I 2  # old names: to 0 by WP13 (file in WP7)
+qml/orbislink/DropOverlay.qml A 5  # to 0 in WP3
+qml/orbislink/DropOverlay.qml B 1  # to 0 in WP3
+qml/orbislink/DropOverlay.qml D 2  # to 0 in WP3
+qml/orbislink/DropOverlay.qml E 1  # to 0 in WP3
+qml/orbislink/DropOverlay.qml H 3  # to 0 in WP3
+qml/orbislink/DropOverlay.qml I 8  # old names: to 0 by WP13 (file in WP3)
+qml/orbislink/DropZone.qml A 10  # to 0 in WP2
+qml/orbislink/DropZone.qml B 3  # to 0 in WP2
+qml/orbislink/DropZone.qml C 1  # to 0 in WP2
+qml/orbislink/DropZone.qml D 1  # to 0 in WP2
+qml/orbislink/DropZone.qml E 5  # to 0 in WP2
+qml/orbislink/DropZone.qml H 6  # to 0 in WP2
+qml/orbislink/DropZone.qml I 8  # old names: to 0 by WP13 (file in WP2)
+qml/orbislink/FirstRunWizard.qml A 9  # to 0 in WP4
+qml/orbislink/FirstRunWizard.qml B 7  # to 0 in WP4
+qml/orbislink/FirstRunWizard.qml C 3  # to 0 in WP4
+qml/orbislink/FirstRunWizard.qml D 17  # to 0 in WP4
+qml/orbislink/FirstRunWizard.qml E 3  # to 0 in WP4
+qml/orbislink/FirstRunWizard.qml H 7  # to 0 in WP4
+qml/orbislink/FirstRunWizard.qml I 54  # old names: to 0 by WP13 (file in WP4)
+qml/orbislink/FolderCard.qml C 2  # to 0 in WP6
+qml/orbislink/FolderCard.qml D 2  # to 0 in WP6
+qml/orbislink/FolderCard.qml I 5  # old names: to 0 by WP13 (file in WP6)
+qml/orbislink/FtpBrowser.qml A 34  # to 0 in WP10
+qml/orbislink/FtpBrowser.qml B 6  # to 0 in WP10
+qml/orbislink/FtpBrowser.qml C 15  # to 0 in WP10
+qml/orbislink/FtpBrowser.qml D 36  # to 0 in WP10
+qml/orbislink/FtpBrowser.qml E 2  # to 0 in WP10
+qml/orbislink/FtpBrowser.qml G 9  # to 0 in WP10
+qml/orbislink/FtpBrowser.qml H 29  # to 0 in WP10
+qml/orbislink/FtpBrowser.qml I 128  # old names: to 0 by WP13 (file in WP10)
+qml/orbislink/FtpFolderPicker.qml A 7  # to 0 in WP10
+qml/orbislink/FtpFolderPicker.qml B 2  # to 0 in WP10
+qml/orbislink/FtpFolderPicker.qml C 2  # to 0 in WP10
+qml/orbislink/FtpFolderPicker.qml D 5  # to 0 in WP10
+qml/orbislink/FtpFolderPicker.qml H 5  # to 0 in WP10
+qml/orbislink/FtpFolderPicker.qml I 30  # old names: to 0 by WP13 (file in WP10)
+qml/orbislink/GameCard.qml A 9  # to 0 in WP7
+qml/orbislink/GameCard.qml C 3  # to 0 in WP7
+qml/orbislink/GameCard.qml E 1  # to 0 in WP7
+qml/orbislink/GameCard.qml G 2  # to 0 in WP7
+qml/orbislink/GameCard.qml H 4  # to 0 in WP7
+qml/orbislink/GameDialog.qml A 5  # to 0 in WP6
+qml/orbislink/GameDialog.qml B 7  # to 0 in WP6
+qml/orbislink/GameDialog.qml C 5  # to 0 in WP6
+qml/orbislink/GameDialog.qml D 11  # to 0 in WP6
+qml/orbislink/GameDialog.qml G 3  # to 0 in WP6
+qml/orbislink/GameDialog.qml H 6  # to 0 in WP6
+qml/orbislink/GameDialog.qml I 29  # old names: to 0 by WP13 (file in WP6)
+qml/orbislink/GamesView.qml A 4  # to 0 in WP6
+qml/orbislink/GamesView.qml B 5  # to 0 in WP6
+qml/orbislink/GamesView.qml C 3  # to 0 in WP6
+qml/orbislink/GamesView.qml D 9  # to 0 in WP6
+qml/orbislink/GamesView.qml E 1  # to 0 in WP6
+qml/orbislink/GamesView.qml G 7  # to 0 in WP6
+qml/orbislink/GamesView.qml H 5  # to 0 in WP6
+qml/orbislink/GamesView.qml I 9  # old names: to 0 by WP13 (file in WP6)
+qml/orbislink/HudButton.qml A 8  # to 0 in WP5
+qml/orbislink/HudButton.qml I 1  # old names: to 0 by WP13 (file in WP5)
+qml/orbislink/Icon.qml E 1  # to 0 in WP0
+qml/orbislink/JobCard.qml A 12  # to 0 in WP10
+qml/orbislink/JobCard.qml C 4  # to 0 in WP10
+qml/orbislink/JobCard.qml D 5  # to 0 in WP10
+qml/orbislink/JobCard.qml E 4  # to 0 in WP10
+qml/orbislink/JobCard.qml G 3  # to 0 in WP10
+qml/orbislink/JobCard.qml H 7  # to 0 in WP10
+qml/orbislink/JobCard.qml I 15  # old names: to 0 by WP13 (file in WP10)
+qml/orbislink/KeyboardMap.qml A 10  # owner keep: the controller outline
+qml/orbislink/KeyboardMap.qml B 1  # owner keep: the controller outline
+qml/orbislink/KeyboardMap.qml D 1  # owner keep: the controller outline
+qml/orbislink/KeyboardMap.qml E 3  # owner keep: the controller outline
+qml/orbislink/KeyboardMap.qml H 3  # owner keep: the controller outline
+qml/orbislink/KeyboardMap.qml I 12  # old names: to 0 by WP13 (file in WP5)
+qml/orbislink/KlogPanel.qml A 4  # to 0 in WP12
+qml/orbislink/KlogPanel.qml C 3  # to 0 in WP12
+qml/orbislink/KlogPanel.qml D 7  # to 0 in WP12
+qml/orbislink/KlogPanel.qml E 3  # to 0 in WP12
+qml/orbislink/KlogPanel.qml G 1  # to 0 in WP12
+qml/orbislink/KlogPanel.qml H 5  # to 0 in WP12
+qml/orbislink/KlogPanel.qml I 20  # old names: to 0 by WP13 (file in WP12)
+qml/orbislink/LogoButton.qml A 2  # to 0 in WP3
+qml/orbislink/LogoButton.qml E 4  # to 0 in WP3
+qml/orbislink/Main.qml A 8  # to 0 in WP3
+qml/orbislink/Main.qml B 6  # to 0 in WP3
+qml/orbislink/Main.qml C 2  # to 0 in WP3
+qml/orbislink/Main.qml D 6  # to 0 in WP3
+qml/orbislink/Main.qml G 1  # to 0 in WP3
+qml/orbislink/Main.qml I 23  # old names: to 0 by WP13 (file in WP3)
+qml/orbislink/NovaConnectDialog.qml B 5  # to 0 in WP12
+qml/orbislink/NovaConnectDialog.qml D 1  # to 0 in WP12
+qml/orbislink/NovaConnectDialog.qml I 22  # old names: to 0 by WP13 (file in WP12)
+qml/orbislink/NovaPairDialog.qml B 5  # to 0 in WP12
+qml/orbislink/NovaPairDialog.qml D 1  # to 0 in WP12
+qml/orbislink/NovaPairDialog.qml I 20  # old names: to 0 by WP13 (file in WP12)
+qml/orbislink/Orbit.mjs A 4  # the Orbit scene's palettes
+qml/orbislink/OrganizeDialog.qml A 2  # to 0 in WP6
+qml/orbislink/OrganizeDialog.qml B 6  # to 0 in WP6
+qml/orbislink/OrganizeDialog.qml D 6  # to 0 in WP6
+qml/orbislink/OrganizeDialog.qml H 2  # to 0 in WP6
+qml/orbislink/OrganizeDialog.qml I 22  # old names: to 0 by WP13 (file in WP6)
+qml/orbislink/PageHeader.qml A 2  # to 0 in WP2
+qml/orbislink/PageHeader.qml B 3  # to 0 in WP2
+qml/orbislink/PageHeader.qml C 1  # to 0 in WP2
+qml/orbislink/PageHeader.qml D 2  # to 0 in WP2
+qml/orbislink/PageHeader.qml H 2  # to 0 in WP2
+qml/orbislink/PageHeader.qml I 7  # old names: to 0 by WP13 (file in WP2)
+qml/orbislink/PayloadsView.qml A 11  # to 0 in WP8
+qml/orbislink/PayloadsView.qml B 36  # to 0 in WP8
+qml/orbislink/PayloadsView.qml C 5  # to 0 in WP8
+qml/orbislink/PayloadsView.qml D 25  # to 0 in WP8
+qml/orbislink/PayloadsView.qml G 17  # to 0 in WP8
+qml/orbislink/PayloadsView.qml H 8  # to 0 in WP8
+qml/orbislink/PayloadsView.qml I 88  # old names: to 0 by WP13 (file in WP8)
+qml/orbislink/PrepareSaveDialog.qml B 14  # to 0 in WP9
+qml/orbislink/PrepareSaveDialog.qml C 5  # to 0 in WP9
+qml/orbislink/PrepareSaveDialog.qml D 7  # to 0 in WP9
+qml/orbislink/PrepareSaveDialog.qml I 31  # old names: to 0 by WP13 (file in WP9)
+qml/orbislink/QueueRail.qml A 9  # to 0 in WP10
+qml/orbislink/QueueRail.qml C 2  # to 0 in WP10
+qml/orbislink/QueueRail.qml D 4  # to 0 in WP10
+qml/orbislink/QueueRail.qml H 5  # to 0 in WP10
+qml/orbislink/QueueRail.qml I 7  # old names: to 0 by WP13 (file in WP10)
+qml/orbislink/SaveDetailsDialog.qml B 9  # to 0 in WP9
+qml/orbislink/SaveDetailsDialog.qml D 6  # to 0 in WP9
+qml/orbislink/SaveDetailsDialog.qml I 11  # old names: to 0 by WP13 (file in WP9)
+qml/orbislink/SavesView.qml A 20  # to 0 in WP9
+qml/orbislink/SavesView.qml B 43  # to 0 in WP9
+qml/orbislink/SavesView.qml C 12  # to 0 in WP9
+qml/orbislink/SavesView.qml D 41  # to 0 in WP9
+qml/orbislink/SavesView.qml E 1  # to 0 in WP9
+qml/orbislink/SavesView.qml G 15  # to 0 in WP9
+qml/orbislink/SavesView.qml H 13  # to 0 in WP9
+qml/orbislink/SavesView.qml I 139  # old names: to 0 by WP13 (file in WP9)
+qml/orbislink/SectionOverlay.qml A 13  # to 0 in WP3
+qml/orbislink/SectionOverlay.qml B 2  # to 0 in WP3
+qml/orbislink/SectionOverlay.qml C 4  # to 0 in WP3
+qml/orbislink/SectionOverlay.qml D 2  # to 0 in WP3
+qml/orbislink/SectionOverlay.qml G 2  # to 0 in WP3
+qml/orbislink/SectionOverlay.qml H 6  # to 0 in WP3
+qml/orbislink/SectionOverlay.qml I 13  # old names: to 0 by WP13 (file in WP3)
+qml/orbislink/ServiceHelpDialog.qml A 2  # to 0 in WP10
+qml/orbislink/ServiceHelpDialog.qml C 1  # to 0 in WP10
+qml/orbislink/ServiceHelpDialog.qml D 1  # to 0 in WP10
+qml/orbislink/ServiceHelpDialog.qml H 2  # to 0 in WP10
+qml/orbislink/ServiceHelpDialog.qml I 18  # old names: to 0 by WP13 (file in WP10)
+qml/orbislink/ServiceIndicator.qml A 3  # to 0 in WP3
+qml/orbislink/ServiceIndicator.qml B 7  # to 0 in WP3
+qml/orbislink/ServiceIndicator.qml C 5  # to 0 in WP3
+qml/orbislink/ServiceIndicator.qml D 2  # to 0 in WP3
+qml/orbislink/ServiceIndicator.qml E 6  # to 0 in WP3
+qml/orbislink/ServiceIndicator.qml H 3  # to 0 in WP3
+qml/orbislink/ServiceIndicator.qml I 10  # old names: to 0 by WP13 (file in WP3)
+qml/orbislink/SettingsDialog.qml A 27  # to 0 in WP11
+qml/orbislink/SettingsDialog.qml B 7  # to 0 in WP11
+qml/orbislink/SettingsDialog.qml C 14  # to 0 in WP11
+qml/orbislink/SettingsDialog.qml D 30  # to 0 in WP11
+qml/orbislink/SettingsDialog.qml E 4  # to 0 in WP11
+qml/orbislink/SettingsDialog.qml G 7  # to 0 in WP11
+qml/orbislink/SettingsDialog.qml I 71  # old names: to 0 by WP13 (file in WP11)
+qml/orbislink/ShadowMountStartRow.qml C 1  # to 0 in WP12
+qml/orbislink/ShadowMountStartRow.qml D 2  # to 0 in WP12
+qml/orbislink/ShadowMountStartRow.qml H 1  # to 0 in WP12
+qml/orbislink/ShadowMountStartRow.qml I 2  # old names: to 0 by WP13 (file in WP12)
+qml/orbislink/ShadowMountView.qml A 2  # to 0 in WP12
+qml/orbislink/ShadowMountView.qml B 13  # to 0 in WP12
+qml/orbislink/ShadowMountView.qml C 7  # to 0 in WP12
+qml/orbislink/ShadowMountView.qml D 11  # to 0 in WP12
+qml/orbislink/ShadowMountView.qml G 2  # to 0 in WP12
+qml/orbislink/ShadowMountView.qml H 4  # to 0 in WP12
+qml/orbislink/ShadowMountView.qml I 24  # old names: to 0 by WP13 (file in WP12)
+qml/orbislink/ShelfTile.qml A 16  # to 0 in WP2
+qml/orbislink/ShelfTile.qml B 6  # to 0 in WP2
+qml/orbislink/ShelfTile.qml C 1  # to 0 in WP2
+qml/orbislink/ShelfTile.qml D 8  # to 0 in WP2
+qml/orbislink/ShelfTile.qml G 2  # to 0 in WP2
+qml/orbislink/ShelfTile.qml H 9  # to 0 in WP2
+qml/orbislink/ShelfTile.qml I 22  # old names: to 0 by WP13 (file in WP2)
+qml/orbislink/ShelfView.qml A 8  # to 0 in WP6
+qml/orbislink/ShelfView.qml B 29  # to 0 in WP6
+qml/orbislink/ShelfView.qml C 6  # to 0 in WP6
+qml/orbislink/ShelfView.qml D 30  # to 0 in WP6
+qml/orbislink/ShelfView.qml G 9  # to 0 in WP6
+qml/orbislink/ShelfView.qml H 7  # to 0 in WP6
+qml/orbislink/ShelfView.qml I 105  # old names: to 0 by WP13 (file in WP6)
+qml/orbislink/SiblingTipCard.qml A 6  # to 0 in WP4
+qml/orbislink/SiblingTipCard.qml B 1  # to 0 in WP4
+qml/orbislink/SiblingTipCard.qml C 1  # to 0 in WP4
+qml/orbislink/SiblingTipCard.qml D 4  # to 0 in WP4
+qml/orbislink/SiblingTipCard.qml G 1  # to 0 in WP4
+qml/orbislink/SiblingTipCard.qml H 3  # to 0 in WP4
+qml/orbislink/SiblingTipCard.qml I 21  # old names: to 0 by WP13 (file in WP4)
+qml/orbislink/SideNav.qml A 13  # to 0 in WP3
+qml/orbislink/SideNav.qml B 6  # to 0 in WP3
+qml/orbislink/SideNav.qml C 5  # to 0 in WP3
+qml/orbislink/SideNav.qml D 10  # to 0 in WP3
+qml/orbislink/SideNav.qml E 3  # to 0 in WP3
+qml/orbislink/SideNav.qml G 3  # to 0 in WP3
+qml/orbislink/SideNav.qml H 7  # to 0 in WP3
+qml/orbislink/SideNav.qml I 8  # old names: to 0 by WP13 (file in WP3)
+qml/orbislink/SkeletonRow.qml A 2  # to 0 in WP2
+qml/orbislink/SkeletonRow.qml C 7  # to 0 in WP2
+qml/orbislink/SkeletonRow.qml E 2  # to 0 in WP2
+qml/orbislink/SkeletonRow.qml H 3  # to 0 in WP2
+qml/orbislink/SkeletonRow.qml I 4  # old names: to 0 by WP13 (file in WP2)
+qml/orbislink/SkeletonTile.qml A 2  # to 0 in WP2
+qml/orbislink/SkeletonTile.qml C 3  # to 0 in WP2
+qml/orbislink/SkeletonTile.qml D 2  # to 0 in WP2
+qml/orbislink/SkeletonTile.qml E 3  # to 0 in WP2
+qml/orbislink/SkeletonTile.qml H 2  # to 0 in WP2
+qml/orbislink/SkeletonTile.qml I 2  # old names: to 0 by WP13 (file in WP2)
+qml/orbislink/SourceCard.qml A 2  # to 0 in WP6
+qml/orbislink/SourceCard.qml C 2  # to 0 in WP6
+qml/orbislink/SourceCard.qml D 3  # to 0 in WP6
+qml/orbislink/SourceCard.qml H 1  # to 0 in WP6
+qml/orbislink/SourceCard.qml I 10  # old names: to 0 by WP13 (file in WP6)
+qml/orbislink/Sparkle.qml I 1  # old names: to 0 by WP13 (file in WP2)
+qml/orbislink/Spinner.qml E 2  # to 0 in WP2
+qml/orbislink/StageLoader.qml A 1  # to 0 in WP5
+qml/orbislink/StageLoader.qml E 10  # to 0 in WP5
+qml/orbislink/StoreView.qml A 12  # to 0 in WP8
+qml/orbislink/StoreView.qml B 46  # to 0 in WP8
+qml/orbislink/StoreView.qml C 10  # to 0 in WP8
+qml/orbislink/StoreView.qml D 34  # to 0 in WP8
+qml/orbislink/StoreView.qml E 2  # to 0 in WP8
+qml/orbislink/StoreView.qml G 9  # to 0 in WP8
+qml/orbislink/StoreView.qml H 11  # to 0 in WP8
+qml/orbislink/StoreView.qml I 102  # old names: to 0 by WP13 (file in WP8)
+qml/orbislink/StreamArea.qml A 29  # to 0 in WP5
+qml/orbislink/StreamArea.qml B 15  # to 0 in WP5
+qml/orbislink/StreamArea.qml C 3  # to 0 in WP5
+qml/orbislink/StreamArea.qml D 18  # to 0 in WP5
+qml/orbislink/StreamArea.qml E 3  # to 0 in WP5
+qml/orbislink/StreamArea.qml G 7  # to 0 in WP5
+qml/orbislink/StreamArea.qml H 4  # to 0 in WP5
+qml/orbislink/StreamArea.qml I 39  # old names: to 0 by WP13 (file in WP5)
+qml/orbislink/StreamRegisterDialog.qml A 3  # to 0 in WP4
+qml/orbislink/StreamRegisterDialog.qml B 3  # to 0 in WP4
+qml/orbislink/StreamRegisterDialog.qml C 1  # to 0 in WP4
+qml/orbislink/StreamRegisterDialog.qml D 6  # to 0 in WP4
+qml/orbislink/StreamRegisterDialog.qml H 2  # to 0 in WP4
+qml/orbislink/StreamRegisterDialog.qml I 21  # old names: to 0 by WP13 (file in WP4)
+qml/orbislink/Theme.qml A 34  # the token singleton
+qml/orbislink/ThemeSwitcher.qml A 1  # to 0 in WP3
+qml/orbislink/ThemeSwitcher.qml G 2  # to 0 in WP3
+qml/orbislink/ThemeSwitcher.qml I 3  # old names: to 0 by WP13 (file in WP3)
+qml/orbislink/TitleCard.qml A 5  # to 0 in WP6
+qml/orbislink/TitleCard.qml C 1  # to 0 in WP6
+qml/orbislink/TitleCard.qml H 2  # to 0 in WP6
+qml/orbislink/Tokens.mjs A 165  # the token data
+qml/orbislink/TopBar.qml B 1  # to 0 in WP3
+qml/orbislink/TopBar.qml C 1  # to 0 in WP3
+qml/orbislink/TopBar.qml D 2  # to 0 in WP3
+qml/orbislink/TopBar.qml G 3  # to 0 in WP3
+qml/orbislink/TopBar.qml I 1  # old names: to 0 by WP13 (file in WP3)
+qml/orbislink/TransferDialog.qml B 13  # to 0 in WP10
+qml/orbislink/TransferDialog.qml D 1  # to 0 in WP10
+qml/orbislink/TransferDialog.qml G 1  # to 0 in WP10
+qml/orbislink/TransferDialog.qml I 45  # old names: to 0 by WP13 (file in WP10)
+qml/orbislink/TransferPanel.qml A 25  # to 0 in WP10
+qml/orbislink/TransferPanel.qml B 1  # to 0 in WP10
+qml/orbislink/TransferPanel.qml C 9  # to 0 in WP10
+qml/orbislink/TransferPanel.qml D 21  # to 0 in WP10
+qml/orbislink/TransferPanel.qml E 7  # to 0 in WP10
+qml/orbislink/TransferPanel.qml H 18  # to 0 in WP10
+qml/orbislink/TransferPanel.qml I 54  # old names: to 0 by WP13 (file in WP10)
+qml/orbislink/TrophiesView.qml A 14  # owner keep: the trophy look (kept parts)
+qml/orbislink/TrophiesView.qml B 4  # owner keep: the trophy look (kept parts)
+qml/orbislink/TrophiesView.qml C 5  # owner keep: the trophy look (kept parts)
+qml/orbislink/TrophiesView.qml D 12  # owner keep: the trophy look (kept parts)
+qml/orbislink/TrophiesView.qml G 2  # owner keep: the trophy look (kept parts)
+qml/orbislink/TrophiesView.qml H 12  # owner keep: the trophy look (kept parts)
+qml/orbislink/TrophiesView.qml I 61  # old names: to 0 by WP13 (file in WP9)
+qml/orbislink/TrophyGlyph.qml A 15  # owner keep: the trophy look
+qml/orbislink/UpdateDialog.qml A 10  # to 0 in WP11
+qml/orbislink/UpdateDialog.qml B 1  # to 0 in WP11
+qml/orbislink/UpdateDialog.qml C 2  # to 0 in WP11
+qml/orbislink/UpdateDialog.qml D 4  # to 0 in WP11
+qml/orbislink/UpdateDialog.qml H 7  # to 0 in WP11
+qml/orbislink/UpdateDialog.qml I 26  # old names: to 0 by WP13 (file in WP11)
+qml/orbislink/UploadConflictDialog.qml A 2  # to 0 in WP10
+qml/orbislink/UploadConflictDialog.qml B 1  # to 0 in WP10
+qml/orbislink/UploadConflictDialog.qml C 1  # to 0 in WP10
+qml/orbislink/UploadConflictDialog.qml D 5  # to 0 in WP10
+qml/orbislink/UploadConflictDialog.qml H 2  # to 0 in WP10
+qml/orbislink/UploadConflictDialog.qml I 27  # old names: to 0 by WP13 (file in WP10)

@@ -407,8 +407,15 @@ target_compile_definitions(test_compat_table PRIVATE COMPAT_DIR="${CMAKE_SOURCE_
 # ShadowMountPlus's API, 1.7 and 1.7beta1 (made-up answers).
 target_compile_definitions(test_shadowmount PRIVATE SMP_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/shadowmount")
 
-# Integration test with the fake console (tools/mock-console).
 find_package(Python3 COMPONENTS Interpreter)
+# The QML read as text: dialogs with their own background, and the design
+# guard (no colour, type, radius, grid or motion literal and no old Theme
+# name beyond scripts/design-allowlist.txt; counts only go down).
+if(Python3_Interpreter_FOUND)
+	add_test(NAME qml_checks COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check-qml.py)
+endif()
+
+# Integration test with the fake console (tools/mock-console).
 if(TARGET orbislink_nova)
 	set(nova_built_flag --nova-built)
 endif()
