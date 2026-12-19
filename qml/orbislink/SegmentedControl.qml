@@ -8,6 +8,8 @@
 // `model`: a list of strings, or of { text, icon, tip } (an icon alone needs
 // a tip: it is the segment's name). `currentIndex` is the choice;
 // `activated(index)` says the person chose. Arrow keys move the choice.
+// `vertical` stacks the segments (the folded sidebar); `segmentWidth` gives
+// icon-only segments one width to fill a row.
 import QtQuick
 import QtQuick.Controls.Basic
 
@@ -17,6 +19,8 @@ FocusScope {
     property var model: []
     property int currentIndex: 0
     property bool chip: true
+    property bool vertical: false
+    property real segmentWidth: 0
     signal activated(int index)
 
     readonly property int segmentHeight: chip ? Theme.chipHeight : Theme.controlHeight
@@ -38,6 +42,8 @@ FocusScope {
     }
     Keys.onLeftPressed: choose(currentIndex - 1)
     Keys.onRightPressed: choose(currentIndex + 1)
+    Keys.onUpPressed: if (vertical) choose(currentIndex - 1)
+    Keys.onDownPressed: if (vertical) choose(currentIndex + 1)
 
     Rectangle {
         anchors.fill: parent
@@ -53,7 +59,7 @@ FocusScope {
                                        ? repeater.itemAt(control.currentIndex) : null
         visible: target !== null
         x: row.x + (target ? target.x : 0)
-        y: row.y
+        y: row.y + (target ? target.y : 0)
         width: target ? target.width : 0
         height: control.segmentHeight
         radius: height / 2
@@ -61,6 +67,7 @@ FocusScope {
         border.width: 2 * Theme.hairline
         border.color: Theme.selectionEdge
         Behavior on x { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
+        Behavior on y { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
         Behavior on width { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
     }
 
@@ -68,10 +75,11 @@ FocusScope {
         visible: control.activeFocus
     }
 
-    Row {
+    Grid {
         id: row
         x: Theme.space1
         y: Theme.space1
+        columns: control.vertical ? 1 : Math.max(1, control.model.length)
         Repeater {
             id: repeater
             model: control.model.length
@@ -80,7 +88,8 @@ FocusScope {
                 readonly property var info: control.entry(index)
                 readonly property bool chosen: index === control.currentIndex
                 implicitWidth: content.implicitWidth + 2 * Theme.space3
-                width: info.text.length === 0 ? control.segmentHeight : implicitWidth
+                width: info.text.length > 0 ? implicitWidth
+                     : control.segmentWidth > 0 ? control.segmentWidth : control.segmentHeight
                 height: control.segmentHeight
                 Accessible.role: Accessible.PageTab
                 Accessible.name: info.text.length > 0 ? info.text : info.tip
