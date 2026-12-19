@@ -3,7 +3,8 @@
 // A message above what it concerns: the tone's fill and icon, one sentence
 // (it wraps) and one way on (the children: a chip button), with an optional
 // close. When the sentence and the action do not fit side by side, the
-// action goes under the sentence, never past the edge.
+// action goes under the sentence, never past the edge. `details` (a raw
+// error, as it came) is shown in a tooltip over the banner and read with it.
 //
 //   Banner {
 //       tone: "warn"
@@ -20,6 +21,7 @@ Rectangle {
     // "info", "ok", "warn" or "error".
     property string tone: "info"
     property string text: ""
+    property string details: ""
     property string iconName: tone === "ok" ? "check-circle" : tone === "warn" ? "warning"
                             : tone === "error" ? "circle-x" : "info"
     property bool closable: false
@@ -37,16 +39,22 @@ Rectangle {
     readonly property real textRoom: width - 2 * Theme.rowPadding - Theme.iconControl - Theme.space3
                                      - (closable ? Theme.chipHeight + Theme.space2 : 0)
     readonly property bool stacked: actionRow.implicitWidth > 0
-                                    && textRoom - actionRow.implicitWidth - Theme.space3 < Theme.space12 * 4
+                                    && textRoom - actionRow.implicitWidth - Theme.space3 < Theme.bannerTextMin
 
     implicitHeight: content.implicitHeight + 2 * Theme.space2
     radius: Theme.radiusRow
     color: Theme.over(toneFill, Theme.surfaceRaised)
     border.width: Theme.hairline
-    border.color: Theme.withAlpha(toneColor, 0.4)
+    border.color: Theme.withAlpha(toneColor, Theme.toneEdgeAlpha)
 
     Accessible.role: Accessible.AlertMessage
     Accessible.name: text
+    Accessible.description: details
+
+    HoverHandler { id: hover }
+    ToolTip.visible: details.length > 0 && hover.hovered
+    ToolTip.text: details
+    ToolTip.delay: Theme.tooltipDelay
 
     GridLayout {
         id: content

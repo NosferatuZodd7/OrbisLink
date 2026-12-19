@@ -538,8 +538,8 @@
 <context>
     <name>Banner</name>
     <message>
-        <location filename="../qml/orbislink/Banner.qml" line="104"/>
-        <location filename="../qml/orbislink/Banner.qml" line="106"/>
+        <location filename="../qml/orbislink/Banner.qml" line="112"/>
+        <location filename="../qml/orbislink/Banner.qml" line="114"/>
         <source>Close</source>
         <translation>Fechar</translation>
     </message>
@@ -774,7 +774,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/CheatsDialog.qml" line="58"/>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="116"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="118"/>
         <source>Cheats</source>
         <translation>Cheats</translation>
     </message>
@@ -804,144 +804,144 @@
         <translation>Buscar as listas de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="116"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="118"/>
         <source>Cheats (%1)</source>
         <translation>Cheats (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="120"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="122"/>
         <source>Patches (%1)</source>
         <translation>Patches (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="120"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="122"/>
         <source>Patches</source>
         <translation>Patches</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="128"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="130"/>
         <source>The lists did not answer (%1): what is shown is the copy kept on this PC.</source>
         <translation>As listas não responderam (%1): o que se vê é a cópia guardada neste PC.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="130"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="132"/>
         <source>The console&apos;s FTP is not answering: what it already has could not be read.</source>
         <translation>O FTP da consola não responde: não foi possível ler o que ela já tem.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="132"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="134"/>
         <source>GoldHEN&apos;s game_patch plugin is not in plugins.ini: the patches do nothing until it is (Payloads page, GoldHEN plugins).</source>
         <translation>O plugin game_patch do GoldHEN não está no plugins.ini: os patches não fazem nada até estar (página Payloads, plugins do GoldHEN).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="167"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="169"/>
         <source>The lists could not be fetched</source>
         <translation>Não foi possível obter as listas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="168"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="170"/>
         <source>Check this PC&apos;s internet connection, then try again.</source>
         <translation>Verifica a ligação à Internet deste PC e tenta de novo.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="173"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="175"/>
         <source>Try again</source>
         <translation>Tentar de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="203"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="205"/>
         <source>Also on the console for this game</source>
         <translation>Também na consola para este jogo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="227"/>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="284"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="229"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="286"/>
         <source>Delete</source>
         <translation>Apagar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="260"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="264"/>
         <source>Version %1</source>
         <translation>Versão %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="268"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="270"/>
         <source>the version installed</source>
         <translation>a versão instalada</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="269"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="271"/>
         <source>another version</source>
         <translation>outra versão</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="275"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="277"/>
         <source>On the console</source>
         <translation>Na consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="293"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="295"/>
         <source>Send to the console</source>
         <translation>Enviar para a consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="304"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="306"/>
         <source>An MC4 file is encrypted: its cheats show in the console&apos;s menu.</source>
         <translation>Um ficheiro MC4 é cifrado: os cheats dele aparecem no menu da consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="305"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="307"/>
         <source>Its cheats could not be read.</source>
         <translation>Não foi possível ler os cheats dele.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="314"/>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="398"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="317"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="402"/>
         <source>by %1</source>
         <translation>por %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="325"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="329"/>
         <source>The cheat lists have nothing for %1.</source>
         <translation>As listas de cheats não têm nada para %1.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="399"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="403"/>
         <source>every version</source>
         <translation>todas as versões</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="432"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="437"/>
         <source>The patch archive has nothing for version %1 of this game.</source>
         <translation>O arquivo de patches não tem nada para a versão %1 deste jogo.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="433"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="438"/>
         <source>The patch archive has nothing for this game.</source>
         <translation>O arquivo de patches não tem nada para este jogo.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="435"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="440"/>
         <source>It has patches for version %1.</source>
         <translation>Tem patches para a versão %1.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="463"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="468"/>
         <source>A patch applies when the game starts: turn it on here, then start the game. GoldHEN&apos;s own menu turns the same switches on and off.</source>
         <translation>Um patch aplica-se quando o jogo arranca: liga-o aqui e depois abre o jogo. O menu do próprio GoldHEN liga e desliga os mesmos interruptores.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="466"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="471"/>
         <source>etaHEN reads new cheat files when it starts, or after “Reload cheats” in its toolbox; they only work for the version of the game they say.</source>
         <translation>O etaHEN lê os ficheiros de cheats novos quando arranca, ou depois de “Reload cheats” na toolbox dele; só funcionam na versão do jogo que indicam.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="468"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="473"/>
         <source>In the game, hold Share for GoldHEN&apos;s cheat menu. A cheat file only works for the version of the game it says, and GoldHEN loads one format per version.</source>
         <translation>No jogo, mantém Share premido para o menu de cheats do GoldHEN. Um ficheiro de cheats só funciona na versão do jogo que indica, e o GoldHEN carrega um formato por versão.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="496"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="501"/>
         <source>%n patch(es) on</source>
         <translation>
             <numerusform>%n patch ligado</numerusform>
@@ -949,7 +949,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="497"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="502"/>
         <source>%n file(s) for the version installed</source>
         <translation>
             <numerusform>%n ficheiro para a versão instalada</numerusform>
@@ -957,12 +957,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="509"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="514"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="514"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="519"/>
         <source>Close</source>
         <translation>Fechar</translation>
     </message>
@@ -2547,13 +2547,13 @@
 <context>
     <name>DialogHeader</name>
     <message>
-        <location filename="../qml/orbislink/DialogHeader.qml" line="23"/>
+        <location filename="../qml/orbislink/DialogHeader.qml" line="25"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DialogHeader.qml" line="81"/>
         <location filename="../qml/orbislink/DialogHeader.qml" line="83"/>
+        <location filename="../qml/orbislink/DialogHeader.qml" line="85"/>
         <source>Close</source>
         <translation>Fechar</translation>
     </message>
@@ -6912,7 +6912,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/PayloadsView.qml" line="758"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1519"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1521"/>
         <source>Rename</source>
         <translation>Mudar o nome</translation>
     </message>
@@ -6943,7 +6943,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/PayloadsView.qml" line="862"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1000"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1002"/>
         <source>Clear</source>
         <translation>Limpar</translation>
     </message>
@@ -6965,11 +6965,16 @@
     </message>
     <message>
         <location filename="../qml/orbislink/PayloadsView.qml" line="952"/>
+        <source>The payload list could not be read: check this PC&apos;s internet connection, then try again.</source>
+        <translation>Não foi possível ler a lista de payloads: verifica a ligação à Internet deste PC e tenta de novo.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="953"/>
         <source>Shown: the list from last time.</source>
         <translation>Mostrada: a lista da última vez.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="956"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="958"/>
         <source>Try again</source>
         <translation>Tentar de novo</translation>
     </message>
@@ -6989,260 +6994,260 @@
         <translation>Os payloads que o Payload Manager do PLK lista, cada um verificado pelo SHA-256. O ▶ corre um já; instalar põe-no numa pasta da consola, no lugar de uma cópia mais antiga que lá esteja.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1051"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1053"/>
         <source>No payload here.</source>
         <translation>Nenhum payload aqui.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1060"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1062"/>
         <source>Show all</source>
         <translation>Mostrar tudo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1132"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1134"/>
         <source>Update: %1 → %2</source>
         <translation>Atualização: %1 → %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1134"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1136"/>
         <source>Installed</source>
         <comment>a payload on the console</comment>
         <translation>Instalado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1167"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1169"/>
         <source>in %1</source>
         <translation>em %1</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/PayloadsView.qml" line="727"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1206"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1208"/>
         <source>Its page, at its author&apos;s</source>
         <translation>A página dele, no autor</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1183"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1185"/>
         <source>From %1 · licence: %2</source>
         <translation>De %1 · licença: %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1185"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1302"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1187"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1304"/>
         <source>none stated in its repository</source>
         <translation>nenhuma indicada no repositório</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1193"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1195"/>
         <source>Update automatically</source>
         <translation>Atualizar automaticamente</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1196"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1198"/>
         <source>Newer versions are downloaded without asking again, still checked against the SHA-256 of their release.</source>
         <translation>As versões mais recentes são descarregadas sem voltar a perguntar, sempre verificadas com o SHA-256 da versão publicada.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1215"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1217"/>
         <source>Run it now, without installing it (port %1)</source>
         <translation>Correr já, sem o instalar (porta %1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1225"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1227"/>
         <source>Update…</source>
         <translation>Atualizar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1226"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1228"/>
         <source>Install again…</source>
         <translation>Instalar outra vez…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1226"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1228"/>
         <source>Install…</source>
         <translation>Instalar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1230"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1232"/>
         <source>Put it in a folder on the console</source>
         <translation>Pôr numa pasta da consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1267"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1269"/>
         <source>has %1</source>
         <translation>tem a %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1267"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1269"/>
         <source>has it</source>
         <translation>já o tem</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1293"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1295"/>
         <source>Download</source>
         <translation>Descarregar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1297"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1299"/>
         <source>Download %1 %2?</source>
         <translation>Descarregar %1 %2?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1298"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1300"/>
         <source>OrbisLink downloads it now from its author&apos;s own release on GitHub and uses it only if its SHA-256 matches the one the release gives. It is not part of OrbisLink.</source>
         <translation>O OrbisLink descarrega-o agora da versão publicada pelo próprio autor no GitHub e só o usa se o SHA-256 dele coincidir com o que essa versão indica. Não faz parte do OrbisLink.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1300"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1302"/>
         <source>Origin: %1</source>
         <translation>Origem: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1301"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1303"/>
         <source>Version: %1</source>
         <translation>Versão: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1302"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1304"/>
         <source>Licence: %1</source>
         <translation>Licença: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1303"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1305"/>
         <source>Click Download to agree. Later versions ask again, unless you turn on &quot;Update automatically&quot; on its card.</source>
         <translation>Carrega em Descarregar para concordar. As versões seguintes voltam a perguntar, a não ser que ligues «Atualizar automaticamente» no cartão dele.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1352"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1354"/>
         <source>no FTP</source>
         <translation>sem FTP</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1368"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1370"/>
         <source>Files to copy to the console</source>
         <translation>Ficheiros a copiar para a consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1380"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1382"/>
         <source>Payload to run on the console</source>
         <translation>Payload a correr na consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1382"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1384"/>
         <source>Payloads (*.elf *.bin *.self *.lua *.js *.jar)</source>
         <translation>Payloads (*.elf *.bin *.self *.lua *.js *.jar)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1382"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1384"/>
         <source>All files (*)</source>
         <translation>Todos os ficheiros (*)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1403"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1405"/>
         <source>Run a payload from this PC</source>
         <translation>Correr um payload deste PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1417"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1419"/>
         <source>ELF payloads go to the ELF loader (port 9021, etaHEN&apos;s or elfldr); .bin to the exploit&apos;s loader (9020); .lua to 9026, .jar to 9025, .js to 50000.</source>
         <translation>Os payloads ELF vão para o loader de ELF (porta 9021, o do etaHEN ou o elfldr); os .bin para o loader do exploit (9020); .lua para a 9026, .jar para a 9025, .js para a 50000.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1419"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1421"/>
         <source>Payloads go to GoldHEN&apos;s BinLoader, port 9090: turn it on in GoldHEN&apos;s settings.</source>
         <translation>Os payloads vão para o BinLoader do GoldHEN, porta 9090: liga-o nas definições do GoldHEN.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1428"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1430"/>
         <source>Choose the file…</source>
         <translation>Escolher o ficheiro…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1432"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1434"/>
         <source>Port</source>
         <translation>Porta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1453"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1514"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1587"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1666"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1863"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1455"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1516"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1589"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1668"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1865"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1457"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1459"/>
         <source>Send</source>
         <translation>Enviar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1490"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1492"/>
         <source>Rename %1</source>
         <translation>Mudar o nome de %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1547"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1549"/>
         <source>Delete %1 from the console?</source>
         <translation>Apagar %1 da consola?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1560"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1562"/>
         <source>It goes from the console, and from the lists that start it by itself. Download it first if you have no other copy.</source>
         <translation>Sai da consola e das listas que o arrancam sozinho. Descarrega-o primeiro se não tiveres outra cópia.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1572"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1574"/>
         <source>This is the jailbreak itself: without it, GoldHEN does not come back after a restart until it is copied there again.</source>
         <translation>Este é o próprio desbloqueio: sem ele, o GoldHEN não volta depois de reiniciar até ser copiado de novo para lá.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1591"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1593"/>
         <source>Delete</source>
         <translation>Apagar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1661"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1663"/>
         <source>Changed — saving puts it on the console.</source>
         <translation>Alterado — guardar põe-no na consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1670"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1867"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1672"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1869"/>
         <source>Save on the console</source>
         <translation>Guardar na consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1730"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1732"/>
         <source>%1: order and waits</source>
         <translation>%1: ordem e esperas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1743"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1745"/>
         <source>They start from the top. The wait holds one back, in milliseconds (1000 is one second): for a payload that needs the one before it running first.</source>
         <translation>Arrancam de cima para baixo. A espera atrasa um deles, em milissegundos (1000 é um segundo): para um payload que precisa que o anterior já esteja a correr.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1783"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1785"/>
         <source>wait</source>
         <translation>esperar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1796"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1798"/>
         <source>ms</source>
         <translation>ms</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1814"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1816"/>
         <source>Take it out: it no longer starts by itself</source>
         <translation>Tirar: deixa de arrancar sozinho</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1828"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1830"/>
         <source>Nothing starts by itself from here yet.</source>
         <translation>Ainda nada arranca sozinho daqui.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1838"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1840"/>
         <source>Add a file from the folder</source>
         <translation>Juntar um ficheiro da pasta</translation>
     </message>
@@ -8556,7 +8561,7 @@
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ServiceHelpDialog.qml" line="69"/>
+        <location filename="../qml/orbislink/ServiceHelpDialog.qml" line="68"/>
         <source>Open Payloads</source>
         <translation>Abrir Payloads</translation>
     </message>
@@ -11282,17 +11287,17 @@
 <context>
     <name>StateView</name>
     <message>
-        <location filename="../qml/orbislink/StateView.qml" line="139"/>
+        <location filename="../qml/orbislink/StateView.qml" line="143"/>
         <source>Details</source>
         <translation>Detalhes</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StateView.qml" line="140"/>
+        <location filename="../qml/orbislink/StateView.qml" line="144"/>
         <source>Shown</source>
         <translation>Mostrados</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StateView.qml" line="140"/>
+        <location filename="../qml/orbislink/StateView.qml" line="144"/>
         <source>Hidden</source>
         <translation>Ocultos</translation>
     </message>
@@ -12557,37 +12562,37 @@
 <context>
     <name>Theme</name>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="379"/>
+        <location filename="../qml/orbislink/Theme.qml" line="394"/>
         <source>Ready</source>
         <translation>Pronta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="380"/>
+        <location filename="../qml/orbislink/Theme.qml" line="395"/>
         <source>Connects directly</source>
         <translation>Liga diretamente</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="381"/>
+        <location filename="../qml/orbislink/Theme.qml" line="396"/>
         <source>Not registered for Remote Play</source>
         <translation>Não registada para Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="382"/>
+        <location filename="../qml/orbislink/Theme.qml" line="397"/>
         <source>Not responding</source>
         <translation>Não responde</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="383"/>
+        <location filename="../qml/orbislink/Theme.qml" line="398"/>
         <source>In rest mode</source>
         <translation>Em repouso</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="384"/>
+        <location filename="../qml/orbislink/Theme.qml" line="399"/>
         <source>Checking…</source>
         <translation>A verificar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="385"/>
+        <location filename="../qml/orbislink/Theme.qml" line="400"/>
         <source>Remote Play is not in this build</source>
         <translation>Remote Play não incluído nesta versão</translation>
     </message>

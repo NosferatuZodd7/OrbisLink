@@ -200,7 +200,7 @@ Item {
             title: qsTr("ShadowMountPlus")
             iconName: "hard-drive"
             // The page header shows no group label: "Experimental" leads the summary.
-            subtitle: qsTr("Experimental") + "  ·  "
+            subtitle: qsTr("Experimental") + " · "
                       + (root.found ? qsTr("%1 · version %2").arg(shadowMount.consoleName).arg(shadowMount.version)
                                     : shadowMount.consoleName)
             Item {
