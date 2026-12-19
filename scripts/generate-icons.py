@@ -114,6 +114,17 @@ ICONS = {
     "image": "image",
     "unlock": "lock-keyhole-open",
     "cpu": "cpu",
+    "circle-x": "circle-x",
+    "arrow-left": "arrow-left",
+    "camera": "camera",
+    "circle-dot": "circle-dot",
+    "droplet": "droplet",
+    "palette": "palette",
+    "chart": "chart-column",
+    "screen-share": "screen-share",
+    "orbit": "orbit",
+    "more-horizontal": "ellipsis",
+    "lock-open": "lock-open",
 }
 
 NUM = r"-?\d*\.?\d+(?:e-?\d+)?"

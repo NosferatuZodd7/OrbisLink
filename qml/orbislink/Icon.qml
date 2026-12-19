@@ -14,11 +14,17 @@ Item {
     id: icon
 
     property string name: ""
-    property color color: Theme.text
-    property real size: 18
-    // Lucide draws with 2; the design asks for a slightly finer line.
-    property real strokeWidth: 1.75
-    // Turns forever, for the waiting states (the "loader" icon).
+    property color color: Theme.textPrimary
+    // One size per context (Theme): iconInline 14 in text and chips,
+    // iconControl 16 in buttons and fields, iconNav 18, iconEmpty 24,
+    // iconHero 40.
+    property real size: Theme.iconNav
+    // One stroke everywhere (Theme.iconStroke on Lucide's 24 grid), never
+    // thinner than one pixel once drawn. Kept for callers that still set it;
+    // it no longer changes the line.
+    property real strokeWidth: Theme.iconStroke
+    readonly property real stroke: Math.max(Theme.iconStroke, 24 / Math.max(1, size))
+    // Turns while waiting (the "loader" icon), unless Motion is Off.
     property bool spinning: false
 
     implicitWidth: size
@@ -51,7 +57,7 @@ Item {
             ShapePath {
                 scale: Qt.size(drawing.factor, drawing.factor)
                 strokeColor: icon.color
-                strokeWidth: icon.strokeWidth * drawing.factor
+                strokeWidth: icon.stroke * drawing.factor
                 fillColor: "transparent"
                 capStyle: ShapePath.RoundCap
                 joinStyle: ShapePath.RoundJoin
@@ -67,14 +73,14 @@ Item {
                 id: outline
                 PathSvg { path: Icons.paths[icon.name] || "" }
             }
-            readonly property var look: [icon.name, icon.color, icon.strokeWidth, width, height]
+            readonly property var look: [icon.name, icon.color, icon.stroke, width, height]
             onLookChanged: requestPaint()
             onPaint: {
                 var context = getContext("2d")
                 context.reset()
                 context.scale(width / 24, height / 24)
                 context.strokeStyle = icon.color
-                context.lineWidth = icon.strokeWidth
+                context.lineWidth = icon.stroke
                 context.lineCap = "round"
                 context.lineJoin = "round"
                 context.path = outline
@@ -84,7 +90,7 @@ Item {
     }
 
     RotationAnimator on rotation {
-        running: icon.spinning && icon.visible
+        running: icon.spinning && icon.visible && Theme.spinnerTurns
         from: 0
         to: 360
         duration: 900

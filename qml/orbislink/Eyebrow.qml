@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The eyebrow: a line of small spaced capitals over a title — the section a
-// page or a group belongs to. In champagne unless told otherwise.
+// A group label: the name of a group of settings, of a section, over what
+// it names. Sentence case (shown as written: no spaced capitals), 13 px
+// bold, in the secondary text colour.
 import QtQuick
 
 Text {
-    color: Theme.brass
-    font.family: Theme.fontSans
-    font.pixelSize: Theme.fontEyebrow
-    font.weight: Font.DemiBold
-    font.letterSpacing: Theme.eyebrowSpacing
-    font.capitalization: Font.AllUppercase
+    color: Theme.textSecondary
+    font: Theme.typeGroupLabel
     elide: Text.ElideRight
 }
