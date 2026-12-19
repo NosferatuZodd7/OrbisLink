@@ -9,14 +9,9 @@ import QtQuick.Controls
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-Dialog {
+GlassDialog {
     id: wizard
-    parent: Overlay.overlay
-    anchors.centerIn: parent
-    width: 660
-    modal: true
     closePolicy: Popup.NoAutoClose
-    padding: 0
 
     property int step: 0
     readonly property int steps: 3
@@ -31,7 +26,11 @@ Dialog {
         : probeState === "partial" ? Theme.warn
         : probeState === "fail" ? Theme.error
         : probeState === "checking" ? Theme.warn
-        : Theme.textMuted
+        : Theme.textSecondary
+    readonly property color probeInk: probeState === "ok" ? Theme.okText
+        : probeState === "partial" || probeState === "checking" ? Theme.warnText
+        : probeState === "fail" ? Theme.errorText
+        : Theme.textSecondary
 
     readonly property string probeText: {
         if (probeState === "checking")
@@ -137,77 +136,46 @@ Dialog {
                                 startWizardBox.currentIndex === 1 ? "ftp" : "remoteplay")
     }
 
-    // A nearly opaque modal: with the panels' transparency, what is behind
-    // would show through the box, and a box asking for a decision must not
-    // be a window.
-    Overlay.modal: Rectangle { color: Theme.scrim }
-
-    // A large sheet of glass floating over the window: nearly opaque, lit
-    // along its upper edge, with a sheen from the top and a soft shadow.
-    background: Plate {
-        level: "secondary"
-        radius: Theme.radiusDialog
-        color: Theme.dialogFill
-        border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-    }
-
-    // It fades in and settles, without bouncing.
-    enter: Transition {
-        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-        NumberAnimation { property: "scale"; from: 0.98; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-    }
-    exit: Transition {
-        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.fast; easing.type: Theme.easeOut }
-    }
-
     // The names of the three steps, beside their marks in the progress.
     readonly property var stepNames: [qsTr("The console"), qsTr("On the console"), qsTr("Remote Play")]
 
     header: Item {
-        implicitHeight: headColumn.implicitHeight + 46
+        implicitHeight: headColumn.implicitHeight + Theme.dialogPadding + Theme.space4
 
         ColumnLayout {
             id: headColumn
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.topMargin: 24
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            spacing: 20
+            x: Theme.dialogPadding
+            y: Theme.dialogPadding
+            width: parent.width - 2 * Theme.dialogPadding
+            spacing: Theme.space5
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 14
+                spacing: Theme.space3
                 Image {
-                    Layout.preferredWidth: 40
-                    Layout.preferredHeight: 40
+                    Layout.preferredWidth: Theme.iconHero
+                    Layout.preferredHeight: Theme.iconHero
                     source: "qrc:/icons/mark.png"
-                    sourceSize.width: 80
-                    sourceSize.height: 80
+                    sourceSize.width: 2 * Theme.iconHero
+                    sourceSize.height: 2 * Theme.iconHero
                     smooth: true
                     mipmap: true
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 2
+                    spacing: 0
                     Eyebrow { text: qsTr("First run") }
-                    Text {
+                    ElideText {
                         Layout.fillWidth: true
                         text: qsTr("Welcome to OrbisLink")
-                        color: Theme.ink
-                        font.pixelSize: 24
-                        font.family: Theme.fontDisplay
-                        font.weight: Font.Bold
-                        font.letterSpacing: -0.3
-                        elide: Text.ElideRight
+                        font: Theme.typeHeading
                     }
                 }
             }
 
-            // The way through: a glass disc for each step, joined by a
-            // hairline. The open step's disc is the bright glass pill, the
-            // steps done show a check, those ahead are faint.
+            // The way through: a disc for each step, joined by a hairline.
+            // The open step's disc is selected, the steps done show a
+            // check, those ahead are an outline.
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 0
@@ -219,71 +187,45 @@ Dialog {
                         readonly property bool done: index < wizard.step
                         readonly property bool current: index === wizard.step
                         Layout.fillWidth: index < wizard.steps - 1
-                        spacing: 10
+                        spacing: Theme.space2
 
                         Rectangle {
-                            implicitWidth: 28
-                            implicitHeight: 28
-                            radius: 14
-                            color: stepMark.current ? (Theme.light ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, 0.16))
-                                 : stepMark.done ? Theme.controlFill
+                            implicitWidth: Theme.chipHeight
+                            implicitHeight: Theme.chipHeight
+                            radius: width / 2
+                            color: stepMark.current ? Theme.selectionFill
+                                 : stepMark.done ? Theme.tagFill
                                  : "transparent"
-                            border.width: 1
-                            border.color: stepMark.current ? (Theme.light ? Qt.rgba(1, 1, 1, 1)
-                                                                          : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.14))
-                                        : stepMark.done ? (Theme.light ? Qt.rgba(1, 1, 1, 0.9) : Theme.glassEdge)
-                                        : Theme.rule
+                            border.width: stepMark.current ? 2 * Theme.hairline : Theme.hairline
+                            border.color: stepMark.current ? Theme.selectionEdge : Theme.strokeSubtle
                             Behavior on color { ColorAnimation { duration: Theme.normal } }
-                            // The light on the lit disc.
-                            Rectangle {
-                                visible: stepMark.current
-                                anchors.fill: parent
-                                anchors.margins: 1
-                                radius: width / 2
-                                gradient: Gradient {
-                                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.light ? 0.6 : 0.14) }
-                                    GradientStop { position: 0.6; color: Qt.rgba(1, 1, 1, 0) }
-                                }
-                            }
-                            // The current step glows faintly in the accent.
-                            Rectangle {
-                                visible: stepMark.current
-                                anchors.fill: parent
-                                anchors.margins: -3
-                                radius: width / 2
-                                color: "transparent"
-                                border.width: 2
-                                border.color: Theme.alpha(Theme.accent, 0.35)
-                            }
                             Icon {
                                 anchors.centerIn: parent
                                 visible: stepMark.done
                                 name: "check"
-                                size: 14
-                                color: Theme.ink
+                                size: Theme.iconInline
+                                color: Theme.textPrimary
                             }
                             Text {
                                 anchors.centerIn: parent
                                 visible: !stepMark.done
                                 text: stepMark.index + 1
-                                color: stepMark.current ? Theme.ink : Theme.textSecondary
-                                font.pixelSize: Theme.fontSmall
-                                font.weight: Font.Bold
+                                color: stepMark.current ? Theme.textPrimary : Theme.textSecondary
+                                font: Theme.typeChip
                             }
                         }
                         Text {
                             text: wizard.stepNames[stepMark.index]
-                            color: stepMark.current ? Theme.ink : stepMark.done ? Theme.text : Theme.textSecondary
-                            font.pixelSize: Theme.fontSmall
-                            font.weight: stepMark.current ? Font.Bold : Font.Medium
+                            color: stepMark.current || stepMark.done ? Theme.textPrimary : Theme.textSecondary
+                            font: stepMark.current ? Theme.typeBodyStrong : Theme.typeBody
                         }
                         Rectangle {
                             visible: stepMark.index < wizard.steps - 1
                             Layout.fillWidth: true
-                            Layout.leftMargin: 4
-                            Layout.rightMargin: 14
-                            Layout.preferredHeight: 1
-                            color: stepMark.done ? Theme.alpha(Theme.ink, 0.35) : Theme.rule
+                            Layout.leftMargin: Theme.space1
+                            Layout.rightMargin: Theme.space3
+                            Layout.preferredHeight: Theme.hairline
+                            color: stepMark.done ? Theme.strokeControl : Theme.divider
                             Behavior on color { ColorAnimation { duration: Theme.normal } }
                         }
                     }
@@ -295,37 +237,25 @@ Dialog {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            star: false
         }
     }
 
-    footer: Item {
-        implicitHeight: Theme.dialogFooter
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: Theme.dialogInner
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            spacing: 8
-            StyledButton {
-                text: qsTr("Skip")
-                onClicked: { wizard.save(); wizard.close() }
-            }
-            Item { Layout.fillWidth: true }
-            StyledButton {
-                text: qsTr("Back")
-                iconName: "chevron-left"
-                enabled: wizard.step > 0
-                onClicked: wizard.step--
-            }
-            StyledButton {
-                text: wizard.step === wizard.steps - 1 ? qsTr("Start") : qsTr("Next")
-                minimumWidth: 120
-                primary: true
-                onClicked: wizard.next()
-            }
+    footer: GlassDialog.Footer {
+        leading: StyledButton {
+            subtle: true
+            text: qsTr("Skip")
+            onClicked: { wizard.save(); wizard.close() }
+        }
+        StyledButton {
+            text: qsTr("Back")
+            iconName: "chevron-left"
+            enabled: wizard.step > 0
+            onClicked: wizard.step--
+        }
+        StyledButton {
+            text: wizard.step === wizard.steps - 1 ? qsTr("Start") : qsTr("Next")
+            primary: true
+            onClicked: wizard.next()
         }
     }
 
@@ -335,29 +265,33 @@ Dialog {
         property int number: 1
         property string title: ""
         Layout.fillWidth: true
-        Layout.leftMargin: Theme.dialogMargin
-        Layout.rightMargin: Theme.dialogMargin
-        Layout.topMargin: 20
-        spacing: 4
+        Layout.topMargin: Theme.space4
+        spacing: Theme.space1
         Eyebrow { text: qsTr("Step %1 of %2").arg(stepHead.number).arg(wizard.steps) }
         Text {
             Layout.fillWidth: true
             text: stepHead.title
-            color: Theme.ink
-            font.family: Theme.fontDisplay
-            font.pixelSize: Theme.fontHeading
-            font.weight: Font.Bold
-            font.letterSpacing: -0.2
+            color: Theme.textPrimary
+            font: Theme.typeHeading
             wrapMode: Text.WordWrap
         }
     }
 
     // A label in the left column of a step's form.
     component FormLabel: Text {
-        color: Theme.text
-        font.pixelSize: 13
-        font.weight: Font.Medium
+        color: Theme.textPrimary
+        font: Theme.typeLabel
         Layout.preferredWidth: 130
+    }
+
+    // A paragraph of a step.
+    component StepText: Text {
+        Layout.fillWidth: true
+        wrapMode: Text.WordWrap
+        color: Theme.textSecondary
+        font: Theme.typeBody
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Theme.lineBody
     }
 
     contentItem: StackLayout {
@@ -365,222 +299,145 @@ Dialog {
 
         // ── 1. the console
         ColumnLayout {
-            spacing: 12
+            spacing: Theme.space3
             StepHead {
                 number: 1
                 title: qsTr("First of all, where the console is.")
             }
-            Text {
-                Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                wrapMode: Text.WordWrap
-                color: Theme.textSecondary
-                font.pixelSize: 13
+            StepText {
                 text: qsTr("The IP is on the console under Settings → Network → View Connection "
                            + "Status. It has to be on the same network as this PC.")
             }
             Plate {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.topMargin: 4
-                implicitHeight: formGrid.implicitHeight + probeLine.implicitHeight + 52
+                Layout.topMargin: Theme.space1
+                implicitHeight: formColumn.implicitHeight + 2 * Theme.cardPadding
 
-                GridLayout {
-                    id: formGrid
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 18
-                    columns: 2
-                    columnSpacing: 16
-                    rowSpacing: 10
-                    FormLabel { text: qsTr("IP address") }
-                    StyledField {
-                        id: addressInput
-                        Layout.fillWidth: true
-                        font.family: Theme.fontMono
-                        placeholderText: "192.0.2.42"
-                        onTextChanged: wizard.scheduleCheck()
-                    }
-                    FormLabel { text: qsTr("Name") }
-                    StyledField {
-                        id: consoleNameField
-                        Layout.fillWidth: true
-                        placeholderText: qsTr("Living room PS4")
-                    }
-                    // What a click on the console's card starts.
-                    FormLabel { text: qsTr("Start with") }
-                    StyledCombo {
-                        id: startWizardBox
-                        Layout.fillWidth: true
-                        // Only once the check above found FTP answering.
-                        enabled: wizard.probeFtpOk
-                        model: [qsTr("Remote Play (with FTP and the installer)"), qsTr("FTP only")]
-                        onEnabledChanged: if (!enabled) currentIndex = 0
-                    }
-                }
+                ColumnLayout {
+                    id: formColumn
+                    x: Theme.cardPadding
+                    y: Theme.cardPadding
+                    width: parent.width - 2 * Theme.cardPadding
+                    spacing: Theme.space3
 
-                // The answer of the automatic check, at the foot of the plate.
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: formGrid.bottom
-                    anchors.topMargin: 14
-                    anchors.leftMargin: 18
-                    anchors.rightMargin: 18
-                    height: 1
-                    color: Theme.glassEdge
-                }
-                RowLayout {
-                    id: probeLine
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    anchors.margins: 18
-                    anchors.bottomMargin: 14
-                    spacing: 10
-                    Rectangle {
-                        width: 8
-                        height: 8
-                        radius: 4
-                        color: wizard.probeColor
-                        Layout.alignment: Qt.AlignVCenter
-                        SequentialAnimation on opacity {
-                            running: wizard.probeState === "checking"
-                            loops: Animation.Infinite
-                            alwaysRunToEnd: true
-                            NumberAnimation { to: 0.25; duration: 480; easing.type: Easing.InOutQuad }
-                            NumberAnimation { to: 1.0; duration: 480; easing.type: Easing.InOutQuad }
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 2
+                        columnSpacing: Theme.space4
+                        rowSpacing: Theme.space2
+                        FormLabel { text: qsTr("IP address") }
+                        StyledField {
+                            id: addressInput
+                            Layout.fillWidth: true
+                            mono: true
+                            placeholderText: "192.0.2.42"
+                            onTextChanged: wizard.scheduleCheck()
+                        }
+                        FormLabel { text: qsTr("Name") }
+                        StyledField {
+                            id: consoleNameField
+                            Layout.fillWidth: true
+                            placeholderText: qsTr("Living room PS4")
+                        }
+                        // What a click on the console's card starts.
+                        FormLabel { text: qsTr("Start with") }
+                        StyledCombo {
+                            id: startWizardBox
+                            Layout.fillWidth: true
+                            // Only once the check above found FTP answering.
+                            enabled: wizard.probeFtpOk
+                            model: [qsTr("Remote Play (with FTP and the installer)"), qsTr("FTP only")]
+                            onEnabledChanged: if (!enabled) currentIndex = 0
                         }
                     }
-                    Text {
+
+                    // The answer of the automatic check, at the foot of the card.
+                    EngravedRule { Layout.fillWidth: true }
+                    RowLayout {
                         Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        text: wizard.probeText
-                        color: wizard.probeState === "idle" ? Theme.textSecondary
-                             : Theme.light ? Qt.darker(wizard.probeColor, 1.3) : wizard.probeColor
-                        font.pixelSize: Theme.fontSmall
+                        spacing: Theme.space2
+                        Rectangle {
+                            id: probeDot
+                            Layout.alignment: Qt.AlignVCenter
+                            implicitWidth: Theme.space2
+                            implicitHeight: Theme.space2
+                            radius: width / 2
+                            color: wizard.probeColor
+                            SequentialAnimation on opacity {
+                                running: wizard.probeState === "checking" && Theme.loops
+                                loops: Animation.Infinite
+                                onStopped: probeDot.opacity = 1
+                                NumberAnimation { to: Theme.pulseDimOpacity; duration: Theme.pulseBeat / 2 }
+                                NumberAnimation { to: 1; duration: Theme.pulseBeat / 2 }
+                            }
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            text: wizard.probeText
+                            color: wizard.probeInk
+                            font: Theme.typeCaption
+                        }
                     }
                 }
             }
-            Item { Layout.preferredHeight: 4 }
         }
 
         // ── 2. what has to be enabled on the console
         ColumnLayout {
-            spacing: 12
+            spacing: Theme.space3
             StepHead {
                 number: 2
                 title: qsTr("On the console, three things:")
             }
             Plate {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.topMargin: 4
-                implicitHeight: thingsColumn.implicitHeight + 8
-
-                ColumnLayout {
-                    id: thingsColumn
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.topMargin: 4
-                    anchors.leftMargin: 18
-                    anchors.rightMargin: 18
-                    spacing: 0
-                    Repeater {
-                        model: [
-                            qsTr("GoldHEN loaded — it is what brings the FTP server (port 2121)."),
-                            qsTr("Remote Package Installer open, to install .pkg files from here."),
-                            qsTr("Remote Play enabled under Settings → Remote Play Connection Settings.")
-                        ]
-                        delegate: Item {
-                            id: thing
-                            required property int index
-                            required property string modelData
-                            Layout.fillWidth: true
-                            implicitHeight: thingRow.implicitHeight + 28
-                            Rectangle {
-                                visible: thing.index > 0
-                                width: parent.width
-                                height: 1
-                                color: Theme.glassEdge
-                            }
-                            RowLayout {
-                                id: thingRow
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 14
-                                // Its number, on a small disc of glass.
-                                Rectangle {
-                                    Layout.alignment: Qt.AlignVCenter
-                                    implicitWidth: 26
-                                    implicitHeight: 26
-                                    radius: 13
-                                    color: Theme.controlFill
-                                    border.width: 1
-                                    border.color: Theme.light ? Theme.lightHairline : Theme.glassEdge
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: thing.index + 1
-                                        color: Theme.ink
-                                        font.pixelSize: Theme.fontSmall
-                                        font.weight: Font.Bold
-                                    }
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    wrapMode: Text.WordWrap
-                                    text: thing.modelData
-                                    color: Theme.text
-                                    font.pixelSize: 13
-                                }
-                            }
-                        }
-                    }
+                Layout.topMargin: Theme.space1
+                implicitHeight: things.implicitHeight + 2 * Theme.cardPadding
+                NumberedSteps {
+                    id: things
+                    x: Theme.cardPadding
+                    y: Theme.cardPadding
+                    width: parent.width - 2 * Theme.cardPadding
+                    spacing: Theme.space3
+                    steps: [
+                        qsTr("GoldHEN loaded — it is what brings the FTP server (port 2121)."),
+                        qsTr("Remote Package Installer open, to install .pkg files from here."),
+                        qsTr("Remote Play enabled under Settings → Remote Play Connection Settings.")
+                    ]
                 }
             }
             RowLayout {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin + 4
-                Layout.rightMargin: Theme.dialogMargin
-                spacing: 8
+                spacing: Theme.space2
                 Icon {
                     Layout.alignment: Qt.AlignTop
+                    Layout.topMargin: Math.round((Theme.lineCaption - Theme.iconInline) / 2)
                     name: "info"
-                    size: 15
+                    size: Theme.iconInline
                     color: Theme.textSecondary
                 }
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.fontSmall
+                    font: Theme.typeCaption
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Theme.lineCaption
                     text: qsTr("None of this is required right now — the indicators in the navigation "
                                + "always say what is missing.")
                 }
             }
-            Item { Layout.preferredHeight: 4 }
         }
 
         // ── 3. Remote Play
         ColumnLayout {
-            spacing: 12
+            spacing: Theme.space3
             StepHead {
                 number: 3
                 title: qsTr("For Remote Play, the console has to authorise this PC.")
             }
-            Text {
-                Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                wrapMode: Text.WordWrap
-                color: Theme.textSecondary
-                font.pixelSize: 13
+            StepText {
                 text: qsTr("You need the PSN Account ID — the 64-bit number of the account that "
                            + "uses the console. Paste it however you have it: hexadecimal, decimal "
                            + "or base64. The conversion is done here. You can leave it blank and "
@@ -588,32 +445,30 @@ Dialog {
             }
             Plate {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.topMargin: 4
-                implicitHeight: accountGrid.implicitHeight + 36
+                Layout.topMargin: Theme.space1
+                implicitHeight: accountGrid.implicitHeight + 2 * Theme.cardPadding
 
                 GridLayout {
                     id: accountGrid
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 18
+                    x: Theme.cardPadding
+                    y: Theme.cardPadding
+                    width: parent.width - 2 * Theme.cardPadding
                     columns: 2
-                    columnSpacing: 16
-                    rowSpacing: 8
+                    columnSpacing: Theme.space4
+                    rowSpacing: Theme.space2
                     FormLabel {
                         text: qsTr("Account ID (PSN)")
                         Layout.alignment: Qt.AlignTop
-                        Layout.topMargin: 10
+                        // On the field's text line.
+                        Layout.topMargin: Math.round((Theme.controlHeight - Theme.lineBody) / 2)
                     }
                     AccountIdField {
                         id: accountWizardField
                         Layout.fillWidth: true
+                        foldable: true
                     }
                 }
             }
-            Item { Layout.preferredHeight: 4 }
         }
     }
 }

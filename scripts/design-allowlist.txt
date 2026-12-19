@@ -77,13 +77,6 @@ qml/orbislink/DiscPlaceholder.qml B 1  # to 0 in WP7
 qml/orbislink/DiscPlaceholder.qml C 1  # to 0 in WP7
 qml/orbislink/DiscPlaceholder.qml H 17  # to 0 in WP7
 qml/orbislink/DiscPlaceholder.qml I 2  # old names: to 0 by WP13 (file in WP7)
-qml/orbislink/FirstRunWizard.qml A 9  # to 0 in WP4
-qml/orbislink/FirstRunWizard.qml B 7  # to 0 in WP4
-qml/orbislink/FirstRunWizard.qml C 3  # to 0 in WP4
-qml/orbislink/FirstRunWizard.qml D 17  # to 0 in WP4
-qml/orbislink/FirstRunWizard.qml E 3  # to 0 in WP4
-qml/orbislink/FirstRunWizard.qml H 7  # to 0 in WP4
-qml/orbislink/FirstRunWizard.qml I 54  # old names: to 0 by WP13 (file in WP4)
 qml/orbislink/FolderCard.qml C 2  # to 0 in WP6
 qml/orbislink/FolderCard.qml D 2  # to 0 in WP6
 qml/orbislink/FolderCard.qml I 5  # old names: to 0 by WP13 (file in WP6)
