@@ -109,6 +109,7 @@
         <file alias="ProgressTrack.qml">ProgressTrack.qml</file>
         <file alias="Pulse.qml">Pulse.qml</file>
         <file alias="BulletText.qml">BulletText.qml</file>
+        <file alias="NumberedSteps.qml">NumberedSteps.qml</file>
         <file alias="qmldir">qmldir</file>
     </qresource>
 </RCC>

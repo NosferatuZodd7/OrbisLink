@@ -24,8 +24,16 @@ ColumnLayout {
     readonly property bool ok: forms.valid === true
     property alias text: field.text
     property var forms: ({ valid: false })
+    // Folded: under the field only how it was read (or why it cannot be),
+    // and the table with the byte-order switch behind "Details".
+    property bool foldable: false
+    property bool expanded: false
+    readonly property bool typed: field.text.trim().length > 0
+    readonly property string readAs: forms.format === "base64" ? qsTr("Read as base64")
+                                   : forms.format === "decimal" ? qsTr("Read as decimal")
+                                   : qsTr("Read as hexadecimal")
 
-    spacing: 8
+    spacing: Theme.space2
 
     function reload() {
         if (typeof stream === "undefined" || !stream) {
@@ -46,7 +54,38 @@ ColumnLayout {
             // switch on from a previous attempt would be a silent
             // trap.
             inverse.checked = false
+            root.expanded = false
             root.reload()
+        }
+    }
+
+    // Folded: one line, and the way to the table.
+    RowLayout {
+        Layout.fillWidth: true
+        visible: root.foldable && root.typed
+        spacing: Theme.space2
+        Icon {
+            Layout.alignment: Qt.AlignVCenter
+            name: root.ok ? "check-circle" : "circle-x"
+            size: Theme.iconInline
+            color: root.ok ? Theme.ok : Theme.error
+        }
+        Text {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
+            wrapMode: Text.WordWrap
+            text: root.ok ? root.readAs : (root.forms.error ? root.forms.error : "")
+            color: root.ok ? Theme.textSecondary : Theme.errorText
+            font: Theme.typeCaption
+        }
+        StyledButton {
+            Layout.alignment: Qt.AlignVCenter
+            visible: root.ok
+            chip: true
+            subtle: true
+            opensMenu: !root.expanded
+            text: root.expanded ? qsTr("Hide details") : qsTr("Details")
+            onClicked: root.expanded = !root.expanded
         }
     }
 
@@ -54,13 +93,12 @@ ColumnLayout {
     // something is typed: a help panel that is permanently empty is noise.
     Rectangle {
         Layout.fillWidth: true
-        visible: field.text.trim().length > 0
+        visible: root.typed && (!root.foldable || (root.expanded && root.ok))
         color: Theme.surfaceSunken
-        border.color: root.ok ? Theme.glassEdge
-                              : Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.5)
-        border.width: 1
+        border.color: root.ok ? Theme.strokeSubtle : Theme.error
+        border.width: Theme.hairline
         radius: Theme.radiusRow
-        implicitHeight: content.implicitHeight + 24
+        implicitHeight: content.implicitHeight + 2 * Theme.space3
 
         Behavior on border.color { ColorAnimation { duration: Theme.fast } }
 
@@ -85,12 +123,8 @@ ColumnLayout {
 
             Eyebrow {
                 Layout.fillWidth: true
-                visible: root.ok
-                text: {
-                    if (root.forms.format === "base64") return qsTr("Read as base64")
-                    if (root.forms.format === "decimal") return qsTr("Read as decimal")
-                    return qsTr("Read as hexadecimal")
-                }
+                visible: root.ok && !root.foldable
+                text: root.readAs
             }
 
             Repeater {
@@ -130,7 +164,7 @@ ColumnLayout {
                 Layout.topMargin: Theme.space1
                 visible: root.ok
                 height: Theme.hairline
-                color: Theme.glassEdge
+                color: Theme.divider
             }
 
             // The emergency hatch, and only that: some tools show the eight
