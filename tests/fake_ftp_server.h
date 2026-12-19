@@ -176,16 +176,19 @@ private:
 		closeSocketHandle(waker);
 	}
 
-	// The data connection of a passive listener, waited for up to 5 s.
-	static socket_t acceptData(socket_t listener)
+	static bool readable(socket_t sock, long ms)
 	{
 		fd_set set;
 		FD_ZERO(&set);
-		FD_SET(listener, &set);
-		struct timeval wait { 5, 0 };
-		if(select(selectFirstArgument(listener), &set, nullptr, nullptr, &wait) <= 0)
-			return ORBISLINK_INVALID_SOCKET;
-		return accept(listener, nullptr, nullptr);
+		FD_SET(sock, &set);
+		struct timeval wait { ms / 1000, ms % 1000 * 1000 };
+		return select(selectFirstArgument(sock), &set, nullptr, nullptr, &wait) > 0;
+	}
+
+	// The data connection of a passive listener, waited for up to 5 s.
+	static socket_t acceptData(socket_t listener)
+	{
+		return readable(listener, 5000) ? accept(listener, nullptr, nullptr) : ORBISLINK_INVALID_SOCKET;
 	}
 
 	static void reply(socket_t client, const std::string &line)
@@ -256,6 +259,14 @@ private:
 			const size_t end = pending.find("\r\n");
 			if(end == std::string::npos)
 			{
+				// Windows' shutdown() does not wake a recv() blocked in another
+				// thread, so stop() is seen here while a client keeps its connection.
+				if(!readable(client, 50))
+				{
+					if(!running_.load())
+						break;
+					continue;
+				}
 				const int got = static_cast<int>(recv(client, buffer, sizeof(buffer), 0));
 				if(got <= 0)
 					break;
