@@ -10,7 +10,7 @@ TabButton {
     implicitHeight: Theme.controlHeight
     leftPadding: Theme.space3
     rightPadding: Theme.space3
-    implicitWidth: label.implicitWidth + leftPadding + rightPadding
+    implicitWidth: Math.ceil(label.implicitWidth) + leftPadding + rightPadding
     font: Theme.typeLabel
     Accessible.name: text
 

@@ -340,7 +340,7 @@ Item {
                     id: tag
                     required property string modelData
                     readonly property bool here: root.samePath(modelData, app.ftpPath)
-                    implicitWidth: tagRow.implicitWidth + 18
+                    implicitWidth: Math.ceil(tagRow.implicitWidth) + 18
                     implicitHeight: 28
                     radius: height / 2
                     color: here ? (Theme.light ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, 0.14))

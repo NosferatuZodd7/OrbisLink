@@ -23,6 +23,7 @@ namespace orbislink::layoutreport {
 //   size     a control at a height its size does not have (28/36/44,
 //            fields 28/36, tags 20/24, tabs 36)
 //   row      cards side by side (same top) with different heights
+//   snap     at scale 1, a control or card not on a whole pixel (blurred edges)
 // Items scrolled out of a clipping view are skipped. Empty: clean.
 QStringList check(QQuickWindow *window, QQuickItem *root = nullptr);
 

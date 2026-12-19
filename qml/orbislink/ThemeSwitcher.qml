@@ -26,7 +26,7 @@ Rectangle {
     // A column, for the folded navigation.
     property bool vertical: false
     // Each button's width when laid in a row (the row fills the given width).
-    readonly property real cell: vertical ? 30 : Math.max(30, (width - 8 - 4 * 2) / 5)
+    readonly property real cell: vertical ? 30 : Math.max(30, Math.floor((width - 8 - 4 * 2) / 5))
 
     implicitWidth: vertical ? 38 : line.implicitWidth + 8
     implicitHeight: vertical ? line.implicitHeight + 8 : 36

@@ -38,7 +38,7 @@ Rectangle {
     readonly property string shownIcon: iconName.length > 0 ? iconName : jailbreak ? "unlock" : ""
 
     readonly property real iconPart: shownIcon.length > 0 ? 12 + Theme.space1 : 0
-    implicitWidth: Math.min(maximumWidth, iconPart + label.implicitWidth + 2 * Theme.space2 + 2)
+    implicitWidth: Math.min(maximumWidth, iconPart + Math.ceil(label.implicitWidth) + 2 * Theme.space2 + 2)
     implicitHeight: Theme.tagHeight
     radius: height / 2
     color: neutral ? Theme.tagFill

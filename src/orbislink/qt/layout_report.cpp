@@ -145,10 +145,20 @@ struct Walk
 		return nullptr;
 	}
 
+	// On a whole pixel at scale 1: an edge between two pixels draws blurred.
+	void snapped(const QQuickItem *item, const QString &name)
+	{
+		const QRectF rect = sceneRect(item);
+		auto off = [](qreal v) { return std::abs(v - std::round(v)) > 0.01; };
+		if(window->effectiveDevicePixelRatio() == 1 && (off(rect.x()) || off(rect.y())))
+			add(QStringLiteral("snap: %1 at %2 is between pixels").arg(name, rectText(rect)));
+	}
+
 	void control(QQuickItem *item, const QString &type)
 	{
 		const QRectF rect = sceneRect(item);
 		const QString name = describe(item, type);
+		snapped(item, name);
 
 		// Inside the window.
 		const QRectF windowRect(0, 0, window->width(), window->height());
@@ -237,7 +247,10 @@ struct Walk
 			const bool plate = !typeAmong(child, {QStringLiteral("Plate")}).isEmpty();
 			if(!typeAmong(child, kCards).isEmpty()
 				|| (plate && child->property("level").toString() == QLatin1String("raised")))
+			{
 				cards << child;
+				snapped(child, describe(child, plate ? QStringLiteral("Plate") : typeAmong(child, kCards)));
+			}
 		}
 		for(qsizetype i = 0; i < controls.size(); ++i)
 			for(qsizetype j = i + 1; j < controls.size(); ++j)

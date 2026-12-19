@@ -44,7 +44,7 @@ Button {
                                       + (opensMenu ? iconSize + Theme.space2 : 0)
     readonly property real naturalWidth: text.length === 0 && iconName.length > 0
                                          ? implicitHeight
-                                         : Math.max(minimumWidth, keyLabel.implicitWidth + iconSpace
+                                         : Math.max(minimumWidth, Math.ceil(keyLabel.implicitWidth) + iconSpace
                                                     + leftPadding + rightPadding)
     implicitWidth: Math.min(naturalWidth, maximumWidth)
     implicitHeight: chip ? Theme.chipHeight : large ? Theme.controlHeightLarge : Theme.controlHeight
