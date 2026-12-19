@@ -61,8 +61,8 @@ Rectangle {
                         StyledButton { text: "Install"; enabled: false }
                     }
                     Eyebrow { text: "Sizes: chip 28, regular 36, large 44, icon only" }
-                    Flow {
-                        Layout.fillWidth: true
+                    RowLayout {
+                        // centred on one line, so mixed heights read as sizes, not misalignment
                         spacing: Theme.space2
                         StyledButton { text: "Chip 28"; chip: true; iconName: "play" }
                         StyledButton { text: "Regular 36"; iconName: "play" }
