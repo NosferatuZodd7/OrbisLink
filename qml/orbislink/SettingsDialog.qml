@@ -1872,7 +1872,7 @@ Dialog {
                 }
 
                 // The dialog's round close button, over the top right of every page.
-                DialogHeader.GlassDisc {
+                StyledToolButton {
                     anchors.top: parent.top
                     anchors.right: parent.right
                     anchors.topMargin: 22

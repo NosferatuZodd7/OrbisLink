@@ -53,11 +53,6 @@ qml/orbislink/ColorPicker.qml C 6  # to 0 in WP11
 qml/orbislink/ColorPicker.qml D 2  # to 0 in WP11
 qml/orbislink/ColorPicker.qml H 2  # to 0 in WP11
 qml/orbislink/ColorPicker.qml I 6  # old names: to 0 by WP13 (file in WP11)
-qml/orbislink/ConfirmDialog.qml A 1  # to 0 in WP2
-qml/orbislink/ConfirmDialog.qml B 2  # to 0 in WP2
-qml/orbislink/ConfirmDialog.qml D 2  # to 0 in WP2
-qml/orbislink/ConfirmDialog.qml H 1  # to 0 in WP2
-qml/orbislink/ConfirmDialog.qml I 10  # old names: to 0 by WP13 (file in WP2)
 qml/orbislink/ConsoleCard.qml A 12  # to 0 in WP4
 qml/orbislink/ConsoleCard.qml B 5  # to 0 in WP4
 qml/orbislink/ConsoleCard.qml C 1  # to 0 in WP4
@@ -110,12 +105,6 @@ qml/orbislink/DiagnosticsDialog.qml D 7  # to 0 in WP12
 qml/orbislink/DiagnosticsDialog.qml G 1  # to 0 in WP12
 qml/orbislink/DiagnosticsDialog.qml H 8  # to 0 in WP12
 qml/orbislink/DiagnosticsDialog.qml I 31  # old names: to 0 by WP13 (file in WP12)
-qml/orbislink/DialogHeader.qml A 4  # to 0 in WP2
-qml/orbislink/DialogHeader.qml B 2  # to 0 in WP2
-qml/orbislink/DialogHeader.qml D 2  # to 0 in WP2
-qml/orbislink/DialogHeader.qml G 2  # to 0 in WP2
-qml/orbislink/DialogHeader.qml H 2  # to 0 in WP2
-qml/orbislink/DialogHeader.qml I 6  # old names: to 0 by WP13 (file in WP2)
 qml/orbislink/DiscDropDialog.qml A 1  # to 0 in WP7
 qml/orbislink/DiscDropDialog.qml B 3  # to 0 in WP7
 qml/orbislink/DiscDropDialog.qml C 1  # to 0 in WP7
