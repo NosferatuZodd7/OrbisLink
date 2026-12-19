@@ -260,6 +260,10 @@ Item {
     Timer { id: clock; onTriggered: driver.advance() }
 
     Component.onCompleted: {
+        // A picture shows end states, never a dialog mid fade-in: the
+        // interface's Motion Off (after Main.qml's own binding has run; the
+        // backdrop keeps its saved rate).
+        Qt.callLater(function () { Theme.motion = "off" })
         var size = argument("--shot-size").split("x")
         if (size.length === 2) {
             window.width = parseInt(size[0])

@@ -138,7 +138,7 @@ use_ps4
 
 # ── The games: a disc's and a game's details, cheats, a place's tools.
 shot 63-disc-details.png --screenshot-delay 5000 --demo-games --shot-scene game-details
-shot 64-captures.png --screenshot-delay 5500 --demo-view games --shot-scene captures
+shot 64-captures.png --screenshot-delay 8000 --demo-view games --shot-scene captures
 shot 65-game-details.png --screenshot-delay 10000 --demo-view games --shot-scene installed-details
 shot 66-cheats.png --screenshot-delay 12000 --demo-view games --shot-scene cheats
 shot 67-archive-password.png --screenshot-delay 10000 --demo-view games --shot-scene archive-password
