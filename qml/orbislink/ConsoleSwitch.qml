@@ -56,7 +56,7 @@ Item {
         id: chip
         visible: !root.heading
         iconName: "gamepad"
-        menu: root.several
+        opensMenu: root.several
         text: app.consoleName
         width: Math.min(implicitWidth, 240)
         ToolTip.visible: hovered && !menu.visible

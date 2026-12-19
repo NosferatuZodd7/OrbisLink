@@ -308,7 +308,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 id: consoleChip
                 iconName: "gamepad"
-                menu: payloads.consoles.length > 1
+                opensMenu: payloads.consoles.length > 1
                 text: payloads.targetName
                 width: Math.min(implicitWidth, 220)
                 enabled: !payloads.busy

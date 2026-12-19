@@ -593,7 +593,7 @@ Item {
                 visible: root.area === "vault"
                 id: sourceChip
                 iconName: "gamepad"
-                menu: saves.consoles.length > 1
+                opensMenu: saves.consoles.length > 1
                 text: saves.sourceName
                 width: Math.min(implicitWidth, 220)
                 enabled: !saves.busy

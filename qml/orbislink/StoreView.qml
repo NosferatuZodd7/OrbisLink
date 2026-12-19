@@ -265,7 +265,7 @@ Item {
                 id: targetChip
                 visible: store.consoles.length > 0
                 iconName: "gamepad"
-                menu: store.consoles.length > 1
+                opensMenu: store.consoles.length > 1
                 text: store.targetName
                 width: Math.min(implicitWidth, 220)
                 enabled: store.working.length === 0

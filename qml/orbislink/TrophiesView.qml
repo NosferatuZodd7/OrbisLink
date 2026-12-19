@@ -437,7 +437,7 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 iconName: "user"
                 visible: trophies.users.length > 0
-                menu: trophies.users.length > 1
+                opensMenu: trophies.users.length > 1
                 text: root.me.name || root.me.folder || qsTr("User")
                 width: Math.min(implicitWidth, 220)
                 enabled: !trophies.busy
