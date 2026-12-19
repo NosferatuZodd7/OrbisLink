@@ -74,7 +74,7 @@ qml/orbislink/ConsoleChip.qml E 3  # to 0 in WP3
 qml/orbislink/ConsoleChip.qml H 3  # to 0 in WP3
 qml/orbislink/ConsoleChip.qml I 12  # old names: to 0 by WP13 (file in WP3)
 qml/orbislink/ConsoleManager.qml A 6  # to 0 in WP11
-qml/orbislink/ConsoleManager.qml B 3  # to 0 in WP11
+qml/orbislink/ConsoleManager.qml B 2  # to 0 in WP11
 qml/orbislink/ConsoleManager.qml C 1  # to 0 in WP11
 qml/orbislink/ConsoleManager.qml D 7  # to 0 in WP11
 qml/orbislink/ConsoleManager.qml G 3  # to 0 in WP11

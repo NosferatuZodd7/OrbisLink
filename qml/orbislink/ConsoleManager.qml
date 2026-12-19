@@ -303,7 +303,8 @@ ColumnLayout {
                                 text: app.jailbreaks[row.modelData.address] || "HEN"
                             }
                         }
-                        Text {
+                        // One line on every row, so stacked rows keep one height; cut, it shows whole in its tooltip.
+                        ElideText {
                             text: (row.modelData.accountLabel.length > 0
                                    ? qsTr("Account ID: %1").arg(row.modelData.accountLabel)
                                    : qsTr("No Account ID chosen"))
@@ -311,8 +312,7 @@ ColumnLayout {
                                   + (row.modelData.startMode === "ftp" && manager.ftpOk(row.modelData)
                                      ? qsTr("Starts with FTP") : qsTr("Starts with Remote Play"))
                             color: Theme.textSecondary
-                            font.pixelSize: 12
-                            wrapMode: Text.WordWrap
+                            font: Theme.typeCaption
                             Layout.fillWidth: true
                         }
                         RowLayout {
