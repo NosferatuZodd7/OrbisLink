@@ -969,6 +969,8 @@ ApplicationWindow {
                     id: label
                     width: parent.width
                     text: parent.control.text
+                    // Tooltips repeat console text (names cut short): never markup.
+                    textFormat: Text.PlainText
                     color: Theme.text
                     font.pixelSize: 12
                     lineHeight: 1.15
@@ -980,8 +982,15 @@ ApplicationWindow {
             var shared = ToolTip.toolTip
             // Made inside the tooltip's own item, where the style's parts live.
             var host = shared.background ? shared.background.parent : shared.contentItem.parent
+            // The style's own label stays alive, hidden, still bound to the
+            // text: cut its binding so it never lays console text out as markup.
+            var styleLabel = shared.contentItem
             shared.background = tooltipBackground.createObject(host)
             shared.contentItem = tooltipContent.createObject(host, { control: shared })
+            if (styleLabel) {
+                styleLabel.textFormat = Text.PlainText
+                styleLabel.text = ""
+            }
             shared.padding = 10
             shared.leftPadding = 12
             shared.rightPadding = 12
