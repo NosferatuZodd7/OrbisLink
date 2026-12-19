@@ -1528,7 +1528,7 @@ Item {
     }
 
     // Deleting on the console always asks first.
-    Dialog {
+    GlassDialog {
         id: confirmDelete
         // [{ path, name, isDirectory }]
         property var targets: []
@@ -1539,13 +1539,7 @@ Item {
                     return true
             return false
         }
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        // Fixed width: without it the dialog sizes itself by the text and the
-        // text by the dialog, and Qt warns about the loop.
-        width: 460
-        modal: true
-        padding: 0
+        size: "small"
 
         function openRows(rows) {
             if (rows.length === 0)
@@ -1554,59 +1548,32 @@ Item {
             visible = true
         }
 
-        // Without this the dialog would use the Basic style: white background
-        // with the theme's text on top — on the dark theme, light on white, unreadable.
-        Overlay.modal: Rectangle { color: Theme.scrim }
-
-        // A sheet of glass floating over the window, lit along its upper edge;
-        // it fades in and settles, without bouncing.
-        background: Plate {
-            level: "secondary"
-            radius: Theme.radiusDialog
-            color: Theme.dialogFill
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-        }
-        enter: Transition {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-            NumberAnimation { property: "scale"; from: 0.98; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-        }
-        exit: Transition {
-            NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.fast; easing.type: Theme.easeOut }
-        }
-
-        header: DialogHeader {
-            eyebrow: qsTr("Console files")
-            title: !confirmDelete.single ? qsTr("Delete %n item(s) on the console?", "", confirmDelete.targets.length)
-                 : confirmDelete.anyFolder ? qsTr("Delete the folder on the console?") : qsTr("Delete on the console?")
-            dialog: confirmDelete
-        }
+        eyebrow: qsTr("Console files")
+        title: !confirmDelete.single ? qsTr("Delete %n item(s) on the console?", "", confirmDelete.targets.length)
+             : confirmDelete.anyFolder ? qsTr("Delete the folder on the console?") : qsTr("Delete on the console?")
 
         contentItem: RowLayout {
-            spacing: 16
+            spacing: Theme.space4
 
-            // The trash can in a soft red circle: what is about to happen.
+            // The trash can on a disc of the error tone: what is about to happen.
             Rectangle {
-                Layout.leftMargin: Theme.dialogMargin
                 Layout.alignment: Qt.AlignTop
-                Layout.topMargin: 10
-                implicitWidth: 44
-                implicitHeight: 44
-                radius: 22
-                color: Theme.alpha(Theme.error, 0.14)
+                implicitWidth: Theme.space10
+                implicitHeight: Theme.space10
+                radius: width / 2
+                color: Theme.errorFill
                 Icon {
                     anchors.centerIn: parent
                     name: "trash"
-                    size: 20
+                    size: Theme.iconNav
                     color: Theme.error
                 }
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.topMargin: 8
-                Layout.bottomMargin: 8
-                spacing: 6
+                Layout.alignment: Qt.AlignTop
+                spacing: Theme.space1
                 Text {
                     Layout.fillWidth: true
                     // One name, or the first few.
@@ -1615,9 +1582,9 @@ Item {
                         var more = confirmDelete.targets.length - names.length
                         return names.join(", ") + (more > 0 ? " " + qsTr("and %n more", "", more) : "")
                     }
-                    color: Theme.text
-                    font.pixelSize: 14
-                    font.weight: Font.DemiBold
+                    textFormat: Text.PlainText
+                    color: Theme.textPrimary
+                    font: Theme.typeBodyStrong
                     wrapMode: Text.WrapAnywhere
                     maximumLineCount: 3
                     elide: Text.ElideMiddle
@@ -1633,38 +1600,29 @@ Item {
                         : confirmDelete.single ? qsTr("The file is deleted from the console. This cannot be undone.")
                         : qsTr("The files are deleted from the console. This cannot be undone.")
                     color: Theme.textSecondary
-                    font.pixelSize: 13
+                    font: Theme.typeBody
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Theme.lineBody
                     wrapMode: Text.WordWrap
                 }
             }
         }
 
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 10
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    minimumWidth: 100
-                    onClicked: confirmDelete.close()
-                }
-                StyledButton {
-                    text: qsTr("Delete")
-                    iconName: "trash"
-                    danger: true
-                    solid: true
-                    minimumWidth: 110
-                    onClicked: {
-                        app.ftpDeleteMany(confirmDelete.targets)
-                        if (!confirmDelete.single)
-                            root.clearPicks()
-                        confirmDelete.close()
-                    }
+        footer: GlassDialog.Footer {
+            StyledButton {
+                text: qsTr("Cancel")
+                onClicked: confirmDelete.close()
+            }
+            StyledButton {
+                text: qsTr("Delete")
+                iconName: "trash"
+                danger: true
+                solid: true
+                onClicked: {
+                    app.ftpDeleteMany(confirmDelete.targets)
+                    if (!confirmDelete.single)
+                        root.clearPicks()
+                    confirmDelete.close()
                 }
             }
         }

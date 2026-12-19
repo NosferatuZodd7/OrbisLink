@@ -8,7 +8,7 @@ import QtQuick.Controls
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-Dialog {
+GlassDialog {
     id: dialog
     property string name: ""
     // The password given before was wrong.
@@ -35,13 +35,9 @@ Dialog {
             given(password)
     }
 
-    parent: Overlay.overlay
-    anchors.centerIn: parent
-    width: Math.min(440, parent.width - 32)
-    modal: true
-    padding: 0
-    Overlay.modal: Rectangle { color: Theme.scrim }
-    background: ShelfTile.DialogGlass {}
+    size: "small"
+    eyebrow: qsTr("Archive")
+    title: qsTr("Password")
     // Typed into at once: a moment after it opens, since the game's details
     // closing behind it hand the focus back to the page first.
     onOpened: focusLater.restart()
@@ -55,21 +51,15 @@ Dialog {
         onGiven = null
     }
 
-    header: ShelfTile.DialogHead {
-        eyebrow: qsTr("Archive")
-        title: qsTr("Password")
-        dialog: dialog
-    }
-
     contentItem: ColumnLayout {
-        spacing: 10
+        spacing: Theme.space3
         Text {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             wrapMode: Text.WordWrap
-            color: dialog.wrong ? Theme.error : Theme.textSecondary
-            font.pixelSize: 13
+            color: dialog.wrong ? Theme.errorText : Theme.textSecondary
+            font: Theme.typeBody
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.lineBody
             text: dialog.wrong
                   ? qsTr("That password did not open %1. Type it again.").arg(dialog.name)
                   : qsTr("%1 is protected by a password (often on the page it was downloaded from).").arg(dialog.name)
@@ -77,8 +67,6 @@ Dialog {
         StyledField {
             id: field
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             echoMode: reveal.checked ? TextInput.Normal : TextInput.Password
             placeholderText: qsTr("Password")
             inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
@@ -87,51 +75,28 @@ Dialog {
         StyledCheck {
             id: reveal
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             text: qsTr("Show it")
         }
         Text {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            Layout.bottomMargin: Theme.dialogInner
             wrapMode: Text.WordWrap
-            color: Theme.alpha(Theme.textSecondary, 0.8)
-            font.pixelSize: 11
+            color: Theme.textSecondary
+            font: Theme.typeCaption
             text: qsTr("Used for this extraction only: it is not saved or written to the log.")
         }
     }
 
-    footer: Item {
-        implicitHeight: Theme.dialogFooter
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            height: 1
-            color: Theme.glassEdge
+    footer: GlassDialog.Footer {
+        StyledButton {
+            text: qsTr("Cancel")
+            onClicked: dialog.close()
         }
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: Theme.dialogInner
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            spacing: 8
-            Item { Layout.fillWidth: true }
-            StyledButton {
-                text: qsTr("Cancel")
-                onClicked: dialog.close()
-            }
-            StyledButton {
-                text: qsTr("Extract")
-                iconName: "package"
-                solid: true
-                enabled: field.text.length > 0
-                onClicked: dialog.give()
-            }
+        StyledButton {
+            text: qsTr("Extract")
+            iconName: "package"
+            primary: true
+            enabled: field.text.length > 0
+            onClicked: dialog.give()
         }
     }
 }
