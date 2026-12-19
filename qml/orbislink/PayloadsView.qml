@@ -474,17 +474,28 @@ Item {
                             { icon: "play", label: qsTr("Auto-start"), value: root.overview.auto },
                             { icon: "folder", label: qsTr("Folders"), value: root.overview.folders }
                         ]
+                        // The three share their height and their tops: a
+                        // label on two lines (pt-PT) does not move a figure
+                        // off its neighbours' line.
                         Plate {
                             required property var modelData
                             Layout.fillWidth: true
+                            Layout.fillHeight: true
                             Layout.preferredWidth: 1
-                            implicitHeight: 74
+                            implicitHeight: Math.max(74, statRow.implicitHeight + 2 * 15)
                             RowLayout {
-                                anchors.fill: parent
+                                id: statRow
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.topMargin: 15
                                 anchors.leftMargin: 16
                                 anchors.rightMargin: 12
                                 spacing: 12
                                 Rectangle {
+                                    // Centred on a figure and a one-line label.
+                                    Layout.alignment: Qt.AlignTop
+                                    Layout.topMargin: Theme.space1
                                     implicitWidth: 36
                                     implicitHeight: 36
                                     radius: 18
@@ -500,6 +511,7 @@ Item {
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignTop
                                     spacing: 0
                                     Text {
                                         text: modelData.value

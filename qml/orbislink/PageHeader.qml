@@ -37,7 +37,15 @@ ColumnLayout {
         font.pixelSize: Theme.fontTitle
         font.weight: Font.Bold
     }
-    readonly property real titleNeed: Math.min(titleMetrics.advanceWidth, 240)
+    TextMetrics {
+        id: subtitleMetrics
+        text: header.subtitle
+        font.pixelSize: 13
+    }
+    // The text's need: the title, or the subtitle when it is the longer
+    // (up to 240 px each), so a long subtitle is not squeezed into a column
+    // of four lines beside wide actions (pt-PT).
+    readonly property real titleNeed: Math.min(Math.max(titleMetrics.advanceWidth, subtitleMetrics.advanceWidth), 240)
                                       + (header.iconName.length > 0 ? 64 : 0) + 16
     readonly property bool stacked: header.width > 0 && actionRow.implicitWidth > 0
                                     && titleNeed + actionRow.implicitWidth > header.width
@@ -118,12 +126,13 @@ ColumnLayout {
             }
         }
     }
-    // The actions' own line, when stacked.
+    // The actions' own line, when stacked; always in the column, 0 high
+    // otherwise (a column that gains an item it had hidden can keep it at
+    // the top, over the title).
     Item {
         id: actionsBelow
-        visible: header.stacked
         Layout.fillWidth: true
-        Layout.topMargin: 10
+        Layout.topMargin: header.stacked ? 10 : 0
         implicitHeight: header.stacked ? actionRow.implicitHeight : 0
     }
     RowLayout {

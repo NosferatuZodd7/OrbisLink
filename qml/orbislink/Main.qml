@@ -60,7 +60,9 @@ ApplicationWindow {
     // Too narrow for the page and the transfers side by side (the page would
     // have under ~600 px): the transfers float over the page instead, and
     // close by themselves when the window becomes that narrow.
-    readonly property bool panelFloats: workRow.width > 0
+    // (The row is a few pixels wide before its first layout: not a narrow
+    // window, so the panel stays open.)
+    readonly property bool panelFloats: workRow.width > Theme.inspectorWidth
                                         && workRow.width - Theme.inspectorWidth - Theme.paneGap < 600
     onPanelFloatsChanged: if (panelFloats) panelVisible = false
     // The panel closed while jobs go on: a narrow column with them instead,
@@ -590,9 +592,14 @@ ApplicationWindow {
                 // the page keeps its width.
                 Item {
                     id: panelDock
+                    readonly property bool docked: window.panelShown && !window.panelFloats
                     Layout.fillHeight: true
-                    Layout.preferredWidth: Theme.inspectorWidth
-                    visible: window.panelShown && !window.panelFloats
+                    // Always in the row, 0 wide (and without the gap) when not
+                    // docked: a row that gains an item it had hidden could keep
+                    // a stale geometry, and the pane collapsed onto the page's
+                    // left edge at 1920x1080.
+                    Layout.preferredWidth: docked ? Theme.inspectorWidth : 0
+                    Layout.leftMargin: docked ? 0 : -workRow.spacing
                 }
                 Plate {
                     id: transfersPlate
