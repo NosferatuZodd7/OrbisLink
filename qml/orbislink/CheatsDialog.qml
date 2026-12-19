@@ -14,7 +14,7 @@ import QtQuick.Layouts
 GlassDialog {
     id: dialog
     size: "large"
-    height: Math.min(Theme.space12 * 14, parent.height - 2 * Theme.space6)
+    height: Math.min(Theme.dialogMaxHeight, parent.height - 2 * Theme.space6)
 
     property int tab: 0
     readonly property var game: cheats.game
@@ -74,12 +74,12 @@ GlassDialog {
         // The game, where its cheats go, and the lists fetched again.
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: Theme.space3
             // The title ID, the version installed and what loads them, as
             // tags (the game's name is in the eyebrow above).
             Flow {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: Theme.space2
                 Tag {
                     visible: (dialog.game.titleId || "").length > 0
                     text: dialog.game.titleId || ""
@@ -99,6 +99,8 @@ GlassDialog {
                 chip: true
                 iconName: "refresh"
                 text: qsTr("Fetch the lists again")
+                // Failed, the lists' place has its own Try again.
+                visible: !dialog.listsFailed
                 enabled: !cheats.busy
                 onClicked: cheats.reload()
             }
@@ -162,7 +164,7 @@ GlassDialog {
             Layout.fillHeight: true
             StateView {
                 anchors.centerIn: parent
-                width: Math.min(parent.width, Theme.space12 * 10)
+                width: Math.min(parent.width, Theme.stateViewWidth)
                 kind: "error"
                 title: qsTr("The lists could not be fetched")
                 text: qsTr("Check this PC's internet connection, then try again.")
@@ -180,30 +182,29 @@ GlassDialog {
             visible: !dialog.showPatches && !dialog.listsFailed
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: Theme.radiusSmall + 2
-            color: Theme.light ? Theme.alpha(Theme.ink, 0.04) : Qt.rgba(0, 0, 0, 0.16)
-            border.width: 1
-            border.color: Theme.glassEdge
+            radius: Theme.radiusCard
+            color: Theme.surfaceSunken
+            border.width: Theme.hairline
+            border.color: Theme.strokeSubtle
             clip: true
 
             ListView {
                 id: cheatList
                 anchors.fill: parent
-                anchors.margins: 6
-                spacing: 6
+                anchors.margins: Theme.space2
+                spacing: Theme.space2
                 model: cheats.cheats
                 ScrollBar.vertical: ScrollBar {}
                 footer: Column {
-                    width: cheatList.width - 8
-                    topPadding: cheats.otherFiles.length > 0 ? 8 : 0
-                    spacing: 4
+                    width: cheatList.width - Theme.space2
+                    topPadding: cheats.otherFiles.length > 0 ? Theme.space2 : 0
+                    spacing: Theme.space1
                     Text {
                         visible: cheats.otherFiles.length > 0
-                        leftPadding: 8
+                        leftPadding: Theme.rowPadding
                         text: qsTr("Also on the console for this game")
                         color: Theme.textSecondary
-                        font.pixelSize: 12
-                        font.weight: Font.DemiBold
+                        font: Theme.typeGroupLabel
                     }
                     Repeater {
                         model: cheats.otherFiles
@@ -211,13 +212,14 @@ GlassDialog {
                             id: otherRow
                             required property var modelData
                             width: parent.width
-                            spacing: 8
+                            spacing: Theme.space2
                             Text {
                                 Layout.fillWidth: true
-                                leftPadding: 8
+                                leftPadding: Theme.rowPadding
                                 text: otherRow.modelData.name
-                                color: Theme.text
-                                font.pixelSize: 12
+                                textFormat: Text.PlainText
+                                color: Theme.textPrimary
+                                font: Theme.typeCaption
                                 elide: Text.ElideMiddle
                             }
                             StyledButton {
@@ -234,23 +236,25 @@ GlassDialog {
                 delegate: Rectangle {
                     id: fileCard
                     required property var modelData
-                    width: cheatList.width - 8
-                    height: fileColumn.implicitHeight + 20
-                    radius: Theme.radiusSmall
-                    color: fileCard.modelData.installed ? Theme.alpha(Theme.ok, Theme.light ? 0.06 : 0.08) : Theme.panelFill
-                    border.width: 1
-                    border.color: fileCard.modelData.installed ? Theme.alpha(Theme.ok, 0.35) : Theme.glassEdge
+                    width: cheatList.width - Theme.space2
+                    height: fileColumn.implicitHeight + 2 * Theme.rowPadding
+                    radius: Theme.radiusRow
+                    // On the console: the ok tone's fill and edge.
+                    color: fileCard.modelData.installed ? Theme.over(Theme.okFill, Theme.surfaceRaised) : Theme.surfaceRaised
+                    border.width: Theme.hairline
+                    border.color: fileCard.modelData.installed ? Theme.withAlpha(Theme.ok, Theme.toneEdgeAlpha)
+                                                               : Theme.strokeSubtle
 
                     ColumnLayout {
                         id: fileColumn
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.top: parent.top
-                        anchors.margins: 10
-                        spacing: 6
+                        anchors.margins: Theme.rowPadding
+                        spacing: Theme.space2
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 8
+                            spacing: Theme.space2
                             Tag {
                                 text: fileCard.modelData.format
                                 tone: "accent"
@@ -258,11 +262,9 @@ GlassDialog {
                             }
                             Text {
                                 text: qsTr("Version %1").arg(fileCard.modelData.version)
-                                      + (fileCard.modelData.variant ? "  ·  " + fileCard.modelData.variant : "")
-                                color: Theme.ink
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: 15
-                                font.weight: Font.Bold
+                                      + (fileCard.modelData.variant ? " · " + fileCard.modelData.variant : "")
+                                color: Theme.textPrimary
+                                font: Theme.typeCardTitle
                             }
                             Tag {
                                 text: fileCard.modelData.exact ? qsTr("the version installed")
@@ -299,12 +301,13 @@ GlassDialog {
                             Layout.fillWidth: true
                             visible: text.length > 0
                             text: fileCard.modelData.readable
-                                  ? fileCard.modelData.cheats.map(function (c) { return c.name }).join("  ·  ")
+                                  ? fileCard.modelData.cheats.map(function (c) { return c.name }).join(" · ")
                                   : fileCard.modelData.format === "MC4"
                                     ? qsTr("An MC4 file is encrypted: its cheats show in the console's menu.")
                                     : qsTr("Its cheats could not be read.")
+                            textFormat: Text.PlainText
                             color: Theme.textSecondary
-                            font.pixelSize: 12
+                            font: Theme.typeCaption
                             wrapMode: Text.WordWrap
                             maximumLineCount: 4
                             elide: Text.ElideRight
@@ -312,27 +315,28 @@ GlassDialog {
                         Text {
                             visible: fileCard.modelData.author.length > 0
                             text: qsTr("by %1").arg(fileCard.modelData.author)
-                            color: Theme.textMuted
-                            font.pixelSize: 11
+                            textFormat: Text.PlainText
+                            color: Theme.textSecondary
+                            font: Theme.typeCaption
                         }
                     }
                 }
             }
             Text {
                 anchors.centerIn: parent
-                width: parent.width - 48
+                width: parent.width - 2 * Theme.space6
                 visible: cheats.loaded && !cheats.busy && cheats.cheats.length === 0 && cheats.otherFiles.length === 0
                 text: qsTr("The cheat lists have nothing for %1.").arg(dialog.game.titleId || "")
                 color: Theme.textSecondary
-                font.pixelSize: 13
+                font: Theme.typeBody
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
             }
             Column {
                 anchors.fill: parent
-                anchors.margins: 6
+                anchors.margins: Theme.space2
                 visible: cheats.busy && cheats.cheats.length === 0 && cheats.otherFiles.length === 0
-                spacing: 6
+                spacing: Theme.space2
                 Repeater {
                     model: parent.visible ? 4 : 0
                     SkeletonRow {
@@ -350,65 +354,66 @@ GlassDialog {
             visible: dialog.showPatches && !dialog.listsFailed
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: Theme.radiusSmall + 2
-            color: Theme.light ? Theme.alpha(Theme.ink, 0.04) : Qt.rgba(0, 0, 0, 0.16)
-            border.width: 1
-            border.color: Theme.glassEdge
+            radius: Theme.radiusCard
+            color: Theme.surfaceSunken
+            border.width: Theme.hairline
+            border.color: Theme.strokeSubtle
             clip: true
 
             ListView {
                 id: patchList
                 anchors.fill: parent
-                anchors.margins: 6
-                spacing: 2
+                anchors.margins: Theme.space2
                 model: cheats.patches
                 ScrollBar.vertical: ScrollBar {}
                 delegate: Item {
                     id: patchRow
                     required property var modelData
                     required property int index
-                    width: patchList.width - 8
-                    height: patchColumn.implicitHeight + 16
+                    width: patchList.width - Theme.space2
+                    height: patchColumn.implicitHeight + 2 * Theme.space3
                     ColumnLayout {
                         id: patchColumn
                         anchors.left: parent.left
                         anchors.right: patchSwitch.left
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 12
+                        anchors.leftMargin: Theme.rowPadding
+                        anchors.rightMargin: Theme.space3
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 2
+                        spacing: 0
                         Text {
                             Layout.fillWidth: true
                             text: patchRow.modelData.name
-                            color: Theme.text
-                            font.pixelSize: 13
-                            font.weight: Font.Medium
+                            textFormat: Text.PlainText
+                            color: Theme.textPrimary
+                            font: Theme.typeBodyStrong
                             wrapMode: Text.WordWrap
                         }
                         Text {
                             Layout.fillWidth: true
                             visible: patchRow.modelData.note.length > 0
                             text: patchRow.modelData.note
+                            textFormat: Text.PlainText
                             color: Theme.textSecondary
-                            font.pixelSize: 12
+                            font: Theme.typeCaption
                             wrapMode: Text.WordWrap
                         }
                         Text {
                             Layout.fillWidth: true
                             text: [patchRow.modelData.author ? qsTr("by %1").arg(patchRow.modelData.author) : "",
                                    patchRow.modelData.appVersion.indexOf(".") > 0 ? "" : qsTr("every version")]
-                                  .filter(function (part) { return part.length > 0 }).join("  ·  ")
+                                  .filter(function (part) { return part.length > 0 }).join(" · ")
                             visible: text.length > 0
-                            color: Theme.textMuted
-                            font.pixelSize: 11
+                            textFormat: Text.PlainText
+                            color: Theme.textSecondary
+                            font: Theme.typeCaption
                         }
                     }
                     StyledCheck {
                         id: patchSwitch
                         anchors.right: parent.right
-                        anchors.rightMargin: 8
+                        anchors.rightMargin: Theme.space2
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 44
+                        width: Theme.controlHeightLarge
                         Layout.fillWidth: false
                         checked: patchRow.modelData.on
                         enabled: !cheats.busy && cheats.consoleRead
@@ -418,31 +423,31 @@ GlassDialog {
                         visible: patchRow.index < patchList.count - 1
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        anchors.leftMargin: 10
+                        anchors.leftMargin: Theme.rowPadding
                         anchors.bottom: parent.bottom
-                        height: 1
-                        color: Theme.glassEdge
+                        height: Theme.hairline
+                        color: Theme.divider
                     }
                 }
             }
             Text {
                 anchors.centerIn: parent
-                width: parent.width - 48
+                width: parent.width - 2 * Theme.space6
                 visible: cheats.loaded && !cheats.busy && cheats.patches.length === 0
                 text: (dialog.game.version ? qsTr("The patch archive has nothing for version %1 of this game.").arg(dialog.game.version)
                                            : qsTr("The patch archive has nothing for this game."))
                       + (cheats.patchVersions.length > 0
                          ? "\n" + qsTr("It has patches for version %1.").arg(cheats.patchVersions.join(", ")) : "")
                 color: Theme.textSecondary
-                font.pixelSize: 13
+                font: Theme.typeBody
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
             }
             Column {
                 anchors.fill: parent
-                anchors.margins: 6
+                anchors.margins: Theme.space2
                 visible: cheats.busy && cheats.patches.length === 0
-                spacing: 4
+                spacing: Theme.space1
                 Repeater {
                     model: parent.visible ? 7 : 0
                     SkeletonRow {

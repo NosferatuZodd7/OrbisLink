@@ -40,11 +40,6 @@ qml/orbislink/CapturesView.qml D 8  # to 0 in WP7
 qml/orbislink/CapturesView.qml E 1  # to 0 in WP7
 qml/orbislink/CapturesView.qml G 3  # to 0 in WP7
 qml/orbislink/CapturesView.qml I 17  # old names: to 0 by WP13 (file in WP7)
-qml/orbislink/CheatsDialog.qml A 2  # to 0 in WP7
-qml/orbislink/CheatsDialog.qml B 10  # to 0 in WP7
-qml/orbislink/CheatsDialog.qml D 12  # to 0 in WP7
-qml/orbislink/CheatsDialog.qml H 3  # to 0 in WP7
-qml/orbislink/CheatsDialog.qml I 15  # old names: to 0 by WP13 (file in WP7)
 qml/orbislink/ColorPicker.qml A 20  # to 0 in WP11
 qml/orbislink/ColorPicker.qml C 6  # to 0 in WP11
 qml/orbislink/ColorPicker.qml D 2  # to 0 in WP11
