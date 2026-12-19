@@ -441,6 +441,9 @@ Item {
             visible: !root.library && root.online
             Layout.fillWidth: true
             Layout.fillHeight: true
+            // The scroll bar's lane is in the page's margin: the cards end on
+            // the header's right edge.
+            Layout.rightMargin: -14
             contentWidth: width
             contentHeight: sections.implicitHeight
             clip: true
