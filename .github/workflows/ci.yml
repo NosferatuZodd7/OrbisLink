@@ -42,7 +42,7 @@ jobs:
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DORBISLINK_WARNINGS_AS_ERRORS=ON -DORBISLINK_ENABLE_STREAM=ON
       - name: Build
         run: cmake --build build
-      # The Windows build only runs on pull requests and by hand (see
+      # The Windows build only runs on pull requests, on beta and by hand (see
       # windows-gui), so a name <windows.h> turns into a macro — a struct
       # called CopyFile — would only show up when a version is published.
       # This looks for those names in our sources here.
@@ -187,10 +187,10 @@ jobs:
     #
     # On every push only the Linux checks run, which are the ones that
     # catch errors: the test suites, the screenshots, the drag selftest
-    # and the two linters. The Windows ones run on pull requests and
-    # by hand (Actions > CI > Run workflow), which is when having the
-    # compiled .exe really matters.
-    if: github.event_name != 'push'
+    # and the two linters. The Windows ones run on pull requests, on
+    # pushes to beta (so a red Windows build is seen before a beta goes
+    # out) and by hand (Actions > CI > Run workflow).
+    if: github.event_name != 'push' || github.ref == 'refs/heads/beta'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -534,7 +534,7 @@ jobs:
     needs: [windows-gui]
     # Needs the interface built by the previous job, so it
     # follows it.
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' || github.ref == 'refs/heads/beta'
     steps:
       - uses: actions/checkout@v4
       - name: Fetch the graphical interface built by the previous job
@@ -583,7 +583,7 @@ jobs:
   windows-msvc:
     name: Windows (MSVC, compatibility)
     runs-on: windows-latest
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' || github.ref == 'refs/heads/beta'
     steps:
       - uses: actions/checkout@v4
       # ${env:VAR}/... and not $env:VAR/... — in PowerShell the second form
@@ -599,4 +599,4 @@ jobs:
       - name: Build
         run: cmake --build build --config RelWithDebInfo
       - name: Test
-        run: ctest --test-dir build -C RelWithDebInfo --output-on-failure
+        run: ctest --test-dir build -C RelWithDebInfo --output-on-failure --timeout 120

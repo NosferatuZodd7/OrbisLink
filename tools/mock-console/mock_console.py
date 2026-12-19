@@ -1139,7 +1139,7 @@ class DiscoveryServer:
             "system-version:" + ("09050001" if self.ps5 else "09000000"),
         ]
         if self.state == "ready" and not self.ps5:
-            lines += ["running-app-name:Bloodborne", "running-app-titleid:CUSA00207"]
+            lines += ["running-app-name:Jogo de Exemplo", "running-app-titleid:CUSA00000"]
         return ("\r\n".join(lines) + "\r\n").encode("utf-8")
 
     def _loop(self) -> None:

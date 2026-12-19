@@ -28,7 +28,8 @@ Item {
         width: logo.size * 1.5
         height: width
         radius: width / 2
-        color: Qt.rgba(1, 0.25, 0.65, mouse.containsMouse ? 0.22 : 0.10)
+        // The logo's own azure, #4fc3ff (branding/logo/README.md).
+        color: Qt.rgba(0.31, 0.765, 1, mouse.containsMouse ? 0.22 : 0.10)
         Behavior on color { ColorAnimation { duration: Theme.normal } }
         SequentialAnimation on scale {
             loops: Animation.Infinite

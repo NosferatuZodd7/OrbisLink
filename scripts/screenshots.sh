@@ -5,12 +5,36 @@
 # no graphical environment (uses Xvfb). It is also the interface "smoke test":
 # if the window does not open, the script fails.
 #
-#   sudo apt install xvfb
+#   sudo apt install xvfb iproute2
 #   ./scripts/screenshots.sh [output-folder]
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${1:-$REPO/docs/images}"
+
+# The pictures show example addresses (RFC 5737), never loopback: the fake
+# consoles, this PC's server and the app run in a network namespace of their
+# own, where the PS4 (192.0.2.10), the PS5 (192.0.2.24) and this PC (192.0.2.2)
+# are local addresses. Nothing in it reaches the internet, so the homebrew
+# store and the payload list say they could not be read.
+PC_IP=192.0.2.2 PS4_IP=192.0.2.10 PS5_IP=192.0.2.24
+if [ -z "${ORBISLINK_SHOTS_NETNS:-}" ]; then
+	if command -v ip >/dev/null && unshare -rn true 2>/dev/null; then
+		exec env ORBISLINK_SHOTS_NETNS=1 unshare -rn bash "$0" "$@"
+	fi
+	# Without it only the smoke test runs, on loopback, and never into docs/images.
+	if [ "$(realpath -m "$OUT")" = "$(realpath "$REPO/docs/images")" ]; then
+		echo "docs/images needs a network namespace (unshare -rn) and ip (iproute2)." >&2
+		exit 1
+	fi
+	echo "warning: no network namespace; the fake consoles are on loopback." >&2
+	PC_IP=127.0.0.1 PS4_IP=127.0.0.1 PS5_IP=127.0.0.2
+else
+	ip link set lo up
+	for address in "$PC_IP" "$PS4_IP" "$PS5_IP"; do
+		ip addr add "$address/32" dev lo
+	done
+fi
 BUILD="${ORBISLINK_BUILD_DIR:-$REPO/build}"
 GUI="$BUILD/orbislink-gui"
 DISPLAY_NUM="${ORBISLINK_DISPLAY:-:97}"
@@ -36,20 +60,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Real games, homebrew and payloads, so the pictures show what people really
-# use; but nothing of a commercial game is in them: no cover or icon (covers
-# carry logos), only its name. The homebrew apps' icons are their own,
-# fetched from where their authors publish them (without network, the apps
-# go without).
-ICONS="$WORK/icons"
-mkdir -p "$ICONS"
-fetch_icon() { # <url> <out>
-	curl -sf --max-time 15 -o "$2" "$1" || rm -f "$2"
-}
-fetch_icon "https://raw.githubusercontent.com/bucanero/apollo-ps4/master/sce_sys/icon0.png" "$ICONS/apollo.png"
-for id in PPSA99169 PPSA85300 PPSA99666 PPSA99303 PPSA59322 PPSA99203; do
-	fetch_icon "https://homebrew.page/api/v1/icons/$id-256.png" "$ICONS/$id.png"
-done
+# Made-up games and apps only (example names, CUSA00000-style title IDs), with
+# no icons; the payloads and plugins keep the real tools' file names, which
+# the app recognises.
 pkg() { # <out> <title> <content id> [category] [version] [icon] [padding]
 	local icon=(--no-icon)
 	[ -n "${6:-}" ] && [ -s "$6" ] && icon=(--icon "$6")
@@ -58,17 +71,17 @@ pkg() { # <out> <title> <content id> [category] [version] [icon] [padding]
 }
 
 echo "==> demo pkgs"
-pkg "$WORK/jogo.pkg" "Bloodborne" "EP9000-CUSA00207_00-BLOODBORNE0000EU" gd 01.00 "" 6000000
-pkg "$WORK/patch.pkg" "Bloodborne" "EP9000-CUSA00207_00-BLOODBORNE0000EU" gp 01.09 "" 2500000
-pkg "$WORK/dlc.pkg" "Bloodborne The Old Hunters" "EP9000-CUSA00207_00-BLOODBORNEDLC001" ac 01.00 "" 1500000
-pkg "$CONSOLE/data/pkg/Apollo-Save-Tool.pkg" "Apollo Save Tool" "UP9999-APOL00004_00-APOLLO0000000PS4" \
-	gd 01.00 "$ICONS/apollo.png" 900000
-pkg "$CONSOLE/data/pkg/Bloodborne-Patch-1.09.pkg" "Bloodborne" "EP9000-CUSA00207_00-BLOODBORNE0000EU" \
-	gp 01.09 "" 2400000
+pkg "$WORK/jogo.pkg" "Jogo de Exemplo" "EP0000-CUSA00000_00-JOGODEEXEMPLO000" gd 01.00 "" 6000000
+pkg "$WORK/patch.pkg" "Jogo de Exemplo" "EP0000-CUSA00000_00-JOGODEEXEMPLO000" gp 01.05 "" 2500000
+pkg "$WORK/dlc.pkg" "Jogo de Exemplo: Expansão" "EP0000-CUSA00000_00-JOGODEEXEMPLODLC" ac 01.00 "" 1500000
+pkg "$CONSOLE/data/pkg/App-de-Exemplo.pkg" "App de Exemplo" "UP0000-CUSA00009_00-APPDEEXEMPLO0000" \
+	gd 01.00 "" 900000
+pkg "$CONSOLE/data/pkg/Jogo-Patch-1.05.pkg" "Jogo de Exemplo" "EP0000-CUSA00000_00-JOGODEEXEMPLO000" \
+	gp 01.05 "" 2400000
 echo "config" > "$CONSOLE/data/GoldHEN/config.ini"
 
 echo "==> the PS4's saves and payloads"
-# Saves of real games, as a PS4 keeps them (random bytes, made-up accounts).
+# Saves of made-up games, as a PS4 keeps them (random bytes, made-up accounts).
 python3 "$REPO/tools/mock-console/make_test_saves.py" "$CONSOLE" >/dev/null
 # GoldHEN's payload and plugin folders, with real payload and plugin names
 # (the files are stand-ins).
@@ -88,11 +101,11 @@ for file in etaHEN/payloads/shadowmountplus.elf ps5_autoloader/kstuff.elf ps5_au
 	head -c 20000 /dev/urandom > "$CONSOLE5/data/$file"
 done
 printf 'kstuff.elf\n!3000\nshadowmountplus.elf\n' > "$CONSOLE5/data/ps5_autoloader/autoload.txt"
-# Real homebrew from the store's catalog: two installed (one older than the
-# catalog's), four in the library folder as app folders, beside a PS4 package.
-python3 - "$CONSOLE5/data" "$ICONS" <<'PY'
-import json, os, shutil, sys
-data, icons = sys.argv[1], sys.argv[2]
+# Made-up homebrew: two installed, four in the library folder as app folders,
+# beside a PS4 package.
+python3 - "$CONSOLE5/data" <<'PY'
+import json, os, sys
+data = sys.argv[1]
 def app(folder, title_id, name, version):
     os.makedirs(os.path.join(folder, "sce_sys"), exist_ok=True)
     with open(os.path.join(folder, "eboot.bin"), "wb") as f:
@@ -101,35 +114,32 @@ def app(folder, title_id, name, version):
         json.dump({"titleId": title_id, "contentVersion": version,
                    "localizedParameters": {"defaultLanguage": "en-US",
                                            "en-US": {"titleName": name}}}, f)
-    icon = os.path.join(icons, title_id + ".png")
-    if os.path.exists(icon):
-        shutil.copy(icon, os.path.join(folder, "sce_sys", "icon0.png"))
-app(os.path.join(data, "homebrew", "PPSA99169"), "PPSA99169", "RetroArch", "1.0.0-beta.1")
-app(os.path.join(data, "homebrew", "PPSA85300"), "PPSA85300", "VLC", "0.3")
-for title_id, name, version in (("PPSA99666", "DOOM Native Port", "1.1.1"),
-                                ("PPSA99303", "Quake3e", "1.1.0"),
-                                ("PPSA59322", "ccleste", "1.00"),
-                                ("PPSA99203", "PS5SX2", "vk-285-162")):
+app(os.path.join(data, "homebrew", "PPSA00001"), "PPSA00001", "App de Exemplo", "1.0.0")
+app(os.path.join(data, "homebrew", "PPSA00002"), "PPSA00002", "Leitor de Exemplo", "0.3")
+for title_id, name, version in (("PPSA00003", "Jogo de Exemplo", "1.1.1"),
+                                ("PPSA00004", "Aventura de Exemplo", "1.1.0"),
+                                ("PPSA00005", "Plataformas de Exemplo", "1.00"),
+                                ("PPSA00006", "Emulador de Exemplo", "0.9")):
     app(os.path.join(data, "OrbisLinkFPKG", name), title_id, name, version)
 PY
-pkg "$CONSOLE5/data/OrbisLinkFPKG/Apollo-Save-Tool.pkg" "Apollo Save Tool" \
-	"UP9999-APOL00004_00-APOLLO0000000PS4" gd 01.00 "$ICONS/apollo.png"
-pkg "$DEMO_HOME/Downloads/Apollo-Save-Tool.pkg" "Apollo Save Tool" \
-	"UP9999-APOL00004_00-APOLLO0000000PS4" gd 01.00 "$ICONS/apollo.png"
+pkg "$CONSOLE5/data/OrbisLinkFPKG/App-de-Exemplo.pkg" "App de Exemplo" \
+	"UP0000-CUSA00009_00-APPDEEXEMPLO0000" gd 01.00
+pkg "$DEMO_HOME/Downloads/App-de-Exemplo.pkg" "App de Exemplo" \
+	"UP0000-CUSA00009_00-APPDEEXEMPLO0000" gd 01.00
 
 echo "==> demo discs and stand-ins for the downloaded emulator files"
 GAMES="$WORK/games"
 mkdir -p "$GAMES/PS2" "$GAMES/PS1" "$WORK/classics/emus/Jak v2"
 DISC="$REPO/tools/mock-console/make_test_disc.py"
-# Real games' names and serials, on stand-in discs; their covers are not
-# fetched (ORBISLINK_NO_COVER_DOWNLOADS, below).
-python3 "$DISC" "$GAMES/PS2/Gran Turismo 4 (Europe).iso" --ps2 --serial SCES_517.19 --size-mb 6
-python3 "$DISC" "$GAMES/PS2/Shadow of the Colossus (Europe).iso" --ps2 --serial SCES_533.26 --size-mb 5
-python3 "$DISC" "$GAMES/PS2/God of War (Europe).iso" --ps2 --serial SCES_531.33 --size-mb 4
-python3 "$DISC" "$GAMES/PS1/Crash Bandicoot (Europe).bin" --ps1 --serial SCES_003.44 --size-mb 3
-printf 'FILE "Crash Bandicoot (Europe).bin" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n' \
-	> "$GAMES/PS1/Crash Bandicoot (Europe).cue"
-python3 "$DISC" "$GAMES/PS1/Final Fantasy VII (Europe) (Disc 1).bin" --ps1 --serial SCES_008.67 --size-mb 2
+# Made-up names and serials, on stand-in discs; no cover is fetched
+# (ORBISLINK_NO_COVER_DOWNLOADS, below).
+python3 "$DISC" "$GAMES/PS2/Corrida de Exemplo (Europe).iso" --ps2 --serial SLES_000.01 --size-mb 6
+python3 "$DISC" "$GAMES/PS2/Aventura de Exemplo (Europe).iso" --ps2 --serial SLES_000.02 --size-mb 5
+python3 "$DISC" "$GAMES/PS2/Jogo de Exemplo (Europe).iso" --ps2 --serial SLES_000.03 --size-mb 4
+python3 "$DISC" "$GAMES/PS1/Plataformas de Exemplo (Europe).bin" --ps1 --serial SLES_000.04 --size-mb 3
+printf 'FILE "Plataformas de Exemplo (Europe).bin" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n' \
+	> "$GAMES/PS1/Plataformas de Exemplo (Europe).cue"
+python3 "$DISC" "$GAMES/PS1/RPG de Exemplo (Europe) (Disc 1).bin" --ps1 --serial SLES_000.05 --size-mb 2
 head -c 4096 /dev/urandom > "$WORK/classics/emus/Jak v2/eboot.bin"
 head -c 4096 /dev/urandom > "$WORK/classics/emus/Jak v2/ps2-emu-compiler.self"
 # The app would download the real ones (as easy-ps2-fpkg does); this
@@ -144,25 +154,28 @@ XVFB_PID=$!
 echo "==> fake console"
 # Port 987 is Remote Play discovery's real one; if there are no
 # privileges to open it, the fake console carries on without it.
-python3 "$REPO/tools/mock-console/mock_console.py" --ftp-port 2121 --api-port 12800 \
-	--discovery-port 987 --root "$CONSOLE" --slow 0.5 > "$WORK/mock.log" 2>&1 &
+python3 "$REPO/tools/mock-console/mock_console.py" --host "$PS4_IP" --ftp-port 2121 --api-port 12800 \
+	--discovery-port 987 --discovery-name "Sala PS4" --root "$CONSOLE" --slow 0.5 > "$WORK/mock.log" 2>&1 &
 MOCK_PID=$!
-# The PS5 beside it, on the next loopback address: etaHEN's FTP and DPI v2.
-python3 "$REPO/tools/mock-console/mock_console.py" --host 127.0.0.2 --ftp-port 1337 \
-	--api-port 12800 --dpi-v2 --discovery-port 9302 --discovery-ps5 --discovery-name "Bedroom PS5" \
+# The PS5 beside it: etaHEN's FTP and DPI v2.
+python3 "$REPO/tools/mock-console/mock_console.py" --host "$PS5_IP" --ftp-port 1337 \
+	--api-port 12800 --dpi-v2 --discovery-port 9302 --discovery-ps5 --discovery-name "Quarto PS5" \
 	--root "$CONSOLE5" > "$WORK/mock5.log" 2>&1 &
 MOCK5_PID=$!
 sleep 2
 
+# The consoles' downloads from this PC leave from its address in the
+# namespace (each address there is its own route's source), not the
+# console's: hence no restriction to the console's address.
 cat > "$CONFIG/orbislink/settings.json" <<JSON
-{"console_address":"127.0.0.1","console_name":"Living room PS4","ftp_port":2121,
- "installer_port":12800,"http_bind_address":"127.0.0.1","http_port":8765,
- "restrict_to_console_ip":true,"check_already_installed":false,
+{"console_address":"$PS4_IP","console_name":"Sala PS4","ftp_port":2121,
+ "installer_port":12800,"http_bind_address":"$PC_IP","http_port":8765,
+ "restrict_to_console_ip":false,"check_already_installed":false,
  "ftp_upload_directory":"/data/pkg/","default_mode":"direct","debug_logging":false,
  "first_run_done":true,
  "games_folder":"$GAMES","convert_output_folder":"$WORK/packages",
- "consoles":[{"name":"Living room PS4","address":"127.0.0.1","type":"ps4"},
-             {"name":"Bedroom PS5","address":"127.0.0.2","type":"ps5"}],
+ "consoles":[{"name":"Sala PS4","address":"$PS4_IP","type":"ps4"},
+             {"name":"Quarto PS5","address":"$PS5_IP","type":"ps5"}],
  "ftp_port_ps5":1337,"save_vault_folder":"$WORK/vault",
  "stream_account_id":"782riWdFIwE="}
 JSON
@@ -181,6 +194,21 @@ shot() {
 		sed 's/^/    | /' "$output" >&2
 		exit 1
 	fi
+	# Qt writes a pHYs chunk: keep only IHDR, IDAT and IEND, as the logo
+	# generator does (keepCritical in branding/logo/generator/render.js).
+	python3 - "$OUT/$name" <<'PY'
+import struct, sys
+with open(sys.argv[1], "rb") as f:
+    data = f.read()
+parts, at = [data[:8]], 8
+while at < len(data):
+    size, kind = struct.unpack(">I4s", data[at:at + 8])
+    if kind in (b"IHDR", b"IDAT", b"IEND"):
+        parts.append(data[at:at + 12 + size])
+    at += 12 + size
+with open(sys.argv[1], "wb") as f:
+    f.write(b"".join(parts))
+PY
 	echo "    $OUT/$name"
 }
 
@@ -217,15 +245,15 @@ PY
 shot 11-remote-play-light.png --screenshot-delay 3500
 
 # The PS5 in use: its games library, the homebrew store (homebrew.page and
-# PKG-Zone together, two of homebrew.page's apps installed there; PKG-Zone is
-# slower to answer, hence the longer wait) and the community's payload list.
-python3 - "$CONFIG/orbislink/settings.json" <<'PY'
+# PKG-Zone together; PKG-Zone is slower to answer, hence the longer wait) and
+# the payloads on it (the community's list needs the internet).
+python3 - "$CONFIG/orbislink/settings.json" "$PS5_IP" <<'PY'
 import json, sys
 with open(sys.argv[1]) as f:
     settings = json.load(f)
 settings["theme"] = "dark"
-settings["console_address"] = "127.0.0.2"
-settings["console_name"] = "Bedroom PS5"
+settings["console_address"] = sys.argv[2]
+settings["console_name"] = "Quarto PS5"
 with open(sys.argv[1], "w") as f:
     json.dump(settings, f)
 PY
@@ -240,6 +268,6 @@ if [ -n "${ORBISLINK_STORE_COUNTS:-}" ] && [ -f "$ORBISLINK_STORE_COUNTS" ]; the
 	cp "$ORBISLINK_STORE_COUNTS" "$COUNTS_DIR/downloads.json"
 fi
 shot 17-store.png --screenshot-delay 40000 --demo-view store
-shot 18-payloads-ps5.png --screenshot-delay 10000 --demo-view payloads-library
+shot 18-payloads-ps5.png --screenshot-delay 5000 --demo-view payloads
 
 echo "Screenshots ready in $OUT"
