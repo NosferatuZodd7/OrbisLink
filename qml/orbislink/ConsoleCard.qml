@@ -216,8 +216,8 @@ Item {
     Rectangle {
         id: spotlightRing
         anchors.fill: plate
-        anchors.margins: -7
-        radius: plate.radius + 7
+        anchors.margins: -4
+        radius: plate.radius + 4
         color: "transparent"
         border.width: 2
         border.color: Theme.accent
@@ -251,19 +251,9 @@ Item {
         Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Theme.easeOut } }
     }
 
-    // The console in use: a ring of brighter glass a few pixels out, as if
-    // the card sat in a lit setting.
+    // The console in use: the plate's selection edge says it (inside the
+    // card, so every card's edge lines up with the page's column).
     readonly property bool lead: card.current && card.available
-    Rectangle {
-        visible: card.lead
-        anchors.fill: plate
-        anchors.margins: -5
-        radius: plate.radius + 5
-        color: Theme.light ? Qt.rgba(1, 1, 1, 0.32) : Qt.rgba(1, 1, 1, 0.035)
-        border.width: 1
-        border.color: Theme.light ? Qt.rgba(1, 1, 1, 0.95) : Qt.rgba(1, 1, 1, 0.16)
-    }
-
     Plate {
         id: plate
         anchors.fill: parent
@@ -300,7 +290,7 @@ Item {
     Keys.onSpacePressed: card.press()
     FocusRing {
         anchors.fill: plate
-        gap: card.lead ? 8 : 3
+        gap: 3
         radius: plate.radius + gap
         visible: card.activeFocus
     }
@@ -370,10 +360,13 @@ Item {
         visible: card.showsAccount
         height: 26
         // Measured apart: the label's width must not depend on the
-        // chip's, which depends on the label.
-        readonly property real chrome: 10 + 12 + 10 + 2 * accountRow.spacing + 10
-        width: Math.max(0, Math.min(chrome + Math.ceil(labelMetrics.advanceWidth),
-                                    cornerButton.x - 6 - kindLabel.x - kindLabel.implicitWidth - 12))
+        // chip's, which depends on the label. In a narrow card the person
+        // icon gives its room to the name, which is cut only when it is long.
+        readonly property real room: cornerButton.x - 6 - kindLabel.x - kindLabel.implicitWidth - 12
+        readonly property real fullChrome: 10 + 12 + 10 + 2 * accountRow.spacing + 10
+        readonly property bool compact: fullChrome + Math.ceil(labelMetrics.advanceWidth) > room
+        readonly property real chrome: compact ? fullChrome - 12 - accountRow.spacing : fullChrome
+        width: Math.max(0, Math.min(chrome + Math.ceil(labelMetrics.advanceWidth), room))
         radius: height / 2
         color: chipArea.containsMouse || accountMenu.visible ? Theme.controlHover : Theme.controlFill
         border.width: 1
@@ -388,6 +381,7 @@ Item {
             spacing: 5
             Icon {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !accountChip.compact
                 name: "user"
                 size: 12
                 color: Theme.textSecondary

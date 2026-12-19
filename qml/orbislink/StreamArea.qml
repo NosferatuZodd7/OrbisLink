@@ -458,6 +458,11 @@ Item {
     Flickable {
         id: cardScroll
         anchors.fill: videoStage
+        // The view reaches into the page's margin by the width of the cards'
+        // focus and spotlight rings, so the column (header and cards) keeps
+        // the page's edges and the rings are not clipped.
+        anchors.leftMargin: -6
+        anchors.rightMargin: -6
         anchors.bottomMargin: helpRow.visible ? helpRow.height + 16 : 0
         visible: !root.streaming
         clip: true
@@ -468,7 +473,8 @@ Item {
 
         Column {
             id: homeColumn
-            width: cardScroll.width
+            x: 6
+            width: cardScroll.width - 12
             spacing: 22
 
             PageHeader {
@@ -525,9 +531,7 @@ Item {
                     }
                     return tallest
                 }
-                // Room for the ring of glass around the console in use.
-                x: 6
-                width: parent.width - 12
+                width: parent.width
                 spacing: 20
 
                 Repeater {
