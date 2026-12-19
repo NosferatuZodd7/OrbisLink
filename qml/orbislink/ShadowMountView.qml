@@ -199,8 +199,10 @@ Item {
             eyebrow: qsTr("Console tools · Experimental")
             title: qsTr("ShadowMountPlus")
             iconName: "hard-drive"
-            subtitle: root.found ? qsTr("%1 · version %2").arg(shadowMount.consoleName).arg(shadowMount.version)
-                                 : shadowMount.consoleName
+            // The page header shows no group label: "Experimental" leads the summary.
+            subtitle: qsTr("Experimental") + "  ·  "
+                      + (root.found ? qsTr("%1 · version %2").arg(shadowMount.consoleName).arg(shadowMount.version)
+                                    : shadowMount.consoleName)
             Item {
                 id: headerSlot
                 implicitWidth: childrenRect.width
@@ -215,7 +217,7 @@ Item {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
-                text: qsTr("Experimental") + "  ·  " + pageHeader.subtitle
+                text: pageHeader.subtitle
                 color: Theme.textSecondary
                 font.pixelSize: 12
             }

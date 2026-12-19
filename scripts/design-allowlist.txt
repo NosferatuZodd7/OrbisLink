@@ -209,12 +209,6 @@ qml/orbislink/OrganizeDialog.qml B 6  # to 0 in WP6
 qml/orbislink/OrganizeDialog.qml D 6  # to 0 in WP6
 qml/orbislink/OrganizeDialog.qml H 2  # to 0 in WP6
 qml/orbislink/OrganizeDialog.qml I 22  # old names: to 0 by WP13 (file in WP6)
-qml/orbislink/PageHeader.qml A 2  # to 0 in WP2
-qml/orbislink/PageHeader.qml B 3  # to 0 in WP2
-qml/orbislink/PageHeader.qml C 1  # to 0 in WP2
-qml/orbislink/PageHeader.qml D 2  # to 0 in WP2
-qml/orbislink/PageHeader.qml H 2  # to 0 in WP2
-qml/orbislink/PageHeader.qml I 7  # old names: to 0 by WP13 (file in WP2)
 qml/orbislink/PayloadsView.qml A 11  # to 0 in WP8
 qml/orbislink/PayloadsView.qml B 36  # to 0 in WP8
 qml/orbislink/PayloadsView.qml C 5  # to 0 in WP8
