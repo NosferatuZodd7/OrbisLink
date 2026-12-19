@@ -499,26 +499,15 @@ Dialog {
         Keys.onPressed: (event) => { railItem.quiet = false; event.accepted = false }
         onActiveFocusChanged: if (!activeFocus) quiet = false
 
+        // The current section as the main navigation draws its own: the selection fill and edge.
         Rectangle {
             anchors.fill: parent
             radius: height / 2
-            color: railItem.selected ? (Theme.light ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, 0.14))
-                 : railMouse.containsMouse ? (Theme.light ? Qt.rgba(1, 1, 1, 0.50) : Qt.rgba(1, 1, 1, 0.06))
-                 : "transparent"
-            border.width: railItem.selected ? 1 : 0
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.06)
+            color: railItem.selected ? Theme.selectionFill
+                 : railMouse.containsMouse ? Theme.hoverFill : "transparent"
+            border.width: railItem.selected ? Theme.hairline : 0
+            border.color: Theme.selectionEdge
             Behavior on color { ColorAnimation { duration: Theme.fast } }
-            // The sheen on the lit pill.
-            Rectangle {
-                visible: railItem.selected
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: height / 2
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.light ? 0.6 : 0.12) }
-                    GradientStop { position: 0.6; color: Qt.rgba(1, 1, 1, 0) }
-                }
-            }
         }
         Icon {
             id: railGlyph
@@ -527,7 +516,8 @@ Dialog {
             name: railItem.iconName
             size: 18
             spinning: railItem.spinning
-            color: railItem.selected || railItem.spinning ? Theme.ink
+            color: railItem.selected ? Theme.selectionText
+                 : railItem.spinning ? Theme.ink
                  : railMouse.containsMouse ? Theme.text : Theme.textSecondary
         }
         Text {
@@ -537,7 +527,7 @@ Dialog {
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             text: railItem.text
-            color: railItem.selected ? Theme.ink : Theme.text
+            color: railItem.selected ? Theme.selectionText : Theme.text
             font.pixelSize: Theme.fontBody
             font.weight: railItem.selected ? Font.DemiBold : Font.Medium
             elide: Text.ElideRight

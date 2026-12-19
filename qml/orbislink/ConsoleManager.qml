@@ -341,6 +341,7 @@ ColumnLayout {
                     StyledButton {
                         visible: !row.modelData.active
                         text: qsTr("Use")
+                        chip: true
                         minimumWidth: 64
                         // The same rule as the console menus: not while
                         // transfers or a conversion would be cut.
@@ -356,6 +357,7 @@ ColumnLayout {
                         readonly property bool locked: manager.inSession(row.modelData)
                         enabled: !locked
                         text: qsTr("Edit")
+                        chip: true
                         minimumWidth: 64
                         ToolTip.visible: hovered && locked
                         ToolTip.text: manager.sessionLock
@@ -375,6 +377,7 @@ ColumnLayout {
                         danger: manager.isConfirming(row.modelData.address, "forget")
                         text: manager.isConfirming(row.modelData.address, "forget")
                               ? qsTr("Confirm?") : qsTr("Forget registration")
+                        chip: true
                         minimumWidth: 90
                         ToolTip.visible: hovered
                         ToolTip.text: qsTr("Removes this PC's Remote Play registrations on this console, "
@@ -387,6 +390,7 @@ ColumnLayout {
                         enabled: app.consoles.length > 1 && !locked
                         text: manager.isConfirming(row.modelData.address, "remove")
                               ? qsTr("Confirm?") : qsTr("Remove")
+                        chip: true
                         minimumWidth: 70
                         ToolTip.visible: hovered
                         ToolTip.text: locked ? manager.sessionLock
