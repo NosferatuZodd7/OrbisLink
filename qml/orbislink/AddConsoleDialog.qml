@@ -7,8 +7,11 @@ import QtQuick.Controls
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-Dialog {
+GlassDialog {
     id: dialog
+
+    title: qsTr("Add console")
+    eyebrow: qsTr("Network")
 
     readonly property bool hasStream: typeof stream !== "undefined" && stream !== null
     readonly property bool searching: hasStream && stream.scanning
@@ -32,35 +35,6 @@ Dialog {
         dialog.close()
     }
 
-    parent: Overlay.overlay
-    anchors.centerIn: parent
-    width: 560
-    modal: true
-    padding: 0
-
-    // A nearly opaque modal: with the panels' transparency, what is behind
-    // would show through the box, and a box asking for a decision must not
-    // be a window.
-    Overlay.modal: Rectangle { color: Theme.scrim }
-
-    // A large sheet of glass floating over the window: nearly opaque, lit
-    // along its upper edge, with a sheen from the top and a soft shadow.
-    background: Plate {
-        level: "secondary"
-        radius: Theme.radiusDialog
-        color: Theme.dialogFill
-        border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-    }
-
-    // It fades in and settles, without bouncing.
-    enter: Transition {
-        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-        NumberAnimation { property: "scale"; from: 0.98; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-    }
-    exit: Transition {
-        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.fast; easing.type: Theme.easeOut }
-    }
-
     // Before the fade-in, so it opens on "Searching…" and not on "No console answered".
     onAboutToShow: {
         consoleNameField.text = ""
@@ -70,32 +44,24 @@ Dialog {
             stream.scanNetwork()
     }
 
-    header: DialogHeader {
-        eyebrow: qsTr("Network")
-        title: qsTr("Add console")
-        dialog: dialog
-    }
-
     // No button row at the bottom: the ✕ in the header closes it, and each
     // way of adding has its own button.
     contentItem: ColumnLayout {
-        spacing: 10
+        spacing: Theme.space2
 
-        // ── On the network: the consoles that answered, on one plate.
+        // ── On the network: the consoles that answered, in one well.
         RowLayout {
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            Layout.topMargin: 4
-            spacing: 10
+            Layout.fillWidth: true
+            spacing: Theme.space2
             Eyebrow {
                 Layout.fillWidth: true
-                Layout.leftMargin: 4
                 text: qsTr("On the network")
             }
             StyledButton {
                 visible: dialog.hasStream
                 enabled: !dialog.searching
                 chip: true
+                subtle: true
                 iconName: dialog.searching ? "loader" : "refresh"
                 text: dialog.searching ? qsTr("Searching…") : qsTr("Search again")
                 onClicked: stream.scanNetwork()
@@ -103,20 +69,15 @@ Dialog {
         }
 
         Plate {
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             Layout.fillWidth: true
-            implicitHeight: foundColumn.implicitHeight + 8
-            sunken: dialog.found.length === 0
+            level: "sunken"
+            implicitHeight: foundColumn.implicitHeight + 2 * Theme.space1
 
             ColumnLayout {
                 id: foundColumn
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.topMargin: 4
-                anchors.leftMargin: 16
-                anchors.rightMargin: 14
+                x: Theme.space1
+                y: Theme.space1
+                width: parent.width - 2 * Theme.space1
                 spacing: 0
 
                 // While the search runs and nothing has answered yet: the shape of the
@@ -125,20 +86,18 @@ Dialog {
                     model: dialog.searching && dialog.found.length === 0 ? 2 : 0
                     SkeletonRow {
                         Layout.fillWidth: true
-                        Layout.topMargin: 6
-                        Layout.bottomMargin: 6
+                        Layout.topMargin: Theme.space2
+                        Layout.bottomMargin: Theme.space2
                     }
                 }
 
                 Text {
                     Layout.fillWidth: true
-                    Layout.topMargin: 14
-                    Layout.bottomMargin: 14
+                    Layout.margins: Theme.rowPadding
                     visible: !dialog.searching && dialog.found.length === 0
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.fontSmall
-                    lineHeight: 1.2
+                    font: Theme.typeBody
                     text: !dialog.hasStream
                           ? qsTr("This build has no Remote Play, so it can't search the network. Type "
                                  + "the address below.")
@@ -149,79 +108,27 @@ Dialog {
                 Repeater {
                     model: dialog.found
 
-                    Item {
+                    ListRow {
                         id: line
                         readonly property bool listed: dialog.alreadyListed(modelData.address)
                         Layout.fillWidth: true
-                        implicitHeight: 64
-
-                        Rectangle {
-                            visible: line.y > 1
-                            width: parent.width
-                            height: 1
-                            color: Theme.glassEdge
+                        title: modelData.name.length > 0 ? modelData.name : modelData.address
+                        meta: modelData.address + "  ·  "
+                              + (modelData.state === "ftp" ? qsTr("its FTP server answered (Remote Play did not)")
+                                 : modelData.state === "standby" ? qsTr("in rest mode")
+                                 : qsTr("ready"))
+                        // The kind; found by its FTP server alone, it may not say which it is.
+                        leading: Tag {
+                            mono: true
+                            text: modelData.kind === "ps5" ? "PS5" : modelData.kind === "ps4" ? "PS4" : "FTP"
                         }
-
-                        RowLayout {
-                            anchors.fill: parent
-                            spacing: 14
-                            // The kind, in a round seal.
-                            Rectangle {
-                                implicitWidth: 42
-                                implicitHeight: 42
-                                radius: 21
-                                color: Theme.alpha(Theme.ink, Theme.light ? 0.05 : 0.07)
-                                border.width: 1
-                                border.color: Theme.glassEdge
-                                Text {
-                                    anchors.centerIn: parent
-                                    // Found by its FTP server alone, it may not say which it is.
-                                    text: modelData.kind === "ps5" ? "PS5" : modelData.kind === "ps4" ? "PS4" : "FTP"
-                                    color: Theme.ink
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: Theme.fontCaption
-                                    font.weight: Font.Bold
-                                }
-                            }
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 2
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: modelData.name.length > 0 ? modelData.name : modelData.address
-                                    color: Theme.ink
-                                    font.pixelSize: Theme.fontBody
-                                    font.weight: Font.DemiBold
-                                    elide: Text.ElideRight
-                                }
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 8
-                                    Text {
-                                        text: modelData.address
-                                        color: Theme.text
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: Theme.fontSmall
-                                    }
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: "·  " + (modelData.state === "ftp" ? qsTr("its FTP server answered (Remote Play did not)")
-                                                     : modelData.state === "standby" ? qsTr("in rest mode")
-                                                     : qsTr("ready"))
-                                        color: Theme.textSecondary
-                                        font.pixelSize: Theme.fontSmall
-                                        elide: Text.ElideRight
-                                    }
-                                }
-                            }
-                            StyledButton {
-                                text: line.listed ? qsTr("Already added") : qsTr("Add")
-                                iconName: line.listed ? "check" : "plus"
-                                enabled: !line.listed
-                                primary: !line.listed
-                                minimumWidth: 100
-                                onClicked: dialog.add(modelData.name, modelData.address, modelData.kind || "")
-                            }
+                        onActivated: if (!listed) dialog.add(modelData.name, modelData.address, modelData.kind || "")
+                        StyledButton {
+                            chip: true
+                            text: line.listed ? qsTr("Already added") : qsTr("Add")
+                            iconName: line.listed ? "check" : "plus"
+                            enabled: !line.listed
+                            onClicked: dialog.add(modelData.name, modelData.address, modelData.kind || "")
                         }
                     }
                 }
@@ -230,24 +137,22 @@ Dialog {
 
         // ── By hand: for a console that does not answer the search.
         Eyebrow {
-            Layout.leftMargin: Theme.dialogMargin + 4
-            Layout.topMargin: 10
+            Layout.topMargin: Theme.space3
             text: qsTr("By hand")
         }
 
         RowLayout {
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            spacing: 8
+            Layout.fillWidth: true
+            spacing: Theme.space2
             StyledField {
                 id: consoleNameField
-                Layout.preferredWidth: 150
+                Layout.preferredWidth: 160
                 placeholderText: qsTr("Name (optional)")
             }
             StyledField {
                 id: addressInput
                 Layout.fillWidth: true
-                font.family: Theme.fontMono
+                mono: true
                 placeholderText: qsTr("IP address, e.g. 192.0.2.50")
                 onAccepted: if (text.trim().length > 0) dialog.add(consoleNameField.text, text)
             }
@@ -255,31 +160,24 @@ Dialog {
                 text: qsTr("Add")
                 iconName: "plus"
                 enabled: addressInput.text.trim().length > 0
-                minimumWidth: 100
                 onClicked: dialog.add(consoleNameField.text, addressInput.text)
             }
         }
 
         // What a click on the new console's card will start, whichever way it
         // is added above.
-        Rectangle {
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            Layout.topMargin: 10
+        EngravedRule {
             Layout.fillWidth: true
-            height: 1
-            color: Theme.glassEdge
+            Layout.topMargin: Theme.space3
+            Layout.bottomMargin: Theme.space1
         }
         RowLayout {
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            Layout.topMargin: 4
-            spacing: 16
+            Layout.fillWidth: true
+            spacing: Theme.space4
             Text {
                 text: qsTr("Start with")
-                color: Theme.text
-                font.weight: Font.Medium
-                font.pixelSize: Theme.fontBody
+                color: Theme.textPrimary
+                font: Theme.typeLabel
             }
             StyledCombo {
                 id: startBox
@@ -289,16 +187,13 @@ Dialog {
         }
         Text {
             visible: startBox.currentIndex === 1
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             text: qsTr("FTP only works on a console with an FTP server running (a jailbreak: "
                        + "GoldHEN on the PS4, etaHEN on the PS5). Without it, the console starts "
                        + "with Remote Play.")
             color: Theme.textSecondary
-            font.pixelSize: Theme.fontSmall
+            font: Theme.typeCaption
         }
-        Item { Layout.preferredHeight: Theme.dialogMargin - 10 }
     }
 }
