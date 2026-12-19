@@ -109,20 +109,56 @@ Item {
     Rectangle {
         id: videoStage
         anchors.fill: parent
-        anchors.leftMargin: root.free ? 0 : root.streaming ? 16 : Theme.gutter
-        anchors.rightMargin: root.free ? 0 : root.streaming ? 16 : Theme.gutter
-        anchors.topMargin: root.free ? 0 : root.streaming ? 14 : 26
-        anchors.bottomMargin: root.free ? 0 : 12
-        radius: root.free || !root.streaming ? 0 : Theme.radius
-        // Black whenever there is a picture; idle, the sheet shows through.
-        color: root.streaming ? "#000000" : "transparent"
-        border.width: root.streaming && !root.free ? 1 : 0
-        border.color: Theme.glassEdge
+        anchors.leftMargin: root.free ? 0 : root.streaming ? Theme.space4 : Theme.space6
+        anchors.rightMargin: root.free ? 0 : root.streaming ? Theme.space4 : Theme.space6
+        anchors.topMargin: root.free ? 0 : root.streaming ? Theme.space4 : Theme.space6
+        anchors.bottomMargin: root.free ? 0 : Theme.space3
+        radius: root.free || !root.streaming ? 0 : Theme.radiusCard
+        // The stage's dark whenever there is a picture; idle, the sheet shows through.
+        color: root.streaming ? Theme.stageIdle : "transparent"
+        border.width: root.streaming && !root.free ? Theme.hairline : 0
+        border.color: Theme.hudEdge
         clip: true
 
-        Behavior on anchors.leftMargin { NumberAnimation { duration: Theme.normal; easing.type: Theme.easeOut } }
-        Behavior on radius { NumberAnimation { duration: Theme.normal; easing.type: Theme.easeOut } }
+        Behavior on anchors.leftMargin { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
+        Behavior on radius { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
     }
+    // The video cannot be clipped round: its square corners are covered by
+    // the sheet's colour outside the stage's arc (painted once per theme).
+    component StageCorner: Canvas {
+        property int turn: 0
+        width: videoStage.radius
+        height: videoStage.radius
+        z: 2
+        visible: root.streaming && !root.free && width > 0
+        rotation: turn * 90
+        readonly property color sheet: Theme.over(Theme.withAlpha(Theme.surfaceContent, Theme.surfaceContentOpacity),
+                                                  Theme.backdropBase)
+        onSheetChanged: requestPaint()
+        onWidthChanged: requestPaint()
+        onPaint: {
+            var ctx = getContext("2d")
+            ctx.reset()
+            var r = width
+            ctx.fillStyle = sheet
+            ctx.beginPath()
+            ctx.moveTo(0, 0)
+            ctx.lineTo(r, 0)
+            ctx.arc(r, r, r, -Math.PI / 2, Math.PI, true)
+            ctx.closePath()
+            ctx.fill()
+            // The stage's edge, over it.
+            ctx.strokeStyle = Theme.hudEdge
+            ctx.lineWidth = Theme.hairline
+            ctx.beginPath()
+            ctx.arc(r, r, r - Theme.hairline / 2, Math.PI, -Math.PI / 2)
+            ctx.stroke()
+        }
+    }
+    StageCorner { x: videoStage.x; y: videoStage.y; turn: 0 }
+    StageCorner { x: videoStage.x + videoStage.width - width; y: videoStage.y; turn: 1 }
+    StageCorner { x: videoStage.x + videoStage.width - width; y: videoStage.y + videoStage.height - height; turn: 2 }
+    StageCorner { x: videoStage.x; y: videoStage.y + videoStage.height - height; turn: 3 }
 
     // Tests the object itself and not just the flag: when closing the window
     // the controller dies before the bindings, and without this the log fills
@@ -164,7 +200,7 @@ Item {
     readonly property real stageW: videoStage.width - 2
     readonly property real stageH: videoStage.height - 2
     readonly property string layout: app.streamLayout
-    readonly property real gap: 4
+    readonly property real gap: Theme.space1
     readonly property rect rect1: {
         if (!both)
             return Qt.rect(stageX, stageY, stageW, stageH)
@@ -182,7 +218,7 @@ Item {
         if (layout === "pip") {
             var w = Math.max(220, stageW * 0.3)
             var h = w * 9 / 16
-            return Qt.rect(stageX + stageW - w - 16, stageY + stageH - h - 16, w, h)
+            return Qt.rect(stageX + stageW - w - Theme.space4, stageY + stageH - h - Theme.space4, w, h)
         }
         return Qt.rect(stageX + (stageW + gap) / 2, stageY, (stageW - gap) / 2, stageH)
     }
@@ -210,12 +246,12 @@ Item {
         // Over the first in a corner: a frame, a shadow of black around it.
         Rectangle {
             anchors.fill: parent
-            color: "#000000"
+            color: Theme.stageIdle
             visible: root.both
-            radius: root.layout === "pip" && stage.number === 2 ? 10 : 0
+            radius: root.layout === "pip" && stage.number === 2 ? Theme.radiusRow : 0
             // The small one stands out from the big one behind it.
-            border.width: root.layout === "pip" && stage.number === 2 ? 1 : 0
-            border.color: Qt.rgba(1, 1, 1, 0.35)
+            border.width: root.layout === "pip" && stage.number === 2 ? Theme.hairline : 0
+            border.color: Theme.onStageMuted
         }
         Loader {
             id: picture
@@ -236,7 +272,7 @@ Item {
         Column {
             anchors.centerIn: parent
             visible: stage.live && stage.ctrl !== null && !stage.ctrl.streaming && !stage.ctrl.restarting
-            spacing: 12
+            spacing: Theme.space3
             Spinner {
                 anchors.horizontalCenter: parent.horizontalCenter
             }
@@ -246,8 +282,7 @@ Item {
                     : stage.ctrl.connectStage === "waking" ? qsTr("Waking %1…").arg(root.consoleNameOf(stage.ctrl.address))
                     : qsTr("Connecting to %1…").arg(root.consoleNameOf(stage.ctrl.address))
                 color: Theme.onStage
-                font.pixelSize: 14
-                font.weight: Font.DemiBold
+                font: Theme.typeBodyStrong
             }
             StyledButton {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -264,7 +299,7 @@ Item {
         Column {
             anchors.centerIn: parent
             visible: stage.ctrl !== null && stage.ctrl.restarting
-            spacing: 12
+            spacing: Theme.space3
             Spinner {
                 anchors.horizontalCenter: parent.horizontalCenter
             }
@@ -272,8 +307,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: stage.ctrl ? stage.ctrl.sessionDetail : ""
                 color: Theme.onStage
-                font.pixelSize: 14
-                font.weight: Font.DemiBold
+                font: Theme.typeBodyStrong
             }
         }
         // The console is showing something it does not stream (YouTube, a
@@ -281,13 +315,13 @@ Item {
         // frozen.
         Column {
             anchors.centerIn: parent
-            width: Math.min(420, parent.width - 48)
-            spacing: 10
+            width: Math.min(Theme.stateViewWidth, parent.width - 2 * Theme.space6)
+            spacing: Theme.space2
             visible: stage.live && stage.ctrl !== null && stage.ctrl.cantDisplay
             Icon {
                 anchors.horizontalCenter: parent.horizontalCenter
                 name: "monitor"
-                size: 34
+                size: Theme.iconHero
                 color: Theme.onStageMuted
             }
             Text {
@@ -295,8 +329,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 color: Theme.onStage
-                font.pixelSize: 15
-                font.weight: Font.DemiBold
+                font: Theme.typeBodyStrong
                 text: qsTr("The console is not streaming this screen")
             }
             Text {
@@ -304,8 +337,9 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 color: Theme.onStageMuted
-                font.pixelSize: 12
-                lineHeight: 1.2
+                font: Theme.typeBody
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.lineBody
                 text: qsTr("Video apps such as YouTube or Netflix are not sent over Remote Play. "
                            + "Close the app or press the PS button for the home screen; the "
                            + "picture comes back by itself.")
@@ -318,30 +352,29 @@ Item {
             // At the foot: the bar takes the top.
             anchors.left: parent.left
             anchors.bottom: parent.bottom
-            anchors.margins: 10
-            width: nameTag.implicitWidth + 20
-            height: 26
-            radius: 13
-            color: Qt.rgba(0, 0, 0, 0.55)
-            border.width: 1
-            border.color: stage.picked ? Theme.alpha(Theme.accent, 0.8) : Qt.rgba(1, 1, 1, 0.15)
+            anchors.margins: Theme.space3
+            width: Math.ceil(nameTag.implicitWidth) + 2 * Theme.space3
+            height: Theme.tagHeight
+            radius: height / 2
+            color: Theme.hudFill
+            border.width: Theme.hairline
+            border.color: stage.picked ? Theme.focusRing : Theme.hudEdge
             Text {
                 id: nameTag
                 anchors.centerIn: parent
                 text: root.consoleNameOf(stage.ctrl ? stage.ctrl.address : "")
                       + (stage.picked ? "  ·  " + qsTr("played") : "")
                 color: Theme.onStage
-                font.pixelSize: 11
-                font.weight: Font.DemiBold
+                font: Theme.typeCaption
             }
         }
         Rectangle {
             anchors.fill: parent
             color: "transparent"
             visible: stage.picked
-            border.width: 2
-            border.color: Theme.alpha(Theme.accent, 0.85)
-            radius: root.layout === "pip" && stage.number === 2 ? 10 : 0
+            border.width: Theme.focusWidth
+            border.color: Theme.focusRing
+            radius: root.layout === "pip" && stage.number === 2 ? Theme.radiusRow : 0
         }
         // A press picks it, without taking the press from the picture (the
         // mouse can be the touchpad): on a layer over it, which only watches
@@ -398,9 +431,9 @@ Item {
     }
     Menu {
         id: secondMenu
-        topPadding: 8
-        bottomPadding: 8
-        background: ShelfTile.MenuGlass { implicitWidth: 300 }
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: Plate { implicitWidth: Theme.listRowWidth; level: "overlay" }
         Instantiator {
             model: root.secondCandidates
             delegate: StyledMenuItem {
@@ -415,20 +448,22 @@ Item {
     }
     Menu {
         id: layoutMenu
-        topPadding: 8
-        bottomPadding: 8
-        background: ShelfTile.MenuGlass { implicitWidth: 260 }
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: Plate { implicitWidth: Theme.listRowWidth; level: "overlay" }
         Repeater {
             model: [["side", "columns", qsTr("Side by side")], ["stacked", "rows", qsTr("One over the other")],
                     ["pip", "picture-in-picture", qsTr("One small over the other")]]
             delegate: StyledMenuItem {
                 required property var modelData
-                text: modelData[2] + (app.streamLayout === modelData[0] ? "  ✓" : "")
-                iconName: modelData[1]
+                text: modelData[2]
+                iconName: app.streamLayout === modelData[0] ? "check" : modelData[1]
                 onTriggered: app.streamLayout = modelData[0]
             }
         }
-        MenuSeparator {}
+        MenuSeparator {
+            contentItem: Rectangle { implicitHeight: Theme.hairline; color: Theme.divider }
+        }
         // The controller, the keyboard and the sound to the other picture
         // (a click on it does the same).
         StyledMenuItem {
@@ -797,54 +832,65 @@ Item {
 
     // ───────────────────────────── bar during the stream
     //
-    // A pill of dark glass floating over the top of the picture, only as wide
-    // as what is on it, so the game stays the thing on screen. It fades in
-    // and settles when the mouse moves instead of jumping onto the screen. In
-    // full screen it stays out of the picture and only comes back when the
-    // mouse nears the top. The picture is always dark, so the pill is the
-    // same dark glass whatever the theme.
+    // A pill of the stage's dark at the foot of the picture, only as wide as
+    // what is on it and never wider than the stage, so the game stays the
+    // thing on screen. Its buttons in groups, a hairline between them:
+    // the session (quality, a second console, the layout of two), the view
+    // (picture shape, stats, full screen), the input (controller and keys,
+    // microphone, sound), the captures (screenshot, recording), the transfers,
+    // and the end (rest mode, End the session last, in danger). Every toggle
+    // says its state in words. When the stage is narrower than all of it,
+    // the view's lesser buttons fold into "⋯", then the toggles keep their
+    // icons, then End the session its icon (the words stay in the tooltips).
+    // It fades in when the mouse moves and goes when it rests; in full screen
+    // it comes back when the mouse nears the foot.
     Rectangle {
         id: streamToolbar
         // Over both pictures.
         z: 3
-        anchors.top: videoStage.top
-        anchors.topMargin: 16 + (shown ? 0 : -8)
-        Behavior on anchors.topMargin { NumberAnimation { duration: Theme.normal; easing.type: Theme.easeOut } }
+        anchors.bottom: videoStage.bottom
+        anchors.bottomMargin: Theme.space4 + (shown ? 0 : -Theme.space2)
+        Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
         anchors.horizontalCenter: videoStage.horizontalCenter
-        // The readout on the left only when it fits beside the buttons: in a
-        // narrow window the buttons come first.
-        readonly property bool infoFits: frameInfo.text.length > 0
-            && 22 + frameInfo.implicitWidth + 16 + 1 + 6 + streamRow.implicitWidth + 10 <= videoStage.width - 28
-        readonly property real naturalWidth: (infoFits ? 22 + frameInfo.implicitWidth + 16 + 1 + 6 : 10)
-                                             + streamRow.implicitWidth + 10
-        width: Math.min(videoStage.width - 28, naturalWidth)
-        // Narrower than its buttons (a small window with the transfers open):
-        // the pills show their icons only, so the bar stays inside the picture
-        // instead of running out over the navigation. Worked out after each
-        // change rather than bound, since the words it hides change its width.
-        property bool compact: false
-        readonly property real hiddenWidth: qualityLabel.implicitWidth + soundLabel.implicitWidth
-                                            + aspectLabel.implicitWidth + recordLabel.implicitWidth + 4 * 6
-                                            + endWords.advanceWidth
-        TextMetrics {
-            id: endWords
-            text: qsTr("End the session")
-            font.pixelSize: 13
+
+        // The room on the stage, and how much of the bar folds to fit it:
+        // 0 all, 1 the view's lesser buttons in "⋯", 2 toggles as icons,
+        // 3 End the session as its icon.
+        readonly property real room: videoStage.width - 2 * Theme.space4
+        readonly property var groups: [[qualityButton, secondButton, layoutButton],
+                                       [aspectButton, statsButton, fullButton, moreButton],
+                                       [padButton, micButton, soundButton],
+                                       [shotButton, recordButton],
+                                       [transfersButton],
+                                       [restButton, endButton]]
+        function need(level) {
+            var total = 0, shownGroups = 0
+            for (var g = 0; g < groups.length; ++g) {
+                var w = 0, n = 0
+                for (var i = 0; i < groups[g].length; ++i) {
+                    var b = groups[g][i]
+                    var wanted = b === moreButton ? level >= 1 && moreButton.wanted : b.wanted && level < b.foldAt
+                    if (!wanted)
+                        continue
+                    w += level >= b.wordsOffAt ? b.iconWidth : b.fullWidth
+                    ++n
+                }
+                if (n > 0) {
+                    total += w + (n - 1) * hudRow.spacing
+                    ++shownGroups
+                }
+            }
+            return total + (shownGroups - 1) * (2 * hudRow.spacing + Theme.hairline) + 2 * Theme.space1
         }
-        function fit() {
-            var full = naturalWidth + (compact ? hiddenWidth : 0)
-            compact = full > videoStage.width - 28
-        }
-        onNaturalWidthChanged: Qt.callLater(fit)
-        Connections {
-            target: videoStage
-            function onWidthChanged() { Qt.callLater(streamToolbar.fit) }
-        }
-        Component.onCompleted: Qt.callLater(fit)
+        readonly property int level: need(0) <= room ? 0 : need(1) <= room ? 1 : need(2) <= room ? 2 : 3
+        width: Math.min(room, Math.ceil(need(level)))
+        height: Theme.controlHeight + 2 * Theme.space1 + 2 * Theme.hairline
+        clip: true
+
         readonly property bool wanted: root.streaming
             && (toolbarHover.hovered
                 || (window.streamFullscreen
-                    ? streamBar.containsMouse && streamBar.mouseY < 110
+                    ? streamBar.containsMouse && streamBar.mouseY > streamBar.height - 110
                     : streamBar.containsMouse || streamHover.hovered))
         property bool shown: false
         onWantedChanged: {
@@ -868,179 +914,62 @@ Item {
         HoverHandler { id: toolbarHover }
         visible: opacity > 0.01
         opacity: shown ? 1.0 : 0.0
-        Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Theme.easeOut } }
+        Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
         color: Theme.hudFill
-        // Round-ended, like the buttons on it.
         radius: height / 2
-        border.width: 1
+        border.width: Theme.hairline
         border.color: Theme.hudEdge
-        implicitHeight: 54
 
-        // Its shadow on the picture, soft and close.
-        Rectangle {
-            z: -1
-            anchors.fill: parent
-            anchors.topMargin: 8
-            anchors.bottomMargin: -10
-            anchors.leftMargin: 10
-            anchors.rightMargin: 10
-            radius: height / 2
-            color: Qt.rgba(0, 0, 0, 0.28)
+        // What is really arriving (the picture's size and the counted fps,
+        // not what was asked: the console may send less without saying),
+        // and, when the picture is not from the console in use, whose it is.
+        readonly property string elsewhere: {
+            if (!root.built || (!root.both && root.cur.address === app.consoleAddress))
+                return ""
+            return root.consoleNameOf(root.cur.address)
         }
-        // The light on the glass: a sheen from the top and a lit upper edge.
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: 1
-            radius: height / 2
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.12) }
-                GradientStop { position: 0.55; color: Qt.rgba(1, 1, 1, 0) }
-            }
+        readonly property string arriving: {
+            if (!root.built || root.cur.frameWidth <= 0)
+                return ""
+            return qsTr("%1×%2").arg(root.cur.frameWidth).arg(root.cur.frameHeight)
+                   + (root.cur.measuredFps > 0 ? qsTr(" · %1 fps").arg(root.cur.measuredFps) : "")
+                   + "  (" + (root.cur.hardwareDecoder ? qsTr("graphics card") : qsTr("processor")) + ")"
         }
-        Rectangle {
-            anchors.top: parent.top
-            anchors.topMargin: 1
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: parent.width - parent.height
-            height: 1
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0) }
-                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.42) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
-            }
-        }
-        // Between the readout and the controls.
-        Rectangle {
-            visible: streamToolbar.infoFits
-            x: frameInfo.x + frameInfo.implicitWidth + 16
-            anchors.verticalCenter: parent.verticalCenter
-            width: 1
-            height: 22
+
+        component Divider: Rectangle {
+            anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+            width: Theme.hairline
+            height: Theme.space5
             color: Theme.hudEdge
         }
 
-        // What is really arriving: the picture size and the counted fps.
-        // Not what was asked in the settings — the console may send less
-        // without saying.
-        Text {
-            id: frameInfo
-            visible: streamToolbar.infoFits
-            anchors.left: parent.left
-            anchors.leftMargin: 22
+        Row {
+            id: hudRow
+            readonly property int barLevel: streamToolbar.level
+            x: Theme.space1 + Theme.hairline
             anchors.verticalCenter: parent.verticalCenter
-            // With another console in use for the pages, the one the picture
-            // comes from is named first.
-            // With two sessions, always: the bar acts on that one.
-            readonly property string elsewhere: {
-                if (!root.built || (!root.both && root.cur.address === app.consoleAddress))
-                    return ""
-                for (var i = 0; i < app.consoles.length; ++i)
-                    if (app.consoles[i].address === root.cur.address)
-                        return app.consoles[i].name
-                return root.cur.address
-            }
-            text: {
-                if (!root.built || root.cur.frameWidth <= 0)
-                    return elsewhere
-                var message = (elsewhere.length > 0 ? elsewhere + "  ·  " : "")
-                    + qsTr("%1×%2").arg(root.cur.frameWidth).arg(root.cur.frameHeight)
-                if (root.cur.measuredFps > 0)
-                    message += qsTr(" · %1 fps").arg(root.cur.measuredFps)
-                return message
-            }
-            color: Theme.onStageMuted
-            font.family: Theme.fontMono
-            font.pixelSize: 12
-            font.weight: Font.Medium
-            HoverHandler { id: frameHover }
-            ToolTip.visible: frameHover.hovered && text.length > 0
-            ToolTip.text: root.built && root.cur.hardwareDecoder
-                          ? qsTr("graphics card") : qsTr("processor")
-        }
+            spacing: Theme.space1
 
-        RowLayout {
-            id: streamRow
-            anchors.right: parent.right
-            anchors.rightMargin: 10
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 6
-
-            // A second session at once, on another registered console.
-            HudButton {
-                id: addButton
-                visible: !root.both && root.secondCandidates.length > 0
-                iconName: "plus"
-                tip: qsTr("Remote Play on a second console at the same time")
-                onClicked: secondMenu.popup(addButton, 0, addButton.height + 8)
-            }
-            // With two: how they share the stage.
-            HudButton {
-                id: layoutButton
-                visible: root.both
-                iconName: root.layout === "stacked" ? "rows" : root.layout === "pip" ? "picture-in-picture" : "columns"
-                tip: qsTr("The two pictures: side by side, one over the other, or one small over the other")
-                onClicked: layoutMenu.popup(layoutButton, 0, layoutButton.height + 8)
-            }
-
+            // ── The session
             // The picture asked of the console: its height and fps. A click
             // picks others; the session starts again with them (the console
             // only takes them when connecting).
-            Rectangle {
-                id: qualityPill
-                implicitHeight: 36
-                implicitWidth: qualityRow.implicitWidth + 24
-                radius: height / 2
-                color: qualityArea.pressed ? Qt.rgba(1, 1, 1, 0.18)
-                     : qualityArea.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
-                border.width: 1
-                border.color: Theme.hudEdge
-                Row {
-                    id: qualityRow
-                    anchors.centerIn: parent
-                    spacing: 7
-                    Icon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: "monitor"
-                        size: 16
-                        color: Theme.onStage
-                    }
-                    Text {
-                        id: qualityLabel
-                        visible: !streamToolbar.compact
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.built ? qsTr("%1p · %2").arg(root.cur.requestedResolution).arg(root.cur.requestedFps) : ""
-                        color: Theme.onStage
-                        font.family: Theme.fontMono
-                        font.pixelSize: 12
-                        font.weight: Font.Medium
-                    }
-                }
-                // After the menu, the tip waits for the mouse to come back:
-                // the menu takes the hover, and the leaving is not seen.
-                property bool tipAllowed: true
-                MouseArea {
-                    id: qualityArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onEntered: qualityPill.tipAllowed = true
-                    onClicked: {
-                        qualityPill.tipAllowed = false
-                        qualityMenu.popup(qualityPill, 0, -qualityMenu.implicitHeight - 8)
-                    }
-                }
-                ToolTip.visible: qualityArea.containsMouse && qualityPill.tipAllowed && !qualityMenu.visible
-                ToolTip.text: qsTr("The picture asked of the console. Click for another: the session starts again with it.")
+            HudButton {
+                id: qualityButton
+                on: true
+                text: root.built ? qsTr("%1p · %2").arg(root.cur.requestedResolution).arg(root.cur.requestedFps) : ""
+                trailingIcon: "chevron-down"
+                tip: (streamToolbar.elsewhere.length > 0 ? streamToolbar.elsewhere + "\n" : "")
+                     + qsTr("The picture asked of the console. Click for another: the session starts again with it.")
+                onClicked: qualityMenu.popup(qualityButton, 0, -qualityMenu.implicitHeight - Theme.space2)
 
                 Menu {
                     id: qualityMenu
-                    topPadding: 8
-                    bottomPadding: 8
-                    background: ShelfTile.MenuGlass { implicitWidth: 230 }
+                    topPadding: Theme.space2
+                    bottomPadding: Theme.space2
+                    background: Plate { implicitWidth: Theme.listRowWidth * 3 / 5; level: "overlay" }
                     // Changing both at once would end the session twice.
                     function pick(resolution, fps) {
-                        qualityPill.tipAllowed = false
                         app.setStreamQuality(resolution, fps)
                         root.cur.changeQuality(resolution, fps)
                     }
@@ -1056,11 +985,13 @@ Item {
                             // search does not tell a Pro apart).
                             text: modelData + "p"
                                   + (modelData === 1080 && root.built && !root.cur.consolePs5 ? "  " + qsTr("(PS4 Pro)") : "")
-                                  + (root.built && root.cur.requestedResolution === modelData ? "  ✓" : "")
+                            iconName: root.built && root.cur.requestedResolution === modelData ? "check" : ""
                             onTriggered: qualityMenu.pick(modelData, root.cur.requestedFps)
                         }
                     }
-                    MenuSeparator {}
+                    MenuSeparator {
+                        contentItem: Rectangle { implicitHeight: Theme.hairline; color: Theme.divider }
+                    }
                     StyledMenuItem {
                         enabled: false
                         text: qsTr("Frames per second")
@@ -1070,99 +1001,142 @@ Item {
                         delegate: StyledMenuItem {
                             required property int modelData
                             text: qsTr("%1 fps").arg(modelData)
-                                  + (root.built && root.cur.requestedFps === modelData ? "  ✓" : "")
+                            iconName: root.built && root.cur.requestedFps === modelData ? "check" : ""
                             onTriggered: qualityMenu.pick(root.cur.requestedResolution, modelData)
                         }
                     }
                 }
             }
-
-            // The connection: hovering shows what comes in and goes out and
-            // how quickly the console answers; the colour says how it is.
+            // A second session at once, on another registered console.
             HudButton {
+                id: secondButton
+                wanted: !root.both && root.secondCandidates.length > 0
+                foldAt: 1
+                iconName: "screen-share"
+                tip: qsTr("Remote Play on a second console at the same time")
+                onClicked: secondMenu.popup(secondButton, 0, -secondMenu.implicitHeight - Theme.space2)
+            }
+            // With two: how they share the stage.
+            HudButton {
+                id: layoutButton
+                wanted: root.both
+                foldAt: 1
+                iconName: root.layout === "stacked" ? "rows" : root.layout === "pip" ? "picture-in-picture" : "columns"
+                tip: qsTr("The two pictures: side by side, one over the other, or one small over the other")
+                onClicked: layoutMenu.popup(layoutButton, 0, -layoutMenu.implicitHeight - Theme.space2)
+            }
+            Divider {}
+
+            // ── The view
+            // The picture's shape: as sent (16:9), 4:3 for PS1/PS2 games, or
+            // stretched to the window. Each click moves to the next.
+            HudButton {
+                id: aspectButton
+                readonly property var modes: ["fit", "4:3", "fill"]
+                function next() {
+                    var i = modes.indexOf(app.streamAspect)
+                    app.streamAspect = modes[(i + 1) % modes.length]
+                }
+                foldAt: 1
+                iconName: "ratio"
+                text: root.aspectWord
+                tip: qsTr("Picture shape: 16:9 as the console sends it, 4:3 for PS1/PS2 games, or Fill to stretch it to the window. Click to change.")
+                onClicked: next()
+            }
+            // The connection: what comes in and goes out and how quickly the
+            // console answers (the icon's colour says how it is); a click
+            // keeps it on screen.
+            HudButton {
+                id: statsButton
+                property bool pinned: false
                 readonly property double ping: root.built ? root.cur.netPing : -1
-                iconName: "activity"
                 readonly property string grade: root.built ? root.cur.netGrade : "unknown"
+                on: pinned
+                wordsOffAt: 2
+                iconName: "chart"
+                text: qsTr("Stats")
                 tone: grade === "good" ? Theme.ok : grade === "fair" ? Theme.warn
                     : grade === "poor" ? Theme.error : Theme.onStage
-                tip: !root.built ? "" : qsTr("Download: %1").arg(root.rate(root.cur.netDownload))
+                tip: !root.built ? "" : (streamToolbar.arriving.length > 0 ? streamToolbar.arriving + "\n" : "")
+                     + qsTr("Download: %1").arg(root.rate(root.cur.netDownload))
                      + (root.cur.netVideo > 0 ? "  " + qsTr("(picture: %1)").arg(root.rate(root.cur.netVideo)) : "")
                      + "\n" + qsTr("Upload: %1").arg(root.rate(root.cur.netUpload))
                      + "\n" + qsTr("Ping: %1").arg(ping < 0 ? "—" : qsTr("%1 ms").arg(ping < 10 ? ping.toFixed(1) : Math.round(ping)))
                      + "\n" + (root.cur.netInterface.length > 0
                                 ? qsTr("This PC's connection (%1), everything it carries.").arg(root.cur.netInterface)
                                 : qsTr("This PC's connection."))
+                ToolTip.visible: (hovered || pinned) && streamToolbar.shown && tip.length > 0
+                onClicked: pinned = !pinned
             }
-
-            // The controls: the controller (green when one is connected) and the
-            // keyboard, in one button that opens the key map.
             HudButton {
+                id: fullButton
+                foldAt: 1
+                iconName: window.streamFullscreen ? "minimize" : "maximize"
+                tip: window.streamFullscreen ? qsTr("Leave full screen") : qsTr("Full screen")
+                onClicked: window.setStreamFullscreen(!window.streamFullscreen)
+            }
+            // Folded: picture shape, full screen, a second console, the layout.
+            HudButton {
+                id: moreButton
+                visible: streamToolbar.level >= 1
+                iconName: "more-horizontal"
+                tip: qsTr("More: picture shape, full screen, a second console")
+                onClicked: viewMenu.popup(moreButton, 0, -viewMenu.implicitHeight - Theme.space2)
+
+                Menu {
+                    id: viewMenu
+                    topPadding: Theme.space2
+                    bottomPadding: Theme.space2
+                    background: Plate { implicitWidth: Theme.listRowWidth; level: "overlay" }
+                    StyledMenuItem {
+                        iconName: "ratio"
+                        text: qsTr("Picture shape: %1").arg(root.aspectWord)
+                        onTriggered: aspectButton.next()
+                    }
+                    StyledMenuItem {
+                        iconName: window.streamFullscreen ? "minimize" : "maximize"
+                        text: window.streamFullscreen ? qsTr("Leave full screen") : qsTr("Full screen")
+                        onTriggered: window.setStreamFullscreen(!window.streamFullscreen)
+                    }
+                    StyledMenuItem {
+                        visible: secondButton.wanted
+                        height: visible ? implicitHeight : 0
+                        iconName: "screen-share"
+                        text: qsTr("Remote Play on a second console…")
+                        onTriggered: secondMenu.popup(moreButton, 0, -secondMenu.implicitHeight - Theme.space2)
+                    }
+                    StyledMenuItem {
+                        visible: layoutButton.wanted
+                        height: visible ? implicitHeight : 0
+                        iconName: layoutButton.iconName
+                        text: qsTr("The two pictures…")
+                        onTriggered: layoutMenu.popup(moreButton, 0, -layoutMenu.implicitHeight - Theme.space2)
+                    }
+                }
+            }
+            Divider {}
+
+            // ── The input
+            // The controller (green when one is connected), and the keyboard
+            // map behind it.
+            HudButton {
+                id: padButton
                 iconName: "gamepad"
-                secondIconName: "keyboard"
                 tone: root.built && root.cur.gamepadName.length > 0 ? Theme.ok : Theme.onStage
                 tip: root.built && root.cur.gamepadName.length > 0
                      ? qsTr("Controller: %1. Click for the keyboard map.").arg(root.cur.gamepadName)
                      : qsTr("No controller connected. Click for the keyboard map.")
                 onClicked: keysDialog.open()
             }
-
-            // Sound: a pill with its state, and a click mutes it.
-            Rectangle {
-                id: soundPill
-                readonly property string audioStatus: root.built ? root.cur.audioState : "stopped"
-                readonly property bool broken: audioStatus === "error" || audioStatus === "no-device"
-                implicitHeight: 36
-                implicitWidth: soundRow.implicitWidth + 24
-                radius: height / 2
-                color: soundArea.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
-                border.width: 1
-                border.color: Theme.hudEdge
-                Row {
-                    id: soundRow
-                    anchors.centerIn: parent
-                    spacing: 8
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 8; height: 8; radius: 4
-                        color: soundPill.broken ? Theme.error
-                             : root.built && root.cur.muted ? Theme.onStageMuted : Theme.ok
-                    }
-                    Text {
-                        id: soundLabel
-                        visible: !streamToolbar.compact
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: !root.built ? qsTr("Sound")
-                             : soundPill.broken ? qsTr("No sound")
-                             : root.cur.muted ? qsTr("Sound: off")
-                             : qsTr("Sound: on")
-                        color: Theme.onStage
-                        font.pixelSize: 12
-                        font.weight: Font.Medium
-                    }
-                }
-                MouseArea {
-                    id: soundArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.cur.muted = !root.cur.muted
-                }
-                ToolTip.visible: soundArea.containsMouse
-                ToolTip.text: audioStatus === "no-device"
-                        ? qsTr("This PC has no active sound output.")
-                    : audioStatus === "error"
-                        ? qsTr("The sound card refused the stream — see Ctrl+L.")
-                    : audioStatus === "playing"
-                        ? qsTr("Coming out of %1").arg(root.cur.audioDevice)
-                        : qsTr("No sound has arrived from the console yet.")
-            }
-
-            // The microphone must be visible. While it is capturing, the button
-            // stays lit — nobody can be heard without noticing.
+            // The microphone must be visible: while it captures, the button
+            // stays lit, so nobody can be heard without noticing.
             HudButton {
+                id: micButton
                 readonly property string micStatus: root.built ? root.cur.microphoneState : "off"
-                iconName: micStatus === "muted" ? "mic-off" : "mic"
+                wordsOffAt: 2
                 lit: micStatus === "talking"
+                iconName: micStatus === "talking" ? "mic" : "mic-off"
+                text: micStatus === "talking" ? qsTr("Mic: on") : micStatus === "muted" ? qsTr("Mic: muted") : qsTr("Mic: off")
                 tip: micStatus === "off"
                     ? qsTr("Send your microphone to the console")
                     : qsTr("Capturing from %1. Click to mute, or right-click to turn it off.").arg(root.cur.microphoneDevice)
@@ -1175,57 +1149,36 @@ Item {
                 // Right click turns it off entirely, instead of just muting.
                 onRightClicked: root.cur.setMicrophoneEnabled(false)
             }
-            // The picture's shape: as sent (16:9), 4:3 for PS1/PS2 games, or
-            // stretched to the window. Each click moves to the next.
-            Rectangle {
-                id: aspectPill
-                readonly property var modes: ["fit", "4:3", "fill"]
-                implicitHeight: 36
-                implicitWidth: aspectRow.implicitWidth + 24
-                radius: height / 2
-                color: aspectArea.pressed ? Qt.rgba(1, 1, 1, 0.18)
-                     : aspectArea.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
-                border.width: 1
-                border.color: Theme.hudEdge
-                Row {
-                    id: aspectRow
-                    anchors.centerIn: parent
-                    spacing: 7
-                    Icon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: "ratio"
-                        size: 16
-                        color: Theme.onStage
-                    }
-                    Text {
-                        id: aspectLabel
-                        visible: !streamToolbar.compact
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: app.streamAspect === "4:3" ? "4:3"
-                            : app.streamAspect === "fill" ? qsTr("Fill") : "16:9"
-                        color: Theme.onStage
-                        font.family: app.streamAspect === "fill" ? Theme.fontSans : Theme.fontMono
-                        font.pixelSize: 12
-                        font.weight: Font.Medium
-                    }
-                }
-                MouseArea {
-                    id: aspectArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        var i = aspectPill.modes.indexOf(app.streamAspect)
-                        app.streamAspect = aspectPill.modes[(i + 1) % aspectPill.modes.length]
-                    }
-                }
-                ToolTip.visible: aspectArea.containsMouse
-                ToolTip.text: qsTr("Picture shape: 16:9 as the console sends it, 4:3 for PS1/PS2 games, or Fill to stretch it to the window. Click to change.")
+            // Sound: its state, and a click mutes it.
+            HudButton {
+                id: soundButton
+                readonly property string audioStatus: root.built ? root.cur.audioState : "stopped"
+                readonly property bool broken: audioStatus === "error" || audioStatus === "no-device"
+                wordsOffAt: 2
+                on: root.built && !root.cur.muted && !broken
+                iconName: broken || (root.built && root.cur.muted) ? "volume-off" : "volume"
+                tone: broken ? Theme.error : Theme.onStage
+                text: !root.built ? qsTr("Sound")
+                     : broken ? qsTr("No sound")
+                     : root.cur.muted ? qsTr("Sound: off")
+                     : qsTr("Sound: on")
+                tip: audioStatus === "no-device"
+                        ? qsTr("This PC has no active sound output.")
+                    : audioStatus === "error"
+                        ? qsTr("The sound card refused the stream — see Ctrl+L.")
+                    : audioStatus === "playing"
+                        ? qsTr("Coming out of %1").arg(root.cur.audioDevice)
+                        : qsTr("No sound has arrived from the console yet.")
+                onClicked: root.cur.muted = !root.cur.muted
             }
+            Divider {}
+
+            // ── The captures
             // A screenshot of the picture played, at the stream's full size,
             // saved as PNG on this PC (F12).
             HudButton {
-                iconName: "image"
+                id: shotButton
+                iconName: "camera"
                 tip: root.built
                      ? qsTr("Screenshot (F12): saved as PNG in %1").arg(root.cur.capture.folder)
                      : ""
@@ -1234,104 +1187,67 @@ Item {
             }
             // Recording (F10): the stream itself as it arrives, so the file has
             // exactly the stream's quality. While it records, a red dot and the
-            // time.
-            Rectangle {
-                id: recordPill
-                readonly property bool on: root.built && root.cur.capture.recording
-                readonly property bool waiting: on && root.cur.capture.recordingWaiting
-                readonly property int seconds: on ? root.cur.capture.recordingSeconds : 0
-                implicitHeight: 36
-                implicitWidth: recordRow.implicitWidth + 24
-                radius: height / 2
-                color: on ? Theme.alpha(Theme.error, recordArea.containsMouse ? 0.95 : 0.85)
-                     : recordArea.pressed ? Qt.rgba(1, 1, 1, 0.18)
-                     : recordArea.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
-                border.width: 1
-                border.color: Theme.hudEdge
-                Row {
-                    id: recordRow
-                    anchors.centerIn: parent
-                    spacing: 8
-                    Rectangle {
-                        id: recordDot
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 10; height: 10; radius: 5
-                        color: recordPill.on ? "#FFFFFF" : Theme.error
-                        // A slow blink while it waits for the first keyframe.
-                        SequentialAnimation on opacity {
-                            running: recordPill.waiting
-                            loops: Animation.Infinite
-                            onRunningChanged: if (!running) recordDot.opacity = 1
-                            NumberAnimation { to: 0.25; duration: 500 }
-                            NumberAnimation { to: 1.0; duration: 500 }
-                        }
-                    }
-                    Text {
-                        id: recordLabel
-                        // Recording, the time stays: it is what says so.
-                        visible: recordPill.on || !streamToolbar.compact
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: !recordPill.on ? qsTr("Record")
-                            : Math.floor(recordPill.seconds / 60) + ":"
-                              + ("0" + (recordPill.seconds % 60)).slice(-2)
-                        color: recordPill.on ? "#FFFFFF" : Theme.onStage
-                        font.family: recordPill.on ? Theme.fontMono : Theme.fontSans
-                        font.pixelSize: 12
-                        font.weight: Font.Medium
-                    }
-                }
-                MouseArea {
-                    id: recordArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: function (mouse) {
-                        if (mouse.button === Qt.RightButton)
-                            root.cur.capture.openFolder()
-                        else
-                            root.cur.capture.toggleRecording()
-                    }
-                }
-                ToolTip.visible: recordArea.containsMouse
-                ToolTip.text: !root.built ? ""
-                    : recordPill.waiting ? qsTr("Waiting for the console's next full picture to start the file…")
-                    : recordPill.on ? qsTr("Recording to %1. Click or press F10 to stop.").arg(root.cur.capture.recordingFile)
+            // time; while it waits for the first full picture, a pulse.
+            HudButton {
+                id: recordButton
+                readonly property bool recording: root.built && root.cur.capture.recording
+                readonly property bool waiting: recording && root.cur.capture.recordingWaiting
+                readonly property int seconds: recording ? root.cur.capture.recordingSeconds : 0
+                // Recording, the time stays: it is what says so.
+                wordsOffAt: recording ? 99 : 2
+                on: recording
+                dot: true
+                text: !recording ? qsTr("Record")
+                    : qsTr("Recording %1").arg(Math.floor(seconds / 60) + ":" + ("0" + (seconds % 60)).slice(-2))
+                tip: !root.built ? ""
+                    : waiting ? qsTr("Waiting for the console's next full picture to start the file…")
+                    : recording ? qsTr("Recording to %1. Click or press F10 to stop.").arg(root.cur.capture.recordingFile)
                     : qsTr("Record the stream (F10) into %1. The file keeps the stream's own quality, with no "
                            + "re-encoding: set it with the resolution and bitrate. Right-click opens the folder.")
                         .arg(root.cur.capture.folder)
+                onClicked: root.cur.capture.toggleRecording()
+                onRightClicked: root.cur.capture.openFolder()
+                Pulse {
+                    visible: recordButton.waiting
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    tone: Theme.onStage
+                }
             }
-            // The transfers: over the picture in full screen, the side
+            Divider {}
+
+            // ── The transfers: over the picture in full screen, the side
             // panel otherwise (F9).
             HudButton {
-                iconName: "panel"
+                id: transfersButton
+                iconName: "arrow-up-down"
                 tip: window.streamFullscreen ? qsTr("Transfers over the picture (F9)") : qsTr("Transfers (F9)")
                 onClicked: window.togglePanel()
             }
+            Divider {}
+
+            // ── The end: rest mode (asked first), and End the session last.
             HudButton {
-                iconName: window.streamFullscreen ? "minimize" : "maximize"
-                tip: window.streamFullscreen ? qsTr("Leave full screen") : qsTr("Full screen")
-                onClicked: window.setStreamFullscreen(!window.streamFullscreen)
-            }
-            HudButton {
+                id: restButton
+                danger: true
                 iconName: "moon"
                 tip: qsTr("Put the console in rest mode")
                 onClicked: restDialog.ask(root.cur)
             }
-            Item { implicitWidth: 4 }
-            StyledButton {
-                // In a narrow bar, its icon alone, the words in the tip.
-                text: streamToolbar.compact ? "" : qsTr("End the session")
-                iconName: streamToolbar.compact ? "power" : ""
+            HudButton {
+                id: endButton
                 danger: true
-                solid: true
-                implicitHeight: 36
-                ToolTip.visible: streamToolbar.compact && hovered
-                ToolTip.text: qsTr("End the session")
+                wordsOffAt: 3
+                iconName: "power"
+                text: qsTr("End the session")
                 onClicked: root.cur.stopStream()
             }
         }
     }
+    // The picture's shape, in a word.
+    readonly property string aspectWord: app.streamAspect === "4:3" ? "4:3"
+                                       : app.streamAspect === "fill" ? qsTr("Fill") : "16:9"
+
 
     HoverHandler { id: streamHover }
     // Only while a picture is up: declared after the cards, it would take their hover.
@@ -1610,6 +1526,7 @@ Item {
         body: qsTr("The session ends and the console enters rest mode, like choosing it in its power menu. "
                    + "Anything unsaved in the game is lost. Wake it again from its card.")
         confirmText: qsTr("Rest mode")
+        confirmIcon: "moon"
         // The session the request goes through (the focused one with two).
         onConfirmed: (ctrl) => { if (ctrl) ctrl.restConsole() }
     }
