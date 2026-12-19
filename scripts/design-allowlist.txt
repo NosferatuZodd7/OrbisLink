@@ -103,8 +103,6 @@ qml/orbislink/GamesView.qml E 1  # to 0 in WP6
 qml/orbislink/GamesView.qml G 7  # to 0 in WP6
 qml/orbislink/GamesView.qml H 5  # to 0 in WP6
 qml/orbislink/GamesView.qml I 9  # old names: to 0 by WP13 (file in WP6)
-qml/orbislink/HudButton.qml A 8  # to 0 in WP5
-qml/orbislink/HudButton.qml I 1  # old names: to 0 by WP13 (file in WP5)
 qml/orbislink/Icon.qml E 1  # to 0 in WP0
 qml/orbislink/JobCard.qml A 12  # to 0 in WP10
 qml/orbislink/JobCard.qml C 4  # to 0 in WP10
@@ -204,14 +202,12 @@ qml/orbislink/StoreView.qml E 2  # to 0 in WP8
 qml/orbislink/StoreView.qml G 9  # to 0 in WP8
 qml/orbislink/StoreView.qml H 11  # to 0 in WP8
 qml/orbislink/StoreView.qml I 102  # old names: to 0 by WP13 (file in WP8)
-qml/orbislink/StreamArea.qml A 28  # to 0 in WP5
-qml/orbislink/StreamArea.qml B 14  # to 0 in WP5
-qml/orbislink/StreamArea.qml C 3  # to 0 in WP5
-qml/orbislink/StreamArea.qml D 14  # to 0 in WP5
-qml/orbislink/StreamArea.qml E 3  # to 0 in WP5
-qml/orbislink/StreamArea.qml G 7  # to 0 in WP5
+qml/orbislink/StreamArea.qml A 4  # to 0 in WP5
+qml/orbislink/StreamArea.qml B 3  # to 0 in WP5
+qml/orbislink/StreamArea.qml D 4  # to 0 in WP5
+qml/orbislink/StreamArea.qml G 2  # to 0 in WP5
 qml/orbislink/StreamArea.qml H 3  # to 0 in WP5
-qml/orbislink/StreamArea.qml I 39  # old names: to 0 by WP13 (file in WP5)
+qml/orbislink/StreamArea.qml I 31  # old names: to 0 by WP13 (file in WP5)
 qml/orbislink/Theme.qml A 35  # the token singleton (black and white for the contrast helpers, the QR tile)
 qml/orbislink/TitleCard.qml A 5  # to 0 in WP6
 qml/orbislink/TitleCard.qml C 1  # to 0 in WP6

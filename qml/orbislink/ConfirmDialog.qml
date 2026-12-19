@@ -20,6 +20,8 @@ GlassDialog {
     // Shown under the body in the warning colour, read out as an alert.
     property string warning: ""
     property string confirmText: qsTr("Confirm")
+    // An icon before the confirm button's words.
+    property string confirmIcon: ""
     property string checkText: ""
     // Whatever the caller wants back when it is confirmed.
     property var payload: undefined
@@ -108,6 +110,7 @@ GlassDialog {
             id: confirmButton
             objectName: "confirmAccept"
             text: dialog.confirmText
+            iconName: dialog.confirmIcon
             danger: true
             solid: true
             enabled: dialog.checkText.length === 0 || consent.checked

@@ -64,7 +64,9 @@ ApplicationWindow {
     // the transfers float over its right side, opaque; from there they dock
     // as a third pane. They close by themselves when they start to float, and
     // come back as they were when there is room again.
-    readonly property bool panelFloats: width < Theme.dockMinWindow
+    // While Remote Play plays they float too, so the stage keeps the page's
+    // whole width (DEN-04).
+    readonly property bool panelFloats: width < Theme.dockMinWindow || anyStreaming
     // Set once the window is made (the first reading of panelFloats is not a change).
     property bool shellReady: false
     onPanelFloatsChanged: {
