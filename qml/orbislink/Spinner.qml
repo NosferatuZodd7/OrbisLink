@@ -1,31 +1,35 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A short wait, in the app's colours: an arc of the accent colour turning
-// over a faint ring. Where a list or a grid is on its way, skeletons
-// (SkeletonRow, SkeletonTile) stand in instead.
+// A short wait: an arc of the accent turning over the track. It turns only
+// while `running` and Motion is not Off (then it stands still; the word
+// beside it says what is happening). Where a list or a grid is on its way,
+// skeletons (SkeletonRow, SkeletonTile) stand in instead.
 import QtQuick
 
 Item {
     id: spinner
 
     property bool running: visible
-    property real size: 22
-    property real thickness: Math.max(2, size / 9)
-    property color color: Theme.accent
+    property real size: Theme.iconControl
+    property real thickness: Math.max(2, Math.round(size / 8))
+    property color color: Theme.progressFill
 
     implicitWidth: size
     implicitHeight: size
 
-    // The faint ring.
+    Accessible.role: Accessible.Animation
+    Accessible.name: qsTr("Working")
+
+    // The track.
     Rectangle {
         anchors.fill: parent
         radius: width / 2
         color: "transparent"
         border.width: spinner.thickness
-        border.color: Theme.alpha(spinner.color, 0.18)
+        border.color: Theme.trackFill
     }
 
-    // The arc, a quarter and a bit of the ring, turning.
+    // The arc, a quarter and a bit of the ring.
     Canvas {
         id: arc
         anchors.fill: parent
@@ -44,9 +48,9 @@ Item {
         RotationAnimator on rotation {
             from: 0
             to: 360
-            duration: 900
+            duration: Theme.spinnerTurn
             loops: Animation.Infinite
-            running: spinner.running && spinner.visible
+            running: spinner.running && spinner.visible && Theme.spinnerTurns
         }
     }
     onColorChanged: arc.requestPaint()

@@ -11249,6 +11249,14 @@
     </message>
 </context>
 <context>
+    <name>Spinner</name>
+    <message>
+        <location filename="../qml/orbislink/Spinner.qml" line="21"/>
+        <source>Working</source>
+        <translation>A trabalhar</translation>
+    </message>
+</context>
+<context>
     <name>StoreView</name>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="109"/>

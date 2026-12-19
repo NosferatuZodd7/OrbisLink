@@ -1,77 +1,81 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A placeholder row while something is loading: faint ink blocks where the
-// picture, the name, the details and the button will be, on a light plate,
-// with a band of light sweeping across.
+// A placeholder row while something is loading: blocks in the track colour
+// where the picture, the name, the details and the button will be, on the
+// raised surface. One band of light crosses it once (Motion Full); after
+// that, and under Reduced or Off, it stays still.
 import QtQuick
 
 Rectangle {
     id: row
     // A file's line (an icon, its name, its size) instead of a card.
     property bool compact: false
-    // Rows one under the other start their shine a little apart.
+    // Rows one under the other start their sweep a little apart.
     property int delay: 0
 
-    implicitHeight: compact ? 34 : 60
-    radius: compact ? 8 : Theme.radiusSmall + 2
-    color: compact ? "transparent" : Theme.alpha(Theme.ink, Theme.light ? 0.025 : 0.03)
-    border.width: compact ? 0 : 1
-    border.color: Theme.glassEdge
+    implicitHeight: compact ? Theme.rowHeight : Theme.rowHeightTwoLine
+    radius: Theme.radiusRow
+    color: compact ? "transparent" : Theme.surfaceRaised
+    border.width: compact ? 0 : Theme.hairline
+    border.color: Theme.strokeSubtle
     clip: true
 
-    // The blocks: the ink, very faint, so they read on paper and at night.
-    readonly property color block: Theme.alpha(Theme.ink, Theme.light ? 0.08 : 0.07)
+    readonly property color block: Theme.trackFill
+    readonly property int art: compact ? Theme.iconNav : Theme.space10
+    readonly property int textX: Theme.rowPadding + art + Theme.space3
 
     Rectangle {
-        visible: !row.compact
-        x: 12; anchors.verticalCenter: parent.verticalCenter; width: 40; height: 40; radius: 10; color: row.block
-    }
-    Rectangle { visible: !row.compact; x: 66; y: 16; width: parent.width * 0.32; height: 12; radius: 6; color: row.block }
-    Rectangle { visible: !row.compact; x: 66; y: 35; width: parent.width * 0.2; height: 9; radius: 4.5; color: row.block }
-    Rectangle {
-        visible: !row.compact
-        anchors.right: parent.right
-        anchors.rightMargin: 12
+        x: Theme.rowPadding
         anchors.verticalCenter: parent.verticalCenter
-        width: 96; height: 28; radius: 14
+        width: row.art
+        height: row.art
+        radius: row.compact ? Theme.space1 : Theme.radiusRow
         color: row.block
     }
-    // Compact: the icon, the name, the size.
     Rectangle {
-        visible: row.compact
-        x: 10; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; radius: 5; color: row.block
+        x: row.textX
+        y: row.compact ? Math.round((row.height - height) / 2) : Theme.space3 + Theme.space1
+        width: Math.round(parent.width * (row.compact ? 0.28 + 0.04 * (row.delay % 3) : 0.32))
+        height: Theme.space3
+        radius: height / 2
+        color: row.block
     }
     Rectangle {
-        visible: row.compact
-        x: 38; anchors.verticalCenter: parent.verticalCenter
-        width: parent.width * (0.28 + 0.08 * (row.delay % 3) / 2); height: 10; radius: 5; color: row.block
+        visible: !row.compact
+        x: row.textX
+        y: Theme.space8
+        width: Math.round(parent.width * 0.2)
+        height: Theme.space2
+        radius: height / 2
+        color: row.block
     }
     Rectangle {
-        visible: row.compact
         anchors.right: parent.right
-        anchors.rightMargin: 12
+        anchors.rightMargin: Theme.rowPadding
         anchors.verticalCenter: parent.verticalCenter
-        width: 54; height: 9; radius: 4
+        width: row.compact ? Theme.space12 + Theme.space1 : Theme.space12 * 2
+        height: row.compact ? Theme.space2 : Theme.chipHeight
+        radius: height / 2
         color: row.block
     }
 
-    // The shine: a soft band crossing from left to right, forever.
+    // The sweep: a soft band crossing from left to right, once.
     Rectangle {
         id: shine
-        width: parent.width * 0.4
+        visible: Theme.loops
+        width: Math.round(parent.width * 0.4)
         height: parent.height
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0.0; color: "transparent" }
-            GradientStop { position: 0.5; color: Theme.light ? Qt.rgba(1, 1, 1, 0.55) : Qt.rgba(1, 1, 1, 0.05) }
+            GradientStop { position: 0.5; color: Theme.sheen }
             GradientStop { position: 1.0; color: "transparent" }
         }
         x: -width
         SequentialAnimation on x {
-            running: row.visible
-            loops: Animation.Infinite
+            running: row.visible && Theme.loops
             PauseAnimation { duration: row.delay }
-            NumberAnimation { from: -shine.width; to: row.width; duration: 1300 }
+            NumberAnimation { from: -shine.width; to: row.width; duration: Theme.skeletonSweep }
         }
     }
 }
