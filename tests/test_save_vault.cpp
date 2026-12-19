@@ -653,11 +653,15 @@ ORBISLINK_TEST(a_resigned_copy_is_a_new_save_of_the_other_account)
 	const fs::path made = root / "PS4/SAVEDATA" / otherPsid / "CUSA00001";
 	CHECK_EQ(fs::file_size(made / "SAVE0"), static_cast<uintmax_t>(4096));
 	CHECK_EQ(fs::file_size(made / "SAVE0.bin"), static_cast<uintmax_t>(96));
-	std::ifstream madeImage(made / "SAVE0", std::ios::binary);
-	CHECK_EQ(static_cast<char>(madeImage.get()), 'R');
-	// The original, untouched.
-	std::ifstream kept(original, std::ios::binary);
-	CHECK_EQ(static_cast<char>(kept.get()), 'x');
+	// Read in a block of their own: Windows refuses to move a file that is
+	// still open, and the resign below moves this one aside.
+	{
+		std::ifstream madeImage(made / "SAVE0", std::ios::binary);
+		CHECK_EQ(static_cast<char>(madeImage.get()), 'R');
+		// The original, untouched.
+		std::ifstream kept(original, std::ios::binary);
+		CHECK_EQ(static_cast<char>(kept.get()), 'x');
+	}
 	{
 		std::ifstream in(root / ".vault" / kPsid / "CUSA00001/SAVE0/.meta/SAVE0/param.sfo", std::ios::binary);
 		CHECK(std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()) == originalSfo);
@@ -1396,12 +1400,22 @@ struct EncryptedFixture
 	}
 };
 
-// Undoes the rename fault whatever the test's outcome.
+// A path as one string whatever separators made it: on Windows the vault
+// joins with '/', fs::path with '\\', and both name the same file.
+std::string normalPath(const fs::path &path)
+{
+	return path.lexically_normal().u8string();
+}
+
+// Undoes the rename fault whatever the test's outcome. The fault sees both
+// paths through normalPath(), so it compares them as paths, not spellings.
 struct RenameFault
 {
 	explicit RenameFault(std::function<bool(const std::string &, const std::string &)> fault)
 	{
-		save_vault_testing::setRenameFault(std::move(fault));
+		save_vault_testing::setRenameFault([fault](const std::string &from, const std::string &to) {
+			return fault(normalPath(fs::u8path(from)), normalPath(fs::u8path(to)));
+		});
 	}
 	~RenameFault() { save_vault_testing::setRenameFault({}); }
 };
@@ -1503,8 +1517,8 @@ ORBISLINK_TEST(a_refused_move_leaves_the_vault_as_it_was)
 	const fs::path images = root / "PS4/SAVEDATA" / kPsid / "CUSA00001";
 	const fs::path info = root / ".vault" / kPsid / "CUSA00001/SAVE0";
 	const std::string infoBefore = readText(info / "info.json");
-	const std::string latestImage = (images / "SAVE0").string();
-	const std::string latestKey = (images / "SAVE0.bin").string();
+	const std::string latestImage = normalPath(images / "SAVE0");
+	const std::string latestKey = normalPath(images / "SAVE0.bin");
 
 	auto unchanged = [&]() {
 		CHECK_EQ(byteAt(images / "SAVE0", 4), 'E');
@@ -1525,7 +1539,7 @@ ORBISLINK_TEST(a_refused_move_leaves_the_vault_as_it_was)
 		},
 		// The new listing data cannot take its place.
 		[&](const std::string &from, const std::string &to) {
-			return from.find(".incoming") != std::string::npos && to == (info / ".meta").string();
+			return from.find(".incoming") != std::string::npos && to == normalPath(info / ".meta");
 		},
 	};
 	char fill = 'F';
@@ -1576,7 +1590,7 @@ ORBISLINK_TEST(an_info_json_that_cannot_be_written_rolls_the_vault_back)
 
 	// It is written, but cannot replace the one there.
 	{
-		const std::string target = (info / "info.json").string();
+		const std::string target = normalPath(info / "info.json");
 		RenameFault refused([&](const std::string &, const std::string &to) { return to == target; });
 		error.clear();
 		CHECK(!vault.importEncrypted(e.import, &made, &error));
