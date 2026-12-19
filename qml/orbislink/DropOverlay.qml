@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Drag-and-drop overlay: two zones, one per mode, on an ornate plate over
-// the dimmed window.
+// Drag-and-drop overlay: two zones, one per mode, on a dialog sheet over
+// the scrim.
 // The stream keeps running underneath — nothing is paused.
 //
 // There is no DropArea here. One DropArea per zone does not work: the
@@ -73,34 +73,26 @@ Item {
     anchors.fill: parent
     visible: opacity > 0
     opacity: active ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: 140 } }
+    Behavior on opacity { NumberAnimation { duration: Theme.fast } }
 
-    // The whole window dims a little; the picture keeps going underneath.
+    // The whole window under the scrim; the picture keeps going underneath.
     Rectangle {
         anchors.fill: parent
-        color: Theme.light ? Qt.rgba(40 / 255, 36 / 255, 30 / 255, 0.30) : Qt.rgba(0, 0, 0, 0.55)
+        color: Theme.scrim
     }
 
-    // The sheet: a card of floating glass that rises into place, holding
-    // the two big glass targets.
+    // The sheet, as a dialog's, holding the two targets.
     Plate {
         id: sheet
-        level: "secondary"
+        level: "dialog"
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: root.active ? 0 : 8
-        Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: Theme.normal; easing.type: Theme.easeOut } }
-        width: Math.min(parent.width - 80, 760)
-        height: Math.min(parent.height - 80, 440)
-        radius: Theme.radiusPane + 6
-        // Nearly opaque: what is under it must not compete with the targets.
-        color: Qt.rgba(Theme.panel.r, Theme.panel.g, Theme.panel.b, Theme.light ? 0.95 : 0.93)
-        border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.08)
+        width: Math.min(parent.width - 2 * Theme.space10, 760)
+        height: Math.min(parent.height - 2 * Theme.space10, 440)
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 24
-            anchors.topMargin: 26
-            spacing: 4
+            anchors.margins: Theme.dialogPadding
+            spacing: Theme.space1
 
             Eyebrow {
                 Layout.alignment: Qt.AlignHCenter
@@ -111,19 +103,16 @@ Item {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 text: qsTr("Drop to…")
-                color: Theme.ink
-                font.pixelSize: Theme.fontTitle
-                font.family: Theme.fontDisplay
-                font.weight: Font.Bold
-                font.letterSpacing: -0.4
+                color: Theme.textPrimary
+                font: Theme.typeTitle
             }
 
-            Item { Layout.preferredHeight: 16 }
+            Item { Layout.preferredHeight: Theme.space4 }
 
             RowLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 16
+                spacing: Theme.cardGap
 
                 DropZone {
                     id: ftpZone
@@ -154,12 +143,12 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                Layout.topMargin: 10
+                Layout.topMargin: Theme.space3
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 text: qsTr("Takes several files and folders (it looks for .pkg inside)")
                 color: Theme.textSecondary
-                font.pixelSize: Theme.fontSmall
+                font: Theme.typeCaption
             }
         }
     }
