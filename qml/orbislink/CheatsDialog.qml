@@ -11,14 +11,10 @@ import QtQuick.Controls
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-Dialog {
+GlassDialog {
     id: dialog
-    parent: Overlay.overlay
-    anchors.centerIn: parent
-    width: Math.min(760, parent.width - 48)
-    height: Math.min(680, parent.height - 48)
-    modal: true
-    padding: 0
+    size: "large"
+    height: Math.min(Theme.space12 * 14, parent.height - 2 * Theme.space6)
 
     property int tab: 0
     readonly property var game: cheats.game
@@ -57,28 +53,27 @@ Dialog {
         }
     }
 
-    Overlay.modal: Rectangle { color: Theme.scrim }
-
-    background: ShelfTile.DialogGlass {}
-
-    header: ShelfTile.DialogHead {
-        // The game it is for, over what this is.
-        eyebrow: dialog.game.title || dialog.game.titleId || ""
-        title: cheats.patchesSupported ? qsTr("Cheats and patches") : qsTr("Cheats")
+    // The game it is for, over what this is.
+    eyebrow: dialog.game.title || dialog.game.titleId || ""
+    title: cheats.patchesSupported ? qsTr("Cheats and patches") : qsTr("Cheats")
+    header: DialogHeader {
+        eyebrow: dialog.eyebrow
+        title: dialog.title
         dialog: dialog
         backable: dialog.backTo !== null
         backText: qsTr("Back to the game")
         onBack: dialog.goBack()
     }
+    // Nothing could be fetched and nothing is kept on this PC: the lists'
+    // place shows the error, with Try again.
+    readonly property bool listsFailed: cheats.offline && !cheats.loaded && !cheats.busy
 
     contentItem: ColumnLayout {
-        spacing: 12
+        spacing: Theme.space3
 
         // The game, where its cheats go, and the lists fetched again.
         RowLayout {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             spacing: 10
             // The title ID, the version installed and what loads them, as
             // tags (the game's name is in the eyebrow above).
@@ -112,8 +107,6 @@ Dialog {
         TabBar {
             visible: cheats.patchesSupported
             Layout.fillWidth: false
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             currentIndex: dialog.tab
             onCurrentIndexChanged: dialog.tab = currentIndex
             spacing: 0
@@ -131,9 +124,8 @@ Dialog {
         // What could not be read, said once.
         Repeater {
             model: [
-                cheats.offline ? (cheats.loaded
-                                  ? qsTr("The lists did not answer (%1): what is shown is the copy kept on this PC.").arg(cheats.error)
-                                  : qsTr("The lists could not be fetched: %1").arg(cheats.error)) : "",
+                cheats.offline && cheats.loaded
+                    ? qsTr("The lists did not answer (%1): what is shown is the copy kept on this PC.").arg(cheats.error) : "",
                 cheats.loaded && !cheats.consoleRead && !cheats.busy
                     ? qsTr("The console's FTP is not answering: what it already has could not be read.") : "",
                 dialog.showPatches && cheats.consoleRead && !cheats.patchPlugin && cheats.patches.length > 0
@@ -144,33 +136,50 @@ Dialog {
                 id: noticeRow
                 required property string modelData
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                spacing: 6
+                spacing: Theme.space2
                 Icon {
                     Layout.alignment: Qt.AlignTop
-                    Layout.topMargin: 1
+                    Layout.topMargin: Math.round((Theme.lineCaption - height) / 2)
                     name: "warning"
-                    size: 14
-                    color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
+                    size: Theme.iconInline
+                    color: Theme.warn
                 }
                 Text {
                     Layout.fillWidth: true
                     text: noticeRow.modelData
-                    color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
-                    font.pixelSize: 12
+                    color: Theme.warnText
+                    font: Theme.typeCaption
                     wrapMode: Text.WordWrap
                 }
             }
         }
 
         // ── the cheat files
-        Rectangle {
-            visible: !dialog.showPatches
+        // Nothing fetched: the error in the lists' place.
+        Item {
+            visible: dialog.listsFailed
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
+            StateView {
+                anchors.centerIn: parent
+                width: Math.min(parent.width, Theme.space12 * 10)
+                kind: "error"
+                title: qsTr("The lists could not be fetched")
+                text: qsTr("Check this PC's internet connection, then try again.")
+                details: cheats.error
+                StyledButton {
+                    primary: true
+                    iconName: "refresh"
+                    text: qsTr("Try again")
+                    onClicked: cheats.reload()
+                }
+            }
+        }
+
+        Rectangle {
+            visible: !dialog.showPatches && !dialog.listsFailed
+            Layout.fillWidth: true
+            Layout.fillHeight: true
             radius: Theme.radiusSmall + 2
             color: Theme.light ? Theme.alpha(Theme.ink, 0.04) : Qt.rgba(0, 0, 0, 0.16)
             border.width: 1
@@ -338,11 +347,9 @@ Dialog {
 
         // ── the game patches (PS4)
         Rectangle {
-            visible: dialog.showPatches
+            visible: dialog.showPatches && !dialog.listsFailed
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             radius: Theme.radiusSmall + 2
             color: Theme.light ? Theme.alpha(Theme.ink, 0.04) : Qt.rgba(0, 0, 0, 0.16)
             border.width: 1
@@ -452,8 +459,6 @@ Dialog {
         // How the console uses them.
         Text {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             text: dialog.showPatches
                   ? qsTr("A patch applies when the game starts: turn it on here, then start the game. "
                          + "GoldHEN's own menu turns the same switches on and off.")
@@ -462,43 +467,29 @@ Dialog {
                            + "they only work for the version of the game they say.")
                     : qsTr("In the game, hold Share for GoldHEN's cheat menu. A cheat file only works for the version "
                            + "of the game it says, and GoldHEN loads one format per version.")
-            color: Theme.textMuted
-            font.pixelSize: 11
+            color: Theme.textSecondary
+            font: Theme.typeCaption
             wrapMode: Text.WordWrap
-            Layout.bottomMargin: 8
         }
     }
 
-    footer: Rectangle {
-        implicitHeight: Theme.dialogFooter
-        color: "transparent"
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            height: 1
-            color: Theme.glassEdge
-        }
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: Theme.dialogInner
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            spacing: 8
+    footer: GlassDialog.Footer {
+        // What it is doing, or what the last action did.
+        leading: [
             Spinner {
                 visible: cheats.busy
-                size: 16
-            }
+                Layout.alignment: Qt.AlignVCenter
+            },
             Icon {
                 visible: !cheats.busy && dialog.message.length > 0
+                Layout.alignment: Qt.AlignVCenter
                 name: dialog.messageError ? "warning" : "check-circle"
-                size: 14
+                size: Theme.iconInline
                 color: dialog.messageError ? Theme.error : Theme.ok
-            }
+            },
             Text {
                 Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
                 text: cheats.busy ? cheats.status
                       : dialog.message.length > 0 ? dialog.message
                       : dialog.showPatches
@@ -506,24 +497,22 @@ Dialog {
                         : cheats.exactCheats > 0 ? qsTr("%n file(s) for the version installed", "", cheats.exactCheats)
                         : ""
                 color: !cheats.busy && dialog.message.length > 0
-                       ? (dialog.messageError ? Theme.error : Theme.text) : Theme.textSecondary
-                font.pixelSize: 12
+                       ? (dialog.messageError ? Theme.errorText : Theme.textPrimary) : Theme.textSecondary
+                font: Theme.typeCaption
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
             }
-            StyledButton {
-                visible: dialog.backTo !== null
-                text: qsTr("Back")
-                iconName: "chevron-left"
-                minimumWidth: 90
-                onClicked: dialog.goBack()
-            }
-            StyledButton {
-                text: qsTr("Close")
-                minimumWidth: 90
-                onClicked: dialog.close()
-            }
+        ]
+        StyledButton {
+            visible: dialog.backTo !== null
+            text: qsTr("Back")
+            iconName: "chevron-left"
+            onClicked: dialog.goBack()
+        }
+        StyledButton {
+            text: qsTr("Close")
+            onClicked: dialog.close()
         }
     }
 }
