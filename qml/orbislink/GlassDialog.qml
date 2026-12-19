@@ -123,7 +123,8 @@ Dialog {
                            : (leadingWidth > 0 ? leadingRow.implicitHeight + Theme.space2 : 0) + actionsHeight)
 
         // A text-only button first on the left hangs its pill into the
-        // padding, so its label starts on the body's column.
+        // padding, so its label starts on the body's column; its ends are
+        // the tighter space2, so the pill keeps 16 px from the sheet's edge.
         readonly property real leadingHang: {
             for (var i = 0; i < leadingRow.children.length; ++i) {
                 var item = leadingRow.children[i]
@@ -138,6 +139,9 @@ Dialog {
             for (var i = 0; i < all.length; ++i)
                 if ("maximumWidth" in all[i])
                     all[i].maximumWidth = Qt.binding(function () { return foot.room })
+            for (var k = 0; k < leadingRow.children.length; ++k)
+                if (leadingRow.children[k].subtle === true)
+                    leadingRow.children[k].leftPadding = Qt.binding(function () { return Theme.space2 })
             // Stacked, every button takes the column's full width.
             for (var j = 0; j < actionGrid.children.length; ++j)
                 actionGrid.children[j].Layout.fillWidth = Qt.binding(function () { return foot.stacked })
