@@ -130,6 +130,8 @@ ORBISLINK_TEST(redact_for_sharing_goes_line_by_line)
 	const std::string out = redactForSharing(report);
 	CHECK(!has(out, "192.0.2.10"));
 	CHECK(has(out, "address [ip]\n"));
+	// Too long for the regex library's recursion: left out, never a crash.
+	CHECK(has(redactForSharing(std::string(200000, 'a') + "@example.com\n"), "line left out"));
 }
 
 // etaHEN's own settings file first, its multi-firmware port's when that one
