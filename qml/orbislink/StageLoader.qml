@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Where a game is on its way to the console, as a ring that fills up with a
-// symbol in the middle. Each step has its own colour and its own motion, so
+// symbol in the middle. Each step has its own colour and its own symbol, so
 // a glance says which one it is:
 //
-// * converting — amber, a disc that spins;
-// * sending    — blue, arrows gliding up through the ring, one after another;
-// * receiving  — blue, arrows gliding down (a copy coming to this PC);
-// * installing — green, a box that breathes.
+// * converting — amber, a disc;
+// * sending    — blue, an arrow up;
+// * receiving  — blue, an arrow down (a copy coming to this PC);
+// * installing — green, a box.
 //
 // Waiting for its turn (another game is being converted, sent or
-// installed) it stands by: a quiet grey ring and the step's symbol slowly
-// fading in and out — nothing turns, so what moves on screen is what is
-// under way.
+// installed) it stands by: a quiet grey ring around the step's symbol. When
+// a step begins, its symbol pulses three beats (the one Pulse rhythm, Motion
+// Full only) and then stays still: the ring's fill is what moves.
 //
 // Finished steps keep the colour with a still symbol (✓, or ! on failure,
 // ✕ in grey when cancelled); a journey over and done ("done") is green
@@ -66,7 +66,7 @@ Item {
             var r = width / 2 - 2.5
             ctx.lineWidth = Math.max(2, Math.round(width / 16))
             ctx.lineCap = "round"
-            ctx.strokeStyle = Qt.rgba(loader.tone.r, loader.tone.g, loader.tone.b, loader.standing ? 0.32 : 0.18)
+            ctx.strokeStyle = Theme.alpha(loader.tone, loader.standing ? 0.32 : 0.18)
             ctx.beginPath()
             ctx.arc(width / 2, height / 2, r, 0, 2 * Math.PI)
             ctx.stroke()
@@ -82,7 +82,6 @@ Item {
     Icon {
         id: glyph
         anchors.centerIn: parent
-        visible: !loader.gliding
         name: loader.stage === "error" ? "alert"
             : loader.stage === "cancelled" ? "close"
             : !loader.active ? "check"
@@ -97,71 +96,16 @@ Item {
         color: loader.tone
     }
 
-    // Standing by: the symbol fades in and out, slowly.
+    // A step begins (or it starts to wait): the symbol pulses three beats,
+    // then stays still; the ring says the rest. Motion Full only.
+    onStageChanged: if (active) beats.restart()
+    onStandingChanged: if (active) beats.restart()
     SequentialAnimation {
-        running: loader.standing && loader.visible
-        loops: Animation.Infinite
-        onStopped: glyph.opacity = 1
-        NumberAnimation { target: glyph; property: "opacity"; from: 1; to: 0.35; duration: 900; easing.type: Easing.InOutSine }
-        NumberAnimation { target: glyph; property: "opacity"; from: 0.35; to: 1; duration: 900; easing.type: Easing.InOutSine }
-    }
-    // Converting: the disc spins.
-    RotationAnimation {
-        target: glyph
-        property: "rotation"
-        running: loader.stage === "converting" && !loader.standing && loader.visible
-        from: 0; to: 360
-        duration: 1400
-        loops: Animation.Infinite
-        onStopped: glyph.rotation = 0
-    }
-    // Sending (or receiving): arrows glide at an even pace, each leaving
-    // through one side of a window inside the ring as the next comes in from
-    // the other — one steady motion, with no jump back.
-    readonly property bool gliding: (stage === "sending" || stage === "receiving") && !standing
-    Item {
-        id: lane
-        visible: loader.gliding
-        anchors.centerIn: parent
-        width: glyph.size
-        height: glyph.size
-        clip: true
-        Column {
-            id: arrows
-            readonly property real step: lane.height + spacing
-            // What comes to this PC goes down.
-            readonly property bool down: loader.stage === "receiving"
-            property real slide: 0
-            y: slide
-            spacing: Math.round(lane.height * 0.35)
-            Repeater {
-                model: 2
-                Icon {
-                    required property int index
-                    name: arrows.down ? "arrow-down" : "arrow-up"
-                    size: lane.width
-                    strokeWidth: 2
-                    color: loader.tone
-                    // Faded out as it leaves and in as it comes in, instead
-                    // of being cut off.
-                    opacity: Math.max(0, 1 - Math.abs(arrows.slide + index * arrows.step) / (lane.height * 0.9))
-                }
-            }
-            NumberAnimation on slide {
-                running: loader.gliding && loader.visible
-                from: arrows.down ? -arrows.step : 0
-                to: arrows.down ? 0 : -arrows.step
-                duration: 900
-                loops: Animation.Infinite
-            }
-        }
-    }
-    // Installing: the box breathes.
-    SequentialAnimation {
-        running: loader.stage === "installing" && !loader.standing && loader.visible
-        loops: Animation.Infinite
-        onStopped: glyph.scale = 1
-        NumberAnimation { target: glyph; property: "scale"; from: 0.82; to: 1.12; duration: 600; easing.type: Easing.InOutSine }
-        NumberAnimation { target: glyph; property: "scale"; from: 1.12; to: 0.82; duration: 600; easing.type: Easing.InOutSine }
+        id: beats
+        running: loader.active && loader.visible && Theme.loops
+        loops: Theme.pulseBeatsMax
+        onRunningChanged: if (!running) glyph.opacity = 1
+        NumberAnimation { target: glyph; property: "opacity"; to: Theme.pulseDimOpacity; duration: Theme.pulseBeat / 2 }
+        NumberAnimation { target: glyph; property: "opacity"; to: 1; duration: Theme.pulseBeat / 2 }
     }
 }
