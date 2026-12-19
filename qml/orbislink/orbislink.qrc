@@ -101,6 +101,7 @@
         <file alias="Tokens.mjs">Tokens.mjs</file>
         <file alias="SegmentedControl.qml">SegmentedControl.qml</file>
         <file alias="ElideText.qml">ElideText.qml</file>
+        <file alias="GlassDialog.qml">GlassDialog.qml</file>
         <file alias="ProgressTrack.qml">ProgressTrack.qml</file>
         <file alias="Pulse.qml">Pulse.qml</file>
         <file alias="qmldir">qmldir</file>

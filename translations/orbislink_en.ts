@@ -959,12 +959,12 @@
 <context>
     <name>ConfirmDialog</name>
     <message>
-        <location filename="../qml/orbislink/ConfirmDialog.qml" line="26"/>
+        <location filename="../qml/orbislink/ConfirmDialog.qml" line="22"/>
         <source>Confirm</source>
         <translation>Confirm</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConfirmDialog.qml" line="110"/>
+        <location filename="../qml/orbislink/ConfirmDialog.qml" line="101"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
@@ -2523,13 +2523,13 @@
 <context>
     <name>DialogHeader</name>
     <message>
-        <location filename="../qml/orbislink/DialogHeader.qml" line="21"/>
+        <location filename="../qml/orbislink/DialogHeader.qml" line="23"/>
         <source>Back</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DialogHeader.qml" line="102"/>
-        <location filename="../qml/orbislink/DialogHeader.qml" line="104"/>
+        <location filename="../qml/orbislink/DialogHeader.qml" line="81"/>
+        <location filename="../qml/orbislink/DialogHeader.qml" line="83"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>

@@ -10,13 +10,9 @@ import QtQuick.Controls
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-Dialog {
+GlassDialog {
     id: dialog
-    parent: Overlay.overlay
-    anchors.centerIn: parent
-    width: Math.min(500, parent ? parent.width - 48 : 500)
-    modal: true
-    padding: 0
+    size: "small"
     closePolicy: Popup.CloseOnEscape
 
     property string heading: ""
@@ -33,12 +29,16 @@ Dialog {
 
     signal confirmed(var payload)
 
-    onAboutToShow: if (!opener && parent && parent.Window.window) opener = parent.Window.window.activeFocusItem
-    onOpened: {
+    title: heading
+    onAboutToShow: {
+        if (!opener && parent && parent.Window.window)
+            opener = parent.Window.window.activeFocusItem
         consent.checked = false
-        // A reason a keyboard gives, so the ring shows on Cancel.
+        // Cancel has the keys from the start, while the dialog fades in.
         cancelButton.forceActiveFocus(Qt.TabFocusReason)
     }
+    // Again once it is in: a reason a keyboard gives, so the ring shows on Cancel.
+    onOpened: cancelButton.forceActiveFocus(Qt.TabFocusReason)
     onClosed: {
         const back = opener
         opener = null
@@ -51,84 +51,74 @@ Dialog {
             })
     }
 
-    Overlay.modal: Rectangle { color: Theme.scrim }
-    background: ShelfTile.DialogGlass {}
-    header: DialogHeader {
-        title: dialog.heading
-        dialog: dialog
-    }
     contentItem: ColumnLayout {
-        spacing: 10
+        spacing: Theme.space3
         Text {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            Layout.topMargin: 6
             wrapMode: Text.WordWrap
             textFormat: Text.PlainText
             color: Theme.textSecondary
-            font.pixelSize: 13
+            font: Theme.typeBody
             text: dialog.body
         }
-        Text {
+        Row {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             visible: dialog.warning.length > 0
-            wrapMode: Text.WordWrap
-            textFormat: Text.PlainText
-            color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
-            font.pixelSize: 12
-            font.weight: Font.Medium
-            text: dialog.warning
-            Accessible.role: Accessible.AlertMessage
-            Accessible.name: text
+            spacing: Theme.space2
+            Icon {
+                name: "warning"
+                size: Theme.iconInline
+                color: Theme.warn
+                y: Math.round((Theme.lineBody - height) / 2)
+            }
+            Text {
+                width: parent.width - Theme.iconInline - Theme.space2
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+                color: Theme.warnText
+                font: Theme.typeBody
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.lineBody
+                text: dialog.warning
+                Accessible.role: Accessible.AlertMessage
+                Accessible.name: text
+            }
         }
         StyledCheck {
             id: consent
             objectName: "confirmConsent"
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
+            Layout.fillWidth: true
             visible: dialog.checkText.length > 0
             text: dialog.checkText
             KeyNavigation.tab: confirmButton
             KeyNavigation.backtab: cancelButton
         }
     }
-    footer: Item {
-        implicitHeight: Theme.dialogFooter
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: Theme.dialogInner
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            spacing: 8
-            Item { Layout.fillWidth: true }
-            StyledButton {
-                id: cancelButton
-                objectName: "confirmCancel"
-                text: qsTr("Cancel")
-                KeyNavigation.tab: consent.visible ? consent : confirmButton
-                Keys.onReturnPressed: clicked()
-                Keys.onEnterPressed: clicked()
-                onClicked: dialog.close()
-            }
-            StyledButton {
-                id: confirmButton
-                objectName: "confirmAccept"
-                text: dialog.confirmText
-                danger: true
-                solid: true
-                enabled: dialog.checkText.length === 0 || consent.checked
-                KeyNavigation.tab: cancelButton
-                KeyNavigation.backtab: consent.visible ? consent : cancelButton
-                Keys.onReturnPressed: clicked()
-                Keys.onEnterPressed: clicked()
-                onClicked: {
-                    var value = dialog.payload
-                    dialog.close()
-                    dialog.confirmed(value)
-                }
+    footer: GlassDialog.Footer {
+        StyledButton {
+            id: cancelButton
+            objectName: "confirmCancel"
+            text: qsTr("Cancel")
+            KeyNavigation.tab: consent.visible ? consent : confirmButton
+            Keys.onReturnPressed: clicked()
+            Keys.onEnterPressed: clicked()
+            onClicked: dialog.close()
+        }
+        StyledButton {
+            id: confirmButton
+            objectName: "confirmAccept"
+            text: dialog.confirmText
+            danger: true
+            solid: true
+            enabled: dialog.checkText.length === 0 || consent.checked
+            KeyNavigation.tab: cancelButton
+            KeyNavigation.backtab: consent.visible ? consent : cancelButton
+            Keys.onReturnPressed: clicked()
+            Keys.onEnterPressed: clicked()
+            onClicked: {
+                var value = dialog.payload
+                dialog.close()
+                dialog.confirmed(value)
             }
         }
     }
