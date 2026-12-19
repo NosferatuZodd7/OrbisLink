@@ -146,6 +146,16 @@ int main(int argc, char **argv)
 		version.remove(0, 1);
 	QCoreApplication::setApplicationVersion(version);
 
+	// A tool for the tests: no log file, no window, nothing of the user's touched.
+	for(int i = 1; i + 1 < argc; ++i)
+	{
+		if(qstrcmp(argv[i], "--dump-theme") == 0)
+		{
+			QGuiApplication app(argc, argv);
+			return dumpTheme(QString::fromLocal8Bit(argv[i + 1]));
+		}
+	}
+
 	startup::installFileLogger();
 
 	// Software rendering: required where there is no GPU (Windows Sandbox,
@@ -331,8 +341,6 @@ int main(int argc, char **argv)
 			layoutReportPath = arguments[++i];
 		else if(argument == QStringLiteral("--selftest-shadowmount"))
 			selfTestShadowMount = true;
-		else if(argument == QStringLiteral("--dump-theme") && i + 1 < arguments.size())
-			return dumpTheme(arguments[++i]);
 		else if(argument == QStringLiteral("--enqueue") && i + 1 < arguments.size())
 			enqueuePaths << arguments[++i];
 		else if(argument == QStringLiteral("--enqueue-ftp") && i + 1 < arguments.size())
