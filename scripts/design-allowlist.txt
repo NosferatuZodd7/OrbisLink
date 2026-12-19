@@ -11,8 +11,6 @@ qml/orbislink/AboutPage.qml D 12  # to 0 in WP11
 qml/orbislink/AboutPage.qml G 1  # to 0 in WP11
 qml/orbislink/AboutPage.qml H 5  # to 0 in WP11
 qml/orbislink/AboutPage.qml I 19  # old names: to 0 by WP13 (file in WP11)
-qml/orbislink/AccountIdField.qml A 1  # to 0 in WP1
-qml/orbislink/AccountIdField.qml I 2  # old names: to 0 by WP13 (file in WP1)
 qml/orbislink/AccountManager.qml B 2  # to 0 in WP11
 qml/orbislink/AccountManager.qml D 4  # to 0 in WP11
 qml/orbislink/AccountManager.qml G 1  # to 0 in WP11
@@ -234,12 +232,6 @@ qml/orbislink/StreamArea.qml E 3  # to 0 in WP5
 qml/orbislink/StreamArea.qml G 7  # to 0 in WP5
 qml/orbislink/StreamArea.qml H 4  # to 0 in WP5
 qml/orbislink/StreamArea.qml I 39  # old names: to 0 by WP13 (file in WP5)
-qml/orbislink/StreamRegisterDialog.qml A 3  # to 0 in WP4
-qml/orbislink/StreamRegisterDialog.qml B 3  # to 0 in WP4
-qml/orbislink/StreamRegisterDialog.qml C 1  # to 0 in WP4
-qml/orbislink/StreamRegisterDialog.qml D 6  # to 0 in WP4
-qml/orbislink/StreamRegisterDialog.qml H 2  # to 0 in WP4
-qml/orbislink/StreamRegisterDialog.qml I 21  # old names: to 0 by WP13 (file in WP4)
 qml/orbislink/Theme.qml A 35  # the token singleton (black and white for the contrast helpers, the QR tile)
 qml/orbislink/TitleCard.qml A 5  # to 0 in WP6
 qml/orbislink/TitleCard.qml C 1  # to 0 in WP6
