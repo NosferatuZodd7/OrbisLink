@@ -11,10 +11,11 @@
 //                   tone.
 // * "unsupported" — not possible here: the info tone.
 // * "loading"     — a spinner and the title ("Reading…"), shown only after
-//                   300 ms, so a quick read does not flash. Lists and grids
+//                   Theme.stateDelay (300 ms), so a quick read does not flash. Lists and grids
 //                   show their own skeletons (SkeletonRow, SkeletonTile).
-// Lines of `text` that start with "• " are a list (BulletText). Buttons in
-// the action row wrap when they do not fit; they are never wider than it.
+// Lines of `text` that start with "• " are a list (BulletText). The action
+// buttons stack, centred, when they do not fit on one line; they are never
+// wider than the view.
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
@@ -41,7 +42,7 @@ ColumnLayout {
     opacity: !loading || shown ? 1 : 0
     property bool shown: false
     Timer {
-        interval: 300
+        interval: Theme.stateDelay
         running: view.loading && !view.shown
         onTriggered: view.shown = true
     }
@@ -101,8 +102,9 @@ ColumnLayout {
         color: Theme.textSecondary
     }
 
-    // The actions: centred on one line, wrapping when they do not fit.
-    Flow {
+    // The actions: centred on one line; when they do not fit, one under
+    // the other, each centred.
+    Grid {
         id: actionFlow
         function lineWidth() {
             var sum = 0, n = 0
@@ -114,9 +116,11 @@ ColumnLayout {
             return sum + Math.max(0, n - 1) * spacing
         }
         readonly property real oneLine: lineWidth()
+        readonly property bool stacked: oneLine > view.width
+        columns: stacked ? 1 : Math.max(1, children.length)
+        horizontalItemAlignment: Grid.AlignHCenter
         Layout.alignment: Qt.AlignHCenter
         Layout.topMargin: oneLine > 0 ? Theme.space1 : -Theme.space3
-        Layout.preferredWidth: Math.min(oneLine, view.width)
         Layout.preferredHeight: oneLine > 0 ? implicitHeight : 0
         // Not hidden when it has no button to show: an item reads its
         // children's visibility through its own, and would never come back.
