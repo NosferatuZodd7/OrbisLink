@@ -20,8 +20,9 @@ Item {
 
     readonly property string releasesUrl: "https://github.com/NosferatuZodd7/OrbisLinkTV/releases"
 
-    implicitHeight: 72
-    height: 72
+    // The card padding around the logo (iconHero).
+    implicitHeight: Theme.iconHero + 2 * Theme.cardPadding
+    height: implicitHeight
 
     function dismiss() {
         app.setShowSiblingTip(false)
@@ -43,50 +44,41 @@ Item {
 
         HoverHandler { cursorShape: Qt.PointingHandCursor }
 
-        // The same glass and corner as a console card that is not in use.
+        // A card like the consoles' (raised, with the hover wash).
         background: Plate {
+            id: facePlate
             hoverable: true
-            color: face.hovered ? (Theme.light ? Qt.rgba(1, 1, 1, 0.66) : Qt.rgba(1, 1, 1, 0.085))
-                                : (Theme.light ? Qt.rgba(1, 1, 1, 0.48) : Qt.rgba(1, 1, 1, 0.055))
-            Rectangle {
+            FocusRing {
+                radius: facePlate.radius + gap
                 visible: face.visualFocus
-                anchors.fill: parent
-                radius: parent.radius
-                color: "transparent"
-                border.width: 2
-                border.color: Theme.accent
             }
         }
 
+        leftPadding: Theme.cardPadding
+        rightPadding: Theme.space3
         contentItem: RowLayout {
-            spacing: 14
+            spacing: Theme.space3
             Image {
-                Layout.leftMargin: 12
-                Layout.preferredWidth: 48
-                Layout.preferredHeight: 48
+                Layout.preferredWidth: Theme.iconHero
+                Layout.preferredHeight: Theme.iconHero
                 source: "qrc:/icons/sibling/tv-logo.png"
                 smooth: true
                 mipmap: true
             }
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 1
-                Text {
+                spacing: 0
+                ElideText {
                     Layout.fillWidth: true
                     text: "OrbisLink TV"
-                    color: Theme.ink
-                    font.family: Theme.fontDisplay
-                    font.pixelSize: Theme.fontCardTitle
-                    font.weight: Font.Bold
-                    elide: Text.ElideRight
+                    font: Theme.typeCardTitle
                 }
-                Text {
+                ElideText {
                     Layout.fillWidth: true
                     visible: tip.width >= 480
                     text: qsTr("Remote Play on your TV")
                     color: Theme.textSecondary
-                    font.pixelSize: 13
-                    elide: Text.ElideRight
+                    font: Theme.typeBody
                 }
             }
             Tag {
@@ -96,200 +88,153 @@ Item {
             }
             Icon {
                 name: "chevron-right"
-                size: 16
+                size: Theme.iconControl
                 color: Theme.textSecondary
             }
             StyledToolButton {
                 id: closeButton
                 objectName: "siblingTipClose"
-                Layout.rightMargin: 12
                 chip: true
                 iconName: "close"
                 onClicked: tip.dismiss()
                 Accessible.name: qsTr("Remove this tip")
                 ToolTip.visible: hovered
+                ToolTip.delay: Theme.tooltipDelay
                 ToolTip.text: qsTr("Remove this tip")
             }
         }
     }
 
-    Dialog {
+    GlassDialog {
         id: details
         objectName: "siblingTipDetails"
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(680, parent.width - 48)
-        modal: true
-        padding: 0
+        size: "large"
+        title: "OrbisLink TV"
+        eyebrow: qsTr("From the same author")
 
-        Overlay.modal: Rectangle { color: Theme.scrim }
+        contentItem: ColumnLayout {
+            id: body
+            spacing: Theme.space4
 
-        background: Plate {
-            level: "secondary"
-            radius: Theme.radiusDialog
-            color: Theme.dialogFill
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-        }
-
-        enter: Transition {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-            NumberAnimation { property: "scale"; from: 0.98; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-        }
-        exit: Transition {
-            NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.fast; easing.type: Theme.easeOut }
-        }
-
-        header: DialogHeader {
-            eyebrow: qsTr("From the same author")
-            title: "OrbisLink TV"
-            dialog: details
-        }
-
-        contentItem: Item {
-            implicitHeight: body.implicitHeight + Theme.dialogInner
-            ColumnLayout {
-                id: body
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 18
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 22
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Layout.alignment: Qt.AlignTop
-                        spacing: 12
-                        RowLayout {
-                            spacing: 14
-                            Image {
-                                Layout.preferredWidth: 56
-                                Layout.preferredHeight: 56
-                                // From the native 256 render, like the app's own orb: no
-                                // file is drawn at 56, and the 96 one would be stretched at 2x.
-                                source: "qrc:/icons/sibling/tv-logo-256.png"
-                                sourceSize.width: 112
-                                sourceSize.height: 112
-                                smooth: true
-                                mipmap: true
-                            }
-                            Tag {
-                                text: "Android TV"
-                                iconName: "monitor"
-                            }
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: qsTr("OrbisLink TV brings Remote Play to Android TV: play your PS4 or PS5 on the "
-                                       + "TV with the remote or a gamepad. It is free and open source.")
-                            color: Theme.text
-                            font.pixelSize: Theme.fontBody
-                            lineHeight: 1.3
-                            wrapMode: Text.WordWrap
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: qsTr("To install it, download the APK from the releases page and install it "
-                                       + "on the TV.")
-                            color: Theme.textSecondary
-                            font.pixelSize: Theme.fontSmall + 1
-                            lineHeight: 1.25
-                            wrapMode: Text.WordWrap
-                        }
-                        StyledButton {
-                            objectName: "siblingTipLink"
-                            primary: true
-                            iconName: "external-link"
-                            text: qsTr("Open releases page")
-                            onClicked: Qt.openUrlExternally(tip.releasesUrl)
-                        }
-                    }
-
-                    // The same address as a QR code, for a phone: drawn 3 px
-                    // a module, without smoothing, on its own white tile.
-                    ColumnLayout {
-                        Layout.alignment: Qt.AlignTop
-                        spacing: 8
-                        Rectangle {
-                            Layout.alignment: Qt.AlignHCenter
-                            implicitWidth: 135
-                            implicitHeight: 135
-                            radius: 10
-                            color: "#FFFFFF"
-                            Image {
-                                anchors.centerIn: parent
-                                width: 123
-                                height: 123
-                                source: "qrc:/icons/sibling/releases-qr.png"
-                                smooth: false
-                                mipmap: false
-                                Accessible.role: Accessible.Graphic
-                                Accessible.name: tip.releasesUrl
-                            }
-                        }
-                        Text {
-                            Layout.preferredWidth: 135
-                            horizontalAlignment: Text.AlignHCenter
-                            text: qsTr("Scan to open the releases page")
-                            color: Theme.textSecondary
-                            font.pixelSize: Theme.fontSmall
-                            wrapMode: Text.WordWrap
-                        }
-                    }
-                }
-
-                // One of its own screens, smaller when the window is short.
-                Image {
-                    readonly property real fitHeight: Math.min(body.width * 9 / 16,
-                                                               details.parent ? details.parent.height - 560 : 0)
-                    visible: fitHeight >= 120
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: visible ? fitHeight : 0
-                    source: "qrc:/icons/sibling/tv-consoles.png"
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
-                    mipmap: true
-                    Accessible.role: Accessible.Graphic
-                    Accessible.name: qsTr("OrbisLink TV's console screen")
-                }
-            }
-        }
-
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                height: 1
-                color: Theme.glassEdge
-            }
             RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                StyledButton {
-                    objectName: "siblingTipDontShow"
-                    text: qsTr("Don't show again")
-                    onClicked: {
-                        details.close()
-                        tip.dismiss()
+                Layout.fillWidth: true
+                spacing: Theme.space6
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignTop
+                    spacing: Theme.space3
+                    RowLayout {
+                        spacing: Theme.space3
+                        Image {
+                            Layout.preferredWidth: Theme.controlHeightLarge + Theme.space3
+                            Layout.preferredHeight: Theme.controlHeightLarge + Theme.space3
+                            // From the native 256 render, like the app's own orb: no
+                            // file is drawn at 56, and the 96 one would be stretched at 2x.
+                            source: "qrc:/icons/sibling/tv-logo-256.png"
+                            sourceSize.width: 112
+                            sourceSize.height: 112
+                            smooth: true
+                            mipmap: true
+                        }
+                        Tag {
+                            text: "Android TV"
+                            iconName: "monitor"
+                        }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: qsTr("OrbisLink TV brings Remote Play to Android TV: play your PS4 or PS5 on the "
+                                   + "TV with the remote or a gamepad. It is free and open source.")
+                        color: Theme.textPrimary
+                        font: Theme.typeBody
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Theme.lineBody
+                        wrapMode: Text.WordWrap
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: qsTr("To install it, download the APK from the releases page and install it "
+                                   + "on the TV.")
+                        color: Theme.textSecondary
+                        font: Theme.typeBody
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Theme.lineBody
+                        wrapMode: Text.WordWrap
+                    }
+                    StyledButton {
+                        objectName: "siblingTipLink"
+                        primary: true
+                        iconName: "external-link"
+                        text: qsTr("Open releases page")
+                        maximumWidth: body.width
+                        onClicked: Qt.openUrlExternally(tip.releasesUrl)
                     }
                 }
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Close")
-                    minimumWidth: 90
-                    onClicked: details.close()
+
+                // The same address as a QR code, for a phone: drawn 3 px
+                // a module, without smoothing, on its own white tile.
+                ColumnLayout {
+                    Layout.alignment: Qt.AlignTop
+                    spacing: Theme.space2
+                    Rectangle {
+                        Layout.alignment: Qt.AlignHCenter
+                        implicitWidth: qr.width + 2 * Theme.space3
+                        implicitHeight: implicitWidth
+                        radius: Theme.radiusRow
+                        color: Theme.qrTile
+                        Image {
+                            id: qr
+                            anchors.centerIn: parent
+                            width: 123
+                            height: 123
+                            source: "qrc:/icons/sibling/releases-qr.png"
+                            smooth: false
+                            mipmap: false
+                            Accessible.role: Accessible.Graphic
+                            Accessible.name: tip.releasesUrl
+                        }
+                    }
+                    Text {
+                        Layout.preferredWidth: qr.width + 2 * Theme.space3
+                        horizontalAlignment: Text.AlignHCenter
+                        text: qsTr("Scan to open the releases page")
+                        color: Theme.textSecondary
+                        font: Theme.typeCaption
+                        wrapMode: Text.WordWrap
+                    }
                 }
+            }
+
+            // One of its own screens, smaller when the window is short.
+            Image {
+                readonly property real fitHeight: Math.min(body.width * 9 / 16,
+                                                           details.parent ? details.parent.height - 560 : 0)
+                visible: fitHeight >= 120
+                Layout.fillWidth: true
+                Layout.preferredHeight: visible ? fitHeight : 0
+                source: "qrc:/icons/sibling/tv-consoles.png"
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
+                Accessible.role: Accessible.Graphic
+                Accessible.name: qsTr("OrbisLink TV's console screen")
+            }
+        }
+
+        footer: GlassDialog.Footer {
+            leading: StyledButton {
+                objectName: "siblingTipDontShow"
+                subtle: true
+                text: qsTr("Don't show again")
+                onClicked: {
+                    details.close()
+                    tip.dismiss()
+                }
+            }
+            StyledButton {
+                text: qsTr("Close")
+                onClicked: details.close()
             }
         }
     }
