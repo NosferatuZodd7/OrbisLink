@@ -59,6 +59,12 @@
 #include <memory>
 #include <QSGRendererInterface>
 #include <QTimer>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QMetaProperty>
+#include <QQmlComponent>
+#include <cstdio>
 #ifndef _WIN32
 #include <QSocketNotifier>
 #include <csignal>
@@ -83,6 +89,49 @@ void onQuitSignal(int)
 
 } // namespace
 #endif
+
+// --dump-theme '[{"theme": "light", "custom": {"accent": "#000000"}}, …]':
+// every token of each theme after Theme.apply() (the custom colours of
+// Settings → Appearance included), as a JSON array on stdout, for
+// scripts/check-contrast.py. Colours are #AARRGGBB.
+static int dumpTheme(const QString &cases)
+{
+	QQmlEngine engine;
+	QQmlComponent component(&engine);
+	component.setData("import QtQuick\nimport \"qrc:/qml\"\n"
+		"QtObject { function run(n, c) { Theme.apply(n, c); return Theme } }\n", QUrl());
+	std::unique_ptr<QObject> runner(component.create());
+	if(!runner)
+	{
+		fprintf(stderr, "%s\n", qPrintable(component.errorString()));
+		return 1;
+	}
+	QJsonArray out;
+	for(const QJsonValue &one : QJsonDocument::fromJson(cases.toUtf8()).array())
+	{
+		QVariant result;
+		QMetaObject::invokeMethod(runner.get(), "run", Q_RETURN_ARG(QVariant, result),
+			Q_ARG(QVariant, one[QStringLiteral("theme")].toString()),
+			Q_ARG(QVariant, one[QStringLiteral("custom")].toObject().toVariantMap()));
+		const QObject *theme = result.value<QObject *>();
+		if(!theme)
+			return 1;
+		QJsonObject tokens;
+		const QMetaObject *meta = theme->metaObject();
+		for(int i = meta->propertyOffset(); i < meta->propertyCount(); ++i)
+		{
+			const QVariant value = meta->property(i).read(theme);
+			if(value.metaType().id() == QMetaType::QColor)
+				tokens[QLatin1String(meta->property(i).name())] = value.value<QColor>().name(QColor::HexArgb).toUpper();
+			else if(value.metaType().id() == QMetaType::Double || value.metaType().id() == QMetaType::Int
+					|| value.metaType().id() == QMetaType::QString)
+				tokens[QLatin1String(meta->property(i).name())] = QJsonValue::fromVariant(value);
+		}
+		out.append(tokens);
+	}
+	fputs(QJsonDocument(out).toJson(QJsonDocument::Compact).constData(), stdout);
+	return 0;
+}
 
 int main(int argc, char **argv)
 {
@@ -282,6 +331,8 @@ int main(int argc, char **argv)
 			layoutReportPath = arguments[++i];
 		else if(argument == QStringLiteral("--selftest-shadowmount"))
 			selfTestShadowMount = true;
+		else if(argument == QStringLiteral("--dump-theme") && i + 1 < arguments.size())
+			return dumpTheme(arguments[++i]);
 		else if(argument == QStringLiteral("--enqueue") && i + 1 < arguments.size())
 			enqueuePaths << arguments[++i];
 		else if(argument == QStringLiteral("--enqueue-ftp") && i + 1 < arguments.size())

@@ -413,6 +413,13 @@ find_package(Python3 COMPONENTS Interpreter)
 # name beyond scripts/design-allowlist.txt; counts only go down).
 if(Python3_Interpreter_FOUND)
 	add_test(NAME qml_checks COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check-qml.py)
+	# WCAG 2.2 AA for the five themes' tokens, and, through the window's own
+	# Theme.apply(), for hostile custom colours in each of them.
+	if(TARGET orbislink-gui)
+		set(contrast_gui --gui $<TARGET_FILE:orbislink-gui>)
+	endif()
+	add_test(NAME design_contrast COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check-contrast.py ${contrast_gui})
+	set_tests_properties(design_contrast PROPERTIES PASS_REGULAR_EXPRESSION "every pair at WCAG 2.2 AA" TIMEOUT 120)
 endif()
 
 # Integration test with the fake console (tools/mock-console).
