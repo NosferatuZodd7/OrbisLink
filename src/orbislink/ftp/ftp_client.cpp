@@ -1107,7 +1107,9 @@ FtpResult FtpClient::read(const std::string &remotePath, int64_t offset, size_t 
 		RangeState state;
 		state.bytes = bytes;
 		state.wanted = length;
-		const std::string range = std::to_string(offset) + "-" + std::to_string(offset + static_cast<int64_t>(length) - 1);
+		// Open-ended: appendRange stops at `length`. Newer libcurl (8.11.1, not
+		// 8.5.0) fails a closed range that a shorter file ends inside (error 18).
+		const std::string range = std::to_string(offset) + "-";
 		applyCommonOptions(curl, cfg, errorBuffer);
 		curl_easy_setopt(curl, CURLOPT_URL, urlFor(path).c_str());
 		curl_easy_setopt(curl, CURLOPT_RANGE, range.c_str());
