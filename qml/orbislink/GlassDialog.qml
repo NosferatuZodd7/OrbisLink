@@ -6,7 +6,9 @@
 // footer built with GlassDialog.Footer: a hairline, then a tertiary action on
 // the left (`leading`) and the dialog's own buttons on the right, Cancel
 // before the primary one. A footer that does not fit on one line stacks its
-// buttons, right-aligned, by design: nothing overflows.
+// buttons at the footer's full width (one width, one edge), by design:
+// nothing overflows. A text-only button on the left keeps its label, not its
+// pill, on the body's column.
 //
 // Widths: `size` "small" 440, "medium" 600 (default), "large" 840, "xl" 980,
 // never wider than the window less 24 on each side. It opens with a fade and
@@ -109,7 +111,7 @@ Dialog {
         readonly property real leadingWidth: lineWidth(leadingRow.children)
         // The leading part may be a status line that wraps: it needs only
         // part of its width beside the buttons.
-        readonly property real leadingNeed: Math.min(leadingWidth, Theme.space12 * 3)
+        readonly property real leadingNeed: Math.min(leadingWidth, Theme.footerStatusMin)
         readonly property bool stacked: width > 0
             && leadingNeed + (leadingWidth > 0 ? Theme.space4 : 0) + actionsWidth > room
 
@@ -120,11 +122,25 @@ Dialog {
                         + (!stacked ? lineHeight
                            : (leadingWidth > 0 ? leadingRow.implicitHeight + Theme.space2 : 0) + actionsHeight)
 
+        // A text-only button first on the left hangs its pill into the
+        // padding, so its label starts on the body's column.
+        readonly property real leadingHang: {
+            for (var i = 0; i < leadingRow.children.length; ++i) {
+                var item = leadingRow.children[i]
+                if (item.visible)
+                    return item.subtle === true && item.text.length > 0 ? item.leftPadding : 0
+            }
+            return 0
+        }
+
         Component.onCompleted: {
             var all = [].concat(Array.from(actionGrid.children), Array.from(leadingRow.children))
             for (var i = 0; i < all.length; ++i)
                 if ("maximumWidth" in all[i])
                     all[i].maximumWidth = Qt.binding(function () { return foot.room })
+            // Stacked, every button takes the column's full width.
+            for (var j = 0; j < actionGrid.children.length; ++j)
+                actionGrid.children[j].Layout.fillWidth = Qt.binding(function () { return foot.stacked })
         }
 
         EngravedRule {
@@ -135,22 +151,20 @@ Dialog {
         }
         RowLayout {
             id: leadingRow
-            x: Theme.dialogPadding
-            width: foot.stacked ? foot.room : Math.max(0, foot.room - foot.actionsWidth - Theme.space4)
+            x: Theme.dialogPadding - foot.leadingHang
+            width: foot.leadingHang + (foot.stacked ? foot.room : Math.max(0, foot.room - foot.actionsWidth - Theme.space4))
             y: foot.contentTop + (foot.stacked ? 0 : Math.round((foot.lineHeight - implicitHeight) / 2))
             spacing: Theme.space2
         }
         GridLayout {
             id: actionGrid
             x: foot.width - Theme.dialogPadding - width
+            width: foot.stacked ? foot.room : implicitWidth
             y: foot.stacked ? foot.contentTop + (foot.leadingWidth > 0 ? leadingRow.implicitHeight + Theme.space2 : 0)
                             : foot.contentTop + Math.round((foot.lineHeight - foot.actionsHeight) / 2)
             columns: foot.stacked ? 1 : Math.max(1, children.length)
             columnSpacing: Theme.space2
             rowSpacing: Theme.space2
-            // Stacked, each button sits at the right edge of the column.
-            LayoutMirroring.enabled: foot.stacked
-            LayoutMirroring.childrenInherit: false
         }
     }
 }
