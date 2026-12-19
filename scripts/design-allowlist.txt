@@ -171,12 +171,6 @@ qml/orbislink/KlogPanel.qml H 5  # to 0 in WP12
 qml/orbislink/KlogPanel.qml I 20  # old names: to 0 by WP13 (file in WP12)
 qml/orbislink/LogoButton.qml A 2  # to 0 in WP3
 qml/orbislink/LogoButton.qml E 4  # to 0 in WP3
-qml/orbislink/Main.qml A 8  # to 0 in WP3
-qml/orbislink/Main.qml B 6  # to 0 in WP3
-qml/orbislink/Main.qml C 2  # to 0 in WP3
-qml/orbislink/Main.qml D 6  # to 0 in WP3
-qml/orbislink/Main.qml G 1  # to 0 in WP3
-qml/orbislink/Main.qml I 23  # old names: to 0 by WP13 (file in WP3)
 qml/orbislink/NovaConnectDialog.qml B 5  # to 0 in WP12
 qml/orbislink/NovaConnectDialog.qml D 1  # to 0 in WP12
 qml/orbislink/NovaConnectDialog.qml I 22  # old names: to 0 by WP13 (file in WP12)

@@ -9,15 +9,18 @@ ApplicationWindow {
     id: window
     width: 1280
     height: 800
-    // The navigation folded, the transfers open and a page between them fit
-    // from here.
+    // The sidebar folded and a page beside it fit from here, also on a
+    // 1366x768 screen at 150 % (910x512 there, less the taskbar).
     minimumWidth: 900
-    minimumHeight: 560
+    minimumHeight: 480
     visible: true
-    color: Theme.background
+    color: Theme.backdropBase
     title: qsTr("OrbisLink — %1").arg(app.consoleName)
 
     property bool panelVisible: true
+    // Whether it was open while it docked, put back when the window is
+    // wide enough again (it closes itself when it starts to float).
+    property bool dockedOpen: true
     // What the console in use has shown it offers besides Remote Play. The
     // side panel only opens once FTP or the installer has answered (the
     // installer works without FTP: the console downloads from this PC) —
@@ -57,14 +60,23 @@ ApplicationWindow {
     readonly property bool panelAllowed: ftpConfirmed || installerConfirmed || app.queue.count > 0
     // Whether the transfers' spine is on screen.
     readonly property bool panelShown: panelVisible && panelAllowed && !streamFullscreen
-    // Too narrow for the page and the transfers side by side (the page would
-    // have under ~600 px): the transfers float over the page instead, and
-    // close by themselves when the window becomes that narrow.
-    // (The row is a few pixels wide before its first layout: not a narrow
-    // window, so the panel stays open.)
-    readonly property bool panelFloats: workRow.width > Theme.inspectorWidth
-                                        && workRow.width - Theme.inspectorWidth - Theme.paneGap < 600
-    onPanelFloatsChanged: if (panelFloats) panelVisible = false
+    // Under Theme.dockMinWindow (1440 px) the page keeps the whole width and
+    // the transfers float over its right side, opaque; from there they dock
+    // as a third pane. They close by themselves when they start to float, and
+    // come back as they were when there is room again.
+    readonly property bool panelFloats: width < Theme.dockMinWindow
+    // Set once the window is made (the first reading of panelFloats is not a change).
+    property bool shellReady: false
+    onPanelFloatsChanged: {
+        if (!shellReady)
+            return
+        if (panelFloats) {
+            dockedOpen = panelVisible
+            panelVisible = false
+        } else {
+            panelVisible = dockedOpen
+        }
+    }
     // The panel closed while jobs go on: a narrow column with them instead,
     // until they are done.
     readonly property bool railShown: !panelShown && !streamFullscreen && transferPanel.busy
@@ -77,6 +89,17 @@ ApplicationWindow {
                           ? (demoView === "store-local" ? "store"
                              : demoView === "payloads-library" ? "payloads" : demoView)
                           : typeof demoGames !== "undefined" && demoGames ? "games" : "home"
+    // The console in use in one word, from Theme's one state table: the
+    // toolbar's chip and the status line say the same ("" with no console).
+    readonly property string consoleMood: {
+        if (app.consoleAddress.length === 0 || app.consoles.length === 0)
+            return ""
+        if (app.ftpState === "available" || app.remotePlayState === "available" || streamsOn(app.consoleAddress))
+            return "ready"
+        if (app.ftpState === "checking" || app.remotePlayState === "checking")
+            return "busy"
+        return "offline"
+    }
     readonly property string panelLockReason: servicesChecking
         ? qsTr("Still checking the console's FTP and installer: the transfers open as soon as one answers.")
         : qsTr("This console only offers Remote Play: it has "
@@ -256,7 +279,21 @@ ApplicationWindow {
         if (window.panelAllowed)
             window.panelVisible = !window.panelVisible
         else
-            toast.show(window.panelLockReason, false)
+            toast.show(window.panelLockReason, "info")
+    }
+    // F6 and Shift+F6: the keyboard to the next pane, in reading order
+    // (sidebar, toolbar, page, transfers), at its first control.
+    function nextPane(step) {
+        var panes = [sideNav, topBar, sheet, transfersPlate].filter(function (p) { return p.visible })
+        var at = -1
+        for (var i = 0; i < panes.length; ++i)
+            for (var p = activeFocusItem; p; p = p.parent)
+                if (p === panes[i])
+                    at = i
+        var pane = panes[(at + step + panes.length) % panes.length]
+        var first = pane.nextItemInFocusChain(true)
+        if (first)
+            first.forceActiveFocus(Qt.TabFocusReason)
     }
 
     function setStreamFullscreen(isActive) {
@@ -270,6 +307,14 @@ ApplicationWindow {
     Shortcut {
         sequence: "F9"
         onActivated: window.togglePanel()
+    }
+    Shortcut {
+        sequence: "F6"
+        onActivated: window.nextPane(1)
+    }
+    Shortcut {
+        sequence: "Shift+F6"
+        onActivated: window.nextPane(-1)
     }
     Shortcut {
         sequence: "Ctrl+,"
@@ -370,22 +415,15 @@ ApplicationWindow {
         }
     }
 
-    // The window of glass the whole application sits in, floating over the
-    // room; inside it, its panes. In full screen only the picture.
-    Plate {
-        id: glassWindow
-        level: "window"
-        anchors.fill: parent
-        anchors.margins: window.streamFullscreen ? 0 : 16
-        visible: !window.streamFullscreen
-    }
-
+    // The panes, straight on the backdrop with Theme.paneGap around and
+    // between them: the sidebar; the toolbar band; the page, with its status
+    // line; the transfers. In full screen only the picture.
     RowLayout {
         anchors.fill: parent
-        anchors.margins: window.streamFullscreen ? 0 : 16 + 14
+        anchors.margins: window.streamFullscreen ? 0 : Theme.paneGap
         spacing: window.streamFullscreen ? 0 : Theme.paneGap
 
-        // ───────────────────────────── the navigation
+        // ───────────────────────────── the sidebar
         SideNav {
             id: sideNav
             visible: !window.streamFullscreen
@@ -405,7 +443,7 @@ ApplicationWindow {
                 settingsDialog.open()
             }
             Behavior on Layout.preferredWidth {
-                NumberAnimation { duration: Theme.normal; easing.type: Theme.easeOut }
+                NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease }
             }
         }
 
@@ -416,6 +454,7 @@ ApplicationWindow {
 
             // ───────────────────────────── the toolbar
             TopBar {
+                id: topBar
                 visible: !window.streamFullscreen
                 Layout.fillWidth: true
                 Layout.preferredHeight: Theme.toolbarHeight
@@ -426,51 +465,48 @@ ApplicationWindow {
                 onLogRequested: diagnosticsDialog.open()
             }
 
+            // No spacing of its own: each pane after the page brings its
+            // gap, so a closed one (0 wide) leaves none.
             RowLayout {
                 id: workRow
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: Theme.paneGap
+                spacing: 0
 
                 // ───────────────────────────── the page
                 Plate {
                     id: sheet
-                    level: "primary"
+                    level: "content"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     // In full screen the picture has the whole window.
                     color: window.streamFullscreen ? "transparent" : fill
-                    border.width: window.streamFullscreen ? 0 : 1
+                    border.width: window.streamFullscreen ? 0 : Theme.hairline
                     radius: window.streamFullscreen ? 0 : Theme.radiusPane
-
-                    // The transfers floating over the page's right side in a
-                    // narrow window (see panelFloats), above the page.
-                    Item {
-                        id: panelFloat
-                        visible: window.panelFloats && window.panelShown
-                        z: 50
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        anchors.margins: 8
-                        width: Math.min(Theme.inspectorWidth, parent.width - 16)
-                        // Its gaps take the clicks and the wheel: nothing
-                        // reaches the page underneath.
-                        MouseArea {
-                            anchors.fill: parent
-                            acceptedButtons: Qt.AllButtons
-                            hoverEnabled: true
-                            onWheel: (wheel) => wheel.accepted = true
-                        }
-                    }
 
                     ColumnLayout {
                         anchors.fill: parent
                         spacing: 0
 
                         Item {
+                            id: pageArea
                             Layout.fillWidth: true
                             Layout.fillHeight: true
+                            // Nothing of a page is drawn past its pane.
+                            clip: !window.streamFullscreen
+                            // Another page fades in (Theme.normal; at once under Motion Off).
+                            NumberAnimation {
+                                id: pageFade
+                                target: pageArea
+                                property: "opacity"
+                                from: 0
+                                to: 1
+                                duration: Theme.normal
+                            }
+                            Connections {
+                                target: window
+                                function onViewChanged() { pageFade.restart() }
+                            }
 
                             // Each page's place (the pages themselves are further
                             // down: over Remote Play they move into the overlay).
@@ -535,96 +571,157 @@ ApplicationWindow {
                             }
                         }
 
-                        // ── The status line, at the foot of the page.
+                        // ── The status line, at the foot of the page: the
+                        // console's state in its word and icon, the last
+                        // message, this PC's address and the version.
                         Item {
+                            id: statusLine
                             Layout.fillWidth: true
                             visible: !window.streamFullscreen
-                            implicitHeight: visible ? 34 : 0
+                            implicitHeight: visible ? Theme.statusHeight : 0
+                            readonly property string mood: window.consoleMood
+                            // Not answering: a click opens the log.
+                            readonly property bool opensLog: mood === "offline"
 
-                            EngravedRule {
+                            Rectangle {
                                 anchors.top: parent.top
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.leftMargin: Theme.gutter
-                                anchors.rightMargin: Theme.gutter
-                                height: 1
+                                width: parent.width
+                                height: Theme.hairline
+                                color: Theme.divider
                             }
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: Theme.gutter
-                                anchors.rightMargin: Theme.gutter
-                                spacing: 14
+                                anchors.leftMargin: Theme.space6
+                                anchors.rightMargin: Theme.space6
+                                spacing: Theme.space2
 
                                 Icon {
-                                    visible: app.statusMessage.length > 0
-                                    name: "check-circle"
-                                    size: 13
-                                    color: Theme.ok
+                                    visible: statusLine.mood.length > 0 || app.statusMessage.length > 0
+                                    name: statusLine.mood.length > 0 ? Theme.stateIcon(statusLine.mood) : "info"
+                                    size: Theme.iconInline
+                                    color: statusLine.mood.length > 0 ? Theme.stateTone(statusLine.mood) : Theme.textSecondary
+                                    spinning: statusLine.mood === "busy"
                                 }
                                 Text {
+                                    visible: statusLine.mood.length > 0
+                                    text: Theme.stateWord(statusLine.mood)
+                                    color: Theme.stateText(statusLine.mood)
+                                    font: Theme.typeCaption
+                                }
+                                Text {
+                                    visible: statusLine.mood.length > 0 && app.statusMessage.length > 0
+                                    text: "·"
+                                    color: Theme.textTertiary
+                                    font: Theme.typeCaption
+                                }
+                                ElideText {
                                     Layout.fillWidth: true
+                                    textFormat: Text.PlainText
                                     text: app.statusMessage
                                     color: Theme.textSecondary
-                                    font.pixelSize: 12
-                                    elide: Text.ElideRight
+                                    font: Theme.typeCaption
                                 }
                                 Text {
                                     text: qsTr("Local HTTP: %1").arg(app.httpServerAddress)
-                                    color: Theme.alpha(Theme.textSecondary, 0.85)
-                                    font.pixelSize: 11
-                                    font.family: Theme.fontMono
+                                    color: Theme.textSecondary
+                                    font: Theme.typeMonoSmall
+                                }
+                                Text {
+                                    text: "·"
+                                    color: Theme.textTertiary
+                                    font: Theme.typeCaption
                                 }
                                 Text {
                                     text: "v" + app.version
-                                    color: Theme.alpha(Theme.textSecondary, 0.7)
-                                    font.pixelSize: 11
-                                    font.family: Theme.fontMono
+                                    color: Theme.textSecondary
+                                    font: Theme.typeMonoSmall
                                 }
                             }
+                            MouseArea {
+                                anchors.fill: parent
+                                visible: statusLine.opensLog
+                                cursorShape: Qt.PointingHandCursor
+                                hoverEnabled: true
+                                onClicked: diagnosticsDialog.open()
+                                ToolTip.visible: containsMouse
+                                ToolTip.delay: Theme.tooltipDelay
+                                ToolTip.text: qsTr("Open the log (Ctrl+L)")
+                            }
+                        }
+                    }
+
+                    // The transfers floating over the page's right side in a
+                    // window under Theme.dockMinWindow (see panelFloats), clear
+                    // of the status line. After the page, so Tab reaches it last.
+                    Item {
+                        id: panelFloat
+                        visible: window.panelFloats && window.panelShown
+                        z: 50
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.rightMargin: Theme.space4
+                        anchors.topMargin: Theme.space3
+                        // A short window: over the status line too, for the list's sake.
+                        anchors.bottomMargin: (window.height < 620 ? 0 : Theme.statusHeight) + Theme.space3
+                        width: Math.min(Theme.inspectorWidth, parent.width - 2 * Theme.space4)
+                        // Its gaps take the clicks and the wheel: nothing
+                        // reaches the page underneath.
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.AllButtons
+                            hoverEnabled: true
+                            onWheel: (wheel) => wheel.accepted = true
                         }
                     }
                 }
 
                 // ───────────────────────────── the transfers
                 // The queue and the console's files, in their own pane — or,
-                // in a narrow window, floating over the page's right side, so
-                // the page keeps its width.
+                // in a window under 1440 px, floating over the page's right
+                // side, so the page keeps its width.
                 Item {
                     id: panelDock
                     readonly property bool docked: window.panelShown && !window.panelFloats
                     Layout.fillHeight: true
                     // Always in the row, 0 wide (and without the gap) when not
                     // docked: a row that gains an item it had hidden could keep
-                    // a stale geometry, and the pane collapsed onto the page's
-                    // left edge at 1920x1080.
-                    Layout.preferredWidth: docked ? Theme.inspectorWidth : 0
-                    Layout.leftMargin: docked ? 0 : -workRow.spacing
+                    // a stale geometry (DEN-01).
+                    Layout.preferredWidth: docked ? Theme.paneGap + Theme.inspectorWidth : 0
                 }
                 Plate {
                     id: transfersPlate
                     parent: window.panelFloats ? panelFloat : panelDock
                     anchors.fill: parent
-                    level: window.panelFloats ? "secondary" : "primary"
-                    // Floating over the page: as solid as a dialog, so the page
-                    // under it does not show through the files.
-                    color: window.panelFloats ? Theme.dialogFill : fill
+                    anchors.leftMargin: window.panelFloats ? 0 : Theme.paneGap
+                    // Floating over the page: opaque, with the overlay's
+                    // shadow, so the page under it does not show through.
+                    level: window.panelFloats ? "overlay" : "content"
+                    color: window.panelFloats ? Theme.surfaceOverlay : fill
                     visible: window.panelShown
+                    // Esc puts a floating pane away (docked, it stays).
+                    Keys.onEscapePressed: (event) => {
+                        event.accepted = window.panelFloats
+                        if (window.panelFloats)
+                            window.panelVisible = false
+                    }
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 16
-                        anchors.rightMargin: 14
-                        anchors.topMargin: 16
-                        anchors.bottomMargin: 14
-                        spacing: 10
+                        anchors.leftMargin: Theme.space3
+                        anchors.rightMargin: Theme.space3
+                        anchors.topMargin: Theme.space4
+                        anchors.bottomMargin: Theme.space3
+                        spacing: Theme.space3
 
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 8
+                            Layout.leftMargin: Theme.space1
+                            spacing: Theme.space2
                             ColumnLayout {
                                 Layout.fillWidth: true
-                                spacing: 1
+                                spacing: 0
                                 Eyebrow { text: qsTr("Transfers") }
                                 // The console the files and the queue are
                                 // of: a click chooses another.
@@ -634,10 +731,13 @@ ApplicationWindow {
                                 }
                             }
                             StyledToolButton {
+                                Layout.alignment: Qt.AlignTop
+                                chip: true
                                 iconName: "close"
-                                iconSize: 15
                                 ToolTip.visible: hovered
-                                ToolTip.text: qsTr("Hide the transfers (F9)")
+                                ToolTip.delay: Theme.tooltipDelay
+                                ToolTip.text: window.panelFloats ? qsTr("Hide the transfers (F9 or Esc)")
+                                                                 : qsTr("Hide the transfers (F9)")
                                 onClicked: window.panelVisible = false
                             }
                         }
@@ -675,14 +775,15 @@ ApplicationWindow {
                 // The transfers closed while jobs go on: a narrow pane with
                 // them instead, until they are done.
                 Plate {
-                    level: "primary"
+                    level: "content"
                     Layout.fillHeight: true
-                    Layout.preferredWidth: 72
+                    Layout.leftMargin: Theme.paneGap
+                    Layout.preferredWidth: Theme.sideNavCompact
                     visible: window.railShown
 
                     QueueRail {
                         anchors.fill: parent
-                        anchors.margins: 4
+                        anchors.margins: Theme.space1
                         panel: transferPanel
                         onOpenRequested: window.panelVisible = true
                     }
@@ -692,20 +793,19 @@ ApplicationWindow {
     }
 
     // The transfers over the picture, in full screen: the column the panel
-    // folds to, on glass at the right edge. A click leaves full screen and
-    // opens the panel.
+    // folds to, at the right edge. A click leaves full screen and opens the
+    // panel.
     Plate {
-        level: "primary"
+        level: "overlay"
         visible: window.streamFullscreen && window.queueOverPicture
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        anchors.rightMargin: 16
-        width: 72
+        anchors.rightMargin: Theme.space4
+        width: Theme.sideNavCompact
         height: Math.min(parent.height - 64, 120 + 70 * Math.max(1, transferPanel.cardCount))
-        opacity: 0.92
         QueueRail {
             anchors.fill: parent
-            anchors.margins: 4
+            anchors.margins: Theme.space1
             panel: transferPanel
             onOpenRequested: {
                 window.queueOverPicture = false
@@ -798,7 +898,7 @@ ApplicationWindow {
                 overlay.hide()
                 // A drop that missed both targets says so, rather than vanish.
                 if (drop.hasUrls)
-                    toast.show(qsTr("Nothing was sent: drop the files on “Install directly” or “Send over FTP”."), false)
+                    toast.show(qsTr("Nothing was sent: drop the files on “Install directly” or “Send over FTP”."), "warn")
             }
         }
     }
@@ -898,11 +998,9 @@ ApplicationWindow {
     function applySystemFrame() {
         if (typeof chrome === "undefined" || !chrome)
             return
-        // The bar sits against the bottom of the window, not the floating
-        // bar: the point is for it to look like the same surface.
-        var frame = Theme.light ? Qt.darker(Theme.background, 1.10)
-                                  : Qt.lighter(Theme.background, 2.2)
-        chrome.applyTheme(Theme.background, Theme.text, frame,
+        // The frame takes the sidebar's and the toolbar's surface: the point
+        // is for it to look like the same chrome.
+        chrome.applyTheme(Theme.backdropBase, Theme.textPrimary, Theme.surfaceChrome,
                           !Theme.light, Theme.name === "glass")
     }
 
@@ -916,6 +1014,17 @@ ApplicationWindow {
     Component.onCompleted: {
         noteServices()
         applyTheme()
+        // Never larger than the screen's work area (a 1366x768 laptop at
+        // 150 %); not offscreen, where the screen is a stand-in.
+        if (Qt.platform.pluginName !== "offscreen" && Screen.desktopAvailableWidth > 0) {
+            width = Math.min(width, Screen.desktopAvailableWidth)
+            height = Math.min(height, Screen.desktopAvailableHeight - Theme.space10)
+        }
+        // Too narrow to dock: the transfers start closed (a screenshot of
+        // one of their tabs opens them).
+        if (panelFloats && !(typeof demoTab !== "undefined" && demoTab > 0))
+            panelVisible = false
+        shellReady = true
         if (demoSectionOn) {
             overSection = demoSection
             return
@@ -946,24 +1055,22 @@ ApplicationWindow {
     }
 
     // Every other tooltip of the app (the attached ToolTip, one instance
-    // shared by all) in the app's look: a small pane of glass with wrapped
+    // shared by all) in the app's look: a small overlay pane with wrapped
     // text, not the Basic style's plain box across the window.
     Item {
         id: tooltipLook
         Component {
             id: tooltipBackground
-            Rectangle {
-                color: Theme.menuFill
-                radius: 12
-                border.width: 1
-                border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
+            Plate {
+                level: "overlay"
+                radius: Theme.radiusRow
             }
         }
         Component {
             id: tooltipContent
             Item {
                 required property ToolTip control
-                implicitWidth: Math.min(360, label.implicitWidth)
+                implicitWidth: Math.min(Theme.listRowWidth - Theme.space6, label.implicitWidth)
                 implicitHeight: label.implicitHeight
                 Text {
                     id: label
@@ -971,9 +1078,8 @@ ApplicationWindow {
                     text: parent.control.text
                     // Tooltips repeat console text (names cut short): never markup.
                     textFormat: Text.PlainText
-                    color: Theme.text
-                    font.pixelSize: 12
-                    lineHeight: 1.15
+                    color: Theme.textPrimary
+                    font: Theme.typeCaption
                     wrapMode: Text.WordWrap
                 }
             }
@@ -991,101 +1097,20 @@ ApplicationWindow {
                 styleLabel.textFormat = Text.PlainText
                 styleLabel.text = ""
             }
-            shared.padding = 10
-            shared.leftPadding = 12
-            shared.rightPadding = 12
-            shared.margins = 12
+            shared.padding = Theme.space2
+            shared.leftPadding = Theme.space3
+            shared.rightPadding = Theme.space3
+            shared.margins = Theme.space3
         }
     }
 
-    // Floating glass notice inside the window. It comes in from below with
-    // a scale, like a panel rising, instead of appearing out of nowhere.
-    Item {
+    // The notices: one Toast at the bottom centre, over the page and clear
+    // of the status line. `show(message, error)`: error true, false (done)
+    // or a tone ("info", "warn").
+    Toast {
         id: toast
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: opacity > 0 ? 56 : 36
-        implicitWidth: Math.min(window.width - 120, toastText.implicitWidth + 56)
-        implicitHeight: toastText.implicitHeight + 32
-        opacity: 0
-        visible: opacity > 0.01
-        scale: opacity > 0 ? 1.0 : 0.96
-
-        property bool isError: false
-
-        function show(message, error) {
-            toastText.text = message
-            isError = error
-            opacity = 1
-            hideTimer.restart()
-        }
-
-        Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Theme.easeOut } }
-        Behavior on scale {
-            NumberAnimation { duration: Theme.normal; easing.type: Theme.easeSpring; easing.overshoot: 1.08 }
-        }
-        Behavior on anchors.bottomMargin {
-            NumberAnimation { duration: Theme.normal; easing.type: Theme.easeOut }
-        }
-
-        // Halo in the state colour, under the glass.
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: -6
-            radius: (parent.height + 12) / 2
-            color: "transparent"
-            border.width: 6
-            border.color: toast.isError
-                ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.18)
-                : Qt.rgba(Theme.ok.r, Theme.ok.g, Theme.ok.b, 0.14)
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            radius: height / 2
-            color: Qt.rgba(Theme.panel.r, Theme.panel.g, Theme.panel.b,
-                           Theme.light ? 0.88 : 0.82)
-            border.width: 1
-            border.color: toast.isError
-                ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.5)
-                : Theme.glassEdge
-
-            Rectangle {
-                anchors.fill: parent
-                radius: parent.radius
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.glassHighlight) }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
-        }
-
-        Row {
-            anchors.centerIn: parent
-            spacing: 10
-
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 8; height: 8; radius: 4
-                color: toast.isError ? Theme.error : Theme.ok
-            }
-
-            Text {
-                id: toastText
-                objectName: "toastText"
-                anchors.verticalCenter: parent.verticalCenter
-                // Notices carry names and paths from consoles: never markup that could fetch.
-                textFormat: Text.PlainText
-                width: Math.min(implicitWidth, window.width - 180)
-                color: Theme.text
-                font.pixelSize: 12
-                font.weight: Font.Medium
-                font.letterSpacing: -0.2
-                wrapMode: Text.WordWrap
-                horizontalAlignment: Text.AlignHCenter
-            }
-        }
-
-        Timer { id: hideTimer; interval: 5000; onTriggered: toast.opacity = 0 }
+        anchors.bottomMargin: Theme.paneGap + Theme.statusHeight + Theme.space4
     }
 }
