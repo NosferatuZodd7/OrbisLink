@@ -105,7 +105,8 @@ Item {
                     font.pixelSize: 10
                     font.weight: Font.Bold
                 }
-                // It breathes while the console answers.
+                // It pulses a few times when the console answers, then stays lit
+                // (a ring that never stops would keep the window redrawing).
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: -3
@@ -117,9 +118,12 @@ Item {
                     opacity: 0.3
                     SequentialAnimation on opacity {
                         running: chip.connected && chip.visible
-                        loops: Animation.Infinite
-                        NumberAnimation { to: 1.0; duration: 1600; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 0.3; duration: 1600; easing.type: Easing.InOutSine }
+                        SequentialAnimation {
+                            loops: 3
+                            NumberAnimation { to: 1.0; duration: 1600; easing.type: Easing.InOutSine }
+                            NumberAnimation { to: 0.3; duration: 1600; easing.type: Easing.InOutSine }
+                        }
+                        NumberAnimation { to: 0.8; duration: 1600; easing.type: Easing.InOutSine }
                     }
                 }
             }

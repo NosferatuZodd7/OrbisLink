@@ -282,7 +282,8 @@ ApplicationWindow {
 
     // The background the glass takes its light from: the room, or under the
     // Orbit theme its scene, standing still (one frame) while Remote Play
-    // streams, while the window cannot be seen and when its animation is Off.
+    // streams, while the window cannot be seen or is not the active one, and when
+    // its animation is Off.
     Loader {
         anchors.fill: parent
         sourceComponent: Theme.orbit ? orbitRoom : glassRoom
@@ -298,6 +299,7 @@ ApplicationWindow {
             fps: Orbit.frameRate(app.backgroundAnimation, window.anyStreaming,
                                  window.visibility === Window.Minimized,
                                  !window.visible || window.visibility === Window.Hidden
+                                 || Qt.application.state === Qt.ApplicationInactive
                                  || Qt.application.state === Qt.ApplicationHidden
                                  || Qt.application.state === Qt.ApplicationSuspended)
         }

@@ -3,7 +3,8 @@
 // The emblem, as the way home: a click opens the consoles page (or, during
 // a session, closes whatever page is over the picture).
 //
-// It is alive but quiet: a soft halo breathes behind it, it rises and its
+// It is alive but quiet: a soft halo breathes a few times when it appears and
+// when the mouse comes over it, then rests (so the window can go idle); it rises and its
 // halo brightens under the mouse, and it gives a little when pressed. The
 // sheen across the orb turns slowly while the mouse is over it, like light
 // on glass that is being looked at.
@@ -21,7 +22,7 @@ Item {
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Home")
 
-    // The halo: breathes slowly; brighter under the mouse.
+    // The halo: breathes three times, then rests; brighter under the mouse.
     Rectangle {
         id: halo
         anchors.centerIn: orb
@@ -32,7 +33,8 @@ Item {
         color: Qt.rgba(0.31, 0.765, 1, mouse.containsMouse ? 0.22 : 0.10)
         Behavior on color { ColorAnimation { duration: Theme.normal } }
         SequentialAnimation on scale {
-            loops: Animation.Infinite
+            id: breathe
+            loops: 3
             running: logo.visible
             NumberAnimation { from: 0.86; to: 1.0; duration: 2400; easing.type: Easing.InOutSine }
             NumberAnimation { from: 1.0; to: 0.86; duration: 2400; easing.type: Easing.InOutSine }
@@ -81,6 +83,7 @@ Item {
         anchors.margins: -4
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
+        onEntered: breathe.restart()
         onClicked: logo.clicked()
     }
     ToolTip.visible: mouse.containsMouse

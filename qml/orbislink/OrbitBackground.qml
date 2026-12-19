@@ -6,13 +6,14 @@
 //
 // fps 30, 15 (Reduced) or 0: at 0 the frame on screen stays, and nothing is
 // drawn until it moves again (Main.qml sets 0 while Remote Play streams, the
-// window cannot be seen or the animation is Off). Never run, it shows the
+// window cannot be seen or is not the active one, or the animation is Off). Never run, it shows the
 // loop's first frame, the TV's still.
 //
 // The soft filter (the prototype's quarter-size copy laid back over the
 // frame) is a MultiEffect blur over the canvas, in OrbitSoft.qml: it needs
 // QtQuick.Effects (Qt 6.5 or later) and a GPU renderer. Without them the
-// Loader below fails or stays off and the canvas is shown alone.
+// Loader below stays off (no failed import in the log) and the canvas is
+// shown alone.
 import QtQuick
 import "Orbit.mjs" as Orbit
 
@@ -69,7 +70,9 @@ Item {
 
     Loader {
         anchors.fill: parent
-        active: GraphicsInfo.api !== GraphicsInfo.Unknown && GraphicsInfo.api !== GraphicsInfo.Software
+        readonly property var qtVersion: Qt.version.split(".").map(Number)
+        active: (qtVersion[0] > 6 || qtVersion[1] >= 5)
+                && GraphicsInfo.api !== GraphicsInfo.Unknown && GraphicsInfo.api !== GraphicsInfo.Software
         source: "OrbitSoft.qml"
         onLoaded: item.source = canvas
     }

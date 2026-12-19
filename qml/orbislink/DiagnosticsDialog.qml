@@ -67,8 +67,26 @@ Dialog {
         return Theme.text
     }
 
+    // The list shows "shown": the lines that match the filter, each with the
+    // serial of its line in "lines" (hiding delegates instead relaid the
+    // whole list out on every keystroke).
+    property int serial: 0
+    function matches(message) {
+        return filter.length === 0 || message.toLowerCase().indexOf(filter.toLowerCase()) >= 0
+    }
+    function refilter() {
+        shown.clear()
+        for (var i = 0; i < lines.count; ++i) {
+            var line = lines.get(i)
+            if (matches(line.message))
+                shown.append({ "message": line.message, "level": line.level, "n": line.n })
+        }
+    }
+    onFilterChanged: refilter()
+
     function load() {
         lines.clear()
+        shown.clear()
         warnCount = 0
         errorCount = 0
         var recent = app.recentLog(1000)
@@ -85,13 +103,18 @@ Dialog {
         var closeAt = line.indexOf("]")
         if (openAt > 0 && closeAt > openAt)
             level = line.substring(openAt + 1, closeAt)
-        lines.append({ "message": line, "level": level })
+        var n = serial++
+        lines.append({ "message": line, "level": level, "n": n })
+        if (matches(line))
+            shown.append({ "message": line, "level": level, "n": n })
         if (isError(level)) errorCount++
         else if (isWarning(level)) warnCount++
         while (lines.count > 2000) {
-            var gone = lines.get(0).level
-            if (isError(gone)) errorCount--
-            else if (isWarning(gone)) warnCount--
+            var gone = lines.get(0)
+            if (isError(gone.level)) errorCount--
+            else if (isWarning(gone.level)) warnCount--
+            if (shown.count > 0 && shown.get(0).n === gone.n)
+                shown.remove(0)
             lines.remove(0)
         }
     }
@@ -99,6 +122,7 @@ Dialog {
     onOpened: load()
 
     ListModel { id: lines }
+    ListModel { id: shown }
 
     Connections {
         target: app
@@ -395,15 +419,12 @@ Dialog {
                 anchors.margins: 16
                 anchors.rightMargin: 6
                 clip: true
-                model: lines
+                model: shown
                 spacing: 2
                 ScrollBar.vertical: ScrollBar { }
 
                 delegate: Text {
                     width: items.width - 10
-                    visible: dialog.filter.length === 0
-                             || model.message.toLowerCase().indexOf(dialog.filter.toLowerCase()) >= 0
-                    height: visible ? implicitHeight : 0
                     text: model.message
                     color: dialog.levelColor(model.level)
                     font.family: Theme.fontMono

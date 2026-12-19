@@ -1228,7 +1228,8 @@ Item {
     }
 
     HoverHandler { id: streamHover }
-    MouseArea { id: streamBar; anchors.fill: videoStage; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+    // Only while a picture is up: declared after the cards, it would take their hover.
+    MouseArea { id: streamBar; anchors.fill: videoStage; enabled: root.streaming; hoverEnabled: true; acceptedButtons: Qt.NoButton }
 
     // Keyboard map, because nobody guesses that V is the triangle.
     //
