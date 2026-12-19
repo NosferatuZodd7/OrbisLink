@@ -488,7 +488,7 @@
     <message>
         <location filename="../qml/orbislink/AddConsoleDialog.qml" line="250"/>
         <source>IP address, e.g. 192.0.2.50</source>
-        <translation>Endereço IP, ex.: 192.0.2.50</translation>
+        <translation>IP, ex.: 192.0.2.50</translation>
     </message>
 </context>
 <context>

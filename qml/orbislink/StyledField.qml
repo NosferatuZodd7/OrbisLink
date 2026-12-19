@@ -28,6 +28,15 @@ TextField {
     selectionColor: Theme.withAlpha(Theme.accent, 0.35)
     selectedTextColor: Theme.textPrimary
     Accessible.name: placeholderText
+    // A hint cut short (a narrow field, a longer language) shows whole under the pointer.
+    ToolTip.visible: hovered && text.length === 0 && hintMetrics.advanceWidth > availableWidth
+    ToolTip.text: placeholderText
+    ToolTip.delay: Theme.tooltipDelay
+    TextMetrics {
+        id: hintMetrics
+        font: field.font
+        text: field.placeholderText
+    }
 
     readonly property bool keyboardFocus: activeFocus && (focusReason === Qt.TabFocusReason
                                                          || focusReason === Qt.BacktabFocusReason
