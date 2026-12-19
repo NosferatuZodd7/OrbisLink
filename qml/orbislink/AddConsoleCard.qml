@@ -16,6 +16,11 @@ Item {
 
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Add console")
+    Accessible.onPressAction: card.add()
+    activeFocusOnTab: true
+    Keys.onReturnPressed: card.add()
+    Keys.onEnterPressed: card.add()
+    Keys.onSpacePressed: card.add()
 
     // The same motion as the console plates: a small lift with the mouse
     // over it, sinking when pressed.
@@ -151,5 +156,9 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: card.add()
+    }
+    FocusRing {
+        radius: Theme.radius + gap
+        visible: card.activeFocus
     }
 }

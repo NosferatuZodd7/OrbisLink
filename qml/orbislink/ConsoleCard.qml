@@ -299,6 +299,22 @@ Item {
         onClicked: if (card.actionName !== "cancel") card.runAction(card.actionName)
         Accessible.role: Accessible.Button
         Accessible.name: (card.name.length > 0 ? card.name : qsTr("Console")) + " — " + card.statusText
+        Accessible.onPressAction: card.press()
+    }
+    // The keyboard reaches the card too: Enter or Space does what a click does.
+    function press() {
+        if (card.actionName.length > 0 && card.actionName !== "cancel")
+            card.runAction(card.actionName)
+    }
+    activeFocusOnTab: true
+    Keys.onReturnPressed: card.press()
+    Keys.onEnterPressed: card.press()
+    Keys.onSpacePressed: card.press()
+    FocusRing {
+        anchors.fill: plate
+        gap: card.lead ? 8 : 3
+        radius: plate.radius + gap
+        visible: card.activeFocus
     }
 
     readonly property int pad: 20
@@ -424,6 +440,14 @@ Item {
             onClicked: accountMenu.popup(accountChip, 0, accountChip.height + 4)
             Accessible.role: Accessible.ButtonMenu
             Accessible.name: card.accountLabel
+            Accessible.onPressAction: accountMenu.popup(accountChip, 0, accountChip.height + 4)
+        }
+        activeFocusOnTab: visible
+        Keys.onReturnPressed: accountMenu.popup(accountChip, 0, accountChip.height + 4)
+        Keys.onEnterPressed: accountMenu.popup(accountChip, 0, accountChip.height + 4)
+        Keys.onSpacePressed: accountMenu.popup(accountChip, 0, accountChip.height + 4)
+        FocusRing {
+            visible: accountChip.activeFocus
         }
         ToolTip.visible: chipArea.containsMouse && !accountMenu.visible
         ToolTip.text: qsTr("The PSN account Remote Play uses on this console")

@@ -166,7 +166,22 @@ Dialog {
         }
     }
 
-    onOpened: scheduleProbe()
+    onOpened: {
+        scheduleProbe()
+        // The keyboard starts on the sections, at the open one.
+        const open = railItems.itemAt(dialog.section)
+        if (open) {
+            open.quiet = true
+            open.forceActiveFocus()
+        }
+    }
+    function stepSection(index) {
+        const item = railItems.itemAt(index)
+        if (!item)
+            return
+        dialog.section = index
+        item.forceActiveFocus()
+    }
 
     function loadValues() {
         values = app.settingsMap()
@@ -468,12 +483,21 @@ Dialog {
         property string text: ""
         property bool selected: false
         property bool spinning: false
+        // Given the focus as the dialog opens: no ring until a key is used.
+        property bool quiet: false
         signal clicked()
 
         width: parent ? parent.width : 0
         implicitHeight: 40
         Accessible.role: Accessible.Button
         Accessible.name: text
+        Accessible.onPressAction: railItem.clicked()
+        activeFocusOnTab: visible
+        Keys.onReturnPressed: railItem.clicked()
+        Keys.onEnterPressed: railItem.clicked()
+        Keys.onSpacePressed: railItem.clicked()
+        Keys.onPressed: (event) => { railItem.quiet = false; event.accepted = false }
+        onActiveFocusChanged: if (!activeFocus) quiet = false
 
         Rectangle {
             anchors.fill: parent
@@ -524,6 +548,10 @@ Dialog {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: railItem.clicked()
+        }
+        FocusRing {
+            gap: 0
+            visible: railItem.activeFocus && !railItem.quiet
         }
     }
 
@@ -578,6 +606,7 @@ Dialog {
                     spacing: 2
 
                     Repeater {
+                        id: railItems
                         model: [
                             { icon: "monitor", label: qsTr("Consoles") },
                             { icon: "id-card", label: qsTr("Account IDs (PSN)") },
@@ -594,6 +623,9 @@ Dialog {
                             text: modelData.label
                             selected: dialog.section === index
                             onClicked: dialog.section = index
+                            // Up and Down go through the sections, as in a list.
+                            Keys.onUpPressed: dialog.stepSection(index - 1)
+                            Keys.onDownPressed: dialog.stepSection(index + 1)
                         }
                     }
                 }

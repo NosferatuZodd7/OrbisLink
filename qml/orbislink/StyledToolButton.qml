@@ -20,6 +20,8 @@ ToolButton {
     implicitWidth: 36
     implicitHeight: 36
     font.pixelSize: 14
+    // Most are icons with only a tooltip, which Qt 6.4 does not read as the name.
+    Accessible.name: text.length > 0 ? text : ToolTip.text
 
     scale: down ? Theme.pressScale : 1.0
     Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Theme.easeOut } }

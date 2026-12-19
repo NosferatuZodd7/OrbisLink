@@ -279,6 +279,58 @@ ApplicationWindow {
         sequence: "F11"
         onActivated: window.setStreamFullscreen(!window.streamFullscreen)
     }
+    // Ctrl+1 to Ctrl+7: the pages, in the navigation's order (the store and
+    // ShadowMountPlus only where the navigation shows them).
+    readonly property var pageOrder: ["home", "games"]
+        .concat(typeof store !== "undefined" && store !== null ? ["store"] : [])
+        .concat(["saves", "trophies", "payloads"])
+        .concat(typeof shadowMount !== "undefined" && shadowMount !== null && shadowMount.ps5 ? ["shadowmount"] : [])
+    Repeater {
+        model: 7
+        Item {
+            required property int index
+            Shortcut {
+                sequence: "Ctrl+" + (index + 1)
+                enabled: index < window.pageOrder.length
+                onActivated: index === 0 ? window.showHome() : window.goTo(window.pageOrder[index])
+            }
+        }
+    }
+
+    // Focus that a dialog leaves goes back where it was before the dialog
+    // (Qt hands it to the window itself), and a control Tab reaches below the
+    // fold of a scrolling view is brought into sight.
+    property Item pageFocus: null
+    onActiveFocusItemChanged: {
+        const item = activeFocusItem
+        if (!item)
+            return
+        if (!item.parent || item === window.contentItem) {
+            if (pageFocus && pageFocus.visible && pageFocus.enabled)
+                pageFocus.forceActiveFocus()
+            return
+        }
+        let inDialog = false
+        for (let p = item; p; p = p.parent)
+            inDialog = inDialog || p === window.overlay
+        if (!inDialog)
+            pageFocus = item
+        window.reveal(item)
+    }
+    function reveal(item) {
+        for (let p = item.parent; p; p = p.parent) {
+            // Not a scrolling view; or the item fills it (a text area): it scrolls itself.
+            if (p.contentItem === undefined || p.contentY === undefined || p.flickableDirection === undefined
+                    || item.height + 24 > p.height)
+                continue
+            const at = item.mapToItem(p.contentItem, 0, 0)
+            if (at.y - 12 < p.contentY)
+                p.contentY = Math.max(p.originY, at.y - 12)
+            else if (at.y + item.height + 12 > p.contentY + p.height)
+                p.contentY = Math.max(p.originY, Math.min(at.y + item.height + 12 - p.height,
+                                                          p.originY + p.contentHeight - p.height))
+        }
+    }
 
     // The background the glass takes its light from: the room, or under the
     // Orbit theme its scene, standing still (one frame) while Remote Play

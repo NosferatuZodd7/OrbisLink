@@ -21,6 +21,11 @@ Item {
     implicitHeight: size
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Home")
+    Accessible.onPressAction: logo.clicked()
+    activeFocusOnTab: true
+    Keys.onReturnPressed: logo.clicked()
+    Keys.onEnterPressed: logo.clicked()
+    Keys.onSpacePressed: logo.clicked()
 
     // The halo: breathes three times, then rests; brighter under the mouse.
     Rectangle {
@@ -85,6 +90,9 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onEntered: breathe.restart()
         onClicked: logo.clicked()
+    }
+    FocusRing {
+        visible: logo.activeFocus
     }
     ToolTip.visible: mouse.containsMouse
     ToolTip.delay: 500

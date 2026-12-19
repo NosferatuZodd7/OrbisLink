@@ -56,6 +56,11 @@ Plate {
         implicitHeight: 40
         Accessible.role: Accessible.Button
         Accessible.name: text
+        Accessible.onPressAction: item.clicked()
+        activeFocusOnTab: visible
+        Keys.onReturnPressed: item.clicked()
+        Keys.onEnterPressed: item.clicked()
+        Keys.onSpacePressed: item.clicked()
 
         Rectangle {
             anchors.fill: parent
@@ -194,7 +199,12 @@ Plate {
             cursorShape: Qt.PointingHandCursor
             onClicked: item.clicked()
         }
-        ToolTip.visible: mouse.containsMouse && (nav.compact || item.hint.length > 0)
+        // Inside the pill: the list clips what is outside.
+        FocusRing {
+            gap: 0
+            visible: item.activeFocus
+        }
+        ToolTip.visible: (mouse.containsMouse || item.activeFocus) && (nav.compact || item.hint.length > 0)
         ToolTip.delay: nav.compact ? 150 : 700
         ToolTip.text: (nav.compact ? item.text + (item.hint.length > 0 ? " — " + item.hint : "") : item.hint)
                       + (item.note.length > 0 ? "\n" + nav.noFtpHint : "")

@@ -85,6 +85,7 @@
         <file alias="AboutPage.qml">AboutPage.qml</file>
         <file alias="Sparkle.qml">Sparkle.qml</file>
         <file alias="Eyebrow.qml">Eyebrow.qml</file>
+        <file alias="FocusRing.qml">FocusRing.qml</file>
         <file alias="ConsoleStatus.qml">ConsoleStatus.qml</file>
         <file alias="PageHeader.qml">PageHeader.qml</file>
         <file alias="Plate.qml">Plate.qml</file>

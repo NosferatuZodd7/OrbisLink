@@ -165,21 +165,32 @@ Item {
         }
     }
 
+    function press() {
+        if (!chip.hasConsole)
+            chip.showConsoles()
+        else {
+            chip.block = app.consoleSwitchBlock()
+            picker.popup(0, chip.height + 6)
+        }
+    }
     MouseArea {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: {
-            if (!chip.hasConsole)
-                chip.showConsoles()
-            else {
-                chip.block = app.consoleSwitchBlock()
-                picker.popup(0, chip.height + 6)
-            }
-        }
+        onClicked: chip.press()
     }
-    ToolTip.visible: mouse.containsMouse && !picker.visible
+    Accessible.role: Accessible.ButtonMenu
+    Accessible.name: chip.tip
+    Accessible.onPressAction: chip.press()
+    activeFocusOnTab: true
+    Keys.onReturnPressed: chip.press()
+    Keys.onEnterPressed: chip.press()
+    Keys.onSpacePressed: chip.press()
+    FocusRing {
+        visible: chip.activeFocus
+    }
+    ToolTip.visible: (mouse.containsMouse || chip.activeFocus) && !picker.visible
     ToolTip.delay: 600
     ToolTip.text: chip.tip
 

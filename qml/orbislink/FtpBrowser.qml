@@ -503,7 +503,9 @@ Item {
                 clip: true
                 model: app.files
                 ScrollBar.vertical: ScrollBar { }
-                focus: true
+                // Reached by Tab or a click, not held from the start: the
+                // pane may be hidden, and a dialog closing must not hand it the keys.
+                activeFocusOnTab: true
                 keyNavigationEnabled: true
                 currentIndex: -1
                 Keys.onPressed: (event) => root.listKey(event)
