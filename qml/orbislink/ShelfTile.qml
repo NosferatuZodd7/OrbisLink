@@ -4,8 +4,8 @@
 // on top (what goes in it is the card's) with soft corners, set in a thin
 // frame of glass lit along its top, the name under it and a line of
 // technical facts in mono. Under the mouse the frame brightens; picked out,
-// the card lifts a little, its frame turns to bright glass and a fine accent
-// ring goes round it, as a focus ring does. A card can also keep a quiet
+// its frame turns to bright glass and a fine accent ring goes round it, as a
+// focus ring does. It keeps its size, so a row of cards stays in line. A card can also keep a quiet
 // ring of its own (green: installed on the console).
 import QtQuick
 import QtQuick.Controls
@@ -47,9 +47,8 @@ Item {
     height: artSize + 12 + names.implicitHeight
     z: selected ? 2 : hover ? 1 : 0
     opacity: dimmed ? 0.55 : 1.0
-    scale: area.pressed ? Theme.pressScale : selected ? 1.04 : hover ? 1.02 : 1.0
-    transformOrigin: Item.Top
-    Behavior on scale { NumberAnimation { duration: Theme.cardEase; easing.type: Easing.OutCubic } }
+    scale: area.pressed ? Theme.pressScale : 1.0
+    Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
 
     Accessible.role: Accessible.Button
     Accessible.name: tile.title
@@ -135,13 +134,14 @@ Item {
             elide: Text.ElideRight
             lineHeight: 1.04
         }
-        Text {
+        // Cut in the middle, whole in its tooltip.
+        ElideText {
             visible: tile.subtitle.length > 0
             width: parent.width
             text: tile.subtitle
             color: Theme.textSecondary
-            font.family: tile.subtitleMono ? Theme.fontMono : Theme.fontSans
-            font.pixelSize: tile.subtitleMono ? 10 : 11
+            font: Qt.font({ family: tile.subtitleMono ? Theme.fontMono : Theme.fontSans,
+                            pixelSize: tile.subtitleMono ? 10 : 11 })
             elide: Text.ElideMiddle
         }
     }

@@ -519,8 +519,13 @@ FocusScope {
                 }
                 StyledField {
                     id: search
+                    // Fills what the row has left, up to 240: an item that
+                    // does not fill keeps its preferred width and would run
+                    // past the bar when the page is narrow.
+                    Layout.fillWidth: true
                     Layout.preferredWidth: 240
-                    Layout.minimumWidth: 140
+                    Layout.maximumWidth: 240
+                    Layout.minimumWidth: 120
                     Layout.preferredHeight: Theme.controlHeight
                     leftPadding: 34
                     placeholderText: view.home || shelf.level === "search" ? qsTr("Search every place") : qsTr("Search here")
