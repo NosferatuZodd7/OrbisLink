@@ -560,7 +560,10 @@ Item {
                 id: consoleGrid
                 readonly property int minCell: 250
                 readonly property int maxCell: 400
-                readonly property int cols: Math.max(1, Math.floor((width + spacing) / (minCell + spacing)))
+                // No more columns than cards (the consoles and Add console), so a
+                // wide window widens the cards rather than leaving the row empty.
+                readonly property int cols: Math.max(1, Math.min(app.consoles.length + 1,
+                                                                 Math.floor((width + spacing) / (minCell + spacing))))
                 readonly property int cell: Math.min(maxCell,
                                                      Math.floor((width - spacing * (cols - 1)) / cols))
                 // As tall as the card that needs most room (tags on two
@@ -647,7 +650,8 @@ Item {
                         onUse: root.useConsole(modelData.address)
                         onDetails: window.openSettings(0)
                         visible: root.forgetting !== modelData.address
-                        forgettable: app.consoles.length > 1
+                        // Not counting one whose Undo is still offered: it goes too.
+                        forgettable: app.consoles.length - (root.forgetting.length > 0 ? 1 : 0) > 1
                         onRemove: root.forget(modelData.address, name)
                         onOpenFtp: root.openFtp(modelData.address)
                         spotlight: root.spotlightAddress.length > 0
