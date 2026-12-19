@@ -122,13 +122,6 @@ qml/orbislink/DropOverlay.qml D 2  # to 0 in WP3
 qml/orbislink/DropOverlay.qml E 1  # to 0 in WP3
 qml/orbislink/DropOverlay.qml H 3  # to 0 in WP3
 qml/orbislink/DropOverlay.qml I 8  # old names: to 0 by WP13 (file in WP3)
-qml/orbislink/DropZone.qml A 10  # to 0 in WP2
-qml/orbislink/DropZone.qml B 3  # to 0 in WP2
-qml/orbislink/DropZone.qml C 1  # to 0 in WP2
-qml/orbislink/DropZone.qml D 1  # to 0 in WP2
-qml/orbislink/DropZone.qml E 5  # to 0 in WP2
-qml/orbislink/DropZone.qml H 6  # to 0 in WP2
-qml/orbislink/DropZone.qml I 8  # old names: to 0 by WP13 (file in WP2)
 qml/orbislink/FirstRunWizard.qml A 9  # to 0 in WP4
 qml/orbislink/FirstRunWizard.qml B 7  # to 0 in WP4
 qml/orbislink/FirstRunWizard.qml C 3  # to 0 in WP4
@@ -287,13 +280,6 @@ qml/orbislink/ShadowMountView.qml D 11  # to 0 in WP12
 qml/orbislink/ShadowMountView.qml G 2  # to 0 in WP12
 qml/orbislink/ShadowMountView.qml H 4  # to 0 in WP12
 qml/orbislink/ShadowMountView.qml I 24  # old names: to 0 by WP13 (file in WP12)
-qml/orbislink/ShelfTile.qml A 16  # to 0 in WP2
-qml/orbislink/ShelfTile.qml B 6  # to 0 in WP2
-qml/orbislink/ShelfTile.qml C 1  # to 0 in WP2
-qml/orbislink/ShelfTile.qml D 8  # to 0 in WP2
-qml/orbislink/ShelfTile.qml G 2  # to 0 in WP2
-qml/orbislink/ShelfTile.qml H 9  # to 0 in WP2
-qml/orbislink/ShelfTile.qml I 22  # old names: to 0 by WP13 (file in WP2)
 qml/orbislink/ShelfView.qml A 8  # to 0 in WP6
 qml/orbislink/ShelfView.qml B 29  # to 0 in WP6
 qml/orbislink/ShelfView.qml C 6  # to 0 in WP6

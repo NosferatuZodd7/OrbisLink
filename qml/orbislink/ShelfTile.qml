@@ -2,11 +2,11 @@
 //
 // What every card on the games page's shelf has in common: a square picture
 // on top (what goes in it is the card's) with soft corners, set in a thin
-// frame of glass lit along its top, the name under it and a line of
-// technical facts in mono. Under the mouse the frame brightens; picked out,
-// its frame turns to bright glass and a fine accent ring goes round it, as a
-// focus ring does. It keeps its size, so a row of cards stays in line. A card can also keep a quiet
-// ring of its own (green: installed on the console).
+// frame of the raised surface, the name under it and a line of technical
+// facts in mono. Under the mouse the frame takes the hover wash; picked out,
+// the selection fill and edge. It keeps its size, so a row of cards stays in
+// line. A card can also keep a quiet ring of its own (green: installed on
+// the console).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
@@ -17,8 +17,8 @@ Item {
 
     property bool selected: false
     property bool dimmed: false
-    // A lasting glow of the tile's own (green: installed on the console),
-    // the same soft frame as the one picked; picking it shows the accent.
+    // A lasting ring of the tile's own (green: installed on the console);
+    // picking it shows the selection instead.
     property color glow: "transparent"
     readonly property bool glowing: glow.a > 0
     property int artSize: 148
@@ -28,9 +28,9 @@ Item {
     // set in mono. Off for words ("3 items", "Not available").
     property bool subtitleMono: true
     // The corner radius of the picture, which the cards' own art follows.
-    readonly property int artRadius: 10
+    readonly property int artRadius: Theme.radiusRow
     // The glass frame's width around the picture.
-    readonly property int framePadding: 5
+    readonly property int framePadding: Theme.space1
     // The square on top.
     default property alias content: holder.data
 
@@ -44,7 +44,7 @@ Item {
     property point clickPoint: Qt.point(-1, -1)
 
     width: artSize
-    height: artSize + 12 + names.implicitHeight
+    height: artSize + Theme.space3 + names.implicitHeight
     z: selected ? 2 : hover ? 1 : 0
     opacity: dimmed ? 0.55 : 1.0
     scale: area.pressed ? Theme.pressScale : 1.0
@@ -54,47 +54,19 @@ Item {
     Accessible.name: tile.title
     Accessible.description: tile.subtitle
 
-    // A soft shadow under the frame, so the shelf reads as panes of glass
-    // laid on the page rather than holes cut in it.
-    Rectangle {
-        x: frame.x + 2
-        y: frame.y + (tile.hover || tile.selected ? 7 : 4)
-        width: frame.width - 4
-        height: frame.height
-        radius: frame.radius
-        color: Qt.rgba(0, 0, 0, Theme.light ? (tile.hover || tile.selected ? 0.10 : 0.06)
-                                            : (tile.hover || tile.selected ? 0.32 : 0.20))
-        Behavior on y { NumberAnimation { duration: Theme.cardEase; easing.type: Easing.OutCubic } }
-    }
-
-    // The glass frame: a thin pane around the picture, brighter under the
-    // mouse and brightest when picked.
+    // The frame: the raised surface around the picture, the hover wash
+    // under the mouse, the selection fill and edge when picked.
     Rectangle {
         id: frame
         anchors.fill: holder
         anchors.margins: -tile.framePadding
         radius: tile.artRadius + tile.framePadding
-        color: tile.selected ? (Theme.light ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, 0.14))
-             : tile.hover ? Theme.controlHover : Theme.controlFill
-        border.width: 1
-        border.color: tile.selected || tile.hover ? (Theme.light ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.16))
-                    : Theme.light ? Qt.rgba(1, 1, 1, 0.85) : Theme.glassEdge
-        Behavior on color { ColorAnimation { duration: Theme.cardEase } }
-        Behavior on border.color { ColorAnimation { duration: Theme.cardEase } }
-        // The light along its upper edge.
-        Rectangle {
-            anchors.top: parent.top
-            anchors.topMargin: 1
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: parent.width - parent.radius * 1.6
-            height: 1
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0) }
-                GradientStop { position: 0.5; color: Theme.glassStrokeTop }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
-            }
-        }
+        color: tile.selected ? Theme.selectionFill
+             : tile.hover ? Theme.over(Theme.hoverFill, Theme.surfaceRaised) : Theme.surfaceRaised
+        border.width: tile.selected ? 2 * Theme.hairline : Theme.hairline
+        border.color: tile.selected ? Theme.selectionEdge : Theme.strokeSubtle
+        Behavior on color { ColorAnimation { duration: Theme.fast } }
+        Behavior on border.color { ColorAnimation { duration: Theme.fast } }
     }
 
     Item {
@@ -103,36 +75,32 @@ Item {
         height: tile.artSize
     }
 
-    // The ring outside the frame: the accent when picked (the keys' focus),
-    // the glow's own colour when it has one.
+    // A lasting ring of the tile's own (green: installed on the console),
+    // outside the frame.
     Rectangle {
+        visible: tile.glowing && !tile.selected
         anchors.fill: frame
-        anchors.margins: -3
-        radius: frame.radius + 3
+        anchors.margins: -Theme.focusGap - Theme.hairline
+        radius: frame.radius + Theme.focusGap + Theme.hairline
         color: "transparent"
-        border.width: tile.selected ? 2 : 1.5
-        border.color: tile.selected ? Theme.alpha(Theme.accent, 0.85)
-                    : tile.glowing ? Theme.alpha(tile.glow, tile.hover ? 0.75 : 0.55) : "transparent"
-        Behavior on border.color { ColorAnimation { duration: Theme.cardEase } }
+        border.width: 2 * Theme.hairline
+        border.color: tile.glow
     }
 
     Column {
         id: names
         anchors.top: holder.bottom
-        anchors.topMargin: 12
+        anchors.topMargin: Theme.space3
         width: tile.artSize
-        spacing: 3
+        spacing: Theme.space1
         Text {
             width: parent.width
             text: tile.title
-            color: tile.selected ? Theme.ink : Theme.alpha(Theme.ink, 0.92)
-            font.family: Theme.fontSans
-            font.pixelSize: 13
-            font.weight: Font.DemiBold
+            color: Theme.textPrimary
+            font: Theme.typeBodyStrong
             wrapMode: Text.Wrap
             maximumLineCount: 2
             elide: Text.ElideRight
-            lineHeight: 1.04
         }
         // Cut in the middle, whole in its tooltip.
         ElideText {
@@ -157,197 +125,66 @@ Item {
     }
 
     // ── shared pieces of the games page, kept here because every file of
-    // the page already depends on this one (and it on none of them):
-    // ShelfTile.EmptyState, ShelfTile.DialogHead, ShelfTile.FactRow, and the
-    // glass of the pages' dialogs, menus, tab tracks and cover tags
-    // (ShelfTile.DialogGlass, MenuGlass, TabTrack, CoverTag).
+    // the page already depends on this one (and it on none of them). They
+    // are the shared components under their old names: EmptyState is a
+    // StateView, DialogHead a DialogHeader, DialogGlass the dialog sheet,
+    // MenuGlass the overlay surface.
 
-    // An empty state: the app's orb, faint, a bold heading, one line of why,
-    // and the way on (children).
-    component EmptyState: ColumnLayout {
-        id: empty
+    // An empty state: the app's mark, a heading, one line of why, and the
+    // way on (children). `kind` "error" shows the error look and `details`.
+    component EmptyState: StateView {
         property string heading: ""
         property string line: ""
-        default property alias actions: emptyActions.data
-        spacing: 10
-        Image {
-            Layout.alignment: Qt.AlignHCenter
-            source: "qrc:/icons/mark.png"
-            sourceSize.width: 104
-            sourceSize.height: 104
-            fillMode: Image.PreserveAspectFit
-            opacity: Theme.light ? 0.30 : 0.40
-        }
-        Text {
-            Layout.fillWidth: true
-            visible: empty.heading.length > 0
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            text: empty.heading
-            color: Theme.ink
-            font.family: Theme.fontDisplay
-            font.pixelSize: Theme.fontHeading
-            font.weight: Font.Bold
-            font.letterSpacing: -0.2
-        }
-        Text {
-            Layout.fillWidth: true
-            visible: empty.line.length > 0
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            text: empty.line
-            color: Theme.textSecondary
-            font.pixelSize: 13
-        }
-        RowLayout {
-            id: emptyActions
-            Layout.alignment: Qt.AlignHCenter
-            Layout.topMargin: 6
-            spacing: 8
-        }
+        title: heading
+        text: line
     }
 
-    // The head of the games page's dialogs: a champagne eyebrow (what kind
-    // of thing it is), the title in bold, an optional ‹ back and the ✕.
-    component DialogHead: Item {
-        id: head
-        property string eyebrow: ""
-        property string title: ""
-        property var dialog: null
-        property bool backable: false
-        property string backText: qsTr("Back")
-        signal back()
-        implicitHeight: headColumn.implicitHeight + 26 + 12
-
-        StyledToolButton {
-            id: headBack
-            visible: head.backable
-            anchors.left: parent.left
-            anchors.leftMargin: 14
-            anchors.verticalCenter: headColumn.verticalCenter
-            iconName: "chevron-left"
-            Accessible.name: head.backText
-            ToolTip.visible: hovered
-            ToolTip.text: head.backText
-            onClicked: head.back()
-        }
-        ColumnLayout {
-            id: headColumn
-            anchors.left: headBack.visible ? headBack.right : parent.left
-            anchors.leftMargin: headBack.visible ? 8 : Theme.dialogMargin
-            anchors.right: headClose.left
-            anchors.rightMargin: 12
-            anchors.top: parent.top
-            anchors.topMargin: 26
-            spacing: 4
-            Eyebrow {
-                Layout.fillWidth: true
-                visible: head.eyebrow.length > 0
-                text: head.eyebrow
-            }
-            Text {
-                Layout.fillWidth: true
-                text: head.title
-                color: Theme.ink
-                font.family: Theme.fontDisplay
-                font.pixelSize: 22
-                font.weight: Font.Bold
-                font.letterSpacing: -0.3
-                elide: Text.ElideRight
-            }
-        }
-        StyledToolButton {
-            id: headClose
-            visible: head.dialog !== null
-            anchors.right: parent.right
-            anchors.rightMargin: 16
-            anchors.top: parent.top
-            anchors.topMargin: 18
-            iconName: "close"
-            Accessible.name: qsTr("Close")
-            ToolTip.visible: hovered
-            ToolTip.text: qsTr("Close")
-            onClicked: head.dialog.close()
-        }
-    }
+    // The head of a dialog: DialogHeader (group label, title, ‹ back, close).
+    component DialogHead: DialogHeader {}
 
     // A fact about something, as a row of a ledger: the name on the left in
-    // the secondary ink, the value on the right (mono when it is technical),
-    // a hairline under it unless it is the last.
+    // the secondary text, the value on the right (mono when it is technical),
+    // a divider under it unless it is the last.
     component FactRow: Item {
         id: fact
         property string label: ""
         property string value: ""
         property bool mono: false
         property bool last: false
-        implicitHeight: 32
+        implicitHeight: Theme.space8
         Text {
             id: factLabel
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             text: fact.label
             color: Theme.textSecondary
-            font.pixelSize: 12
+            font: Theme.typeCaption
         }
-        Text {
+        ElideText {
             anchors.right: parent.right
             anchors.left: factLabel.right
-            anchors.leftMargin: 16
+            anchors.leftMargin: Theme.space4
             anchors.verticalCenter: parent.verticalCenter
             horizontalAlignment: Text.AlignRight
             text: fact.value
-            color: Theme.text
-            font.family: fact.mono ? Theme.fontMono : Theme.fontSans
-            font.pixelSize: fact.mono ? 11 : 12
+            font: fact.mono ? Theme.typeMonoSmall : Theme.typeCaption
             elide: Text.ElideMiddle
         }
-        Rectangle {
+        EngravedRule {
             visible: !fact.last
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            height: 1
-            color: Theme.glassEdge
         }
     }
 
-    // The glass of a dialog: the dialog fill, a fine edge, and the light
-    // falling on its top.
-    component DialogGlass: Rectangle {
-        color: Theme.dialogFill
-        radius: Theme.radiusDialog
-        border.width: 1
-        border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: 1
-            radius: parent.radius - 1
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.light ? 0.40 : 0.06) }
-                GradientStop { position: 0.22; color: Qt.rgba(1, 1, 1, 0) }
-            }
-        }
-        Rectangle {
-            anchors.top: parent.top
-            anchors.topMargin: 1
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: parent.width - parent.radius * 2
-            height: 1
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0) }
-                GradientStop { position: 0.5; color: Theme.glassStrokeTop }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
-            }
-        }
-    }
+    // The sheet of a dialog (GlassDialog draws the same).
+    component DialogGlass: Plate { level: "dialog" }
 
-    // The glass of a menu.
-    component MenuGlass: Rectangle {
-        color: Theme.menuFill
-        radius: 16
-        border.width: 1
-        border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
+    // The surface of a menu: the overlay level, with its shadow.
+    component MenuGlass: Plate {
+        level: "overlay"
+        radius: Theme.radiusRow + Theme.space1
     }
 
     // Under a row of tabs: the hairline the chosen tab's accent mark sits
@@ -362,17 +199,18 @@ Item {
         }
     }
 
-    // A tag on a cover: on a chip of frosted glass of its own, so it reads
+    // A tag on a cover: on a solid chip of the overlay surface, so it reads
     // over any picture.
     component CoverTag: Rectangle {
         property alias text: coverTagInner.text
         property alias tone: coverTagInner.tone
         property alias mono: coverTagInner.mono
         property alias iconName: coverTagInner.iconName
+        property alias maximumWidth: coverTagInner.maximumWidth
         implicitWidth: coverTagInner.implicitWidth
         implicitHeight: coverTagInner.implicitHeight
         radius: height / 2
-        color: Theme.light ? Qt.rgba(1, 1, 1, 0.90) : Qt.rgba(22 / 255, 22 / 255, 24 / 255, 0.82)
+        color: Theme.surfaceOverlay
         Tag {
             id: coverTagInner
             anchors.fill: parent
