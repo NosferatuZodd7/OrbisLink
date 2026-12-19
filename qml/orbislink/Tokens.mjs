@@ -387,7 +387,8 @@ export const TOKENS = {
         ],
         "pulseBeat": 1200,
         "pulseBeatsMax": 3,
-        "skeletonSweep": 1300
+        "skeletonSweep": 1300,
+        "spinnerTurn": 900
     }
 };
 

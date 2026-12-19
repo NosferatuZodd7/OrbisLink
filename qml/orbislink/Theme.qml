@@ -247,6 +247,7 @@ QtObject {
     // baselines sit on the grid.
     readonly property int lineBody: Tokens.TOKENS.type.typeBody.line
     readonly property int lineCaption: Tokens.TOKENS.type.typeCaption.line
+    readonly property int lineHeading: Tokens.TOKENS.type.typeHeading.line
 
     function fontOf(role) {
         var t = Tokens.TOKENS.type[role]
@@ -271,6 +272,12 @@ QtObject {
     // a spinner turns unless Off.
     readonly property bool loops: motion === "full"
     readonly property bool spinnerTurns: motion !== "off"
+    // One beat of a pulse (three at most, then still), one skeleton sweep,
+    // one turn of a spinner: the same rhythm everywhere.
+    readonly property int pulseBeat: Tokens.TOKENS.motion.pulseBeat
+    readonly property int pulseBeatsMax: Tokens.TOKENS.motion.pulseBeatsMax
+    readonly property int skeletonSweep: Tokens.TOKENS.motion.skeletonSweep
+    readonly property int spinnerTurn: Tokens.TOKENS.motion.spinnerTurn
     // easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease
     readonly property var ease: Tokens.TOKENS.motion.ease.concat([1, 1])
     property int tooltipDelay: 500
