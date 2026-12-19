@@ -57,7 +57,12 @@ Plate {
         implicitHeight: 40
         Accessible.role: Accessible.Button
         Accessible.name: text
+        Accessible.description: note
         Accessible.onPressAction: item.clicked()
+        // The note in words only when the name still fits beside it (a long
+        // name in pt-PT); otherwise it folds to the grey dot, never cutting the name.
+        readonly property bool noteFits: glyph.x + glyph.width + 12 + navLabel.implicitWidth + 6
+                                         + noteText.implicitWidth + 12 + 10 <= width
         activeFocusOnTab: visible
         Keys.onReturnPressed: item.clicked()
         Keys.onEnterPressed: item.clicked()
@@ -93,6 +98,7 @@ Plate {
             color: item.selected ? Theme.ink : mouse.containsMouse ? Theme.text : Theme.textSecondary
         }
         Text {
+            id: navLabel
             visible: !nav.compact
             anchors.left: glyph.right
             anchors.leftMargin: 12
@@ -113,7 +119,15 @@ Plate {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
             Rectangle {
-                visible: item.note.length > 0
+                visible: item.note.length > 0 && !item.noteFits && item.badge === 0
+                anchors.verticalCenter: parent.verticalCenter
+                width: 8
+                height: 8
+                radius: 4
+                color: Theme.textSecondary
+            }
+            Rectangle {
+                visible: item.note.length > 0 && item.noteFits
                 anchors.verticalCenter: parent.verticalCenter
                 width: noteText.implicitWidth + 12
                 height: 18
@@ -205,9 +219,11 @@ Plate {
             gap: 0
             visible: item.activeFocus
         }
-        ToolTip.visible: (mouse.containsMouse || item.activeFocus) && (nav.compact || item.hint.length > 0)
+        readonly property bool noteHidden: item.note.length > 0 && (nav.compact || !item.noteFits)
+        ToolTip.visible: (mouse.containsMouse || item.activeFocus) && (nav.compact || item.hint.length > 0 || noteHidden)
         ToolTip.delay: nav.compact ? 150 : 700
-        ToolTip.text: (nav.compact ? item.text + (item.hint.length > 0 ? " — " + item.hint : "") : item.hint)
+        ToolTip.text: [nav.compact ? item.text : "", item.hint, noteHidden ? item.note : ""]
+                      .filter(function (part) { return part.length > 0 }).join(" — ")
                       + (item.note.length > 0 ? "\n" + nav.noFtpHint : "")
     }
 

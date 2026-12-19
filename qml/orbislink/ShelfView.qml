@@ -521,7 +521,7 @@ FocusScope {
                     id: search
                     Layout.preferredWidth: 240
                     Layout.minimumWidth: 140
-                    Layout.preferredHeight: 34
+                    Layout.preferredHeight: Theme.controlHeight
                     leftPadding: 34
                     placeholderText: view.home || shelf.level === "search" ? qsTr("Search every place") : qsTr("Search here")
                     text: shelf.query

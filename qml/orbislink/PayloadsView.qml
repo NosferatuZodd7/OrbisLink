@@ -509,12 +509,13 @@ Item {
                                         font.weight: Font.Bold
                                         font.letterSpacing: -0.3
                                     }
+                                    // Whole, on two lines in a narrow card (pt-PT).
                                     Text {
                                         Layout.fillWidth: true
-                                        elide: Text.ElideRight
+                                        wrapMode: Text.WordWrap
                                         text: modelData.label
                                         color: Theme.textSecondary
-                                        font.pixelSize: 11
+                                        font.pixelSize: Theme.fontCaption
                                     }
                                 }
                             }

@@ -627,6 +627,9 @@ Item {
             ornate: true
             Layout.fillWidth: true
             implicitHeight: heroColumn.implicitHeight + 32
+            // Never squeezed under its words and buttons (a short window):
+            // the list below gives up the room instead.
+            Layout.minimumHeight: implicitHeight
 
             readonly property int onConsole: root.counts.all - root.counts.vault - root.counts.usb
             readonly property int onPc: root.counts.same + root.counts.changed + root.counts.older + root.counts.vault
@@ -802,7 +805,7 @@ Item {
                     Text {
                         visible: !saves.busy && root.openGame.length > 0 && saves.source === root.streamAddress
                         Layout.fillWidth: true
-                        elide: Text.ElideRight
+                        wrapMode: Text.WordWrap
                         text: qsTr("%1 is open: its saves wait until it closes.")
                               .arg(root.openGameName.length > 0 ? root.openGameName : root.openGame)
                         color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
@@ -1679,7 +1682,8 @@ Item {
                 Layout.maximumWidth: 240
                 Layout.alignment: Qt.AlignVCenter
                 ToolTip.visible: hovered
-                ToolTip.text: qsTr("Open the folder on the PC (right click to change it)")
+                // The path whole, as the label may be cut.
+                ToolTip.text: saves.vaultFolder + "\n" + qsTr("Open the folder on the PC (right click to change it)")
                 onClicked: saves.openVaultFolder()
                 TapHandler {
                     acceptedButtons: Qt.RightButton

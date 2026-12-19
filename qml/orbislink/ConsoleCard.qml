@@ -344,12 +344,10 @@ Item {
     StyledToolButton {
         id: cornerButton
         x: parent.width - width - 14
-        y: 16
-        width: 32
-        height: 32
+        y: 18
+        chip: true
         visible: card.available && card.current
         iconName: "link"
-        iconSize: 16
         Accessible.name: ToolTip.text
         ToolTip.visible: hovered
         ToolTip.text: card.registered ? qsTr("Register this PC again")
@@ -358,13 +356,11 @@ Item {
     }
     StyledToolButton {
         x: parent.width - width - 14
-        y: 16
-        width: 32
-        height: 32
+        y: 18
+        chip: true
         visible: !card.current
         danger: card.confirmRemoval
         iconName: "close"
-        iconSize: 16
         Accessible.name: ToolTip.text
         ToolTip.visible: hovered
         ToolTip.text: qsTr("Remove this console from the list")
@@ -413,6 +409,10 @@ Item {
                 width: Math.max(0, accountChip.width - accountChip.chrome)
                 elide: Text.ElideRight
                 text: card.accountLabel
+                // Cut in a narrow card: whole under the pointer.
+                ToolTip.visible: chipArea.containsMouse && truncated && !accountMenu.visible
+                ToolTip.text: text
+                ToolTip.delay: Theme.tooltipDelay
                 color: Theme.text
                 font.pixelSize: 11
                 font.weight: Font.Medium

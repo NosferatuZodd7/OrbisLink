@@ -239,7 +239,8 @@ Item {
         Rectangle {
             id: addressPill
             Layout.fillWidth: true
-            implicitHeight: 40
+            // A 36 px pill with 28 px chips inside it, 4 px from its edge.
+            implicitHeight: Theme.controlHeight
             radius: height / 2
             color: Theme.light ? (pathField.activeFocus ? Qt.rgba(1, 1, 1, 0.95) : Theme.lightWell)
                                : Qt.rgba(0, 0, 0, pathField.activeFocus ? 0.30 : 0.20)
@@ -267,9 +268,7 @@ Item {
 
                 StyledToolButton {
                     iconName: "arrow-up"
-                    iconSize: 16
-                    implicitWidth: 32
-                    implicitHeight: 32
+                    chip: true
                     onClicked: app.ftpUp()
                     enabled: !app.ftpBusy
                     Accessible.name: qsTr("Up one folder")
@@ -285,7 +284,7 @@ Item {
                 StyledField {
                     id: pathField
                     Layout.fillWidth: true
-                    implicitHeight: 34
+                    implicitHeight: Theme.chipHeight
                     leftPadding: 10
                     rightPadding: 8
                     text: app.ftpPath
@@ -300,9 +299,7 @@ Item {
                 // stay where they are, with nothing over them.
                 StyledToolButton {
                     iconName: "refresh"
-                    iconSize: 16
-                    implicitWidth: 32
-                    implicitHeight: 32
+                    chip: true
                     spinning: app.ftpBusy
                     onClicked: app.ftpRefresh()
                     enabled: !app.ftpBusy
@@ -316,9 +313,7 @@ Item {
                     id: serverButton
                     visible: app.ftpAdvancedMode
                     iconName: "server"
-                    iconSize: 15
-                    implicitWidth: 32
-                    implicitHeight: 32
+                    chip: true
                     Accessible.name: qsTr("The console's FTP server")
                     ToolTip.visible: hovered
                     ToolTip.delay: 400
@@ -420,7 +415,7 @@ Item {
             visible: app.files.total > 0 || filterField.text.length > 0
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: 32
+                implicitHeight: Theme.controlHeight
                 radius: height / 2
                 color: Theme.light ? (filterField.activeFocus ? Qt.rgba(1, 1, 1, 0.95) : Theme.lightWell)
                                    : Qt.rgba(0, 0, 0, filterField.activeFocus ? 0.30 : 0.20)
@@ -431,7 +426,7 @@ Item {
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 11
-                    anchors.rightMargin: 3
+                    anchors.rightMargin: Theme.space1
                     spacing: 2
                     Icon {
                         name: "search"
@@ -441,7 +436,7 @@ Item {
                     StyledField {
                         id: filterField
                         Layout.fillWidth: true
-                        implicitHeight: 30
+                        implicitHeight: Theme.chipHeight
                         leftPadding: 6
                         rightPadding: 4
                         font.pixelSize: Theme.fontSmall
@@ -462,9 +457,7 @@ Item {
                     StyledToolButton {
                         visible: filterField.text.length > 0
                         iconName: "close"
-                        iconSize: 12
-                        implicitWidth: 26
-                        implicitHeight: 26
+                        chip: true
                         Accessible.name: qsTr("Clear the filter")
                         onClicked: filterField.text = ""
                     }
@@ -473,9 +466,6 @@ Item {
             StyledToolButton {
                 id: sortButton
                 iconName: "arrow-up-down"
-                iconSize: 15
-                implicitWidth: 32
-                implicitHeight: 32
                 readonly property string keyName: app.files.sortKey === "size" ? qsTr("size")
                                                 : app.files.sortKey === "date" ? qsTr("date") : qsTr("name")
                 Accessible.name: qsTr("Order")
@@ -1142,7 +1132,7 @@ Item {
         Rectangle {
             Layout.fillWidth: true
             visible: !root.picking
-            implicitHeight: 42
+            implicitHeight: Theme.controlHeight
             radius: height / 2
             color: Theme.light ? (newFolderName.activeFocus ? Qt.rgba(1, 1, 1, 0.95) : Theme.lightWell)
                                : Qt.rgba(0, 0, 0, newFolderName.activeFocus ? 0.30 : 0.20)
@@ -1164,7 +1154,7 @@ Item {
                 StyledField {
                     id: newFolderName
                     Layout.fillWidth: true
-                    implicitHeight: 34
+                    implicitHeight: Theme.chipHeight
                     leftPadding: 4
                     font.pixelSize: Theme.fontSmall
                     placeholderText: qsTr("New folder name")
@@ -1176,7 +1166,7 @@ Item {
                     }
                 }
                 StyledButton {
-                    implicitHeight: 34
+                    chip: true
                     text: qsTr("Create")
                     primary: enabled
                     enabled: newFolderName.text.trim().length > 0 && !app.ftpBusy
@@ -1214,9 +1204,22 @@ Item {
         topPadding: 8
         bottomPadding: 8
 
+        // Kept inside the window's pane, wider as it now may be.
+        margins: Theme.space4
+        // As wide as its widest shown item, so no item is cut (pt-PT).
+        readonly property real widest: {
+            var w = 0
+            for (var i = 0; i < count; ++i) {
+                var item = itemAt(i)
+                if (item && item.visible && item.naturalWidth !== undefined)
+                    w = Math.max(w, item.naturalWidth)
+            }
+            return w
+        }
+
         // Floating glass, with its soft shadow and lit upper edge.
         background: Plate {
-            implicitWidth: 300
+            implicitWidth: Math.min(520, Math.max(300, rowMenu.widest))
             level: "secondary"
             radius: 16
             color: Theme.menuFill

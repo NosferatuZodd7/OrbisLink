@@ -164,13 +164,25 @@ ColumnLayout {
 
         RowLayout {
             id: toolRow
+            // Room for "Only matching lines" in words: counted with them, so
+            // folding them does not unfold them again.
+            readonly property bool roomy: width >= implicitWidth
+                                          + (onlyMatching.text.length > 0 ? 0
+                                             : onlyMatchingMetrics.advanceWidth + onlyMatching.iconSize
+                                               + Theme.space2 + 2 * Theme.space3 - Theme.chipHeight)
             anchors.fill: parent
             anchors.leftMargin: 6
             anchors.rightMargin: 16
             spacing: 8
+            TextMetrics {
+                id: onlyMatchingMetrics
+                font: Theme.typeChip
+                text: onlyMatching.label
+            }
             StyledField {
                 id: searchField
                 Layout.fillWidth: true
+                Layout.minimumWidth: 160
                 Layout.maximumWidth: 300
                 leftPadding: 38
                 placeholderText: qsTr("search the console's log")
@@ -216,9 +228,15 @@ ColumnLayout {
                 font.pixelSize: Theme.fontCaption
             }
             StyledButton {
+                id: onlyMatching
+                readonly property string label: qsTr("Only matching lines")
                 chip: true
                 iconName: "filter"
-                text: qsTr("Only matching lines")
+                // Its icon alone when the row is short (pt-PT): the words in the tooltip.
+                text: toolRow.roomy ? label : ""
+                Accessible.name: label
+                ToolTip.visible: hovered && text.length === 0
+                ToolTip.text: label
                 primary: klog.filterOnly
                 enabled: klog.search.length > 0 || klog.filterOnly
                 onClicked: klog.filterOnly = !klog.filterOnly

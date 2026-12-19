@@ -313,7 +313,7 @@ ColumnLayout {
                                      ? qsTr("Starts with FTP") : qsTr("Starts with Remote Play"))
                             color: Theme.textSecondary
                             font.pixelSize: 12
-                            elide: Text.ElideRight
+                            wrapMode: Text.WordWrap
                             Layout.fillWidth: true
                         }
                         RowLayout {
@@ -332,10 +332,9 @@ ColumnLayout {
                                     : manager.hostIdOf(row.modelData).length > 0
                                         ? qsTr("not registered")
                                         : qsTr("registration unknown until it answers"))
-                                color: row.registration ? (Theme.light ? Qt.darker(Theme.ok, 1.3) : Theme.ok)
-                                                        : Theme.textSecondary
+                                color: row.registration ? Theme.okText : Theme.textSecondary
                                 font.pixelSize: Theme.fontSmall
-                                elide: Text.ElideRight
+                                wrapMode: Text.WordWrap
                             }
                         }
                     }

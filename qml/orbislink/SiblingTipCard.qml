@@ -103,10 +103,8 @@ Item {
                 id: closeButton
                 objectName: "siblingTipClose"
                 Layout.rightMargin: 12
-                implicitWidth: 32
-                implicitHeight: 32
+                chip: true
                 iconName: "close"
-                iconSize: 16
                 onClicked: tip.dismiss()
                 Accessible.name: qsTr("Remove this tip")
                 ToolTip.visible: hovered

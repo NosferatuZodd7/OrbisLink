@@ -42,77 +42,80 @@ ColumnLayout {
     readonly property bool stacked: header.width > 0 && actionRow.implicitWidth > 0
                                     && titleNeed + actionRow.implicitWidth > header.width
 
-    RowLayout {
+    // The title's row. The actions sit at its right edge, placed by hand
+    // and not by the row's layout: a layout that gains and loses them as
+    // the page narrows can keep a stale width and push them past the page.
+    Item {
         id: topRow
         Layout.fillWidth: true
-        spacing: 16
+        implicitHeight: Math.max(titleBlock.implicitHeight, header.stacked ? 0 : actionRow.implicitHeight)
 
-        // The page's icon in a small disc of glass.
-        Rectangle {
-            visible: header.iconName.length > 0
-            Layout.alignment: Qt.AlignVCenter
-            implicitWidth: 48
-            implicitHeight: 48
-            radius: 24
-            color: Theme.controlFill
-            border.width: 1
-            border.color: Theme.light ? Theme.lightHairline : Theme.glassEdge
+        RowLayout {
+            id: titleBlock
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.rightMargin: header.stacked ? 0 : actionRow.implicitWidth + 16
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 16
+
+            // The page's icon in a small disc of glass.
             Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: width / 2
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.light ? 0.5 : 0.10) }
-                    GradientStop { position: 0.6; color: Qt.rgba(1, 1, 1, 0) }
+                visible: header.iconName.length > 0
+                Layout.alignment: Qt.AlignVCenter
+                implicitWidth: 48
+                implicitHeight: 48
+                radius: 24
+                color: Theme.controlFill
+                border.width: 1
+                border.color: Theme.light ? Theme.lightHairline : Theme.glassEdge
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 1
+                    radius: width / 2
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.light ? 0.5 : 0.10) }
+                        GradientStop { position: 0.6; color: Qt.rgba(1, 1, 1, 0) }
+                    }
+                }
+                Icon {
+                    anchors.centerIn: parent
+                    name: header.iconName
+                    size: 21
+                    color: Theme.ink
                 }
             }
-            Icon {
-                anchors.centerIn: parent
-                name: header.iconName
-                size: 21
-                color: Theme.ink
-            }
-        }
 
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 3
-            Eyebrow {
+            ColumnLayout {
                 Layout.fillWidth: true
-                visible: header.eyebrow.length > 0
-                text: header.eyebrow
+                spacing: 3
+                Eyebrow {
+                    Layout.fillWidth: true
+                    visible: header.eyebrow.length > 0
+                    text: header.eyebrow
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: header.title
+                    textFormat: Text.PlainText
+                    color: Theme.ink
+                    font.family: Theme.fontDisplay
+                    font.pixelSize: Theme.fontTitle
+                    font.weight: Font.Bold
+                    font.letterSpacing: -0.4
+                    elide: Text.ElideRight
+                }
+                Text {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 2
+                    visible: header.subtitle.length > 0
+                    text: header.subtitle
+                    textFormat: Text.PlainText
+                    color: Theme.textSecondary
+                    font.pixelSize: 13
+                    // Whole: a long translation takes a third line, never "…".
+                    wrapMode: Text.WordWrap
+                }
             }
-            Text {
-                Layout.fillWidth: true
-                text: header.title
-                textFormat: Text.PlainText
-                color: Theme.ink
-                font.family: Theme.fontDisplay
-                font.pixelSize: Theme.fontTitle
-                font.weight: Font.Bold
-                font.letterSpacing: -0.4
-                elide: Text.ElideRight
-            }
-            Text {
-                Layout.fillWidth: true
-                Layout.topMargin: 2
-                visible: header.subtitle.length > 0
-                text: header.subtitle
-                textFormat: Text.PlainText
-                color: Theme.textSecondary
-                font.pixelSize: 13
-                wrapMode: Text.WordWrap
-                maximumLineCount: 2
-                elide: Text.ElideRight
-            }
-        }
-
-        Item {
-            id: actionsBeside
-            visible: !header.stacked
-            Layout.alignment: Qt.AlignVCenter
-            implicitWidth: header.stacked ? 0 : actionRow.implicitWidth
-            implicitHeight: header.stacked ? 0 : actionRow.implicitHeight
         }
     }
     // The actions' own line, when stacked.
@@ -125,7 +128,8 @@ ColumnLayout {
     }
     RowLayout {
         id: actionRow
-        parent: header.stacked ? actionsBelow : actionsBeside
+        parent: header.stacked ? actionsBelow : topRow
+        x: header.stacked ? 0 : (parent ? parent.width - width : 0)
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         spacing: 8
     }

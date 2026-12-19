@@ -144,62 +144,91 @@ Dialog {
     }
 
     footer: Item {
-        implicitHeight: Theme.dialogFooter
-        RowLayout {
+        implicitHeight: dialog.tab === 0 ? Math.max(Theme.dialogFooter, appFooter.implicitHeight + 2 * Theme.dialogInner)
+                                         : Theme.dialogFooter
+        // The log's path beside the buttons; on a line of its own above them
+        // when they leave it no room (pt-PT, 150 %). The buttons wrap onto a
+        // second line when even a line of their own is too narrow.
+        Item {
+            id: appFooter
+            readonly property bool stacked: appButtons.rowWidth + 200 > width
             visible: dialog.tab === 0
-            anchors.fill: parent
-            anchors.margins: Theme.dialogInner
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
             anchors.leftMargin: Theme.dialogMargin
             anchors.rightMargin: Theme.dialogMargin
-            spacing: 8
-            Icon {
-                name: "file"
-                size: 14
-                color: Theme.textSecondary
-            }
-            Text {
-                Layout.fillWidth: true
-                text: app.logFilePath()
-                color: Theme.textSecondary
-                font.family: Theme.fontMono
-                font.pixelSize: Theme.fontCaption
-                elide: Text.ElideMiddle
-                ToolTip.visible: pathHover.hovered && truncated
-                ToolTip.text: text
-                HoverHandler { id: pathHover }
-            }
-            StyledButton {
-                text: qsTr("Copy everything")
-                iconName: "copy"
-                onClicked: app.copyDiagnosticsToClipboard()
-            }
-            // Opt-in: addresses, MAC addresses, ids and names taken out.
-            StyledButton {
-                text: qsTr("Save a report to share")
-                iconName: "shield-check"
-                ToolTip.visible: hovered
-                ToolTip.delay: 400
-                ToolTip.text: qsTr("Saves the report to the desktop with addresses, MAC addresses, ids and names "
-                                   + "taken out. Read it before you send it.")
-                onClicked: {
-                    var path = app.exportSharedReport("")
-                    if (path.length > 0)
-                        app.openLocalFolder(path)
+            implicitHeight: stacked ? appPath.implicitHeight + Theme.space2 + appButtons.height
+                                    : appButtons.height
+            RowLayout {
+                id: appPath
+                anchors.left: parent.left
+                anchors.right: appFooter.stacked ? parent.right : appButtons.left
+                anchors.rightMargin: appFooter.stacked ? 0 : Theme.space2
+                y: appFooter.stacked ? 0 : Math.round((appButtons.height - height) / 2)
+                spacing: Theme.space2
+                Icon {
+                    name: "file"
+                    size: Theme.iconInline
+                    color: Theme.textSecondary
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: app.logFilePath()
+                    color: Theme.textSecondary
+                    font.family: Theme.fontMono
+                    font.pixelSize: Theme.fontCaption
+                    elide: Text.ElideMiddle
+                    ToolTip.visible: pathHover.hovered && truncated
+                    ToolTip.text: text
+                    HoverHandler { id: pathHover }
                 }
             }
-            StyledButton {
-                text: qsTr("Save to…")
-                iconName: "folder"
-                onClicked: diagnosticsDestination.open()
-            }
-            StyledButton {
-                text: qsTr("Save to the desktop")
-                iconName: "save"
-                primary: true
-                onClicked: {
-                    var path = app.exportDiagnostics("")
-                    if (path.length > 0)
-                        app.openLocalFolder(path)
+            Flow {
+                id: appButtons
+                readonly property real rowWidth: copyButton.implicitWidth + reportButton.implicitWidth
+                                                 + saveToButton.implicitWidth + desktopButton.implicitWidth + 3 * spacing
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                width: Math.min(parent.width, rowWidth)
+                spacing: Theme.space2
+                StyledButton {
+                    id: copyButton
+                    text: qsTr("Copy everything")
+                    iconName: "copy"
+                    onClicked: app.copyDiagnosticsToClipboard()
+                }
+                // Opt-in: addresses, MAC addresses, ids and names taken out.
+                StyledButton {
+                    id: reportButton
+                    text: qsTr("Save a report to share")
+                    iconName: "shield-check"
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 400
+                    ToolTip.text: qsTr("Saves the report to the desktop with addresses, MAC addresses, ids and names "
+                                       + "taken out. Read it before you send it.")
+                    onClicked: {
+                        var path = app.exportSharedReport("")
+                        if (path.length > 0)
+                            app.openLocalFolder(path)
+                    }
+                }
+                StyledButton {
+                    id: saveToButton
+                    text: qsTr("Save to…")
+                    iconName: "folder"
+                    onClicked: diagnosticsDestination.open()
+                }
+                StyledButton {
+                    id: desktopButton
+                    text: qsTr("Save to the desktop")
+                    iconName: "save"
+                    primary: true
+                    onClicked: {
+                        var path = app.exportDiagnostics("")
+                        if (path.length > 0)
+                            app.openLocalFolder(path)
+                    }
                 }
             }
         }
@@ -356,7 +385,7 @@ Dialog {
                     Layout.fillWidth: true
                     Layout.maximumWidth: 360
                     leftPadding: 38
-                    placeholderText: qsTr("filter (e.g. Remote Play, FAILED, FTP)")
+                    placeholderText: qsTr("Filter the lines")
                     text: dialog.filter
                     onTextChanged: dialog.filter = text
                     Icon {

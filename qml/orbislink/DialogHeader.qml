@@ -28,8 +28,8 @@ Item {
     // glass (not only on hover), brightening under the mouse.
     component GlassDisc: StyledToolButton {
         id: disc
-        implicitWidth: 34
-        implicitHeight: 34
+        implicitWidth: Theme.controlHeight
+        implicitHeight: Theme.controlHeight
         background: Rectangle {
             radius: width / 2
             color: disc.hovered || disc.down ? Theme.controlHover : Theme.controlFill
