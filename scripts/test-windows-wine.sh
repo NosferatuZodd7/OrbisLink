@@ -25,6 +25,7 @@ fi
 
 export WINEPREFIX="${WINEPREFIX:-$WORK/wineprefix}"
 export WINEDEBUG="${WINEDEBUG:--all}"
+TEST_TIMEOUT="${ORBISLINK_TEST_TIMEOUT:-120}"
 
 shopt -s nullglob
 executables=("$TESTS_DIR"/*.exe)
@@ -38,8 +39,15 @@ failures=0
 for executable in "${executables[@]}"; do
 	name="$(basename "$executable")"
 	printf '%-30s ' "$name"
-	if output="$("$WINE" "$executable" 2>/dev/null)"; then
+	# A hung test fails alone after ORBISLINK_TEST_TIMEOUT seconds instead of holding the job for hours.
+	status=0
+	output="$(timeout -k 10 "$TEST_TIMEOUT" "$WINE" "$executable" 2>/dev/null)" || status=$?
+	if [ "$status" -eq 0 ]; then
 		echo "${output##*$'\n'}"
+	elif [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
+		echo "TIMED OUT after ${TEST_TIMEOUT}s"
+		echo "$output"
+		failures=$((failures + 1))
 	else
 		echo "FAILED"
 		echo "$output"
