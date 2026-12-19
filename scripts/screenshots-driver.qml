@@ -226,9 +226,20 @@ Item {
                 throw new Error(sheet.errorString())
             sheet.createObject(window.contentItem)
         }],
+        // The shared patterns and the state views (PatternSheet.qml, from
+        // scripts/screenshots-patterns.qml).
+        "patterns": [1500, function () { patternSheet("patterns") }],
+        "states": [1500, function () { patternSheet("states") }],
         // The console's log (--demo-log opens the diagnostics at 1.8 s).
         "klog": [2400, function () { diagnosticsDialog.tab = 1 }]
     })
+
+    function patternSheet(part) {
+        var sheet = Qt.createComponent("PatternSheet.qml")
+        if (sheet.status !== Component.Ready)
+            throw new Error(sheet.errorString())
+        sheet.createObject(window.contentItem, { part: part })
+    }
 
     property var steps: []
     function advance() {
