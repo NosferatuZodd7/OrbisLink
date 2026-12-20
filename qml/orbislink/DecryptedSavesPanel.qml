@@ -232,7 +232,6 @@ Item {
                         visible: card.item.ok
                         anchors.verticalCenter: parent.verticalCenter
                         chip: true
-                        primary: true
                         iconName: "lock"
                         text: qsTr("Prepare for use…")
                         enabled: !saves.decryptedBusy && !saves.busy
