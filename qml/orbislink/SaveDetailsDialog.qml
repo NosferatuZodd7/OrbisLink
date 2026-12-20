@@ -134,6 +134,10 @@ GlassDialog {
         clip: true
         contentWidth: availableWidth
         implicitHeight: body.implicitHeight
+        // Shown for good while the facts run past the bottom, so the cut reads as "more below".
+        ScrollBar.vertical.policy: scroll.contentHeight > scroll.availableHeight ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
+        // The rail in a gutter of its own, never over the wells' edges.
+        rightPadding: ScrollBar.vertical.visible ? ScrollBar.vertical.width + Theme.space2 : 0
 
         Column {
             id: body
