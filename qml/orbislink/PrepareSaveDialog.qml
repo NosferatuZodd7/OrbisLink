@@ -51,14 +51,9 @@ Item {
     }
 
     // ── what, for whom, by which PS5, and where to afterwards
-    Dialog {
+    GlassDialog {
         id: setup
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(600, parent.width - 32)
-        height: Math.min(implicitHeight, parent.height - 32)
-        modal: true
-        padding: 0
+        height: Math.min(implicitHeight, parent ? parent.height - 2 * Theme.space6 : implicitHeight)
 
         // The account chosen (base64), or "typed" for the field below.
         property string account: ""
@@ -99,118 +94,58 @@ Item {
                                          && (helper.ready === true || agree.checked)
                                          && (!sendAfter.checked || sendConsole !== null)
 
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: DialogHeader {
-            eyebrow: qsTr("Needs a jailbroken PS5")
-            title: qsTr("Prepare “%1” for use").arg(prep.titleOf(prep.item))
-            dialog: setup
-        }
+        eyebrow: qsTr("Needs a jailbroken PS5")
+        title: qsTr("Prepare “%1” for use").arg(prep.titleOf(prep.item))
         contentItem: ScrollView {
             id: setupScroll
             clip: true
             contentWidth: availableWidth
-            implicitHeight: setupBody.implicitHeight + 8
+            implicitHeight: setupBody.implicitHeight
             Column {
                 id: setupBody
-                x: Theme.dialogMargin
-                width: setupScroll.availableWidth - Theme.dialogMargin * 2
-                topPadding: 4
-                spacing: 8
+                width: setupScroll.availableWidth
+                spacing: Theme.space2
 
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
-                    font.pixelSize: 13
+                    font: Theme.typeBody
                     text: qsTr("A game only loads a save once a console has encrypted it. A copy of this folder is "
                                + "made for the account chosen, the PS5 chosen encrypts it, and the result is kept in "
                                + "the vault as that account's save. This folder is not changed.")
                 }
 
                 Eyebrow {
-                    topPadding: 6
+                    topPadding: Theme.space2
                     text: qsTr("For the account")
                 }
                 Repeater {
                     model: app.accounts
-                    Rectangle {
+                    ListRow {
                         required property var modelData
-                        readonly property bool current: setup.account === modelData.accountId
                         width: setupBody.width
-                        height: 44
-                        radius: 10
-                        color: current ? Theme.accentFill : accountPick.containsMouse ? Theme.controlHover : Theme.panelAltFill
-                        border.width: 1
-                        border.color: current ? Theme.alpha(Theme.accent, 0.6) : Theme.glassEdge
-                        Icon {
-                            x: 12
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: parent.current ? "check" : "user"
-                            size: 15
-                            color: parent.current ? Theme.accent : Theme.textSecondary
-                        }
-                        Text {
-                            x: 37
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 37 - accountNumber.width - 24
-                            elide: Text.ElideRight
-                            text: parent.modelData.label
-                            color: Theme.text
-                            font.pixelSize: 13
-                            font.weight: Font.Medium
-                        }
-                        Text {
-                            id: accountNumber
-                            anchors.right: parent.right
-                            anchors.rightMargin: 12
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: prep.accountShown(parent.modelData.accountId)
+                        title: modelData.label
+                        trailing: prep.accountShown(modelData.accountId)
+                        selected: setup.account === modelData.accountId
+                        leading: Icon {
+                            name: "user"
+                            size: Theme.iconControl
                             color: Theme.textSecondary
-                            font.family: Theme.fontMono
-                            font.pixelSize: 12
                         }
-                        MouseArea {
-                            id: accountPick
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: setup.account = parent.modelData.accountId
-                        }
+                        onActivated: setup.account = modelData.accountId
                     }
                 }
-                Rectangle {
-                    readonly property bool current: setup.account === "typed"
+                ListRow {
                     width: setupBody.width
-                    height: 44
-                    radius: 10
-                    color: current ? Theme.accentFill : typedPick.containsMouse ? Theme.controlHover : Theme.panelAltFill
-                    border.width: 1
-                    border.color: current ? Theme.alpha(Theme.accent, 0.6) : Theme.glassEdge
-                    Icon {
-                        x: 12
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: parent.current ? "check" : "pencil"
-                        size: 15
-                        color: parent.current ? Theme.accent : Theme.textSecondary
+                    title: qsTr("Another Account ID")
+                    selected: setup.account === "typed"
+                    leading: Icon {
+                        name: "pencil"
+                        size: Theme.iconControl
+                        color: Theme.textSecondary
                     }
-                    Text {
-                        x: 37
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 49
-                        elide: Text.ElideRight
-                        text: qsTr("Another Account ID")
-                        color: Theme.text
-                        font.pixelSize: 13
-                        font.weight: Font.Medium
-                    }
-                    MouseArea {
-                        id: typedPick
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: setup.account = "typed"
-                    }
+                    onActivated: setup.account = "typed"
                 }
                 AccountIdField {
                     id: typedAccount
@@ -219,16 +154,14 @@ Item {
                 }
 
                 Eyebrow {
-                    topPadding: 6
+                    topPadding: Theme.space2
                     text: qsTr("Encrypted by")
                 }
                 // No PS5: said now, not halfway through.
-                Text {
+                Banner {
                     visible: setup.consoles.length === 0
                     width: setupBody.width
-                    wrapMode: Text.WordWrap
-                    color: Theme.warn
-                    font.pixelSize: 12
+                    tone: "warn"
                     text: qsTr("No PS5 in the app's list of consoles. Only a console can encrypt a save, and here "
                                + "that takes a jailbroken PS5 with an ELF loader (port 9021): add one in Consoles "
                                + "first. A PS4 alone cannot do it here.")
@@ -252,7 +185,7 @@ Item {
                     width: setupBody.width
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
-                    font.pixelSize: 11
+                    font: Theme.typeCaption
                     text: qsTr("Jailbroken, with an ELF loader on port 9021. It works for a PS4 game's save as for a "
                                + "PS5 one.")
                 }
@@ -261,22 +194,22 @@ Item {
                 Rectangle {
                     visible: setup.helper.ready !== true && setup.consoles.length > 0
                     width: setupBody.width
-                    height: helperColumn.implicitHeight + 24
-                    radius: 10
-                    color: Theme.panelAltFill
-                    border.width: 1
-                    border.color: Theme.glassEdge
+                    height: helperColumn.implicitHeight + 2 * Theme.space3
+                    radius: Theme.radiusRow
+                    color: Theme.surfaceSunken
+                    border.width: Theme.hairline
+                    border.color: Theme.strokeSubtle
                     Column {
                         id: helperColumn
-                        x: 12
-                        y: 12
-                        width: parent.width - 24
-                        spacing: 6
+                        x: Theme.space3
+                        y: Theme.space3
+                        width: parent.width - 2 * Theme.space3
+                        spacing: Theme.space2
                         Text {
                             width: parent.width
-                            wrapMode: Text.WordWrap
-                            color: Theme.text
-                            font.pixelSize: 12
+                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                            color: Theme.textPrimary
+                            font: Theme.typeCaption
                             text: qsTr("This needs GarlicTransfer's save helper, %1 (%2), by earthonion. It is not "
                                        + "part of OrbisLink: it is downloaded once, from %3 (commit %4), kept on this "
                                        + "PC, and only used if its SHA-256 is %5. It is then sent to the PS5's ELF "
@@ -293,7 +226,7 @@ Item {
                 }
 
                 Eyebrow {
-                    topPadding: 6
+                    topPadding: Theme.space2
                     text: qsTr("Afterwards")
                 }
                 StyledCheck {
@@ -308,7 +241,7 @@ Item {
                     width: setupBody.width
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
-                    font.pixelSize: 11
+                    font: Theme.typeCaption
                     text: setup.platform === "ps5"
                           ? qsTr("No PS5 to send it to in the app's list: it stays in the vault, to send later.")
                           : qsTr("No console to send it to in the app's list: it stays in the vault, to send later.")
@@ -316,7 +249,7 @@ Item {
                 Column {
                     visible: sendAfter.checked
                     width: setupBody.width
-                    spacing: 6
+                    spacing: Theme.space2
                     StyledCombo {
                         width: parent.width
                         model: setup.sendTargets.map(function (c) {
@@ -355,35 +288,28 @@ Item {
                             required property var modelData
                             visible: modelData.show !== false
                             width: setupBody.width
-                            height: visible ? warningText.implicitHeight + 2 : 0
+                            height: visible ? warningText.implicitHeight : 0
                             Icon {
-                                y: 2
+                                y: Math.round((Theme.lineCaption - Theme.iconInline) / 2)
                                 name: parent.modelData.icon
-                                size: 14
+                                size: Theme.iconInline
                                 color: parent.modelData.icon === "warning" ? Theme.warn : Theme.textSecondary
                             }
                             Text {
                                 id: warningText
-                                x: 24
-                                width: parent.width - 24
+                                x: Theme.iconInline + Theme.space3
+                                width: parent.width - x
                                 wrapMode: Text.WordWrap
                                 color: Theme.textSecondary
-                                font.pixelSize: 12
+                                font: Theme.typeCaption
                                 text: parent.modelData.text
                             }
                         }
                     }
                 }
-                Item { width: 1; height: 4 }
             }
         }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            Row {
-                anchors.right: parent.right
-                anchors.rightMargin: Theme.dialogMargin
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 8
+        footer: GlassDialog.Footer {
                 StyledButton {
                     text: qsTr("Cancel")
                     onClicked: setup.close()
@@ -403,18 +329,13 @@ Item {
                         progress.open()
                     }
                 }
-            }
         }
     }
 
     // ── the steps as they go, then how it went
-    Dialog {
+    GlassDialog {
         id: progress
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(520, parent.width - 32)
-        modal: true
-        padding: 0
+        size: "small"
         closePolicy: saves.preparing ? Popup.NoAutoClose : Popup.CloseOnEscape
 
         property var outcome: null
@@ -426,19 +347,11 @@ Item {
                                      ? [qsTr("Preparing…"), qsTr("Encrypting…"), qsTr("Keeping it in the vault…"), qsTr("Sending…")]
                                      : [qsTr("Preparing…"), qsTr("Encrypting…"), qsTr("Keeping it in the vault…")]
 
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: DialogHeader {
-            title: !progress.done ? qsTr("Preparing “%1” for use").arg(progress.saveTitle)
-                                  : progress.ok ? qsTr("“%1” is ready").arg(progress.saveTitle)
-                                                : qsTr("“%1” was not prepared").arg(progress.saveTitle)
-            dialog: progress
-        }
+        title: !progress.done ? qsTr("Preparing “%1” for use").arg(progress.saveTitle)
+                              : progress.ok ? qsTr("“%1” is ready").arg(progress.saveTitle)
+                                            : qsTr("“%1” was not prepared").arg(progress.saveTitle)
         contentItem: Column {
-            leftPadding: Theme.dialogMargin
-            rightPadding: Theme.dialogMargin
-            topPadding: 6
-            spacing: 10
+            spacing: Theme.space3
 
             // The steps: done, under way, to come.
             Repeater {
@@ -449,53 +362,43 @@ Item {
                     readonly property bool past: progress.ok || saves.prepareStep > index
                     readonly property bool now: !progress.done && saves.prepareStep === index
                     readonly property bool failed: progress.done && !progress.ok && saves.prepareStep === index
-                    width: progress.width - Theme.dialogMargin * 2
-                    height: 22
+                    width: parent.width
+                    height: Theme.tagHeight
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !parent.now
                         name: parent.failed ? "warning" : parent.past ? "check" : "minus"
-                        size: 15
+                        size: Theme.iconControl
                         color: parent.failed ? Theme.error : parent.past ? Theme.accent : Theme.textSecondary
                     }
                     Spinner {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: parent.now
-                        size: 15
+                        size: Theme.iconControl
                     }
-                    Text {
-                        x: 26
+                    ElideText {
+                        x: Theme.iconControl + Theme.space3
                         anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 26
-                        elide: Text.ElideRight
+                        width: parent.width - x
                         text: parent.modelData
-                        color: parent.now || parent.past ? Theme.text : Theme.textSecondary
-                        font.pixelSize: 13
-                        font.weight: parent.now ? Font.DemiBold : Font.Normal
+                        color: parent.now || parent.past ? Theme.textPrimary : Theme.textSecondary
+                        font: parent.now ? Theme.typeBodyStrong : Theme.typeBody
                     }
                 }
             }
-            Rectangle {
+            ProgressTrack {
                 visible: !progress.done
-                width: progress.width - Theme.dialogMargin * 2
-                height: 4
-                radius: 2
-                color: Theme.panelAltFill
-                Rectangle {
-                    width: parent.width * Math.max(0.03, Math.min(1, saves.progress))
-                    height: parent.height
-                    radius: 2
-                    color: Theme.accent
-                }
+                width: parent.width
+                value: Math.max(0.03, Math.min(1, saves.progress))
             }
 
             // How it went, in plain words; who encrypted it, quietly.
             Text {
                 visible: progress.done
-                width: progress.width - Theme.dialogMargin * 2
+                width: parent.width
                 wrapMode: Text.WordWrap
-                color: progress.ok ? Theme.text : Theme.error
-                font.pixelSize: 13
+                color: progress.ok ? Theme.textPrimary : Theme.errorText
+                font: Theme.typeBody
                 text: !progress.done ? ""
                       : progress.ok ? qsTr("It is ready to use: it is in the vault as %1's save, to send to a console "
                                            + "of that account.").arg(progress.outcome.who)
@@ -503,46 +406,38 @@ Item {
             }
             Text {
                 visible: progress.ok && progress.sending && (progress.outcome.sendMessage || "").length > 0
-                width: progress.width - Theme.dialogMargin * 2
+                width: parent.width
                 wrapMode: Text.WordWrap
-                color: progress.ok && progress.outcome.sent === true ? Theme.text : Theme.warn
-                font.pixelSize: 13
+                color: progress.ok && progress.outcome.sent === true ? Theme.textPrimary : Theme.warnText
+                font: Theme.typeBody
                 text: progress.ok ? progress.outcome.sendMessage || "" : ""
             }
             Text {
                 visible: progress.ok
-                width: progress.width - Theme.dialogMargin * 2
+                width: parent.width
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
-                font.pixelSize: 12
+                font: Theme.typeCaption
                 text: progress.ok ? qsTr("Encrypted by the PS5 %1").arg(progress.outcome.encryptedBy) : ""
             }
             Text {
-                width: progress.width - Theme.dialogMargin * 2
+                width: parent.width
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
-                font.pixelSize: 11
-                bottomPadding: 4
+                font: Theme.typeCaption
                 text: qsTr("The details of each step are in the app's log (Ctrl+L).")
             }
         }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            Row {
-                anchors.right: parent.right
-                anchors.rightMargin: Theme.dialogMargin
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 8
-                StyledButton {
-                    visible: saves.preparing
-                    text: qsTr("Stop")
-                    onClicked: saves.cancelResign()
-                }
-                StyledButton {
-                    visible: !saves.preparing
-                    text: qsTr("Close")
-                    onClicked: progress.close()
-                }
+        footer: GlassDialog.Footer {
+            StyledButton {
+                visible: saves.preparing
+                text: qsTr("Stop")
+                onClicked: saves.cancelResign()
+            }
+            StyledButton {
+                visible: !saves.preparing
+                text: qsTr("Close")
+                onClicked: progress.close()
             }
         }
     }

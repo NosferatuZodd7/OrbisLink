@@ -85,18 +85,11 @@ qml/orbislink/NovaPairDialog.qml B 5  # to 0 in WP12
 qml/orbislink/NovaPairDialog.qml D 1  # to 0 in WP12
 qml/orbislink/NovaPairDialog.qml I 20  # old names: to 0 by WP13 (file in WP12)
 qml/orbislink/Orbit.mjs A 4  # the Orbit scene's palettes
-qml/orbislink/PrepareSaveDialog.qml B 14  # to 0 in WP9
-qml/orbislink/PrepareSaveDialog.qml C 5  # to 0 in WP9
-qml/orbislink/PrepareSaveDialog.qml D 7  # to 0 in WP9
-qml/orbislink/PrepareSaveDialog.qml I 31  # old names: to 0 by WP13 (file in WP9)
 qml/orbislink/QueueRail.qml A 9  # to 0 in WP10
 qml/orbislink/QueueRail.qml C 2  # to 0 in WP10
 qml/orbislink/QueueRail.qml D 4  # to 0 in WP10
 qml/orbislink/QueueRail.qml H 5  # to 0 in WP10
 qml/orbislink/QueueRail.qml I 7  # old names: to 0 by WP13 (file in WP10)
-qml/orbislink/SaveDetailsDialog.qml B 9  # to 0 in WP9
-qml/orbislink/SaveDetailsDialog.qml D 6  # to 0 in WP9
-qml/orbislink/SaveDetailsDialog.qml I 11  # old names: to 0 by WP13 (file in WP9)
 qml/orbislink/SavesView.qml A 20  # to 0 in WP9
 qml/orbislink/SavesView.qml B 43  # to 0 in WP9
 qml/orbislink/SavesView.qml C 12  # to 0 in WP9
