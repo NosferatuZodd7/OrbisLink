@@ -854,7 +854,7 @@ Item {
         anchors.horizontalCenter: videoStage.horizontalCenter
 
         // The room on the stage, and how much of the bar folds to fit it:
-        // 0 all, 1 the view's lesser buttons in "⋯", 2 toggles as icons,
+        // 0 all, 1 toggles as icons, 2 the view's lesser buttons in "⋯",
         // 3 End the session as its icon.
         readonly property real room: videoStage.width - 2 * Theme.space4
         readonly property var groups: [[qualityButton, secondButton, layoutButton],
@@ -869,7 +869,7 @@ Item {
                 var w = 0, n = 0
                 for (var i = 0; i < groups[g].length; ++i) {
                     var b = groups[g][i]
-                    var wanted = b === moreButton ? level >= 1 && moreButton.wanted : b.wanted && level < b.foldAt
+                    var wanted = b === moreButton ? level >= 2 && moreButton.wanted : b.wanted && level < b.foldAt
                     if (!wanted)
                         continue
                     w += level >= b.wordsOffAt ? b.iconWidth : b.fullWidth
@@ -1011,7 +1011,7 @@ Item {
             HudButton {
                 id: secondButton
                 wanted: !root.both && root.secondCandidates.length > 0
-                foldAt: 1
+                foldAt: 2
                 iconName: "screen-share"
                 tip: qsTr("Remote Play on a second console at the same time")
                 onClicked: secondMenu.popup(secondButton, 0, -secondMenu.implicitHeight - Theme.space2)
@@ -1020,7 +1020,7 @@ Item {
             HudButton {
                 id: layoutButton
                 wanted: root.both
-                foldAt: 1
+                foldAt: 2
                 iconName: root.layout === "stacked" ? "rows" : root.layout === "pip" ? "picture-in-picture" : "columns"
                 tip: qsTr("The two pictures: side by side, one over the other, or one small over the other")
                 onClicked: layoutMenu.popup(layoutButton, 0, -layoutMenu.implicitHeight - Theme.space2)
@@ -1037,7 +1037,7 @@ Item {
                     var i = modes.indexOf(app.streamAspect)
                     app.streamAspect = modes[(i + 1) % modes.length]
                 }
-                foldAt: 1
+                foldAt: 2
                 iconName: "ratio"
                 text: root.aspectWord
                 tip: qsTr("Picture shape: 16:9 as the console sends it, 4:3 for PS1/PS2 games, or Fill to stretch it to the window. Click to change.")
@@ -1052,7 +1052,7 @@ Item {
                 readonly property double ping: root.built ? root.cur.netPing : -1
                 readonly property string grade: root.built ? root.cur.netGrade : "unknown"
                 on: pinned
-                wordsOffAt: 2
+                wordsOffAt: 1
                 iconName: "chart"
                 text: qsTr("Stats")
                 tone: grade === "good" ? Theme.ok : grade === "fair" ? Theme.warn
@@ -1071,7 +1071,7 @@ Item {
             }
             HudButton {
                 id: fullButton
-                foldAt: 1
+                foldAt: 2
                 iconName: window.streamFullscreen ? "minimize" : "maximize"
                 tip: window.streamFullscreen ? qsTr("Leave full screen") : qsTr("Full screen")
                 onClicked: window.setStreamFullscreen(!window.streamFullscreen)
@@ -1079,7 +1079,7 @@ Item {
             // Folded: picture shape, full screen, a second console, the layout.
             HudButton {
                 id: moreButton
-                visible: streamToolbar.level >= 1
+                visible: streamToolbar.level >= 2
                 iconName: "more-horizontal"
                 tip: qsTr("More: picture shape, full screen, a second console")
                 onClicked: viewMenu.popup(moreButton, 0, -viewMenu.implicitHeight - Theme.space2)
@@ -1134,7 +1134,7 @@ Item {
             HudButton {
                 id: micButton
                 readonly property string micStatus: root.built ? root.cur.microphoneState : "off"
-                wordsOffAt: 2
+                wordsOffAt: 1
                 lit: micStatus === "talking"
                 iconName: micStatus === "talking" ? "mic" : "mic-off"
                 text: micStatus === "talking" ? qsTr("Mic: on") : micStatus === "muted" ? qsTr("Mic: muted") : qsTr("Mic: off")
@@ -1155,7 +1155,7 @@ Item {
                 id: soundButton
                 readonly property string audioStatus: root.built ? root.cur.audioState : "stopped"
                 readonly property bool broken: audioStatus === "error" || audioStatus === "no-device"
-                wordsOffAt: 2
+                wordsOffAt: 1
                 on: root.built && !root.cur.muted && !broken
                 iconName: broken || (root.built && root.cur.muted) ? "volume-off" : "volume"
                 tone: broken ? Theme.error : Theme.onStage
@@ -1195,7 +1195,7 @@ Item {
                 readonly property bool waiting: recording && root.cur.capture.recordingWaiting
                 readonly property int seconds: recording ? root.cur.capture.recordingSeconds : 0
                 // Recording, the time stays: it is what says so.
-                wordsOffAt: recording ? 99 : 2
+                wordsOffAt: recording ? 99 : 1
                 on: recording
                 dot: true
                 text: !recording ? qsTr("Record")
