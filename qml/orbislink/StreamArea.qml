@@ -618,13 +618,15 @@ Item {
                 title: qsTr("Your consoles")
                 subtitle: facts.join("  ·  ")
 
-                // What the queue is doing, when it has something.
+                // What the queue is doing, when it has something: the jobs
+                // under way or waiting (Main's transfers pane counts them).
                 Tag {
+                    readonly property int active: typeof transferPanel !== "undefined" ? transferPanel.activeCount : 0
                     Layout.alignment: Qt.AlignVCenter
-                    visible: app.queue.count > 0
+                    visible: active > 0
                     tone: "accent"
                     iconName: "package"
-                    text: qsTr("%n in the queue", "", app.queue.count)
+                    text: qsTr("%n in the queue", "", active)
                           + (app.queue.totalSpeedText.length > 0 ? "  ·  " + app.queue.totalSpeedText : "")
                 }
                 StyledButton {

@@ -58,9 +58,10 @@ GlassDialog {
     }
 
     footer: GlassDialog.Footer {
+        // Nothing to try again here: the queue goes on by itself once
+        // the service answers.
         StyledButton {
-            text: qsTr("OK")
-            primary: dialog.kind !== "installer"
+            text: qsTr("Close")
             onClicked: dialog.close()
         }
         StyledButton {
