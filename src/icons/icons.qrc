@@ -11,6 +11,7 @@
         <file alias="app/48.png">../../branding/logo/orbislink-logo-48.png</file>
         <file alias="app/64.png">../../branding/logo/orbislink-logo-64.png</file>
         <file alias="app/128.png">../../branding/logo/orbislink-logo-128.png</file>
+        <file alias="app/256.png">../../branding/logo/orbislink-logo-256.png</file>
         <!-- The creator's wordmark (cream with a dark outline: reads on both appearances). -->
         <file>creator-wordmark.png</file>
         <!-- The room the glass floats in, painted out of focus (scripts/make-room.py). -->
@@ -19,6 +20,12 @@
         <file>room-orbis.jpg</file>
         <file>graphite-still.jpg</file>
         <file>paper-light.jpg</file>
+        <!-- The themes' previews in Settings → Appearance (scripts/make-thumbs.py). -->
+        <file>thumbs/dark.png</file>
+        <file>thumbs/glass.png</file>
+        <file>thumbs/light.png</file>
+        <file>thumbs/orbit-indigo.png</file>
+        <file>thumbs/orbit-graphite.png</file>
         <!-- Shadows under floating surfaces (scripts/make-shadows.py). -->
         <file>shadow/e1-dark.png</file>
         <file>shadow/e1-light.png</file>
