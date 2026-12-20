@@ -136,9 +136,15 @@ def own_text(text, pairs, pos):
 
 
 def old_names():
-    theme = (ROOT / "qml/orbislink/Theme.qml").read_text(encoding="utf-8")
-    block = theme.split("── Old names", 1)[1]
-    return re.findall(r"readonly property \w+ (\w+)\s*:", block)
+    # The names of Theme's old alias block, removed in WP13: they must not come back.
+    return """background backgroundDeep sidebar brass glassWindow glassPrimary glassSecondary glassSubtle
+        glassStrokeTop panel panelAlt panelOpacity glassHighlight glassBorder dialogOpacity text ink textMuted
+        textMutedOpacity textOnAccent accentSoft accentSoftOpacity accentFill hen henFill textOnHen glassEdge border
+        cardEdge lightHairline lightHairlineStrong lightWell lightTrack rule radius radiusSmall radiusField spacing
+        gutter padding fieldHeight dialogMargin dialogInner dialogHeader dialogFooter fontHero fontTitle fontHeading
+        fontCardTitle fontBody fontSmall fontCaption fontEyebrow eyebrowSpacing easeOut easeSpring cardTop
+        cardBottom cardActiveBottom cardHenBottom cardHenActiveBottom cardEase panelFill panelAltFill shadow
+        dialogFill menuFill controlFill controlHover""".split()
 
 
 def census(path, aliases):

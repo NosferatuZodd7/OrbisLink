@@ -1195,10 +1195,11 @@ GlassDialog {
                                    + "changes at once; a look can be saved to come back to.")
 
                     // The colours one can change; everything else is made from them.
+                    // `key` is the saved name, `token` the Theme colour it sets when they differ.
                     readonly property var colourKeys: [
                         { key: "accent", label: qsTr("Accent"),
                           hint: qsTr("Buttons, selection, links and the console in use") },
-                        { key: "hen", label: qsTr("Jailbreak"),
+                        { key: "hen", token: "henIcon", label: qsTr("Jailbreak"),
                           hint: qsTr("GoldHEN, etaHEN, HEN: the console chip, badges and cards") },
                         { key: "ok", label: qsTr("Available"),
                           hint: qsTr("Services that answer, finished tasks") },
@@ -1206,10 +1207,10 @@ GlassDialog {
                           hint: qsTr("Services being checked, warnings") },
                         { key: "error", label: qsTr("Error"),
                           hint: qsTr("Errors, services that do not answer") },
-                        { key: "background", label: qsTr("Window background"), hint: "" },
-                        { key: "panel", label: qsTr("Panels"),
+                        { key: "background", token: "backdropBase", label: qsTr("Window background"), hint: "" },
+                        { key: "panel", token: "surfaceBase", label: qsTr("Panels"),
                           hint: qsTr("The navigation, the side panels, dialogs and plates") },
-                        { key: "text", label: qsTr("Text"), hint: "" }
+                        { key: "text", token: "textPrimary", label: qsTr("Text"), hint: "" }
                     ]
 
                     // While dragging in the picker the colour changes on screen at
@@ -1586,7 +1587,7 @@ GlassDialog {
                                     color: swatchArea.containsMouse ? Theme.buttonSecondaryFill : Theme.surfaceSunken
                                     border.width: Theme.hairline
                                     border.color: Theme.buttonSecondaryEdge
-                                    readonly property color shown: Theme[colourRow.modelData.key]
+                                    readonly property color shown: Theme[colourRow.modelData.token || colourRow.modelData.key]
                                     activeFocusOnTab: true
                                     Keys.onSpacePressed: swatchArea.clicked(null)
                                     Keys.onReturnPressed: swatchArea.clicked(null)
