@@ -68,13 +68,17 @@ Item {
     // Nothing listed and nothing under way: the state view takes the place.
     readonly property bool nothing: !captures.busy && captures.captures.length === 0
     readonly property bool canAct: (!captures.busy || captures.thumbnailing) && app.canUseFtp
+    readonly property string copyTip: qsTr("Into %1, a folder per game; one already there is skipped").arg(captures.folder)
+                                      + (captures.ps5 ? "\n" + qsTr("From a PS5 these are its previews, smaller than the "
+                                                                   + "originals.") : "")
 
     ColumnLayout {
         anchors.fill: parent
         spacing: Theme.space3
 
-        // What there is, and what can be done with it, on one control
-        // height (reading again and the folder are in the page's header).
+        // What there is, and copying it all, on one control height (reading
+        // again and the folder are in the page's header; what to do with the
+        // picked ones is on the library's bar over the grid).
         RowLayout {
             Layout.fillWidth: true
             visible: !root.nothing
@@ -86,38 +90,19 @@ Item {
                 color: Theme.textSecondary
                 font: Theme.typeCaption
                 text: captures.busy ? captures.status
-                    : root.pickedPaths.length > 0 ? qsTr("%n picked", "", root.pickedPaths.length)
                     : qsTr("%n photo(s)", "", root.photos) + " · "
                       + qsTr("%n clip(s)", "", captures.captures.length - root.photos) + " · " + qsTr("newest first")
             }
             StyledButton {
-                visible: root.pickedPaths.length > 0
-                text: qsTr("Pick none")
-                subtle: true
-                onClicked: root.picked = ({})
-            }
-            // Not on a PS5: deleting its preview would leave the original.
-            StyledButton {
-                visible: root.pickedPaths.length > 0 && !captures.ps5
-                text: qsTr("Delete from the console…")
-                iconName: "trash"
-                danger: true
-                enabled: root.canAct
-                onClicked: confirmDelete.open()
-            }
-            StyledButton {
-                visible: captures.captures.length > 0
+                visible: captures.captures.length > 0 && root.pickedPaths.length === 0
                 primary: true
                 iconName: "laptop"
                 enabled: root.canAct
-                text: root.pickedPaths.length > 0 ? qsTr("Copy %n to this PC", "", root.pickedPaths.length)
-                                                  : qsTr("Copy all to this PC")
+                text: qsTr("Copy all to this PC")
                 ToolTip.visible: hovered
                 ToolTip.delay: Theme.tooltipDelay
-                ToolTip.text: qsTr("Into %1, a folder per game; one already there is skipped").arg(captures.folder)
-                              + (captures.ps5 ? "\n" + qsTr("From a PS5 these are its previews, smaller than the "
-                                                           + "originals.") : "")
-                onClicked: captures.download(root.pickedPaths)
+                ToolTip.text: root.copyTip
+                onClicked: captures.download([])
             }
         }
         // A PS5's are previews: where the full-size ones and deleting are.
@@ -195,6 +180,7 @@ Item {
                 model: captures.captures
                 ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                 boundsBehavior: Flickable.StopAtBounds
+                bottomMargin: pickBar.visible ? pickBar.height + 2 * Theme.space4 : 0
 
                 delegate: Item {
                     id: cell
@@ -278,9 +264,50 @@ Item {
                             }
                             ToolTip.visible: over
                             ToolTip.delay: Theme.tooltipDelay
-                            ToolTip.text: tile.isPicked ? qsTr("Unselect") : qsTr("Select, to do several at once")
+                            ToolTip.text: tile.isPicked ? qsTr("Leave out") : qsTr("Pick, to do several at once")
                         }
                     }
+                }
+            }
+
+            // ── what to do with the ones picked, on the library's pill
+            // floating over the tiles
+            ShelfTile.SelectionBar {
+                id: pickBar
+                visible: root.pickedPaths.length > 0 && captures.captures.length > 0
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: Theme.space4
+                z: 5
+                text: qsTr("%n picked", "", root.pickedPaths.length)
+                // Not on a PS5: deleting its preview would leave the original.
+                StyledButton {
+                    visible: !captures.ps5
+                    chip: true
+                    text: qsTr("Delete from the console…")
+                    iconName: "trash"
+                    danger: true
+                    enabled: root.canAct
+                    onClicked: confirmDelete.open()
+                }
+                StyledButton {
+                    chip: true
+                    primary: true
+                    iconName: "laptop"
+                    enabled: root.canAct
+                    text: qsTr("Copy %n to this PC", "", root.pickedPaths.length)
+                    ToolTip.visible: hovered
+                    ToolTip.delay: Theme.tooltipDelay
+                    ToolTip.text: root.copyTip
+                    onClicked: captures.download(root.pickedPaths)
+                }
+                StyledToolButton {
+                    chip: true
+                    iconName: "close"
+                    Accessible.name: ToolTip.text
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Pick none")
+                    ToolTip.delay: Theme.tooltipDelay
+                    onClicked: root.picked = ({})
                 }
             }
         }
@@ -407,6 +434,7 @@ Item {
         body: qsTr("They are deleted from the console for good. Copy them to this PC first to keep them.")
         confirmText: qsTr("Delete from the console")
         confirmIcon: "trash"
+        confirmEnabled: root.canAct
         onConfirmed: { captures.remove(root.pickedPaths); root.picked = ({}) }
     }
 }

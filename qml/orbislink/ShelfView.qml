@@ -772,7 +772,6 @@ FocusScope {
                 ShelfTile.SelectionBar {
                     id: pickBar
                     visible: view.picking
-                    anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: Theme.space4
                     z: 5
@@ -837,7 +836,7 @@ FocusScope {
                         iconName: "close"
                         Accessible.name: ToolTip.text
                         ToolTip.visible: hovered
-                        ToolTip.text: qsTr("Clear the selection")
+                        ToolTip.text: qsTr("Pick none")
                         ToolTip.delay: Theme.tooltipDelay
                         onClicked: view.stopPicking()
                     }

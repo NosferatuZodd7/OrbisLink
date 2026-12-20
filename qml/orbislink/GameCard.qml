@@ -105,7 +105,7 @@ ShelfTile {
         anchors.fill: parent
         visible: card.stage.length > 0
         radius: card.artRadius
-        color: Theme.alpha(Theme.surfaceOverlay, 0.85)
+        color: Theme.coverVeil
         StageLoader {
             id: stageLoader
             anchors.centerIn: parent
@@ -122,7 +122,7 @@ ShelfTile {
             anchors.margins: Theme.space2
             // Standing by: the whole track, faint.
             value: stageLoader.standing ? 1 : (card.progress ? card.progress.percent || 0 : 0) / 100
-            fill: stageLoader.standing ? Theme.alpha(stageLoader.tone, 0.4) : stageLoader.tone
+            fill: stageLoader.standing ? Theme.alpha(stageLoader.tone, Theme.standbyAlpha) : stageLoader.tone
         }
     }
 
@@ -171,6 +171,6 @@ ShelfTile {
         }
         ToolTip.visible: card.overBox
         ToolTip.delay: Theme.tooltipDelay
-        ToolTip.text: card.checked ? qsTr("Unselect") : qsTr("Select, to do several at once")
+        ToolTip.text: card.checked ? qsTr("Leave out") : qsTr("Pick, to do several at once")
     }
 }

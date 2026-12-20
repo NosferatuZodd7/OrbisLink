@@ -31,6 +31,8 @@ Item {
     // the demo discs are).
     property int tab: typeof demoGames !== "undefined" && demoGames ? 1 : 0
 
+    // A path's own folder, the part a chip shows (the whole is in its tooltip).
+    function leaf(path) { return path.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || path }
     function isSelected(path) { return selected.indexOf(path) >= 0 }
     function toggle(path) {
         var copy = selected.slice()
@@ -132,22 +134,23 @@ Item {
             StyledButton {
                 visible: root.tab === 1 && games.gamesFolder.length > 0
                 iconName: "folder-open"
-                text: games.gamesFolder
+                text: root.leaf(games.gamesFolder)
                 font: Theme.typeMono
+                elide: Text.ElideMiddle
                 maximumWidth: Theme.placeCard
                 ToolTip.visible: hovered
-                ToolTip.text: qsTr("Change the games folder")
+                ToolTip.text: qsTr("Change the games folder") + "\n" + games.gamesFolder
+                Accessible.name: qsTr("Change the games folder")
                 ToolTip.delay: Theme.tooltipDelay
                 onClicked: gamesFolderDialog.open()
             }
             // The captures': read the console again (where the library's
             // read again is), and the folder on this PC they are copied to.
+            // Off, not turning, while any job runs: the tab says which.
             StyledToolButton {
                 visible: root.tab === 2
-                readonly property bool reading: captures.busy && !captures.thumbnailing
-                iconName: reading ? "loader" : "refresh"
-                spinning: reading
-                enabled: !reading && app.canUseFtp
+                iconName: "refresh"
+                enabled: (!captures.busy || captures.thumbnailing) && app.canUseFtp
                 Accessible.name: ToolTip.text
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Read the console again")
@@ -157,11 +160,12 @@ Item {
             StyledButton {
                 visible: root.tab === 2
                 iconName: "folder-open"
-                text: captures.folder
+                text: root.leaf(captures.folder)
                 font: Theme.typeMono
+                elide: Text.ElideMiddle
+                trailingIcon: "external-link"
                 maximumWidth: Theme.placeCard
                 ToolTip.visible: hovered
-                // Whole in its tooltip when the chip cuts it.
                 ToolTip.text: qsTr("Open the folder on this PC") + "\n" + captures.folder
                 ToolTip.delay: Theme.tooltipDelay
                 Accessible.name: qsTr("Open the folder on this PC")
@@ -441,10 +445,9 @@ Item {
             // floating over the tiles
             ShelfTile.SelectionBar {
                 visible: root.selected.length > 0 && root.tab === 1
-                anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: Theme.space4
-                text: qsTr("%n selected", "", root.selected.length)
+                text: qsTr("%n picked", "", root.selected.length)
                 StyledButton {
                     chip: true
                     primary: true
@@ -457,7 +460,7 @@ Item {
                     iconName: "close"
                     Accessible.name: ToolTip.text
                     ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Clear the selection")
+                    ToolTip.text: qsTr("Pick none")
                     ToolTip.delay: Theme.tooltipDelay
                     onClicked: root.selected = []
                 }
