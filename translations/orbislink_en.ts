@@ -13306,11 +13306,6 @@
 <context>
     <name>TransferDialog</name>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="57"/>
-        <source>OrbisLinkTV · Experimental</source>
-        <translation>OrbisLinkTV · Experimental</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/TransferDialog.qml" line="58"/>
         <source>Send the registration to a TV</source>
         <translation>Send the registration to a TV</translation>
@@ -13408,6 +13403,11 @@ It goes only over your local network, and only after you type the code the TV sh
         <location filename="../qml/orbislink/TransferDialog.qml" line="244"/>
         <source>Send</source>
         <translation>Send</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="57"/>
+        <source>OrbisLink TV · Experimental</source>
+        <translation>OrbisLink TV · Experimental</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TransferDialog.qml" line="252"/>

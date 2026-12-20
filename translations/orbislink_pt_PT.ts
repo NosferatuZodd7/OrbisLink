@@ -13306,11 +13306,6 @@
 <context>
     <name>TransferDialog</name>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="57"/>
-        <source>OrbisLinkTV · Experimental</source>
-        <translation>OrbisLinkTV · Experimental</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/TransferDialog.qml" line="58"/>
         <source>Send the registration to a TV</source>
         <translation>Enviar o registo para a TV</translation>
@@ -13408,6 +13403,11 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <location filename="../qml/orbislink/TransferDialog.qml" line="244"/>
         <source>Send</source>
         <translation>Enviar</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="57"/>
+        <source>OrbisLink TV · Experimental</source>
+        <translation>OrbisLink TV · Experimental</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TransferDialog.qml" line="252"/>

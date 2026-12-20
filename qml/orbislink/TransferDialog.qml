@@ -54,7 +54,7 @@ GlassDialog {
             transfer.send(registrationBox.currentIndex, address, passcodeBox.checked && current.passcode)
     }
 
-    eyebrow: qsTr("OrbisLinkTV · Experimental")
+    eyebrow: qsTr("OrbisLink TV · Experimental")
     title: qsTr("Send the registration to a TV")
 
     contentItem: ColumnLayout {
