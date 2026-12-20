@@ -67,6 +67,11 @@ GlassDialog {
     // Nothing could be fetched and nothing is kept on this PC: the lists'
     // place shows the error, with Try again.
     readonly property bool listsFailed: cheats.offline && !cheats.loaded && !cheats.busy
+    // What the lists' place shows instead of a list: "error", "empty" or "".
+    readonly property string emptyKind: listsFailed ? "error"
+        : cheats.loaded && !cheats.busy
+          && (showPatches ? cheats.patches.length === 0 : cheats.cheats.length === 0 && cheats.otherFiles.length === 0)
+          ? "empty" : ""
 
     contentItem: ColumnLayout {
         spacing: Theme.space3
@@ -157,20 +162,30 @@ GlassDialog {
         }
 
         // ── the cheat files
-        // Nothing fetched: the error in the lists' place.
+        // Nothing fetched, or nothing for this game: a state view in the
+        // lists' place (never a line over an empty box).
         Item {
-            visible: dialog.listsFailed
+            visible: dialog.emptyKind.length > 0
             Layout.fillWidth: true
             Layout.fillHeight: true
             StateView {
                 anchors.centerIn: parent
                 width: Math.min(parent.width, Theme.stateViewWidth)
-                kind: "error"
-                title: qsTr("The lists could not be fetched")
-                text: qsTr("Check this PC's internet connection, then try again.")
-                details: cheats.error
+                kind: dialog.emptyKind
+                iconName: dialog.emptyKind === "empty" ? "search" : ""
+                title: dialog.listsFailed ? qsTr("The lists could not be fetched")
+                     : dialog.showPatches ? qsTr("No patches for this game") : qsTr("No cheats for this game")
+                text: dialog.listsFailed ? qsTr("Check this PC's internet connection, then try again.")
+                    : !dialog.showPatches ? qsTr("The cheat lists have nothing for %1.").arg(dialog.game.titleId || "")
+                    : (dialog.game.version ? qsTr("The patch archive has nothing for version %1 of this game.").arg(dialog.game.version)
+                                           : qsTr("The patch archive has nothing for this game."))
+                      + (cheats.patchVersions.length > 0
+                         ? " " + qsTr("It has patches for version %1.").arg(cheats.patchVersions.join(", ")) : "")
+                details: dialog.listsFailed ? cheats.error : ""
                 StyledButton {
+                    visible: dialog.listsFailed
                     primary: true
+                    large: true
                     iconName: "refresh"
                     text: qsTr("Try again")
                     onClicked: cheats.reload()
@@ -179,7 +194,7 @@ GlassDialog {
         }
 
         Rectangle {
-            visible: !dialog.showPatches && !dialog.listsFailed
+            visible: !dialog.showPatches && dialog.emptyKind.length === 0
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Theme.radiusCard
@@ -322,16 +337,6 @@ GlassDialog {
                     }
                 }
             }
-            Text {
-                anchors.centerIn: parent
-                width: parent.width - 2 * Theme.space6
-                visible: cheats.loaded && !cheats.busy && cheats.cheats.length === 0 && cheats.otherFiles.length === 0
-                text: qsTr("The cheat lists have nothing for %1.").arg(dialog.game.titleId || "")
-                color: Theme.textSecondary
-                font: Theme.typeBody
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-            }
             Column {
                 anchors.fill: parent
                 anchors.margins: Theme.space2
@@ -351,7 +356,7 @@ GlassDialog {
 
         // ── the game patches (PS4)
         Rectangle {
-            visible: dialog.showPatches && !dialog.listsFailed
+            visible: dialog.showPatches && dialog.emptyKind.length === 0
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Theme.radiusCard
@@ -430,19 +435,6 @@ GlassDialog {
                     }
                 }
             }
-            Text {
-                anchors.centerIn: parent
-                width: parent.width - 2 * Theme.space6
-                visible: cheats.loaded && !cheats.busy && cheats.patches.length === 0
-                text: (dialog.game.version ? qsTr("The patch archive has nothing for version %1 of this game.").arg(dialog.game.version)
-                                           : qsTr("The patch archive has nothing for this game."))
-                      + (cheats.patchVersions.length > 0
-                         ? "\n" + qsTr("It has patches for version %1.").arg(cheats.patchVersions.join(", ")) : "")
-                color: Theme.textSecondary
-                font: Theme.typeBody
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-            }
             Column {
                 anchors.fill: parent
                 anchors.margins: Theme.space2
@@ -461,9 +453,10 @@ GlassDialog {
             }
         }
 
-        // How the console uses them.
+        // How the console uses them (nothing to use while nothing came).
         Text {
             Layout.fillWidth: true
+            visible: !dialog.listsFailed
             text: dialog.showPatches
                   ? qsTr("A patch applies when the game starts: turn it on here, then start the game. "
                          + "GoldHEN's own menu turns the same switches on and off.")
