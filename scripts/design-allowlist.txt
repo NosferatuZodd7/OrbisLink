@@ -77,10 +77,7 @@ qml/orbislink/ShadowMountView.qml H 4  # to 0 in WP12
 qml/orbislink/ShadowMountView.qml I 24  # old names: to 0 by WP13 (file in WP12)
 qml/orbislink/Theme.qml A 35  # the token singleton (black and white for the contrast helpers, the QR tile)
 qml/orbislink/Tokens.mjs A 187  # the token data
-qml/orbislink/TransferDialog.qml B 13  # to 0 in WP10
-qml/orbislink/TransferDialog.qml D 1  # to 0 in WP10
 qml/orbislink/TransferDialog.qml G 1  # to 0 in WP10
-qml/orbislink/TransferDialog.qml I 45  # old names: to 0 by WP13 (file in WP10)
 qml/orbislink/TrophiesView.qml A 14  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophiesView.qml B 4  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophiesView.qml C 5  # owner keep: the trophy look (kept parts)
