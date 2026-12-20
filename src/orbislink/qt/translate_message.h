@@ -43,6 +43,28 @@ inline QString translateMessage(const std::string &message)
 	return original;
 }
 
+// A failure to reach a server, as it came (libcurl's words, an HTTP status,
+// a message ending in either), said as what to check, in the interface's
+// language. The raw text stays in the log and under the error's Details.
+inline QString plainNetworkError(const QString &raw)
+{
+	const QString t = raw.toLower();
+	auto has = [&t](const char *word) { return t.contains(QLatin1String(word)); };
+	if(has("resolve"))
+		return QCoreApplication::translate("Messages",
+			"The server's name could not be found: check this PC's internet connection.");
+	if(has("timeout") || has("timed out"))
+		return QCoreApplication::translate("Messages", "The server took too long to answer: try again in a moment.");
+	if(has("ssl") || has("certificate") || has("tls"))
+		return QCoreApplication::translate("Messages",
+			"A secure connection could not be made: check this PC's date and time.");
+	if(has("receiving") || has("connection lost") || has("reset") || has("returned nothing") || has("empty reply"))
+		return QCoreApplication::translate("Messages", "The connection was cut: try again.");
+	if(has("http ") || has("answered"))
+		return QCoreApplication::translate("Messages", "The server answered with an error: try again later.");
+	return QCoreApplication::translate("Messages", "Check this PC's internet connection, then try again.");
+}
+
 // An account saved without a name is called "PSN account <n>" in the
 // settings (normaliseAccounts); it is shown in the interface's language.
 inline QString accountLabel(const std::string &label)

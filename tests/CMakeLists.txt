@@ -130,6 +130,14 @@ if(TARGET orbislink_transfer)
 	add_test(NAME test_transfer COMMAND test_transfer)
 endif()
 
+# The common network failures in plain words (translate_message.h).
+if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
+	add_executable(test_plain_network_error test_plain_network_error.cpp)
+	target_link_libraries(test_plain_network_error PRIVATE orbislink_core Qt6::Core)
+	target_include_directories(test_plain_network_error PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+	add_test(NAME test_plain_network_error COMMAND test_plain_network_error)
+endif()
+
 # A Homebrew Store's database (store.db, SQLite through Qt Sql): what the
 # store page lists from it.
 if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6::Sql AND TARGET orbislink_store)
