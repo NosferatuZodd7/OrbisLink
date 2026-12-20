@@ -11,10 +11,6 @@ qml/orbislink/AboutPage.qml D 12  # to 0 in WP11
 qml/orbislink/AboutPage.qml G 1  # to 0 in WP11
 qml/orbislink/AboutPage.qml H 5  # to 0 in WP11
 qml/orbislink/AboutPage.qml I 19  # old names: to 0 by WP13 (file in WP11)
-qml/orbislink/AccountManager.qml B 2  # to 0 in WP11
-qml/orbislink/AccountManager.qml D 4  # to 0 in WP11
-qml/orbislink/AccountManager.qml G 1  # to 0 in WP11
-qml/orbislink/AccountManager.qml I 12  # old names: to 0 by WP13 (file in WP11)
 qml/orbislink/ColorPicker.qml A 20  # to 0 in WP11
 qml/orbislink/ColorPicker.qml C 6  # to 0 in WP11
 qml/orbislink/ColorPicker.qml D 2  # to 0 in WP11
