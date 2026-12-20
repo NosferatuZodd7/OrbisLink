@@ -13,7 +13,7 @@ import QtQuick.Controls
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-Dialog {
+GlassDialog {
     id: dialog
     readonly property bool ready: typeof transfer !== "undefined" && transfer !== null
     readonly property string phase: ready ? transfer.state : "idle"
@@ -26,13 +26,7 @@ Dialog {
                                    && registrationBox.currentIndex < registrations.length
                                    ? registrations[registrationBox.currentIndex] : null
 
-    parent: Overlay.overlay
-    anchors.centerIn: parent
-    width: Math.min(520, parent.width - 32)
-    modal: true
-    padding: 0
-    Overlay.modal: Rectangle { color: Theme.scrim }
-    background: ShelfTile.DialogGlass {}
+    size: "medium"
 
     onOpened: {
         // Off every time the dialog opens (spec 6.2): it is not remembered.
@@ -60,24 +54,19 @@ Dialog {
             transfer.send(registrationBox.currentIndex, address, passcodeBox.checked && current.passcode)
     }
 
-    header: ShelfTile.DialogHead {
-        eyebrow: qsTr("OrbisLinkTV · Experimental")
-        title: qsTr("Send the registration to a TV")
-        dialog: dialog
-    }
+    eyebrow: qsTr("OrbisLinkTV · Experimental")
+    title: qsTr("Send the registration to a TV")
 
     contentItem: ColumnLayout {
-        spacing: 10
+        spacing: Theme.space3
 
         // Shown until read once; the code is still never remembered (spec 6.2).
         Text {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             visible: dialog.noticing
             wrapMode: Text.WordWrap
-            color: Theme.text
-            font.pixelSize: 13
+            color: Theme.textPrimary
+            font: Theme.typeBody
             text: qsTr("Experimental: not yet tried with every TV and console.\n\n"
                        + "What is sent: the Remote Play registration of the console and account you choose "
                        + "(its passcode only if you tick it), encrypted for the TV that shows you a code.\n\n"
@@ -89,23 +78,19 @@ Dialog {
         // ── Step 1: what, and to which TV.
         Text {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             visible: dialog.picking && dialog.registrations.length === 0
             wrapMode: Text.WordWrap
             color: Theme.textSecondary
-            font.pixelSize: 13
+            font: Theme.typeBody
             text: qsTr("No registration can be sent: it takes a Remote Play registration made with an Account ID.")
         }
         // Spec 10.3: the TV gets this PC's registration, not a new one of its own.
         Text {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             visible: dialog.picking && dialog.registrations.length > 0
             wrapMode: Text.WordWrap
-            color: Theme.warn
-            font.pixelSize: 12
+            color: Theme.warnText
+            font: Theme.typeCaption
             text: qsTr("The TV will share this PC's registration: the console sees both as the same device. "
                        + "Removing that device on the console cuts off this PC and the TV alike. Send it only to "
                        + "your own TV.")
@@ -113,8 +98,6 @@ Dialog {
         StyledCombo {
             id: registrationBox
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             visible: dialog.picking && dialog.registrations.length > 0
             model: {
                 var out = []
@@ -125,8 +108,6 @@ Dialog {
         }
         StyledCheck {
             id: passcodeBox
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             visible: dialog.picking && dialog.registrations.length > 0
             enabled: dialog.current !== null && dialog.current.passcode
             text: qsTr("Include the passcode")
@@ -134,63 +115,35 @@ Dialog {
             ToolTip.text: qsTr("No 4-digit passcode is saved for this console or account.")
         }
         Eyebrow {
-            Layout.leftMargin: Theme.dialogMargin
             visible: dialog.picking && dialog.registrations.length > 0
             text: qsTr("TVs on this network")
         }
         Text {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             visible: dialog.picking && dialog.registrations.length > 0 && dialog.ready && transfer.tvs.length === 0
             wrapMode: Text.WordWrap
             color: Theme.textSecondary
-            font.pixelSize: 12
+            font: Theme.typeCaption
             text: qsTr("Looking for TVs… Open the receiving screen on the TV, or type the address it shows below.")
         }
         // Each TV leads with its address; the name it announces is unverified.
         Column {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             visible: dialog.picking && dialog.registrations.length > 0
-            spacing: 4
+            spacing: Theme.space1
             Repeater {
                 model: dialog.ready ? transfer.tvs : []
-                delegate: Rectangle {
+                delegate: ListRow {
                     required property var modelData
                     width: parent.width
-                    height: 44
-                    radius: Theme.radiusField
-                    color: tvArea.containsMouse ? Theme.controlFill : "transparent"
-                    border.width: 1
-                    border.color: Theme.glassEdge
-                    Text {
-                        id: tvAddress
-                        x: 12
-                        y: 5
-                        width: parent.width - 24
-                        text: modelData.address + ":" + modelData.port
-                        color: Theme.ink
-                        font.family: Theme.fontMono
-                        font.pixelSize: 13
-                        elide: Text.ElideRight
-                    }
-                    Text {
-                        x: 12
-                        anchors.top: tvAddress.bottom
-                        width: parent.width - 24
-                        text: qsTr("announced as \"%1\"").arg(modelData.name)
-                        color: Theme.textSecondary
-                        font.pixelSize: 11
-                        elide: Text.ElideRight
-                        maximumLineCount: 1
-                    }
-                    MouseArea {
-                        id: tvArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
+                    title: modelData.address + ":" + modelData.port
+                    titleMono: true
+                    meta: qsTr("announced as \"%1\"").arg(modelData.name)
+                    onActivated: dialog.sendTo(modelData.address + ":" + modelData.port)
+                    StyledButton {
+                        chip: true
+                        iconName: "cast"
+                        text: qsTr("Send")
                         onClicked: dialog.sendTo(modelData.address + ":" + modelData.port)
                     }
                 }
@@ -199,11 +152,9 @@ Dialog {
         StyledField {
             id: addressField
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             visible: dialog.picking && dialog.registrations.length > 0
             placeholderText: qsTr("Or type the address the TV shows")
-            font.family: Theme.fontMono
+            mono: true
             inputMethodHints: Qt.ImhNoPredictiveText
             onAccepted: dialog.sendTo(text)
         }
@@ -211,27 +162,22 @@ Dialog {
         // ── Step 2: the code the TV shows.
         Text {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             visible: dialog.phase === "connecting" || dialog.phase === "code"
             // The names in it come from the controller cut short and unbreakable.
             wrapMode: Text.WordWrap
-            color: Theme.text
-            font.pixelSize: 13
+            color: Theme.textPrimary
+            font: Theme.typeBody
             text: dialog.ready ? (dialog.phase === "connecting" ? qsTr("Connecting…") : transfer.prompt) : ""
         }
         StyledField {
             id: codeField
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             visible: dialog.phase === "code"
             maximumLength: 12
             validator: RegularExpressionValidator { regularExpression: /[0-9 ]{0,12}/ }
             inputMethodHints: Qt.ImhDigitsOnly | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
             placeholderText: qsTr("6-digit code")
-            font.family: Theme.fontMono
-            font.pixelSize: 18
+            mono: true
             onAccepted: {
                 transfer.submitCode(text)
                 text = ""
@@ -241,98 +187,72 @@ Dialog {
         // ── Step 3: confirm on the TV.
         Text {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             visible: dialog.phase === "confirming"
             // The names in it come from the controller cut short and unbreakable.
             wrapMode: Text.WordWrap
-            color: Theme.text
-            font.pixelSize: 13
+            color: Theme.textPrimary
+            font: Theme.typeBody
             text: dialog.ready ? transfer.confirmText : ""
         }
         Text {
             Layout.alignment: Qt.AlignHCenter
             visible: dialog.phase === "confirming"
             text: dialog.ready ? transfer.confirmationCode : ""
-            color: Theme.ink
+            color: Theme.textPrimary
             font.family: Theme.fontMono
             font.weight: Font.Bold
-            font.pixelSize: 44
-            font.letterSpacing: 6
+            font.pixelSize: Theme.typeHero.pixelSize
+            font.letterSpacing: Theme.space1
         }
         Text {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             visible: dialog.phase === "confirming" || dialog.phase === "cancelling"
             wrapMode: Text.WordWrap
             color: Theme.textSecondary
-            font.pixelSize: 12
+            font: Theme.typeCaption
             text: dialog.phase === "cancelling" ? qsTr("Cancelling…") : qsTr("Waiting for the TV's answer…")
         }
 
         // A rejected code, or the outcome.
         Text {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            Layout.bottomMargin: Theme.dialogInner
             visible: text.length > 0
             wrapMode: Text.WordWrap
-            font.pixelSize: 13
-            font.weight: dialog.phase === "done" ? Font.DemiBold : Font.Normal
-            color: !dialog.ready ? Theme.text
-                 : transfer.saved ? Theme.ok
-                 : dialog.phase === "done" || dialog.phase === "code" ? Theme.error : Theme.text
+            font: dialog.phase === "done" ? Theme.typeBodyStrong : Theme.typeBody
+            color: !dialog.ready ? Theme.textPrimary
+                 : transfer.saved ? Theme.okText
+                 : dialog.phase === "done" || dialog.phase === "code" ? Theme.errorText : Theme.textPrimary
             text: dialog.ready ? transfer.message : ""
         }
     }
 
-    footer: Item {
-        implicitHeight: Theme.dialogFooter
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            height: 1
-            color: Theme.glassEdge
+    footer: GlassDialog.Footer {
+        StyledButton {
+            text: dialog.idle ? qsTr("Close") : qsTr("Cancel")
+            enabled: dialog.phase !== "cancelling"
+            onClicked: dialog.idle ? dialog.close() : transfer.cancel()
         }
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: Theme.dialogInner
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            spacing: 8
-            Item { Layout.fillWidth: true }
-            StyledButton {
-                text: dialog.idle ? qsTr("Close") : qsTr("Cancel")
-                enabled: dialog.phase !== "cancelling"
-                onClicked: dialog.idle ? dialog.close() : transfer.cancel()
-            }
-            StyledButton {
-                visible: dialog.noticing
-                text: qsTr("Continue")
-                solid: true
-                onClicked: transfer.acknowledgeNotice()
-            }
-            StyledButton {
-                visible: dialog.picking
-                text: qsTr("Send")
-                iconName: "cast"
-                solid: true
-                enabled: dialog.current !== null && addressField.text.trim().length > 0
-                onClicked: dialog.sendTo(addressField.text)
-            }
-            StyledButton {
-                visible: dialog.phase === "code"
-                text: qsTr("Check")
-                solid: true
-                onClicked: {
-                    transfer.submitCode(codeField.text)
-                    codeField.text = ""
-                }
+        StyledButton {
+            visible: dialog.noticing
+            text: qsTr("Continue")
+            primary: true
+            onClicked: transfer.acknowledgeNotice()
+        }
+        StyledButton {
+            visible: dialog.picking
+            text: qsTr("Send")
+            iconName: "cast"
+            primary: true
+            enabled: dialog.current !== null && addressField.text.trim().length > 0
+            onClicked: dialog.sendTo(addressField.text)
+        }
+        StyledButton {
+            visible: dialog.phase === "code"
+            text: qsTr("Check")
+            primary: true
+            onClicked: {
+                transfer.submitCode(codeField.text)
+                codeField.text = ""
             }
         }
     }
