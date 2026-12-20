@@ -1,137 +1,139 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // A place on the shelf's home: the console's library, a drive, a folder of
-// this PC. Like a folder, it shows the covers of the first games in it, with
-// the sign of what it is in the fourth corner; a tag says where it is
-// (console, USB, PC, folder) and whether it answers, a champagne star marks
-// a favourite, and a place that is not there now (a drive taken out, the
-// console off) is shown faded. The console's own places are a shade cooler,
-// so they read apart from this PC's.
+// this PC. A card of the row: the cover of the first game in it (or the
+// sign of what it is), its name, its path in mono and how many things it
+// holds, and a chevron: a click opens it. A star marks a favourite; a place
+// that is not there now (a drive taken out) is shown faded and says so.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
 
-ShelfTile {
+Item {
     id: card
 
     property var info: ({})
+    property bool selected: false
+    // The focus ring around the selected card (the grid has the keys).
+    property bool focused: false
     readonly property var previews: info.previews || []
     readonly property int count: info.count === undefined ? -1 : info.count
     readonly property bool available: info.available !== false
-    readonly property bool isConsole: info.kind === "console"
+    readonly property bool hover: area.containsMouse
 
     readonly property string sign: info.kind === "console" ? "gamepad"
                                  : info.kind === "usb" ? "usb"
                                  : info.kind === "drive" ? "hard-drive"
                                  : info.kind === "pc" ? "laptop" : "folder"
-    readonly property string badge: info.kind === "console" ? qsTr("Console")
-                                  : info.kind === "usb" ? "USB"
-                                  : info.kind === "drive" ? qsTr("Drive")
-                                  : info.kind === "pc" ? qsTr("PC") : qsTr("Folder")
+    readonly property string countText: !available ? qsTr("Not available")
+                                      : count < 0 ? qsTr("Reading…") : qsTr("%n item(s)", "", count)
 
-    title: info.title || ""
-    subtitle: !available ? qsTr("Not available")
-            : count < 0 ? qsTr("Reading…") : qsTr("%n item(s)", "", count)
-    subtitleMono: false
-    dimmed: !available
+    signal activated(int modifiers)
 
-    ToolTip.visible: hover && (info.path || "").length > 0
-    ToolTip.delay: 600
-    ToolTip.text: info.path || ""
+    implicitHeight: Theme.placeCardHeight
+    opacity: available ? 1 : Theme.disabledOpacity
+    scale: area.pressed ? Theme.pressScale : 1.0
+    Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
 
+    Accessible.role: Accessible.Button
+    Accessible.name: info.title || ""
+    Accessible.description: [info.path || "", countText, info.favorite === true ? qsTr("Favourite") : ""]
+                            .filter(function (part) { return part.length > 0 }).join(", ")
+
+    Plate {
+        anchors.fill: parent
+        selected: card.selected
+        hoverable: true
+        FocusRing {
+            visible: card.selected && card.focused
+            radius: parent.radius + gap
+        }
+    }
+
+    // The first cover, or the sign of the place on the sunken surface.
     Rectangle {
-        anchors.fill: parent
-        radius: card.artRadius
-        border.width: 1
-        border.color: "transparent"
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Theme.cardTop }
-            GradientStop { position: 1.0; color: card.isConsole ? Theme.cardActiveBottom : Theme.cardBottom }
+        id: art
+        x: Theme.cardPadding
+        anchors.verticalCenter: parent.verticalCenter
+        width: Theme.gameArt - Theme.space2
+        height: width
+        radius: Theme.radiusRow
+        color: Theme.surfaceSunken
+        border.width: Theme.hairline
+        border.color: Theme.strokeSubtle
+        CoverArt {
+            anchors.fill: parent
+            visible: card.previews.length > 0
+            crop: true
+            radius: parent.radius
+            picture: visible ? (card.previews[0].picture || "") : ""
+            placeholder: visible ? (card.previews[0].placeholder || "bd") : "bd"
         }
-    }
-
-    Grid {
-        visible: card.previews.length > 0
-        anchors.fill: parent
-        anchors.margins: 12
-        columns: 2
-        spacing: 6
-        readonly property real cell: (width - spacing) / 2
-        Repeater {
-            model: 4
-            Item {
-                required property int index
-                width: parent.cell
-                height: parent.cell
-                CoverArt {
-                    anchors.fill: parent
-                    crop: true
-                    visible: parent.index < 3 && parent.index < card.previews.length
-                    picture: visible ? (card.previews[parent.index].picture || "") : ""
-                    placeholder: visible ? (card.previews[parent.index].placeholder || "bd") : "bd"
-                    radius: 6
-                }
-                Rectangle {
-                    anchors.fill: parent
-                    visible: parent.index < 3 && parent.index >= card.previews.length
-                    radius: 6
-                    color: Theme.alpha(Theme.ink, 0.04)
-                    border.width: 1
-                    border.color: Theme.alpha(Theme.ink, 0.06)
-                }
-                Icon {
-                    visible: parent.index === 3
-                    anchors.centerIn: parent
-                    name: card.sign
-                    size: parent.width * 0.46
-                    strokeWidth: 1.5
-                    color: Theme.alpha(Theme.ink, 0.8)
-                }
-            }
-        }
-    }
-
-    // No covers yet: the sign alone, in a ring of glass.
-    Item {
-        visible: card.previews.length === 0
-        anchors.fill: parent
-        Rectangle {
-            id: seal
+        Icon {
+            visible: card.previews.length === 0
             anchors.centerIn: parent
-            anchors.verticalCenterOffset: -10
-            width: parent.width * 0.42
-            height: width
-            radius: width / 2
-            color: Theme.controlFill
-            border.width: 1
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 0.95) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.10)
-            Icon {
-                anchors.centerIn: parent
-                name: card.sign
-                size: parent.width * 0.46
-                strokeWidth: 1.4
-                color: Theme.alpha(card.isConsole ? Theme.ink : Theme.textSecondary, 0.9)
-            }
+            name: card.sign
+            size: Theme.iconEmpty
+            color: Theme.textSecondary
         }
     }
 
-    // Where it is, and a dot that says whether it answers.
-    ShelfTile.CoverTag {
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        anchors.margins: 10
-        text: card.badge
-        tone: card.available ? "ok" : "neutral"
-        iconName: card.available ? "check" : "close"
+    Column {
+        anchors.left: art.right
+        anchors.leftMargin: Theme.space3
+        anchors.right: marks.left
+        anchors.rightMargin: Theme.space2
+        anchors.verticalCenter: parent.verticalCenter
+        ElideText {
+            width: parent.width
+            text: card.info.title || ""
+            textFormat: Text.PlainText
+            color: Theme.textPrimary
+            font: Theme.typeBodyStrong
+        }
+        ElideText {
+            visible: (card.info.path || "").length > 0
+            width: parent.width
+            text: card.info.path || ""
+            textFormat: Text.PlainText
+            color: Theme.textSecondary
+            font: Theme.typeMonoSmall
+            elide: Text.ElideMiddle
+        }
+        ElideText {
+            width: parent.width
+            text: card.countText
+            textFormat: Text.PlainText
+            color: Theme.textSecondary
+            font: Theme.typeCaption
+        }
     }
 
-    Icon {
-        visible: card.info.favorite === true
+    // A favourite's star, and the way in.
+    Row {
+        id: marks
         anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: 10
-        name: "star"
-        size: 16
-        color: Theme.brass
+        anchors.rightMargin: Theme.cardPadding
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: Theme.space2
+        Icon {
+            visible: card.info.favorite === true
+            name: "star"
+            size: Theme.iconControl
+            color: Theme.textSecondary
+        }
+        Icon {
+            name: "chevron-right"
+            size: Theme.iconControl
+            color: Theme.textSecondary
+        }
+    }
+
+    MouseArea {
+        id: area
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: (mouse) => card.activated(mouse.modifiers)
     }
 }

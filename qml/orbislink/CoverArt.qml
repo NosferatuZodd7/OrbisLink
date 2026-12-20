@@ -16,7 +16,7 @@ Item {
     property string picture: ""
     property string placeholder: "bd"
     property string label: ""
-    property real radius: 6
+    property real radius: Theme.radiusRow
     // Fill the frame whatever the picture's shape.
     property bool crop: false
     // The thin edge around it.
@@ -72,7 +72,7 @@ Item {
         source: art.picture.length > 0 && art.frame.width > 0 && art.frame.height > 0
                 ? "image://cover/" + art.frame.width + "x" + art.frame.height + "/"
                   + Math.round(art.radius * art.pixelRatio) + "/" + (art.crop ? "crop" : "fit") + "/"
-                  + encodeURIComponent(String(Theme.cardBottom)) + "/" + encodeURIComponent(art.picture)
+                  + encodeURIComponent(String(Theme.surfaceRaised)) + "/" + encodeURIComponent(art.picture)
                 : ""
         onStatusChanged: {
             if (status !== Image.Ready)
@@ -88,7 +88,7 @@ Item {
         visible: art.ready && art.edge
         radius: art.radius
         color: "transparent"
-        border.width: 1
-        border.color: Theme.cardEdge
+        border.width: Theme.hairline
+        border.color: Theme.strokeSubtle
     }
 }

@@ -254,12 +254,27 @@ QtObject {
     property real iconStroke: 1.75
 
     // ── Game pictures: the same sizes on every page
-    readonly property int gameTile: 148
-    readonly property int placeTile: 176
-    readonly property int gameTileGap: 32
-    readonly property int gameTileNames: 72
+    // A tile's 16:9 picture is this wide (the tile adds its padding, space2,
+    // on each side); the converter's cards and the skeletons are the same.
+    readonly property int gameTile: 174
+    // Between two tiles of the grid, across and down.
+    readonly property int gameTileGap: 8
+    // Under the picture: the name (20), the caption line (16) and the mono
+    // line (16), space1 apart.
+    readonly property int gameTileNames: 60
+    // A place on the library's home: a card of the row, at least this wide.
+    readonly property int placeCard: 280
+    readonly property int placeCardHeight: 80
     readonly property int gameIcon: 44
-    readonly property int gameArt: 188
+    // The picture at the head of a game's details.
+    readonly property int gameArt: 56
+    // A PS1/PS2 box, upright, in the converter's dialog.
+    readonly property int gameCover: 128
+    // The names' column of a ledger of facts.
+    readonly property int factLabelWidth: 112
+    // The games page's inspector, inside the page from this page width.
+    readonly property int gamesInspector: 330
+    readonly property int gamesInspectorFrom: 900
 
     // ── Type (bundled fonts only). Use as `font: Theme.typeBody`; change
     // only font.weight or the family to fontMono after it, never the size.
