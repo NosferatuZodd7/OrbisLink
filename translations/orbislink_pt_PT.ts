@@ -2001,82 +2001,82 @@
         <translation>Guardado como &quot;%1&quot;. As alterações aos botões ficam nele.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="77"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="85"/>
         <source>Profile</source>
         <translation>Perfil</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="88"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="97"/>
         <source>Controller profile</source>
         <translation>Perfil do comando</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="99"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="108"/>
         <source>Profile name</source>
         <translation>Nome do perfil</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="111"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="120"/>
         <source>Keyboard keys too</source>
         <translation>Também as teclas do teclado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="119"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="127"/>
         <source>Rename</source>
         <translation>Renomear</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="119"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="127"/>
         <source>Save</source>
         <translation>Guardar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="125"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="132"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="134"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="140"/>
         <source>Save as…</source>
         <translation>Guardar como…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="136"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="143"/>
         <source>Keep the buttons in use as a new profile</source>
         <translation>Guardar os botões em uso como um perfil novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="143"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="149"/>
         <source>Rename…</source>
         <translation>Renomear…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="150"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="155"/>
         <source>Defaults</source>
         <translation>Predefinições</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="153"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="159"/>
         <source>Put the default buttons and keys back in this profile</source>
         <translation>Repor neste perfil os botões e as teclas predefinidos</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="154"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="160"/>
         <source>Put the default controller buttons back</source>
         <translation>Repor os botões predefinidos do comando</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="164"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="169"/>
         <source>Delete</source>
         <translation>Eliminar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="166"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="172"/>
         <source>Delete this profile; the buttons in use stay as they are</source>
         <translation>Eliminar este perfil; os botões em uso ficam como estão</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="170"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="176"/>
         <source>Profile &quot;%1&quot; deleted.</source>
         <translation>Perfil &quot;%1&quot; eliminado.</translation>
     </message>
@@ -4163,7 +4163,7 @@
         <translation>sai do stream</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KeyboardMap.qml" line="396"/>
+        <location filename="../qml/orbislink/KeyboardMap.qml" line="395"/>
         <source>Not in the drawing: %1</source>
         <translation>Fora do desenho: %1</translation>
     </message>
@@ -12221,112 +12221,112 @@
         <translation>Estatísticas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1083"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1084"/>
         <source>More: picture shape, full screen, a second console</source>
         <translation>Mais: formato da imagem, ecrã inteiro, uma segunda consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1093"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1094"/>
         <source>Picture shape: %1</source>
         <translation>Formato da imagem: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1105"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1106"/>
         <source>Remote Play on a second console…</source>
         <translation>Remote Play numa segunda consola…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1112"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1113"/>
         <source>The two pictures…</source>
         <translation>As duas imagens…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1127"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1128"/>
         <source>Controller: %1. Click for the keyboard map.</source>
         <translation>Comando: %1. Clica para ver o mapa do teclado.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1128"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1129"/>
         <source>No controller connected. Click for the keyboard map.</source>
         <translation>Nenhum comando ligado. Clica para ver o mapa do teclado.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1139"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1140"/>
         <source>Mic: on</source>
         <translation>Micro: ligado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1139"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1140"/>
         <source>Mic: muted</source>
         <translation>Micro: silenciado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1139"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1140"/>
         <source>Mic: off</source>
         <translation>Micro: desligado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1161"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1162"/>
         <source>Sound</source>
         <translation>Som</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1162"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1163"/>
         <source>No sound</source>
         <translation>Sem som</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1163"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1164"/>
         <source>Sound: off</source>
         <translation>Som: desligado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1164"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1165"/>
         <source>Sound: on</source>
         <translation>Som: ligado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1166"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1167"/>
         <source>This PC has no active sound output.</source>
         <translation>Este PC não tem saída de som ativa.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1168"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1169"/>
         <source>The sound card refused the stream — see Ctrl+L.</source>
         <translation>A placa de som recusou o stream — vê o Ctrl+L.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1170"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1171"/>
         <source>Coming out of %1</source>
         <translation>A sair por %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1171"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1172"/>
         <source>No sound has arrived from the console yet.</source>
         <translation>Ainda não chegou som da consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1201"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1202"/>
         <source>Recording %1</source>
         <translation>A gravar %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1307"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1263"/>
         <source>Keyboard map</source>
         <translation>Mapa do teclado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1332"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1289"/>
         <source>Go back to the default keys and controller buttons</source>
         <translation>Voltar às teclas e botões do comando de origem</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1448"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1411"/>
         <source>Press a key or a controller button and both light up. Hover over a key to see which button it presses.</source>
         <translation>Carrega numa tecla ou num botão do comando e os dois acendem. Passa o rato por uma tecla para ver que botão carrega.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1459"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1422"/>
         <source>Controller buttons changed: %1</source>
         <translation>Botões do comando mudados: %1</translation>
     </message>
@@ -12548,17 +12548,17 @@
         <translation>A ligação deste PC.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1141"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1142"/>
         <source>Send your microphone to the console</source>
         <translation>Enviar o teu microfone para a consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1142"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1143"/>
         <source>Capturing from %1. Click to mute, or right-click to turn it off.</source>
         <translation>A captar de %1. Clica para calar, ou usa o botão direito para desligar.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1249"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1250"/>
         <source>Fill</source>
         <translation>Encher</translation>
     </message>
@@ -12568,151 +12568,151 @@
         <translation>Formato da imagem: 16:9 como a consola envia, 4:3 para jogos PS1/PS2, ou Encher para a esticar à janela. Clica para mudar.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1183"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1184"/>
         <source>Screenshot (F12): saved as PNG in %1</source>
         <translation>Captura (F12): guardada como PNG em %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1200"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1201"/>
         <source>Record</source>
         <translation>Gravar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1203"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1204"/>
         <source>Waiting for the console&apos;s next full picture to start the file…</source>
         <translation>À espera da próxima imagem completa da consola para começar o ficheiro…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1204"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1205"/>
         <source>Recording to %1. Click or press F10 to stop.</source>
         <translation>A gravar para %1. Clica ou carrega em F10 para parar.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1205"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1206"/>
         <source>Record the stream (F10) into %1. The file keeps the stream&apos;s own quality, with no re-encoding: set it with the resolution and bitrate. Right-click opens the folder.</source>
         <translation>Gravar a transmissão (F10) para %1. O ficheiro mantém a qualidade da própria transmissão, sem recodificar: define-a com a resolução e o débito. O botão direito abre a pasta.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1224"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1225"/>
         <source>Transfers over the picture (F9)</source>
         <translation>Transferências por cima da imagem (F9)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1224"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1225"/>
         <source>Transfers (F9)</source>
         <translation>Transferências (F9)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1075"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1098"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1076"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1099"/>
         <source>Leave full screen</source>
         <translation>Sair do ecrã inteiro</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1075"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1098"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1076"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1099"/>
         <source>Full screen</source>
         <translation>Ecrã inteiro</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1242"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1243"/>
         <source>End the session</source>
         <translation>Terminar sessão</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1306"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1650"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1262"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1588"/>
         <source>Remote Play</source>
         <translation>Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1322"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1298"/>
         <source>Done</source>
         <translation>Concluir</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1322"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1298"/>
         <source>Change keys</source>
         <translation>Mudar teclas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1329"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1285"/>
         <source>Reset</source>
         <translation>Repor</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1370"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1331"/>
         <source>Controller connected: %1. The keyboard works too:</source>
         <translation>Comando ligado: %1. O teclado também funciona:</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1372"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1333"/>
         <source>No controller connected — plug one in over USB and it is picked up on its own. Meanwhile, the keyboard:</source>
         <translation>Nenhum comando ligado — liga um por USB e é reconhecido sozinho. Entretanto, o teclado:</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1443"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1406"/>
         <source>Keyboard: click a key, then press the new one. Controller: click a button on the drawing, then press it on your controller. Taken already? The two swap.</source>
         <translation>Teclado: clica numa tecla e carrega na nova. Comando: clica num botão no desenho e carrega-o no teu comando. Já está em uso? Os dois trocam.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1446"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1409"/>
         <source>Click the key you want to change, then press the new key. If it already does something, the two swap.</source>
         <translation>Clica na tecla que queres mudar e depois carrega na tecla nova. Se ela já tiver uma função, as duas trocam.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1523"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1486"/>
         <source>Put %1 in rest mode?</source>
         <translation>Pôr %1 em modo de repouso?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1651"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1589"/>
         <source>Console PIN</source>
         <translation>PIN da consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1730"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1651"/>
         <source>Register this PC on that console first, from its card, then connect a second session.</source>
         <translation>Regista primeiro este PC nessa consola, a partir do cartão dela, e depois liga uma segunda sessão.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StreamArea.qml" line="289"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1666"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1619"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1671"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1623"/>
         <source>Send</source>
         <translation>Enviar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1689"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1598"/>
         <source>The console refused that PIN. Type the right one: it replaces the one saved for this console.</source>
         <translation>A consola recusou esse PIN. Escreve o correto: substitui o que está guardado para esta consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1692"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1601"/>
         <source>The console is asking for the login PIN of %1.</source>
         <translation>A consola está a pedir o PIN de início de sessão de %1.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1693"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1602"/>
         <source>The console is asking for the account&apos;s login PIN.</source>
         <translation>A consola pede o PIN de início de sessão da conta.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1234"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1235"/>
         <source>Put the console in rest mode</source>
         <translation>Pôr a consola em repouso</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1526"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1489"/>
         <source>The session ends and the console enters rest mode, like choosing it in its power menu. Anything unsaved in the game is lost. Wake it again from its card.</source>
         <translation>A sessão termina e a consola entra em repouso, como ao escolhê-lo no menu de energia dela. O que não estiver guardado no jogo perde-se. Acorda-a de novo a partir do cartão dela.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1528"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1491"/>
         <source>Rest mode</source>
         <translation>Repouso</translation>
     </message>

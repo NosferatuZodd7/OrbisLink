@@ -15,7 +15,7 @@ import QtQuick.Layouts
 
 ColumnLayout {
     id: profiles
-    spacing: 6
+    spacing: Theme.space2
 
     readonly property bool hasApp: typeof app !== "undefined" && app !== null
     readonly property var list: hasApp ? app.controllerProfiles : []
@@ -64,25 +64,34 @@ ColumnLayout {
         naming = ""
     }
 
-    RowLayout {
+    // One 36 px line that wraps when the dialog is narrow (a longer
+    // language): the label, the picker or the name field, then the buttons.
+    Flow {
         Layout.fillWidth: true
-        spacing: 8
+        spacing: Theme.space2
 
-        Icon {
-            name: "gamepad"
-            size: 16
-            color: Theme.brass
-        }
-        Text {
-            text: qsTr("Profile")
-            color: Theme.textSecondary
-            font.pixelSize: 12
+        Row {
+            height: Theme.controlHeight
+            spacing: Theme.space2
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                name: "gamepad"
+                size: Theme.iconControl
+                color: Theme.textSecondary
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.ceil(implicitWidth)
+                text: qsTr("Profile")
+                color: Theme.textSecondary
+                font: Theme.typeBody
+            }
         }
 
         StyledCombo {
             id: picker
             visible: profiles.naming.length === 0
-            Layout.preferredWidth: 200
+            width: Theme.listRowWidth / 2
             model: profiles.names
             currentIndex: Math.max(0, profiles.names.indexOf(profiles.current))
             Accessible.name: qsTr("Controller profile")
@@ -95,7 +104,7 @@ ColumnLayout {
         StyledField {
             id: nameField
             visible: profiles.naming.length > 0
-            Layout.preferredWidth: 200
+            width: Theme.listRowWidth / 2
             placeholderText: qsTr("Profile name")
             maximumLength: 40
             onAccepted: profiles.finishNaming()
@@ -107,21 +116,19 @@ ColumnLayout {
         StyledCheck {
             id: withKeyboard
             visible: profiles.naming === "new"
-            Layout.fillWidth: false
+            height: Theme.controlHeight
             text: qsTr("Keyboard keys too")
         }
 
         // Naming.
         StyledButton {
             visible: profiles.naming.length > 0
-            chip: true
             primary: true
             text: profiles.naming === "rename" ? qsTr("Rename") : qsTr("Save")
             onClicked: profiles.finishNaming()
         }
         StyledButton {
             visible: profiles.naming.length > 0
-            chip: true
             text: qsTr("Cancel")
             onClicked: { profiles.naming = ""; profiles.notice = "" }
         }
@@ -129,26 +136,25 @@ ColumnLayout {
         // Managing.
         StyledButton {
             visible: profiles.naming.length === 0
-            chip: true
             iconName: "plus"
             text: qsTr("Save as…")
             ToolTip.visible: hovered
+            ToolTip.delay: Theme.tooltipDelay
             ToolTip.text: qsTr("Keep the buttons in use as a new profile")
             onClicked: profiles.startNaming("new")
         }
         StyledButton {
             visible: profiles.naming.length === 0 && profiles.current.length > 0
-            chip: true
             iconName: "pencil"
             text: qsTr("Rename…")
             onClicked: profiles.startNaming("rename")
         }
         StyledButton {
             visible: profiles.naming.length === 0
-            chip: true
             iconName: "rotate-ccw"
             text: qsTr("Defaults")
             ToolTip.visible: hovered
+            ToolTip.delay: Theme.tooltipDelay
             ToolTip.text: profiles.currentHasKeyboard
                           ? qsTr("Put the default buttons and keys back in this profile")
                           : qsTr("Put the default controller buttons back")
@@ -159,10 +165,10 @@ ColumnLayout {
         }
         StyledButton {
             visible: profiles.naming.length === 0 && profiles.current.length > 0
-            chip: true
             danger: true
             text: qsTr("Delete")
             ToolTip.visible: hovered
+            ToolTip.delay: Theme.tooltipDelay
             ToolTip.text: qsTr("Delete this profile; the buttons in use stay as they are")
             onClicked: {
                 var gone = profiles.current
@@ -170,7 +176,6 @@ ColumnLayout {
                     profiles.notice = qsTr("Profile \"%1\" deleted.").arg(gone)
             }
         }
-        Item { Layout.fillWidth: true }
     }
 
     Text {
@@ -179,6 +184,8 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         text: profiles.notice
         color: Theme.textSecondary
-        font.pixelSize: 11
+        font: Theme.typeCaption
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Theme.lineCaption
     }
 }

@@ -98,7 +98,7 @@ Item {
             controller.prepareContext(ctx)
             var k = controller.scaleFactor > 0 ? controller.scaleFactor : 1
             // A fine line drawing in the page's ink colour.
-            var line = Theme.alpha(Theme.ink, Theme.light ? 0.85 : 0.8)
+            var line = Theme.alpha(Theme.textPrimary, Theme.light ? 0.85 : 0.8)
             var y0 = controller.shoulderHeight
             ctx.lineJoin = "round"
             ctx.lineCap = "round"
@@ -232,7 +232,7 @@ Item {
                 ["l2", "L2", 215, 0], ["l1", "L1", 185, 100],
                 ["r2", "R2", 1195, 0], ["r1", "R1", 1165, 100]
             ]
-            var neutral = Theme.ink
+            var neutral = Theme.textPrimary
             ctx.font = "bold 62px \"" + Theme.fontSans + "\""
             ctx.textAlign = "center"
             ctx.textBaseline = "middle"
@@ -250,7 +250,7 @@ Item {
                     ctx.strokeStyle = neutral
                     ctx.stroke()
                 }
-                ctx.fillStyle = lit ? Theme.textOnAccent : neutral
+                ctx.fillStyle = lit ? Theme.onAccent : neutral
                 ctx.fillText(o[1], o[2] + span / 2, o[3] + 46)
             }
         }

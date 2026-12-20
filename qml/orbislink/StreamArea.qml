@@ -1066,6 +1066,7 @@ Item {
                                 ? qsTr("This PC's connection (%1), everything it carries.").arg(root.cur.netInterface)
                                 : qsTr("This PC's connection."))
                 ToolTip.visible: (hovered || pinned) && streamToolbar.shown && tip.length > 0
+                ToolTip.delay: pinned ? 0 : Theme.tooltipDelay
                 onClicked: pinned = !pinned
             }
             HudButton {
@@ -1254,18 +1255,12 @@ Item {
     MouseArea { id: streamBar; anchors.fill: videoStage; enabled: root.streaming; hoverEnabled: true; acceptedButtons: Qt.NoButton }
 
     // Keyboard map, because nobody guesses that V is the triangle.
-    //
-    // NOTE: a Dialog without its own "background" uses the Basic style's,
-    // which is white, and the theme's text on top is light. So it has its own
-    // background, like every dialog (scripts/check-qml.py checks this).
-    Dialog {
+    GlassDialog {
         id: keysDialog
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(parent ? parent.width - 60 : 780, 780)
-        height: Math.min(parent ? parent.height - 60 : 680, 680)
-        modal: true
-        padding: 0
+        size: "large"
+        height: Math.min(Theme.dialogMaxHeight, parent ? parent.height - 2 * Theme.space6 : Theme.dialogMaxHeight)
+        eyebrow: qsTr("Remote Play")
+        title: qsTr("Keyboard map")
         // While waiting for a new key, Esc cancels the choice and does not
         // close the window.
         closePolicy: keyboardMap.chosen.length > 0 || keyboardMap.padChosen.length > 0
@@ -1284,59 +1279,26 @@ Item {
                 stream.setInputPreview(false)
         }
 
-        Overlay.modal: Rectangle { color: Theme.scrim }
-
-        // A sheet of glass floating over the window, lit along its upper edge;
-        // it fades in and settles, without bouncing.
-        background: Plate {
-            level: "secondary"
-            radius: Theme.radiusDialog
-            color: Theme.dialogFill
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-        }
-        enter: Transition {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-            NumberAnimation { property: "scale"; from: 0.98; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-        }
-        exit: Transition {
-            NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.fast; easing.type: Theme.easeOut }
-        }
-
-        header: DialogHeader {
-            eyebrow: qsTr("Remote Play")
-            title: qsTr("Keyboard map")
-            dialog: keysDialog
-        }
-
-        footer: Rectangle {
-            implicitHeight: Theme.dialogFooter
-            color: "transparent"
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 10
-                StyledButton {
-                    visible: root.built
-                    text: keyboardMap.editing ? qsTr("Done") : qsTr("Change keys")
-                    primary: keyboardMap.editing
-                    minimumWidth: 130
-                    onClicked: keyboardMap.editing = !keyboardMap.editing
+        footer: GlassDialog.Footer {
+            leading: StyledButton {
+                visible: root.built && keyboardMap.editing
+                text: qsTr("Reset")
+                subtle: true
+                ToolTip.visible: hovered
+                ToolTip.delay: Theme.tooltipDelay
+                ToolTip.text: qsTr("Go back to the default keys and controller buttons")
+                onClicked: {
+                    keyboardMap.chosen = ""
+                    keyboardMap.padChosen = ""
+                    stream.resetKeyBindings()
                 }
-                StyledButton {
-                    visible: root.built && keyboardMap.editing
-                    text: qsTr("Reset")
-                    minimumWidth: 100
-                    ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Go back to the default keys and controller buttons")
-                    onClicked: {
-                        keyboardMap.chosen = ""
-                        keyboardMap.padChosen = ""
-                        stream.resetKeyBindings()
-                    }
-                }
-                Item { Layout.fillWidth: true }
+            }
+            StyledButton {
+                visible: root.built
+                text: keyboardMap.editing ? qsTr("Done") : qsTr("Change keys")
+                iconName: keyboardMap.editing ? "check" : "pencil"
+                primary: keyboardMap.editing
+                onClicked: keyboardMap.editing = !keyboardMap.editing
             }
         }
 
@@ -1351,18 +1313,17 @@ Item {
 
             ColumnLayout {
                 id: keysColumn
-                width: keysScroll.availableWidth - Theme.dialogMargin * 2
-                x: Theme.dialogMargin
-                spacing: 18
-
-                Item { Layout.preferredHeight: Theme.dialogInner - 18 }
+                width: keysScroll.availableWidth
+                spacing: Theme.space4
 
                 Text {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
-                    font.pixelSize: 12
+                    font: Theme.typeBody
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Theme.lineBody
                     text: {
                         if (!root.built)
                             return ""
@@ -1375,25 +1336,28 @@ Item {
                 }
 
                 // Named layouts of the controller (and the keyboard, if asked).
+                // On the keyboard's column, so the two start on one edge.
                 ControllerProfiles {
                     visible: root.built
-                    Layout.fillWidth: true
+                    Layout.leftMargin: keyboardMap.Layout.leftMargin
+                    Layout.preferredWidth: keyboardMap.width
                 }
 
                 // The keyboard above; below it the controller and, beside it,
                 // what the key does: the eye goes down from the key to the
                 // button and across to the text, and nothing hides under the
                 // dialog's edge.
+                // Centred by hand, rounded: an odd difference lands on half pixels.
                 KeyboardMap {
                     id: keyboardMap
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: Math.min(parent.width, implicitWidth)
+                    Layout.leftMargin: Math.round((keysColumn.width - Layout.preferredWidth) / 2)
+                    Layout.preferredWidth: Math.min(keysColumn.width, implicitWidth)
                     Layout.preferredHeight: implicitHeight
                 }
 
                 Item {
-                    Layout.alignment: Qt.AlignHCenter
-                    implicitWidth: sketch.width + 28 + explanation.width
+                    Layout.leftMargin: Math.round((keysColumn.width - implicitWidth) / 2)
+                    implicitWidth: sketch.width + Theme.space6 + explanation.width
                     implicitHeight: sketch.height
 
                     ControllerSketch {
@@ -1410,33 +1374,32 @@ Item {
 
                     Rectangle {
                         id: explanation
-                        x: sketch.width + 28
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 340
+                        x: sketch.width + Theme.space6
+                        y: Math.round((parent.height - height) / 2)
+                        width: Math.min(Theme.listRowWidth / 2, keysColumn.width - x)
                         // Fixed height for a few lines: the box must not jump in
                         // size every time the mouse moves from key to key.
                         height: 96
                         // A well in the dialog: sunken while it only explains,
                         // in the accent once it says what the key does.
-                        radius: Theme.radius
+                        radius: Theme.radiusCard
                         readonly property bool full: keyboardMap.message.length > 0
-                        color: full ? Theme.accentFill
-                             : Theme.light ? Qt.rgba(1, 1, 1, 0.40) : Qt.rgba(0, 0, 0, 0.20)
-                        border.width: 1
-                        border.color: full ? Theme.alpha(Theme.accent, 0.6) : Theme.glassEdge
+                        color: full ? Theme.accentSubtle : Theme.surfaceSunken
+                        border.width: Theme.hairline
+                        border.color: full ? Theme.alpha(Theme.accent, 0.6) : Theme.strokeSubtle
                         Behavior on color { ColorAnimation { duration: Theme.fast } }
 
                         Text {
                             anchors.fill: parent
-                            anchors.leftMargin: 16
-                            anchors.rightMargin: 16
+                            anchors.leftMargin: Theme.space4
+                            anchors.rightMargin: Theme.space4
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                             wrapMode: Text.WordWrap
-                            color: parent.full ? Theme.ink : Theme.textSecondary
-                            font.family: parent.full ? Theme.fontDisplay : Theme.fontSans
-                            font.pixelSize: parent.full ? 15 : 12
-                            font.weight: parent.full ? Font.Bold : Font.Normal
+                            elide: Text.ElideRight
+                            maximumLineCount: 4
+                            color: parent.full ? Theme.textPrimary : Theme.textSecondary
+                            font: parent.full ? Theme.typeBodyStrong : Theme.typeCaption
                             text: parent.full ? keyboardMap.message
                                 : keyboardMap.editing
                                   ? (root.built && stream.gamepadName.length > 0
@@ -1458,10 +1421,10 @@ Item {
                     wrapMode: Text.WordWrap
                     text: qsTr("Controller buttons changed: %1").arg(keyboardMap.padChanges)
                     color: Theme.textSecondary
-                    font.pixelSize: 11
+                    font: Theme.typeCaption
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Theme.lineCaption
                 }
-
-                Item { Layout.preferredHeight: 4 }
             }
         }
     }
@@ -1606,9 +1569,8 @@ Item {
     }
 
     // The PIN the console asks for to sign in to the account — not the
-    // registration one. It has its own background for the same reason as the
-    // key map: in a dialog blocking the connection, unreadable is worse than ugly.
-    Dialog {
+    // registration one.
+    GlassDialog {
         id: loginPinDialog
         property bool incorrect: false
         // The session that asked (the first or the second at once).
@@ -1622,68 +1584,15 @@ Item {
                 app.setConsolePin(ctrl.address, pin)
             close()
         }
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: 420
-        modal: true
-        padding: 0
-
-        Overlay.modal: Rectangle { color: Theme.scrim }
-
-        // A sheet of glass floating over the window, lit along its upper edge;
-        // it fades in and settles, without bouncing.
-        background: Plate {
-            level: "secondary"
-            radius: Theme.radiusDialog
-            color: Theme.dialogFill
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-        }
-        enter: Transition {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-            NumberAnimation { property: "scale"; from: 0.98; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-        }
-        exit: Transition {
-            NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.fast; easing.type: Theme.easeOut }
-        }
-
-        header: DialogHeader {
-            eyebrow: qsTr("Remote Play")
-            title: qsTr("Console PIN")
-            dialog: loginPinDialog
-        }
-
-        footer: Rectangle {
-            implicitHeight: Theme.dialogFooter
-            color: "transparent"
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 10
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    minimumWidth: 110
-                    onClicked: loginPinDialog.close()
-                }
-                StyledButton {
-                    text: qsTr("Send")
-                    minimumWidth: 110
-                    primary: true
-                    enabled: loginPinField.text.length > 0
-                    onClicked: loginPinDialog.send(loginPinField.text)
-                }
-            }
-        }
+        size: "small"
+        eyebrow: qsTr("Remote Play")
+        title: qsTr("Console PIN")
+        onOpened: loginPinField.forceActiveFocus()
 
         contentItem: ColumnLayout {
-            spacing: 10
+            spacing: Theme.space3
             Text {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.topMargin: Theme.dialogInner
                 wrapMode: Text.WordWrap
                 text: loginPinDialog.incorrect
                       ? qsTr("The console refused that PIN. Type the right one: it replaces the one saved "
@@ -1691,18 +1600,30 @@ Item {
                       : loginPinDialog.asker && loginPinDialog.asker.accountName.length > 0
                         ? qsTr("The console is asking for the login PIN of %1.").arg(loginPinDialog.asker.accountName)
                         : qsTr("The console is asking for the account's login PIN.")
-                color: loginPinDialog.incorrect ? Theme.error : Theme.textSecondary
-                font.pixelSize: 12
+                color: loginPinDialog.incorrect ? Theme.errorText : Theme.textSecondary
+                font: Theme.typeBody
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.lineBody
             }
             StyledField {
                 id: loginPinField
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.bottomMargin: Theme.dialogInner
                 echoMode: TextInput.Password
                 inputMethodHints: Qt.ImhDigitsOnly
                 onAccepted: if (text.length > 0) loginPinDialog.send(text)
+            }
+        }
+
+        footer: GlassDialog.Footer {
+            StyledButton {
+                text: qsTr("Cancel")
+                onClicked: loginPinDialog.close()
+            }
+            StyledButton {
+                text: qsTr("Send")
+                primary: true
+                enabled: loginPinField.text.length > 0
+                onClicked: loginPinDialog.send(loginPinField.text)
             }
         }
     }
