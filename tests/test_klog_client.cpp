@@ -167,6 +167,16 @@ KlogClient::Options fastOptions()
 	return options;
 }
 
+// For a port nothing listens on. Windows resends the SYN twice after a refusal
+// before connect() fails, about 2 s even on 127.0.0.1, so the connect deadline
+// must be well past that or the refusal reads as a timeout.
+KlogClient::Options refusedOptions()
+{
+	KlogClient::Options options = fastOptions();
+	options.connectTimeoutMs = 6000;
+	return options;
+}
+
 void pause(int ms)
 {
 	std::this_thread::sleep_for(std::chrono::milliseconds(ms));
@@ -429,11 +439,12 @@ ORBISLINK_TEST(client_backs_off_while_refused)
 		port = server.port();
 	}
 	Recorder recorder;
-	KlogClient client(recorder.callbacks(), fastOptions());
+	KlogClient client(recorder.callbacks(), refusedOptions());
 	client.start("127.0.0.1", port);
+	// Four refusals: about 8 s on Windows (see refusedOptions), instant elsewhere.
 	CHECK(recorder.waitFor([&]() {
 		return recorder.count(KlogClient::State::Waiting, KlogClient::Reason::Refused) >= 4;
-	}));
+	}, 30000));
 	client.stop();
 
 	std::lock_guard<std::mutex> lock(recorder.mutex);
@@ -456,7 +467,7 @@ ORBISLINK_TEST(client_without_reconnect_stops_after_one_try)
 		port = server.port();
 	}
 	Recorder recorder;
-	auto options = fastOptions();
+	auto options = refusedOptions();
 	options.reconnect = false;
 	KlogClient client(recorder.callbacks(), options);
 	client.start("127.0.0.1", port);
