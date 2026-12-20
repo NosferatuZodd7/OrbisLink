@@ -373,6 +373,7 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/sibling_tip_selftest.cpp
 			src/orbislink/qt/forget_selftest.cpp
 			src/orbislink/qt/confirm_selftest.cpp
+			src/orbislink/qt/design_selftest.cpp
 			src/orbislink/qt/layout_report.cpp
 			src/orbislink/qt/diagnostics.cpp
 			src/orbislink/qt/notifier.cpp

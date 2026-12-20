@@ -229,6 +229,10 @@ if(TARGET orbislink-gui)
 		set(send_to_tv "not in this build")
 	endif()
 	set(gui_home "${CMAKE_CURRENT_BINARY_DIR}/gui_send_to_tv")
+	# The tests that draw something run once per theme (the saved "theme"),
+	# and fail on a QML warning in any of them.
+	set(gui_themes dark glass light orbit-graphite orbit-indigo)
+	set(qml_warnings "TypeError|ReferenceError|Cannot assign|Unable to assign|is not a function|Binding loop|QML [A-Za-z]+: ")
 	add_test(NAME gui_send_to_tv COMMAND orbislink-gui --software --print-diagnostics)
 	set_tests_properties(gui_send_to_tv PROPERTIES
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home};XDG_CONFIG_HOME=${gui_home}/config"
@@ -307,35 +311,44 @@ if(TARGET orbislink-gui)
 				TIMEOUT 60)
 		endforeach()
 	endif()
-	# The console picker opened: no item cut short, in English and in Portuguese.
-	add_test(NAME gui_console_menu COMMAND orbislink-gui --software --print-diagnostics)
-	set_tests_properties(gui_console_menu PROPERTIES
-		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-menu;XDG_CONFIG_HOME=${gui_home}-menu/config"
-		PASS_REGULAR_EXPRESSION "Console menu: every item whole\n"
-		TIMEOUT 60)
-	file(WRITE "${gui_home}-menu-pt/config/orbislink/settings.json" "{\"language\": \"pt_PT\"}\n")
-	add_test(NAME gui_console_menu_pt COMMAND orbislink-gui --software --print-diagnostics)
-	set_tests_properties(gui_console_menu_pt PROPERTIES
-		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-menu-pt;XDG_CONFIG_HOME=${gui_home}-menu-pt/config"
-		PASS_REGULAR_EXPRESSION "Console menu: every item whole\n"
-		TIMEOUT 60)
+	# The console picker opened: no item cut short, in English and in
+	# Portuguese, in each theme.
+	foreach(theme ${gui_themes})
+		foreach(menu_case en pt)
+			set(menu_home "${gui_home}-menu-${menu_case}-${theme}")
+			if(menu_case STREQUAL "pt")
+				file(WRITE "${menu_home}/config/orbislink/settings.json" "{\"language\": \"pt_PT\", \"theme\": \"${theme}\"}\n")
+			else()
+				file(WRITE "${menu_home}/config/orbislink/settings.json" "{\"theme\": \"${theme}\"}\n")
+			endif()
+			add_test(NAME gui_console_menu_${menu_case}_${theme} COMMAND orbislink-gui --software --print-diagnostics)
+			set_tests_properties(gui_console_menu_${menu_case}_${theme} PROPERTIES
+				ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${menu_home};XDG_CONFIG_HOME=${menu_home}/config"
+				PASS_REGULAR_EXPRESSION "Console menu: every item whole\n"
+				FAIL_REGULAR_EXPRESSION "${qml_warnings}"
+				TIMEOUT 60)
+		endforeach()
+	endforeach()
 	# The Store's removal question (ConfirmDialog): focus on Cancel, Esc and
 	# Enter on Cancel confirm nothing, Confirm confirms once, and the C++
 	# side refuses a removal without `confirmed`; in both languages.
 	if(TARGET orbislink_store)
 		set(confirm_steps "Confirm dialog: open, focus on Cancel\nConfirm dialog after Esc: closed, 0 confirmed\nConfirm dialog after Enter on Cancel: closed, 0 confirmed\nConfirm dialog after Confirm: closed, 1 confirmed\nConfirm dialog consent: off until ticked\nStore removal without confirmed: refused\n")
+		foreach(theme ${gui_themes})
 		foreach(confirm_case en pt)
-			set(confirm_home "${gui_home}-confirm-${confirm_case}")
+			set(confirm_home "${gui_home}-confirm-${confirm_case}-${theme}")
 			if(confirm_case STREQUAL "pt")
-				file(WRITE "${confirm_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"language\": \"pt_PT\"}\n")
+				file(WRITE "${confirm_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\", \"language\": \"pt_PT\"}\n")
 			else()
-				file(WRITE "${confirm_home}/config/orbislink/settings.json" "{\"check_for_updates\": false}\n")
+				file(WRITE "${confirm_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\"}\n")
 			endif()
-			add_test(NAME gui_confirm_${confirm_case} COMMAND orbislink-gui --software --selftest-confirm)
-			set_tests_properties(gui_confirm_${confirm_case} PROPERTIES
+			add_test(NAME gui_confirm_${confirm_case}_${theme} COMMAND orbislink-gui --software --selftest-confirm)
+			set_tests_properties(gui_confirm_${confirm_case}_${theme} PROPERTIES
 				ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${confirm_home};XDG_CONFIG_HOME=${confirm_home}/config"
 				PASS_REGULAR_EXPRESSION "${confirm_steps}"
+				FAIL_REGULAR_EXPRESSION "${qml_warnings}"
 				TIMEOUT 60)
+		endforeach()
 		endforeach()
 	endif()
 	# The main screens and two dialogs, with two made-up consoles, at
@@ -349,20 +362,44 @@ if(TARGET orbislink-gui)
 	# The longest resolution (1080p) chosen and the console's technical
 	# details unfolded, so both are measured too.
 	set(layout_looks "\"stream_resolution\": 1080, \"show_technical_details\": true")
+	foreach(theme ${gui_themes})
 	foreach(layout_case en pt)
-		set(layout_home "${gui_home}-layout-${layout_case}")
+		set(layout_home "${gui_home}-layout-${layout_case}-${theme}")
 		if(layout_case STREQUAL "pt")
-			file(WRITE "${layout_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"language\": \"pt_PT\", ${layout_looks}, ${layout_console}}\n")
+			file(WRITE "${layout_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\", \"language\": \"pt_PT\", ${layout_looks}, ${layout_console}}\n")
 		else()
-			file(WRITE "${layout_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, ${layout_looks}, ${layout_console}}\n")
+			file(WRITE "${layout_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\", ${layout_looks}, ${layout_console}}\n")
 		endif()
-		add_test(NAME gui_layout_${layout_case} COMMAND orbislink-gui --software
+		add_test(NAME gui_layout_${layout_case}_${theme} COMMAND orbislink-gui --software
 			--selftest-layout "size=1280x800,${layout_pages},size=910x560,${layout_pages}")
-		set_tests_properties(gui_layout_${layout_case} PROPERTIES
+		set_tests_properties(gui_layout_${layout_case}_${theme} PROPERTIES
 			ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${layout_home};XDG_CONFIG_HOME=${layout_home}/config"
 			PASS_REGULAR_EXPRESSION "Layout diagnostics 910x560: clean\n"
-			FAIL_REGULAR_EXPRESSION "fault\\(s\\)|missing|no window"
+			FAIL_REGULAR_EXPRESSION "fault\\(s\\)|missing|no window|${qml_warnings}"
 			TIMEOUT 180)
+		# The keyboard alone: Tab round the window, the sidebar, the console
+		# cards, Settings' rail and a dialog, Esc back to the opener, a ring
+		# at every stop (design_selftest.h).
+		set(focus_home "${gui_home}-focus-${layout_case}-${theme}")
+		file(READ "${layout_home}/config/orbislink/settings.json" focus_settings)
+		file(WRITE "${focus_home}/config/orbislink/settings.json" "${focus_settings}")
+		add_test(NAME gui_focus_${layout_case}_${theme} COMMAND orbislink-gui --software --selftest-focus)
+		set_tests_properties(gui_focus_${layout_case}_${theme} PROPERTIES
+			ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${focus_home};XDG_CONFIG_HOME=${focus_home}/config"
+			PASS_REGULAR_EXPRESSION "Focus: clean\n"
+			FAIL_REGULAR_EXPRESSION "fault\\(s\\)|missing|no window|${qml_warnings}"
+			TIMEOUT 120)
+	endforeach()
+	# Started in this theme, the five switched live under each Motion
+	# setting, with Settings, a dialog and a menu opened in each.
+	set(cycle_home "${gui_home}-themes-${theme}")
+	file(WRITE "${cycle_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\", ${layout_console}}\n")
+	add_test(NAME gui_theme_cycle_${theme} COMMAND orbislink-gui --software --selftest-themes)
+	set_tests_properties(gui_theme_cycle_${theme} PROPERTIES
+		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${cycle_home};XDG_CONFIG_HOME=${cycle_home}/config"
+		PASS_REGULAR_EXPRESSION "Themes: 15 switched, the Orbit scene still under Motion Off in 2\n"
+		FAIL_REGULAR_EXPRESSION "missing|not taken|drew|no Orbit|${qml_warnings}"
+		TIMEOUT 180)
 	endforeach()
 	# Forgetting a console from its card: the trash arms, the armed button
 	# hides the card and keeps the console until the notice goes, Undo
@@ -395,7 +432,16 @@ if(TARGET orbislink-gui)
 	set(tip_expect_pt "${tip_steps}")
 	set(tip_expect_no_console "Sibling tip: hidden\n")
 	set(tip_expect_dismissed "Sibling tip: hidden\n")
-	foreach(tip_case en pt no_console dismissed)
+	# English and Portuguese in each theme; the two hidden cases once.
+	set(tip_cases no_console dismissed)
+	foreach(theme ${gui_themes})
+		foreach(lang en pt)
+			list(APPEND tip_cases ${lang}_${theme})
+			string(REGEX REPLACE "^{" "{\"theme\": \"${theme}\", " tip_settings_${lang}_${theme} "${tip_settings_${lang}}")
+			set(tip_expect_${lang}_${theme} "${tip_expect_${lang}}")
+		endforeach()
+	endforeach()
+	foreach(tip_case ${tip_cases})
 		set(tip_home "${gui_home}-tip-${tip_case}")
 		file(MAKE_DIRECTORY "${tip_home}/config/orbislink")
 		file(WRITE "${tip_home}-settings.json" "${tip_settings_${tip_case}}\n")
@@ -408,6 +454,7 @@ if(TARGET orbislink-gui)
 			FIXTURES_REQUIRED ${tip_test}
 			ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${tip_home};XDG_CONFIG_HOME=${tip_home}/config"
 			PASS_REGULAR_EXPRESSION "${tip_expect_${tip_case}}"
+			FAIL_REGULAR_EXPRESSION "${qml_warnings}"
 			TIMEOUT 60)
 	endforeach()
 endif()

@@ -21,8 +21,11 @@ what was weighed. The gallery with the pictures, the critic's verdicts and the r
   Indigo); a saved theme and custom colours keep their meaning. Fonts are only the bundled Figtree and JetBrains Mono
   (Archivo was not added). The design guard (`scripts/check-qml.py`, ctest `qml_checks`) keeps literals out of every
   file but the token files and the owner's keeps (`scripts/design-allowlist.txt`), and the layout report
-  (`--layout-report`, ctest `gui_layout_en`/`gui_layout_pt`) checks containment, overlap, cut text, one height per
-  control size and whole-pixel edges.
+  (`--layout-report`, ctest `gui_layout_<en|pt>_<theme>`) checks containment, overlap, cut text, one height per
+  control size and whole-pixel edges in each of the five themes. `design_contrast` checks every pair at WCAG 2.2 AA
+  in the five token sets and with hostile custom colours; `gui_focus_<en|pt>_<theme>` goes round the window, Settings
+  and a dialog by keyboard; `gui_theme_cycle_<theme>` switches the five themes live under Motion Full, Reduced and
+  Off. All of them run on the software renderer.
 
 ## 1. Kept by the owner
 
