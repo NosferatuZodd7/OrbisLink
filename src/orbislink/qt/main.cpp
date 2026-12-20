@@ -34,6 +34,7 @@
 #include "orbislink/qt/sibling_tip_selftest.h"
 #include "orbislink/qt/forget_selftest.h"
 #include "orbislink/qt/confirm_selftest.h"
+#include "orbislink/qt/design_selftest.h"
 #include "orbislink/qt/layout_report.h"
 #include "orbislink/qt/notifier.h"
 #ifdef ORBISLINK_HAS_STREAM
@@ -276,6 +277,9 @@ int main(int argc, char **argv)
 	bool selfTestSiblingTip = false;
 	bool selfTestForget = false;
 	bool selfTestConfirm = false;
+	// --selftest-focus, --selftest-themes: design_selftest.h.
+	bool selfTestFocus = false;
+	bool selfTestThemes = false;
 	// --selftest-layout <pages>: layout_report.h; --layout-report <file>: the
 	// same check written next to a screenshot.
 	QStringList selfTestLayout;
@@ -339,6 +343,10 @@ int main(int argc, char **argv)
 			selfTestForget = true;
 		else if(argument == QStringLiteral("--selftest-confirm"))
 			selfTestConfirm = true;
+		else if(argument == QStringLiteral("--selftest-focus"))
+			selfTestFocus = true;
+		else if(argument == QStringLiteral("--selftest-themes"))
+			selfTestThemes = true;
 		else if(argument == QStringLiteral("--selftest-layout") && i + 1 < arguments.size())
 			selfTestLayout = arguments[++i].split(QLatin1Char(','), Qt::SkipEmptyParts);
 		else if(argument == QStringLiteral("--layout-report") && i + 1 < arguments.size())
@@ -750,7 +758,8 @@ int main(int argc, char **argv)
 	// version. Waits a few seconds so as not to compete with the window
 	// startup or the first service check.
 	if(controller->settings().checkForUpdates && screenshotPath.isEmpty() && !printDiagnostics
-		&& !selfTestDrag && !selfTestSiblingTip && !selfTestForget && !selfTestConfirm && selfTestLayout.isEmpty())
+		&& !selfTestDrag && !selfTestSiblingTip && !selfTestForget && !selfTestConfirm && selfTestLayout.isEmpty()
+		&& !selfTestFocus && !selfTestThemes)
 	{
 		QTimer::singleShot(6000, &app, [&controller]() {
 			controller->checkForUpdatesNow(true);
@@ -829,6 +838,15 @@ int main(int argc, char **argv)
 	{
 		QTimer::singleShot(3000, &app, [&engine, selfTestLayout]() {
 			const int faults = layoutreport::run(engine, selfTestLayout);
+			QCoreApplication::exit(faults > 0 ? 1 : 0);
+		});
+	}
+
+	// The keyboard alone, and the five themes switched live (design_selftest.h).
+	if(selfTestFocus || selfTestThemes)
+	{
+		QTimer::singleShot(3000, &app, [&engine, selfTestFocus]() {
+			const int faults = selfTestFocus ? designselftest::focus(engine) : designselftest::themes(engine);
 			QCoreApplication::exit(faults > 0 ? 1 : 0);
 		});
 	}
