@@ -357,7 +357,7 @@ if(TARGET orbislink-gui)
 	# text cut without a tooltip, one height per control size
 	# (src/orbislink/qt/layout_report.h). A page joins the list when it is
 	# clean.
-	set(layout_pages "home,games,store,payloads,saves,trophies,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,diagnostics")
+	set(layout_pages "home,games,store,payloads,saves,trophies,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,diagnostics,confirm")
 	set(layout_console "\"first_run_done\": true, \"console_name\": \"Sala PS4\", \"console_address\": \"192.0.2.10\", \"consoles\": [{\"name\": \"Sala PS4\", \"address\": \"192.0.2.10\", \"type\": \"ps4\"}, {\"name\": \"Quarto PS5\", \"address\": \"192.0.2.24\", \"type\": \"ps5\"}]")
 	# The longest resolution (1080p) chosen and the console's technical
 	# details unfolded, so both are measured too.
