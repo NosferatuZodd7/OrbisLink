@@ -149,10 +149,9 @@ Item {
                     waiting: slot.thumb ? slot.thumb.waiting === true : false
                     width: Theme.space5
                     height: Theme.space5
+                    // Inside the picture's corner, clear of the selection frame.
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
-                    anchors.rightMargin: -Theme.space1
-                    anchors.bottomMargin: -Theme.space1
                 }
                 HoverHandler {
                     id: hover

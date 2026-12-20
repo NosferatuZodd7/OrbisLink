@@ -373,13 +373,17 @@ Item {
         property bool clears: false
         implicitHeight: Theme.space8
         spacing: Theme.space2
+        // On the rows' edges: the label over their pictures, the button
+        // over their chips (ListRow's paddings).
         Eyebrow {
             Layout.alignment: Qt.AlignVCenter
+            Layout.leftMargin: Theme.rowPadding
             text: parent.count > 1 ? qsTr("%1 · %2").arg(parent.label).arg(parent.count) : parent.label
         }
         Item { Layout.fillWidth: true }
         StyledButton {
             Layout.alignment: Qt.AlignVCenter
+            Layout.rightMargin: Theme.space2
             visible: parent.clears
             chip: true
             subtle: true
