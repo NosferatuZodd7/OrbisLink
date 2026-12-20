@@ -114,7 +114,12 @@ bool sendAll(socket_t sock, const char *data, size_t size, int timeoutMs)
 #endif
 		setsockopt(sock, SOL_SOCKET, SO_SNDTIMEO, reinterpret_cast<const char *>(&wait), sizeof(wait));
 		const int chunk = static_cast<int>(std::min<size_t>(size - sent, 64 * 1024));
-		const int written = static_cast<int>(send(sock, data + sent, chunk, 0));
+#ifdef MSG_NOSIGNAL
+		const int flags = MSG_NOSIGNAL; // a client that hangs up must not take the app with it
+#else
+		const int flags = 0;
+#endif
+		const int written = static_cast<int>(send(sock, data + sent, chunk, flags));
 		if(written <= 0)
 			return false;
 		sent += static_cast<size_t>(written);

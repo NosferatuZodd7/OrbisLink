@@ -948,6 +948,29 @@ ORBISLINK_TEST(an_answer_nobody_reads_ends_at_its_deadline)
 		closeSocketHandle(sock);
 }
 
+// A phone that goes away in the middle of an answer: the app lives on
+// (on Linux, writing to it would otherwise end the process with SIGPIPE).
+ORBISLINK_TEST(a_client_that_hangs_up_mid_answer_does_not_end_the_server)
+{
+	Fixture fixture("hangup");
+	fixture.server.setAssets({ { "/", { "text/html; charset=utf-8", "<!doctype html><title>t</title>" } },
+		{ "/big.bin", { "application/octet-stream", std::string(8 * 1024 * 1024, 'x') } } });
+	socket_t sock = connectTo(fixture.server.port());
+	CHECK(sendRaw(sock, fixture.request("GET", "/big.bin", "")));
+	// Its side closed first, so the reset that follows reads as a broken
+	// pipe on the server's side, not as a reset (which raises no signal).
+#ifdef _WIN32
+	shutdown(sock, SD_SEND);
+#else
+	shutdown(sock, SHUT_WR);
+#endif
+	char buffer[4096];
+	CHECK(recv(sock, buffer, sizeof(buffer), 0) > 0);
+	closeSocketHandle(sock);
+	std::this_thread::sleep_for(std::chrono::milliseconds(300));
+	CHECK_EQ(rawRequest(fixture.server.port(), fixture.request("GET", "/", "")).status, 200);
+}
+
 ORBISLINK_TEST(small_requests_have_a_deadline_for_the_whole_of_them)
 {
 	WebRemoteServer::Config config;
