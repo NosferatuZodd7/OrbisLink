@@ -73,6 +73,7 @@ RULES = {
     "H": "Theme.light/glass/orbit/name outside the theme files",
     "I": "an old Theme name from the alias block",
     "J": "a third-party product name",
+    "K": "a control height as a number (24/28/36/40/44/56): Theme.controlHeight, chipHeight, tagHeight, rowHeight…",
 }
 # Rule H: the files that may branch on the theme's name.
 THEME_FILES = {"Theme.qml", "GlassBackground.qml", "OrbitBackground.qml", "Main.qml",
@@ -180,6 +181,8 @@ def census(path, aliases):
     if path.name != "Theme.qml" and aliases:
         n("I", r"\bTheme\.(?:" + "|".join(aliases) + r")\b", where=code)
     n("J", NAMES, where=nc)
+    n("K", r"(?m)\b(?:implicitHeight|height|Layout\.(?:preferred|minimum|maximum)Height)\s*:\s*(?:24|28|36|40|44|56)\s*(?=$|[;}])",
+      where=nc.replace("\r", ""))
     return {k: v for k, v in count.items() if v}
 
 

@@ -446,7 +446,7 @@ GlassDialog {
                         required property int index
                         width: parent.width
                         compact: true
-                        implicitHeight: 44
+                        implicitHeight: Theme.controlHeightLarge
                         delay: index * 60
                     }
                 }

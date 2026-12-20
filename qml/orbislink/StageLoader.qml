@@ -42,8 +42,8 @@ Item {
                                 : installing ? Theme.ok
                                 : Theme.textSecondary
 
-    implicitWidth: 40
-    implicitHeight: 40
+    implicitWidth: Theme.iconHero
+    implicitHeight: Theme.iconHero
 
     // The track and the filled part.
     Canvas {
