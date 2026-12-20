@@ -73,8 +73,11 @@ Item {
         return list
     }
     function groupLabel(e) {
-        if (e.name.length > 0)
-            return e.name
+        if (e.name.length > 0) {
+            // Two owners of one name: the end of the PSID tells them apart.
+            var twins = groups.filter(function (g) { return g.name === e.name }).length
+            return twins > 1 && e.psidFolder.length > 0 ? e.name + " · " + e.psidFolder.slice(-4) : e.name
+        }
         if (e.psidFolder.length > 0)
             return qsTr("PSID %1").arg(e.psidFolder)
         return qsTr("User %1").arg(e.user)
@@ -594,7 +597,7 @@ Item {
             StyledButton {
                 Layout.alignment: Qt.AlignVCenter
                 visible: root.area === "decrypted"
-                // Solid unless the empty state below offers the same.
+                // The one solid button while cards are shown; the empty state offers its own.
                 primary: saves.decryptedSaves.length > 0
                 iconName: "folder-plus"
                 text: qsTr("Add a decrypted save folder…")
@@ -796,16 +799,35 @@ Item {
             }
             Flow {
                 id: filterExtras
-                x: filterBar.roomy ? filterBar.width - width : 0
+                x: filterBar.roomy ? Math.round(filterBar.width - width) : 0
                 y: filterBar.roomy ? 0 : filterTabs.implicitHeight + Theme.space2
                 width: filterBar.roomy ? filterBar.extrasWidth : filterBar.width
                 spacing: Theme.space2
                 layoutDirection: Qt.LeftToRight
 
-                // Whose saves: everyone's, or one owner's (PSID).
+                // Whose saves: everyone's, or one owner's (PSID), in one
+                // click while the owners fit the row; else in a menu.
+                SegmentedControl {
+                    id: ownerTabs
+                    objectName: "ownerTabs"
+                    visible: root.groups.length > 1 && implicitWidth <= filterBar.width
+                    slim: true
+                    Accessible.name: qsTr("Accounts")
+                    model: [{ text: qsTr("Everyone") + "  " + root.groups.reduce(function (n, e) { return n + e.count }, 0),
+                              icon: "users", tip: qsTr("Accounts") }]
+                           .concat(root.groups.map(function (e) {
+                               return { text: root.groupLabel(e) + "  " + e.count, icon: "user", tip: root.groupTip(e) }
+                           }))
+                    currentIndex: root.group === "" ? 0
+                                : 1 + root.groups.findIndex(function (e) { return e.id === root.group })
+                    onActivated: (index) => {
+                        root.group = index === 0 ? "" : root.groups[index - 1].id
+                        root.selected = ({})
+                    }
+                }
                 StyledButton {
                     id: accountButton
-                    visible: root.groups.length > 0
+                    visible: root.groups.length > 0 && !ownerTabs.visible
                     chip: true
                     opensMenu: true
                     iconName: root.shownGroup !== null ? "user" : "users"
@@ -1112,7 +1134,6 @@ Item {
                             StyledToolButton {
                                 chip: true
                                 iconName: "info"
-                                focusPolicy: Qt.NoFocus
                                 ToolTip.visible: hovered
                                 ToolTip.text: qsTr("Details")
                                 ToolTip.delay: Theme.tooltipDelay
@@ -1149,8 +1170,8 @@ Item {
                 width: Math.min(parent.width - root.lane - 2 * Theme.space4, Theme.stateViewWidth)
                 visible: root.shown.length === 0 && !saves.busy && parent.height > Theme.space10 * 2
                 kind: "empty"
-                title: root.narrowed ? qsTr("Nothing here.")
-                     : root.online ? qsTr("No saves on the console or on the PC.")
+                title: root.narrowed ? qsTr("Nothing here")
+                     : root.online ? qsTr("No saves on the console or on the PC")
                      : qsTr("No saves on this PC yet")
                 text: root.narrowed ? qsTr("No save of this kind for the owner shown.")
                     : root.online ? qsTr("Saves the console's users make show up here once it is read again.")

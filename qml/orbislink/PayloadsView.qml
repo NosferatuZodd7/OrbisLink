@@ -965,7 +965,7 @@ Item {
                     y: Theme.space8
                     width: Math.min(parent.width - 2 * Theme.space4, Theme.stateViewWidth)
                     iconName: "search"
-                    title: qsTr("No payload here.")
+                    title: qsTr("No payload here")
                     StyledButton {
                         visible: root.category !== "all" || root.search.length > 0
                         text: qsTr("Show all")
