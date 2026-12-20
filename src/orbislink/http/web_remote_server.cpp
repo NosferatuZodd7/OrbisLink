@@ -94,11 +94,25 @@ int receiveUnlessStopping(socket_t sock, char *buffer, size_t size, int64_t dead
 	}
 }
 
-bool sendAll(socket_t sock, const char *data, size_t size)
+// Gives up at the deadline: a client that never reads must not hold the
+// thread (its address's place is already free while the answer goes out).
+bool sendAll(socket_t sock, const char *data, size_t size, int timeoutMs)
 {
+	const int64_t deadline = monotonicMillis() + timeoutMs;
 	size_t sent = 0;
 	while(sent < size)
 	{
+		const int64_t left = deadline - monotonicMillis();
+		if(left <= 0)
+			return false;
+#ifdef _WIN32
+		const DWORD wait = static_cast<DWORD>(left);
+#else
+		struct timeval wait {};
+		wait.tv_sec = static_cast<long>(left / 1000);
+		wait.tv_usec = static_cast<long>((left % 1000) * 1000);
+#endif
+		setsockopt(sock, SOL_SOCKET, SO_SNDTIMEO, reinterpret_cast<const char *>(&wait), sizeof(wait));
 		const int chunk = static_cast<int>(std::min<size_t>(size - sent, 64 * 1024));
 		const int written = static_cast<int>(send(sock, data + sent, chunk, 0));
 		if(written <= 0)
@@ -359,9 +373,8 @@ void sendResponse(socket_t sock, const WebRemoteServer::Config &config, int stat
 		body = value.dump();
 		type = "application/json; charset=utf-8";
 	}
-	(void)config;
 	const std::string text = renderResponse(status, type, body, {}, false);
-	sendAll(sock, text.data(), text.size());
+	sendAll(sock, text.data(), text.size(), config.answerTimeoutMs);
 }
 
 enum class HeadResult { Ok, Closed, Timeout, TooLarge, Malformed };
@@ -998,7 +1011,7 @@ void WebRemoteServer::handleConnection(socket_t client, const std::string &peerA
 	const std::string text =
 		renderResponse(response.status, response.contentType, response.body, response.headers, response.headOnly);
 	releaseClientPlace(peerAddress, placeHeld);
-	sendAll(client, text.data(), text.size());
+	sendAll(client, text.data(), text.size(), config_.answerTimeoutMs);
 }
 
 bool WebRemoteServer::sessionFor(const Request &request, Session *out)

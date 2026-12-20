@@ -913,6 +913,41 @@ ORBISLINK_TEST(an_answered_request_frees_its_place_at_once)
 		closeSocketHandle(sock);
 }
 
+// A client that asks for something big and never reads it: the answer gives
+// up at its deadline, so such clients cannot keep every thread.
+ORBISLINK_TEST(an_answer_nobody_reads_ends_at_its_deadline)
+{
+	WebRemoteServer::Config config;
+	config.maxConnections = 2;
+	config.answerTimeoutMs = 300;
+	Fixture fixture("unread", config);
+	fixture.server.setAssets({ { "/", { "text/html; charset=utf-8", "<!doctype html><title>t</title>" } },
+		{ "/big.bin", { "application/octet-stream", std::string(8 * 1024 * 1024, 'x') } } });
+	std::vector<socket_t> stuck;
+	for(int i = 0; i < config.maxConnections; ++i)
+	{
+		socket_t sock = socket(AF_INET, SOCK_STREAM, 0);
+		const int small = 4096; // set before connecting, so little of the answer fits
+		setsockopt(sock, SOL_SOCKET, SO_RCVBUF, reinterpret_cast<const char *>(&small), sizeof(small));
+		struct sockaddr_in addr {};
+		addr.sin_family = AF_INET;
+		addr.sin_port = htons(fixture.server.port());
+		inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+		CHECK_EQ(connect(sock, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)), 0);
+		CHECK(sendRaw(sock, fixture.request("GET", "/big.bin", "")));
+		stuck.push_back(sock);
+	}
+	int status = 0;
+	for(int i = 0; i < 50 && status != 200; ++i)
+	{
+		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+		status = rawRequest(fixture.server.port(), fixture.request("GET", "/", "")).status;
+	}
+	CHECK_EQ(status, 200);
+	for(socket_t sock : stuck)
+		closeSocketHandle(sock);
+}
+
 ORBISLINK_TEST(small_requests_have_a_deadline_for_the_whole_of_them)
 {
 	WebRemoteServer::Config config;

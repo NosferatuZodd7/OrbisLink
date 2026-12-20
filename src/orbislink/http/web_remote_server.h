@@ -78,6 +78,7 @@ public:
 		// from the moment the connection is taken.
 		int smallRequestTimeoutMs = 5 * 1000;
 		int bodyIdleTimeoutMs = 30 * 1000;  // silence while a body comes in
+		int answerTimeoutMs = 30 * 1000;    // sending one answer, first byte to last
 		// An upload slower than this on average (over the last window, once
 		// the grace time is over) is cut off: it would hold a connection for
 		// days with a few bytes now and then.
