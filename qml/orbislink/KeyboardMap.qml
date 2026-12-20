@@ -288,27 +288,26 @@ Item {
             // The useful keys are small tiles of glass with a lit edge, so
             // they stand out from the dimmed ones in both appearances.
             color: held ? Theme.alpha(Theme.accent, 0.42)
-                 : chosenHere || hover ? Theme.accentFill
+                 : chosenHere || hover ? Theme.accentSubtle
                  : !useful ? "transparent"
-                 : Theme.light ? Qt.rgba(1, 1, 1, 0.85)
-                 : Qt.rgba(1, 1, 1, 0.09)
+                 : Theme.surfaceRaised
             border.width: chosenHere || held ? 2 : 1
             border.color: chosenHere || hover || held ? Theme.accent
-                        : !useful ? Theme.alpha(Theme.ink, 0.10)
-                        : Theme.light ? Theme.alpha(Theme.ink, 0.18)
-                        : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.08)
+                        : !useful ? Theme.strokeSubtle
+                        : Theme.strokeControl
             scale: held ? 0.94 : hover || chosenHere ? 1.06 : 1.0
             z: hover || chosenHere || held ? 1 : 0
-            Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Theme.easeOut } }
+            Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
             Behavior on color { ColorAnimation { duration: Theme.fast } }
 
-            // The key waiting blinks slowly, to show which one is changing.
+            // The key waiting pulses three beats (Motion Full), to show
+            // which one is changing; its accent edge says it after that.
             SequentialAnimation on opacity {
-                running: keyCap.chosenHere
-                loops: Animation.Infinite
-                onStopped: keyCap.opacity = 1
-                NumberAnimation { to: 0.55; duration: 520; easing.type: Easing.InOutSine }
-                NumberAnimation { to: 1.0; duration: 520; easing.type: Easing.InOutSine }
+                running: keyCap.chosenHere && Theme.loops
+                loops: Theme.pulseBeatsMax
+                onRunningChanged: if (!running) keyCap.opacity = 1
+                NumberAnimation { to: Theme.pulseDimOpacity; duration: Theme.pulseBeat / 2 }
+                NumberAnimation { to: 1.0; duration: Theme.pulseBeat / 2 }
             }
 
             // The key as printed on the keyboard: top left.
@@ -316,7 +315,7 @@ Item {
                 x: 5
                 y: 3
                 text: keyCap.keyLabel
-                color: keyCap.useful ? Theme.ink : Theme.alpha(Theme.text, 0.28)
+                color: keyCap.useful ? Theme.textPrimary : Theme.textDisabled
                 font.pixelSize: Math.max(8, Math.round(keyMap.unit * (keyCap.keyLabel.length > 1 ? 0.24 : 0.3)))
                 font.bold: keyCap.useful
             }
@@ -333,17 +332,17 @@ Item {
                 height: Math.round(keyMap.unit * 0.42)
                 radius: height / 2
                 color: kind === "ps" ? Theme.accent
-                     : kind === "notice" ? Qt.rgba(Theme.warn.r, Theme.warn.g, Theme.warn.b, 0.20)
+                     : kind === "notice" ? Theme.warnFill
                      : kind === "symbol" ? "transparent"
-                     : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+                     : Theme.tagFill
                 Text {
                     id: sign
                     anchors.centerIn: parent
                     text: keyCap.useful ? keyCap.binding.sign : ""
-                    color: parent.kind === "ps" ? Theme.textOnAccent
+                    color: parent.kind === "ps" ? Theme.onAccent
                          : parent.kind === "symbol" ? keyCap.binding.tone
-                         : parent.kind === "notice" ? (Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn)
-                         : Theme.text
+                         : parent.kind === "notice" ? Theme.warnText
+                         : Theme.textPrimary
                     font.pixelSize: parent.kind === "symbol"
                                     ? Math.round(keyMap.unit * 0.36)
                                     : Math.max(7, Math.round(keyMap.unit * 0.22))
@@ -395,6 +394,6 @@ Item {
         elide: Text.ElideRight
         text: qsTr("Not in the drawing: %1").arg(keyMap.offDrawing)
         color: Theme.textSecondary
-        font.pixelSize: 11
+        font: Theme.typeCaption
     }
 }

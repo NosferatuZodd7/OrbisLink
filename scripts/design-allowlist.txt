@@ -40,13 +40,8 @@ qml/orbislink/ConsoleStatus.qml C 1  # to 0 in WP11
 qml/orbislink/ConsoleStatus.qml D 4  # to 0 in WP11
 qml/orbislink/ConsoleStatus.qml H 5  # to 0 in WP11
 qml/orbislink/ConsoleStatus.qml I 14  # old names: to 0 by WP13 (file in WP11)
-qml/orbislink/ControllerProfiles.qml B 2  # to 0 in WP5
-qml/orbislink/ControllerProfiles.qml D 1  # to 0 in WP5
-qml/orbislink/ControllerProfiles.qml G 3  # to 0 in WP5
-qml/orbislink/ControllerProfiles.qml I 1  # old names: to 0 by WP13 (file in WP5)
 qml/orbislink/ControllerSketch.qml A 5  # owner keep: the controller outline
 qml/orbislink/ControllerSketch.qml H 1  # owner keep: the controller outline
-qml/orbislink/ControllerSketch.qml I 3  # old names: to 0 by WP13 (file in WP5)
 qml/orbislink/CoverArt.qml C 1  # to 0 in WP6
 qml/orbislink/CoverArt.qml I 2  # old names: to 0 by WP13 (file in WP6)
 qml/orbislink/DecryptedSavesPanel.qml A 3  # to 0 in WP9
@@ -111,12 +106,8 @@ qml/orbislink/JobCard.qml E 4  # to 0 in WP10
 qml/orbislink/JobCard.qml G 3  # to 0 in WP10
 qml/orbislink/JobCard.qml H 7  # to 0 in WP10
 qml/orbislink/JobCard.qml I 15  # old names: to 0 by WP13 (file in WP10)
-qml/orbislink/KeyboardMap.qml A 10  # owner keep: the controller outline
-qml/orbislink/KeyboardMap.qml B 1  # owner keep: the controller outline
+qml/orbislink/KeyboardMap.qml A 4  # owner keep: the controller outline
 qml/orbislink/KeyboardMap.qml D 1  # owner keep: the controller outline
-qml/orbislink/KeyboardMap.qml E 3  # owner keep: the controller outline
-qml/orbislink/KeyboardMap.qml H 3  # owner keep: the controller outline
-qml/orbislink/KeyboardMap.qml I 12  # old names: to 0 by WP13 (file in WP5)
 qml/orbislink/KlogPanel.qml A 4  # to 0 in WP12
 qml/orbislink/KlogPanel.qml C 3  # to 0 in WP12
 qml/orbislink/KlogPanel.qml D 7  # to 0 in WP12
@@ -202,12 +193,6 @@ qml/orbislink/StoreView.qml E 2  # to 0 in WP8
 qml/orbislink/StoreView.qml G 9  # to 0 in WP8
 qml/orbislink/StoreView.qml H 11  # to 0 in WP8
 qml/orbislink/StoreView.qml I 102  # old names: to 0 by WP13 (file in WP8)
-qml/orbislink/StreamArea.qml A 4  # to 0 in WP5
-qml/orbislink/StreamArea.qml B 3  # to 0 in WP5
-qml/orbislink/StreamArea.qml D 4  # to 0 in WP5
-qml/orbislink/StreamArea.qml G 2  # to 0 in WP5
-qml/orbislink/StreamArea.qml H 3  # to 0 in WP5
-qml/orbislink/StreamArea.qml I 31  # old names: to 0 by WP13 (file in WP5)
 qml/orbislink/Theme.qml A 35  # the token singleton (black and white for the contrast helpers, the QR tile)
 qml/orbislink/TitleCard.qml A 5  # to 0 in WP6
 qml/orbislink/TitleCard.qml C 1  # to 0 in WP6
