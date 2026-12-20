@@ -340,7 +340,7 @@ ColumnLayout {
                                    : qsTr("No Account ID chosen"),
                                    row.modelData.startMode === "ftp" && row.ftpHere
                                    ? qsTr("Starts with FTP") : qsTr("Starts with Remote Play")]
-                                  .map(fact => fact.replace(/ /g, "\u00a0")).join("\u00a0\u00a0·  ")
+                                  .map(fact => fact.replace(/ /g, "\u00a0")).join("  ·\u00a0\u00a0")
                             color: Theme.textSecondary
                             font: Theme.typeCaption
                         }
