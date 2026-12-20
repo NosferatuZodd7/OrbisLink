@@ -105,7 +105,7 @@ GlassDialog {
             Layout.fillWidth: true
             visible: !dialog.removing
             wrapMode: Text.WordWrap
-            color: Theme.warnText
+            color: Theme.textSecondary
             font: Theme.typeBody
             lineHeightMode: Text.FixedHeight
             lineHeight: Theme.lineBody
