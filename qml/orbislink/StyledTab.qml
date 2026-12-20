@@ -10,7 +10,7 @@ import QtQuick.Controls.Basic
 TabButton {
     id: control
     implicitHeight: Theme.controlHeight
-    property bool flush: x === 0
+    property bool flush: TabBar.index === 0
     leftPadding: flush ? 0 : Theme.space3
     rightPadding: Theme.space3
     implicitWidth: Math.ceil(label.implicitWidth) + leftPadding + rightPadding
