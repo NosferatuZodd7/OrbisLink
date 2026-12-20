@@ -5,6 +5,7 @@
 #include "fake_http_server.h"
 #include "orbislink/common/log.h"
 #include "orbislink/qt/shadowmount_controller.h"
+#include "orbislink/queue/install_queue.h"
 #include "orbislink/settings/settings_store.h"
 
 #include <QCoreApplication>
@@ -15,6 +16,7 @@
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QTranslator>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -383,6 +385,17 @@ void run(QQmlApplicationEngine &engine, ShadowMountController &controller)
 	else
 		say(QStringLiteral("ShadowMountPlus leftovers: controls missing"));
 	ftp.stop();
+	// A piece that became a task's between looking and deleting is refused;
+	// the refusal reaches the page translated.
+	{
+		FtpClient none(FtpClient::Config {});
+		const std::string refusal = removeLeftoverImageStaging(none, "/data/homebrew/Jogo.ffpkg", {}).message;
+		QTranslator portuguese;
+		const bool translated = portuguese.load(QStringLiteral(":/i18n/orbislink_pt_PT.qm"))
+			&& !portuguese.translate("Messages", refusal.substr(0, refusal.find(": ")).c_str()).isEmpty();
+		say(QStringLiteral("ShadowMountPlus leftovers refusal: %1")
+				.arg(QLatin1String(translated ? "translated" : "not translated")));
+	}
 
 	// Settings' "Open ShadowMountPlus" keeps what was typed in Settings.
 	QObject *settings = root->findChild<QObject *>(QStringLiteral("settingsDialog"));

@@ -1629,7 +1629,7 @@ FtpResult removeLeftoverImageStaging(FtpClient &ftp, const std::string &path, co
 {
 	std::string owner;
 	if(!library::isImageStagingPath(path, &owner) || owners.count(owner))
-		return FtpResult::failure("not a leftover staging file: " + path);
+		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "Not the piece of an unfinished upload")) + ": " + path);
 	const FtpResult removed = ftp.removeFile(path);
 	if(removed.ok)
 		ftp.removeDirectory(path.substr(0, path.find_last_of('/'))); // only goes when empty
