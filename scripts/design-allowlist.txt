@@ -24,12 +24,6 @@ qml/orbislink/KlogPanel.qml E 3  # to 0 in WP12
 qml/orbislink/KlogPanel.qml G 1  # to 0 in WP12
 qml/orbislink/KlogPanel.qml H 5  # to 0 in WP12
 qml/orbislink/KlogPanel.qml I 20  # old names: to 0 by WP13 (file in WP12)
-qml/orbislink/NovaConnectDialog.qml B 5  # to 0 in WP12
-qml/orbislink/NovaConnectDialog.qml D 1  # to 0 in WP12
-qml/orbislink/NovaConnectDialog.qml I 22  # old names: to 0 by WP13 (file in WP12)
-qml/orbislink/NovaPairDialog.qml B 5  # to 0 in WP12
-qml/orbislink/NovaPairDialog.qml D 1  # to 0 in WP12
-qml/orbislink/NovaPairDialog.qml I 20  # old names: to 0 by WP13 (file in WP12)
 qml/orbislink/Orbit.mjs A 4  # the Orbit scene's palettes
 qml/orbislink/Theme.qml A 35  # the token singleton (black and white for the contrast helpers, the QR tile)
 qml/orbislink/Tokens.mjs A 187  # the token data
