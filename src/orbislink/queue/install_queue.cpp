@@ -732,7 +732,7 @@ std::string InstallQueue::waitingReason(const InstallerResult &result) const
 {
 	// On a PS5 the installer is a payload or a setting of etaHEN: what to do.
 	if(deps_.installer && deps_.installer->installsFromConsole())
-		return QT_TRANSLATE_NOOP("Messages", "Waiting for an installer on the console: in Payloads, press ▶ on "
+		return QT_TRANSLATE_NOOP("Messages", "Waiting for an installer on the console: in Payloads, press Run on "
 			"Prospero Manager, or turn on etaHEN's DPI v2 (DPI_v2=1 in config.ini). The install goes on by itself "
 			"once one answers.");
 	return result.message;

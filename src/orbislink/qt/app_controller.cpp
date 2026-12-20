@@ -1034,7 +1034,7 @@ QString AppController::installerHelpText() const
 			"• Keep it in the foreground while installs are sent: in the background it does not answer.\n"
 			"The install waits in the queue and starts by itself once it answers.");
 	return tr("To install packages, the PS5 needs an installer running on it. Do one of these:\n"
-		"• In Payloads, press ▶ on Prospero Manager (when it is on the console).\n"
+		"• In Payloads, press Run on Prospero Manager (when it is on the console).\n"
 		"• In etaHEN, turn on DPI v2 (DPI_v2=1 in config.ini).\n"
 		"The install waits in the queue and goes on by itself once one of them answers. To have it every "
 		"time, turn on Prospero Manager's switch in Payloads: it then starts with each jailbreak.");
@@ -1072,7 +1072,7 @@ QString AppController::installerHint() const
 	for(const provider::ProviderReport &report : status_.providers)
 		told = told || (report.present && report.info(provider::Capability::Install).support != provider::Support::Unsupported);
 	if(activeIsPs5() && status_.installer.state != ServiceState::Available && !told)
-		return tr("No installer is running on the console: in Payloads, press ▶ on Prospero Manager "
+		return tr("No installer is running on the console: in Payloads, press Run on Prospero Manager "
 			"(port 7070), or turn on etaHEN's DPI v2 (DPI_v2=1 in config.ini, port %1).")
 			.arg(settings_.installerPort);
 	return status_.installer.state == ServiceState::Available
