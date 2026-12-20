@@ -1,7 +1,10 @@
 # OrbisLink (PC): design system for the redesign
 
-**Direction not chosen yet: the owner picks.** This document holds what is shared by all three directions, and each
-direction's own values. The gallery with the pictures, the critic's verdicts and the recommendation is
+**Orbis (direction C) is implemented; A (Calm) and B (Layered) were not.** The owner chose C, and the app has no
+style setting or selector. This document holds what was shared by the three directions explored, and each
+direction's values; only C's values (`qml/orbislink/Tokens.mjs`, the `Theme` singleton) ship, with two ideas grafted
+from B: baked shadows under floating surfaces and the Orbit scene's rule. A and B's sections stay as the record of
+what was weighed. The gallery with the pictures, the critic's verdicts and the recommendation is
 [DIRECTIONS_PC.md](DIRECTIONS_PC.md). The findings it answers are in [AUDIT_PC.md](AUDIT_PC.md).
 
 - The owner asked for a deeper redesign in the spirit of current macOS and Windows 11 desktop apps: layout and
@@ -14,7 +17,12 @@ direction's own values. The gallery with the pictures, the critic's verdicts and
   - **A Calm** (macOS-inspired; called "Clear" in the brief)
   - **B Layered** (Fluent-inspired)
   - **C Orbis** (the logo's own look)
-- Nothing in this document is implemented yet. No QML or C++ was changed for it.
+- Implemented in the Orbis style for all five themes (Graphite `dark`, Glass, Light, Orbit · Graphite, Orbit ·
+  Indigo); a saved theme and custom colours keep their meaning. Fonts are only the bundled Figtree and JetBrains Mono
+  (Archivo was not added). The design guard (`scripts/check-qml.py`, ctest `qml_checks`) keeps literals out of every
+  file but the token files and the owner's keeps (`scripts/design-allowlist.txt`), and the layout report
+  (`--layout-report`, ctest `gui_layout_en`/`gui_layout_pt`) checks containment, overlap, cut text, one height per
+  control size and whole-pixel edges.
 
 ## 1. Kept by the owner
 
