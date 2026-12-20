@@ -266,9 +266,11 @@ def main():
         pins.append(("GarlicTransfer (saves/garlic_helper.h)", helper.group(1)))
     try:
         # The commit checked out in the submodule (what is built), else the one recorded.
-        checked_out = subprocess.run(["git", "-C", str(ROOT / "third-party/chiaki-ng"), "rev-parse", "HEAD"],
-                                     capture_output=True, text=True)
-        commit = checked_out.stdout.strip() if checked_out.returncode == 0 else ""
+        # Not checked out, its folder is empty and git would answer with this repository's own HEAD.
+        submodule = ROOT / "third-party/chiaki-ng"
+        checked_out = subprocess.run(["git", "-C", str(submodule), "rev-parse", "HEAD"],
+                                     capture_output=True, text=True) if (submodule / ".git").exists() else None
+        commit = checked_out.stdout.strip() if checked_out and checked_out.returncode == 0 else ""
         if not re.fullmatch(r"[0-9a-f]{40}", commit):
             tree = subprocess.run(["git", "-C", str(ROOT), "ls-tree", "HEAD", "third-party/chiaki-ng"],
                                   capture_output=True, text=True, check=True).stdout.split()
