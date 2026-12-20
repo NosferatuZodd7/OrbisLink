@@ -93,6 +93,7 @@ Plate {
         Accessible.name: text + (badge > 0 ? " (" + badge + ")" : "")
         Accessible.description: [live ? qsTr("live") : "", hint, note].filter(function (part) { return part.length > 0 }).join(" — ")
         Accessible.onPressAction: item.clicked()
+        Accessible.selected: selected
         activeFocusOnTab: visible
         Keys.onReturnPressed: item.clicked()
         Keys.onEnterPressed: item.clicked()

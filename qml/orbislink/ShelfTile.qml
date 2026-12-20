@@ -58,6 +58,7 @@ Item {
 
     Accessible.role: Accessible.Button
     Accessible.name: tile.title
+    Accessible.onPressAction: tile.activated(0)
     Accessible.description: [tile.meta, tile.metaTrailing, tile.subtitle].filter(function (part) {
         return part.length > 0
     }).join(", ")
@@ -162,8 +163,6 @@ Item {
         property string label: ""
         property string value: ""
         property bool mono: false
-        // Kept for callers; rows of a ledger have no lines between them.
-        property bool last: false
         property int labelWidth: Theme.factLabelWidth
         implicitHeight: Theme.space6
         ElideText {

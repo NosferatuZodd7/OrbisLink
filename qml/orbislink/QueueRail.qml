@@ -20,6 +20,7 @@ Item {
 
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Show the transfers")
+    Accessible.onPressAction: rail.openRequested()
 
     // Anywhere on it: the panel again.
     MouseArea {

@@ -1057,6 +1057,7 @@ Item {
                             Accessible.role: Accessible.CheckBox
                             Accessible.checkable: true
                             Accessible.checked: picked
+                            Accessible.onToggleAction: root.toggle(save.key)
                             onActivated: root.toggle(save.key)
 
                             leading: Row {
