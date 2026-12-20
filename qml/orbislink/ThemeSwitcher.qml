@@ -55,7 +55,7 @@ Grid {
         ToolTip.visible: hovered
         ToolTip.delay: Theme.tooltipDelay
         ToolTip.text: app.activePreset.length > 0 ? qsTr("Custom look: %1").arg(app.activePreset)
-                                                  : qsTr("Custom look (Settings → Personalisation)")
+                                                  : qsTr("Custom look (Settings → Appearance)")
         onClicked: {
             if (!app.applyCustomLook())
                 switcher.customRequested()
