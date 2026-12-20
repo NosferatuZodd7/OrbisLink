@@ -116,19 +116,8 @@ Item {
                 onClicked: packagePicker.open()
             }
 
-            // The converter's: the games folder, as a chip that changes it,
-            // and a look again.
-            StyledButton {
-                visible: root.tab === 1 && games.gamesFolder.length > 0
-                iconName: "folder-open"
-                text: games.gamesFolder
-                font: Theme.typeMono
-                maximumWidth: Theme.placeCard
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Change the games folder")
-                ToolTip.delay: Theme.tooltipDelay
-                onClicked: gamesFolderDialog.open()
-            }
+            // The converter's: a look again (where the library's read
+            // again is), and the games folder, as a chip that changes it.
             StyledToolButton {
                 visible: root.tab === 1 && games.gamesFolder.length > 0
                 iconName: games.scanning ? "loader" : "refresh"
@@ -139,6 +128,17 @@ Item {
                 ToolTip.text: qsTr("Look again")
                 ToolTip.delay: Theme.tooltipDelay
                 onClicked: games.rescan()
+            }
+            StyledButton {
+                visible: root.tab === 1 && games.gamesFolder.length > 0
+                iconName: "folder-open"
+                text: games.gamesFolder
+                font: Theme.typeMono
+                maximumWidth: Theme.placeCard
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Change the games folder")
+                ToolTip.delay: Theme.tooltipDelay
+                onClicked: gamesFolderDialog.open()
             }
         }
 
@@ -153,13 +153,18 @@ Item {
                                             && placeTabs.implicitWidth + Theme.space4 + tools.minimumWidth > width
             implicitHeight: placeTabs.implicitHeight + (stacked ? Theme.space3 + tools.implicitHeight : 0)
 
+            // The hairline under the tabs runs the page's width.
+            ShelfTile.TabTrack {
+                width: tabRow.width
+                height: placeTabs.height
+            }
             TabBar {
                 id: placeTabs
                 width: Math.min(implicitWidth, tabRow.width)
                 currentIndex: root.tab
                 onCurrentIndexChanged: root.tab = currentIndex
                 spacing: 0
-                background: ShelfTile.TabTrack {}
+                background: null
                 StyledTab {
                     width: implicitWidth
                     text: qsTr("All games")
