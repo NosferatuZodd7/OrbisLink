@@ -266,40 +266,44 @@ GlassDialog {
                 Layout.fillWidth: true
                 spacing: Theme.space2
                 visible: dialog.ftpUp
-                // Where on the console it goes, and is installed from.
-                Flow {
-                    id: storageRow
+                // Where on the console it goes, and is installed from: the
+                // label in its column, the chips wrapping beside it.
+                RowLayout {
                     Layout.fillWidth: true
-                    spacing: Theme.space2
+                    spacing: Theme.space3
                     Text {
-                        width: Math.ceil(implicitWidth)
-                        height: Theme.chipHeight
+                        Layout.alignment: Qt.AlignTop
+                        Layout.preferredHeight: Theme.chipHeight
                         verticalAlignment: Text.AlignVCenter
-                        rightPadding: Theme.space1
                         text: qsTr("On the console:")
                         color: Theme.textSecondary
                         font: Theme.typeBody
                     }
-                    Repeater {
-                        model: [
-                            { id: "internal", label: qsTr("Its memory"), icon: "hard-drive" },
-                            { id: "usb", label: qsTr("USB drive"), icon: "hard-drive" },
-                            { id: "ext", label: qsTr("Extended storage"), icon: "hard-drive" }
-                        ]
-                        StyledButton {
-                            required property var modelData
-                            chip: true
-                            maximumWidth: storageRow.width
-                            iconName: games.storage === modelData.id ? "check" : modelData.icon
-                            primary: games.storage === modelData.id
-                            text: modelData.label + (dialog.driveMissing(modelData.id) ? "  ·  " + qsTr("not found") : "")
-                            ToolTip.visible: hovered
-                            ToolTip.delay: Theme.tooltipDelay
-                            ToolTip.text: dialog.driveMissing(modelData.id)
-                                          ? qsTr("Nothing shows on it: plug it in (an empty drive works too). Goes to %1")
-                                            .arg(games.folderFor(modelData.id))
-                                          : qsTr("Goes to %1").arg(games.folderFor(modelData.id))
-                            onClicked: games.setStorage(modelData.id)
+                    Flow {
+                        id: storageRow
+                        Layout.fillWidth: true
+                        spacing: Theme.space2
+                        Repeater {
+                            model: [
+                                { id: "internal", label: qsTr("Its memory"), icon: "hard-drive" },
+                                { id: "usb", label: qsTr("USB drive"), icon: "hard-drive" },
+                                { id: "ext", label: qsTr("Extended storage"), icon: "hard-drive" }
+                            ]
+                            StyledButton {
+                                required property var modelData
+                                chip: true
+                                maximumWidth: storageRow.width
+                                iconName: games.storage === modelData.id ? "check" : modelData.icon
+                                primary: games.storage === modelData.id
+                                text: modelData.label + (dialog.driveMissing(modelData.id) ? "  ·  " + qsTr("not found") : "")
+                                ToolTip.visible: hovered
+                                ToolTip.delay: Theme.tooltipDelay
+                                ToolTip.text: dialog.driveMissing(modelData.id)
+                                              ? qsTr("Nothing shows on it: plug it in (an empty drive works too). Goes to %1")
+                                                .arg(games.folderFor(modelData.id))
+                                              : qsTr("Goes to %1").arg(games.folderFor(modelData.id))
+                                onClicked: games.setStorage(modelData.id)
+                            }
                         }
                     }
                 }
