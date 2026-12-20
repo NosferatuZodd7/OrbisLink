@@ -40,20 +40,6 @@ qml/orbislink/DiagnosticsDialog.qml D 7  # to 0 in WP12
 qml/orbislink/DiagnosticsDialog.qml G 1  # to 0 in WP12
 qml/orbislink/DiagnosticsDialog.qml H 8  # to 0 in WP12
 qml/orbislink/DiagnosticsDialog.qml I 31  # old names: to 0 by WP13 (file in WP12)
-qml/orbislink/FtpBrowser.qml A 33  # to 0 in WP10
-qml/orbislink/FtpBrowser.qml B 4  # to 0 in WP10
-qml/orbislink/FtpBrowser.qml C 14  # to 0 in WP10
-qml/orbislink/FtpBrowser.qml D 33  # to 0 in WP10
-qml/orbislink/FtpBrowser.qml E 2  # to 0 in WP10
-qml/orbislink/FtpBrowser.qml G 9  # to 0 in WP10
-qml/orbislink/FtpBrowser.qml H 28  # to 0 in WP10
-qml/orbislink/FtpBrowser.qml I 116  # old names: to 0 by WP13 (file in WP10)
-qml/orbislink/FtpFolderPicker.qml A 7  # to 0 in WP10
-qml/orbislink/FtpFolderPicker.qml B 2  # to 0 in WP10
-qml/orbislink/FtpFolderPicker.qml C 2  # to 0 in WP10
-qml/orbislink/FtpFolderPicker.qml D 5  # to 0 in WP10
-qml/orbislink/FtpFolderPicker.qml H 5  # to 0 in WP10
-qml/orbislink/FtpFolderPicker.qml I 30  # old names: to 0 by WP13 (file in WP10)
 qml/orbislink/Icon.qml E 1  # to 0 in WP0
 qml/orbislink/KeyboardMap.qml A 4  # owner keep: the controller outline
 qml/orbislink/KeyboardMap.qml D 1  # owner keep: the controller outline
