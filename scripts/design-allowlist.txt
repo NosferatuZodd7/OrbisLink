@@ -68,11 +68,6 @@ qml/orbislink/FtpFolderPicker.qml C 2  # to 0 in WP10
 qml/orbislink/FtpFolderPicker.qml D 5  # to 0 in WP10
 qml/orbislink/FtpFolderPicker.qml H 5  # to 0 in WP10
 qml/orbislink/FtpFolderPicker.qml I 30  # old names: to 0 by WP13 (file in WP10)
-qml/orbislink/GameCard.qml A 9  # to 0 in WP7
-qml/orbislink/GameCard.qml C 3  # to 0 in WP7
-qml/orbislink/GameCard.qml E 1  # to 0 in WP7
-qml/orbislink/GameCard.qml G 2  # to 0 in WP7
-qml/orbislink/GameCard.qml H 4  # to 0 in WP7
 qml/orbislink/Icon.qml E 1  # to 0 in WP0
 qml/orbislink/JobCard.qml A 12  # to 0 in WP10
 qml/orbislink/JobCard.qml C 4  # to 0 in WP10
