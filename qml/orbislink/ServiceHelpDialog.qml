@@ -2,7 +2,7 @@
 //
 // A feature needs the console's installer or FTP, and it is not answering:
 // what to do on that PS4 or PS5, step by step. Nothing is done for the user;
-// for a PS5's installer, a button opens the Payloads page, where ▶ runs
+// for a PS5's installer, a button opens the Payloads page, where Run runs
 // Prospero Manager.
 import QtQuick
 import QtQuick.Controls
