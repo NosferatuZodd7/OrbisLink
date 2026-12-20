@@ -303,6 +303,7 @@ FocusScope {
                             look: view.look
                             chip: true
                             subtle: true
+                            link: true
                             text: qsTr("More settings")
                             trailingIcon: "chevron-right"
                             ToolTip.visible: hovered

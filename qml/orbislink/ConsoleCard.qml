@@ -630,6 +630,7 @@ Item {
                 visible: card.showsQuality
                 chip: true
                 subtle: true
+                link: true
                 text: qsTr("Change")
                 trailingIcon: "chevron-right"
                 maximumWidth: card.textWidth

@@ -4,7 +4,7 @@
 //
 // Variants: primary (solid, one per screen at most), secondary (the
 // default: a quiet fill with an edge), subtle (text only until the mouse
-// comes), danger (outline in the danger colour) and danger + solid (the one
+// comes; with `link`, in the accent, for a way on), danger (outline in the danger colour) and danger + solid (the one
 // destructive action that must stand out). Sizes, one height each: `chip`
 // 28 (inside a card or a list row), regular 36 (page header, dialog footer,
 // toolbar, forms) and `large` 44 (the empty state's action, Play on the
@@ -24,6 +24,8 @@ Button {
 
     property bool primary: false
     property bool subtle: false
+    // With subtle: the text in the accent, a link's look ("Change ›").
+    property bool link: false
     property bool danger: false
     // With danger: solid, for the one destructive action that must stand out.
     property bool solid: false
@@ -83,6 +85,7 @@ Button {
                                      : primary ? button.look.buttonPrimaryText
                                      : danger && solid ? button.look.buttonDangerSolidText
                                      : danger ? button.look.buttonDangerText
+                                     : subtle && link ? button.look.accentText
                                      : subtle ? button.look.buttonSubtleText
                                      : button.look.buttonSecondaryText
 
