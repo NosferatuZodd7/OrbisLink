@@ -150,22 +150,8 @@ Item {
     }
 
     // ── shared pieces of the games page, kept here because every file of
-    // the page already depends on this one (and it on none of them). They
-    // are the shared components under their old names: EmptyState is a
-    // StateView, DialogHead a DialogHeader, DialogGlass the dialog sheet,
-    // MenuGlass the overlay surface.
-
-    // An empty state: the app's mark, a heading, one line of why, and the
-    // way on (children). `kind` "error" shows the error look and `details`.
-    component EmptyState: StateView {
-        property string heading: ""
-        property string line: ""
-        title: heading
-        text: line
-    }
-
-    // The head of a dialog: DialogHeader (group label, title, ‹ back, close).
-    component DialogHead: DialogHeader {}
+    // the page already depends on this one (and it on none of them).
+    // MenuGlass is the overlay surface.
 
     // A fact about something, as a row of a ledger: the name in its column
     // in the secondary text, the value beside it (mono when it is
@@ -201,9 +187,6 @@ Item {
             elide: Text.ElideMiddle
         }
     }
-
-    // The sheet of a dialog (GlassDialog draws the same).
-    component DialogGlass: Plate { level: "dialog" }
 
     // The surface of a menu: the overlay level, with its shadow.
     component MenuGlass: Plate {

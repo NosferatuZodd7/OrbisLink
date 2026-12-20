@@ -326,11 +326,11 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            ShelfTile.EmptyState {
+            StateView {
                 anchors.centerIn: parent
                 width: Math.min(Theme.stateViewWidth, parent.width - 2 * Theme.space4)
-                heading: qsTr("Your PS1 and PS2 games, ready for the console")
-                line: qsTr("Choose the folder with your disc images (.iso, .bin/.cue, .img). The app "
+                title: qsTr("Your PS1 and PS2 games, ready for the console")
+                text: qsTr("Choose the folder with your disc images (.iso, .bin/.cue, .img). The app "
                            + "finds which are PS1 and PS2 games, converts them into PS4 packages, "
                            + "sends them to the console over FTP and installs them.")
                 StyledButton {
@@ -426,12 +426,12 @@ Item {
             }
 
             // Found nothing.
-            ShelfTile.EmptyState {
+            StateView {
                 anchors.centerIn: parent
                 width: Math.min(Theme.stateViewWidth, parent.width - 2 * Theme.space4)
                 visible: !games.scanning && games.games.length === 0
-                heading: qsTr("No discs here")
-                line: qsTr("No PS1 or PS2 discs in this folder.")
+                title: qsTr("No discs here")
+                text: qsTr("No PS1 or PS2 discs in this folder.")
                 StyledButton {
                     text: qsTr("Change the games folder")
                     iconName: "folder-open"
