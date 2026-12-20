@@ -26,6 +26,9 @@ FocusScope {
     property string title: ""
     property string meta: ""
     property bool metaMono: false
+    // The meta line's colour: a state's text tone (done, failed) where the
+    // line says how something ended.
+    property color metaColor: Theme.textSecondary
     // A file's name: in the mono, as on the console.
     property bool titleMono: false
     property string trailing: ""
@@ -126,7 +129,7 @@ FocusScope {
                 Layout.fillWidth: true
                 visible: row.meta.length > 0
                 text: row.meta
-                color: Theme.textSecondary
+                color: row.metaColor
                 font: row.metaMono ? Theme.typeMonoSmall : Theme.typeCaption
             }
         }

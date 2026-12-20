@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The installs panel: every job of the app as one list of cards — the
-// queue's packages, the PS1/PS2 conversions (one card each from the disc to
-// the console), the homebrew store's installs, the console library's jobs
-// and the copies to this PC. What is under way comes first, each job on a
-// card of brighter glass, then what waits its turn and what is over, as rows
-// between hairlines (a glass pill under the mouse) under champagne section
-// labels with their count. At the foot a glass readout adds them all up: the
-// percentage large and bold, the bar, the figures in mono and Pause.
-// It sits in the transfers pane, which draws the glass: no panel here.
+// The installs panel: every job of the app as one list — the queue's
+// packages, the PS1/PS2 conversions (one row each from the disc to the
+// console), the homebrew store's installs, the console library's jobs and
+// the copies to this PC. Sections Under way, Waiting and Finished, each job
+// a list row (JobCard) with its track while it goes. At the foot, the whole
+// batch while it goes (what is left, how fast, how far), "All done" after.
+// It sits in the transfers pane, which draws the surface and the header
+// (with Pause): no panel here. The counts (runningCount + waitingCount) are
+// the ones every badge of the app shows.
 //
 // The list's rows only say which card goes where ({ key, kind, section,
 // head — the first of its section, which carries the section's title });
@@ -31,8 +31,11 @@ Item {
     property int waitingCount: 0
     property int finishedCount: 0
     readonly property int cardCount: cards.count
-    // Something under way or waiting.
-    readonly property bool busy: runningCount + waitingCount > 0
+    // Something under way or waiting: the count every badge shows.
+    readonly property int activeCount: runningCount + waitingCount
+    readonly property bool busy: activeCount > 0
+    // The queue's own packages under way or waiting: what Pause acts on.
+    property int taskActive: 0
 
     // The order the cards came in, and the order they finished in.
     property var firstSeen: ({})
@@ -206,7 +209,7 @@ Item {
         var seen = firstSeen
         var finished = finishedOrder
         var present = {}
-        var running = 0, waiting = 0, over = 0
+        var running = 0, waiting = 0, over = 0, tasks = 0
         for (i = 0; i < items.length; ++i) {
             key = items[i]
             present[key] = true
@@ -217,6 +220,8 @@ Item {
                 finished[key] = ++finishCounter
             else if (group !== 2 && finished[key] !== undefined)
                 delete finished[key]
+            if (group !== 2 && data[key].kind === "task")
+                ++tasks
             if (group === 0) ++running
             else if (group === 1) ++waiting
             else ++over
@@ -264,6 +269,7 @@ Item {
         runningCount = running
         waitingCount = waiting
         finishedCount = over
+        taskActive = tasks
         batch = members
         batchTotal = total
         batchDone = done
@@ -346,239 +352,92 @@ Item {
             store.clearFinishedJobs()
     }
 
-    // A thin bar: a recessed glass track, the fill in the job's colour and,
-    // while it moves, a small lit bead where it has got to.
-    component ThinBar: Item {
-        id: thin
-        property real fraction: 0
-        property color tone: Theme.accent
-        property bool bead: false
-        property int thickness: 3
-        implicitHeight: 6
-        readonly property real clamped: Math.max(0, Math.min(1, fraction))
-        Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width
-            height: thin.thickness
-            radius: height / 2
-            color: Theme.light ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.09)
-            Rectangle {
-                width: parent.width * thin.clamped
-                height: parent.height
-                radius: parent.radius
-                color: thin.tone
-                Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-            }
+    // The pause and resume of the queue's packages (the pane's header has it).
+    function togglePause() {
+        if (app.queuePaused)
+            app.resumeQueue()
+        else
+            app.pauseQueue()
+    }
+
+    // A percentage, in the words of the interface's language.
+    function percentText(value) {
+        return qsTr("%1%").arg(Math.floor(Math.max(0, Math.min(100, value || 0))))
+    }
+
+    // The head of a section: its label (with its count when there are
+    // several), and, over the finished ones, the button that clears them.
+    component SectionHead: RowLayout {
+        property string label: ""
+        property int count: 0
+        property bool clears: false
+        implicitHeight: Theme.space8
+        spacing: Theme.space2
+        Eyebrow {
+            Layout.alignment: Qt.AlignVCenter
+            text: parent.count > 1 ? qsTr("%1 · %2").arg(parent.label).arg(parent.count) : parent.label
         }
-        Rectangle {
-            visible: thin.bead && thin.clamped > 0 && thin.clamped < 1
-            width: 12; height: 12; radius: 6
-            anchors.verticalCenter: parent.verticalCenter
-            x: Math.max(0, thin.width * thin.clamped - 6)
-            color: Theme.alpha(thin.tone, 0.25)
-            Behavior on x { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-            Rectangle {
-                anchors.centerIn: parent
-                width: 6; height: 6; radius: 3
-                color: "#FFFFFF"
-            }
+        Item { Layout.fillWidth: true }
+        StyledButton {
+            Layout.alignment: Qt.AlignVCenter
+            visible: parent.clears
+            chip: true
+            subtle: true
+            text: qsTr("Clear finished")
+            onClicked: root.clearFinished()
         }
     }
 
-    // A queue row's picture: the cover (or an icon standing in) with the
-    // step under way in its corner, in a ring that matches the rail's.
-    component Thumb: Rectangle {
-        property string picture: ""
-        property string icon: "package"
-        property string stage: ""
-        property real percent: 0
-        property bool waiting: false
-        implicitWidth: Theme.gameIcon
-        implicitHeight: Theme.gameIcon
-        radius: 12
-        color: Theme.controlFill
-        border.color: Theme.light ? Qt.rgba(1, 1, 1, 0.95) : Theme.glassEdge
-        CoverArt {
-            id: thumbCover
-            anchors.fill: parent
-            visible: ready
-            crop: true
-            edge: false
-            radius: parent.radius
-            picture: parent.picture
-        }
-        Icon {
-            anchors.centerIn: parent
-            visible: !thumbCover.ready
-            name: parent.icon
-            size: 20
-            color: Theme.textSecondary
-        }
-        Rectangle {
-            anchors.fill: thumbStage
-            anchors.margins: -2
-            radius: width / 2
-            color: Theme.menuFill
-            border.width: 1
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-        }
-        StageLoader {
-            id: thumbStage
-            stage: parent.stage
-            percent: parent.percent
-            waiting: parent.waiting
-            width: 22
-            height: 22
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.rightMargin: -5
-            anchors.bottomMargin: -5
-        }
-    }
-
-    // The glass behind a row: a card of brighter glass, lit from above, for
-    // a job under way; otherwise nothing but a glass pill under the mouse.
-    component RowGlass: Rectangle {
-        property bool lit: false
-        property bool hovered: false
-        radius: 16
-        color: lit ? (Theme.light ? Qt.rgba(1, 1, 1, 0.86) : Qt.rgba(1, 1, 1, 0.09))
-             : hovered ? Theme.controlFill : "transparent"
-        border.width: lit ? 1 : 0
-        border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.08)
-        Behavior on color { ColorAnimation { duration: Theme.fast } }
-        Rectangle {
-            visible: parent.lit
-            anchors.fill: parent
-            anchors.margins: 1
-            radius: parent.radius - 1
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.light ? 0.5 : 0.07) }
-                GradientStop { position: 0.4; color: Qt.rgba(1, 1, 1, 0) }
-            }
-        }
-        // The lit upper edge.
-        Rectangle {
-            visible: parent.lit
-            anchors.top: parent.top
-            anchors.topMargin: 1
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: parent.width - 2 * parent.radius
-            height: 1
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0) }
-                GradientStop { position: 0.5; color: Theme.glassStrokeTop }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
-            }
-        }
-    }
-
-    // The small round buttons of a row.
+    // A row's small round button.
     component RowButton: StyledToolButton {
         property string hint: ""
-        iconSize: 15
-        implicitWidth: 32
-        implicitHeight: 32
+        chip: true
         Accessible.name: hint
         ToolTip.visible: hovered && hint.length > 0
-        ToolTip.delay: 400
+        ToolTip.delay: Theme.tooltipDelay
         ToolTip.text: hint
     }
 
-    // Pause and Resume, one width for both labels so it never jumps.
-    component PauseButton: StyledButton {
-        id: pause
+    // A running job's main action, labelled.
+    component CancelButton: StyledButton {
         chip: true
-        minimumWidth: Math.max(pauseWidth.implicitWidth, resumeWidth.implicitWidth) + 14 + 8 + 24
-        iconName: app.queuePaused ? "play" : "pause"
-        text: app.queuePaused ? qsTr("Resume") : qsTr("Pause")
-        onClicked: app.queuePaused ? app.resumeQueue() : app.pauseQueue()
-        enabled: app.queue.count > 0
-        // The widest of the two labels sets the width.
-        Text { id: pauseWidth; visible: false; text: qsTr("Pause"); font: pause.font }
-        Text { id: resumeWidth; visible: false; text: qsTr("Resume"); font: pause.font }
-    }
-
-    // A figure of the readout: its name in small capitals, its value in mono.
-    component Figure: Column {
-        property alias label: figureLabel.text
-        property alias value: figureValue.text
-        spacing: 3
-        Eyebrow {
-            id: figureLabel
-            width: parent.width
-            color: Theme.textSecondary
-        }
-        Text {
-            id: figureValue
-            width: parent.width
-            color: Theme.ink
-            font.family: Theme.fontMono
-            font.pixelSize: Theme.fontSmall
-            font.weight: Font.Medium
-            elide: Text.ElideRight
-        }
+        subtle: true
+        text: qsTr("Cancel")
     }
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 0
+        spacing: Theme.space2
 
-        // Paused queue notice: a glass card with a faint amber wash.
-        Plate {
+        // The queue paused, or waiting for the console's installer: one
+        // banner, with the way on and, for the installer, how to start one.
+        Banner {
             Layout.fillWidth: true
-            Layout.topMargin: 8
-            Layout.bottomMargin: 4
             visible: app.queuePaused
-            radius: 16
-            color: Theme.alpha(Theme.warn, Theme.light ? 0.12 : 0.10)
-            border.color: Theme.alpha(Theme.warn, 0.40)
-            implicitHeight: pauseRow.implicitHeight + 24
-
-            RowLayout {
-                id: pauseRow
-                anchors.fill: parent
-                anchors.margins: 12
-                anchors.leftMargin: 14
-                spacing: 10
-
-                Icon {
-                    Layout.alignment: Qt.AlignTop
-                    name: app.waitingForInstaller ? "refresh" : "pause"
-                    spinning: app.waitingForInstaller
-                    size: 16
-                    color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
-                }
-                Text {
-                    Layout.fillWidth: true
-                    // A PS5's installer is a payload (Prospero Manager) or
-                    // an etaHEN setting (DPI v2), not an app to open.
-                    text: !app.waitingForInstaller
-                          ? (app.pauseReason.length > 0 ? app.pauseReason : qsTr("Queue paused."))
-                          : app.installsFromConsole
-                            ? qsTr("Waiting for an installer: in Payloads, press ▶ on Prospero Manager, or turn "
-                                   + "on etaHEN's DPI v2. The install starts by itself.")
-                            : qsTr("Waiting for Remote Package Installer: open it on the console and the "
-                                   + "install starts by itself.")
-                    color: Theme.text
-                    wrapMode: Text.WordWrap
-                    font.pixelSize: Theme.fontSmall
-                    lineHeight: 1.15
-                }
-                StyledButton {
-                    Layout.alignment: Qt.AlignVCenter
-                    chip: true
-                    text: app.waitingForInstaller ? qsTr("Try now") : qsTr("Resume")
-                    onClicked: app.resumeQueue()
-                }
+            tone: "warn"
+            iconName: app.waitingForInstaller ? "refresh" : "pause"
+            text: !app.waitingForInstaller
+                  ? (app.pauseReason.length > 0 ? app.pauseReason : qsTr("Queue paused."))
+                  : app.installsFromConsole
+                    ? qsTr("Waiting for an installer on the console. The install starts by itself once one answers.")
+                    : qsTr("Waiting for Remote Package Installer: open it on the console and the install starts by itself.")
+            StyledButton {
+                chip: true
+                text: app.waitingForInstaller ? qsTr("Try now") : qsTr("Resume")
+                onClicked: app.resumeQueue()
+            }
+            StyledButton {
+                visible: app.waitingForInstaller && window.installerHelp !== null
+                chip: true
+                subtle: true
+                link: true
+                text: qsTr("How?")
+                onClicked: window.showInstallerHelp()
             }
         }
 
         ShadowMountStartRow {
             Layout.fillWidth: true
-            Layout.topMargin: 8
-            Layout.bottomMargin: 4
         }
 
         // nexHEN's own queue on the console (its package server): what it
@@ -593,28 +452,28 @@ Item {
         }
         Plate {
             Layout.fillWidth: true
-            Layout.topMargin: 8
-            Layout.bottomMargin: 4
             visible: app.nexHenPresent && app.nexHenQueue.length > 0
-            radius: 16
-            implicitHeight: nexHenColumn.implicitHeight + 20
+            implicitHeight: nexHenColumn.implicitHeight + 2 * Theme.space3
 
             ColumnLayout {
                 id: nexHenColumn
-                anchors.fill: parent
-                anchors.margins: 10
-                anchors.leftMargin: 14
-                spacing: 6
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: Theme.space3
+                spacing: Theme.space1
 
                 RowLayout {
                     Layout.fillWidth: true
+                    implicitHeight: Theme.space8
                     Eyebrow {
                         Layout.fillWidth: true
                         text: qsTr("nexHEN's queue on the console")
-                        color: Theme.textSecondary
+                        elide: Text.ElideRight
                     }
                     StyledButton {
                         chip: true
+                        subtle: true
                         text: qsTr("Clear finished")
                         onClicked: app.nexHenQueueAction("clear", -1)
                     }
@@ -627,16 +486,15 @@ Item {
                         readonly property string st: modelData.state || ""
                         readonly property bool over: st === "done" || st === "error"
                         Layout.fillWidth: true
-                        spacing: 2
+                        spacing: Theme.space1
 
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 8
-                            Text {
+                            implicitHeight: Theme.chipHeight
+                            spacing: Theme.space2
+                            ElideText {
                                 Layout.fillWidth: true
                                 text: modelData.label || ""
-                                color: Theme.ink
-                                font.pixelSize: Theme.fontSmall
                                 elide: Text.ElideMiddle
                             }
                             // Its own word for a state this app does not know.
@@ -646,10 +504,9 @@ Item {
                                     : st === "waiting" ? "neutral" : "accent"
                             }
                             Text {
-                                text: (modelData.percent || 0).toFixed(1) + "%"
-                                color: Theme.text
-                                font.family: Theme.fontMono
-                                font.pixelSize: Theme.fontCaption
+                                text: root.percentText(modelData.percent)
+                                color: Theme.textSecondary
+                                font: Theme.typeMonoSmall
                             }
                             RowButton {
                                 iconName: "pause"
@@ -671,13 +528,13 @@ Item {
                             }
                             RowButton {
                                 iconName: "close"
-                                danger: true
                                 hint: qsTr("Cancel")
                                 visible: !over
                                 onClicked: app.nexHenQueueAction("cancel", modelData.id)
                             }
                             RowButton {
                                 iconName: "trash"
+                                danger: true
                                 hint: qsTr("Remove from nexHEN's list")
                                 onClicked: app.nexHenQueueAction("remove", modelData.id)
                             }
@@ -686,10 +543,9 @@ Item {
                             Layout.fillWidth: true
                             visible: (modelData.message || "").length > 0
                             text: modelData.message || ""
-                            color: st === "error" ? (Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error)
-                                                  : Theme.textSecondary
-                            font.pixelSize: Theme.fontCaption
-                            wrapMode: Text.WordWrap
+                            color: st === "error" ? Theme.errorText : Theme.textSecondary
+                            font: Theme.typeCaption
+                            wrapMode: Text.Wrap
                         }
                     }
                 }
@@ -705,22 +561,26 @@ Item {
                 anchors.fill: parent
                 clip: true
                 contentWidth: width
-                contentHeight: column.implicitHeight + 12
+                contentHeight: column.implicitHeight
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: ScrollBar { }
+                visible: cards.count > 0
 
-                // The cards in a column: placed again whenever one changes size or
-                // place — a card that moves slides there.
+                // The rows in a column: placed again whenever one changes
+                // size or place — a row that moves slides there.
                 Column {
                     id: column
                     width: list.width
                     spacing: 0
-                    move: Transition { NumberAnimation { properties: "y"; duration: 260; easing.type: Easing.OutCubic } }
+                    move: Transition {
+                        enabled: Theme.motion !== "off"
+                        NumberAnimation { properties: "y"; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease }
+                    }
 
                     Repeater {
                         model: cards
 
-                        delegate: Item {
+                        delegate: Column {
                             id: entry
                             required property int index
                             required property string key
@@ -728,515 +588,170 @@ Item {
                             required property string section
                             required property bool head
                             readonly property var d: root.cardData[key] || ({})
-                            readonly property bool lit: section === "running"
+                            readonly property bool running: section === "running"
                             width: column.width
-                            height: (head ? header.height : 0) + (body.item ? body.item.implicitHeight : 0)
-                                    + (lit ? 6 : 0)
-                            // A new card fades in.
-                            opacity: 0
-                            Behavior on opacity { NumberAnimation { duration: 220 } }
-                            Component.onCompleted: opacity = 1
 
-                            // The first card of a section carries its label:
+                            // The first row of a section carries its label:
                             // under way, waiting, finished (with the button
                             // that clears them).
+                            // Room between a section and the next one's label.
                             Item {
-                                id: header
+                                width: 1
+                                height: entry.head && entry.index > 0 ? Theme.space2 : 0
+                            }
+                            SectionHead {
                                 visible: entry.head
                                 width: parent.width
-                                height: entry.index === 0 ? 36 : 48
-
-                                RowLayout {
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.bottom: parent.bottom
-                                    anchors.bottomMargin: 8
-                                    anchors.leftMargin: 2
-                                    spacing: 8
-
-                                    // Under way: a dot that breathes.
-                                    Rectangle {
-                                        visible: entry.lit
-                                        width: 6
-                                        height: 6
-                                        radius: 3
-                                        color: Theme.accent
-                                        SequentialAnimation on opacity {
-                                            running: entry.lit && entry.head && entry.visible
-                                            loops: Animation.Infinite
-                                            NumberAnimation { from: 1; to: 0.3; duration: 800; easing.type: Easing.InOutSine }
-                                            NumberAnimation { from: 0.3; to: 1; duration: 800; easing.type: Easing.InOutSine }
-                                        }
-                                    }
-                                    Eyebrow {
-                                        text: entry.section === "running" ? qsTr("Under way")
-                                            : entry.section === "waiting" ? qsTr("Waiting") : qsTr("Finished")
-                                    }
-                                    // The count, on a small glass pill.
-                                    Rectangle {
-                                        implicitWidth: Math.max(20, countText.implicitWidth + 12)
-                                        implicitHeight: 18
-                                        radius: 9
-                                        color: Theme.controlFill
-                                        border.width: 1
-                                        border.color: Theme.light ? Qt.rgba(1, 1, 1, 0.95) : Theme.glassEdge
-                                        Text {
-                                            id: countText
-                                            anchors.centerIn: parent
-                                            text: entry.section === "running" ? root.runningCount
-                                                : entry.section === "waiting" ? root.waitingCount : root.finishedCount
-                                            color: Theme.text
-                                            font.family: Theme.fontMono
-                                            font.pixelSize: Theme.fontCaption
-                                            font.weight: Font.Medium
-                                        }
-                                    }
-                                    // The label's hairline runs on, fading, to the edge.
-                                    EngravedRule {
-                                        Layout.fillWidth: true
-                                        Layout.alignment: Qt.AlignVCenter
-                                    }
-                                    StyledButton {
-                                        visible: entry.section === "finished"
-                                        chip: true
-                                        iconName: "check-check"
-                                        text: qsTr("Clear finished")
-                                        onClicked: root.clearFinished()
-                                    }
-                                }
-                            }
-
-                            // Between two rows of a section: a hairline (none
-                            // around the glass cards of the jobs under way).
-                            Rectangle {
-                                visible: !entry.head && !entry.lit
-                                y: header.visible ? header.height : 0
-                                x: 14
-                                width: parent.width - 28
-                                height: 1
-                                color: Theme.rule
-                                opacity: 0.7
+                                label: entry.section === "running" ? qsTr("Under way")
+                                     : entry.section === "waiting" ? qsTr("Waiting") : qsTr("Finished")
+                                count: entry.section === "running" ? root.runningCount
+                                     : entry.section === "waiting" ? root.waitingCount : root.finishedCount
+                                clears: entry.section === "finished"
                             }
 
                             Loader {
-                                id: body
-                                y: entry.head ? header.height : 0
                                 width: parent.width
-                                sourceComponent: entry.kind === "conversion" ? conversionCard
-                                               : entry.kind === "task" ? taskCard : jobCard
+                                sourceComponent: entry.kind === "conversion" ? conversionRow
+                                               : entry.kind === "task" ? taskRow : jobRow
                             }
 
                             // A package of the queue.
                             Component {
-                                id: taskCard
-                                RowGlass {
+                                id: taskRow
+                                JobCard {
                                     readonly property var r: entry.d.r || ({})
-                                    readonly property string stateTone: r.state === "completed" ? "ok"
-                                                                      : r.state === "error" ? "error"
-                                                                      : r.state === "cancelled" || r.state === "pending" ? "neutral"
-                                                                      : "accent"
-                                    lit: entry.lit
-                                    hovered: taskHover.hovered
-                                    HoverHandler { id: taskHover }
-                                    implicitHeight: taskColumn.implicitHeight + 24
+                                    // Waiting for the console's installer: the
+                                    // banner above says what to do; the row, one line.
+                                    readonly property bool installerWait: r.state === "pending" && app.waitingForInstaller
+                                    readonly property bool stops: r.state === "pending" || r.active === true
+                                    title: r.title || ""
+                                    meta: installerWait ? qsTr("Waiting for the installer") : (r.stateLabel || "")
+                                    tone: r.state === "completed" ? "ok" : r.state === "error" ? "error"
+                                        : installerWait ? "warn" : ""
+                                    facts: [r.titleId, r.category, r.sizeText,
+                                            r.firmware ? qsTr("FW %1").arg(r.firmware) : ""].filter(function (part) {
+                                        return part && part.length > 0
+                                    }).join(" · ")
+                                    picture: r.iconSource ? r.iconSource : ""
+                                    icon: "package"
+                                    stage: entry.d.thumb ? entry.d.thumb.stage : ""
+                                    percent: r.percent || 0
+                                    waiting: r.state === "pending" || r.state === "validating"
+                                    progress: r.active === true ? (r.percent || 0) / 100 : -1
+                                    valueText: root.percentText(r.percent)
+                                    fill: Theme.taskColor(r.state || "")
+                                    speed: r.active === true && r.speedText !== "—" ? (r.speedText || "") : ""
+                                    eta: r.active === true && r.etaText !== "—" ? (r.etaText || "") : ""
+                                    warning: r.warning ? r.warning : ""
+                                    note: r.note ? r.note : ""
+                                    message: installerWait ? "" : (r.message || "")
+                                    messageError: r.state === "error"
 
-                                    ColumnLayout {
-                                        id: taskColumn
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.top: parent.top
-                                        anchors.margins: 12
-                                        spacing: 8
-
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 12
-
-                                            Thumb {
-                                                picture: r.iconSource ? r.iconSource : ""
-                                                icon: "package"
-                                                stage: entry.d.thumb ? entry.d.thumb.stage : ""
-                                                percent: r.percent || 0
-                                                waiting: r.state === "pending" || r.state === "validating"
-                                            }
-
-                                            ColumnLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 3
-                                                Text {
-                                                    Layout.fillWidth: true
-                                                    text: r.title || ""
-                                                    color: Theme.ink
-                                                    font.pixelSize: Theme.fontBody
-                                                    font.weight: Font.Bold
-                                                    elide: Text.ElideRight
-                                                }
-                                                Text {
-                                                    Layout.fillWidth: true
-                                                    text: [r.titleId, r.category, r.sizeText,
-                                                           r.firmware ? qsTr("FW %1").arg(r.firmware) : ""].filter(function (part) {
-                                                        return part && part.length > 0
-                                                    }).join(" · ")
-                                                    color: Theme.textSecondary
-                                                    font.family: Theme.fontMono
-                                                    font.pixelSize: Theme.fontCaption
-                                                    elide: Text.ElideRight
-                                                }
-                                            }
-
-                                        }
-
-                                        // An official package, or a firmware above the PS4's.
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            visible: !!r.warning
-                                            spacing: 6
-                                            Icon {
-                                                Layout.alignment: Qt.AlignTop
-                                                Layout.topMargin: 1
-                                                name: "warning"
-                                                size: 12
-                                                color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
-                                            }
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: r.warning ? r.warning : ""
-                                                color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
-                                                font.pixelSize: Theme.fontCaption
-                                                wrapMode: Text.WordWrap
-                                            }
-                                        }
-
-                                        // What happens next on the console: a PS5
-                                        // package being prepared by Titan Core, or
-                                        // what starts it on this firmware.
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            visible: !!r.note
-                                            spacing: 6
-                                            Icon {
-                                                Layout.alignment: Qt.AlignTop
-                                                Layout.topMargin: 1
-                                                name: "info"
-                                                size: 12
-                                                color: Theme.textSecondary
-                                            }
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: r.note ? r.note : ""
-                                                color: Theme.textSecondary
-                                                font.pixelSize: Theme.fontCaption
-                                                wrapMode: Text.WordWrap
-                                            }
-                                        }
-
-                                        ThinBar {
-                                            Layout.fillWidth: true
-                                            fraction: (r.percent || 0) / 100
-                                            tone: Theme.taskColor(r.state || "")
-                                            bead: r.active === true
-                                        }
-
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 8
-
-                                            // The state leads the figures, so the
-                                            // name and its facts keep the full width.
-                                            Tag {
-                                                text: r.stateLabel || ""
-                                                tone: stateTone
-                                            }
-                                            Text {
-                                                text: (r.percent || 0).toFixed(1) + "%"
-                                                color: Theme.text
-                                                font.family: Theme.fontMono
-                                                font.pixelSize: Theme.fontCaption
-                                            }
-                                            Text {
-                                                visible: r.active === true && (r.speedText || "").length > 0
-                                                text: r.speedText || ""
-                                                color: Theme.textSecondary
-                                                font.family: Theme.fontMono
-                                                font.pixelSize: Theme.fontCaption
-                                            }
-                                            // The time left, after a small clock: the
-                                            // row is narrow, a word would not fit.
-                                            Icon {
-                                                visible: r.active === true && (r.etaText || "").length > 0
-                                                name: "history"
-                                                size: 12
-                                                color: Theme.textSecondary
-                                            }
-                                            Text {
-                                                Layout.fillWidth: true
-                                                Layout.leftMargin: -4
-                                                visible: r.active === true
-                                                text: r.etaText || ""
-                                                color: Theme.textSecondary
-                                                font.family: Theme.fontMono
-                                                font.pixelSize: Theme.fontCaption
-                                                elide: Text.ElideRight
-                                            }
-                                            Item { Layout.fillWidth: r.active !== true }
-
-                                            RowButton {
-                                                iconName: "arrow-up"
-                                                hint: qsTr("Move up")
-                                                onClicked: app.moveTaskUp(r.taskId)
-                                                visible: r.state === "pending" && (r.canMoveUp || r.canMoveDown)
-                                                enabled: r.canMoveUp === true
-                                            }
-                                            RowButton {
-                                                iconName: "arrow-down"
-                                                hint: qsTr("Move down")
-                                                onClicked: app.moveTaskDown(r.taskId)
-                                                visible: r.state === "pending" && (r.canMoveUp || r.canMoveDown)
-                                                enabled: r.canMoveDown === true
-                                            }
-                                            RowButton {
-                                                iconName: "rotate-ccw"
-                                                hint: qsTr("Try again")
-                                                onClicked: app.retryTask(r.taskId)
-                                                visible: r.state === "error" || r.state === "cancelled"
-                                            }
-                                            RowButton {
-                                                readonly property bool stops: r.state === "pending" || r.active === true
-                                                iconName: "close"
-                                                danger: r.active === true
-                                                hint: stops ? qsTr("Cancel") : qsTr("Remove")
-                                                onClicked: stops ? app.cancelTask(r.taskId) : app.removeTask(r.taskId)
-                                            }
-                                        }
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: r.message || ""
-                                            color: r.state === "error" ? (Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error)
-                                                                       : Theme.textSecondary
-                                            font.pixelSize: Theme.fontCaption
-                                            wrapMode: Text.WordWrap
-                                            visible: (r.message || "").length > 0
-                                        }
+                                    RowButton {
+                                        iconName: "arrow-up"
+                                        hint: qsTr("Move up")
+                                        onClicked: app.moveTaskUp(r.taskId)
+                                        visible: r.state === "pending" && (r.canMoveUp || r.canMoveDown)
+                                        enabled: r.canMoveUp === true
+                                    }
+                                    RowButton {
+                                        iconName: "arrow-down"
+                                        hint: qsTr("Move down")
+                                        onClicked: app.moveTaskDown(r.taskId)
+                                        visible: r.state === "pending" && (r.canMoveUp || r.canMoveDown)
+                                        enabled: r.canMoveDown === true
+                                    }
+                                    RowButton {
+                                        iconName: "rotate-ccw"
+                                        hint: qsTr("Try again")
+                                        onClicked: app.retryTask(r.taskId)
+                                        visible: r.state === "error" || r.state === "cancelled"
+                                    }
+                                    CancelButton {
+                                        visible: r.active === true
+                                        onClicked: app.cancelTask(r.taskId)
+                                    }
+                                    RowButton {
+                                        visible: r.active !== true
+                                        iconName: "close"
+                                        hint: stops ? qsTr("Cancel") : qsTr("Remove")
+                                        onClicked: stops ? app.cancelTask(r.taskId) : app.removeTask(r.taskId)
                                     }
                                 }
                             }
 
-                            // A PS1/PS2 conversion (or a folder packed), from the disc to
-                            // the console: the conversion, the upload and the install,
-                            // each with its own bar.
+                            // A PS1/PS2 conversion (or a folder packed), from the
+                            // disc to the console: its steps, the one under way
+                            // with its track.
                             Component {
-                                id: conversionCard
-                                RowGlass {
+                                id: conversionRow
+                                JobCard {
+                                    id: conversionCard
                                     readonly property var c: entry.d.c || ({})
                                     readonly property var j: entry.d.j || ({ steps: [], text: "", stage: "", speed: "", eta: "",
                                                                              message: "", taskId: "", finished: false })
-                                    lit: entry.lit
-                                    hovered: convHover.hovered
-                                    HoverHandler { id: convHover }
-                                    implicitHeight: convColumn.implicitHeight + 24
+                                    readonly property bool moving: !j.finished && !j.waiting
+                                                                  && (j.stage === "converting" || j.stage === "sending"
+                                                                      || j.stage === "installing")
+                                    title: c.title || ""
+                                    meta: (c.platform === "ps2" ? "PS2" : c.platform === "ps1" ? "PS1"
+                                          : c.platform === "ps5" ? "PS5" : "PS4") + " · " + (j.text || "")
+                                    tone: j.done ? "ok" : j.stage === "error" ? "error" : ""
+                                    picture: entry.d.thumb ? entry.d.thumb.picture : ""
+                                    icon: c.kind === "pack" ? "package" : c.kind === "extract" ? "archive" : "disc"
+                                    stage: j.stage || ""
+                                    percent: j.percent || 0
+                                    waiting: j.waiting === true
+                                    progress: entry.running && moving ? (j.percent || 0) / 100 : -1
+                                    steps: j.steps && j.steps.length > 1 ? j.steps : []
+                                    speed: j.speed || ""
+                                    eta: j.eta || ""
+                                    note: [(c.transfer || {}).note || "", c.note || ""].filter(function (part) {
+                                        return part.length > 0
+                                    }).join("\n")
+                                    message: j.message || ""
+                                    messageError: true
 
-                                    ColumnLayout {
-                                        id: convColumn
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.top: parent.top
-                                        anchors.margins: 12
-                                        spacing: 10
-
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 12
-                                            // The game's cover, with the step under way in its
-                                            // corner; one size whether the cover is there or not.
-                                            Thumb {
-                                                picture: entry.d.thumb ? entry.d.thumb.picture : ""
-                                                icon: c.kind === "pack" ? "package" : c.kind === "extract" ? "archive" : "disc"
-                                                stage: j.stage || ""
-                                                percent: j.percent || 0
-                                                waiting: j.waiting === true
-                                            }
-                                            ColumnLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 3
-                                                Text {
-                                                    Layout.fillWidth: true
-                                                    text: c.title || ""
-                                                    color: Theme.ink
-                                                    font.pixelSize: Theme.fontBody
-                                                    font.weight: Font.Bold
-                                                    elide: Text.ElideRight
-                                                }
-                                                RowLayout {
-                                                    Layout.fillWidth: true
-                                                    spacing: 6
-                                                    Text {
-                                                        text: c.platform === "ps2" ? "PS2" : c.platform === "ps1" ? "PS1"
-                                                            : c.platform === "ps5" ? "PS5" : "PS4"
-                                                        color: Theme.textSecondary
-                                                        font.family: Theme.fontMono
-                                                        font.pixelSize: Theme.fontCaption
-                                                    }
-                                                    Text {
-                                                        Layout.fillWidth: true
-                                                        text: j.text || ""
-                                                        color: j.stage === "error"
-                                                               ? (Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error)
-                                                               : Theme.textSecondary
-                                                        font.pixelSize: Theme.fontCaption
-                                                        elide: Text.ElideRight
-                                                    }
-                                                }
-                                            }
-                                            RowButton {
-                                                Layout.alignment: Qt.AlignTop
-                                                // An archive stopped by its password: asked for here, then again.
-                                                visible: c.state === "error" && c.needsPassword === true
-                                                iconName: "lock"
-                                                hint: c.wrongPassword ? qsTr("Type the password again") : qsTr("Type the password")
-                                                onClicked: archivePassword.ask(c.title, c.wrongPassword, function (password) {
-                                                    games.retryWithPassword(c.id, password)
-                                                })
-                                            }
-                                            RowButton {
-                                                Layout.alignment: Qt.AlignTop
-                                                // The conversion itself again, or the send or install that failed.
-                                                readonly property bool again: c.state === "error" || c.state === "cancelled"
-                                                visible: again || (j.stage === "error" && (j.taskId || "").length > 0)
-                                                iconName: "rotate-ccw"
-                                                hint: qsTr("Try again")
-                                                onClicked: again ? games.retryConversion(c.id) : app.retryTask(j.taskId)
-                                            }
-                                            RowButton {
-                                                Layout.alignment: Qt.AlignTop
-                                                visible: c.state === "done"
-                                                iconName: "folder-open"
-                                                hint: qsTr("Open the folder")
-                                                onClicked: games.openOutputFolder()
-                                            }
-                                            RowButton {
-                                                Layout.alignment: Qt.AlignTop
-                                                iconName: "close"
-                                                danger: !j.finished
-                                                hint: j.finished ? qsTr("Remove") : qsTr("Cancel")
-                                                onClicked: {
-                                                    if (c.state === "waiting" || c.state === "converting")
-                                                        games.cancelConversion(c.id)
-                                                    else if (!j.finished && (j.taskId || "").length > 0)
-                                                        app.cancelTask(j.taskId)
-                                                    else
-                                                        games.removeConversion(c.id)
-                                                }
-                                            }
-                                        }
-
-                                        // The steps, side by side: convert, send, install.
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 8
-                                            Repeater {
-                                                model: j.steps ? j.steps.length : 0
-                                                ColumnLayout {
-                                                    required property int index
-                                                    readonly property var step: j.steps[index] || ({ label: "", percent: 0,
-                                                                                                    tone: Theme.textSecondary,
-                                                                                                    current: false })
-                                                    Layout.fillWidth: true
-                                                    Layout.preferredWidth: 1
-                                                    spacing: 4
-                                                    ThinBar {
-                                                        Layout.fillWidth: true
-                                                        fraction: step.percent / 100
-                                                        tone: step.tone
-                                                        bead: step.current
-                                                    }
-                                                    Text {
-                                                        Layout.fillWidth: true
-                                                        // The step under way says how far it is.
-                                                        text: step.current && step.percent > 0 && step.percent < 100
-                                                              ? step.label + " · " + Math.floor(step.percent) + "%"
-                                                              : step.label
-                                                        color: step.current ? Theme.ink : Theme.textSecondary
-                                                        font.pixelSize: Theme.fontEyebrow
-                                                        font.weight: step.current ? Font.DemiBold : Font.Normal
-                                                        elide: Text.ElideRight
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // A PS5 package made here: what Titan Core does
-                                        // with it, or what starts it on this firmware.
-                                        RowLayout {
-                                            readonly property string note: (c.transfer || {}).note || ""
-                                            Layout.fillWidth: true
-                                            visible: note.length > 0
-                                            spacing: 6
-                                            Icon {
-                                                Layout.alignment: Qt.AlignTop
-                                                Layout.topMargin: 1
-                                                name: "info"
-                                                size: 12
-                                                color: Theme.textSecondary
-                                            }
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: parent.note
-                                                color: Theme.textSecondary
-                                                font.pixelSize: Theme.fontCaption
-                                                wrapMode: Text.WordWrap
-                                            }
-                                        }
-
-                                        // How fast it goes and how long it has left.
-                                        RowLayout {
-                                            visible: (j.speed || "").length > 0
-                                            Layout.fillWidth: true
-                                            spacing: 6
-                                            Icon {
-                                                name: j.speedIcon || "cpu"
-                                                size: 12
-                                                color: Theme.textSecondary
-                                            }
-                                            Text {
-                                                text: j.speed || ""
-                                                color: Theme.text
-                                                font.family: Theme.fontMono
-                                                font.pixelSize: Theme.fontCaption
-                                            }
-                                            Item { Layout.fillWidth: true }
-                                            Icon {
-                                                visible: (j.eta || "").length > 0
-                                                name: "history"
-                                                size: 12
-                                                color: Theme.textSecondary
-                                            }
-                                            Text {
-                                                visible: (j.eta || "").length > 0
-                                                text: qsTr("%1 left").arg(j.eta || "")
-                                                color: Theme.textSecondary
-                                                font.family: Theme.fontMono
-                                                font.pixelSize: Theme.fontCaption
-                                            }
-                                        }
-
-                                        Text {
-                                            visible: (j.message || "").length > 0
-                                            Layout.fillWidth: true
-                                            text: j.message || ""
-                                            color: Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error
-                                            wrapMode: Text.WordWrap
-                                            font.pixelSize: Theme.fontCaption
-                                        }
-                                        // What became of the package made.
-                                        Text {
-                                            visible: (c.note || "").length > 0
-                                            Layout.fillWidth: true
-                                            text: c.note || ""
-                                            color: Theme.textSecondary
-                                            wrapMode: Text.WordWrap
-                                            font.pixelSize: Theme.fontCaption
-                                        }
+                                    RowButton {
+                                        // An archive stopped by its password: asked for here, then again.
+                                        visible: c.state === "error" && c.needsPassword === true
+                                        iconName: "lock"
+                                        hint: c.wrongPassword ? qsTr("Type the password again") : qsTr("Type the password")
+                                        onClicked: archivePassword.ask(c.title, c.wrongPassword, function (password) {
+                                            games.retryWithPassword(c.id, password)
+                                        })
+                                    }
+                                    RowButton {
+                                        // The conversion itself again, or the send or install that failed.
+                                        readonly property bool again: c.state === "error" || c.state === "cancelled"
+                                        visible: again || (j.stage === "error" && (j.taskId || "").length > 0)
+                                        iconName: "rotate-ccw"
+                                        hint: qsTr("Try again")
+                                        onClicked: again ? games.retryConversion(c.id) : app.retryTask(j.taskId)
+                                    }
+                                    RowButton {
+                                        visible: c.state === "done"
+                                        iconName: "folder-open"
+                                        hint: qsTr("Open the folder")
+                                        onClicked: games.openOutputFolder()
+                                    }
+                                    CancelButton {
+                                        visible: !j.finished && entry.running
+                                        onClicked: conversionCard.stop()
+                                    }
+                                    RowButton {
+                                        visible: j.finished || !entry.running
+                                        iconName: "close"
+                                        hint: j.finished ? qsTr("Remove") : qsTr("Cancel")
+                                        onClicked: conversionCard.stop()
+                                    }
+                                    function stop() {
+                                        if (c.state === "waiting" || c.state === "converting")
+                                            games.cancelConversion(c.id)
+                                        else if (!j.finished && (j.taskId || "").length > 0)
+                                            app.cancelTask(j.taskId)
+                                        else
+                                            games.removeConversion(c.id)
                                     }
                                 }
                             }
@@ -1244,42 +759,76 @@ Item {
                             // A homebrew store install, or what the console library set
                             // going (a copy to this PC, a move, a run, an uninstall).
                             Component {
-                                id: jobCard
+                                id: jobRow
                                 JobCard {
+                                    readonly property var job: entry.d.job || ({})
                                     readonly property bool fromStore: entry.kind === "store"
-                                    job: entry.d.job || ({})
-                                    highlighted: entry.lit
-                                    stage: entry.d.thumb ? entry.d.thumb.stage : ""
-                                    waiting: entry.d.thumb ? entry.d.thumb.waiting === true : false
-                                    fallbackIcon: fromStore ? "store" : root.libraryIcon(job)
-                                    showBar: !fromStore || job.kind !== "remove"
-                                    // A store's package is downloaded here, then the queue installs it.
-                                    stateText: fromStore
-                                               ? (job.state === "done"
-                                                  ? (job.kind === "remove" ? qsTr("Removed")
-                                                     : job.kind === "download" ? qsTr("Downloaded") : qsTr("Installed"))
-                                                  : job.state === "error" ? qsTr("Failed")
-                                                  : job.state === "cancelled" ? qsTr("Cancelled")
-                                                  : job.kind === "remove" ? qsTr("Removing")
-                                                  : job.kind === "download" ? qsTr("Downloading") : qsTr("Installing"))
-                                               : (job.state === "error" ? qsTr("Failed")
-                                                  : job.state === "cancelled" ? (job.interrupted ? qsTr("Stopped") : qsTr("Cancelled"))
-                                                  : job.kind === "run" ? (job.state === "done" ? qsTr("Sent") : qsTr("Sending"))
-                                                  : job.kind === "copy" ? (job.state === "done" ? qsTr("On this PC")
-                                                                           : job.queued ? qsTr("Waiting") : qsTr("Copying"))
-                                                  : job.kind === "uninstall" ? (job.state === "done" ? qsTr("Uninstalled") : qsTr("Uninstalling"))
-                                                  : job.state === "done" ? qsTr("On the home screen") : qsTr("Moving"))
+                                    readonly property bool working: job.state === "working"
+                                    readonly property bool measured: job.percent !== undefined && job.percent !== null
                                     // A store install, or a copy to this PC, stops from here.
-                                    cancellable: fromStore || job.kind === "copy"
-                                    // Any library job that failed goes again from its card.
-                                    retryable: !fromStore && (job.kind === "copy" || job.kind === "uninstall"
-                                                              || job.kind === "mount" || job.kind === "run")
-                                    doneIcon: !fromStore && job.kind === "copy" ? "folder-open" : ""
-                                    doneHint: qsTr("Open the folder")
-                                    onCancelClicked: fromStore ? store.cancel() : consoleLibrary.cancelJob(job.id)
-                                    onRetryClicked: consoleLibrary.retryJob(job.id)
-                                    onDoneClicked: consoleLibrary.openJobFolder(job.id)
-                                    onRemoveClicked: fromStore ? store.removeJob(job.id) : consoleLibrary.removeJob(job.id)
+                                    readonly property bool cancellable: fromStore || job.kind === "copy"
+                                    title: job.name || ""
+                                    // A store's package is downloaded here, then the queue installs it.
+                                    meta: fromStore
+                                          ? (job.state === "done"
+                                             ? (job.kind === "remove" ? qsTr("Removed")
+                                                : job.kind === "download" ? qsTr("Downloaded") : qsTr("Installed"))
+                                             : job.state === "error" ? qsTr("Failed")
+                                             : job.state === "cancelled" ? qsTr("Cancelled")
+                                             : (job.stageText || "").length > 0 ? job.stageText
+                                             : job.kind === "remove" ? qsTr("Removing")
+                                             : job.kind === "download" ? qsTr("Downloading") : qsTr("Installing"))
+                                          : (job.state === "error" ? qsTr("Failed")
+                                             : job.state === "cancelled" ? (job.interrupted ? qsTr("Stopped") : qsTr("Cancelled"))
+                                             : working && (job.stageText || "").length > 0 && !job.queued ? job.stageText
+                                             : job.kind === "run" ? (job.state === "done" ? qsTr("Sent") : qsTr("Sending"))
+                                             : job.kind === "copy" ? (job.state === "done" ? qsTr("On this PC")
+                                                                      : job.queued ? qsTr("Waiting") : qsTr("Copying"))
+                                             : job.kind === "uninstall" ? (job.state === "done" ? qsTr("Uninstalled") : qsTr("Uninstalling"))
+                                             : job.state === "done" ? qsTr("On the home screen") : qsTr("Moving"))
+                                    tone: job.state === "done" ? "ok" : job.state === "error" ? "error" : ""
+                                    facts: [job.console, job.version,
+                                            entry.running ? (job.amountText || "") : ""].filter(function (part) {
+                                        return part && part.length > 0
+                                    }).join(" · ")
+                                    picture: job.icon ? job.icon.toString() : ""
+                                    icon: fromStore ? "store" : root.libraryIcon(job)
+                                    stage: entry.d.thumb ? entry.d.thumb.stage : ""
+                                    percent: job.percent || 0
+                                    waiting: entry.d.thumb ? entry.d.thumb.waiting === true : false
+                                    progress: entry.running && measured && (!fromStore || job.kind !== "remove")
+                                              ? (job.percent || 0) / 100 : -1
+                                    valueText: root.percentText(job.percent)
+                                    speed: entry.running ? (job.speedText || "") : ""
+                                    eta: entry.running ? (job.etaText || "") : ""
+                                    message: working ? "" : (job.message || "")
+                                    messageError: job.state === "error"
+
+                                    RowButton {
+                                        // Any library job that failed goes again from its row.
+                                        visible: !fromStore && (job.kind === "copy" || job.kind === "uninstall"
+                                                                || job.kind === "mount" || job.kind === "run")
+                                                 && (job.state === "error" || job.state === "cancelled")
+                                        iconName: "rotate-ccw"
+                                        hint: qsTr("Try again")
+                                        onClicked: consoleLibrary.retryJob(job.id)
+                                    }
+                                    RowButton {
+                                        visible: !fromStore && job.kind === "copy" && job.state === "done"
+                                        iconName: "folder-open"
+                                        hint: qsTr("Open the folder")
+                                        onClicked: consoleLibrary.openJobFolder(job.id)
+                                    }
+                                    CancelButton {
+                                        visible: working && cancellable
+                                        onClicked: fromStore ? store.cancel() : consoleLibrary.cancelJob(job.id)
+                                    }
+                                    RowButton {
+                                        visible: !working
+                                        iconName: "close"
+                                        hint: qsTr("Remove")
+                                        onClicked: fromStore ? store.removeJob(job.id) : consoleLibrary.removeJob(job.id)
+                                    }
                                 }
                             }
                         }
@@ -1287,177 +836,90 @@ Item {
                 }
             }
 
-            // Empty: the orb on a disc of glass, a bold heading, one line.
-            Item {
+            // Nothing at all: the empty state, in the list's place.
+            StateView {
                 anchors.centerIn: parent
-                width: parent.width - 40
+                width: Math.min(parent.width - 2 * Theme.space4, Theme.stateViewWidth)
                 visible: cards.count === 0
-                implicitHeight: emptyColumn.implicitHeight
-
-                ColumnLayout {
-                    id: emptyColumn
-                    width: parent.width
-                    spacing: 8
-                    Rectangle {
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.bottomMargin: 10
-                        implicitWidth: 96
-                        implicitHeight: 96
-                        radius: 48
-                        color: Theme.controlFill
-                        border.width: 1
-                        border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.04)
-                        Rectangle {
-                            anchors.fill: parent
-                            anchors.margins: 1
-                            radius: width / 2
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.light ? 0.6 : 0.10) }
-                                GradientStop { position: 0.6; color: Qt.rgba(1, 1, 1, 0) }
-                            }
-                        }
-                        Image {
-                            anchors.centerIn: parent
-                            source: "qrc:/icons/mark.png"
-                            sourceSize.width: 128
-                            sourceSize.height: 128
-                            width: 60
-                            height: 60
-                            fillMode: Image.PreserveAspectFit
-                            opacity: Theme.light ? 0.55 : 0.6
-                        }
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignHCenter
-                        text: qsTr("The queue is empty")
-                        color: Theme.ink
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: Theme.fontHeading
-                        font.weight: Font.Bold
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                        text: qsTr("Drag .pkg files onto the window.")
-                        color: Theme.textSecondary
-                        font.pixelSize: Theme.fontSmall
-                    }
-                }
+                kind: "empty"
+                title: qsTr("The queue is empty")
+                text: qsTr("Drag .pkg files onto the window.")
             }
         }
 
-        // ── footer: the whole batch, on a glass readout card ──
+        // ── the foot: the whole batch while it goes; "All done" after ──
         Plate {
             Layout.fillWidth: true
-            Layout.topMargin: 10
-            Layout.bottomMargin: 2
-            radius: Theme.radius
-            implicitHeight: readout.implicitHeight + 24
+            visible: cards.count > 0
+            sunken: true
+            implicitHeight: foot.implicitHeight + 2 * Theme.space3
 
-        ColumnLayout {
-            id: readout
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: 12
-            anchors.leftMargin: 16
-            anchors.rightMargin: 12
-            spacing: 4
+            ColumnLayout {
+                id: foot
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: Theme.space3
+                spacing: Theme.space1
 
-        // How far the batch is, all of it: its percentage large and bold,
-        // the jobs to go and the time left beside it, a bar under them.
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.bottomMargin: 4
-            visible: root.busy && root.batchTotal > 0
-            spacing: 6
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
-                Text {
-                    Layout.alignment: Qt.AlignBaseline
-                    text: Math.floor(root.fraction * 100) + "%"
-                    color: Theme.ink
-                    font.family: Theme.fontDisplay
-                    font.pixelSize: Theme.fontTitle
-                    font.weight: Font.Bold
-                    font.letterSpacing: -0.5
-                }
-                ColumnLayout {
+                // While it goes: what is left to do, how fast, how far.
+                RowLayout {
                     Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: 2
-                    Text {
+                    visible: root.busy
+                    spacing: Theme.space2
+                    ElideText {
                         Layout.fillWidth: true
                         text: qsTr("%n job(s) to go", "", root.runningCount + root.waitingCount)
-                        color: Theme.text
-                        font.pixelSize: Theme.fontSmall
-                        font.weight: Font.Medium
-                        elide: Text.ElideRight
+                        font: Theme.typeLabel
                     }
                     Text {
-                        Layout.fillWidth: true
-                        text: root.secondsLeft > 0 ? qsTr("about %1 left").arg(app.queue.durationText(root.secondsLeft))
-                                                   : qsTr("working out the time…")
+                        visible: root.speed >= 1
+                        text: app.queue.bytesText(root.speed) + "/s"
                         color: Theme.textSecondary
-                        font.family: Theme.fontMono
-                        font.pixelSize: Theme.fontCaption
-                        elide: Text.ElideRight
+                        font: Theme.typeMonoSmall
                     }
                 }
-                // While the batch goes, Pause sits up here beside its
-                // percentage, leaving the figures below the whole width.
-                PauseButton { Layout.alignment: Qt.AlignVCenter }
-            }
-            ThinBar {
-                Layout.fillWidth: true
-                fraction: root.fraction
-                tone: Theme.accent
-                bead: true
-                thickness: 4
-                implicitHeight: 8
-            }
-        }
-
-        // Everything here keeps its place: the button is pinned to the right
-        // with one width for Pause and Resume, and each figure has its own
-        // column that shortens its text instead of pushing the others.
-        Item {
-            Layout.fillWidth: true
-            implicitHeight: 44
-
-            PauseButton {
-                id: pauseButton
-                visible: !(root.busy && root.batchTotal > 0)
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-            }
-
-            Row {
-                anchors.left: parent.left
-                anchors.right: pauseButton.visible ? pauseButton.left : parent.right
-                anchors.rightMargin: pauseButton.visible ? 12 : 0
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 12
-
-                Figure {
-                    width: Math.min(96, (parent.width - parent.spacing) * 0.4)
-                    label: qsTr("Speed")
-                    value: root.speed >= 1 ? app.queue.bytesText(root.speed) + "/s" : "—"
+                ProgressTrack {
+                    Layout.fillWidth: true
+                    visible: root.busy && root.batchTotal > 0
+                    value: root.fraction
+                    valueText: root.percentText(root.fraction * 100)
                 }
-                Figure {
-                    width: parent.width - parent.spacing - Math.min(96, (parent.width - parent.spacing) * 0.4)
-                    label: qsTr("Left")
-                    value: !root.busy || root.batchTotal <= 0 ? "—"
-                           : qsTr("%1 of %2").arg(app.queue.bytesText(Math.max(0, root.batchTotal - root.batchDone)))
-                                             .arg(app.queue.bytesText(root.batchTotal))
+                ElideText {
+                    Layout.fillWidth: true
+                    visible: root.busy && root.batchTotal > 0
+                    text: (root.secondsLeft > 0 ? qsTr("about %1 left").arg(app.queue.durationText(root.secondsLeft))
+                                                : qsTr("working out the time…"))
+                          + " · " + qsTr("%1 of %2 to go").arg(app.queue.bytesText(Math.max(0, root.batchTotal - root.batchDone)))
+                                                         .arg(app.queue.bytesText(root.batchTotal))
+                    color: Theme.textSecondary
+                    font: Theme.typeCaption
+                }
+
+                // Nothing left to do: said so, with a check.
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: !root.busy
+                    spacing: Theme.space2
+                    Icon {
+                        name: "check-circle"
+                        size: Theme.iconControl
+                        color: Theme.okText
+                    }
+                    Text {
+                        text: qsTr("All done")
+                        color: Theme.textPrimary
+                        font: Theme.typeLabel
+                    }
+                    ElideText {
+                        Layout.fillWidth: true
+                        text: qsTr("Drag .pkg files onto the window.")
+                        color: Theme.textSecondary
+                        font: Theme.typeCaption
+                        horizontalAlignment: Text.AlignRight
+                    }
                 }
             }
-        }
-        }
         }
     }
 
@@ -1524,7 +986,9 @@ Item {
                 p = t.waiting ? 0 : (t.percent || 0)
             steps.push({ label: labels[i], percent: p,
                          tone: i === failedAt ? Theme.error : tones[i],
-                         current: !done && (i === reached || i === failedAt) })
+                         current: !done && (i === reached || i === failedAt),
+                         state: i === failedAt ? "error" : p >= 100 || done ? "done"
+                              : i === reached ? "current" : "todo" })
         }
         var finished = done || stage === "error" || stage === "cancelled"
         // How fast the step under way goes, where it moves bytes: from the

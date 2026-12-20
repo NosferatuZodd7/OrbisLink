@@ -1,297 +1,238 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A card in the installs panel for a job that is not a queued package: a
-// homebrew store install, a console library move or payload run. Drawn as
-// the queue's other rows are: its picture with the step in its corner, the
-// name over a line of mono facts, a state tag, a thin bar, and the figures
-// with the round buttons that act on it. Under way it is a card of brighter
-// glass, lit from above; otherwise a row between hairlines that turns into a
-// glass pill under the mouse.
+// A job of the transfers pane, of any kind (a queued package, a PS1/PS2
+// conversion, a store install, a console library job), as one list row:
+// its picture with the step in its corner (StageLoader), the name over one
+// line of state, and its actions (the children: chip buttons) on the right.
+// Under the text column, while it goes: a ProgressTrack (no knob) with the
+// percentage in mono, then the speed in mono and the time left in words;
+// then its facts in mono and its notes (a warning, a note, what came of
+// it), each on a line of its own that wraps inside the row.
+//
+//   JobCard {
+//       title: "Jogo de Exemplo"; meta: qsTr("Installing")
+//       progress: 0.42; valueText: "42 %"; speed: "511 KB/s"; eta: "12 s"
+//       StyledButton { chip: true; subtle: true; text: qsTr("Cancel") }
+//   }
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-Rectangle {
+ColumnLayout {
     id: card
 
-    // { name, icon, console, version, state ("working"/"done"/"error"/
-    //   "cancelled"), stageText, percent, speedText, amountText, etaText,
-    //   message }
-    property var job: ({})
-    property string fallbackIcon: "package"
-    // Where it is, as the other cards say it (StageLoader): in the icon's
-    // corner. None when empty.
+    property string title: ""
+    property string meta: ""
+    // The state line's tone: "ok", "error", "warn" or "" (secondary).
+    property string tone: ""
+    // Facts in mono: its ID, kind, size.
+    property string facts: ""
+    // The picture: a cover, or an icon standing in; the step in its corner.
+    property string picture: ""
+    property string icon: "package"
     property string stage: ""
+    property real percent: 0
     property bool waiting: false
-    // Under way: lit, above the others.
-    property bool highlighted: false
-    property string stateText: ""
-    property bool showBar: true
-    // Whether a working job can be stopped from here.
-    property bool cancellable: false
-    // A button of its own once it is done (an icon name; none when empty).
-    property string doneIcon: ""
-    property string doneHint: ""
-    // Whether a failed or stopped job can go again from here.
-    property bool retryable: false
-    signal cancelClicked()
-    signal removeClicked()
-    signal doneClicked()
-    signal retryClicked()
+    // How far it has gone, 0 to 1; below 0 there is no track.
+    property real progress: -1
+    property string valueText: ""
+    property color fill: Theme.progressFill
+    property string speed: ""
+    property string eta: ""
+    // A conversion's steps: [{ label, state: "done", "current", "error" or "todo" }].
+    property var steps: []
+    property string warning: ""
+    property string note: ""
+    property string message: ""
+    property bool messageError: false
+    default property alias actions: row.actions
 
-    readonly property bool working: job.state === "working"
-    readonly property bool measured: job.percent !== undefined && job.percent !== null
-    readonly property color tone: job.state === "error" ? Theme.error
-                                : job.state === "done" ? Theme.ok
-                                : job.state === "cancelled" ? Theme.textSecondary : Theme.accent
-    readonly property string tagTone: job.state === "error" ? "error"
-                                    : job.state === "done" ? "ok"
-                                    : job.state === "cancelled" || card.waiting ? "neutral" : "accent"
+    readonly property int textColumn: Theme.rowPadding + Theme.space10 + Theme.space3
 
-    radius: 16
-    color: card.highlighted ? (Theme.light ? Qt.rgba(1, 1, 1, 0.86) : Qt.rgba(1, 1, 1, 0.09))
-         : hover.hovered ? Theme.controlFill : "transparent"
-    border.width: card.highlighted ? 1 : 0
-    border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.08)
-    Behavior on color { ColorAnimation { duration: Theme.fast } }
-    implicitHeight: column.implicitHeight + 24
-    HoverHandler { id: hover }
+    spacing: 0
 
-    // The light on the card while it is under way.
-    Rectangle {
-        visible: card.highlighted
-        anchors.fill: parent
-        anchors.margins: 1
-        radius: parent.radius - 1
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.light ? 0.5 : 0.07) }
-            GradientStop { position: 0.4; color: Qt.rgba(1, 1, 1, 0) }
+    ListRow {
+        id: row
+        Layout.fillWidth: true
+        title: card.title
+        meta: card.meta
+        metaColor: card.tone === "ok" ? Theme.okText : card.tone === "error" ? Theme.errorText
+                 : card.tone === "warn" ? Theme.warnText : Theme.textSecondary
+        // Rows of the pane are not picked: a click does nothing of its own.
+        activeFocusOnTab: false
+        leading: Rectangle {
+            width: Theme.space10
+            height: Theme.space10
+            radius: Theme.radiusRow
+            color: Theme.surfaceSunken
+            border.width: Theme.hairline
+            border.color: Theme.strokeSubtle
+            CoverArt {
+                id: cover
+                anchors.fill: parent
+                visible: ready
+                crop: true
+                edge: false
+                radius: parent.radius
+                picture: card.picture
+            }
+            Icon {
+                anchors.centerIn: parent
+                visible: !cover.visible
+                name: card.icon
+                size: Theme.iconNav
+                color: Theme.textSecondary
+            }
+            // The step, on a disc of the pane's surface so it reads over any cover.
+            Rectangle {
+                visible: card.stage.length > 0
+                anchors.fill: badge
+                anchors.margins: -Theme.focusGap
+                radius: width / 2
+                color: Theme.surfaceRaised
+            }
+            StageLoader {
+                id: badge
+                visible: card.stage.length > 0
+                stage: card.stage
+                percent: card.percent
+                waiting: card.waiting
+                width: Theme.space5
+                height: Theme.space5
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.rightMargin: -Theme.space1
+                anchors.bottomMargin: -Theme.space1
+            }
         }
     }
 
     ColumnLayout {
-        id: column
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: 12
-        spacing: 8
+        id: details
+        Layout.fillWidth: true
+        Layout.leftMargin: card.textColumn
+        Layout.rightMargin: Theme.rowPadding
+        Layout.bottomMargin: Theme.space3
+        Layout.topMargin: -Theme.space1
+        // From the data, not the children's visibility (hidden with it).
+        visible: card.progress >= 0 || card.steps.length > 0 || card.speed.length > 0 || card.eta.length > 0
+                 || card.facts.length > 0 || card.warning.length > 0 || card.note.length > 0
+                 || card.message.length > 0
+        spacing: Theme.space1
 
-        RowLayout {
+        ProgressTrack {
+            id: track
             Layout.fillWidth: true
-            spacing: 12
-            Rectangle {
-                implicitWidth: Theme.gameIcon; implicitHeight: Theme.gameIcon; radius: 12
-                color: Theme.controlFill
-                border.color: Theme.light ? Qt.rgba(1, 1, 1, 0.95) : Theme.glassEdge
-                CoverArt {
-                    id: picture
-                    anchors.fill: parent
-                    visible: ready
-                    crop: true
-                    edge: false
-                    radius: parent.radius
-                    picture: card.job.icon ? card.job.icon.toString() : ""
-                }
-                Icon {
-                    anchors.centerIn: parent
-                    visible: !picture.visible
-                    name: card.fallbackIcon
-                    size: 20
-                    color: Theme.textSecondary
-                }
-                Rectangle {
-                    visible: badge.visible
-                    anchors.fill: badge
-                    anchors.margins: -2
-                    radius: width / 2
-                    color: Theme.menuFill
-                    border.width: 1
-                    border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-                }
-                StageLoader {
-                    id: badge
-                    visible: card.stage.length > 0
-                    stage: card.stage
-                    percent: card.job.percent || 0
-                    waiting: card.waiting
-                    width: 22
-                    height: 22
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    anchors.rightMargin: -5
-                    anchors.bottomMargin: -5
-                }
-            }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 3
-                Text {
-                    Layout.fillWidth: true
-                    text: card.job.name || ""
-                    color: Theme.ink
-                    font.pixelSize: Theme.fontBody
-                    font.weight: Font.Bold
-                    elide: Text.ElideRight
-                }
-                Text {
-                    Layout.fillWidth: true
-                    visible: text.length > 0
-                    text: [card.job.console, card.job.version].filter(function (part) {
-                        return part && part.length > 0
-                    }).join(" · ")
-                    color: Theme.textSecondary
-                    font.family: Theme.fontMono
-                    font.pixelSize: Theme.fontCaption
-                    elide: Text.ElideRight
-                }
-                Text {
-                    Layout.fillWidth: true
-                    visible: card.working && text.length > 0
-                    text: card.job.stageText || ""
-                    color: Theme.textSecondary
-                    font.pixelSize: Theme.fontCaption
-                    elide: Text.ElideRight
-                }
-            }
+            visible: card.progress >= 0
+            value: card.progress
+            valueText: card.valueText
+            fill: card.fill
         }
 
-        // A thin bar: a recessed glass track, the job's colour, and a small
-        // lit bead where it has got to.
-        Item {
-            id: bar
-            visible: card.showBar
+        // The steps asked for, in order: done ones with a check, the one
+        // under way in the primary text, the rest still to come.
+        Flow {
+            id: stepRow
             Layout.fillWidth: true
-            implicitHeight: 6
-            readonly property real fraction: card.measured ? Math.max(0, Math.min(1, card.job.percent / 100)) : 1
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width
-                height: 3
-                radius: 1.5
-                color: Theme.light ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.09)
-                clip: true
-                Rectangle {
-                    visible: card.measured || !card.working
-                    width: parent.width * bar.fraction
-                    height: parent.height
-                    radius: parent.radius
-                    color: card.tone
-                    Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                }
-                // Nothing to count: a sweep while it lasts.
-                Rectangle {
-                    id: sweep
-                    visible: !card.measured && card.working
-                    width: parent.width * 0.3
-                    height: parent.height
-                    radius: parent.radius
-                    color: card.tone
-                    NumberAnimation on x {
-                        running: sweep.visible
-                        loops: Animation.Infinite
-                        from: -sweep.width
-                        to: bar.width
-                        duration: 1200
-                        easing.type: Easing.InOutQuad
+            visible: card.steps.length > 0
+            spacing: Theme.space3
+            Repeater {
+                model: card.steps
+                delegate: Row {
+                    required property var modelData
+                    spacing: Theme.space1
+                    Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: modelData.state === "done" || modelData.state === "error"
+                        name: modelData.state === "error" ? "alert" : "check"
+                        size: Theme.iconInline
+                        color: modelData.state === "error" ? Theme.errorText : Theme.okText
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: modelData.label
+                        color: modelData.state === "current" ? Theme.textPrimary
+                             : modelData.state === "error" ? Theme.errorText
+                             : modelData.state === "todo" ? Theme.textTertiary : Theme.textSecondary
+                        font: modelData.state === "current" ? Theme.typeLabel : Theme.typeCaption
                     }
                 }
             }
-            Rectangle {
-                visible: card.working && card.measured && bar.fraction > 0 && bar.fraction < 1
-                width: 6; height: 6; radius: 3
-                anchors.verticalCenter: parent.verticalCenter
-                x: Math.max(0, bar.width * bar.fraction - 3)
-                color: "#FFFFFF"
-                Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-            }
         }
 
+        // How fast (a live number, in mono) and how long is left (words).
         RowLayout {
+            id: pace
             Layout.fillWidth: true
-            spacing: 10
-            // The state leads the figures, as on the queue's other rows.
-            Tag {
-                Layout.alignment: Qt.AlignTop
-                text: card.stateText
-                tone: card.tagTone
-            }
+            visible: card.speed.length > 0 || card.eta.length > 0
+            spacing: Theme.space2
             Text {
-                visible: card.showBar && card.measured
-                text: (card.job.percent || 0).toFixed(1) + "%"
-                color: Theme.text
-                font.family: Theme.fontMono
-                font.pixelSize: Theme.fontCaption
-            }
-            Text {
-                text: card.job.speedText || ""
+                visible: card.speed.length > 0
+                text: card.speed
                 color: Theme.textSecondary
-                font.family: Theme.fontMono
-                font.pixelSize: Theme.fontCaption
-                visible: card.working && (card.job.speedText || "").length > 0
+                font: Theme.typeMonoSmall
             }
-            Text {
+            ElideText {
                 Layout.fillWidth: true
-                text: [card.job.amountText || "",
-                       (card.job.etaText || "").length > 0 ? qsTr("%1 left").arg(card.job.etaText) : ""]
-                      .filter(function (part) { return part.length > 0 }).join(" · ")
+                visible: card.eta.length > 0
+                text: qsTr("about %1 left").arg(card.eta)
                 color: Theme.textSecondary
-                font.family: Theme.fontMono
-                font.pixelSize: Theme.fontCaption
-                elide: Text.ElideRight
-                visible: card.working
-            }
-            Item {
-                Layout.fillWidth: true
-                visible: !card.working
-            }
-            StyledToolButton {
-                Layout.alignment: Qt.AlignTop
-                visible: card.retryable && (card.job.state === "error" || card.job.state === "cancelled")
-                iconName: "rotate-ccw"
-                iconSize: 15
-                implicitWidth: 32; implicitHeight: 32
-                Accessible.name: qsTr("Try again")
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Try again")
-                onClicked: card.retryClicked()
-            }
-            StyledToolButton {
-                Layout.alignment: Qt.AlignTop
-                visible: card.doneIcon.length > 0 && card.job.state === "done"
-                iconName: card.doneIcon
-                iconSize: 15
-                implicitWidth: 32; implicitHeight: 32
-                Accessible.name: card.doneHint
-                ToolTip.visible: hovered && card.doneHint.length > 0
-                ToolTip.text: card.doneHint
-                onClicked: card.doneClicked()
-            }
-            StyledToolButton {
-                Layout.alignment: Qt.AlignTop
-                visible: !card.working || card.cancellable
-                iconName: "close"
-                iconSize: 15
-                implicitWidth: 32; implicitHeight: 32
-                danger: card.working
-                Accessible.name: card.working ? qsTr("Cancel") : qsTr("Remove")
-                ToolTip.visible: hovered
-                ToolTip.text: card.working ? qsTr("Cancel") : qsTr("Remove")
-                onClicked: card.working ? card.cancelClicked() : card.removeClicked()
+                font: Theme.typeCaption
             }
         }
 
-        // What came of it, on its own line under the state: the pane is
-        // narrow, and beside the tag and the buttons it had a sliver.
-        Text {
+        ElideText {
+            id: factsLine
             Layout.fillWidth: true
-            visible: !card.working && (card.job.message || "").length > 0
-            text: card.job.message || ""
-            color: card.job.state === "error" ? (Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error)
-                                              : Theme.textSecondary
-            font.pixelSize: Theme.fontCaption
-            wrapMode: Text.WordWrap
+            visible: card.facts.length > 0
+            text: card.facts
+            color: Theme.textSecondary
+            font: Theme.typeMonoSmall
+        }
+
+        NoteLine {
+            id: warningLine
+            text: card.warning
+            iconName: "warning"
+            color: Theme.warnText
+        }
+        NoteLine {
+            id: noteLine
+            text: card.note
+            iconName: "info"
+            color: Theme.textSecondary
+        }
+        NoteLine {
+            id: messageLine
+            text: card.message
+            iconName: card.messageError ? "alert" : ""
+            color: card.messageError ? Theme.errorText : Theme.textSecondary
+        }
+    }
+
+    // A line of notes: its icon on the first line, the words wrapping beside it.
+    component NoteLine: RowLayout {
+        property alias text: noteText.text
+        property string iconName: ""
+        property color color: Theme.textSecondary
+        Layout.fillWidth: true
+        visible: text.length > 0
+        spacing: Theme.space2
+        Icon {
+            Layout.alignment: Qt.AlignTop
+            Layout.topMargin: Math.round((Theme.lineCaption - Theme.iconInline) / 2)
+            visible: parent.iconName.length > 0
+            name: parent.iconName
+            size: Theme.iconInline
+            color: parent.color
+        }
+        Text {
+            id: noteText
+            Layout.fillWidth: true
+            color: parent.color
+            font: Theme.typeCaption
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.lineCaption
+            wrapMode: Text.Wrap
         }
     }
 }

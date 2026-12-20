@@ -55,13 +55,6 @@ qml/orbislink/FtpFolderPicker.qml D 5  # to 0 in WP10
 qml/orbislink/FtpFolderPicker.qml H 5  # to 0 in WP10
 qml/orbislink/FtpFolderPicker.qml I 30  # old names: to 0 by WP13 (file in WP10)
 qml/orbislink/Icon.qml E 1  # to 0 in WP0
-qml/orbislink/JobCard.qml A 12  # to 0 in WP10
-qml/orbislink/JobCard.qml C 4  # to 0 in WP10
-qml/orbislink/JobCard.qml D 5  # to 0 in WP10
-qml/orbislink/JobCard.qml E 4  # to 0 in WP10
-qml/orbislink/JobCard.qml G 3  # to 0 in WP10
-qml/orbislink/JobCard.qml H 7  # to 0 in WP10
-qml/orbislink/JobCard.qml I 15  # old names: to 0 by WP13 (file in WP10)
 qml/orbislink/KeyboardMap.qml A 4  # owner keep: the controller outline
 qml/orbislink/KeyboardMap.qml D 1  # owner keep: the controller outline
 qml/orbislink/KlogPanel.qml A 4  # to 0 in WP12
@@ -78,11 +71,6 @@ qml/orbislink/NovaPairDialog.qml B 5  # to 0 in WP12
 qml/orbislink/NovaPairDialog.qml D 1  # to 0 in WP12
 qml/orbislink/NovaPairDialog.qml I 20  # old names: to 0 by WP13 (file in WP12)
 qml/orbislink/Orbit.mjs A 4  # the Orbit scene's palettes
-qml/orbislink/QueueRail.qml A 9  # to 0 in WP10
-qml/orbislink/QueueRail.qml C 2  # to 0 in WP10
-qml/orbislink/QueueRail.qml D 4  # to 0 in WP10
-qml/orbislink/QueueRail.qml H 5  # to 0 in WP10
-qml/orbislink/QueueRail.qml I 7  # old names: to 0 by WP13 (file in WP10)
 qml/orbislink/SettingsDialog.qml A 19  # to 0 in WP11
 qml/orbislink/SettingsDialog.qml B 7  # to 0 in WP11
 qml/orbislink/SettingsDialog.qml C 14  # to 0 in WP11
@@ -107,13 +95,6 @@ qml/orbislink/TransferDialog.qml B 13  # to 0 in WP10
 qml/orbislink/TransferDialog.qml D 1  # to 0 in WP10
 qml/orbislink/TransferDialog.qml G 1  # to 0 in WP10
 qml/orbislink/TransferDialog.qml I 45  # old names: to 0 by WP13 (file in WP10)
-qml/orbislink/TransferPanel.qml A 25  # to 0 in WP10
-qml/orbislink/TransferPanel.qml B 1  # to 0 in WP10
-qml/orbislink/TransferPanel.qml C 9  # to 0 in WP10
-qml/orbislink/TransferPanel.qml D 21  # to 0 in WP10
-qml/orbislink/TransferPanel.qml E 7  # to 0 in WP10
-qml/orbislink/TransferPanel.qml H 18  # to 0 in WP10
-qml/orbislink/TransferPanel.qml I 54  # old names: to 0 by WP13 (file in WP10)
 qml/orbislink/TrophiesView.qml A 14  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophiesView.qml B 4  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophiesView.qml C 5  # owner keep: the trophy look (kept parts)

@@ -432,7 +432,7 @@ ApplicationWindow {
             Layout.fillHeight: true
             Layout.preferredWidth: visible ? (compact ? Theme.sideNavCompact : Theme.sideNavWidth) : 0
             compact: window.navCompact
-            transfers: transferPanel.cardCount
+            transfers: transferPanel.activeCount
             transfersOpen: window.panelShown
             transfersAllowed: window.panelAllowed
             onFoldToggled: window.navChoice = !window.navCompact
@@ -460,7 +460,7 @@ ApplicationWindow {
                 visible: !window.streamFullscreen
                 Layout.fillWidth: true
                 Layout.preferredHeight: Theme.toolbarHeight
-                transfers: transferPanel.cardCount
+                transfers: transferPanel.activeCount
                 transfersOpen: window.panelShown
                 transfersAllowed: window.panelAllowed
                 onTransfersToggled: window.togglePanel()
@@ -732,6 +732,19 @@ ApplicationWindow {
                                     heading: true
                                 }
                             }
+                            // The queue's packages paused or going on: only
+                            // while there is something to pause (or resume).
+                            StyledToolButton {
+                                Layout.alignment: Qt.AlignTop
+                                visible: transferPanel.taskActive > 0 || app.queuePaused
+                                chip: true
+                                iconName: app.queuePaused ? "play" : "pause"
+                                Accessible.name: app.queuePaused ? qsTr("Resume the queue") : qsTr("Pause the queue")
+                                ToolTip.visible: hovered
+                                ToolTip.delay: Theme.tooltipDelay
+                                ToolTip.text: Accessible.name
+                                onClicked: transferPanel.togglePause()
+                            }
                             StyledToolButton {
                                 Layout.alignment: Qt.AlignTop
                                 chip: true
@@ -758,8 +771,8 @@ ApplicationWindow {
 
                             StyledTab {
                                 flush: false
-                                text: transferPanel.cardCount > 0 ? qsTr("Queue (%1)").arg(transferPanel.cardCount)
-                                                                  : qsTr("Queue")
+                                text: transferPanel.activeCount > 0 ? qsTr("Queue (%1)").arg(transferPanel.activeCount)
+                                                                    : qsTr("Queue")
                             }
                             StyledTab { text: qsTr("Files (FTP)") }
                         }
@@ -921,6 +934,14 @@ ApplicationWindow {
         }
     }
     DiagnosticsDialog { id: diagnosticsDialog; objectName: "diagnosticsDialog" }
+    // What to do while the queue waits for the console's installer: the
+    // last help the app gave ({ kind, title, text }), for the banner's "How?".
+    property var installerHelp: null
+    property bool installerHelpSeen: false
+    function showInstallerHelp() {
+        if (installerHelp)
+            serviceHelpDialog.begin(installerHelp.kind, installerHelp.title, installerHelp.text)
+    }
     UploadConflictDialog { id: uploadConflictDialog }
     ServiceHelpDialog {
         id: serviceHelpDialog
@@ -934,7 +955,18 @@ ApplicationWindow {
         target: app
         function onUpdateAvailable(version) { updateDialog.open() }
         function onUploadConflicts(conflicts) { uploadConflictDialog.begin(conflicts) }
-        function onServiceHelp(kind, title, text) { serviceHelpDialog.begin(kind, title, text) }
+        // The installer's help as the queue starts waiting for it comes up
+        // once: after that the queue's banner has it behind "How?".
+        function onServiceHelp(kind, title, text) {
+            var queueWaits = kind !== "ftp" && app.waitingForInstaller
+            if (queueWaits)
+                window.installerHelp = { kind: kind, title: title, text: text }
+            if (queueWaits && window.installerHelpSeen)
+                return
+            if (queueWaits)
+                window.installerHelpSeen = true
+            serviceHelpDialog.begin(kind, title, text)
+        }
         // PS1/PS2 disc images dropped to install: converted once confirmed.
         function onDiscsDropped(paths) {
             var discs = games.discsIn(paths)
