@@ -612,14 +612,21 @@ QtObject {
         accentText = ensureContrast(accentText, reading, 4.5, textPrimary)
         textDisabled = ensureContrast(ensureContrast(textDisabled, marks, 2.5, textPrimary),
                                       over(buttonSecondaryFill, raised), 3, textPrimary)
+        // A state's words on its tint and straight on a card, a well, a menu or a dialog.
+        var wells = marks.concat([over(surfaceSunken, raised)], pane(surfaceOverlay, surfaceOverlayOpacity),
+                                 pane(surfaceDialog, surfaceDialogOpacity))
         var tones = ["ok", "warn", "error", "info"]
         for (var i = 0; i < tones.length; ++i) {
             theme[tones[i]] = ensureContrast(theme[tones[i]], marks, 3, textPrimary)
             theme[tones[i] + "Text"] = ensureContrast(theme[tones[i] + "Text"],
-                                                      over(theme[tones[i] + "Fill"], raised), 4.5, textPrimary)
+                                                      wells.concat([over(theme[tones[i] + "Fill"], raised)]),
+                                                      4.5, textPrimary)
         }
-        strokeControl = ensureContrast(strokeControl, marks, 3, textPrimary)
-        focusRing = ensureContrast(focusRing, marks, 3, textPrimary)
+        selectionText = ensureContrast(selectionText, over(selectionFill, raised), 4.5, textPrimary)
+        // Borders and the ring wherever a control sits, the chrome and a selected row included.
+        var controls = wells.concat(pane(surfaceChrome, surfaceChromeOpacity))
+        strokeControl = ensureContrast(strokeControl, controls, 3, textPrimary)
+        focusRing = ensureContrast(focusRing, controls.concat([over(selectionFill, raised)]), 3, textPrimary)
         selectionEdge = ensureContrast(selectionEdge, marks, 3, textPrimary)
         henIcon = ensureContrast(henIcon, marks, 3, textPrimary)
         tagText = ensureContrast(tagText, over(tagFill, raised), 4.5, textPrimary)

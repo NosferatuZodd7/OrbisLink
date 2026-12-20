@@ -355,7 +355,7 @@ Controls are pills. The saved name `dark` stays **Graphite**, a neutral, still l
 | `selectionFill` / `selectionEdge` | #2A2160 / #B3A1FF | #E8E2FF / #5532D6 | #262A3A / #B3A1FF |
 | `ok` / `warn` / `error` | #4ADBA0 / #F5B83D / #FF7F8D | #0E7A52 / #8A5A12 / #C42B3C | as dark |
 | `okText` / `warnText` / `errorText` | #94E4CB / #F2D194 / #F7B2C0 | #0F5F4A / #6C471A / #98243A | as dark |
-| `strokeControl` | #8A86C0 | #7E7AA3 | #8A909C |
+| `strokeControl` | #8A86C0 | #747099 | #8A909C |
 | Glass (`glass`) | the dark set over the room recoloured in the logo's colours (a proposal), chrome 0.84, content 0.90 | | |
 
 | Pair | Dark | Light | Source | Status |

@@ -6,7 +6,9 @@ Reads qml/orbislink/Tokens.mjs (the TOKENS literal is strict JSON), resolves
 the five saved theme names the way resolve() does, and checks every pair a
 screen draws: text on each surface (4.5), state colours, strokes and the
 focus ring on cards and panes (3), the progress fill on its tracks (3), the labels of every button on its fill,
-tags, the state texts on their tints, and the stage's HUD.
+tags, the state texts on their tints and on every surface, the selected
+row's text, field borders and the focus ring on wells, menus, dialogs and the
+chrome, and the stage's HUD. Placeholders are textTertiary, checked as text.
 
 The translucent levels (chrome, content, overlay, dialog) are checked over
 any backdrop: a pane at opacity a over a backdrop pixel is, channel by
@@ -116,9 +118,19 @@ def pairs(t):
     out.append(("textDisabled on buttonSecondaryFill", t["textDisabled"], over(t["buttonSecondaryFill"], raised), 3))
     for tone in ("ok", "warn", "error", "info"):
         out.append((f"{tone}Text on {tone}Fill", t[tone + "Text"], over(t[tone + "Fill"], raised), 4.5))
+        # The state's words drawn straight on a card, a pane or a dialog (an error line, a status).
+        for name in ("raised", "sunken", "content", "overlay", "dialog"):
+            out.append((f"{tone}Text on {name}", t[tone + "Text"], surfaces[name], 4.5))
+    out.append(("selectionText on selection", t["selectionText"], surfaces["selection"], 4.5))
+    out.append(("textPrimary on accentSubtle", t["textPrimary"], over(t["accentSubtle"], raised), 4.5))
     for fg in ("ok", "warn", "error", "info", "accent", "strokeControl", "focusRing", "selectionEdge", "henIcon"):
         for name in ("raised", "content"):
             out.append((f"{fg} on {name}", t[fg], surfaces[name], 3))
+    # A field's border and the focus ring wherever a control sits: wells, menus, dialogs, the chrome, a selected row.
+    for fg in ("strokeControl", "focusRing"):
+        for name in ("sunken", "overlay", "dialog", "chrome"):
+            out.append((f"{fg} on {name}", t[fg], surfaces[name], 3))
+    out.append(("focusRing on selection", t["focusRing"], surfaces["selection"], 3))
     for name in ("raised", "sunken", "content"):
         out.append((f"progressFill on {name}", t["progressFill"], surfaces[name], 3))
     for fill in ("buttonPrimaryFill", "buttonPrimaryHover", "buttonPrimaryPressed"):

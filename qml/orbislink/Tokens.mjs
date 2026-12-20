@@ -190,7 +190,7 @@ export const TOKENS = {
         "tagFill": "#0F120E33",
         "tagText": "#2E2A57",
         "strokeSubtle": "#1A120E33",
-        "strokeControl": "#7E7AA3",
+        "strokeControl": "#747099",
         "divider": "#1F120E33",
         "strokeHighlight": "#F2FFFFFF",
         "sheen": "#00FFFFFF",
