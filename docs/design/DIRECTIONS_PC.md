@@ -1,6 +1,7 @@
 # OrbisLink (PC): the three redesign directions
 
-**Direction not chosen yet: the owner picks.** This page is the gallery. For each direction it shows:
+**The owner chose C, Orbis; it is implemented. A and B were not implemented** and the app has no style selector.
+This page is the gallery that led to the choice, kept as the record. For each direction it shows:
 
 - the idea
 - before/after for the six key screens
@@ -396,6 +397,24 @@ choice. It is the easiest to build, but it is the furthest from the TV app. If t
 calm, A is complete enough to build, but it needs Inter and carries the System Settings resemblance.
 
 ## 6. Decisions for the owner
+
+What became of each, after the implementation (phase 3):
+
+1. **Which direction**: C, Orbis, with B's baked shadows and Orbit rule. A and B were not implemented.
+2. **Default look (Q4)**: not changed. Existing and new installs keep `dark` (now a cool Orbis graphite) until the
+   owner decides; no saved choice is migrated.
+3. **New fonts**: none. Only the bundled Figtree and JetBrains Mono; Archivo was not added.
+4. **Forget a console**: the Undo pattern, 2 clicks (arm in place, then Undo on the notice for 5 s; NAV-06).
+5. **Settings applies at once (Q8)**: not done; Settings keeps Cancel and Save.
+6. **Accent presets shared with the TV app (Q10)**: not done.
+7. **Red-line wording**: still open. The autoloader line and RED-01 wait for the owner's wording.
+8. **Glossary (TYP-03)**: still open for "Account IDs (PSN)" in the Settings sidebar.
+9. **pt-PT strings**: the strings the screens use went into the `.ts` files as "tu"; an owner's read is still
+   welcome.
+10. **Assets shipped**: C's room recoloured in the logo's colours (Glass), a still graphite (Graphite), lavender
+    paper (Light), the shadow PNGs and the theme thumbnails.
+
+The questions as they were asked:
 
 1. **Which direction**: A, B or C. The recommendation above is C, with B's shadows and Orbit rule.
 2. **The default look and existing installs (Q4).** Either migrate existing installs that are on `dark` **once** to
