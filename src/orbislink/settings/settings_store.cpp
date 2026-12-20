@@ -236,6 +236,7 @@ std::string Settings::toJson() const
 	root.set("debug_logging", Json::fromBool(debugLogging));
 	root.set("check_for_updates", Json::fromBool(checkForUpdates));
 	root.set("show_sibling_tip", Json::fromBool(showSiblingTip));
+	root.set("show_technical_details", Json::fromBool(showTechnicalDetails));
 	root.set("first_run_done", Json::fromBool(firstRunDone));
 	if(!shadowMountMoves.empty())
 	{
@@ -525,6 +526,7 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 	settings.debugLogging = root["debug_logging"].toLooseBool(settings.debugLogging);
 	settings.checkForUpdates = root["check_for_updates"].toLooseBool(settings.checkForUpdates);
 	settings.showSiblingTip = root["show_sibling_tip"].toLooseBool(settings.showSiblingTip);
+	settings.showTechnicalDetails = root["show_technical_details"].toLooseBool(settings.showTechnicalDetails);
 	settings.firstRunDone = root["first_run_done"].toLooseBool(settings.firstRunDone);
 	if(root["shadowmount_moves"].isObject())
 		for(const auto &console : root["shadowmount_moves"].members())

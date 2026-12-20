@@ -137,6 +137,16 @@ ORBISLINK_TEST(sibling_tip_is_on_by_default_and_its_dismissal_is_kept)
 	CHECK(!restored.showSiblingTip);
 }
 
+ORBISLINK_TEST(technical_details_start_folded_and_their_unfolding_is_kept)
+{
+	bool ok = false;
+	CHECK(!Settings::fromJson("{}", &ok).showTechnicalDetails);
+	Settings settings;
+	settings.showTechnicalDetails = true;
+	CHECK(Settings::fromJson(settings.toJson(), &ok).showTechnicalDetails);
+	CHECK(ok);
+}
+
 ORBISLINK_TEST(two_sessions_layout_is_kept_and_checked)
 {
 	Settings settings;
