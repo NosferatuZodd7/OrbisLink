@@ -20,8 +20,11 @@
 #                          30- on (scripts/screenshots-extra.sh)
 #   ORBISLINK_SHOTS_ONLY   only the pictures whose name matches (grep -E)
 #   ORBISLINK_SHOTS_LAYOUT 1: beside each picture, NAME.layout.txt: controls
-#                          that outgrow their card, cut text, odd sizes
-#                          (src/orbislink/qt/layout_report.h; "clean" if none)
+#                          that outgrow their card, are covered or cut, cut
+#                          text, odd sizes (src/orbislink/qt/layout_report.h;
+#                          "clean" if none). The run then FAILS on any fault
+#                          not in tests/layout-known-faults.txt
+#                          (scripts/check-layout-reports.py); CI sets it.
 #   ORBISLINK_DISPLAY      the X display (:97); "auto" takes a free one, for
 #                          several runs at the same time
 #   ORBISLINK_BUILD_DIR    where orbislink-gui was built (build/)
@@ -332,6 +335,8 @@ if [ -n "$SIZE$EXTRA" ]; then
 fi
 # The pictures a scene of the driver's failed in, which are not kept.
 FAILED=()
+# The pictures taken, whose layout reports are read at the end.
+TAKEN=()
 
 shot() {
 	local name="$1"; shift
@@ -390,6 +395,7 @@ while at < len(data):
 with open(sys.argv[1], "wb") as f:
     f.write(b"".join(parts))
 PY
+	TAKEN+=("${name%.png}")
 	echo "    $OUT/$name"
 }
 
@@ -443,5 +449,9 @@ fi
 if [ "${#FAILED[@]}" -gt 0 ]; then
 	echo "Not as meant, so not kept: ${FAILED[*]}" >&2
 	exit 1
+fi
+if [ -n "$LAYOUT" ] && [ "${#TAKEN[@]}" -gt 0 ]; then
+	echo "==> layout reports"
+	python3 "$REPO/scripts/check-layout-reports.py" "$OUT" --only "${TAKEN[@]}"
 fi
 echo "Screenshots ready in $OUT"

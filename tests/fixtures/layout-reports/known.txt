@@ -1,0 +1,1 @@
+known | shot 06-home*: cover: StyledButton "Play" at * is covered by Plate at *
