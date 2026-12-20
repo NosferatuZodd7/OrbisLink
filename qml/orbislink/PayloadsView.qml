@@ -1279,6 +1279,7 @@ Item {
     // A payload from this PC: which file, to which port.
     GlassDialog {
         id: pcPayloadDialog
+        objectName: "pcPayloadDialog"
         property string file: ""
         readonly property var parts: file.length > 0 ? decodeURIComponent(file.replace(/^file:\/\/(\/(?=[A-Za-z]:))?/, "")).split("/") : []
         readonly property string fileName: parts.length > 0 ? parts[parts.length - 1] : ""
@@ -1423,6 +1424,7 @@ Item {
     // Deleting a file from the console: asked first, Cancel the default.
     ConfirmDialog {
         id: deleteDialog
+        objectName: "payloadDelete"
         function ask(f) {
             payload = f.path
             heading = qsTr("Delete %1 from the console?").arg(f.name)

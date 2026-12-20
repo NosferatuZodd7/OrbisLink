@@ -1477,6 +1477,7 @@ Item {
     // ── the stores: those built in and the user's, on or off, and adding one
     GlassDialog {
         id: storesDialog
+        objectName: "storesDialog"
         property string message: ""
         property bool failed: false
         title: qsTr("Stores")

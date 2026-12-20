@@ -184,6 +184,17 @@ Item {
         }],
         "places": [4000, function () { library().managePlaces() }],
 
+        // The store's and the payloads' dialogs and the menu of a file's row.
+        "store-stores": [3000, function () { named("storesDialog", first("StoreView")).open() }],
+        // An app picked by hand: beside the list, or in a dialog on a narrow page.
+        "store-details": [12000, function () { first("StoreView").pick(store.apps[store.apps.length - 1].titleId) }],
+        "payloads-send": [3000, function () { named("pcPayloadDialog", first("PayloadsView")).open() }],
+        "payloads-order": [3500, function () { press(iconButton("list-ordered"), first("PayloadsView")) }],
+        "payloads-menu": [3500, function () { press(iconButton("more-horizontal"), first("PayloadsView")) }],
+        "payloads-delete": [3500, function () {
+            named("payloadDelete", first("PayloadsView")).ask(payloads.folders[0].files[0])
+        }],
+
         // The saves.
         "saves-decrypted": [3000, function () { all("StyledTab", first("SavesView"))[1].clicked() }],
         "save-details": [5000, function () { press(iconButton("info"), first("SavesView")) }],
