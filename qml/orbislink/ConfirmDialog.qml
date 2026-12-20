@@ -3,7 +3,8 @@
 // Asks before something that cannot be undone on the console. It opens with
 // the focus on Cancel; Esc cancels; Enter presses only the button that has
 // the focus, so the destructive one is never the default. With `checkText`
-// set, the confirm button stays off until that box is ticked.
+// set, the confirm button stays off until that box is ticked; with
+// `confirmEnabled` false, until the caller can act.
 // The C++ side still refuses the action without its own `confirmed` flag.
 import QtQuick
 import QtQuick.Controls
@@ -23,6 +24,8 @@ GlassDialog {
     // An icon before the confirm button's words.
     property string confirmIcon: ""
     property string checkText: ""
+    // Off while the caller cannot act yet (a job under way): it stays open.
+    property bool confirmEnabled: true
     // Whatever the caller wants back when it is confirmed.
     property var payload: undefined
     // Where the keyboard goes back to once it closes: what had it when it
@@ -113,7 +116,7 @@ GlassDialog {
             iconName: dialog.confirmIcon
             danger: true
             solid: true
-            enabled: dialog.checkText.length === 0 || consent.checked
+            enabled: dialog.confirmEnabled && (dialog.checkText.length === 0 || consent.checked)
             KeyNavigation.tab: cancelButton
             KeyNavigation.backtab: consent.visible ? consent : cancelButton
             Keys.onReturnPressed: clicked()
