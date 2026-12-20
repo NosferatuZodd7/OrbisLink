@@ -750,7 +750,11 @@ FtpResult FtpClient::upload(const std::string &localPath, const std::string &rem
 			// server that does not say (no SIZE) is taken at its word.
 			int64_t remote = -1;
 			if(!querySize(path, &remote).ok || remote < 0 || remote == localSize)
+			{
+				if(progress)
+					progress(localSize, localSize);
 				break;
+			}
 			logWarning("FTP: " + what + " ended with " + std::to_string(remote) + " of "
 				+ std::to_string(localSize) + " bytes on the console.");
 			result = FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "The copy on the console came out a "
@@ -764,11 +768,21 @@ FtpResult FtpClient::upload(const std::string &localPath, const std::string &rem
 		}
 		if(result.cancelled)
 			break;
-		if(reached > alreadyThere)
-			remoteIsOurs = true;
+		// `reached` counts bytes handed to the socket, which the console may
+		// never have written (a full disk): only its own SIZE counts as headway,
+		// and the progress shown goes back to it.
+		int64_t remote = -1;
+		const bool sized = querySize(path, &remote).ok && remote >= 0;
+		const int64_t confirmed = sized ? std::min(reached, remote) : alreadyThere;
+		if(sized && progress)
+			progress(confirmed, localSize);
+		if(result.final)
+			break;
 		if(alreadyThere > 0 && reached == alreadyThere)
 			appendWorks = false; // the server may not take APPE: start over next time
-		const bool headway = reached > alreadyThere + (1 << 20);
+		if(confirmed > alreadyThere)
+			remoteIsOurs = true;
+		const bool headway = confirmed > alreadyThere + (1 << 20);
 		failuresWithoutHeadway = headway ? 0 : failuresWithoutHeadway + 1;
 		if(failuresWithoutHeadway >= std::max(1, config().maxRetries) || attempt >= 50)
 			break;
@@ -831,6 +845,10 @@ FtpResult FtpClient::uploadOnce(const std::string &localPath, const std::string 
 	state.offset = from;
 	state.callback = [&](int64_t done, int64_t total) {
 		*reached = std::max(*reached, done);
+		// All of it handed to the socket is not all of it written: whole only
+		// once the server says so (upload() reports it then).
+		if(localSize > 0)
+			done = std::min(done, localSize - 1);
 		return progress ? progress(done, total) : true;
 	};
 
@@ -852,6 +870,8 @@ FtpResult FtpClient::uploadOnce(const std::string &localPath, const std::string 
 		curl_easy_setopt(curl, CURLOPT_APPEND, 1L);
 
 	const CURLcode code = curl_easy_perform(curl);
+	long response = 0;
+	curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response);
 	giveBack(curl, code == CURLE_OK);
 	if(state.cancelled)
 	{
@@ -861,7 +881,17 @@ FtpResult FtpClient::uploadOnce(const std::string &localPath, const std::string 
 		return result;
 	}
 	if(code != CURLE_OK)
+	{
+		// 452/552: the console's disk is full; asking again will not change that.
+		if(code == CURLE_REMOTE_DISK_FULL || response == 452 || response == 552)
+		{
+			FtpResult full = FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "The console's disk is full: "
+				"free some space on it and try again."));
+			full.final = true;
+			return full;
+		}
 		return FtpResult::failure(curlMessage(code, errorBuffer));
+	}
 	return FtpResult::success();
 }
 

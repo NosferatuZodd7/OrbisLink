@@ -4,8 +4,8 @@
 // real FtpClient against an FTP server in memory: an image goes up under a
 // staging name and is renamed into place, a game folder is put in place
 // whole, nothing already there is written over (even when the server has no
-// SIZE), a retry goes on from the bytes its own staging file holds, and a
-// cancel leaves nothing behind.
+// SIZE), a retry goes on from the bytes its own staging file holds, a
+// cancel leaves nothing behind, and a full disk is an error, not progress.
 #include "fake_ftp_server.h"
 #include "orbislink/ftp/ftp_client.h"
 #include "orbislink/queue/install_queue.h"
@@ -259,3 +259,50 @@ ORBISLINK_TEST(a_game_folder_already_there_is_never_written_over)
 }
 
 TEST_MAIN()
+
+// A full disk on the console: the bytes the socket took are not progress.
+ORBISLINK_TEST(a_full_disk_is_an_error_and_not_progress)
+{
+	const std::filesystem::path local = std::filesystem::path(".orbislink-test-full") / "Jogo.ffpkg";
+	struct Case
+	{
+		size_t size;    // fits in the socket buffers (the 552 is read), or not (the data connection drops)
+		bool noSize;
+	};
+	for(const Case &c : { Case { 1500u << 10, false }, Case { 16u << 20, false }, Case { 16u << 20, true } })
+	{
+		test::FakeFtpServer server;
+		server.start();
+		server.makeFolder("/data");
+		test::FakeFtpServer::Faults full;
+		full.fullAfter = 1 << 20;
+		full.noSize = c.noSize;
+		server.setFaults(full);
+		FtpClient::Config config;
+		config.host = "127.0.0.1";
+		config.port = server.port();
+		config.maxRetries = 1; // short waits between tries
+		FtpClient ftp(config);
+		writeLocal(local, bytesOf(c.size, 'h'));
+		int64_t most = 0;
+		int64_t last = -1;
+		const FtpResult result = ftp.upload(local.string(), "/data/Jogo.ffpkg", [&](int64_t done, int64_t) {
+			most = std::max(most, done);
+			last = done;
+			return true;
+		});
+		CHECK(!result.ok);
+		CHECK(most < static_cast<int64_t>(c.size));
+		// Tries stop once the console's file stops growing (it used to go on for
+		// 50 tries, each "making headway" with buffered bytes).
+		CHECK(server.count("STOR") + server.count("APPE") <= 1 + config.maxRetries);
+		if(c.size < (2u << 20))
+		{
+			CHECK(result.message.find("disk is full") != std::string::npos);
+			CHECK_EQ(server.count("STOR") + server.count("APPE"), 1);
+		}
+		if(!c.noSize)
+			CHECK_EQ(last, static_cast<int64_t>(1 << 20));
+	}
+	std::filesystem::remove_all(local.parent_path());
+}

@@ -4372,6 +4372,11 @@
         <translation>Could not open the file</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="888"/>
+        <source>The console&apos;s disk is full: free some space on it and try again.</source>
+        <translation>The console&apos;s disk is full: free some space on it and try again.</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1134"/>
         <source>The path contains a line break or a null character, which an FTP command cannot carry.</source>
         <translation>The path contains a line break or a null character, which an FTP command cannot carry.</translation>
