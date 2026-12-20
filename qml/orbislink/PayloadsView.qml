@@ -98,7 +98,7 @@ Item {
         for (var i = 0; i < items.length; ++i) {
             var p = items[i]
             if (category === "installed" ? !p.installed : category === "updates" ? !p.update
-                : category !== "all" && category !== "any" && p.category !== category)
+                : category !== "all" && p.category !== category)
                 continue
             if (needle.length > 0 && p.name.toLowerCase().indexOf(needle) < 0
                     && p.description.toLowerCase().indexOf(needle) < 0)
@@ -818,7 +818,7 @@ Item {
 
             // Could not read the list (perhaps showing last time's).
             Banner {
-                visible: payloads.catalogError.length > 0 && !payloads.catalogLoading
+                visible: payloads.catalogError.length > 0 && !payloads.catalogLoading && payloads.catalog.length > 0
                 Layout.fillWidth: true
                 // Never squeezed under the text around it when the page is short.
                 Layout.minimumHeight: implicitHeight
@@ -911,6 +911,23 @@ Item {
                     }
                 }
 
+                // Not read, and none kept from last time: why, in the list's place.
+                StateView {
+                    visible: payloads.catalogError.length > 0 && !payloads.catalogLoading && payloads.catalog.length === 0
+                    anchors.centerIn: parent
+                    width: Math.min(parent.width - 2 * Theme.space4, Theme.stateViewWidth)
+                    kind: "error"
+                    iconName: "globe"
+                    title: qsTr("The payload list could not be read")
+                    text: app.plainNetworkError(payloads.catalogError)
+                    details: payloads.catalogError
+                    StyledButton {
+                        primary: true
+                        iconName: "refresh"
+                        text: qsTr("Try again")
+                        onClicked: payloads.refreshCatalog()
+                    }
+                }
                 // Nothing that matches.
                 StateView {
                     visible: libraryList.count === 0 && payloads.catalog.length > 0
