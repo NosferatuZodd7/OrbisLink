@@ -757,6 +757,7 @@ ApplicationWindow {
                             background: ShelfTile.TabTrack {}
 
                             StyledTab {
+                                flush: false
                                 text: transferPanel.cardCount > 0 ? qsTr("Queue (%1)").arg(transferPanel.cardCount)
                                                                   : qsTr("Queue")
                             }

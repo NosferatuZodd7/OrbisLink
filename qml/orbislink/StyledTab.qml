@@ -2,13 +2,16 @@
 //
 // A tab: views of one page. Its name, and under the chosen one a 3 px mark
 // in the accent, over the hairline the tab bar draws under all of them.
+// The first tab's name starts on the page's edge, as the title above it
+// (`flush`; tabs that share a bar's width keep their padding).
 import QtQuick
 import QtQuick.Controls.Basic
 
 TabButton {
     id: control
     implicitHeight: Theme.controlHeight
-    leftPadding: Theme.space3
+    property bool flush: x === 0
+    leftPadding: flush ? 0 : Theme.space3
     rightPadding: Theme.space3
     implicitWidth: Math.ceil(label.implicitWidth) + leftPadding + rightPadding
     font: Theme.typeLabel
@@ -38,15 +41,9 @@ TabButton {
             opacity: control.checked ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.normal } }
         }
-        Rectangle {
-            anchors.fill: parent
-            anchors.bottomMargin: 4
-            radius: Theme.radiusRow
-            color: Theme.hoverFill
-            visible: control.hovered && !control.checked
-        }
         FocusRing {
             gap: 0
+            anchors.leftMargin: control.flush ? -Theme.space2 : 0
             radius: Theme.radiusRow
             visible: control.visualFocus
         }
