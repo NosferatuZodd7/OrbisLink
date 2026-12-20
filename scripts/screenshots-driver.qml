@@ -197,6 +197,10 @@ Item {
 
         // The saves.
         "saves-decrypted": [3000, function () { all("StyledTab", first("SavesView"))[1].clicked() }],
+        // Saves picked: the bar of what to do with them; the accounts' menu.
+        "saves-picked": [5000, function () { var v = first("SavesView"); v.pickAll(v.shown.slice(0, 3)) }],
+        "saves-accounts": [5000, function () { press(function (o) { return o.iconName === "users" && typeof o.clicked === "function" },
+                                                     first("SavesView")) }],
         "save-details": [5000, function () { press(iconButton("info"), first("SavesView")) }],
         "prepare-save": [3000, function () { all("StyledTab", first("SavesView"))[1].clicked() },
                          3000, function () {
