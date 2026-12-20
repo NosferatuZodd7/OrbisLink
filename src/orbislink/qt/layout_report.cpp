@@ -368,6 +368,20 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 			QMetaObject::invokeMethod(window, "openSettings", Q_ARG(QVariant, QVariant(section)));
 			dialog = true;
 		}
+		else if(page == QLatin1String("confirm"))
+		{
+			// The Store's removal question: ConfirmDialog in a GlassDialog, with its consent box.
+			QObject *confirm = window->findChild<QObject *>(QStringLiteral("storeRemoveConfirm"));
+			if(!confirm)
+			{
+				say(QStringLiteral("Layout confirm: missing"));
+				++faults;
+				continue;
+			}
+			confirm->setProperty("payload", QStringLiteral("PPSA00000"));
+			QMetaObject::invokeMethod(confirm, "open");
+			dialog = true;
+		}
 		else if(page == QLatin1String("diagnostics"))
 		{
 			QObject *diagnostics = window->findChild<QObject *>(QStringLiteral("diagnosticsDialog"));
