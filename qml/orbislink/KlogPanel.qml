@@ -61,31 +61,38 @@ ColumnLayout {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.space3
 
-            Rectangle {
-                Layout.alignment: Qt.AlignVCenter
-                implicitWidth: Theme.space2
-                implicitHeight: Theme.space2
-                radius: width / 2
-                color: panel.stateColor
-                SequentialAnimation on opacity {
-                    running: klog.state === "connecting" && Theme.loops
-                    loops: Animation.Infinite
-                    alwaysRunToEnd: true
-                    NumberAnimation { to: Theme.pulseDimOpacity; duration: Theme.slow }
-                    NumberAnimation { to: 1; duration: Theme.slow }
-                }
-            }
+            // The dot sits on the status line, so it stays there whatever line follows.
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
-                ElideText {
+                RowLayout {
                     Layout.fillWidth: true
-                    text: klog.status
-                    textFormat: Text.PlainText
-                    font: Theme.typeBodyStrong
+                    spacing: Theme.space3
+                    Rectangle {
+                        id: stateDot
+                        Layout.alignment: Qt.AlignVCenter
+                        implicitWidth: Theme.space2
+                        implicitHeight: Theme.space2
+                        radius: width / 2
+                        color: panel.stateColor
+                        SequentialAnimation on opacity {
+                            running: klog.state === "connecting" && Theme.loops
+                            loops: Animation.Infinite
+                            alwaysRunToEnd: true
+                            NumberAnimation { to: Theme.pulseDimOpacity; duration: Theme.slow }
+                            NumberAnimation { to: 1; duration: Theme.slow }
+                        }
+                    }
+                    ElideText {
+                        Layout.fillWidth: true
+                        text: klog.status
+                        textFormat: Text.PlainText
+                        font: Theme.typeBodyStrong
+                    }
                 }
                 Text {
                     Layout.fillWidth: true
+                    Layout.leftMargin: stateDot.implicitWidth + Theme.space3
                     visible: text.length > 0
                     text: klog.hint
                     textFormat: Text.PlainText
@@ -95,6 +102,7 @@ ColumnLayout {
                 }
                 ElideText {
                     Layout.fillWidth: true
+                    Layout.leftMargin: stateDot.implicitWidth + Theme.space3
                     visible: klog.hint.length === 0 && !klog.active
                     text: klog.address.length > 0
                           ? qsTr("Console in use: %1").arg(klog.address)
@@ -213,7 +221,7 @@ ColumnLayout {
         }
         RowLayout {
             id: flowTools
-            x: toolRow.width - width
+            x: toolRow.stacked ? 0 : toolRow.width - width
             y: toolRow.stacked ? searchTools.implicitHeight + Theme.space3
                                : Math.round((searchTools.implicitHeight - implicitHeight) / 2)
             spacing: Theme.space2

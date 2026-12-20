@@ -275,7 +275,7 @@ GlassDialog {
                     }
                     RowLayout {
                         id: runTools
-                        x: toolRow.width - width
+                        x: toolRow.stacked ? 0 : toolRow.width - width
                         y: toolRow.stacked ? leftTools.implicitHeight + Theme.space3
                                            : Math.round((leftTools.implicitHeight - implicitHeight) / 2)
                         spacing: Theme.space3
