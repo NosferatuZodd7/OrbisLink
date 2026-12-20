@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // A folder on the shelf, as the console shows its folders: the covers of
-// the first things in it, three to a tile with the folder's own sign in the
-// fourth corner, and how many things it holds. An empty or picture-less
+// the first things in it side by side on the sunken surface, the folder's
+// sign in front, and how many things it holds. An empty or picture-less
 // folder shows the sign alone.
 import QtQuick
 
@@ -14,79 +14,55 @@ ShelfTile {
     readonly property int count: info.count === undefined ? -1 : info.count
 
     title: info.title || info.name || ""
-    subtitle: count < 0 ? "" : qsTr("%n item(s)", "", count)
-    subtitleMono: false
+    meta: count < 0 ? qsTr("Folder") : qsTr("Folder") + " · " + qsTr("%n item(s)", "", count)
 
     Rectangle {
         anchors.fill: parent
         radius: card.artRadius
-        border.width: 1
-        border.color: "transparent"
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Theme.cardTop }
-            GradientStop { position: 1.0; color: Theme.cardBottom }
-        }
+        color: Theme.surfaceSunken
+        border.width: Theme.hairline
+        border.color: Theme.strokeSubtle
     }
 
-    // Three covers and the folder's sign, two by two.
-    Grid {
+    // Up to three covers, side by side, the height of the picture.
+    Row {
+        id: covers
         visible: card.previews.length > 0
         anchors.fill: parent
-        anchors.margins: 10
-        columns: 2
-        spacing: 6
-        readonly property real cell: (width - spacing) / 2
+        anchors.margins: Theme.space2
+        spacing: Theme.space2
+        readonly property int cell: Math.floor((width - 2 * spacing) / 3)
         Repeater {
-            model: 4
-            Item {
+            model: Math.min(3, card.previews.length)
+            CoverArt {
                 required property int index
-                width: parent.cell
-                height: parent.cell
-                CoverArt {
-                    anchors.fill: parent
-                    crop: true
-                    visible: parent.index < 3 && parent.index < card.previews.length
-                    picture: visible ? (card.previews[parent.index].picture || "") : ""
-                    placeholder: visible ? (card.previews[parent.index].placeholder || "bd") : "bd"
-                    radius: 6
-                }
-                Rectangle {
-                    anchors.fill: parent
-                    visible: parent.index < 3 && parent.index >= card.previews.length
-                    radius: 6
-                    color: Theme.alpha(Theme.ink, 0.04)
-                    border.width: 1
-                    border.color: Theme.alpha(Theme.ink, 0.06)
-                }
-                Item {
-                    anchors.fill: parent
-                    visible: parent.index === 3
-                    Icon {
-                        anchors.centerIn: parent
-                        name: "folder"
-                        size: parent.width * 0.56
-                        strokeWidth: 1.5
-                        color: Theme.alpha(Theme.ink, 0.8)
-                    }
-                }
+                width: covers.cell
+                height: covers.height
+                crop: true
+                // Concentric with the picture's corners.
+                radius: card.artRadius - Theme.space2
+                picture: card.previews[index].picture || ""
+                placeholder: card.previews[index].placeholder || "bd"
             }
         }
     }
 
-    DiscPlaceholder {
-        anchors.fill: parent
-        visible: card.previews.length === 0
-        variant: "folder"
-        radius: card.artRadius
-    }
-
-    // How many things it holds, in the corner.
-    ShelfTile.CoverTag {
-        visible: card.count > 0
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: 8
-        text: card.count
-        mono: true
+    // The folder's sign: alone in the middle, or on a chip in the corner
+    // over the covers.
+    Rectangle {
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.margins: card.previews.length > 0 ? Theme.space2 : 0
+        anchors.centerIn: card.previews.length > 0 ? undefined : parent
+        width: card.previews.length > 0 ? Theme.tagHeight : Theme.iconHero
+        height: width
+        radius: height / 2
+        color: card.previews.length > 0 ? Theme.surfaceOverlay : "transparent"
+        Icon {
+            anchors.centerIn: parent
+            name: "folder"
+            size: card.previews.length > 0 ? Theme.iconInline : Theme.iconHero
+            color: Theme.textSecondary
+        }
     }
 }
