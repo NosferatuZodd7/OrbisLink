@@ -4,11 +4,10 @@
 # Makes the backdrops in src/icons (needs Pillow and numpy):
 #   python3 scripts/make-room.py src/icons [name ...]
 #
-# room-dark.jpg, room-light.jpg: a soft, out-of-focus room for the glass to
-# float in, drawn from simple shapes, then blurred heavily; a warm evening
-# (dark) and a bright daytime interior (light).
-# room-orbis.jpg (Glass): the dark room with no new detail, gradient-mapped
-# by its brightness onto the logo's colours, from near-black indigo to azure.
+# room-orbis.jpg (Glass): a soft, out-of-focus room drawn from simple shapes
+# and blurred heavily (the warm evening room the app had before, made here
+# and not kept), gradient-mapped by its brightness onto the logo's colours,
+# from near-black indigo to azure.
 # graphite-still.jpg (Graphite): a still graphite gradient with one faint
 # azure glow at the top left.
 # paper-light.jpg (Light): lavender paper, a violet glow top right and an
@@ -85,8 +84,6 @@ def still(top, bottom, glows):
     return grain(a, 1.0)
 
 MAKERS = {
-    "room-dark": lambda: room("dark"),
-    "room-light": lambda: room("light"),
     "room-orbis": orbis_room,
     "graphite-still": lambda: still((26, 29, 35), (10, 11, 14), [(0.0, 0.0, 0.75, 0.9, (79, 195, 255), 0.075)]),
     "paper-light": lambda: still((238, 234, 251), (230, 226, 247),
@@ -94,5 +91,4 @@ MAKERS = {
                                   (0.156, 0.925, 0.312, 0.400, (79, 195, 255), 0.22)]),
 }
 for name in sys.argv[2:] or MAKERS:
-    MAKERS[name]().save(f"{out}/{name}.jpg", quality=90 if name != "room-dark" and name != "room-light" else 86,
-                        optimize=True)
+    MAKERS[name]().save(f"{out}/{name}.jpg", quality=90, optimize=True)
