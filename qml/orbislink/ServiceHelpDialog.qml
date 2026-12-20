@@ -62,6 +62,8 @@ GlassDialog {
         // the service answers.
         StyledButton {
             text: qsTr("Close")
+            // The only action unless Open Payloads is there.
+            primary: dialog.kind !== "installer"
             onClicked: dialog.close()
         }
         StyledButton {
