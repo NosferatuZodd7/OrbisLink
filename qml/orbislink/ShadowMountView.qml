@@ -578,7 +578,8 @@ Item {
                         text: qsTr("Files go over FTP in the transfers panel. An image is renamed into place only once "
                                    + "it is whole, then ShadowMountPlus is asked to scan for it.")
                     }
-                    // What, then where, then Send: one card, its groups under their labels.
+                    // The authors' warning, what, then where and Send: one card, its
+                    // groups under their labels.
                     Plate {
                         Layout.fillWidth: true
                         implicitHeight: uploadCard.implicitHeight + 2 * padding
@@ -588,6 +589,12 @@ Item {
                             y: parent.padding
                             width: parent.width - 2 * parent.padding
                             spacing: Theme.space3
+                            Banner {
+                                Layout.fillWidth: true
+                                Layout.minimumHeight: implicitHeight
+                                tone: "warn"
+                                text: root.corruptionWarning
+                            }
                             Eyebrow { text: qsTr("What to send") }
                             Flow {
                                 Layout.fillWidth: true
@@ -631,31 +638,51 @@ Item {
                                 font: Theme.typeCaption
                                 text: qsTr("ShadowMountPlus lists no drive to send to.")
                             }
-                            StyledCombo {
-                                id: driveBox
-                                objectName: "smpDriveBox"
-                                visible: shadowMount.destinations.length > 0
-                                Layout.preferredWidth: Theme.listRowWidth + Theme.space10 * 2
+                            // Where, and Send beside it; while it cannot send, why, under them.
+                            RowLayout {
+                                // As wide as its parts (a layout in a layout fills by default).
+                                Layout.fillWidth: false
                                 Layout.maximumWidth: uploadCard.width
-                                readonly property var places: root.sortedDestinations()
-                                model: places.map(function (place) { return root.placeText(place) })
-                                currentIndex: -1
-                                displayText: currentIndex < 0 ? qsTr("Choose a drive") : currentText
-                                Accessible.name: qsTr("Send to")
-                                onActivated: function (index) { root.destination = places[index].path }
-                                // ComboBox sets currentIndex to 0 after a model change: the
-                                // person's choice is put back after that (or none).
-                                onModelChanged: {
-                                    currentIndex = places.findIndex(function (place) { return place.path === root.destination })
-                                    if (currentIndex < 0)
-                                        root.destination = ""
+                                spacing: Theme.space2
+                                StyledCombo {
+                                    id: driveBox
+                                    objectName: "smpDriveBox"
+                                    visible: shadowMount.destinations.length > 0
+                                    // Narrower only when the card is.
+                                    Layout.fillWidth: true
+                                    Layout.preferredWidth: Theme.listRowWidth + Theme.space10 * 2
+                                    Layout.minimumWidth: Theme.fieldNameWidth
+                                    readonly property var places: root.sortedDestinations()
+                                    model: places.map(function (place) { return root.placeText(place) })
+                                    currentIndex: -1
+                                    displayText: currentIndex < 0 ? qsTr("Choose a drive") : currentText
+                                    Accessible.name: qsTr("Send to")
+                                    onActivated: function (index) { root.destination = places[index].path }
+                                    // ComboBox sets currentIndex to 0 after a model change: the
+                                    // person's choice is put back after that (or none).
+                                    onModelChanged: {
+                                        currentIndex = places.findIndex(function (place) { return place.path === root.destination })
+                                        if (currentIndex < 0)
+                                            root.destination = ""
+                                    }
+                                }
+                                StyledButton {
+                                    id: sendButton
+                                    primary: true
+                                    iconName: "upload"
+                                    text: qsTr("Send")
+                                    enabled: root.picked.length > 0 && root.destination.length > 0
+                                             && root.check.problem.length === 0
+                                    onClicked: root.send()
                                 }
                             }
-                            Banner {
+                            Text {
+                                visible: !(root.picked.length > 0 && root.destination.length > 0)
                                 Layout.fillWidth: true
-                                Layout.minimumHeight: implicitHeight
-                                tone: "warn"
-                                text: root.corruptionWarning
+                                wrapMode: Text.WordWrap
+                                color: Theme.textSecondary
+                                font: Theme.typeCaption
+                                text: qsTr("Choose what to send and a drive first.")
                             }
                             Banner {
                                 visible: root.check.problem.length > 0
@@ -663,32 +690,6 @@ Item {
                                 Layout.minimumHeight: implicitHeight
                                 tone: "error"
                                 text: root.check.problem
-                            }
-                            EngravedRule { Layout.fillWidth: true }
-                            // Send, and while it cannot, why, beside it (under it when narrow).
-                            Flow {
-                                Layout.fillWidth: true
-                                spacing: Theme.space3
-                                StyledButton {
-                                    id: sendButton
-                                    primary: true
-                                    iconName: "upload"
-                                    text: qsTr("Send")
-                                    maximumWidth: uploadCard.width
-                                    enabled: root.picked.length > 0 && root.destination.length > 0
-                                             && root.check.problem.length === 0
-                                    onClicked: root.send()
-                                }
-                                Text {
-                                    visible: !(root.picked.length > 0 && root.destination.length > 0)
-                                    width: Math.min(implicitWidth, uploadCard.width)
-                                    height: sendButton.height
-                                    verticalAlignment: Text.AlignVCenter
-                                    wrapMode: Text.WordWrap
-                                    color: Theme.textSecondary
-                                    font: Theme.typeCaption
-                                    text: qsTr("Choose what to send and a drive first.")
-                                }
                             }
                         }
                     }
