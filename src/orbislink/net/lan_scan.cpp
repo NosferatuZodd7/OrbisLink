@@ -176,7 +176,9 @@ std::vector<std::string> hostsWithPort(const std::vector<std::string> &hosts, ui
 				const size_t i = which[k];
 				done[i] = true;
 				--pending;
-				if((waiting[k].revents & POLLOUT) && !(waiting[k].revents & (POLLERR | POLLHUP))
+				// POLLHUP alone is no failure: WSAPoll sets it when the host accepted and then
+				// closed (still an open port). A failed connect brings POLLERR and SO_ERROR.
+				if((waiting[k].revents & (POLLOUT | POLLHUP)) && !(waiting[k].revents & POLLERR)
 					&& connectionUp(static_cast<socket_t>(fds[i].fd)))
 					open.push_back(names[i]);
 			}
