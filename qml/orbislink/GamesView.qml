@@ -8,8 +8,8 @@
 // does the same to all of them.
 //
 // The page follows the shell's contract: no panel of its own, a PageHeader
-// (eyebrow, bold title, the counts, the page's actions), then the two parts
-// as a segmented row of tabs, then the part shown.
+// (the title, the counts, the page's actions), then its views as tabs (the
+// library's search and Select beside them), then the view shown.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
@@ -63,19 +63,20 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.leftMargin: root.framed ? Theme.gutter : 0
-        anchors.rightMargin: root.framed ? Theme.gutter : 0
-        anchors.topMargin: root.framed ? 22 : 0
-        anchors.bottomMargin: root.framed ? 12 : 0
+        anchors.leftMargin: root.framed ? Theme.space6 : 0
+        anchors.rightMargin: root.framed ? Theme.space6 : 0
+        anchors.topMargin: root.framed ? Theme.space6 : 0
+        anchors.bottomMargin: root.framed ? Theme.space3 : 0
         spacing: 0
 
-        // ── the page's head: what it is, the counts, and its actions
+        // ── the page's head: the title, the counts, and its actions (the
+        // console the page reads, read again, install from this PC); the
+        // places' own actions are in the library's place bar.
         // Over Remote Play the overlay has a page head of its own: this one
-        // keeps only its row of actions there, without eyebrow, title or rule.
+        // keeps only its row of actions there.
         PageHeader {
-            eyebrow: root.framed ? qsTr("Library") : ""
             title: root.framed ? qsTr("Games") : ""
-            rule: root.framed
+            rule: false
             // The counts first, then what the part shown is for.
             subtitle: !root.framed ? "" : root.tab === 0
                       ? (shelf.level === "home" ? qsTr("%n place(s)", "", shelf.count)
@@ -89,7 +90,6 @@ Item {
             ConsoleSwitch {
                 Layout.alignment: Qt.AlignVCenter
             }
-            // The library's own: read again, organise, add a place, manage.
             StyledToolButton {
                 visible: root.tab === 0
                 iconName: shelf.loading ? "loader" : "refresh"
@@ -98,33 +98,22 @@ Item {
                 Accessible.name: ToolTip.text
                 ToolTip.visible: hovered
                 ToolTip.text: shelf.level === "home" ? qsTr("Read every place again") : qsTr("Read this folder again")
+                ToolTip.delay: Theme.tooltipDelay
                 onClicked: shelf.refresh()
             }
-            // A folder of this PC: its packages renamed and put in order.
-            StyledToolButton {
-                visible: root.tab === 0 && shelf.canOrganize
-                iconName: "list-ordered"
-                Accessible.name: ToolTip.text
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Organise the packages in this folder")
-                onClicked: shelfView.organize()
-            }
-            StyledToolButton {
-                id: addPlaceButton
-                visible: root.tab === 0
-                iconName: "folder-plus"
-                Accessible.name: ToolTip.text
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Add a place to the library")
-                onClicked: shelfView.addPlace(addPlaceButton)
-            }
+            // Packages of this PC, chosen in the system's picker: installed
+            // as when dropped on the window (directly, or else over FTP).
             StyledButton {
                 visible: root.tab === 0
-                iconName: "sliders"
-                text: qsTr("Places")
+                iconName: "upload"
+                text: qsTr("Install from this PC…")
+                enabled: app.canInstallDirectly || app.canUseFtp
                 ToolTip.visible: hovered
-                ToolTip.text: qsTr("Manage the places")
-                onClicked: shelfView.managePlaces()
+                ToolTip.text: app.canInstallDirectly || app.canUseFtp
+                              ? qsTr("Packages of this PC, sent to the console and installed")
+                              : qsTr("The console has no FTP right now")
+                ToolTip.delay: Theme.tooltipDelay
+                onClicked: packagePicker.open()
             }
 
             // The converter's: the games folder, as a chip that changes it,
@@ -133,10 +122,11 @@ Item {
                 visible: root.tab === 1 && games.gamesFolder.length > 0
                 iconName: "folder-open"
                 text: games.gamesFolder
-                font.family: Theme.fontMono
-                Layout.maximumWidth: 300
+                font: Theme.typeMono
+                maximumWidth: Theme.placeCard
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Change the games folder")
+                ToolTip.delay: Theme.tooltipDelay
                 onClicked: gamesFolderDialog.open()
             }
             StyledToolButton {
@@ -147,104 +137,110 @@ Item {
                 Accessible.name: ToolTip.text
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Look again")
+                ToolTip.delay: Theme.tooltipDelay
                 onClicked: games.rescan()
             }
         }
 
-        // ── all games | the PS1/PS2 converter, apart: converting is a
-        // choice, not a step. A segmented row of tabs.
-        TabBar {
-            id: placeTabs
-            Layout.fillWidth: false
-            Layout.topMargin: root.framed ? 14 : 4
-            currentIndex: root.tab
-            onCurrentIndexChanged: root.tab = currentIndex
-            spacing: 0
-            background: ShelfTile.TabTrack {}
-            StyledTab {
-                width: implicitWidth
-                text: qsTr("All games")
+        // ── all games | the PS1/PS2 converter | captures: views of the
+        // page, as tabs; beside them the library's search and Select. When
+        // the two do not fit side by side, the search takes a line of its own.
+        Item {
+            id: tabRow
+            Layout.fillWidth: true
+            Layout.topMargin: root.framed ? Theme.space4 : Theme.space1
+            readonly property bool stacked: tools.visible && width > 0
+                                            && placeTabs.implicitWidth + Theme.space4 + tools.minimumWidth > width
+            implicitHeight: placeTabs.implicitHeight + (stacked ? Theme.space3 + tools.implicitHeight : 0)
+
+            TabBar {
+                id: placeTabs
+                width: Math.min(implicitWidth, tabRow.width)
+                currentIndex: root.tab
+                onCurrentIndexChanged: root.tab = currentIndex
+                spacing: 0
+                background: ShelfTile.TabTrack {}
+                StyledTab {
+                    width: implicitWidth
+                    text: qsTr("All games")
+                }
+                StyledTab {
+                    visible: games.available
+                    width: games.available ? implicitWidth : 0
+                    text: qsTr("PS1/PS2 converter")
+                }
+                StyledTab {
+                    width: implicitWidth
+                    text: qsTr("Captures")
+                }
             }
-            StyledTab {
-                visible: games.available
-                width: games.available ? implicitWidth : 0
-                text: qsTr("PS1/PS2 converter")
-            }
-            StyledTab {
-                width: implicitWidth
-                text: qsTr("Captures")
+            RowLayout {
+                id: tools
+                visible: root.tab === 0
+                readonly property real minimumWidth: implicitWidth - search.implicitWidth + search.Layout.minimumWidth
+                x: tabRow.width - width
+                y: tabRow.stacked ? placeTabs.implicitHeight + Theme.space3 : Math.round((placeTabs.height - height) / 2)
+                width: tabRow.stacked ? tabRow.width
+                                      : Math.min(implicitWidth, tabRow.width - placeTabs.implicitWidth - Theme.space4)
+                spacing: Theme.space2
+                StyledField {
+                    id: search
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: Theme.placeCard
+                    Layout.minimumWidth: Theme.factLabelWidth + Theme.space10
+                    search: true
+                    placeholderText: shelf.level === "home" || shelf.level === "search" ? qsTr("Search every place")
+                                                                                        : qsTr("Search here")
+                    text: shelf.query
+                    onTextEdited: shelf.query = text
+                    Keys.onEscapePressed: shelfView.focusList()
+                    Keys.onDownPressed: shelfView.focusList()
+                }
+                StyledButton {
+                    visible: shelf.level !== "home"
+                    iconName: shelfView.picking ? "close" : "square-check"
+                    text: shelfView.picking ? qsTr("Done") : qsTr("Select")
+                    ToolTip.visible: hovered && !shelfView.picking
+                    ToolTip.text: qsTr("Pick several games and do one thing to all of them")
+                    ToolTip.delay: Theme.tooltipDelay
+                    onClicked: shelfView.picking ? shelfView.stopPicking() : (shelfView.picking = true)
+                }
             }
         }
 
         // ── the emulator files: downloaded once, the first time they are
         // needed (as easy-ps2-fpkg does), and nothing else to provide
-        Plate {
+        Banner {
             id: assetsStrip
             readonly property string state_: games.assetsState
             readonly property bool busy: state_ === "downloading" || state_ === "unpacking"
-            readonly property color tone: state_ === "error" ? Theme.error : Theme.accent
             Layout.fillWidth: true
-            Layout.topMargin: 16
+            Layout.topMargin: Theme.space4
             visible: root.tab === 1 && games.gamesFolder.length > 0 && state_ !== "ready"
-            radius: Theme.radiusSmall + 2
-            color: Theme.alpha(tone, Theme.light ? 0.06 : 0.08)
-            border.color: Theme.alpha(tone, 0.32)
-            implicitHeight: assetsColumn.implicitHeight + 24
-            ColumnLayout {
-                id: assetsColumn
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: 16
-                anchors.rightMargin: 12
-                spacing: 10
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 12
-                    Icon {
-                        name: assetsStrip.state_ === "error" ? "warning" : assetsStrip.busy ? "loader" : "download"
-                        spinning: assetsStrip.busy
-                        size: 18
-                        color: Theme.light ? Qt.darker(assetsStrip.tone, 1.3) : assetsStrip.tone
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        color: Theme.text
-                        font.pixelSize: 12
-                        text: assetsStrip.state_ === "downloading"
-                              ? qsTr("Downloading the PS1/PS2 emulator files… %1%").arg(Math.floor(games.assetsPercent))
-                              : assetsStrip.state_ === "unpacking"
-                              ? qsTr("Unpacking the emulator files… %1%").arg(Math.floor(games.assetsPercent))
-                              : assetsStrip.state_ === "error"
-                              ? qsTr("The emulator files could not be downloaded: %1").arg(games.assetsMessage)
-                              : qsTr("Nothing else is needed: the first conversion downloads the PS1/PS2 "
-                                     + "emulator files once (about 109 MB), like easy-ps2-fpkg.")
-                    }
-                    StyledButton {
-                        visible: !assetsStrip.busy
-                        text: assetsStrip.state_ === "error" ? qsTr("Try again") : qsTr("Download now")
-                        iconName: assetsStrip.state_ === "error" ? "refresh" : "download"
-                        chip: true
-                        onClicked: games.downloadAssets()
-                    }
-                }
-                // How far along, as a hairline that fills.
-                Rectangle {
-                    visible: assetsStrip.busy
-                    Layout.fillWidth: true
-                    height: 3
-                    radius: 1.5
-                    color: Theme.alpha(assetsStrip.tone, 0.18)
-                    Rectangle {
-                        width: parent.width * Math.max(0, Math.min(1, games.assetsPercent / 100))
-                        height: parent.height
-                        radius: parent.radius
-                        color: assetsStrip.tone
-                        Behavior on width { NumberAnimation { duration: 250 } }
-                    }
-                }
+            tone: state_ === "error" ? "error" : "info"
+            iconName: state_ === "error" ? "warning" : busy ? "loader" : "download"
+            text: state_ === "downloading"
+                  ? qsTr("Downloading the PS1/PS2 emulator files… %1%").arg(Math.floor(games.assetsPercent))
+                  : state_ === "unpacking"
+                  ? qsTr("Unpacking the emulator files… %1%").arg(Math.floor(games.assetsPercent))
+                  : state_ === "error"
+                  ? qsTr("The emulator files could not be downloaded: %1").arg(games.assetsMessage)
+                  : qsTr("Nothing else is needed: the first conversion downloads the PS1/PS2 "
+                         + "emulator files once (about 109 MB), like easy-ps2-fpkg.")
+            StyledButton {
+                visible: !assetsStrip.busy
+                text: assetsStrip.state_ === "error" ? qsTr("Try again") : qsTr("Download now")
+                iconName: assetsStrip.state_ === "error" ? "refresh" : "download"
+                chip: true
+                onClicked: games.downloadAssets()
             }
+        }
+        // How far along.
+        ProgressTrack {
+            visible: root.tab === 1 && assetsStrip.visible && assetsStrip.busy
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.space2
+            value: Math.max(0, Math.min(1, games.assetsPercent / 100))
         }
 
         // ── the stages a disc goes through, and how many are at each: ready,
@@ -253,8 +249,8 @@ Item {
             id: stages
             visible: root.tab === 1 && games.gamesFolder.length > 0 && games.games.length > 0
             Layout.fillWidth: true
-            Layout.topMargin: 14
-            spacing: 8
+            Layout.topMargin: Theme.space4
+            spacing: Theme.space2
             readonly property var counts: {
                 var c = { ready: 0, converting: 0, sending: 0, done: 0, failed: 0 }
                 for (var i = 0; i < games.games.length; ++i) {
@@ -270,71 +266,20 @@ Item {
             }
             Repeater {
                 model: [
-                    { id: "ready", label: qsTr("Ready to convert"), tone: Theme.textSecondary },
-                    { id: "converting", label: qsTr("Converting"), tone: Theme.accent },
-                    { id: "sending", label: qsTr("On its way"), tone: Theme.accent },
-                    { id: "done", label: qsTr("Installed"), tone: Theme.ok },
-                    { id: "failed", label: qsTr("Failed"), tone: Theme.error }
+                    { id: "ready", label: qsTr("Ready to convert"), tone: "neutral", icon: "" },
+                    { id: "converting", label: qsTr("Converting"), tone: "info", icon: "loader" },
+                    { id: "sending", label: qsTr("On its way"), tone: "info", icon: "upload" },
+                    { id: "done", label: qsTr("Installed"), tone: "ok", icon: "check" },
+                    { id: "failed", label: qsTr("Failed"), tone: "error", icon: "warning" }
                 ]
-                Rectangle {
-                    id: stageChip
+                Tag {
                     required property var modelData
-                    required property int index
                     readonly property int n: stages.counts[modelData.id]
                     // Failures only when there are some.
                     visible: modelData.id !== "failed" || n > 0
-                    implicitWidth: stageRow.implicitWidth + 26
-                    implicitHeight: 32
-                    radius: height / 2
-                    color: n > 0 ? Theme.controlFill : "transparent"
-                    border.width: 1
-                    border.color: Theme.light ? Qt.rgba(1, 1, 1, n > 0 ? 0.9 : 0.5) : Theme.glassEdge
-                    opacity: n > 0 ? 1 : 0.6
-                    Row {
-                        id: stageRow
-                        anchors.centerIn: parent
-                        spacing: 8
-                        // The step's number, in a small disc of its colour.
-                        Rectangle {
-                            visible: stageChip.modelData.id !== "failed"
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 18
-                            height: 18
-                            radius: 9
-                            color: Theme.alpha(stageChip.modelData.tone, stageChip.n > 0 ? 0.22 : 0.10)
-                            border.width: 1
-                            border.color: Theme.alpha(stageChip.modelData.tone, 0.6)
-                            Text {
-                                anchors.centerIn: parent
-                                text: stageChip.index + 1
-                                color: Theme.light ? Qt.darker(stageChip.modelData.tone, 1.3) : stageChip.modelData.tone
-                                font.family: Theme.fontMono
-                                font.pixelSize: 10
-                                font.weight: Font.Bold
-                            }
-                        }
-                        Icon {
-                            visible: stageChip.modelData.id === "failed"
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: "warning"
-                            size: 14
-                            color: Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: stageChip.modelData.label
-                            color: stageChip.n > 0 ? Theme.ink : Theme.textSecondary
-                            font.pixelSize: 12
-                            font.weight: Font.Medium
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: stageChip.n
-                            color: Theme.textSecondary
-                            font.family: Theme.fontMono
-                            font.pixelSize: 11
-                        }
-                    }
+                    tone: n > 0 ? modelData.tone : "neutral"
+                    iconName: modelData.icon
+                    text: modelData.label + " · " + n
                 }
             }
         }
@@ -347,7 +292,7 @@ Item {
 
             ShelfTile.EmptyState {
                 anchors.centerIn: parent
-                width: Math.min(500, parent.width - 32)
+                width: Math.min(Theme.stateViewWidth, parent.width - 2 * Theme.space4)
                 heading: qsTr("Your PS1 and PS2 games, ready for the console")
                 line: qsTr("Choose the folder with your disc images (.iso, .bin/.cue, .img). The app "
                            + "finds which are PS1 and PS2 games, converts them into PS4 packages, "
@@ -356,6 +301,7 @@ Item {
                     text: qsTr("Choose games folder…")
                     iconName: "folder-open"
                     primary: true
+                    large: true
                     onClicked: gamesFolderDialog.open()
                 }
             }
@@ -367,7 +313,8 @@ Item {
             visible: root.tab === 0
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.topMargin: 14
+            Layout.topMargin: Theme.space4
+            searchField: search
             onVisibleChanged: if (visible) forceActiveFocus()
         }
         Binding { target: shelf; property: "active"; value: root.visible && root.tab === 0 }
@@ -377,79 +324,67 @@ Item {
             visible: root.tab === 2
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.topMargin: 14
+            Layout.topMargin: Theme.space4
         }
 
         // ── the games: as many to a row as fit, as the library lays them out
         Item {
+            id: discArea
             visible: root.tab === 1 && games.gamesFolder.length > 0
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.topMargin: 6
+            Layout.topMargin: Theme.space4
+
+            // The library's grid: tiles of one width, left on the page's edge.
+            readonly property int tileWidth: Theme.gameTile + 2 * Theme.space2
+            readonly property int fits: Math.max(1, Math.floor((width + Theme.gameTileGap) / (tileWidth + Theme.gameTileGap)))
 
             Flickable {
                 id: gamesScroll
                 anchors.fill: parent
-                // Room for the cards' halo and lift on hover.
-                anchors.leftMargin: -14
-                anchors.rightMargin: -14
+                // Room for the focus ring around the tiles on the edge.
+                anchors.leftMargin: -Theme.space1
+                anchors.rightMargin: -Theme.space1
                 clip: true
                 contentWidth: width
-                contentHeight: gamesFlow.height + gamesFlow.y + (root.selected.length > 0 ? 90 : 16)
+                contentHeight: gamesFlow.height + (root.selected.length > 0 ? Theme.space12 + Theme.space6 : Theme.space4)
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-                // The same cards as the library's, in the same grid.
+                // The same tiles as the library's, in the same grid.
                 Grid {
                     id: gamesFlow
-                    // As many as fit, left-aligned, the shelf's gutter (5: the frame around a tile).
-                    readonly property int fits: Math.max(1, Math.floor((gamesScroll.width - 28 - 10 + Theme.gameTileGap)
-                                                                       / (Theme.gameTile + Theme.gameTileGap)))
-                    readonly property int cell: Theme.gameTile + Theme.gameTileGap
-                    x: 14
-                    y: 16
-                    columns: fits
+                    x: Theme.space1
+                    columns: discArea.fits
+                    columnSpacing: Theme.gameTileGap
+                    rowSpacing: Theme.gameTileGap
 
                     Repeater {
                         model: games.games
-                        Item {
+                        GameCard {
                             required property var modelData
-                            width: gamesFlow.cell
-                            height: Theme.gameTile + Theme.gameTileNames
-                            GameCard {
-                                id: gameCard
-                                x: framePadding
-                                game: parent.modelData
-                                checked: root.isSelected(parent.modelData.path)
-                                progress: games.progress[parent.modelData.path] || null
-                                onToggle: root.toggle(parent.modelData.path)
-                                onOpen: gameDialog.begin([parent.modelData])
-                            }
+                            game: modelData
+                            checked: root.isSelected(modelData.path)
+                            progress: games.progress[modelData.path] || null
+                            onToggle: root.toggle(modelData.path)
+                            onOpen: gameDialog.begin([modelData])
                         }
                     }
                 }
             }
 
-            // Looking: the shape of the cards about to come.
+            // Looking: the shape of the tiles about to come.
             Grid {
                 id: discSkeletons
                 visible: games.scanning && games.games.length === 0
-                readonly property int fits: Math.max(1, Math.floor((parent.width - 10 + Theme.gameTileGap)
-                                                                   / (Theme.gameTile + Theme.gameTileGap)))
-                readonly property int cell: Theme.gameTile + Theme.gameTileGap
-                y: 16
-                columns: fits
+                columns: discArea.fits
+                columnSpacing: Theme.gameTileGap
+                rowSpacing: Theme.gameTileGap
                 Repeater {
-                    model: discSkeletons.visible ? discSkeletons.fits * 2 : 0
-                    Item {
+                    model: discSkeletons.visible ? discSkeletons.columns * 2 : 0
+                    SkeletonTile {
                         required property int index
-                        width: discSkeletons.cell
-                        height: Theme.gameTile + Theme.gameTileNames
-                        SkeletonTile {
-                            x: 5
-                            artSize: Theme.gameTile
-                            delay: (parent.index % discSkeletons.fits) * 90
-                        }
+                        delay: (index % discSkeletons.columns) * Theme.fast
                     }
                 }
             }
@@ -457,7 +392,7 @@ Item {
             // Found nothing.
             ShelfTile.EmptyState {
                 anchors.centerIn: parent
-                width: Math.min(440, parent.width - 32)
+                width: Math.min(Theme.stateViewWidth, parent.width - 2 * Theme.space4)
                 visible: !games.scanning && games.games.length === 0
                 heading: qsTr("No discs here")
                 line: qsTr("No PS1 or PS2 discs in this folder.")
@@ -465,50 +400,34 @@ Item {
                     text: qsTr("Change the games folder")
                     iconName: "folder-open"
                     primary: true
+                    large: true
                     onClicked: gamesFolderDialog.open()
                 }
             }
 
-            // ── with several selected, what to do with them: on glass
-            // floating over the cards
-            Plate {
-                level: "secondary"
+            // ── with several selected, what to do with them, on a pill
+            // floating over the tiles
+            ShelfTile.SelectionBar {
+                visible: root.selected.length > 0 && root.tab === 1
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: root.selected.length > 0 && root.tab === 1 ? 8 : -height - 16
-                Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.normal; easing.type: Theme.easeOut } }
-                visible: anchors.bottomMargin > -height - 12
-                width: Math.min(parent.width - 16, bar.implicitWidth + 32)
-                height: 60
-                radius: 30
-                RowLayout {
-                    id: bar
-                    anchors.fill: parent
-                    anchors.leftMargin: 22
-                    anchors.rightMargin: 12
-                    spacing: 10
-                    Text {
-                        text: qsTr("%n selected", "", root.selected.length)
-                        color: Theme.ink
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: 16
-                        font.weight: Font.Bold
-                    }
-                    StyledToolButton {
-                        iconName: "close"
-                        iconSize: 14
-                        Accessible.name: ToolTip.text
-                        ToolTip.visible: hovered
-                        ToolTip.text: qsTr("Clear the selection")
-                        onClicked: root.selected = []
-                    }
-                    Item { Layout.fillWidth: true; implicitWidth: 12 }
-                    StyledButton {
-                        text: qsTr("Continue…")
-                        iconName: "package-plus"
-                        primary: true
-                        onClicked: gameDialog.begin(root.selectedGames())
-                    }
+                anchors.bottomMargin: Theme.space4
+                text: qsTr("%n selected", "", root.selected.length)
+                StyledButton {
+                    chip: true
+                    primary: true
+                    text: qsTr("Continue…")
+                    iconName: "package-plus"
+                    onClicked: gameDialog.begin(root.selectedGames())
+                }
+                StyledToolButton {
+                    chip: true
+                    iconName: "close"
+                    Accessible.name: ToolTip.text
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Clear the selection")
+                    ToolTip.delay: Theme.tooltipDelay
+                    onClicked: root.selected = []
                 }
             }
         }
@@ -517,6 +436,15 @@ Item {
     GameDialog {
         id: gameDialog
         onStarted: root.selected = []
+    }
+
+    // Packages of this PC to install, as a drop on the window's first target.
+    FileDialog {
+        id: packagePicker
+        title: qsTr("Packages to install")
+        fileMode: FileDialog.OpenFiles
+        nameFilters: [qsTr("Packages (*.pkg)"), qsTr("All files (*)")]
+        onAccepted: app.dropUrls(selectedFiles, app.canInstallDirectly ? 0 : 1)
     }
 
     FolderDialog {

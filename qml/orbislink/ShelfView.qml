@@ -3,10 +3,13 @@
 // The games page's library (`shelf`): every place games can be, as the
 // console shows its library and folders. Home has the places — the console's
 // library, data/pkg and USB drives, this PC's USB drives, Desktop, Downloads,
-// drives and folders added by hand — each with the covers of the first
-// games in it. Opening one shows its folders (with their own covers) and its
-// games as cards, the same look all the way down; the path above leads back.
-// Arrow keys move, Enter opens, Escape or Backspace go back.
+// drives and folders added by hand — as cards of a row. Opening one shows
+// its folders and its games as 16:9 tiles, the same look all the way down;
+// the place bar above leads back (Library › Console library) and holds the
+// places' own actions and the filters. A game picked shows its details and
+// what can be done with it in the inspector beside the grid, or in a dialog
+// when the page is narrow. Arrow keys move, Enter opens, Escape or
+// Backspace go back.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
@@ -23,12 +26,58 @@ FocusScope {
     property string restoreKey: ""
 
     readonly property bool home: shelf.level === "home"
-    readonly property int tile: home ? Theme.placeTile : Theme.gameTile
-    // A card and its gap: one grid, left-aligned on the page's edge, the
-    // same gutter everywhere (the converter's grid is the same).
-    readonly property int baseCell: tile + Theme.gameTileGap
-    readonly property int cellWidth: baseCell
-    readonly property int cellHeight: tile + Theme.gameTileNames
+    // The search field and the Select button live in the page's tab row
+    // (GamesView), beside the tabs: the page tells the library which.
+    property Item searchField: null
+    // The grid: places as cards of the row at home, as many as fit at
+    // their least width; games and folders as tiles of one width, left on
+    // the page's edge (the converter's grid is the same).
+    readonly property real gridWidth: Math.max(0, list.width - 2 * Theme.space1)
+    readonly property int homeColumns: Math.max(1, Math.floor((gridWidth + Theme.cardGap) / (Theme.placeCard + Theme.cardGap)))
+    readonly property int placeWidth: Math.floor((gridWidth - (homeColumns - 1) * Theme.cardGap) / homeColumns)
+    readonly property int tileWidth: Theme.gameTile + 2 * Theme.space2
+    readonly property int tileHeight: Math.round(Theme.gameTile * 9 / 16) + Theme.gameTileNames + 4 * Theme.space2
+    readonly property int tileColumns: Math.max(1, Math.floor((gridWidth + Theme.gameTileGap) / (tileWidth + Theme.gameTileGap)))
+    readonly property int cellWidth: home ? placeWidth + Theme.cardGap : tileWidth + Theme.gameTileGap
+    readonly property int cellHeight: home ? Theme.placeCardHeight + Theme.cardGap : tileHeight + Theme.gameTileGap
+    // The inspector beside the grid, from a page wide enough for both;
+    // narrower, a game's details open in a dialog.
+    readonly property bool wide: width >= Theme.gamesInspectorFrom
+    readonly property bool inspecting: wide && !home && shelf.count > 0
+    onInspectingChanged: {
+        follow()
+        if (inspecting)
+            detailsDialog.close()
+    }
+    onCurrentChanged: follow()
+    // The inspector shows the card picked.
+    function follow() {
+        if (inspecting && shelf.count > 0) {
+            details.index = Math.min(current, shelf.count - 1)
+            details.card = shelf.card(details.index)
+        }
+    }
+    // The console's places, while its FTP does not answer: one banner over
+    // them instead of a row of faded cards (This PC's places still work).
+    property bool consoleDown: false
+    function readConsoleDown() {
+        var down = false
+        if (home)
+            for (var i = 0; i < shelf.count; ++i) {
+                var card = shelf.card(i)
+                if (card.kind === "console" && card.available === false)
+                    down = true
+            }
+        consoleDown = down
+    }
+    function hiddenRow(cards) {
+        if (!consoleDown || cards.length === 0)
+            return false
+        for (var i = 0; i < cards.length; ++i)
+            if (cards[i].kind !== "console" || cards[i].available !== false)
+                return false
+        return true
+    }
     // Several picked at once, by their cards' keys, to do one thing to all.
     property bool picking: false
     property var picked: ({})
@@ -313,7 +362,8 @@ FocusScope {
             keys.push(card.key)
             trail = keys
             shelf.openCard(index)
-        } else {
+        } else if (!inspecting) {
+            // Beside the grid it shows by itself; narrower, in a dialog.
             details.show(index)
         }
     }
@@ -327,7 +377,7 @@ FocusScope {
         return true
     }
 
-    Binding { target: shelf; property: "columns"; value: Math.max(1, Math.floor((list.width - 16 - 10 + Theme.gameTileGap) / view.baseCell)) }
+    Binding { target: shelf; property: "columns"; value: view.home ? view.homeColumns : view.tileColumns }
 
     Connections {
         target: shelf
@@ -344,388 +394,360 @@ FocusScope {
                 view.restoreKey = ""
             else if (view.current >= shelf.count)
                 view.current = Math.max(0, shelf.count - 1)
+            view.readConsoleDown()
+            view.follow()
         }
         function onNotice(message, error) { toast.show(message, error) }
     }
 
     // What the page's head asks of the library (its actions live there).
     function organize() { organizeDialog.begin(shelf.title) }
-    function addPlace(from) { addMenu.popup(from, 0, from.height + 4) }
+    function addPlace(from) { addMenu.popup(from, 0, from.height + Theme.space1) }
     function managePlaces() { places.open() }
+    function focusList() { list.forceActiveFocus() }
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 12
+        spacing: Theme.space4
 
-        // ── inside a place: the way back, where it is, and the path above
+        // ── the place bar: the way back and where it is (Library › Console
+        // library), the places' own actions, then what is shown — only
+        // games or everything, the filter, the order. When the two halves do
+        // not fit side by side, the filters take a line of their own.
+        Item {
+            id: placeBar
+            Layout.fillWidth: true
+            readonly property real lastNeed: Math.min(Math.ceil(lastCrumb.implicitWidth), Theme.footerStatusMin)
+            readonly property real leftNeed: whereRow.implicitWidth - lastCrumb.implicitWidth + lastNeed
+            readonly property bool stacked: width > 0 && filterRow.visible
+                                            && leftNeed + Theme.space4 + filterRow.implicitWidth > width
+            implicitHeight: stacked ? whereRow.implicitHeight + Theme.space2 + filterRow.implicitHeight
+                                    : Math.max(whereRow.implicitHeight, filterRow.implicitHeight)
+
+            RowLayout {
+                id: whereRow
+                y: placeBar.stacked ? 0 : Math.round((placeBar.height - height) / 2)
+                width: placeBar.stacked || !filterRow.visible ? placeBar.width
+                                                               : placeBar.width - filterRow.implicitWidth - Theme.space4
+                spacing: Theme.space2
+                StyledToolButton {
+                    visible: !view.home
+                    chip: true
+                    iconName: "arrow-left"
+                    Accessible.name: ToolTip.text
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Back (Esc)")
+                    ToolTip.delay: Theme.tooltipDelay
+                    onClicked: view.goBack()
+                }
+                // The path that leads back: the places above as links, the
+                // one shown in bold.
+                Repeater {
+                    model: shelf.crumbs.length > 1 ? shelf.crumbs.slice(0, shelf.crumbs.length - 1) : []
+                    RowLayout {
+                        id: crumbRow
+                        required property var modelData
+                        required property int index
+                        spacing: Theme.space1
+                        StyledButton {
+                            subtle: true
+                            chip: true
+                            text: crumbRow.modelData.title
+                            maximumWidth: Theme.footerStatusMin
+                            onClicked: {
+                                view.trail = view.trail.slice(0, Math.max(0, crumbRow.index))
+                                shelf.goTo(crumbRow.index)
+                            }
+                        }
+                        Icon {
+                            Layout.alignment: Qt.AlignVCenter
+                            name: "chevron-right"
+                            size: Theme.iconInline
+                            color: Theme.textSecondary
+                        }
+                    }
+                }
+                ElideText {
+                    id: lastCrumb
+                    // Whole when there is room (a fractional width would cut it).
+                    Layout.preferredWidth: Math.ceil(implicitWidth)
+                    Layout.alignment: Qt.AlignVCenter
+                    text: shelf.crumbs.length > 0 ? shelf.crumbs[shelf.crumbs.length - 1].title : shelf.title
+                    textFormat: Text.PlainText
+                    color: Theme.textPrimary
+                    font: Theme.typeBodyStrong
+                    Accessible.role: Accessible.Heading
+                }
+                StyledButton {
+                    chip: true
+                    iconName: "folder"
+                    text: qsTr("Places")
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Manage the places")
+                    ToolTip.delay: Theme.tooltipDelay
+                    onClicked: view.managePlaces()
+                }
+                StyledToolButton {
+                    id: addPlaceButton
+                    chip: true
+                    iconName: "plus"
+                    Accessible.name: ToolTip.text
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Add a place to the library")
+                    ToolTip.delay: Theme.tooltipDelay
+                    onClicked: view.addPlace(addPlaceButton)
+                }
+                // A folder of this PC: its packages renamed and put in order.
+                StyledToolButton {
+                    visible: shelf.canOrganize
+                    chip: true
+                    iconName: "list-ordered"
+                    Accessible.name: ToolTip.text
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Organise the packages in this folder")
+                    ToolTip.delay: Theme.tooltipDelay
+                    onClicked: view.organize()
+                }
+                Item { Layout.fillWidth: true }
+            }
+
+            RowLayout {
+                id: filterRow
+                x: placeBar.stacked ? 0 : placeBar.width - width
+                y: placeBar.stacked ? whereRow.implicitHeight + Theme.space2 : Math.round((placeBar.height - height) / 2)
+                width: Math.min(implicitWidth, placeBar.width)
+                spacing: Theme.space2
+                // Only what holds games (and the folders on the way to
+                // them), or everything the places hold.
+                SegmentedControl {
+                    model: [qsTr("Only games"), qsTr("Everything")]
+                    currentIndex: shelf.onlyGames ? 0 : 1
+                    Accessible.name: qsTr("What the places show")
+                    onActivated: (index) => shelf.onlyGames = index === 0
+                }
+                StyledButton {
+                    id: filterButton
+                    visible: !view.home
+                    chip: true
+                    iconName: "filter"
+                    opensMenu: true
+                    text: shelf.filter === "pending" ? qsTr("New on this PC")
+                        : shelf.filter === "games" ? qsTr("Games") : shelf.filter === "pkg" ? qsTr("PKG files")
+                        : shelf.filter === "folders" ? qsTr("Folders") : shelf.filter === "other" ? qsTr("Other")
+                        : qsTr("Filter")
+                    onClicked: filterMenu.popup(filterButton, 0, height + Theme.space1)
+                }
+                StyledButton {
+                    id: sortButton
+                    visible: !view.home
+                    chip: true
+                    iconName: "arrow-up-down"
+                    opensMenu: true
+                    text: shelf.sort === "name" ? qsTr("Name") : shelf.sort === "date" ? qsTr("Date") : qsTr("Type")
+                    onClicked: sortMenu.popup(sortButton, 0, height + Theme.space1)
+                }
+            }
+        }
+
+        // ── the grid, and beside it the inspector
         RowLayout {
             Layout.fillWidth: true
-            visible: !view.home
-            spacing: 10
-            StyledToolButton {
-                iconName: "chevron-left"
-                Layout.alignment: Qt.AlignVCenter
-                Accessible.name: ToolTip.text
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Back (Esc)")
-                onClicked: view.goBack()
-            }
-            ColumnLayout {
+            Layout.fillHeight: true
+            spacing: Theme.space6
+
+            Item {
                 Layout.fillWidth: true
-                spacing: 1
-                // The path that leads back, as small links.
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: 4
-                    Repeater {
-                        model: shelf.crumbs
-                        Row {
-                            id: crumbRow
-                            required property var modelData
-                            required property int index
-                            visible: index < shelf.crumbs.length - 1
-                            spacing: 4
-                            Text {
-                                text: "›"
-                                visible: crumbRow.index > 0
-                                color: Theme.textMuted
-                                font.pixelSize: 11
+                Layout.fillHeight: true
+
+                ListView {
+                    id: list
+                    anchors.fill: parent
+                    // Room for the focus ring around the tiles on the edge.
+                    anchors.leftMargin: -Theme.space1
+                    anchors.rightMargin: -Theme.space1
+                    // Room for the bar of what to do with the games picked.
+                    bottomMargin: view.picking ? Theme.space12 + Theme.space6 : Theme.space4
+                    clip: true
+                    focus: true
+                    model: shelf.rows
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.List
+                    Accessible.name: shelf.title
+
+                    // A new place comes in with a fade (Motion Full and Reduced).
+                    NumberAnimation {
+                        id: enter
+                        target: list
+                        property: "opacity"
+                        from: 0
+                        to: 1
+                        duration: Theme.normal
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.ease
+                    }
+
+                    Keys.onPressed: (event) => {
+                        var handled = true
+                        switch (event.key) {
+                        case Qt.Key_Left: view.select(view.current - 1); break
+                        case Qt.Key_Right: view.select(view.current + 1); break
+                        case Qt.Key_Up: view.select(shelf.neighbour(view.current, -1)); break
+                        case Qt.Key_Down: view.select(shelf.neighbour(view.current, 1)); break
+                        case Qt.Key_Home: view.select(0); break
+                        case Qt.Key_End: view.select(shelf.count - 1); break
+                        case Qt.Key_Return:
+                        case Qt.Key_Enter:
+                        case Qt.Key_Space: view.activate(view.current, event.modifiers); break
+                        case Qt.Key_Escape:
+                            if (view.picking) {
+                                view.stopPicking()
+                                break
                             }
+                            handled = view.goBack()
+                            break
+                        case Qt.Key_Backspace: handled = view.goBack(); break
+                        default:
+                            if (view.picking && event.matches(StandardKey.SelectAll)) {
+                                view.pickAll()
+                            } else if (event.matches(StandardKey.Find) && view.searchField) {
+                                view.searchField.forceActiveFocus()
+                                view.searchField.selectAll()
+                            } else
+                                handled = false
+                        }
+                        event.accepted = handled
+                    }
+
+                    delegate: Item {
+                        id: row
+                        required property string header
+                        required property int count
+                        required property var cards
+                        readonly property bool hidden: row.header.length === 0 && view.hiddenRow(row.cards)
+                        readonly property bool banner: row.header === "console" && view.consoleDown
+                        width: list.width
+                        height: hidden ? 0 : row.header.length > 0
+                                ? Theme.space10 + (banner ? consoleBanner.height + Theme.space3 : 0)
+                                : view.cellHeight
+                        visible: !hidden
+
+                        // A section's heading: its name and how many, as a
+                        // group label and a count tag.
+                        RowLayout {
+                            visible: row.header.length > 0
+                            x: Theme.space1
+                            // The tag's height with or without it: one baseline for every heading.
+                            height: Theme.tagHeight
+                            y: Theme.space10 - Theme.space3 - height
+                            spacing: Theme.space2
                             Text {
-                                id: crumb
-                                readonly property bool last: crumbRow.index === shelf.crumbs.length - 1
-                                text: crumbRow.modelData.title
-                                color: crumbArea.containsMouse ? Theme.accentHover : Theme.accent
-                                font.pixelSize: 11
-                                font.weight: Font.DemiBold
-                                font.underline: crumbArea.containsMouse
-                                MouseArea {
-                                    id: crumbArea
-                                    anchors.fill: parent
-                                    anchors.margins: -4
-                                    enabled: !crumb.last
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        view.trail = view.trail.slice(0, Math.max(0, crumbRow.index - 1))
-                                        shelf.goTo(crumbRow.index)
+                                text: view.sectionLabel(row.header)
+                                textFormat: Text.PlainText
+                                color: Theme.textPrimary
+                                font: Theme.typeGroupLabel
+                                Accessible.role: Accessible.Heading
+                            }
+                            Tag {
+                                visible: !row.banner
+                                text: row.count
+                                mono: true
+                            }
+                        }
+                        // The console does not answer: said once, over its places.
+                        Banner {
+                            id: consoleBanner
+                            visible: row.banner
+                            x: Theme.space1
+                            y: Theme.space10
+                            width: list.width - 2 * Theme.space1
+                            tone: "error"
+                            text: qsTr("%1 is not answering: its places come back when it answers. Check that it is "
+                                       + "on, on this network, and that its FTP is running.").arg(app.consoleName)
+                            StyledButton {
+                                chip: true
+                                primary: true
+                                iconName: "refresh"
+                                text: qsTr("Try again")
+                                onClicked: {
+                                    app.checkServicesNow()
+                                    shelf.refresh()
+                                }
+                            }
+                            StyledButton {
+                                chip: true
+                                text: qsTr("Console settings")
+                                onClicked: window.openSettings(0)
+                            }
+                        }
+
+                        Row {
+                            visible: row.header.length === 0
+                            x: Theme.space1
+                            spacing: 0
+                            Repeater {
+                                model: row.header.length === 0 && !row.hidden ? row.cards : []
+                                delegate: Item {
+                                    id: cell
+                                    required property var modelData
+                                    width: view.cellWidth
+                                    height: view.cellHeight
+                                    readonly property bool picked: view.current === modelData.index
+
+                                    SourceCard {
+                                        visible: cell.modelData.card === "source"
+                                        width: view.placeWidth
+                                        height: Theme.placeCardHeight
+                                        info: visible ? cell.modelData : ({})
+                                        selected: cell.picked
+                                        focused: list.activeFocus
+                                        onActivated: (modifiers) => view.activate(cell.modelData.index, modifiers)
+                                    }
+                                    FolderCard {
+                                        visible: cell.modelData.card === "folder"
+                                        info: visible ? cell.modelData : ({})
+                                        selected: cell.picked
+                                        focused: list.activeFocus
+                                        onActivated: (modifiers) => view.activate(cell.modelData.index, modifiers)
+                                    }
+                                    TitleCard {
+                                        visible: cell.modelData.card === "title"
+                                        info: visible ? cell.modelData : ({})
+                                        selected: cell.picked
+                                        focused: list.activeFocus
+                                        picking: view.picking && view.pickable(cell.modelData)
+                                        checked: view.picked[cell.modelData.key] === true
+                                        onActivated: (modifiers) => view.activate(cell.modelData.index, modifiers)
                                     }
                                 }
                             }
                         }
                     }
                 }
-                Text {
-                    Layout.fillWidth: true
-                    text: shelf.title
-                    color: Theme.ink
-                    font.pixelSize: Theme.fontHeading
-                    font.family: Theme.fontDisplay
-                    font.weight: Font.Bold
-                    font.letterSpacing: -0.2
-                    elide: Text.ElideRight
-                }
-            }
-            StyledButton {
-                chip: true
-                iconName: view.picking ? "close" : "square-check"
-                text: view.picking ? qsTr("Done") : qsTr("Select")
-                ToolTip.visible: hovered && !view.picking
-                ToolTip.text: qsTr("Pick several games and do one thing to all of them")
-                onClicked: view.picking ? view.stopPicking() : (view.picking = true)
-            }
-        }
 
-        // ── what is shown: only games or everything, the filter, the order,
-        // the search — one toolbar, a bar of glass
-        Plate {
-            Layout.fillWidth: true
-            implicitHeight: 46
-            radius: height / 2
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 6
-                anchors.rightMargin: 6
-                spacing: 8
-
-                // Only what holds games (and the folders on the way to them), or
-                // everything the places hold: a two-way segmented switch.
-                Rectangle {
-                    id: scope
-                    implicitWidth: scopeRow.implicitWidth + 6
-                    implicitHeight: 34
-                    radius: height / 2
-                    color: Theme.light ? Theme.lightTrack : Qt.rgba(0, 0, 0, 0.20)
-                    border.width: 1
-                    border.color: Theme.light ? Theme.lightHairline : Theme.glassEdge
-                    Row {
-                        id: scopeRow
-                        anchors.centerIn: parent
-                        spacing: 2
-                        Repeater {
-                            model: [[true, qsTr("Only games")], [false, qsTr("Everything")]]
-                            AbstractButton {
-                                id: scopeButton
-                                required property var modelData
-                                readonly property bool on: shelf.onlyGames === modelData[0]
-                                implicitWidth: scopeLabel.implicitWidth + 26
-                                implicitHeight: 28
-                                text: modelData[1]
-                                checkable: false
-                                Accessible.role: Accessible.RadioButton
-                                Accessible.checked: on
-                                onClicked: shelf.onlyGames = modelData[0]
-                                HoverHandler { cursorShape: Qt.PointingHandCursor }
-                                background: Rectangle {
-                                    radius: height / 2
-                                    color: scopeButton.on ? (Theme.light ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, 0.13))
-                                         : scopeButton.hovered ? Theme.controlFill : "transparent"
-                                    border.width: scopeButton.visualFocus ? 2 : scopeButton.on ? 1 : 0
-                                    border.color: scopeButton.visualFocus ? Theme.alpha(Theme.accent, 0.55)
-                                                : Theme.light ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.06)
-                                    Behavior on color { ColorAnimation { duration: Theme.fast } }
-                                }
-                                contentItem: Text {
-                                    id: scopeLabel
-                                    text: scopeButton.text
-                                    horizontalAlignment: Text.AlignHCenter
-                                    verticalAlignment: Text.AlignVCenter
-                                    color: scopeButton.on ? Theme.ink : Theme.textSecondary
-                                    font.pixelSize: 12
-                                    font.weight: scopeButton.on ? Font.DemiBold : Font.Medium
-                                }
-                            }
-                        }
-                    }
-                }
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    visible: !view.home
-                    chip: true
-                    iconName: "filter"
-                    text: shelf.filter === "pending" ? qsTr("New on this PC")
-                        : shelf.filter === "games" ? qsTr("Games") : shelf.filter === "pkg" ? qsTr("PKG files")
-                        : shelf.filter === "folders" ? qsTr("Folders") : shelf.filter === "other" ? qsTr("Other")
-                        : qsTr("Filter")
-                    onClicked: filterMenu.popup(this, 0, height + 4)
-                }
-                StyledButton {
-                    visible: !view.home
-                    chip: true
-                    iconName: "arrow-up-down"
-                    text: shelf.sort === "name" ? qsTr("Name") : shelf.sort === "date" ? qsTr("Date") : qsTr("Type")
-                    onClicked: sortMenu.popup(this, 0, height + 4)
-                }
-                StyledField {
-                    id: search
-                    // Fills what the row has left, up to 240: an item that
-                    // does not fill keeps its preferred width and would run
-                    // past the bar when the page is narrow.
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 240
-                    Layout.maximumWidth: 240
-                    Layout.minimumWidth: 120
-                    Layout.preferredHeight: Theme.controlHeight
-                    leftPadding: 34
-                    placeholderText: view.home || shelf.level === "search" ? qsTr("Search every place") : qsTr("Search here")
-                    text: shelf.query
-                    onTextEdited: shelf.query = text
-                    Keys.onEscapePressed: {
-                        text = ""
-                        shelf.query = ""
-                        list.forceActiveFocus()
-                    }
-                    Keys.onDownPressed: list.forceActiveFocus()
-                    Icon {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 12
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: "search"
-                        size: 15
-                        color: Theme.textSecondary
-                    }
-                }
-            }
-        }
-
-        // ── the cards, in rows
-        Item {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-
-            ListView {
-                id: list
-                anchors.fill: parent
-                // Room for the picked card's zoom and frame.
-                anchors.leftMargin: -8
-                anchors.rightMargin: -8
-                topMargin: 4
-                // Room for the bar of what to do with the games picked.
-                bottomMargin: view.picking ? 88 : 16
-                clip: true
-                focus: true
-                model: shelf.rows
-                boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                activeFocusOnTab: true
-
-                transform: Translate { id: slide }
-                SequentialAnimation {
-                    id: enter
-                    ParallelAnimation {
-                        NumberAnimation { target: list; property: "opacity"; from: 0.0; to: 1.0; duration: Theme.normal; easing.type: Theme.easeOut }
-                        NumberAnimation { target: slide; property: "x"; from: 18; to: 0; duration: Theme.normal; easing.type: Theme.easeOut }
-                    }
-                }
-
-                Keys.onPressed: (event) => {
-                    var handled = true
-                    switch (event.key) {
-                    case Qt.Key_Left: view.select(view.current - 1); break
-                    case Qt.Key_Right: view.select(view.current + 1); break
-                    case Qt.Key_Up: view.select(shelf.neighbour(view.current, -1)); break
-                    case Qt.Key_Down: view.select(shelf.neighbour(view.current, 1)); break
-                    case Qt.Key_Home: view.select(0); break
-                    case Qt.Key_End: view.select(shelf.count - 1); break
-                    case Qt.Key_Return:
-                    case Qt.Key_Enter:
-                    case Qt.Key_Space: view.activate(view.current, event.modifiers); break
-                    case Qt.Key_Escape:
-                        if (view.picking) {
-                            view.stopPicking()
-                            break
-                        }
-                        handled = view.goBack()
-                        break
-                    case Qt.Key_Backspace: handled = view.goBack(); break
-                    default:
-                        if (view.picking && event.matches(StandardKey.SelectAll)) {
-                            view.pickAll()
-                        } else if (event.matches(StandardKey.Find)) {
-                            search.forceActiveFocus()
-                            search.selectAll()
-                        } else
-                            handled = false
-                    }
-                    event.accepted = handled
-                }
-
-                delegate: Item {
-                    id: row
-                    required property string header
-                    required property int count
-                    required property var cards
-                    width: list.width
-                    height: header.length > 0 ? 40 : view.cellHeight
-
-                    // A section's heading: its name in champagne capitals, how
-                    // many in mono, then a hairline to the edge.
-                    RowLayout {
-                        visible: row.header.length > 0
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 8
-                        anchors.bottomMargin: 6
-                        spacing: 10
-                        Eyebrow {
-                            text: view.sectionLabel(row.header)
-                        }
-                        Text {
-                            text: row.count
-                            color: Theme.textSecondary
-                            font: Theme.typeMonoSmall
-                        }
-                        Rectangle {
-                            Layout.fillWidth: true
-                            height: 1
-                            color: Theme.glassEdge
-                        }
-                    }
-
-                    Row {
-                        visible: row.header.length === 0
-                        x: 8
-                        y: 8
-                        Repeater {
-                            model: row.header.length === 0 ? row.cards : []
-                            delegate: Item {
-                                id: cell
-                                required property var modelData
-                                width: view.cellWidth
-                                height: view.cellHeight
-                                readonly property bool picked: view.current === modelData.index
-
-                                SourceCard {
-                                    visible: cell.modelData.card === "source"
-                                    x: framePadding
-                                    artSize: view.tile
-                                    info: visible ? cell.modelData : ({})
-                                    selected: cell.picked
-                                    onActivated: (modifiers) => view.activate(cell.modelData.index, modifiers)
-                                }
-                                FolderCard {
-                                    visible: cell.modelData.card === "folder"
-                                    x: framePadding
-                                    artSize: view.tile
-                                    info: visible ? cell.modelData : ({})
-                                    selected: cell.picked
-                                    onActivated: (modifiers) => view.activate(cell.modelData.index, modifiers)
-                                }
-                                TitleCard {
-                                    visible: cell.modelData.card === "title"
-                                    x: framePadding
-                                    artSize: view.tile
-                                    info: visible ? cell.modelData : ({})
-                                    selected: cell.picked
-                                    picking: view.picking && view.pickable(cell.modelData)
-                                    checked: view.picked[cell.modelData.key] === true
-                                    onActivated: (modifiers) => view.activate(cell.modelData.index, modifiers)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // ── what to do with the games picked, on glass floating over the
-            // cards
-            Plate {
-                id: pickBar
-                level: "secondary"
-                visible: view.picking
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 12
-                width: Math.min(parent.width - 16, pickRow.implicitWidth + 32)
-                height: 58
-                radius: 29
-                z: 5
-                readonly property int count: view.pickedKeys.length
-                RowLayout {
-                    id: pickRow
-                    anchors.fill: parent
-                    anchors.leftMargin: 22
-                    anchors.rightMargin: 10
-                    spacing: 8
-                    Text {
-                        Layout.fillWidth: true
-                        text: pickBar.count === 0 ? qsTr("Click the games to pick them; Shift+click picks a run")
-                                                  : qsTr("%n picked", "", pickBar.count)
-                        color: pickBar.count === 0 ? Theme.textSecondary : Theme.ink
-                        font.family: pickBar.count === 0 ? Theme.fontSans : Theme.fontDisplay
-                        font.pixelSize: pickBar.count === 0 ? 13 : 16
-                        font.weight: pickBar.count === 0 ? Font.Normal : Font.Bold
-                        elide: Text.ElideRight
-                    }
+                // ── what to do with the games picked, on a pill floating
+                // over the grid
+                ShelfTile.SelectionBar {
+                    id: pickBar
+                    visible: view.picking
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: Theme.space4
+                    z: 5
+                    readonly property int count: view.pickedKeys.length
+                    hint: count === 0
+                    text: count === 0 ? qsTr("Click the games to pick them; Shift+click picks a run")
+                                      : qsTr("%n picked", "", count)
                     StyledButton {
                         chip: true
+                        subtle: true
                         text: qsTr("Pick all")
                         onClicked: view.pickAll()
                     }
                     StyledButton {
                         visible: (view.batch.copyToPc || 0) > 0
+                        chip: true
                         text: qsTr("Copy to this PC (%1)").arg(view.batch.copyToPc || 0)
                         iconName: "laptop"
                         primary: (view.batch.install || 0) === 0
@@ -734,6 +756,7 @@ FocusScope {
                     }
                     StyledButton {
                         visible: (view.batch["delete"] || 0) > 0
+                        chip: true
                         text: qsTr("Delete (%1)").arg(view.batch["delete"] || 0)
                         iconName: "trash"
                         danger: true
@@ -742,6 +765,7 @@ FocusScope {
                     }
                     StyledButton {
                         visible: (view.batch.convertOnly || 0) > 0
+                        chip: true
                         text: qsTr("Only convert (%1)").arg(view.batch.convertOnly || 0)
                         iconName: "package"
                         onClicked: {
@@ -751,6 +775,7 @@ FocusScope {
                     }
                     StyledButton {
                         visible: (view.batch.install || 0) > 0
+                        chip: true
                         primary: true
                         text: (view.batch.converts || 0) > 0
                               ? qsTr("Convert and install (%1)").arg(view.batch.install || 0)
@@ -758,6 +783,7 @@ FocusScope {
                         iconName: (view.batch.converts || 0) > 0 ? "disc" : "download"
                         enabled: app.canUseFtp || app.canInstallDirectly
                         ToolTip.visible: hovered
+                        ToolTip.delay: Theme.tooltipDelay
                         ToolTip.text: qsTr("Discs are converted and app folders packed first, one after the other; "
                                            + "then each goes to the console and is installed")
                         onClicked: {
@@ -765,84 +791,532 @@ FocusScope {
                             view.stopPicking()
                         }
                     }
+                    StyledToolButton {
+                        chip: true
+                        iconName: "close"
+                        Accessible.name: ToolTip.text
+                        ToolTip.visible: hovered
+                        ToolTip.text: qsTr("Clear the selection")
+                        ToolTip.delay: Theme.tooltipDelay
+                        onClicked: view.stopPicking()
+                    }
                 }
-            }
 
-            // ── being read: the shape of the cards about to come, as many
-            // as the first rows hold
-            Grid {
-                id: skeletons
-                x: list.x + 8
-                y: list.y + list.topMargin + 8
-                visible: shelf.loading && shelf.count === 0
-                columns: Math.max(1, shelf.columns)
-                readonly property int rows: Math.max(1, Math.min(3, Math.ceil((parent.height - 8) / view.cellHeight)))
-                Repeater {
-                    model: skeletons.visible ? skeletons.columns * skeletons.rows : 0
-                    Item {
-                        required property int index
-                        width: view.cellWidth
-                        height: view.cellHeight
+                // ── being read: the shape of the tiles about to come, as
+                // many as the first rows hold
+                Grid {
+                    id: skeletons
+                    x: list.x + Theme.space1
+                    y: list.y + Theme.space10
+                    visible: shelf.loading && shelf.count === 0 && !view.home
+                    columns: view.tileColumns
+                    columnSpacing: Theme.gameTileGap
+                    rowSpacing: Theme.gameTileGap
+                    readonly property int rows: Math.max(1, Math.min(3, Math.ceil((parent.height - y) / view.cellHeight)))
+                    Repeater {
+                        model: skeletons.visible ? skeletons.columns * skeletons.rows : 0
                         SkeletonTile {
-                            x: 5
-                            artSize: view.tile
-                            delay: (parent.index % skeletons.columns) * 90 + Math.floor(parent.index / skeletons.columns) * 60
+                            required property int index
+                            delay: (index % skeletons.columns) * Theme.fast
+                        }
+                    }
+                }
+
+                // ── nothing to show, and why
+                ShelfTile.EmptyState {
+                    anchors.centerIn: parent
+                    width: Math.min(Theme.stateViewWidth, parent.width - 2 * Theme.space4)
+                    visible: shelf.count === 0 && !shelf.loading
+                    kind: shelf.gone || shelf.message.length > 0 ? "error" : "empty"
+                    heading: shelf.gone || shelf.message.length > 0 ? qsTr("This place cannot be read")
+                           : shelf.level === "search" ? qsTr("Nothing found")
+                           : view.home ? qsTr("No places yet")
+                           : view.noGamesHere ? qsTr("No games here")
+                           : qsTr("Nothing to show")
+                    line: shelf.message.length > 0 ? shelf.message
+                        : shelf.level === "search" ? qsTr("Nothing found for “%1” in the places searched.").arg(shelf.query)
+                        : view.home ? qsTr("No places yet: add a folder of this PC, a drive or a folder of the console.")
+                        : view.noGamesHere ? qsTr("No games here. Everything shows all this folder holds.")
+                        : shelf.total > 0 ? qsTr("Nothing here with this filter or search.")
+                        : qsTr("Nothing here the library shows: no games, apps, folders or payloads.")
+                    StyledButton {
+                        id: emptyAdd
+                        visible: view.home && shelf.level !== "search" && !shelf.gone
+                        text: qsTr("Add a place")
+                        iconName: "plus"
+                        primary: true
+                        large: true
+                        onClicked: view.addPlace(emptyAdd)
+                    }
+                    StyledButton {
+                        visible: view.noGamesHere && !shelf.loading
+                        text: qsTr("Show everything")
+                        iconName: "folder-open"
+                        primary: true
+                        large: true
+                        onClicked: shelf.onlyGames = false
+                    }
+                    StyledButton {
+                        visible: shelf.gone || shelf.message.length > 0
+                        text: qsTr("Try again")
+                        iconName: "refresh"
+                        primary: !shelf.gone
+                        large: true
+                        onClicked: shelf.refresh()
+                    }
+                    StyledButton {
+                        visible: shelf.gone
+                        text: qsTr("Back to the library")
+                        iconName: "home"
+                        primary: true
+                        large: true
+                        onClicked: {
+                            view.trail = []
+                            shelf.home()
                         }
                     }
                 }
             }
 
-            // ── nothing to show, and why
-            ShelfTile.EmptyState {
-                anchors.centerIn: parent
-                width: Math.min(460, parent.width - 32)
-                visible: shelf.count === 0 && !shelf.loading
-                heading: shelf.gone || shelf.message.length > 0 ? qsTr("This place cannot be read")
-                       : shelf.level === "search" ? qsTr("Nothing found")
-                       : view.home ? qsTr("No places yet")
-                       : view.noGamesHere ? qsTr("No games here")
-                       : qsTr("Nothing to show")
-                line: shelf.message.length > 0 ? shelf.message
-                    : shelf.level === "search" ? qsTr("Nothing found for “%1” in the places searched.").arg(shelf.query)
-                    : view.home ? qsTr("No places yet: add a folder of this PC, a drive or a folder of the console.")
-                    : view.noGamesHere ? qsTr("No games here. Everything shows all this folder holds.")
-                    : shelf.total > 0 ? qsTr("Nothing here with this filter or search.")
-                    : qsTr("Nothing here the library shows: no games, apps, folders or payloads.")
-                StyledButton {
-                    id: emptyAdd
-                    visible: view.home && shelf.level !== "search" && !shelf.gone
-                    text: qsTr("Add a place")
-                    iconName: "plus"
-                    primary: true
-                    onClicked: view.addPlace(emptyAdd)
-                }
-                StyledButton {
-                    visible: view.noGamesHere && !shelf.loading
-                    text: qsTr("Show everything")
-                    iconName: "folder-open"
-                    primary: true
-                    onClicked: shelf.onlyGames = false
-                }
-                StyledButton {
-                    visible: shelf.gone
-                    text: qsTr("Back to the library")
-                    iconName: "home"
-                    primary: true
-                    onClicked: {
-                        view.trail = []
-                        shelf.home()
-                    }
+            // The inspector: the game picked, beside the grid, as high as
+            // what it holds (it scrolls in a short window).
+            Plate {
+                id: inspector
+                visible: view.inspecting
+                Layout.preferredWidth: Theme.gamesInspector
+                Layout.alignment: Qt.AlignTop
+                Layout.topMargin: Theme.space10 - Theme.space3 - Theme.tagHeight
+                Layout.preferredHeight: Math.min(inspectorSlot.contentHeight + 2 * Theme.cardPadding,
+                                                 parent.height - Layout.topMargin)
+                Accessible.role: Accessible.Pane
+                Accessible.name: details.card.title || ""
+                Flickable {
+                    id: inspectorSlot
+                    anchors.fill: parent
+                    anchors.margins: Theme.cardPadding
+                    clip: true
+                    contentWidth: width
+                    contentHeight: detailsBody.implicitHeight
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                 }
             }
         }
     }
 
+    // ── a game's details and what can be done with it: in the inspector
+    // beside the grid, or in a dialog on a narrow page (one body, moved
+    // between the two). Its picture, what it is, its facts in two columns,
+    // where it is, one line about it (the rest under Learn more), the main
+    // action at the full width, then the second, the destructive one in
+    // the danger colour and the rest under "⋯".
+    QtObject {
+        id: details
+        property int index: -1
+        property var card: ({})
+        function show(i) {
+            index = i
+            card = shelf.card(i)
+            noteOpen = false
+            if (!view.inspecting)
+                detailsDialog.open()
+        }
+        function close() { detailsDialog.close() }
+        property bool noteOpen: false
+        onCardChanged: noteOpen = false
+        readonly property bool isTitle: card.card === "title"
+        // What can be done now: what needs the console waits for it.
+        readonly property var usable: (card.actions || []).filter(function (a) {
+            return !view.needsConsole(a, card) || app.canUseFtp
+                   || (a === "install" && card.where !== "console" && app.canInstallDirectly)
+        })
+        readonly property var secondary: ["reveal", "sendFile", "delete", "uninstall", "uninstallUpdate"]
+        readonly property var mainActions: {
+            var main = usable.filter(function (a) { return secondary.indexOf(a) < 0 }).slice(0, 2)
+            if (main.length === 0) {
+                var shown = usable.filter(function (a) { return a !== "delete" && a !== "uninstall" })
+                if (shown.length > 0)
+                    main = [shown[0]]
+            }
+            return main
+        }
+        // The destructive one, in sight: uninstall, or else delete.
+        readonly property string dangerAction: usable.indexOf("uninstall") >= 0 ? "uninstall"
+                                             : usable.indexOf("delete") >= 0 ? "delete" : ""
+        readonly property var moreActions: usable.filter(function (a) {
+            return mainActions.indexOf(a) < 0 && a !== dangerAction
+        })
+        readonly property bool isPackage: (card.ext || "") === ".pkg" && card.readable !== false
+        // An official package, or a firmware above the PS4's: before it goes.
+        readonly property string packageWarning: isPackage
+            ? app.packageWarning(card.official === true, card.firmwareValue || 0, card.category || "",
+                                 card.platform === "ps5")
+            : ""
+        readonly property var facts: [
+            [qsTr("Title ID"), card.titleId || "", true],
+            [qsTr("Serial"), card.serial || "", true],
+            [qsTr("Version"), card.version || "", true],
+            [qsTr("Firmware"), card.firmware ? qsTr("%1 or newer").arg(card.firmware) : "", true],
+            [qsTr("Size"), card.sizeText || "", true],
+            [qsTr("On the console"), card.partsText || ""],
+            [qsTr("New on this PC"), card.pendingText || ""],
+            [qsTr("Changed"), card.dateText || "", true],
+            [qsTr("Where"), card.sourceName || ""],
+            [qsTr("File"), card.name || "", true]
+        ].filter(function (pair) { return pair[1].length > 0 })
+        // The note's first sentence; the rest under Learn more.
+        readonly property string note: card.note || ""
+        readonly property string noteShort: {
+            var m = note.match(/^(.+?[.!?])\s/)
+            return m ? m[1] : note
+        }
+        function act(action) {
+            if (action === "delete") {
+                removal.ask(index, card)
+                return
+            }
+            view.run(action, index)
+            if (action !== "uninstall" && action !== "uninstallUpdate")
+                close()
+        }
+    }
+
+    ColumnLayout {
+        id: detailsBody
+        parent: view.inspecting ? inspectorSlot.contentItem : dialogSlot.contentItem
+        width: parent ? parent.width : 0
+        spacing: Theme.space3
+
+        // What it is: the picture, the kind over the name, its state (in
+        // the dialog its header says the kind and the name).
+        RowLayout {
+            visible: view.inspecting || details.card.installed === true || details.isPackage
+            Layout.fillWidth: true
+            spacing: Theme.space3
+            CoverArt {
+                Layout.alignment: Qt.AlignTop
+                implicitWidth: Theme.gameArt
+                implicitHeight: Theme.gameArt
+                crop: true
+                radius: Theme.radiusRow
+                picture: details.card.picture || ""
+                placeholder: details.card.card === "folder" ? "folder" : (details.card.placeholder || "bd")
+                label: ""
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                spacing: Theme.space1
+                // In the dialog its header says these.
+                ElideText {
+                    visible: view.inspecting
+                    Layout.fillWidth: true
+                    text: details.card.card === "folder" ? qsTr("Folder") : view.kindText(details.card)
+                    textFormat: Text.PlainText
+                    color: Theme.textSecondary
+                    font: Theme.typeCaption
+                }
+                ElideText {
+                    visible: view.inspecting
+                    Layout.fillWidth: true
+                    text: details.card.title || details.card.name || ""
+                    textFormat: Text.PlainText
+                    color: Theme.textPrimary
+                    font: Theme.typeCardTitle
+                    Accessible.role: Accessible.Heading
+                }
+                // Its state, as tags: installed, and for a package whether
+                // it is from the store or a fake one.
+                Flow {
+                    Layout.fillWidth: true
+                    visible: details.card.installed === true || details.isPackage
+                    spacing: Theme.space1
+                    Tag {
+                        visible: details.card.installed === true
+                        text: qsTr("Installed")
+                        tone: "ok"
+                        iconName: "check"
+                    }
+                    Tag {
+                        visible: details.isPackage
+                        text: details.card.official === true ? qsTr("Official (store)") : qsTr("Fake (fpkg)")
+                        tone: details.card.official === true ? "warn" : "neutral"
+                    }
+                }
+            }
+        }
+
+        // What it is, as a ledger: the names in one column, the values in
+        // the next (mono where they are technical).
+        Column {
+            Layout.fillWidth: true
+            visible: details.facts.length > 0
+            Repeater {
+                model: details.facts
+                delegate: ShelfTile.FactRow {
+                    required property var modelData
+                    width: parent.width
+                    label: modelData[0]
+                    value: modelData[1]
+                    mono: modelData[2] === true
+                }
+            }
+        }
+
+        // Where it is, whole in its tooltip.
+        Rectangle {
+            visible: (details.card.path || "").length > 0
+            Layout.fillWidth: true
+            implicitHeight: Theme.controlHeight
+            radius: Theme.radiusRow
+            color: Theme.surfaceSunken
+            border.width: Theme.hairline
+            border.color: Theme.strokeSubtle
+            ElideText {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: Theme.space3
+                anchors.rightMargin: Theme.space3
+                anchors.verticalCenter: parent.verticalCenter
+                text: details.card.path || ""
+                textFormat: Text.PlainText
+                color: Theme.textSecondary
+                font: Theme.typeMonoSmall
+                elide: Text.ElideMiddle
+            }
+        }
+
+        // One line about it; the rest when asked.
+        ColumnLayout {
+            visible: details.note.length > 0
+            Layout.fillWidth: true
+            spacing: 0
+            Text {
+                Layout.fillWidth: true
+                text: details.noteOpen ? details.note : details.noteShort
+                textFormat: Text.PlainText
+                color: Theme.textSecondary
+                font: Theme.typeCaption
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.lineCaption
+                wrapMode: Text.WordWrap
+            }
+            StyledButton {
+                visible: details.noteShort !== details.note
+                Layout.leftMargin: -leftPadding
+                subtle: true
+                link: true
+                chip: true
+                text: details.noteOpen ? qsTr("Show less") : qsTr("Learn more")
+                onClicked: details.noteOpen = !details.noteOpen
+            }
+        }
+
+        // A PS5 game made into a package: Packwright, found or not, and
+        // where it is.
+        RowLayout {
+            visible: (details.card.actions || []).indexOf("packPs5Only") >= 0
+            Layout.fillWidth: true
+            spacing: Theme.space2
+            Icon {
+                Layout.alignment: Qt.AlignTop
+                Layout.topMargin: Math.round((Theme.lineCaption - height) / 2)
+                name: games.packwright.length > 0 ? "check" : "info"
+                size: Theme.iconInline
+                color: games.packwright.length > 0 ? Theme.ok : Theme.textSecondary
+            }
+            Text {
+                Layout.fillWidth: true
+                text: games.packwright.length > 0 ? qsTr("Packwright: %1").arg(games.packwright)
+                                                  : qsTr("Packwright is not installed: it makes the PS5 packages "
+                                                         + "and images (free, from github.com/itsmemac/Packwright).")
+                textFormat: Text.PlainText
+                color: Theme.textSecondary
+                font: Theme.typeCaption
+                // Words whole; a long path breaks where it must.
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            }
+            StyledButton {
+                Layout.alignment: Qt.AlignTop
+                text: qsTr("Choose…")
+                chip: true
+                onClicked: packwrightDialog.open()
+            }
+        }
+        RowLayout {
+            visible: details.packageWarning.length > 0
+            Layout.fillWidth: true
+            spacing: Theme.space2
+            Icon {
+                Layout.alignment: Qt.AlignTop
+                Layout.topMargin: Math.round((Theme.lineCaption - height) / 2)
+                name: "warning"
+                size: Theme.iconInline
+                color: Theme.warn
+            }
+            Text {
+                Layout.fillWidth: true
+                text: details.packageWarning
+                textFormat: Text.PlainText
+                color: Theme.warnText
+                font: Theme.typeCaption
+                wrapMode: Text.WordWrap
+            }
+        }
+
+        // The main action, at the full width.
+        StyledButton {
+            visible: details.mainActions.length > 0
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.space1
+            readonly property string what: details.mainActions.length > 0 ? details.mainActions[0] : ""
+            text: view.actionLabel(what, details.card)
+            iconName: view.actionIcon(what)
+            primary: what !== "reveal"
+            ToolTip.visible: hovered && view.actionHint(what, details.card).length > 0
+            ToolTip.text: view.actionHint(what, details.card)
+            ToolTip.delay: Theme.tooltipDelay
+            onClicked: details.act(what)
+        }
+        // A folder: the way in.
+        StyledButton {
+            visible: details.card.card === "folder"
+            Layout.fillWidth: true
+            text: qsTr("Open")
+            iconName: "folder-open"
+            primary: true
+            onClicked: view.activate(details.index, 0)
+        }
+        // The second, the destructive one, and the rest under "⋯" at the
+        // row's end, on one line; when the second does not fit beside them it
+        // takes a line of its own above them, whole. Placed by hand: a
+        // GridLayout squeezed the chips when the second moved to its own line.
+        Item {
+            id: chipRow
+            Layout.fillWidth: true
+            visible: details.mainActions.length > 1 || details.dangerAction.length > 0 || details.moreActions.length > 0
+            implicitHeight: split ? secondChip.height + Theme.space2 + Theme.chipHeight : Theme.chipHeight
+            readonly property real tailWidth: (dangerChip.visible ? dangerChip.naturalWidth + Theme.space2 : 0)
+                                              + (moreButton.visible ? moreButton.implicitWidth + Theme.space2 : 0)
+            readonly property bool split: secondChip.visible && tailWidth > 0
+                                          && secondChip.naturalWidth + tailWidth > width
+            // The line the danger chip and "⋯" sit on.
+            readonly property real tailY: split ? secondChip.height + Theme.space2 : 0
+            StyledButton {
+                id: secondChip
+                visible: details.mainActions.length > 1
+                readonly property string what: details.mainActions.length > 1 ? details.mainActions[1] : ""
+                chip: true
+                maximumWidth: chipRow.width
+                text: view.actionLabel(what, details.card)
+                iconName: view.actionIcon(what)
+                ToolTip.visible: hovered && view.actionHint(what, details.card).length > 0
+                ToolTip.text: view.actionHint(what, details.card)
+                ToolTip.delay: Theme.tooltipDelay
+                onClicked: details.act(what)
+            }
+            StyledButton {
+                id: dangerChip
+                x: secondChip.visible && !chipRow.split ? secondChip.width + Theme.space2 : 0
+                y: chipRow.tailY
+                visible: details.dangerAction.length > 0
+                chip: true
+                danger: true
+                maximumWidth: chipRow.width - x - (moreButton.visible ? moreButton.width + Theme.space2 : 0)
+                text: view.actionLabel(details.dangerAction, details.card)
+                iconName: view.actionIcon(details.dangerAction)
+                onClicked: details.act(details.dangerAction)
+            }
+            StyledToolButton {
+                id: moreButton
+                x: chipRow.width - width
+                y: chipRow.tailY
+                visible: details.moreActions.length > 0
+                chip: true
+                iconName: "more"
+                Accessible.name: ToolTip.text
+                ToolTip.visible: hovered
+                ToolTip.text: details.moreActions.map(function (a) { return view.actionLabel(a, details.card) }).join(", ")
+                ToolTip.delay: Theme.tooltipDelay
+                onClicked: moreMenu.popup(moreButton, 0, moreButton.height + Theme.space1)
+            }
+        }
+        RowLayout {
+            visible: details.usable.length < (details.card.actions || []).length
+            Layout.fillWidth: true
+            spacing: Theme.space2
+            Icon {
+                Layout.alignment: Qt.AlignTop
+                Layout.topMargin: Math.round((Theme.lineCaption - height) / 2)
+                name: "plug"
+                size: Theme.iconInline
+                color: Theme.textSecondary
+            }
+            Text {
+                Layout.fillWidth: true
+                text: qsTr("More can be done with it once a console's FTP answers.")
+                textFormat: Text.PlainText
+                color: Theme.textSecondary
+                font: Theme.typeCaption
+                wrapMode: Text.WordWrap
+            }
+        }
+    }
+
+    Menu {
+        id: moreMenu
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: Plate {
+            implicitWidth: Theme.listRowWidth
+            level: "overlay"
+        }
+        Instantiator {
+            model: details.moreActions
+            delegate: StyledMenuItem {
+                required property string modelData
+                text: view.actionLabel(modelData, details.card)
+                iconName: view.actionIcon(modelData)
+                danger: modelData === "delete" || modelData === "uninstall" || modelData === "uninstallUpdate"
+                onTriggered: details.act(modelData)
+            }
+            onObjectAdded: (index, object) => moreMenu.insertItem(index, object)
+            onObjectRemoved: (index, object) => moreMenu.removeItem(object)
+        }
+    }
+
+    // A narrow page: the same details in a dialog.
+    GlassDialog {
+        id: detailsDialog
+        size: "small"
+        eyebrow: details.card.card === "folder" ? qsTr("Folder") : view.kindText(details.card)
+        title: details.card.title || details.card.name || ""
+        contentItem: Flickable {
+            id: dialogSlot
+            // The room the window leaves under the header and over the footer.
+            implicitHeight: Math.min(detailsBody.implicitHeight,
+                                     (detailsDialog.parent ? detailsDialog.parent.height : Theme.dialogMaxHeight)
+                                     - 2 * Theme.space6 - detailsDialog.implicitHeaderHeight
+                                     - detailsDialog.implicitFooterHeight - detailsDialog.topPadding
+                                     - detailsDialog.bottomPadding)
+            clip: true
+            contentWidth: width
+            contentHeight: detailsBody.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+        }
+        onClosed: list.forceActiveFocus()
+    }
+
     // ── menus
     Menu {
         id: filterMenu
-        topPadding: 8
-        bottomPadding: 8
-        background: ShelfTile.MenuGlass { implicitWidth: 220 }
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: Plate {
+            implicitWidth: Theme.listRowWidth
+            level: "overlay"
+        }
         Instantiator {
             model: [["all", qsTr("All")], ["games", qsTr("Games found")], ["pkg", qsTr("PKG files")],
                     ["folders", qsTr("Folders")], ["other", qsTr("Other supported files")],
@@ -859,9 +1333,12 @@ FocusScope {
     }
     Menu {
         id: sortMenu
-        topPadding: 8
-        bottomPadding: 8
-        background: ShelfTile.MenuGlass { implicitWidth: 220 }
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: Plate {
+            implicitWidth: Theme.listRowWidth
+            level: "overlay"
+        }
         Instantiator {
             model: [["type", qsTr("By type (in sections)")], ["name", qsTr("By name")], ["date", qsTr("Newest first")]]
             delegate: StyledMenuItem {
@@ -876,15 +1353,18 @@ FocusScope {
     }
     Menu {
         id: addMenu
-        topPadding: 8
-        bottomPadding: 8
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: Plate {
+            implicitWidth: Theme.listRowWidth
+            level: "overlay"
+        }
         function has(id) {
             for (var i = 0; i < shelf.locations.length; ++i)
                 if (shelf.locations[i].id === id)
                     return true
             return false
         }
-        background: ShelfTile.MenuGlass { implicitWidth: 300 }
         StyledMenuItem {
             text: qsTr("A folder of this PC…")
             iconName: "folder-open"
@@ -897,10 +1377,7 @@ FocusScope {
             onTriggered: consoleFolder.open()
         }
         MenuSeparator {
-            padding: 6
-            leftPadding: 16
-            rightPadding: 16
-            contentItem: Rectangle { implicitHeight: 1; color: Theme.glassEdge }
+            contentItem: Rectangle { implicitHeight: Theme.hairline; color: Theme.divider }
         }
         StyledMenuItem {
             text: qsTr("Desktop")
@@ -927,10 +1404,7 @@ FocusScope {
             onTriggered: shelf.addPreset("console-pkg")
         }
         MenuSeparator {
-            padding: 6
-            leftPadding: 16
-            rightPadding: 16
-            contentItem: Rectangle { implicitHeight: 1; color: Theme.glassEdge }
+            contentItem: Rectangle { implicitHeight: Theme.hairline; color: Theme.divider }
         }
         Instantiator {
             model: shelf.volumes
@@ -958,369 +1432,55 @@ FocusScope {
     }
 
     // ── a console folder, by its path
-    Dialog {
+    GlassDialog {
         id: consoleFolder
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(460, parent.width - 32)
-        modal: true
-        padding: 0
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
+        size: "small"
+        eyebrow: qsTr("Add a place")
+        title: qsTr("A folder of the console")
         onOpened: {
             consolePath.text = "/data/"
             consolePath.forceActiveFocus()
         }
-        header: ShelfTile.DialogHead {
-            eyebrow: qsTr("Add a place")
-            title: qsTr("A folder of the console")
-            dialog: consoleFolder
+        function add() {
+            shelf.addPlace(consolePath.text, "console")
+            consoleFolder.close()
         }
         contentItem: ColumnLayout {
-            spacing: 10
+            spacing: Theme.space3
             Text {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
                 wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
                 color: Theme.textSecondary
-                font.pixelSize: 13
+                font: Theme.typeBody
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.lineBody
                 text: qsTr("Its path on the console, as the Files (FTP) tab in Transfers shows it: /data/games, /mnt/usb0/games…")
             }
             StyledField {
                 id: consolePath
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                font.family: Theme.fontMono
-                onAccepted: {
-                    shelf.addPlace(text, "console")
-                    consoleFolder.close()
-                }
+                mono: true
+                Accessible.name: qsTr("A folder of the console")
+                onAccepted: if (consolePath.text.trim().length > 1) consoleFolder.add()
             }
         }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            // A hairline over the actions, as in every dialog of the page.
-            Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                height: 1
-                color: Theme.glassEdge
+        footer: GlassDialog.Footer {
+            StyledButton {
+                text: qsTr("Cancel")
+                onClicked: consoleFolder.close()
             }
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    onClicked: consoleFolder.close()
-                }
-                StyledButton {
-                    text: qsTr("Add")
-                    primary: true
-                    enabled: consolePath.text.trim().length > 1
-                    onClicked: {
-                        shelf.addPlace(consolePath.text, "console")
-                        consoleFolder.close()
-                    }
-                }
+            StyledButton {
+                text: qsTr("Add")
+                primary: true
+                enabled: consolePath.text.trim().length > 1
+                onClicked: consoleFolder.add()
             }
         }
     }
 
-    // ── a game's details, and what can be done with it: its cover, what it
-    // is in a quiet list, and one row of buttons — the main one on the
-    // right, the rest under "…"
-    Dialog {
-        id: details
-        property int index: -1
-        property var card: ({})
-        function show(i) {
-            index = i
-            card = shelf.card(i)
-            open()
-        }
-        // What can be done now: what needs the console waits for it.
-        readonly property var usable: (card.actions || []).filter(function (a) {
-            return !view.needsConsole(a, card) || app.canUseFtp
-                   || (a === "install" && card.where !== "console" && app.canInstallDirectly)
-        })
-        readonly property var secondary: ["reveal", "sendFile", "delete", "uninstall", "uninstallUpdate"]
-        readonly property var mainActions: {
-            var main = usable.filter(function (a) { return secondary.indexOf(a) < 0 }).slice(0, 2)
-            if (main.length === 0) {
-                var shown = usable.filter(function (a) { return a !== "delete" })
-                if (shown.length > 0)
-                    main = [shown[0]]
-            }
-            return main
-        }
-        readonly property var moreActions: usable.filter(function (a) { return mainActions.indexOf(a) < 0 })
-        readonly property bool isPackage: (card.ext || "") === ".pkg" && card.readable !== false
-        // An official package, or a firmware above the PS4's: before it goes.
-        readonly property string packageWarning: isPackage
-            ? app.packageWarning(card.official === true, card.firmwareValue || 0, card.category || "",
-                                 card.platform === "ps5")
-            : ""
-        readonly property var facts: [
-            [qsTr("Title ID"), card.titleId || "", true],
-            [qsTr("Serial"), card.serial || "", true],
-            [qsTr("Version"), card.version || "", true],
-            [qsTr("Firmware"), card.firmware ? qsTr("%1 or newer").arg(card.firmware) : "", true],
-            [qsTr("Size"), card.sizeText || "", true],
-            [qsTr("On the console"), card.partsText || ""],
-            [qsTr("New on this PC"), card.pendingText || ""],
-            [qsTr("Changed"), card.dateText || "", true],
-            [qsTr("Where"), card.sourceName || ""],
-            [qsTr("File"), card.name || "", true]
-        ].filter(function (pair) { return pair[1].length > 0 })
-
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(620, parent.width - 32)
-        modal: true
-        padding: 0
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: ShelfTile.DialogHead {
-            eyebrow: view.kindText(details.card)
-            title: details.card.title || ""
-            dialog: details
-        }
-        contentItem: Item {
-            implicitHeight: Math.max(detailsCover.height + 8, factsColumn.implicitHeight) + 8
-            // The cover, large, on a soft shadow.
-            Rectangle {
-                x: detailsCover.x + 2
-                y: detailsCover.y + 8
-                width: detailsCover.width
-                height: detailsCover.height
-                radius: detailsCover.radius
-                color: Qt.rgba(0, 0, 0, Theme.light ? 0.10 : 0.35)
-            }
-            CoverArt {
-                id: detailsCover
-                x: Theme.dialogMargin
-                y: 4
-                width: Theme.gameArt
-                height: Theme.gameArt
-                picture: details.card.picture || ""
-                placeholder: details.card.placeholder || "bd"
-                label: details.card.platform ? details.card.platform.toUpperCase()
-                                             : details.card.ext ? details.card.ext.substring(1).toUpperCase() : ""
-                radius: 14
-            }
-            ColumnLayout {
-                id: factsColumn
-                anchors.left: detailsCover.right
-                anchors.leftMargin: 24
-                anchors.right: parent.right
-                anchors.rightMargin: Theme.dialogMargin
-                y: 0
-                spacing: 10
-                // Its state, as tags: installed, and for a package whether
-                // it is from the store or a fake one.
-                Flow {
-                    Layout.fillWidth: true
-                    visible: details.card.installed === true || details.isPackage
-                    spacing: 6
-                    Tag {
-                        visible: details.card.installed === true
-                        text: qsTr("Installed")
-                        tone: "ok"
-                        iconName: "check"
-                    }
-                    Tag {
-                        visible: details.isPackage
-                        text: details.card.official === true ? qsTr("Official (store)") : qsTr("Fake (fpkg)")
-                        tone: details.card.official === true ? "warn" : "neutral"
-                    }
-                }
-                // What it is, as a ledger: the name on the left, the value on
-                // the right (mono where it is technical), a hairline between.
-                Column {
-                    id: factsList
-                    Layout.fillWidth: true
-                    Repeater {
-                        model: details.facts
-                        delegate: ShelfTile.FactRow {
-                            required property var modelData
-                            required property int index
-                            width: factsList.width
-                            label: modelData[0]
-                            value: modelData[1]
-                            mono: modelData[2] === true
-                            last: index === details.facts.length - 1
-                        }
-                    }
-                }
-                Text {
-                    visible: (details.card.note || "").length > 0
-                    Layout.fillWidth: true
-                    text: details.card.note || ""
-                    color: Theme.textSecondary
-                    font.pixelSize: 12
-                    wrapMode: Text.WordWrap
-                }
-                // A PS5 game made into a package: Packwright, found or not,
-                // and where it is.
-                RowLayout {
-                    visible: (details.card.actions || []).indexOf("packPs5Only") >= 0
-                    Layout.fillWidth: true
-                    spacing: 8
-                    Icon {
-                        name: games.packwright.length > 0 ? "check" : "info"
-                        size: 14
-                        color: games.packwright.length > 0 ? Theme.ok : Theme.textSecondary
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        text: games.packwright.length > 0 ? qsTr("Packwright: %1").arg(games.packwright)
-                                                          : qsTr("Packwright is not installed: it makes the PS5 packages "
-                                                                 + "and images (free, from github.com/itsmemac/Packwright).")
-                        color: Theme.textSecondary
-                        font.pixelSize: 12
-                        // Words whole; a long path breaks where it must.
-                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                    }
-                    StyledButton {
-                        text: qsTr("Choose…")
-                        chip: true
-                        onClicked: packwrightDialog.open()
-                    }
-                }
-                RowLayout {
-                    visible: details.packageWarning.length > 0
-                    Layout.fillWidth: true
-                    spacing: 8
-                    Icon {
-                        Layout.alignment: Qt.AlignTop
-                        Layout.topMargin: 1
-                        name: "warning"
-                        size: 14
-                        color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        text: details.packageWarning
-                        color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
-                        font.pixelSize: 12
-                        wrapMode: Text.WordWrap
-                    }
-                }
-                RowLayout {
-                    visible: details.usable.length < (details.card.actions || []).length
-                    Layout.fillWidth: true
-                    spacing: 8
-                    Icon {
-                        name: "plug"
-                        size: 14
-                        color: Theme.textSecondary
-                        Layout.alignment: Qt.AlignTop
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        text: qsTr("More can be done with it once a console's FTP answers.")
-                        color: Theme.textSecondary
-                        font.pixelSize: 12
-                        wrapMode: Text.WordWrap
-                    }
-                }
-            }
-        }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            // A hairline over the actions, as in every dialog of the page.
-            Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                height: 1
-                color: Theme.glassEdge
-            }
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                StyledToolButton {
-                    id: moreButton
-                    visible: details.moreActions.length > 0
-                    iconName: "more"
-                    ToolTip.visible: hovered
-                    ToolTip.text: qsTr("More")
-                    onClicked: moreMenu.popup(moreButton, 0, -moreMenu.implicitHeight - 6)
-                }
-                Text {
-                    Layout.fillWidth: true
-                    visible: (details.card.path || "").length > 0
-                    text: details.card.path || ""
-                    color: Theme.textMuted
-                    font.pixelSize: 11
-                    font.family: Theme.fontMono
-                    elide: Text.ElideMiddle
-                    HoverHandler { id: pathHover }
-                    ToolTip.visible: pathHover.hovered
-                    ToolTip.text: details.card.path || ""
-                }
-                Repeater {
-                    // The main one last, on the right.
-                    model: details.mainActions.slice().reverse()
-                    StyledButton {
-                        required property string modelData
-                        text: view.actionLabel(modelData, details.card)
-                        iconName: view.actionIcon(modelData)
-                        primary: modelData === details.mainActions[0] && modelData !== "reveal"
-                        ToolTip.visible: hovered && view.actionHint(modelData, details.card).length > 0
-                        ToolTip.text: view.actionHint(modelData, details.card)
-                        onClicked: {
-                            view.run(modelData, details.index)
-                            details.close()
-                        }
-                    }
-                }
-            }
-        }
-        onClosed: list.forceActiveFocus()
-
-        Menu {
-            id: moreMenu
-            topPadding: 8
-            bottomPadding: 8
-            background: ShelfTile.MenuGlass { implicitWidth: 260 }
-            Instantiator {
-                model: details.moreActions
-                delegate: StyledMenuItem {
-                    required property string modelData
-                    text: view.actionLabel(modelData, details.card)
-                    iconName: view.actionIcon(modelData)
-                    danger: modelData === "delete" || modelData === "uninstall" || modelData === "uninstallUpdate"
-                    onTriggered: {
-                        if (modelData === "delete") {
-                            removal.ask(details.index, details.card)
-                            return
-                        }
-                        view.run(modelData, details.index)
-                        details.close()
-                    }
-                }
-                onObjectAdded: (index, object) => moreMenu.insertItem(index, object)
-                onObjectRemoved: (index, object) => moreMenu.removeItem(object)
-            }
-        }
-    }
-
-    Dialog {
+    // ── a file deleted from the console, asked first
+    ConfirmDialog {
         id: removal
         property int index: -1
         property var card: ({ name: "" })
@@ -1329,68 +1489,19 @@ FocusScope {
             card = c
             open()
         }
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(460, parent.width - 32)
-        modal: true
-        padding: 0
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: ShelfTile.DialogHead {
-            eyebrow: qsTr("Library")
-            title: qsTr("Delete %1 from the console?").arg(removal.card.name)
-            dialog: removal
-        }
-        contentItem: Text {
-            leftPadding: Theme.dialogMargin
-            rightPadding: Theme.dialogMargin
-            topPadding: 6
-            bottomPadding: 6
-            wrapMode: Text.WordWrap
-            color: Theme.textSecondary
-            font.pixelSize: 13
-            text: qsTr("The file goes from the console. What was installed from it stays installed.")
-        }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            // A hairline over the actions, as in every dialog of the page.
-            Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                height: 1
-                color: Theme.glassEdge
-            }
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    onClicked: removal.close()
-                }
-                StyledButton {
-                    text: qsTr("Delete")
-                    iconName: "trash"
-                    danger: true
-                    solid: true
-                    onClicked: {
-                        shelf.act(removal.index, "delete")
-                        removal.close()
-                        details.close()
-                    }
-                }
-            }
+        eyebrow: qsTr("Library")
+        heading: qsTr("Delete %1 from the console?").arg(removal.card.name)
+        body: qsTr("The file goes from the console. What was installed from it stays installed.")
+        confirmText: qsTr("Delete")
+        confirmIcon: "trash"
+        onConfirmed: {
+            shelf.act(removal.index, "delete")
+            details.close()
         }
     }
 
     // ── the files picked, deleted from the console together, asked first
-    Dialog {
+    ConfirmDialog {
         id: bulkRemoval
         property var keys: []
         property var names: []
@@ -1403,88 +1514,24 @@ FocusScope {
             if (keys.length > 0)
                 open()
         }
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(460, parent.width - 32)
-        modal: true
-        padding: 0
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: ShelfTile.DialogHead {
-            eyebrow: qsTr("Library")
-            title: qsTr("Delete %n file(s) from the console?", "", bulkRemoval.keys.length)
-            dialog: bulkRemoval
+        readonly property string list: {
+            var shown = names.slice(0, 4)
+            var more = names.length - shown.length
+            return shown.join(", ") + (more > 0 ? " " + qsTr("and %n more", "", more) : "")
         }
-        contentItem: ColumnLayout {
-            spacing: 6
-            Text {
-                Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.topMargin: 6
-                text: {
-                    var shown = bulkRemoval.names.slice(0, 4)
-                    var more = bulkRemoval.names.length - shown.length
-                    return shown.join(", ") + (more > 0 ? " " + qsTr("and %n more", "", more) : "")
-                }
-                color: Theme.text
-                font.pixelSize: 13
-                font.weight: Font.DemiBold
-                wrapMode: Text.WrapAnywhere
-                maximumLineCount: 3
-                elide: Text.ElideRight
-            }
-            Text {
-                Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.bottomMargin: 6
-                wrapMode: Text.WordWrap
-                color: Theme.textSecondary
-                font.pixelSize: 13
-                text: qsTr("The files go from the console. What was installed from them stays installed.")
-            }
-        }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            // A hairline over the actions, as in every dialog of the page.
-            Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                height: 1
-                color: Theme.glassEdge
-            }
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    onClicked: bulkRemoval.close()
-                }
-                StyledButton {
-                    text: qsTr("Delete")
-                    iconName: "trash"
-                    danger: true
-                    solid: true
-                    onClicked: {
-                        shelf.actMany(bulkRemoval.keys, "delete")
-                        bulkRemoval.close()
-                        view.stopPicking()
-                    }
-                }
-            }
+        eyebrow: qsTr("Library")
+        heading: qsTr("Delete %n file(s) from the console?", "", bulkRemoval.keys.length)
+        body: bulkRemoval.list + "\n\n" + qsTr("The files go from the console. What was installed from them stays installed.")
+        confirmText: qsTr("Delete")
+        confirmIcon: "trash"
+        onConfirmed: {
+            shelf.actMany(bulkRemoval.keys, "delete")
+            view.stopPicking()
         }
     }
 
     // ── a game taken off the console (or only its update), asked first
-    Dialog {
+    ConfirmDialog {
         id: uninstallDialog
         property int index: -1
         property var card: ({ title: "" })
@@ -1496,74 +1543,24 @@ FocusScope {
             action = a
             open()
         }
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(460, parent.width - 32)
-        modal: true
-        padding: 0
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: ShelfTile.DialogHead {
-            eyebrow: uninstallDialog.card.titleId || qsTr("Library")
-            title: uninstallDialog.updateOnly ? qsTr("Uninstall the update of %1?").arg(uninstallDialog.card.title)
-                                              : qsTr("Uninstall %1?").arg(uninstallDialog.card.title)
-            dialog: uninstallDialog
-        }
-        contentItem: Text {
-            leftPadding: Theme.dialogMargin
-            rightPadding: Theme.dialogMargin
-            topPadding: 6
-            bottomPadding: 6
-            wrapMode: Text.WordWrap
-            color: Theme.textSecondary
-            font.pixelSize: 13
-            text: uninstallDialog.updateOnly
-                  ? qsTr("The update goes from the console, and the game is back at the version it was installed with.")
-                  : qsTr("The game, its update and its add-ons go from the console, through Remote Package Installer. "
-                         + "Its saves stay. Copy it to this PC first to keep it.")
-        }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            // A hairline over the actions, as in every dialog of the page.
-            Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                height: 1
-                color: Theme.glassEdge
-            }
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    onClicked: uninstallDialog.close()
-                }
-                StyledButton {
-                    text: qsTr("Uninstall")
-                    iconName: "trash"
-                    danger: true
-                    solid: true
-                    enabled: app.canUseFtp
-                    onClicked: {
-                        shelf.act(uninstallDialog.index, uninstallDialog.action)
-                        uninstallDialog.close()
-                        details.close()
-                    }
-                }
-            }
+        eyebrow: uninstallDialog.card.titleId || qsTr("Library")
+        heading: uninstallDialog.updateOnly ? qsTr("Uninstall the update of %1?").arg(uninstallDialog.card.title)
+                                            : qsTr("Uninstall %1?").arg(uninstallDialog.card.title)
+        body: uninstallDialog.updateOnly
+              ? qsTr("The update goes from the console, and the game is back at the version it was installed with.")
+              : qsTr("The game, its update and its add-ons go from the console, through Remote Package Installer. "
+                     + "Its saves stay. Copy it to this PC first to keep it.")
+        confirmText: qsTr("Uninstall")
+        confirmIcon: "trash"
+        onConfirmed: {
+            shelf.act(uninstallDialog.index, uninstallDialog.action)
+            details.close()
         }
     }
 
     // ── games installed on the console, copied to this PC: what, where to,
     // and whether it fits
-    Dialog {
+    GlassDialog {
         id: copyDialog
         property var keys: []
         property var cards: []
@@ -1585,61 +1582,46 @@ FocusScope {
             addons = true
             open()
         }
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(520, parent.width - 32)
-        modal: true
-        padding: 0
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: ShelfTile.DialogHead {
-            eyebrow: qsTr("Library")
-            title: qsTr("Copy to this PC")
-            dialog: copyDialog
-        }
+        size: "small"
+        eyebrow: qsTr("Library")
+        title: qsTr("Copy to this PC")
         contentItem: ColumnLayout {
-            spacing: 14
+            spacing: Theme.space4
             // What: the game (or how many), and what it has.
             RowLayout {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                spacing: 14
+                spacing: Theme.space3
                 CoverArt {
                     implicitWidth: Theme.gameIcon
                     implicitHeight: Theme.gameIcon
                     crop: true
-                    radius: 8
+                    radius: Theme.radiusRow
                     picture: copyDialog.first.picture || ""
                     placeholder: copyDialog.first.placeholder || "bd"
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 3
-                    Text {
+                    spacing: 0
+                    ElideText {
                         Layout.fillWidth: true
                         text: copyDialog.cards.length === 1 ? (copyDialog.first.title || "")
                                                             : qsTr("%n game(s)", "", copyDialog.cards.length)
-                        color: Theme.text
-                        font.pixelSize: 15
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideRight
+                        textFormat: Text.PlainText
+                        font: Theme.typeBodyStrong
                     }
-                    Text {
+                    ElideText {
                         Layout.fillWidth: true
                         text: copyDialog.cards.length === 1 ? (copyDialog.first.partsText || "")
                                                             : qsTr("%n file(s)", "", copyDialog.plan.files || 0)
+                        textFormat: Text.PlainText
                         color: Theme.textSecondary
-                        font.pixelSize: 12
-                        elide: Text.ElideRight
+                        font: Theme.typeCaption
                     }
                 }
             }
             ColumnLayout {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                spacing: 4
+                spacing: Theme.space1
                 visible: copyDialog.anyUpdate || copyDialog.anyAddon
                 StyledCheck {
                     visible: copyDialog.anyUpdate
@@ -1657,32 +1639,32 @@ FocusScope {
             // Where to, and whether it fits there.
             Rectangle {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                implicitHeight: whereRow.implicitHeight + 20
-                radius: 12
-                color: Theme.panelAltFill
-                border.width: 1
-                border.color: Theme.border
+                implicitHeight: copyWhere.implicitHeight + 2 * Theme.space3
+                radius: Theme.radiusRow
+                color: Theme.surfaceSunken
+                border.width: Theme.hairline
+                border.color: Theme.strokeSubtle
                 RowLayout {
-                    id: whereRow
-                    anchors.fill: parent
-                    anchors.margins: 10
-                    anchors.leftMargin: 12
-                    spacing: 10
+                    id: copyWhere
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: Theme.rowPadding
+                    anchors.rightMargin: Theme.space3
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Theme.space3
                     Icon {
                         name: "folder"
-                        size: 18
+                        size: Theme.iconControl
                         color: Theme.textSecondary
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 2
-                        Text {
+                        spacing: 0
+                        ElideText {
                             Layout.fillWidth: true
                             text: shelf.copyFolder
-                            color: Theme.text
-                            font.pixelSize: 12
+                            textFormat: Text.PlainText
+                            font: Theme.typeMonoSmall
                             elide: Text.ElideMiddle
                         }
                         Text {
@@ -1691,77 +1673,59 @@ FocusScope {
                                   ? qsTr("%1 to copy  ·  %2 free").arg(copyDialog.plan.sizeText || "")
                                                                   .arg(copyDialog.plan.freeText)
                                   : qsTr("%1 to copy").arg(copyDialog.plan.sizeText || "")
-                            color: copyDialog.plan.enough === false ? Theme.error : Theme.textSecondary
-                            font.pixelSize: 11
+                            textFormat: Text.PlainText
+                            color: copyDialog.plan.enough === false ? Theme.errorText : Theme.textSecondary
+                            font: Theme.typeCaption
+                            wrapMode: Text.WordWrap
                         }
                     }
                     StyledButton {
+                        chip: true
                         text: qsTr("Change…")
                         onClicked: copyFolderDialog.open()
                     }
                 }
             }
-            Text {
+            Banner {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
                 visible: copyDialog.plan.enough === false
+                tone: "error"
                 text: qsTr("Not enough room on that drive: free some space or choose another folder.")
-                color: Theme.error
-                font.pixelSize: 12
-                wrapMode: Text.WordWrap
             }
             Text {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
                 text: qsTr("Each game in a folder of its own, its files named after it. One game at a time, as fast as "
                            + "the network goes; a copy stopped goes on from where it was the next time. A fake package "
                            + "installs again on any console with a homebrew enabler; a game from the PlayStation Store "
                            + "or a disc stays tied to its licence.")
-                color: Theme.textMuted
-                font.pixelSize: 11
+                textFormat: Text.PlainText
+                color: Theme.textSecondary
+                font: Theme.typeCaption
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.lineCaption
                 wrapMode: Text.WordWrap
             }
         }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            // A hairline over the actions, as in every dialog of the page.
-            Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                height: 1
-                color: Theme.glassEdge
+        footer: GlassDialog.Footer {
+            leading: StyledButton {
+                subtle: true
+                text: qsTr("Open the folder")
+                iconName: "folder-open"
+                onClicked: shelf.openCopyFolder()
             }
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                StyledButton {
-                    text: qsTr("Open the folder")
-                    iconName: "folder-open"
-                    onClicked: shelf.openCopyFolder()
-                }
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    onClicked: copyDialog.close()
-                }
-                StyledButton {
-                    text: qsTr("Copy")
-                    iconName: "laptop"
-                    primary: true
-                    enabled: (copyDialog.plan.files || 0) > 0 && copyDialog.plan.enough !== false && app.canUseFtp
-                    onClicked: {
-                        shelf.copyToPc(copyDialog.keys, copyDialog.updates, copyDialog.addons)
-                        copyDialog.close()
-                        view.stopPicking()
-                    }
+            StyledButton {
+                text: qsTr("Cancel")
+                onClicked: copyDialog.close()
+            }
+            StyledButton {
+                text: qsTr("Copy")
+                iconName: "laptop"
+                primary: true
+                enabled: (copyDialog.plan.files || 0) > 0 && copyDialog.plan.enough !== false && app.canUseFtp
+                onClicked: {
+                    shelf.copyToPc(copyDialog.keys, copyDialog.updates, copyDialog.addons)
+                    copyDialog.close()
+                    view.stopPicking()
                 }
             }
         }
@@ -1773,81 +1737,69 @@ FocusScope {
         onAccepted: shelf.setCopyFolder(selectedFolder)
     }
 
-    // ── the places, managed: one grouped list, every row the same height and
-    // the same columns — the place, favourite, search, take it off
-    Dialog {
+    // ── the places, managed: one list, every row the same height and the
+    // same columns — the place, favourite, search, take it off
+    GlassDialog {
         id: places
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(680, parent.width - 32)
-        height: Math.min(600, parent.height - 32)
-        modal: true
-        padding: 0
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: ShelfTile.DialogHead {
-            eyebrow: qsTr("Library")
-            title: qsTr("Places in the library")
-            dialog: places
-        }
-        readonly property int columnWidth: 84
+        size: "medium"
+        eyebrow: qsTr("Library")
+        title: qsTr("Places in the library")
+        // A column of the list: wide enough for its name in either language.
+        readonly property int columnWidth: Theme.space12 + Theme.space10
         contentItem: ColumnLayout {
-            spacing: 8
+            spacing: Theme.space3
             Text {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.bottomMargin: 6
                 wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
                 color: Theme.textSecondary
-                font.pixelSize: 12
+                font: Theme.typeBody
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.lineBody
                 text: qsTr("Renaming or taking a place off the library never touches the folder itself. "
                            + "USB drives and the console's own library show up by themselves.")
             }
             // The columns' names, over their columns.
             RowLayout {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin + 14
-                Layout.rightMargin: Theme.dialogMargin + 14
+                Layout.leftMargin: Theme.rowPadding
+                Layout.rightMargin: Theme.rowPadding
                 spacing: 0
                 Text {
                     Layout.fillWidth: true
                     text: qsTr("Place")
+                    textFormat: Text.PlainText
                     color: Theme.textSecondary
-                    font.pixelSize: 11
-                    font.weight: Font.DemiBold
-                    font.capitalization: Font.AllUppercase
-                    font.letterSpacing: 0.6
+                    font: Theme.typeGroupLabel
                 }
                 Repeater {
-                    model: [qsTr("Favourite"), qsTr("Search"), ""]
-                    Text {
+                    model: [qsTr("Favourite"), qsTr("Search")]
+                    ElideText {
                         required property string modelData
                         Layout.preferredWidth: places.columnWidth
                         horizontalAlignment: Text.AlignHCenter
                         text: modelData
+                        textFormat: Text.PlainText
                         color: Theme.textSecondary
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
-                        font.capitalization: Font.AllUppercase
-                        font.letterSpacing: 0.6
+                        font: Theme.typeGroupLabel
                     }
                 }
+                // Over the remove button's column.
+                Item { Layout.preferredWidth: Theme.space10 }
             }
+            // As high as its rows, up to a list's height in a dialog.
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                radius: 14
-                color: Theme.panelAltFill
-                border.width: 1
-                border.color: Theme.glassEdge
-                clip: true
+                Layout.preferredHeight: Math.min(placeList.contentHeight + 2 * Theme.hairline,
+                                                 Theme.dialogListMaxHeight)
+                radius: Theme.radiusRow
+                color: Theme.surfaceSunken
+                border.width: Theme.hairline
+                border.color: Theme.strokeSubtle
                 ListView {
                     id: placeList
                     anchors.fill: parent
-                    anchors.margins: 1
+                    anchors.margins: Theme.hairline
                     clip: true
                     model: shelf.locations
                     boundsBehavior: Flickable.StopAtBounds
@@ -1858,27 +1810,27 @@ FocusScope {
                         required property int index
                         readonly property bool onConsole: modelData.where === "console"
                         width: placeList.width
-                        height: 64
+                        height: Theme.rowHeightTwoLine + Theme.space2
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 13
-                            anchors.rightMargin: 13
+                            anchors.leftMargin: Theme.rowPadding
+                            anchors.rightMargin: Theme.rowPadding
                             spacing: 0
                             // The kind of place, on a tinted tile.
                             Rectangle {
-                                Layout.preferredWidth: 34
-                                Layout.preferredHeight: 34
-                                Layout.rightMargin: 10
-                                radius: 9
-                                color: Theme.alpha(placeRow.onConsole ? Theme.accent : Theme.textSecondary, 0.14)
+                                Layout.preferredWidth: Theme.space8
+                                Layout.preferredHeight: Theme.space8
+                                Layout.rightMargin: Theme.space2
+                                radius: Theme.radiusRow
+                                color: placeRow.onConsole ? Theme.accentSubtle : Theme.surfaceRaised
                                 Icon {
                                     anchors.centerIn: parent
                                     name: placeRow.onConsole ? "gamepad"
                                         : placeRow.modelData.kind === "drive" ? "hard-drive"
                                         : placeRow.modelData.kind === "usb" ? "usb"
                                         : placeRow.modelData.kind === "pc" ? "laptop" : "folder"
-                                    size: 17
-                                    color: placeRow.onConsole ? Theme.accent : Theme.text
+                                    size: Theme.iconControl
+                                    color: placeRow.onConsole ? Theme.accentText : Theme.textPrimary
                                 }
                             }
                             // Its name (renamed in place) and where it is.
@@ -1887,33 +1839,36 @@ FocusScope {
                                 spacing: 0
                                 InlineField {
                                     Layout.fillWidth: true
-                                    Layout.leftMargin: -8
                                     text: placeRow.modelData.name || ""
                                     placeholderText: placeRow.modelData.shownName
-                                    font.weight: Font.DemiBold
+                                    font: Theme.typeBodyStrong
+                                    Accessible.name: qsTr("Name of %1").arg(placeRow.modelData.shownName)
                                     onEditingFinished: if (text !== (placeRow.modelData.name || ""))
                                                            shelf.renameLocation(placeRow.modelData.id, text)
                                 }
                                 InlineField {
                                     visible: placeRow.onConsole
                                     Layout.fillWidth: true
-                                    Layout.leftMargin: -8
-                                    implicitHeight: 22
                                     mono: true
-                                    font.pixelSize: 11
+                                    font: Theme.typeMonoSmall
                                     color: Theme.textSecondary
                                     text: placeRow.modelData.path
+                                    Accessible.name: qsTr("Path of %1").arg(placeRow.modelData.shownName)
                                     onEditingFinished: if (text !== placeRow.modelData.path)
                                                            shelf.setLocationPath(placeRow.modelData.id, text)
                                 }
-                                Text {
+                                ElideText {
                                     visible: !placeRow.onConsole
                                     Layout.fillWidth: true
+                                    // As high as the console's path field, so every row's lines meet.
+                                    Layout.preferredHeight: Theme.chipHeight
+                                    Layout.leftMargin: Theme.space2
+                                    verticalAlignment: Text.AlignVCenter
                                     text: placeRow.modelData.path
                                           + (placeRow.modelData.available ? "" : "  ·  " + qsTr("not found"))
-                                    color: placeRow.modelData.available ? Theme.textSecondary : Theme.warn
-                                    font.pixelSize: 11
-                                    font.family: Theme.fontMono
+                                    textFormat: Text.PlainText
+                                    color: placeRow.modelData.available ? Theme.textSecondary : Theme.warnText
+                                    font: Theme.typeMonoSmall
                                     elide: Text.ElideMiddle
                                 }
                             }
@@ -1922,11 +1877,14 @@ FocusScope {
                                 Layout.fillHeight: true
                                 StyledToolButton {
                                     anchors.centerIn: parent
+                                    chip: true
                                     iconName: "star"
                                     active: placeRow.modelData.favorite
+                                    Accessible.name: ToolTip.text
                                     ToolTip.visible: hovered
                                     ToolTip.text: placeRow.modelData.favorite ? qsTr("Favourite: shown first")
                                                                               : qsTr("Make it a favourite")
+                                    ToolTip.delay: Theme.tooltipDelay
                                     onClicked: shelf.setFavorite(placeRow.modelData.id, !placeRow.modelData.favorite)
                                 }
                             }
@@ -1935,71 +1893,53 @@ FocusScope {
                                 Layout.fillHeight: true
                                 StyledCheck {
                                     anchors.centerIn: parent
-                                    Layout.fillWidth: false
-                                    width: 40
                                     checked: placeRow.modelData.inSearch
+                                    Accessible.name: qsTr("Looked in by the library's search")
                                     onToggled: shelf.setInSearch(placeRow.modelData.id, checked)
                                     ToolTip.visible: hovered
                                     ToolTip.text: qsTr("Looked in by the library's search")
+                                    ToolTip.delay: Theme.tooltipDelay
                                 }
                             }
                             Item {
-                                Layout.preferredWidth: places.columnWidth
+                                Layout.preferredWidth: Theme.space10
                                 Layout.fillHeight: true
                                 StyledToolButton {
                                     anchors.centerIn: parent
+                                    chip: true
                                     iconName: "trash"
                                     danger: true
+                                    Accessible.name: ToolTip.text
                                     ToolTip.visible: hovered
                                     ToolTip.text: qsTr("Take it off the library (the folder stays)")
+                                    ToolTip.delay: Theme.tooltipDelay
                                     onClicked: shelf.removeLocation(placeRow.modelData.id)
                                 }
                             }
                         }
-                        // A hairline between rows, from the name on.
-                        Rectangle {
+                        // A divider between rows, from the name on.
+                        EngravedRule {
                             visible: placeRow.index < placeList.count - 1
                             anchors.left: parent.left
                             anchors.right: parent.right
-                            anchors.leftMargin: 57
+                            anchors.leftMargin: Theme.rowPadding + Theme.space8 + Theme.space2
                             anchors.bottom: parent.bottom
-                            height: 1
-                            color: Theme.glassEdge
                         }
                     }
                 }
             }
         }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            // A hairline over the actions, as in every dialog of the page.
-            Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                height: 1
-                color: Theme.glassEdge
+        footer: GlassDialog.Footer {
+            leading: StyledButton {
+                id: addPlaceFooter
+                text: qsTr("Add a place")
+                iconName: "plus"
+                onClicked: addMenu.popup(addPlaceFooter, 0, -addMenu.implicitHeight - Theme.space1)
             }
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                StyledButton {
-                    id: addPlaceFooter
-                    text: qsTr("Add a place")
-                    iconName: "plus"
-                    onClicked: addMenu.popup(addPlaceFooter, 0, -addMenu.implicitHeight - 4)
-                }
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Done")
-                    primary: true
-                    onClicked: places.close()
-                }
+            StyledButton {
+                text: qsTr("Done")
+                primary: true
+                onClicked: places.close()
             }
         }
     }
