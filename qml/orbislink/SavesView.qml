@@ -427,150 +427,283 @@ Item {
         selected = ({})
     }
 
-    // An owner to show the saves of: a round-ended pill of glass, bright
-    // when it is the one shown (a chip button cannot say "chosen").
-    component OwnerPill: Rectangle {
-        id: pill
-        property string text: ""
-        property string iconName: "user"
-        property string count: ""
-        property bool chosen: false
-        property string tip: ""
-        signal clicked()
 
-        implicitWidth: pillRow.implicitWidth + 26
-        implicitHeight: 32
-        radius: height / 2
-        color: chosen ? (Theme.light ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, 0.14))
-             : pillHover.hovered ? Theme.controlHover : Theme.controlFill
-        border.width: activeFocus ? 2 : 1
-        border.color: activeFocus ? Theme.alpha(Theme.accent, 0.8)
-                    : chosen ? (Theme.light ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.14))
-                    : Theme.light ? Qt.rgba(1, 1, 1, 0.75) : Theme.glassEdge
-        Behavior on color { ColorAnimation { duration: Theme.fast } }
+    // An owner's line under the pointer: its PSID, its console user, and
+    // whether its saves can be backed up yet.
+    function groupTip(e) {
+        var who = e.consoleName.length > 0 ? e.consoleName : e.user
+        if (e.psidFolder.length === 0)
+            return qsTr("Console user %1 · PSID unknown: link it to an Account ID to back up its saves.").arg(who)
+        return e.user.length > 0 ? qsTr("PSID %1 · console user %2").arg(e.psidFolder).arg(who)
+                                 : qsTr("PSID %1 · no user of %2 has it").arg(e.psidFolder).arg(saves.sourceName)
+    }
+    // The owner whose link to an Account ID the filter row offers: the one
+    // shown, or the only one.
+    readonly property var linkOwner: groups.length === 1 ? groups[0] : shownGroup
 
-        activeFocusOnTab: true
-        Accessible.role: Accessible.Button
-        Accessible.name: text
-        Keys.onSpacePressed: clicked()
-        Keys.onReturnPressed: clicked()
-        ToolTip.visible: pillHover.hovered && tip.length > 0
-        ToolTip.text: tip
-        ToolTip.delay: 400
+    // The summary's figures: on the console, on this PC, without a backup.
+    readonly property int onConsole: counts.all - counts.vault - counts.usb
+    readonly property int onPc: counts.same + counts.changed + counts.older + counts.vault
+    readonly property int unsaved: counts.changed + counts.console
+    // How much of what the console holds has a copy on the PC.
+    readonly property real coverage: onConsole > 0 ? Math.max(0, Math.min(1, (onConsole - unsaved) / onConsole)) : 0
 
-        HoverHandler { id: pillHover; cursorShape: Qt.PointingHandCursor }
-        TapHandler { onTapped: pill.clicked() }
-
-        Row {
-            id: pillRow
-            anchors.centerIn: parent
-            spacing: 7
-            Icon {
-                anchors.verticalCenter: parent.verticalCenter
-                name: pill.iconName
-                size: 13
-                color: pill.chosen ? Theme.accent : Theme.textSecondary
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, 200)
-                elide: Text.ElideRight
-                text: pill.text
-                color: pill.chosen ? Theme.ink : Theme.text
-                font.pixelSize: 12
-                font.weight: pill.chosen ? Font.DemiBold : Font.Medium
-            }
-            Text {
-                visible: pill.count.length > 0
-                anchors.verticalCenter: parent.verticalCenter
-                text: pill.count
-                color: Theme.textSecondary
-                font.family: Theme.fontMono
-                font.pixelSize: 11
+    // A save's state, as its tag says it: tone, icon and words.
+    function syncTone(s) {
+        return s.sync === "same" ? "ok" : s.sync === "changed" || s.sync === "usb" ? "warn"
+             : s.sync === "vault" || s.sync === "older" ? "accent" : "neutral"
+    }
+    function syncIcon(s) {
+        return s.sync === "same" ? "check" : s.sync === "changed" ? "history" : s.sync === "older" ? "arrow-down"
+             : s.sync === "vault" ? "archive" : s.sync === "usb" ? "usb" : "upload"
+    }
+    function syncText(s) {
+        return s.sync === "same" ? qsTr("On the PC")
+             : s.sync === "changed" ? qsTr("Changed since the backup")
+             : s.sync === "older" ? qsTr("The PC has a newer one")
+             : s.sync === "vault" ? qsTr("Only on the PC")
+             : s.sync === "usb" ? (s.usbOnConsole ? qsTr("On the console's USB drive") : qsTr("On a USB drive"))
+             : qsTr("Not backed up")
+    }
+    // Every state's tag, measured once: the tags make a column of one width.
+    Column {
+        id: tagSizer
+        visible: false
+        Repeater {
+            model: [{ sync: "same" }, { sync: "changed" }, { sync: "older" }, { sync: "vault" },
+                    { sync: "usb", usbOnConsole: true }, { sync: "usb" }, { sync: "console" }]
+            Tag {
+                required property var modelData
+                text: root.syncText(modelData)
+                iconName: root.syncIcon(modelData)
             }
         }
     }
-
-    // One of the hero's figures: where, in small capitals, over how many.
-    component Figure: ColumnLayout {
-        id: figure
-        property string label: ""
-        property int value: 0
-        property color tone: Theme.ink
-        spacing: 2
-        Eyebrow {
-            text: figure.label
-        }
-        Text {
-            text: figure.value
-            color: Theme.light && figure.tone !== Theme.ink ? Qt.darker(figure.tone, 1.3) : figure.tone
-            font.family: Theme.fontDisplay
-            font.pixelSize: 24
-            font.weight: Font.Bold
-            font.letterSpacing: -0.3
-        }
+    // A size over a date, in the mono: the widest of either.
+    TextMetrics {
+        id: valueMetrics
+        font: Theme.typeMonoSmall
+        text: "0000-00-00 00:00"
     }
+    readonly property real valueWidth: Math.ceil(valueMetrics.advanceWidth)
+    // The scroll bar's lane, in the page's margin: the rows end on the
+    // header's right edge.
+    readonly property int lane: framed ? Theme.space4 : Theme.space3
 
     // The page, straight on the sheet: no panel of its own (in the main
     // area the sheet is the frame; over Remote Play the overlay is).
     ColumnLayout {
         anchors.fill: parent
-        anchors.leftMargin: root.framed ? Theme.gutter : 18
-        anchors.rightMargin: root.framed ? Theme.gutter : 18
-        anchors.topMargin: root.framed ? 22 : 18
-        anchors.bottomMargin: root.framed ? 12 : 14
-        spacing: 16
+        anchors.leftMargin: root.framed ? Theme.space6 : 0
+        anchors.rightMargin: root.framed ? Theme.space6 : 0
+        anchors.topMargin: root.framed ? Theme.space6 : 0
+        anchors.bottomMargin: root.framed ? Theme.space3 : 0
+        spacing: 0
 
-        // ── the page's head: what it is, whose saves, and where they are kept
+        // ── the page's head: the title, then the actions of the area shown.
+        // Over Remote Play the overlay names the page: only the actions.
         PageHeader {
-            id: pageHeader
-            visible: root.framed
-            eyebrow: qsTr("Backups")
-            title: qsTr("Save vault")
-            subtitle: root.area === "decrypted"
+            title: root.framed ? qsTr("Save vault") : ""
+            rule: false
+
+            // Whose saves these are: the console read. Another one with FTP
+            // is a click away.
+            StyledButton {
+                id: sourceChip
+                Layout.alignment: Qt.AlignVCenter
+                visible: root.area === "vault"
+                iconName: "gamepad"
+                opensMenu: saves.consoles.length > 1
+                text: saves.sourceName
+                maximumWidth: Theme.sideNavWidth
+                enabled: !saves.busy
+                ToolTip.visible: hovered
+                ToolTip.text: saves.consoles.length > 1 ? qsTr("The console whose saves are shown: click for another")
+                                                        : qsTr("The console whose saves are shown")
+                ToolTip.delay: Theme.tooltipDelay
+                onClicked: if (saves.consoles.length > 1) sourceMenu.popup(sourceChip, 0, sourceChip.height + Theme.space1)
+            }
+            StyledToolButton {
+                Layout.alignment: Qt.AlignVCenter
+                readonly property bool busy: root.area === "vault" ? saves.busy : saves.decryptedBusy
+                iconName: busy ? "loader" : "refresh"
+                spinning: busy
+                enabled: !busy
+                ToolTip.visible: hovered
+                ToolTip.text: root.area === "vault" ? qsTr("Read the console again") : qsTr("Read the folder again")
+                ToolTip.delay: Theme.tooltipDelay
+                Accessible.name: ToolTip.text
+                onClicked: {
+                    if (root.area === "vault") {
+                        root.probeConsoles()
+                        saves.refresh()
+                    } else {
+                        saves.refreshDecrypted()
+                    }
+                }
+            }
+            // The saves the console no longer has, sent back to it.
+            StyledButton {
+                Layout.alignment: Qt.AlignVCenter
+                visible: root.area === "vault" && root.online && root.counts.missing > 0
+                iconName: "archive-restore"
+                text: qsTr("Send back what's missing")
+                enabled: !saves.busy
+                onClicked: {
+                    var keys = []
+                    for (var i = 0; i < saves.saves.length; ++i) {
+                        var s = saves.saves[i]
+                        if (s.sync === "vault" && s.wasHere && s.account.length > 0 && root.inGroup(s))
+                            keys.push(s.key)
+                    }
+                    root.askSend(keys, saves.source)
+                }
+            }
+            // The one thing most people come for: the console against the
+            // PC brought level. Everything, or everything of the owner shown.
+            StyledButton {
+                Layout.alignment: Qt.AlignVCenter
+                visible: root.area === "vault"
+                text: qsTr("Back up all to PC")
+                iconName: "download"
+                // With saves selected, their bar holds the page's solid button.
+                primary: root.selectedCount === 0
+                enabled: !saves.busy && ((root.online && root.unsaved > 0) || root.counts.usb > 0)
+                onClicked: {
+                    var keys = []
+                    for (var i = 0; i < saves.saves.length; ++i) {
+                        var s = saves.saves[i]
+                        if (((s.onConsole && root.online && (s.sync === "console" || s.sync === "changed"))
+                             || s.sync === "usb") && root.inGroup(s))
+                            keys.push(s.key)
+                    }
+                    root.backupKeys(keys)
+                }
+            }
+            // The decrypted saves' folder, and one more added to it.
+            StyledButton {
+                Layout.alignment: Qt.AlignVCenter
+                visible: root.area === "decrypted"
+                iconName: "folder-open"
+                text: qsTr("Open the folder")
+                ToolTip.visible: hovered
+                ToolTip.text: saves.decryptedFolder
+                ToolTip.delay: Theme.tooltipDelay
+                onClicked: saves.openDecrypted("")
+            }
+            StyledButton {
+                Layout.alignment: Qt.AlignVCenter
+                visible: root.area === "decrypted"
+                // Solid unless the empty state below offers the same.
+                primary: saves.decryptedSaves.length > 0
+                iconName: "folder-plus"
+                text: qsTr("Add a decrypted save folder…")
+                enabled: !saves.decryptedBusy
+                onClicked: decryptedPanel.add()
+            }
+        }
+
+        // ── where things stand, in one line: the figures, the saves without
+        // a backup in the warning tone with its sign and word, and what else
+        // to know. While a read or a copy runs: what it is doing, and how far.
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: root.framed ? Theme.space2 : 0
+            Layout.preferredHeight: Theme.tagHeight
+            spacing: Theme.space2
+            readonly property bool busy: root.area === "vault" ? saves.busy : saves.decryptedBusy
+
+            ElideText {
+                // Whole when it fits: the tags follow it, the rest gives way.
+                Layout.fillWidth: parent.busy || root.area === "decrypted"
+                Layout.preferredWidth: Math.ceil(implicitWidth) + 1
+                Layout.alignment: Qt.AlignVCenter
+                color: Theme.textSecondary
+                text: root.area === "decrypted"
                       ? (saves.decryptedBusy && saves.decryptedStatus.length > 0 ? saves.decryptedStatus
                          : qsTr("Decrypted saves kept on this PC, as tools like Apollo export them."))
-                      : saves.busy && saves.status.length > 0 ? saves.status
-                      : qsTr("The saves of %1 beside the copies kept on this PC.").arg(saves.sourceName)
-
-            // The page's actions sit here; over Remote Play, where the
-            // overlay's own header names the page, on the line below.
-            Item {
-                id: headerSlot
-                implicitWidth: childrenRect.width
-                implicitHeight: childrenRect.height
+                      : saves.busy ? saves.status
+                      : !root.online ? qsTr("%n save(s) on this PC", "", root.onPc)
+                      : [qsTr("%n on the console", "saves", root.onConsole),
+                         qsTr("%n on this PC", "saves", root.onPc),
+                         root.onConsole > 0 ? qsTr("%1 % backed up").arg(Math.round(root.coverage * 100)) : ""]
+                        .filter(function (t) { return t.length > 0 }).join("  ·  ")
             }
-        }
-        // Over Remote Play: what stands, in a line, and the same actions.
-        RowLayout {
-            visible: !root.framed
-            Layout.fillWidth: true
-            spacing: 12
-            Text {
+            ProgressTrack {
+                visible: parent.busy && root.area === "vault"
+                Layout.preferredWidth: Theme.fieldNameWidth
+                Layout.alignment: Qt.AlignVCenter
+                value: Math.max(0.03, Math.min(1, saves.progress))
+            }
+            // Never only a colour: the sign and the word say it too.
+            Tag {
+                visible: !parent.busy && root.area === "vault" && root.online && root.unsaved > 0
+                Layout.alignment: Qt.AlignVCenter
+                tone: "warn"
+                iconName: "warning"
+                text: qsTr("%n without a backup", "saves", root.unsaved)
+            }
+            Tag {
+                visible: !parent.busy && root.area === "vault" && root.online && root.unsaved === 0
+                         && root.onConsole > 0
+                Layout.alignment: Qt.AlignVCenter
+                tone: "ok"
+                iconName: "check"
+                text: qsTr("All backed up")
+            }
+            Tag {
+                visible: !parent.busy && root.area === "vault" && root.openGame.length > 0
+                         && saves.source === root.streamAddress
+                Layout.alignment: Qt.AlignVCenter
+                Layout.preferredWidth: implicitWidth
+                maximumWidth: Theme.listRowWidth
+                tone: "warn"
+                iconName: "gamepad"
+                text: qsTr("%1 is open: its saves wait until it closes.")
+                      .arg(root.openGameName.length > 0 ? root.openGameName : root.openGame)
+            }
+            // The rest: saves only on a USB drive, saves the console no
+            // longer has, saves older on the console than on the PC.
+            ElideText {
+                visible: !parent.busy && root.area === "vault" && text.length > 0
                 Layout.fillWidth: true
-                elide: Text.ElideRight
-                text: pageHeader.subtitle
+                Layout.alignment: Qt.AlignVCenter
                 color: Theme.textSecondary
-                font.pixelSize: 12
+                text: [root.counts.usb > 0 && root.counts.all > root.counts.usb
+                       ? qsTr("%n save(s) on a USB drive without a backup on the PC.", "", root.counts.usb) : "",
+                       root.counts.missing > 0 && root.online
+                       ? qsTr("%n save(s) the console no longer has are kept on the PC.", "", root.counts.missing) : "",
+                       root.counts.older > 0 && root.online
+                       ? qsTr("%n save(s) on the console are older than the PC's copy (from another console).", "",
+                              root.counts.older) : ""]
+                      .filter(function (t) { return t.length > 0 }).join("  ")
             }
             Item {
-                id: overlaySlot
-                implicitWidth: childrenRect.width
-                implicitHeight: childrenRect.height
+                visible: !parent.busy && root.area === "vault"
+                Layout.fillWidth: true
             }
         }
-        Row {
-            id: pageActions
-            parent: root.framed ? headerSlot : overlaySlot
-            spacing: 8
 
-            // The vault's saves, or the decrypted ones kept beside them.
+        // ── the vault's saves or the decrypted ones, as tabs; beside them
+        // the search (on a line of its own when they do not fit)
+        Item {
+            id: tabRow
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.space4
+            readonly property bool stacked: searchField.visible && width > 0
+                && areaTabs.implicitWidth + Theme.space4 + Theme.factLabelWidth + Theme.space10 > width
+            implicitHeight: areaTabs.implicitHeight + (stacked ? Theme.space3 + searchField.implicitHeight : 0)
+
+            ShelfTile.TabTrack {
+                width: tabRow.width
+                height: areaTabs.height
+            }
             TabBar {
                 id: areaTabs
-                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, tabRow.width)
                 spacing: 0
+                background: null
                 currentIndex: root.area === "decrypted" ? 1 : 0
-                background: ShelfTile.TabTrack {}
                 StyledTab {
                     width: implicitWidth
                     text: qsTr("Vault")
@@ -586,126 +719,503 @@ Item {
                     }
                 }
             }
-            // Whose saves these are: the console read. Another one with
-            // FTP is a click away.
-            StyledButton {
-                anchors.verticalCenter: parent.verticalCenter
+            StyledField {
+                id: searchField
                 visible: root.area === "vault"
-                id: sourceChip
-                iconName: "gamepad"
-                opensMenu: saves.consoles.length > 1
-                text: saves.sourceName
-                width: Math.min(implicitWidth, 220)
-                enabled: !saves.busy
-                ToolTip.visible: hovered
-                ToolTip.text: saves.consoles.length > 1 ? qsTr("The console whose saves are shown: click for another")
-                                                        : qsTr("The console whose saves are shown")
-                onClicked: if (saves.consoles.length > 1) sourceMenu.popup(sourceChip, 0, sourceChip.height + 4)
-            }
-            StyledToolButton {
-                anchors.verticalCenter: parent.verticalCenter
-                iconName: saves.busy ? "loader" : "refresh"
-                spinning: saves.busy
-                enabled: !saves.busy
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Read the console again")
-                Accessible.name: ToolTip.text
-                visible: root.area === "vault"
-                onClicked: { root.probeConsoles(); saves.refresh() }
+                x: tabRow.width - width
+                y: tabRow.stacked ? areaTabs.implicitHeight + Theme.space3 : Math.round((areaTabs.height - height) / 2)
+                width: tabRow.stacked ? tabRow.width
+                                      : Math.min(Theme.placeCard, tabRow.width - areaTabs.implicitWidth - Theme.space4)
+                search: true
+                placeholderText: qsTr("Game, title ID or save")
+                text: root.query
+                onTextChanged: if (text !== root.query) { root.query = text; root.selected = ({}) }
+                Accessible.name: qsTr("Search the saves")
             }
         }
 
-        // ── the one thing most people come for: the console against the PC,
-        // and the button that brings them level. With saves selected, what
-        // to do with those instead.
-        // The page's one ornate plate: the state of the backups in a
-        // sentence with its actions, and under it the figures and how much
-        // of the console is backed up.
-        Plate {
-            id: hero
-            visible: root.area === "vault"
-            ornate: true
+        // ── the console is not answering: one banner, and what the PC
+        // holds under it
+        Banner {
+            visible: root.area === "vault" && !root.online && !saves.busy
             Layout.fillWidth: true
-            implicitHeight: heroColumn.implicitHeight + 32
-            // Never squeezed under its words and buttons (a short window):
-            // the list below gives up the room instead.
-            Layout.minimumHeight: implicitHeight
+            Layout.topMargin: Theme.space4
+            tone: "warn"
+            text: saves.sourceName.length > 0
+                  ? qsTr("%1's FTP is not answering: this is what the PC holds. Load the jailbreak (GoldHEN or "
+                         + "etaHEN) with its FTP server on, then read again.").arg(saves.sourceName)
+                  : qsTr("No console to read")
+            StyledButton {
+                chip: true
+                primary: true
+                iconName: "refresh"
+                text: qsTr("Read the console again")
+                onClicked: { root.probeConsoles(); saves.refresh() }
+            }
+            StyledButton {
+                chip: true
+                text: qsTr("Console settings")
+                onClicked: window.openSettings(0)
+            }
+        }
 
-            readonly property int onConsole: root.counts.all - root.counts.vault - root.counts.usb
-            readonly property int onPc: root.counts.same + root.counts.changed + root.counts.older + root.counts.vault
-            readonly property int unsaved: root.counts.changed + root.counts.console
-            // How much of what the console holds has a copy on the PC.
-            readonly property real coverage: onConsole > 0 ? Math.max(0, Math.min(1, (onConsole - unsaved) / onConsole)) : 0
-
-            ColumnLayout {
-                id: heroColumn
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: 22
-                anchors.rightMargin: 18
-                spacing: 12
-
-            RowLayout {
-                id: heroRow
-                Layout.fillWidth: true
-                // Never taller than its words and buttons: in a short window
-                // the page's leftover height went here, leaving the list none.
-                Layout.maximumHeight: implicitHeight
-                spacing: 18
-
-                // With some selected: how many, in bold.
-                ColumnLayout {
-                    visible: root.selectedCount > 0 && !saves.busy
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: implicitWidth
-                    spacing: 0
-                    Eyebrow {
-                        text: qsTr("Selection")
-                    }
-                    Text {
-                        text: qsTr("%n selected", "", root.selectedCount)
-                        color: Theme.ink
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: Theme.fontHeading
-                        font.weight: Font.Bold
+        // ── which saves: their state as segments, then whose (one menu, and
+        // the link of the owner shown), the platform, the order and the
+        // selection. The chips wrap under the segments when they do not fit.
+        Item {
+            id: filterBar
+            visible: root.area === "vault"
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.space3
+            readonly property real extrasWidth: {
+                var sum = 0, n = 0
+                for (var i = 0; i < filterExtras.children.length; ++i) {
+                    var c = filterExtras.children[i]
+                    if (c.visible && c.implicitWidth > 0) {
+                        sum += c.implicitWidth
+                        ++n
                     }
                 }
+                return sum + Math.max(0, n - 1) * filterExtras.spacing
+            }
+            readonly property bool roomy: filterTabs.implicitWidth + Theme.space4 + extrasWidth <= width
+            implicitHeight: roomy ? filterTabs.implicitHeight
+                                  : filterTabs.implicitHeight + Theme.space2 + filterExtras.implicitHeight
+
+            SegmentedControl {
+                id: filterTabs
+                slim: true
+                Accessible.name: qsTr("Which saves")
+                readonly property var ids: ["all", "console", "changed", "vault"]
+                model: [qsTr("All") + "  " + root.tabCounts.all,
+                        qsTr("Not backed up") + "  " + (root.tabCounts.console + root.tabCounts.usb),
+                        qsTr("Changed") + "  " + (root.tabCounts.changed + root.tabCounts.older),
+                        qsTr("Only on the PC") + "  " + root.tabCounts.vault]
+                currentIndex: Math.max(0, ids.indexOf(root.filter))
+                onActivated: (index) => { root.filter = ids[index]; root.selected = ({}) }
+            }
+            Flow {
+                id: filterExtras
+                x: filterBar.roomy ? filterBar.width - width : 0
+                y: filterBar.roomy ? 0 : filterTabs.implicitHeight + Theme.space2
+                width: filterBar.roomy ? filterBar.extrasWidth : filterBar.width
+                spacing: Theme.space2
+                layoutDirection: Qt.LeftToRight
+
+                // Whose saves: everyone's, or one owner's (PSID).
                 StyledButton {
-                    visible: root.selectedCount > 0 && !saves.busy
+                    id: accountButton
+                    visible: root.groups.length > 0
+                    chip: true
+                    opensMenu: true
+                    iconName: root.shownGroup !== null ? "user" : "users"
+                    text: root.shownGroup !== null ? root.groupLabel(root.shownGroup) : qsTr("Everyone")
+                    maximumWidth: Theme.fieldNameWidth + Theme.space10
+                    Accessible.name: qsTr("Accounts") + ": " + text
+                    ToolTip.visible: hovered
+                    ToolTip.text: root.shownGroup !== null ? root.groupTip(root.shownGroup) : qsTr("Accounts")
+                    ToolTip.delay: Theme.tooltipDelay
+                    onClicked: accountMenu.popup(accountButton, 0, accountButton.height + Theme.space1)
+                }
+                // The shown owner's console user and its link to an Account
+                // ID: names it, and gives the PSID its saves go under.
+                StyledButton {
+                    visible: root.linkOwner !== null && root.linkOwner.user.length > 0
+                    chip: true
+                    iconName: "link"
+                    text: root.linkOwner === null ? "" : root.linkOwner.linked ? qsTr("Change the link…")
+                        : root.linkOwner.psidFolder.length > 0 ? qsTr("Link…") : qsTr("Link to an Account ID…")
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Which of the app's Account IDs this console user is")
+                    ToolTip.delay: Theme.tooltipDelay
+                    onClicked: linkDialog.ask(root.linkOwner)
+                }
+                // Which console's games: PS4, PS5 or both.
+                StyledButton {
+                    id: platformButton
+                    chip: true
+                    opensMenu: true
+                    iconName: "gamepad"
+                    text: root.platformFilter === "ps4" ? qsTr("PS4 games  %1").arg(root.tabCounts.ps4)
+                        : root.platformFilter === "ps5" ? qsTr("PS5 games  %1").arg(root.tabCounts.ps5)
+                        : qsTr("PS4 and PS5")
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Which console's games: a PS4 game's saves go to a PS4 or a PS5, a PS5 game's only to a PS5")
+                    ToolTip.delay: Theme.tooltipDelay
+                    onClicked: platformMenu.popup(platformButton, 0, platformButton.height + Theme.space1)
+                }
+                StyledButton {
+                    id: sortButton
+                    chip: true
+                    opensMenu: true
+                    iconName: "arrow-up-down"
+                    text: root.sortBy === "date" ? qsTr("Date") : root.sortBy === "size" ? qsTr("Size") : qsTr("Name")
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Order of the games and their saves")
+                    ToolTip.delay: Theme.tooltipDelay
+                    onClicked: sortMenu.popup(sortButton, 0, sortButton.height + Theme.space1)
+                }
+                // The box says what is selected, as a checkbox does: empty
+                // (none: a click selects all), ticked (all: a click selects
+                // none), a dash (some: how many, and a choice of all or none).
+                StyledButton {
+                    id: pickButton
+                    chip: true
+                    readonly property bool none: root.shownPicked === 0
+                    iconName: root.allShownPicked ? "square-check" : none ? "square" : "square-minus"
+                    text: root.allShownPicked ? qsTr("Select none")
+                        : none ? qsTr("Select all")
+                        : qsTr("%n selected", "", root.shownPicked)
+                    enabled: root.shown.length > 0
+                    onClicked: {
+                        if (root.allShownPicked)
+                            root.selected = ({})
+                        else if (none)
+                            root.pickAll(root.shown)
+                        else
+                            pickMenu.popup(pickButton, 0, pickButton.height + Theme.space1)
+                    }
+                }
+            }
+        }
+
+        // ── the saves, by game: the game's head over its saves, as rows
+        Item {
+            id: listArea
+            visible: root.area === "vault"
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.topMargin: Theme.space3
+            Layout.rightMargin: root.framed ? -Theme.space4 : 0
+            // Nothing spills over the filters above or the note below.
+            clip: true
+
+            ListView {
+                id: list
+                anchors.fill: parent
+                clip: true
+                spacing: 0
+                model: root.rows
+                boundsBehavior: Flickable.StopAtBounds
+                // The last rows stay clear of the selection's bar.
+                bottomMargin: selectionBar.visible ? selectionBar.height + 2 * Theme.space4 : 0
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+                delegate: Item {
+                    id: entry
+                    required property var modelData
+                    required property int index
+                    readonly property bool header: modelData.header === true
+                    width: list.width - root.lane
+                    height: header ? Theme.rowHeight + (index > 0 ? Theme.space4 : 0) : Theme.rowHeightTwoLine
+
+                    Loader {
+                        anchors.fill: parent
+                        sourceComponent: entry.header ? gameHeader : saveRow
+                    }
+
+                    // A game: a rule from the one before, its picture, its
+                    // name, which console's game and its ID, and every save
+                    // of it picked at once.
+                    Component {
+                        id: gameHeader
+                        Item {
+                            EngravedRule {
+                                visible: entry.index > 0
+                                y: Theme.space2
+                                width: parent.width
+                            }
+                            RowLayout {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                anchors.leftMargin: Theme.rowPadding
+                                anchors.rightMargin: Theme.space2
+                                height: Theme.rowHeight
+                                spacing: Theme.space3
+                                Rectangle {
+                                    implicitWidth: Theme.space8
+                                    implicitHeight: Theme.space8
+                                    radius: Theme.radiusRow
+                                    color: Theme.surfaceSunken
+                                    border.width: Theme.hairline
+                                    border.color: Theme.strokeSubtle
+                                    CoverArt {
+                                        id: sectionIcon
+                                        anchors.fill: parent
+                                        visible: ready
+                                        crop: true
+                                        edge: false
+                                        radius: parent.radius
+                                        picture: entry.modelData.gameIcon.toString()
+                                    }
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        visible: !sectionIcon.ready
+                                        name: "gamepad"
+                                        size: Theme.iconControl
+                                        color: Theme.textSecondary
+                                    }
+                                }
+                                // The name, then which console's game (a PS5
+                                // game's saves go only to a PS5, over the same
+                                // save) and its ID; the name gives way first.
+                                Item {
+                                    Layout.fillWidth: true
+                                    implicitHeight: Theme.tagHeight
+                                    Row {
+                                        id: gameTags
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: Theme.space2
+                                        ElideText {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: Math.min(Math.ceil(implicitWidth),
+                                                            gameTags.parent.width - platformTag.width - idTag.width
+                                                            - 2 * gameTags.spacing)
+                                            text: entry.modelData.gameTitle.length > 0 ? entry.modelData.gameTitle
+                                                                                       : entry.modelData.titleId
+                                            font: Theme.typeCardTitle
+                                            Accessible.role: Accessible.Heading
+                                        }
+                                        Tag {
+                                            id: platformTag
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: entry.modelData.platform === "ps5" ? "PS5" : "PS4"
+                                            tone: entry.modelData.platform === "ps5" ? "accent" : "neutral"
+                                            Accessible.name: entry.modelData.platform === "ps5" ? qsTr("PS5 game")
+                                                                                               : qsTr("PS4 game")
+                                        }
+                                        Tag {
+                                            id: idTag
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: entry.modelData.titleId
+                                            mono: true
+                                        }
+                                    }
+                                }
+                                // Every save of the game, or none of them.
+                                StyledButton {
+                                    readonly property var mine: root.shownByGame[entry.modelData.titleId] || []
+                                    readonly property bool all: root.allPicked(mine)
+                                    readonly property int some: root.pickedOf(mine)
+                                    chip: true
+                                    subtle: true
+                                    // As a checkbox: empty, ticked, or a dash
+                                    // with how many of the game's are.
+                                    iconName: all ? "square-check" : some > 0 ? "square-minus" : "square"
+                                    text: all ? qsTr("Unselect %n", "", mine.length)
+                                        : some > 0 ? qsTr("%1 of %2").arg(some).arg(mine.length)
+                                        : qsTr("Select %n", "", mine.length)
+                                    enabled: mine.length > 0
+                                    ToolTip.visible: hovered
+                                    ToolTip.text: all ? qsTr("Unselect every save of this game")
+                                                      : qsTr("Select every save of this game")
+                                    ToolTip.delay: Theme.tooltipDelay
+                                    onClicked: root.pickAll(mine)
+                                }
+                            }
+                        }
+                    }
+
+                    // A save: picked or not, its picture, what it is and
+                    // whose, its size and last backup, where it stands, and
+                    // what its files say.
+                    Component {
+                        id: saveRow
+                        ListRow {
+                            id: row
+                            readonly property var save: entry.modelData
+                            readonly property bool picked: root.isSelected(save.key)
+                            title: save.saveTitle
+                            // Whose it is (the name kept in the app, or the
+                            // PSID), then what the game says about it.
+                            meta: [root.ownerOf(save), save.detail || ""]
+                                  .filter(function (t) { return t.length > 0 }).join("  ·  ")
+                            selected: picked
+                            Accessible.role: Accessible.CheckBox
+                            Accessible.checkable: true
+                            Accessible.checked: picked
+                            onActivated: root.toggle(save.key)
+
+                            leading: Row {
+                                spacing: Theme.space3
+                                Icon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    name: row.picked ? "square-check" : "square"
+                                    size: Theme.iconControl
+                                    color: row.picked ? Theme.accent : Theme.textSecondary
+                                }
+                                Rectangle {
+                                    width: Theme.space8
+                                    height: Theme.space8
+                                    radius: Theme.radiusRow
+                                    color: Theme.surfaceSunken
+                                    border.width: Theme.hairline
+                                    border.color: Theme.strokeSubtle
+                                    CoverArt {
+                                        id: saveIcon
+                                        anchors.fill: parent
+                                        visible: ready
+                                        crop: true
+                                        edge: false
+                                        radius: parent.radius
+                                        // The save's own icon, or else the game's.
+                                        picture: row.save.icon.toString().length > 0 ? row.save.icon.toString()
+                                                                                    : (row.save.gameIcon || "").toString()
+                                    }
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        visible: !saveIcon.ready
+                                        name: "save"
+                                        size: Theme.iconControl
+                                        color: Theme.textSecondary
+                                    }
+                                }
+                            }
+
+                            // Its size, and when it was last backed up: a
+                            // column of one width, right-aligned.
+                            Column {
+                                Layout.preferredWidth: root.valueWidth
+                                Text {
+                                    width: parent.width
+                                    horizontalAlignment: Text.AlignRight
+                                    visible: text.length > 0
+                                    text: row.save.size || ""
+                                    color: Theme.textPrimary
+                                    font: Theme.typeMonoSmall
+                                    elide: Text.ElideLeft
+                                }
+                                Text {
+                                    width: parent.width
+                                    horizontalAlignment: Text.AlignRight
+                                    visible: text.length > 0
+                                    text: row.save.backedUpAt
+                                    color: Theme.textSecondary
+                                    font: Theme.typeMonoSmall
+                                    elide: Text.ElideLeft
+                                }
+                            }
+                            // Where it stands.
+                            Tag {
+                                Layout.preferredWidth: tagSizer.implicitWidth
+                                tone: root.syncTone(row.save)
+                                iconName: root.syncIcon(row.save)
+                                text: root.syncText(row.save)
+                                ToolTip.visible: badgeHover.hovered && row.save.backedUpAt.length > 0
+                                ToolTip.text: qsTr("Last backup: %1 (%n kept)", "", row.save.versions)
+                                              .arg(row.save.backedUpAt)
+                                ToolTip.delay: Theme.tooltipDelay
+                                HoverHandler { id: badgeHover }
+                            }
+                            // What its files say about it, read only.
+                            StyledToolButton {
+                                chip: true
+                                iconName: "info"
+                                focusPolicy: Qt.NoFocus
+                                ToolTip.visible: hovered
+                                ToolTip.text: qsTr("Details")
+                                ToolTip.delay: Theme.tooltipDelay
+                                Accessible.name: qsTr("Details of %1").arg(row.save.saveTitle)
+                                onClicked: detailsDialog.ask(row.save)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Reading: the shape of the rows about to come.
+            Column {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.rightMargin: root.lane
+                visible: root.shown.length === 0 && saves.busy
+                spacing: Theme.space2
+                Repeater {
+                    model: parent.visible ? 5 : 0
+                    SkeletonRow {
+                        required property int index
+                        width: parent.width
+                        delay: index * Theme.space10 * 2
+                    }
+                }
+            }
+
+            // Nothing to show: why, and the way on. Offline, the banner
+            // above says why; this says what the PC holds.
+            StateView {
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: -root.lane / 2
+                width: Math.min(parent.width - root.lane - 2 * Theme.space4, Theme.stateViewWidth)
+                visible: root.shown.length === 0 && !saves.busy && parent.height > Theme.space10 * 2
+                kind: "empty"
+                title: root.narrowed ? qsTr("Nothing here.")
+                     : root.online ? qsTr("No saves on the console or on the PC.")
+                     : qsTr("No saves on this PC yet")
+                text: root.narrowed ? qsTr("No save of this kind for the owner shown.")
+                    : root.online ? qsTr("Saves the console's users make show up here once it is read again.")
+                    : qsTr("The saves backed up from a console are kept here.")
+                StyledButton {
+                    visible: root.online && !root.narrowed
+                    primary: true
+                    iconName: "refresh"
+                    text: qsTr("Read the console again")
+                    onClicked: { root.probeConsoles(); saves.refresh() }
+                }
+                StyledButton {
+                    visible: root.narrowed
+                    text: qsTr("Show all")
+                    onClicked: {
+                        root.filter = "all"
+                        root.platformFilter = "all"
+                        root.query = ""
+                        searchField.text = ""
+                        root.selected = ({})
+                    }
+                }
+            }
+
+            // Several selected: what to do with them, floating at the foot
+            // of the list as on the games page.
+            ShelfTile.SelectionBar {
+                id: selectionBar
+                visible: root.selectedCount > 0 && !saves.busy
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: Theme.space4
+                z: 5
+                text: qsTr("%n selected", "", root.selectedCount)
+
+                StyledButton {
+                    chip: true
                     iconName: "download"
                     text: qsTr("Back up to PC")
                     enabled: root.countWhere(function (s) { return root.canBackUp(s) }) > 0
                     onClicked: root.backupKeys(root.selectedKeys())
                 }
-                // Named after the console it goes to; the arrow picks
-                // another when more than one has FTP.
-                Row {
-                    visible: root.selectedCount > 0 && !saves.busy
-                    spacing: 2
-                    StyledButton {
-                        id: sendButton
-                        // A long console name is cut, not the row.
-                        width: Math.min(implicitWidth, 300)
-                        primary: true
-                        iconName: "upload"
-                        text: root.sendConsole !== null ? qsTr("Send to %1").arg(root.sendConsole.name)
-                                                       : qsTr("Send to a console")
-                        enabled: root.sendConsole !== null && root.countWhere(function (s) { return s.inVault || s.onUsb }) > 0
-                        // The whole name when it is cut.
-                        ToolTip.visible: hovered && (root.sendConsole === null || implicitWidth > width)
-                        ToolTip.text: root.sendConsole === null ? qsTr("No console's FTP is answering.") : text
-                        onClicked: root.askSend(root.selectedKeys(), root.sendConsole.address)
-                    }
-                    StyledToolButton {
-                        visible: root.targets.length > 1
-                        anchors.verticalCenter: parent.verticalCenter
-                        iconName: "chevron-down"
-                        ToolTip.visible: hovered
-                        ToolTip.text: qsTr("Send to another console")
-                        Accessible.name: ToolTip.text
-                        onClicked: targetMenu.popup(sendButton, 0, sendButton.height + 4)
-                    }
+                // Named after the console it goes to; the arrow picks another
+                // when more than one has FTP.
+                StyledButton {
+                    id: sendButton
+                    chip: true
+                    primary: true
+                    iconName: "upload"
+                    text: root.sendConsole !== null ? qsTr("Send to %1").arg(root.sendConsole.name)
+                                                   : qsTr("Send to a console")
+                    enabled: root.sendConsole !== null && root.countWhere(function (s) { return s.inVault || s.onUsb }) > 0
+                    ToolTip.visible: hovered && root.sendConsole === null
+                    ToolTip.text: qsTr("No console's FTP is answering.")
+                    ToolTip.delay: Theme.tooltipDelay
+                    onClicked: root.askSend(root.selectedKeys(), root.sendConsole.address)
+                }
+                StyledToolButton {
+                    visible: root.targets.length > 1
+                    chip: true
+                    iconName: "chevron-down"
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Send to another console")
+                    ToolTip.delay: Theme.tooltipDelay
+                    Accessible.name: ToolTip.text
+                    onClicked: targetMenu.popup(sendButton, 0, sendButton.height + Theme.space1)
                 }
                 // A copy for another PSN account, made by a jailbroken PS5:
                 // PS4 games' saves only. Disabled for PS5 games' saves, with
@@ -713,11 +1223,12 @@ Item {
                 // hover, so the item around it does).
                 Item {
                     id: resignSlot
-                    visible: root.selectedCount > 0 && !saves.busy
                     readonly property int ps4InVault: root.countWhere(function (s) { return s.inVault && s.platform !== "ps5" })
                     readonly property int ps5Picked: root.countWhere(function (s) { return s.platform === "ps5" })
                     implicitWidth: resignButton.implicitWidth
                     implicitHeight: resignButton.implicitHeight
+                    width: implicitWidth
+                    height: implicitHeight
                     HoverHandler { id: resignHover }
                     ToolTip.visible: resignHover.hovered
                     ToolTip.text: resignSlot.ps5Picked > 0 && resignSlot.ps4InVault === 0
@@ -725,8 +1236,10 @@ Item {
                                   : resignSlot.ps5Picked > 0
                                     ? qsTr("Re-sign for another account with a jailbroken PS5 (optional)… PS5 games' saves are left out.")
                                     : qsTr("Re-sign for another account with a jailbroken PS5 (optional)…")
+                    ToolTip.delay: Theme.tooltipDelay
                     StyledToolButton {
                         id: resignButton
+                        chip: true
                         iconName: "id-card"
                         enabled: resignSlot.ps4InVault > 0
                         Accessible.name: resignSlot.ToolTip.text
@@ -742,917 +1255,55 @@ Item {
                     }
                 }
                 StyledToolButton {
-                    visible: root.selectedCount > 0 && !saves.busy
+                    chip: true
                     danger: true
                     iconName: "trash"
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Delete from the PC…")
+                    ToolTip.delay: Theme.tooltipDelay
                     Accessible.name: ToolTip.text
                     onClicked: confirmDelete.open()
                 }
                 StyledToolButton {
-                    visible: root.selectedCount > 0 && !saves.busy
+                    chip: true
                     iconName: "close"
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Clear the selection")
+                    ToolTip.delay: Theme.tooltipDelay
                     Accessible.name: ToolTip.text
                     onClicked: root.selected = ({})
                 }
-
-                // Where things stand, in a sentence, and what else to know.
-                ColumnLayout {
-                    visible: root.selectedCount === 0 || saves.busy
-                    Layout.fillWidth: true
-                    // Its width comes from the row alone: the long lines
-                    // wrap to it instead of asking for more.
-                    Layout.preferredWidth: 1
-                    spacing: 4
-                    Eyebrow {
-                        text: qsTr("Backup status")
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        color: Theme.ink
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: 15
-                        font.weight: Font.Bold
-                        font.letterSpacing: -0.2
-                        text: !root.online ? qsTr("%1's FTP is not answering: this is what the PC holds.").arg(saves.sourceName)
-                            : saves.busy ? saves.status
-                            : root.counts.changed + root.counts.console > 0
-                              ? qsTr("%n save(s) on the console without a backup on the PC.", "", root.counts.changed + root.counts.console)
-                            : root.counts.all > root.counts.usb ? qsTr("Everything on the console is backed up on the PC.")
-                            : root.counts.usb > 0 ? qsTr("%n save(s) on a USB drive without a backup on the PC.", "", root.counts.usb)
-                            : qsTr("Read the console to see its saves.")
-                    }
-                    // The progress of whatever is under way.
-                    Rectangle {
-                        visible: saves.busy
-                        Layout.fillWidth: true
-                        Layout.topMargin: 2
-                        height: 3
-                        radius: 1.5
-                        color: Theme.alpha(Theme.accent, 0.18)
-                        Rectangle {
-                            width: parent.width * Math.max(0.03, Math.min(1, saves.progress))
-                            height: parent.height
-                            radius: parent.radius
-                            color: Theme.accent
-                            Behavior on width { NumberAnimation { duration: 200 } }
-                        }
-                    }
-                    Text {
-                        visible: !saves.busy && root.openGame.length > 0 && saves.source === root.streamAddress
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        text: qsTr("%1 is open: its saves wait until it closes.")
-                              .arg(root.openGameName.length > 0 ? root.openGameName : root.openGame)
-                        color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
-                        font.pixelSize: 12
-                    }
-                    // Saves only on a USB drive (the console's, or one
-                    // plugged into this PC), when the line above is
-                    // about the console's.
-                    Text {
-                        visible: !saves.busy && root.counts.usb > 0 && root.counts.all > root.counts.usb
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                        text: qsTr("%n save(s) on a USB drive without a backup on the PC.", "", root.counts.usb)
-                        color: Theme.textSecondary
-                        font.pixelSize: 12
-                    }
-                    Text {
-                        visible: !saves.busy && root.counts.missing > 0 && root.online
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                        text: qsTr("%n save(s) the console no longer has are kept on the PC.", "", root.counts.missing)
-                        color: Theme.textSecondary
-                        font.pixelSize: 12
-                    }
-                    Text {
-                        visible: !saves.busy && root.counts.older > 0 && root.online
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                        text: qsTr("%n save(s) on the console are older than the PC's copy (from another console).", "",
-                                   root.counts.older)
-                        color: Theme.textSecondary
-                        font.pixelSize: 12
-                    }
-                }
-                ColumnLayout {
-                    visible: root.selectedCount === 0 || saves.busy
-                    spacing: 6
-                    StyledButton {
-                        Layout.alignment: Qt.AlignRight
-                        text: qsTr("Back up all to PC")
-                        iconName: "download"
-                        primary: true
-                        enabled: !saves.busy && ((root.online && root.counts.changed + root.counts.console > 0)
-                                                 || root.counts.usb > 0)
-                        // Everything, or everything of the owner shown.
-                        onClicked: {
-                            var keys = []
-                            for (var i = 0; i < saves.saves.length; ++i) {
-                                var s = saves.saves[i]
-                                if (((s.onConsole && root.online && (s.sync === "console" || s.sync === "changed"))
-                                     || s.sync === "usb") && root.inGroup(s))
-                                    keys.push(s.key)
-                            }
-                            root.backupKeys(keys)
-                        }
-                    }
-                    StyledButton {
-                        visible: root.online && root.counts.missing > 0
-                        Layout.alignment: Qt.AlignRight
-                        chip: true
-                        text: qsTr("Send back what's missing")
-                        iconName: "archive-restore"
-                        enabled: !saves.busy
-                        onClicked: {
-                            var keys = []
-                            for (var i = 0; i < saves.saves.length; ++i) {
-                                var s = saves.saves[i]
-                                if (s.sync === "vault" && s.wasHere && s.account.length > 0 && root.inGroup(s))
-                                    keys.push(s.key)
-                            }
-                            root.askSend(keys, saves.source)
-                        }
-                    }
-                }
-            }
-
-            // The figures: on the console, on this PC, without a backup, and
-            // how much of the console is backed up, as a bar that fills. Left
-            // out in a short window, where the list needs the room more.
-            Rectangle {
-                visible: (root.selectedCount === 0 || saves.busy) && !root.shortWindow
-                Layout.fillWidth: true
-                implicitHeight: 1
-                color: Theme.alpha(Theme.brass, 0.25)
-            }
-            RowLayout {
-                visible: (root.selectedCount === 0 || saves.busy) && !root.shortWindow
-                Layout.fillWidth: true
-                spacing: 18
-                Figure {
-                    label: qsTr("On the console")
-                    value: hero.onConsole
-                }
-                Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Theme.glassEdge }
-                Figure {
-                    label: qsTr("On this PC")
-                    value: hero.onPc
-                }
-                Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Theme.glassEdge }
-                Figure {
-                    label: qsTr("Without a backup")
-                    value: hero.unsaved
-                    tone: hero.unsaved > 0 && root.online ? Theme.warn : Theme.ink
-                }
-                ColumnLayout {
-                    visible: root.online && hero.onConsole > 0
-                    Layout.alignment: Qt.AlignBottom | Qt.AlignRight
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 110
-                    Layout.maximumWidth: 200
-                    Layout.bottomMargin: 6
-                    spacing: 8
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-                        Text {
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            text: qsTr("Backed up")
-                            color: Theme.textSecondary
-                            font.pixelSize: 12
-                        }
-                        Text {
-                            text: Math.round(hero.coverage * 100) + "%"
-                            color: Theme.ink
-                            font.family: Theme.fontMono
-                            font.pixelSize: 12
-                            font.weight: Font.DemiBold
-                        }
-                    }
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: 6
-                        radius: 3
-                        color: Theme.light ? Qt.rgba(0, 0, 0, 0.07) : Qt.rgba(1, 1, 1, 0.08)
-                        Rectangle {
-                            width: Math.max(height, parent.width * hero.coverage)
-                            visible: hero.coverage > 0
-                            height: parent.height
-                            radius: parent.radius
-                            color: hero.coverage >= 1 ? Theme.ok : Theme.accent
-                            Behavior on width { NumberAnimation { duration: Theme.slow; easing.type: Theme.easeOut } }
-                        }
-                    }
-                }
-            }
             }
         }
 
-        // ── whose saves: one pill per owner (PSID), and its link to an Account ID
-        RowLayout {
-            Layout.fillWidth: true
-            visible: root.groups.length > 0 && root.area === "vault"
-            spacing: 14
-            Eyebrow {
-                Layout.alignment: Qt.AlignTop
-                Layout.topMargin: 10
-                text: qsTr("Accounts")
-            }
-            Flow {
-                Layout.fillWidth: true
-                spacing: 6
-                OwnerPill {
-                    visible: root.groups.length > 1
-                    iconName: "users"
-                    chosen: root.group === ""
-                    text: qsTr("Everyone")
-                    onClicked: { root.group = ""; root.selected = ({}) }
-                }
-                Repeater {
-                    model: root.groups
-                    OwnerPill {
-                        required property var modelData
-                        chosen: root.group === modelData.id
-                        text: root.groupLabel(modelData)
-                        count: String(modelData.count)
-                        tip: modelData.psidFolder.length > 0
-                             ? (modelData.user.length > 0
-                                ? qsTr("PSID %1 · console user %2").arg(modelData.psidFolder)
-                                      .arg(modelData.consoleName.length > 0 ? modelData.consoleName : modelData.user)
-                                : qsTr("PSID %1 · no user of %2 has it").arg(modelData.psidFolder).arg(saves.sourceName))
-                             : qsTr("Console user %1 · PSID unknown: link it to an Account ID to back up its saves.")
-                                   .arg(modelData.consoleName.length > 0 ? modelData.consoleName : modelData.user)
-                        onClicked: { root.group = modelData.id; root.selected = ({}) }
-                    }
-                }
-            }
-            // The shown owner's console user and its link to an Account
-            // ID: names it, and gives the PSID its saves go under.
-            StyledButton {
-                readonly property var owner: root.groups.length === 1 ? root.groups[0] : root.shownGroup
-                visible: owner !== null && owner.user.length > 0
-                Layout.alignment: Qt.AlignTop
-                Layout.topMargin: 2
-                chip: true
-                iconName: "link"
-                text: owner === null ? "" : owner.linked ? qsTr("Change the link…")
-                    : owner.psidFolder.length > 0 ? qsTr("Link…") : qsTr("Link to an Account ID…")
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Which of the app's Account IDs this console user is")
-                onClicked: linkDialog.ask(owner)
-            }
-        }
-
-        // ── filters as a segmented row of tabs, the platform, the search, the
-        // order, and the selection. In a narrow window (or beside the
-        // transfers panel) all but the tabs go on a line of their own.
-        ColumnLayout {
-            id: filterBar
-            visible: root.area === "vault"
-            Layout.fillWidth: true
-            spacing: 8
-            // All on one line takes the tabs, the buttons and a search box
-            // of at least 160 pixels.
-            readonly property real needed: filterTabs.implicitWidth + platformButton.implicitWidth
-                                           + sortButton.implicitWidth + pickButton.implicitWidth + 160 + 12 * 2 + 8 * 3 + 2
-            readonly property bool roomy: width >= needed
-            // Its width is the page's: what it holds never widens the page.
-            Layout.minimumWidth: 0
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 12
-                TabBar {
-                    id: filterTabs
-                    readonly property var ids: ["all", "console", "changed", "vault"]
-                    Layout.fillWidth: false
-                    spacing: 0
-                    currentIndex: Math.max(0, ids.indexOf(root.filter))
-                    background: ShelfTile.TabTrack {}
-                    Repeater {
-                        model: [
-                            { id: "all", label: qsTr("All"), n: root.tabCounts.all },
-                            { id: "console", label: qsTr("Not backed up"), n: root.tabCounts.console + root.tabCounts.usb },
-                            { id: "changed", label: qsTr("Changed"), n: root.tabCounts.changed + root.tabCounts.older },
-                            { id: "vault", label: qsTr("Only on the PC"), n: root.tabCounts.vault }
-                        ]
-                        StyledTab {
-                            required property var modelData
-                            width: implicitWidth
-                            text: modelData.label + "  " + modelData.n
-                            onClicked: { root.filter = modelData.id; root.selected = ({}) }
-                        }
-                    }
-                }
-                Item { Layout.fillWidth: true }
-                Item {
-                    id: filterSlot1
-                    visible: filterBar.roomy
-                    implicitWidth: childrenRect.width
-                    implicitHeight: childrenRect.height
-                }
-            }
-            Item {
-                id: filterSlot2
-                visible: !filterBar.roomy
-                Layout.fillWidth: true
-                implicitHeight: childrenRect.height
-            }
-            Row {
-                id: filterExtras
-                parent: filterBar.roomy ? filterSlot1 : filterSlot2
-                spacing: 8
-                // Which console's games: PS4, PS5 or both.
-                StyledButton {
-                    id: platformButton
-                    height: filterTabs.height
-                    chip: true
-                    iconName: "gamepad"
-                    text: root.platformFilter === "ps4" ? qsTr("PS4 games  %1").arg(root.tabCounts.ps4)
-                        : root.platformFilter === "ps5" ? qsTr("PS5 games  %1").arg(root.tabCounts.ps5)
-                        : qsTr("PS4 and PS5")
-                    ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Which console's games: a PS4 game's saves go to a PS4 or a PS5, a PS5 game's only to a PS5")
-                    ToolTip.delay: 500
-                    onClicked: platformMenu.popup(platformButton, 0, platformButton.height + 4)
-                    Menu {
-                        id: platformMenu
-                        topPadding: 8
-                        bottomPadding: 8
-                        background: ShelfTile.MenuGlass { implicitWidth: 230 }
-                        StyledMenuItem {
-                            text: qsTr("PS4 and PS5 games  %1").arg(root.tabCounts.any)
-                            iconName: root.platformFilter === "all" ? "check" : ""
-                            onTriggered: { root.platformFilter = "all"; root.selected = ({}) }
-                        }
-                        StyledMenuItem {
-                            text: qsTr("PS4 games  %1").arg(root.tabCounts.ps4)
-                            iconName: root.platformFilter === "ps4" ? "check" : ""
-                            onTriggered: { root.platformFilter = "ps4"; root.selected = ({}) }
-                        }
-                        StyledMenuItem {
-                            text: qsTr("PS5 games  %1").arg(root.tabCounts.ps5)
-                            iconName: root.platformFilter === "ps5" ? "check" : ""
-                            onTriggered: { root.platformFilter = "ps5"; root.selected = ({}) }
-                        }
-                    }
-                }
-                StyledField {
-                    id: searchField
-                    width: filterBar.roomy ? Math.min(260, 160 + filterBar.width - filterBar.needed)
-                         : Math.max(120, filterSlot2.width - platformButton.width - sortButton.width - pickButton.width
-                                    - filterExtras.spacing * 3)
-                    height: filterTabs.height
-                    leftPadding: 34
-                    placeholderText: qsTr("Game, title ID or save")
-                    text: root.query
-                    onTextEdited: { root.query = text; root.selected = ({}) }
-                    Keys.onEscapePressed: { text = ""; root.query = "" }
-                    Accessible.name: qsTr("Search the saves")
-                    Icon {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 12
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: "search"
-                        size: 15
-                        color: Theme.textSecondary
-                    }
-                }
-                StyledButton {
-                    id: sortButton
-                    height: filterTabs.height
-                    chip: true
-                    iconName: "arrow-up-down"
-                    text: root.sortBy === "date" ? qsTr("Date") : root.sortBy === "size" ? qsTr("Size") : qsTr("Name")
-                    ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Order of the games and their saves")
-                    onClicked: sortMenu.popup(sortButton, 0, sortButton.height + 4)
-                    Menu {
-                        id: sortMenu
-                        topPadding: 8
-                        bottomPadding: 8
-                        background: ShelfTile.MenuGlass { implicitWidth: 230 }
-                        StyledMenuItem {
-                            text: qsTr("By game name")
-                            iconName: root.sortBy === "name" ? "check" : ""
-                            onTriggered: root.sortBy = "name"
-                        }
-                        StyledMenuItem {
-                            text: qsTr("Newest backup first")
-                            iconName: root.sortBy === "date" ? "check" : ""
-                            onTriggered: root.sortBy = "date"
-                        }
-                        StyledMenuItem {
-                            text: qsTr("Largest first")
-                            iconName: root.sortBy === "size" ? "check" : ""
-                            onTriggered: root.sortBy = "size"
-                        }
-                    }
-                }
-                // The box says what is selected, as a checkbox does: empty
-                // (none: a click selects all), ticked (all: a click selects
-                // none), a dash (some: how many, and a choice of all or none).
-                StyledButton {
-                    id: pickButton
-                    height: filterTabs.height
-                    chip: true
-                    readonly property bool none: root.shownPicked === 0
-                    iconName: root.allShownPicked ? "square-check" : none ? "square" : "square-minus"
-                    text: root.allShownPicked ? qsTr("Select none")
-                        : none ? qsTr("Select all")
-                        : qsTr("%n selected", "", root.shownPicked)
-                    enabled: root.shown.length > 0
-                    onClicked: {
-                        if (root.allShownPicked)
-                            root.selected = ({})
-                        else if (none)
-                            root.pickAll(root.shown)
-                        else
-                            pickMenu.popup(pickButton, pickButton.width - 200, pickButton.height + 4)
-                    }
-                    Menu {
-                        id: pickMenu
-                        topPadding: 6
-                        bottomPadding: 6
-                        background: Plate {
-                            implicitWidth: 200
-                            level: "secondary"
-                            radius: 16
-                            color: Theme.menuFill
-                            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-                        }
-                        StyledMenuItem {
-                            text: qsTr("Select all")
-                            iconName: "square-check"
-                            onTriggered: root.pickAll(root.shown)
-                        }
-                        StyledMenuItem {
-                            text: qsTr("Select none")
-                            iconName: "square"
-                            onTriggered: root.selected = ({})
-                        }
-                    }
-                }
-            }
-        }
-
-        // ── the saves, by game: a card of glass for each game, its heading
-        // over its saves
-        Item {
-            visible: root.area === "vault"
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.topMargin: -8
-            // Nothing spills over the filters above or the note below.
-            clip: true
-
-            ListView {
-                id: list
-                anchors.fill: parent
-                clip: true
-                spacing: 0
-                model: root.rows
-                boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: list.contentHeight > list.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded }
-
-                delegate: Item {
-                    id: entry
-                    required property var modelData
-                    required property int index
-                    readonly property bool header: modelData.header === true
-                    // The last save of its game: the game's card ends here.
-                    readonly property bool last: index + 1 >= root.rows.length || root.rows[index + 1].header === true
-                    // Room between one game's card and the next.
-                    readonly property int gap: header && index > 0 ? 14 : 0
-                    width: list.width - 14
-                    height: header ? 62 + gap : last ? 66 : 58
-
-                    // The game's card: a pane of glass behind its heading and
-                    // its saves, drawn a piece per row (rounded at the top on
-                    // the heading, at the bottom on the last save).
-                    Item {
-                        anchors.fill: parent
-                        anchors.topMargin: entry.gap
-                        clip: true
-                        Rectangle {
-                            width: parent.width
-                            y: entry.header ? 0 : -Theme.radius * 2
-                            height: parent.height + (entry.header ? 0 : Theme.radius * 2) + (entry.last ? 0 : Theme.radius * 2)
-                            radius: Theme.radius
-                            color: Theme.light ? Qt.rgba(1, 1, 1, Theme.glassSubtle) : Qt.rgba(1, 1, 1, Theme.glassSubtle)
-                            border.width: 1
-                            border.color: Theme.light ? Qt.rgba(1, 1, 1, 0.80) : Theme.glassEdge
-                        }
-                        // The light along the top of the card.
-                        Rectangle {
-                            visible: entry.header
-                            anchors.top: parent.top
-                            anchors.topMargin: 1
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: parent.width - Theme.radius * 1.6
-                            height: 1
-                            gradient: Gradient {
-                                orientation: Gradient.Horizontal
-                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0) }
-                                GradientStop { position: 0.5; color: Theme.glassStrokeTop }
-                                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
-                            }
-                        }
-                    }
-
-                    // A save is a pill inside the game's card; the last one
-                    // keeps the card's bottom padding below it.
-                    Loader {
-                        anchors.fill: parent
-                        anchors.leftMargin: entry.header ? 0 : 6
-                        anchors.rightMargin: entry.header ? 0 : 6
-                        anchors.bottomMargin: !entry.header && entry.last ? 8 : 0
-                        sourceComponent: entry.header ? gameHeader : saveRow
-                    }
-
-                    // A game: its picture, its name in bold and its ID, at the
-                    // head of its card.
-                    Component {
-                        id: gameHeader
-                        Item {
-                            RowLayout {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                anchors.bottomMargin: 8
-                                spacing: 12
-                                Rectangle {
-                                    implicitWidth: 40
-                                    implicitHeight: 40
-                                    radius: 10
-                                    color: Theme.controlFill
-                                    border.width: 1
-                                    border.color: Theme.glassEdge
-                                    CoverArt {
-                                        id: sectionIcon
-                                        anchors.fill: parent
-                                        visible: ready
-                                        crop: true
-                                        edge: false
-                                        radius: parent.radius
-                                        picture: entry.modelData.gameIcon.toString()
-                                    }
-                                    Icon {
-                                        anchors.centerIn: parent
-                                        visible: !sectionIcon.ready
-                                        name: "gamepad"
-                                        size: 18
-                                        color: Theme.textSecondary
-                                    }
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    elide: Text.ElideRight
-                                    text: entry.modelData.gameTitle.length > 0 ? entry.modelData.gameTitle
-                                                                               : entry.modelData.titleId
-                                    color: Theme.ink
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: Theme.fontCardTitle
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: -0.2
-                                }
-                                // Which console's game: a PS5 game's saves go
-                                // only to a PS5, over the same save.
-                                Tag {
-                                    text: entry.modelData.platform === "ps5" ? "PS5" : "PS4"
-                                    tone: entry.modelData.platform === "ps5" ? "accent" : "neutral"
-                                    Accessible.name: entry.modelData.platform === "ps5" ? qsTr("PS5 game")
-                                                                                       : qsTr("PS4 game")
-                                }
-                                Tag {
-                                    text: entry.modelData.titleId
-                                    mono: true
-                                }
-                                // Every save of the game, or none of them.
-                                StyledButton {
-                                    readonly property var mine: root.shownByGame[entry.modelData.titleId] || []
-                                    readonly property bool all: root.allPicked(mine)
-                                    readonly property int some: root.pickedOf(mine)
-                                    chip: true
-                                    // As a checkbox: empty, ticked, or a dash
-                                    // with how many of the game's are.
-                                    iconName: all ? "square-check" : some > 0 ? "square-minus" : "square"
-                                    text: all ? qsTr("Unselect %n", "", mine.length)
-                                        : some > 0 ? qsTr("%1 of %2").arg(some).arg(mine.length)
-                                        : qsTr("Select %n", "", mine.length)
-                                    enabled: mine.length > 0
-                                    ToolTip.visible: hovered
-                                    ToolTip.text: all ? qsTr("Unselect every save of this game")
-                                                      : qsTr("Select every save of this game")
-                                    onClicked: root.pickAll(mine)
-                                }
-                            }
-                        }
-                    }
-
-                    // A save: picked or not, its picture, what it is, its size
-                    // and last backup, and where it stands.
-                    Component {
-                        id: saveRow
-                        Rectangle {
-                            id: row
-                            readonly property var modelData: entry.modelData
-                            readonly property bool picked: root.isSelected(modelData.key)
-                            radius: Theme.radiusSmall
-                            color: picked ? (Theme.light ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, 0.14))
-                                 : rowArea.containsMouse ? Theme.controlFill : "transparent"
-                            border.width: activeFocus ? 2 : picked ? 1 : 0
-                            border.color: activeFocus ? Theme.alpha(Theme.accent, 0.8)
-                                        : Theme.light ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.14)
-                            Behavior on color { ColorAnimation { duration: Theme.fast } }
-
-                            activeFocusOnTab: true
-                            Accessible.role: Accessible.CheckBox
-                            Accessible.name: modelData.saveTitle
-                            Accessible.checkable: true
-                            Accessible.checked: picked
-                            Keys.onSpacePressed: root.toggle(modelData.key)
-
-                            // The hairline between saves.
-                            Rectangle {
-                                visible: !row.picked && !entry.last
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                                anchors.leftMargin: 44
-                                height: 1
-                                color: Theme.glassEdge
-                            }
-
-                            MouseArea {
-                                id: rowArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.toggle(row.modelData.key)
-                            }
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 12
-
-                                Icon {
-                                    name: row.picked ? "square-check" : "square"
-                                    size: 18
-                                    color: row.picked ? Theme.accent : Theme.textSecondary
-                                }
-                                Rectangle {
-                                    implicitWidth: 36
-                                    implicitHeight: 36
-                                    radius: 8
-                                    color: Theme.controlFill
-                                    CoverArt {
-                                        id: saveIcon
-                                        anchors.fill: parent
-                                        visible: ready
-                                        crop: true
-                                        edge: false
-                                        radius: parent.radius
-                                        // The save's own icon, or else the game's.
-                                        picture: row.modelData.icon.toString().length > 0 ? row.modelData.icon.toString()
-                                                                                         : (row.modelData.gameIcon || "").toString()
-                                    }
-                                    Icon {
-                                        anchors.centerIn: parent
-                                        visible: !saveIcon.ready
-                                        name: "save"
-                                        size: 16
-                                        color: Theme.textSecondary
-                                    }
-                                }
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 2
-                                    Text {
-                                        Layout.fillWidth: true
-                                        elide: Text.ElideRight
-                                        text: row.modelData.saveTitle
-                                        color: Theme.ink
-                                        font.pixelSize: 13
-                                        font.weight: Font.DemiBold
-                                    }
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 6
-                                        // Whose it is: the name kept in the app, or the PSID.
-                                        Row {
-                                            id: ownerLine
-                                            readonly property string owner: root.ownerOf(row.modelData)
-                                            readonly property bool named: row.modelData.psidName.length > 0
-                                                                          || row.modelData.consoleUser.length > 0
-                                            visible: owner.length > 0
-                                            spacing: 4
-                                            Icon {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                name: "user"
-                                                size: 11
-                                                color: ownerLine.named ? Theme.accent : Theme.textSecondary
-                                            }
-                                            Text {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                text: ownerLine.owner
-                                                color: ownerLine.named ? (Theme.light ? Qt.darker(Theme.accent, 1.2) : Theme.accent)
-                                                                       : Theme.textSecondary
-                                                // A bare PSID is an ID: in the mono.
-                                                font.family: ownerLine.named ? Theme.fontSans : Theme.fontMono
-                                                font.pixelSize: 11
-                                                font.weight: Font.Medium
-                                            }
-                                        }
-                                        // What the game says about it (chapter, level…).
-                                        Text {
-                                            Layout.fillWidth: true
-                                            elide: Text.ElideRight
-                                            text: (row.modelData.detail || "").length > 0
-                                                  ? (ownerLine.visible ? "·  " : "") + row.modelData.detail : ""
-                                            color: Theme.textSecondary
-                                            font.pixelSize: 11
-                                        }
-                                    }
-                                }
-                                // Its size, and when it was last backed up.
-                                ColumnLayout {
-                                    spacing: 2
-                                    Text {
-                                        Layout.alignment: Qt.AlignRight
-                                        visible: text.length > 0
-                                        text: row.modelData.size || ""
-                                        color: Theme.text
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 11
-                                    }
-                                    Text {
-                                        Layout.alignment: Qt.AlignRight
-                                        visible: text.length > 0
-                                        text: row.modelData.backedUpAt
-                                        color: Theme.textSecondary
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 10
-                                    }
-                                }
-                                // Where it stands.
-                                Tag {
-                                    readonly property string sync: row.modelData.sync
-                                    Layout.preferredWidth: Math.max(implicitWidth, 112)
-                                    tone: sync === "same" ? "ok"
-                                        : sync === "changed" || sync === "usb" ? "warn"
-                                        : sync === "vault" || sync === "older" ? "accent"
-                                        : "neutral"
-                                    iconName: sync === "same" ? "check"
-                                            : sync === "changed" ? "history"
-                                            : sync === "older" ? "arrow-down"
-                                            : sync === "vault" ? "archive"
-                                            : sync === "usb" ? "usb" : "upload"
-                                    text: sync === "same" ? qsTr("On the PC")
-                                        : sync === "changed" ? qsTr("Changed since the backup")
-                                        : sync === "older" ? qsTr("The PC has a newer one")
-                                        : sync === "vault" ? qsTr("Only on the PC")
-                                        : sync === "usb" ? (row.modelData.usbOnConsole ? qsTr("On the console's USB drive")
-                                                                                       : qsTr("On a USB drive"))
-                                        : qsTr("Not backed up")
-                                    ToolTip.visible: badgeHover.hovered && row.modelData.backedUpAt.length > 0
-                                    ToolTip.text: qsTr("Last backup: %1 (%n kept)", "", row.modelData.versions)
-                                                  .arg(row.modelData.backedUpAt)
-                                    HoverHandler { id: badgeHover }
-                                }
-                                // What its files say about it, read only.
-                                StyledToolButton {
-                                    iconName: "info"
-                                    iconSize: 16
-                                    ToolTip.visible: hovered
-                                    ToolTip.text: qsTr("Details")
-                                    Accessible.name: qsTr("Details of %1").arg(row.modelData.saveTitle)
-                                    onClicked: detailsDialog.ask(row.modelData)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Reading: the shape of the rows about to come.
-            Column {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.topMargin: 12
-                visible: root.shown.length === 0 && saves.busy
-                spacing: 6
-                Repeater {
-                    model: parent.visible ? 5 : 0
-                    SkeletonRow {
-                        required property int index
-                        width: parent.width
-                        delay: index * 80
-                    }
-                }
-            }
-
-            // Empty: the faint orb, what is (not) here, and the way on. In a
-            // short window the orb goes first, then the second line.
-            ColumnLayout {
-                id: emptySaves
-                anchors.centerIn: parent
-                width: Math.min(parent.width - 32, 440)
-                visible: root.shown.length === 0 && !saves.busy && room > 64
-                spacing: 10
-                readonly property real room: parent.height
-                Image {
-                    visible: emptySaves.room > 320
-                    Layout.alignment: Qt.AlignHCenter
-                    source: "qrc:/icons/mark.png"
-                    sourceSize.width: 112
-                    sourceSize.height: 112
-                    fillMode: Image.PreserveAspectFit
-                    opacity: Theme.light ? 0.35 : 0.45
-                }
-                Text {
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    text: root.narrowed ? qsTr("Nothing here.")
-                        : root.online ? qsTr("No saves on the console or on the PC.")
-                        : qsTr("No console to read")
-                    color: Theme.ink
-                    font.family: Theme.fontDisplay
-                    font.pixelSize: Theme.fontHeading
-                    font.weight: Font.Bold
-                }
-                Text {
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    visible: text.length > 0 && emptySaves.room > 170
-                    text: root.narrowed ? qsTr("No save of this kind for the owner shown.")
-                        : root.online ? qsTr("Saves the console's users make show up here once it is read again.")
-                        : qsTr("Connect to a console with FTP (GoldHEN, etaHEN) to see its saves.")
-                    color: Theme.textSecondary
-                    font.pixelSize: 13
-                }
-                StyledButton {
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.topMargin: 6
-                    visible: !root.narrowed && emptySaves.room > 120
-                    iconName: "refresh"
-                    text: qsTr("Read the console again")
-                    onClicked: { root.probeConsoles(); saves.refresh() }
-                }
-                StyledButton {
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.topMargin: 6
-                    visible: root.narrowed
-                    text: qsTr("Show all")
-                    onClicked: {
-                        root.filter = "all"
-                        root.platformFilter = "all"
-                        root.query = ""
-                        root.selected = ({})
-                    }
-                }
-            }
-        }
-
-        // The one thing to know, said quietly, under a hairline, beside the
-        // folder the vault is in.
         // ── the decrypted saves: their own area, in place of the vault's
         DecryptedSavesPanel {
+            id: decryptedPanel
             visible: root.area === "decrypted"
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.topMargin: Theme.space4
+            Layout.rightMargin: root.framed ? -Theme.space4 : 0
+            lane: root.lane
         }
 
-        Rectangle {
+        // The one thing to know, said quietly, under a rule, beside the
+        // folder the vault is in.
+        EngravedRule {
             visible: root.area === "vault"
             Layout.fillWidth: true
-            Layout.topMargin: -8
-            implicitHeight: 1
-            color: Theme.glassEdge
+            Layout.topMargin: Theme.space2
         }
         RowLayout {
             visible: root.area === "vault"
             Layout.fillWidth: true
-            Layout.topMargin: -6
-            spacing: 8
+            Layout.topMargin: Theme.space2
+            spacing: Theme.space2
             Icon {
                 Layout.alignment: Qt.AlignTop
-                Layout.topMargin: 1
+                Layout.topMargin: Math.round((Theme.lineCaption - Theme.iconInline) / 2)
                 name: "info"
-                size: 13
+                size: Theme.iconInline
                 color: Theme.textSecondary
             }
             Text {
@@ -1664,10 +1315,11 @@ Item {
                 maximumLineCount: 2
                 elide: Text.ElideRight
                 color: Theme.textSecondary
-                font.pixelSize: 11
+                font: Theme.typeCaption
                 HoverHandler { id: noteHover }
                 ToolTip.visible: noteHover.hovered && truncated
                 ToolTip.text: text
+                ToolTip.delay: Theme.tooltipDelay
                 text: qsTr("Saves are kept on the PC as the PS4 copies them to a USB drive: PS4/SAVEDATA/<PSID>/<game>. "
                            + "A save only goes to a console user with its PSID, on this console or another — a PS4 "
                            + "game's save works on a PS5 too.")
@@ -1675,15 +1327,18 @@ Item {
             // Where on this PC they are kept: open it, or (right click, or the
             // gear) choose another.
             StyledButton {
+                Layout.alignment: Qt.AlignVCenter
                 iconName: "folder-open"
                 chip: true
+                subtle: true
                 text: saves.vaultFolder
+                elide: Text.ElideMiddle
                 font.family: Theme.fontMono
-                Layout.maximumWidth: 240
-                Layout.alignment: Qt.AlignVCenter
+                maximumWidth: Theme.fieldNameWidth + Theme.space10 * 2
                 ToolTip.visible: hovered
                 // The path whole, as the label may be cut.
                 ToolTip.text: saves.vaultFolder + "\n" + qsTr("Open the folder on the PC (right click to change it)")
+                ToolTip.delay: Theme.tooltipDelay
                 onClicked: saves.openVaultFolder()
                 TapHandler {
                     acceptedButtons: Qt.RightButton
@@ -1691,12 +1346,100 @@ Item {
                 }
             }
             StyledToolButton {
+                Layout.alignment: Qt.AlignVCenter
+                chip: true
                 iconName: "settings"
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Change the folder on the PC")
+                ToolTip.delay: Theme.tooltipDelay
                 Accessible.name: ToolTip.text
                 onClicked: vaultFolderDialog.open()
             }
+        }
+    }
+
+    // ── the filter row's menus
+    Menu {
+        id: accountMenu
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: ShelfTile.MenuGlass { implicitWidth: Theme.listRowWidth - Theme.space10 * 2 }
+        StyledMenuItem {
+            text: qsTr("Everyone") + "  " + root.groups.reduce(function (n, e) { return n + e.count }, 0)
+            iconName: root.group === "" ? "check" : "users"
+            onTriggered: { root.group = ""; root.selected = ({}) }
+        }
+        Instantiator {
+            model: root.groups
+            delegate: StyledMenuItem {
+                required property var modelData
+                text: root.groupLabel(modelData) + "  " + modelData.count
+                iconName: root.group === modelData.id ? "check" : "user"
+                ToolTip.visible: hovered
+                ToolTip.text: root.groupTip(modelData)
+                ToolTip.delay: Theme.tooltipDelay
+                onTriggered: { root.group = modelData.id; root.selected = ({}) }
+            }
+            onObjectAdded: (index, object) => accountMenu.insertItem(index + 1, object)
+            onObjectRemoved: (index, object) => accountMenu.removeItem(object)
+        }
+    }
+    Menu {
+        id: platformMenu
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: ShelfTile.MenuGlass { implicitWidth: Theme.listRowWidth - Theme.space10 * 2 }
+        StyledMenuItem {
+            text: qsTr("PS4 and PS5 games  %1").arg(root.tabCounts.any)
+            iconName: root.platformFilter === "all" ? "check" : ""
+            onTriggered: { root.platformFilter = "all"; root.selected = ({}) }
+        }
+        StyledMenuItem {
+            text: qsTr("PS4 games  %1").arg(root.tabCounts.ps4)
+            iconName: root.platformFilter === "ps4" ? "check" : ""
+            onTriggered: { root.platformFilter = "ps4"; root.selected = ({}) }
+        }
+        StyledMenuItem {
+            text: qsTr("PS5 games  %1").arg(root.tabCounts.ps5)
+            iconName: root.platformFilter === "ps5" ? "check" : ""
+            onTriggered: { root.platformFilter = "ps5"; root.selected = ({}) }
+        }
+    }
+    Menu {
+        id: sortMenu
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: ShelfTile.MenuGlass { implicitWidth: Theme.listRowWidth - Theme.space10 * 2 }
+        StyledMenuItem {
+            text: qsTr("By game name")
+            iconName: root.sortBy === "name" ? "check" : ""
+            onTriggered: root.sortBy = "name"
+        }
+        StyledMenuItem {
+            text: qsTr("Newest backup first")
+            iconName: root.sortBy === "date" ? "check" : ""
+            onTriggered: root.sortBy = "date"
+        }
+        StyledMenuItem {
+            text: qsTr("Largest first")
+            iconName: root.sortBy === "size" ? "check" : ""
+            onTriggered: root.sortBy = "size"
+        }
+    }
+    Menu {
+        id: pickMenu
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: ShelfTile.MenuGlass { implicitWidth: Theme.fieldNameWidth + Theme.space10 }
+        StyledMenuItem {
+            text: qsTr("Select all")
+            iconName: "square-check"
+            onTriggered: root.pickAll(root.shown)
+        }
+        StyledMenuItem {
+            text: qsTr("Select none")
+            iconName: "square"
+            onTriggered: root.selected = ({})
         }
     }
 
@@ -1714,82 +1457,75 @@ Item {
 
     // Deleting is from the vault only. The PS4 keeps a database of its saves:
     // taking the files away over FTP would leave it with a broken entry.
-    Dialog {
+    GlassDialog {
         id: confirmDelete
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: 480
-        modal: true
-        padding: 0
+        size: "small"
         readonly property int inVault: root.countWhere(function (s) { return s.inVault })
         // Saves the vault is the only copy of.
         readonly property int lastCopies: root.countWhere(function (s) { return s.inVault && !s.onConsole })
-
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: DialogHeader {
-            title: qsTr("Delete %n save(s) from the PC?", "", confirmDelete.inVault)
-            dialog: confirmDelete
-        }
+        title: qsTr("Delete %n save(s) from the PC?", "", confirmDelete.inVault)
         contentItem: ColumnLayout {
-            spacing: 8
+            spacing: Theme.space3
             Text {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.topMargin: 6
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
-                font.pixelSize: 13
+                font: Theme.typeBody
                 text: qsTr("Their copies on this PC go, every backup kept. The consoles' saves are not "
                            + "touched: those are deleted on the console itself (Settings → Saved Data), so "
                            + "it stays in order.")
             }
-            Text {
+            Banner {
                 visible: confirmDelete.lastCopies > 0
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                wrapMode: Text.WordWrap
-                color: Theme.warn
-                font.pixelSize: 12
+                tone: "warn"
                 text: qsTr("%n of them are not on the console: this may be their only copy.", "",
                            confirmDelete.lastCopies)
             }
         }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    onClicked: confirmDelete.close()
-                }
-                StyledButton {
-                    text: qsTr("Delete from the PC")
-                    iconName: "trash"
-                    danger: true
-                    solid: true
-                    enabled: confirmDelete.inVault > 0
-                    onClicked: { saves.removeFromVault(root.selectedKeys()); confirmDelete.close() }
-                }
+        footer: GlassDialog.Footer {
+            StyledButton {
+                text: qsTr("Cancel")
+                onClicked: confirmDelete.close()
+            }
+            StyledButton {
+                text: qsTr("Delete from the PC")
+                iconName: "trash"
+                danger: true
+                solid: true
+                enabled: confirmDelete.inVault > 0
+                onClicked: { saves.removeFromVault(root.selectedKeys()); confirmDelete.close() }
             }
         }
     }
 
+    // A line of a dialog: a sign, then the words beside it.
+    component NoteLine: RowLayout {
+        id: note
+        property string iconName: "info"
+        property color tone: Theme.textSecondary
+        property string text: ""
+        Layout.fillWidth: true
+        spacing: Theme.space3
+        Icon {
+            Layout.alignment: Qt.AlignTop
+            Layout.topMargin: Math.round((Theme.lineBody - Theme.iconInline) / 2)
+            name: note.iconName
+            size: Theme.iconInline
+            color: note.tone
+        }
+        Text {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            color: Theme.textSecondary
+            font: Theme.typeBody
+            text: note.text
+        }
+    }
+
     // Sending asks first: to which console, to whom there, and what it needs.
-    Dialog {
+    GlassDialog {
         id: confirmSend
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(560, parent.width - 32)
-        modal: true
-        padding: 0
         property var keys: []
         property string address: ""
         readonly property var targetConsole: {
@@ -1881,47 +1617,33 @@ Item {
             open()
         }
 
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: DialogHeader {
-            title: qsTr("Send %n save(s) to %1?", "", confirmSend.keys.length).arg(confirmSend.name)
-            dialog: confirmSend
-        }
+        title: qsTr("Send %n save(s) to %1?", "", confirmSend.keys.length).arg(confirmSend.name)
         contentItem: ColumnLayout {
-            spacing: 10
+            spacing: Theme.space3
             // Where: the console, by name and kind.
             RowLayout {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                spacing: 10
+                spacing: Theme.space3
                 Icon {
                     name: "gamepad"
-                    size: 16
+                    size: Theme.iconControl
                     color: Theme.accent
                 }
-                Text {
+                ElideText {
                     Layout.fillWidth: true
-                    elide: Text.ElideRight
                     text: confirmSend.targetConsole !== null && root.typeLabel(confirmSend.targetConsole).length > 0
                           ? confirmSend.name + "  ·  " + root.typeLabel(confirmSend.targetConsole) : confirmSend.name
-                    color: Theme.text
-                    font.pixelSize: 14
-                    font.weight: Font.DemiBold
+                    font: Theme.typeBodyStrong
                 }
                 Spinner {
                     visible: !confirmSend.ready
-                    size: 20
+                    size: Theme.iconNav
                 }
             }
-            Text {
+            Banner {
                 visible: confirmSend.ready && !confirmSend.reachable
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                wrapMode: Text.WordWrap
-                color: Theme.error
-                font.pixelSize: 12
+                tone: "error"
                 text: qsTr("%1's FTP did not answer: %2").arg(confirmSend.name)
                       .arg(saves.target.error !== undefined ? saves.target.error : "")
             }
@@ -1929,41 +1651,42 @@ Item {
             Repeater {
                 model: confirmSend.ready && confirmSend.reachable ? confirmSend.owners : []
                 ColumnLayout {
+                    id: ownerLine
                     required property var modelData
                     Layout.fillWidth: true
-                    Layout.leftMargin: Theme.dialogMargin
-                    Layout.rightMargin: Theme.dialogMargin
-                    spacing: 6
+                    spacing: Theme.space2
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 10
+                        spacing: Theme.space3
                         Icon {
-                            name: parent.parent.modelData.user !== null ? "user" : "warning"
-                            size: 14
-                            color: parent.parent.modelData.user !== null ? Theme.textSecondary : Theme.warn
+                            Layout.alignment: Qt.AlignTop
+                            Layout.topMargin: Math.round((Theme.lineBody - Theme.iconInline) / 2)
+                            name: ownerLine.modelData.user !== null ? "user" : "warning"
+                            size: Theme.iconInline
+                            color: ownerLine.modelData.user !== null ? Theme.textSecondary : Theme.warn
                         }
                         Text {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
-                            font.pixelSize: 13
-                            color: parent.parent.modelData.user !== null ? Theme.text : Theme.warn
-                            text: parent.parent.modelData.user !== null
-                                  ? qsTr("%1 (%n save(s)) → %2", "", parent.parent.modelData.count)
-                                        .arg(parent.parent.modelData.name)
-                                        .arg(confirmSend.userName(parent.parent.modelData.user))
-                                  : parent.parent.modelData.psidFolder.length > 0
+                            font: Theme.typeBody
+                            color: ownerLine.modelData.user !== null ? Theme.textPrimary : Theme.warnText
+                            text: ownerLine.modelData.user !== null
+                                  ? qsTr("%1 (%n save(s)) → %2", "", ownerLine.modelData.count)
+                                        .arg(ownerLine.modelData.name)
+                                        .arg(confirmSend.userName(ownerLine.modelData.user))
+                                  : ownerLine.modelData.psidFolder.length > 0
                                     ? qsTr("%1: no user of %2 has this PSID. Which one is it?")
-                                          .arg(parent.parent.modelData.name).arg(confirmSend.name)
+                                          .arg(ownerLine.modelData.name).arg(confirmSend.name)
                                     : qsTr("%1: whose these are is not known; link the console user first.")
-                                          .arg(parent.parent.modelData.name)
+                                          .arg(ownerLine.modelData.name)
                         }
                     }
                     // Giving that PSID to a user there whose PSID is not known.
                     Flow {
-                        visible: parent.modelData.user === null && parent.modelData.psidFolder.length > 0
+                        visible: ownerLine.modelData.user === null && ownerLine.modelData.psidFolder.length > 0
                         Layout.fillWidth: true
-                        Layout.leftMargin: 24
-                        spacing: 6
+                        Layout.leftMargin: Theme.iconInline + Theme.space3
+                        spacing: Theme.space2
                         Repeater {
                             model: confirmSend.freeUsers
                             StyledButton {
@@ -1971,147 +1694,70 @@ Item {
                                 chip: true
                                 iconName: "user"
                                 text: confirmSend.userName(modelData)
-                                onClicked: saves.linkPsid(modelData.user, parent.parent.modelData.psidFolder)
+                                onClicked: saves.linkPsid(modelData.user, ownerLine.modelData.psidFolder)
                             }
                         }
                         Text {
                             visible: confirmSend.freeUsers.length === 0
                             text: qsTr("Sign in with that account on the console once, then try again.")
                             color: Theme.textSecondary
-                            font.pixelSize: 12
+                            font: Theme.typeCaption
                         }
                     }
                 }
             }
-            Repeater {
-                model: [
-                    qsTr("The game must be closed (the console on its home screen): a save written while "
-                         + "its game runs comes out corrupted."),
-                    confirmSend.here
-                    ? qsTr("Each replaces the console's copy with the latest backup, and is checked to have "
-                           + "arrived whole.")
-                    : qsTr("Each goes to the user with its PSID there, replacing that console's copy with the "
-                           + "latest backup, and is checked to have arrived whole.")
-                ]
-                RowLayout {
-                    required property string modelData
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Theme.dialogMargin
-                    Layout.rightMargin: Theme.dialogMargin
-                    spacing: 10
-                    Icon {
-                        Layout.alignment: Qt.AlignTop
-                        Layout.topMargin: 2
-                        name: "info"
-                        size: 14
-                        color: Theme.textSecondary
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        color: Theme.textSecondary
-                        font.pixelSize: 13
-                        text: parent.modelData
-                    }
-                }
+            NoteLine {
+                text: qsTr("The game must be closed (the console on its home screen): a save written while "
+                           + "its game runs comes out corrupted.")
+            }
+            NoteLine {
+                text: confirmSend.here
+                      ? qsTr("Each replaces the console's copy with the latest backup, and is checked to have "
+                             + "arrived whole.")
+                      : qsTr("Each goes to the user with its PSID there, replacing that console's copy with the "
+                             + "latest backup, and is checked to have arrived whole.")
             }
             // A PS5 game's save: only over the same save there, game closed.
-            RowLayout {
+            NoteLine {
                 visible: confirmSend.ps5Saves > 0
-                Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                spacing: 10
-                Icon {
-                    Layout.alignment: Qt.AlignTop
-                    Layout.topMargin: 2
-                    name: "warning"
-                    size: 14
-                    color: Theme.warn
-                }
-                Text {
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    color: Theme.text
-                    font.pixelSize: 12
-                    text: (confirmSend.targetConsole !== null && confirmSend.targetConsole.type === "ps4"
-                           ? qsTr("%n PS5 game save(s): a PS4 cannot take them.", "", confirmSend.ps5Saves)
-                           : qsTr("%n PS5 game save(s): close the game first. A PS5 save only goes back where that "
-                                  + "same save (same user, game and name) already exists on the console; one the "
-                                  + "console does not have is refused.", "", confirmSend.ps5Saves))
-                }
+                iconName: "warning"
+                tone: Theme.warn
+                text: confirmSend.targetConsole !== null && confirmSend.targetConsole.type === "ps4"
+                      ? qsTr("%n PS5 game save(s): a PS4 cannot take them.", "", confirmSend.ps5Saves)
+                      : qsTr("%n PS5 game save(s): close the game first. A PS5 save only goes back where that "
+                             + "same save (same user, game and name) already exists on the console; one the "
+                             + "console does not have is refused.", "", confirmSend.ps5Saves)
             }
-            RowLayout {
+            NoteLine {
                 visible: confirmSend.targetConsole !== null && confirmSend.targetConsole.type === "ps5"
                          && confirmSend.ps4Saves > 0
-                Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                spacing: 10
-                Icon {
-                    Layout.alignment: Qt.AlignTop
-                    Layout.topMargin: 2
-                    name: "info"
-                    size: 14
-                    color: Theme.accent
-                }
-                Text {
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    color: Theme.text
-                    font.pixelSize: 12
-                    text: qsTr("On a PS5 these are saves of the PS4 version of each game (CUSA). A game's PS5 "
-                               + "version keeps saves of its own.")
-                }
+                tone: Theme.accent
+                text: qsTr("On a PS5 these are saves of the PS4 version of each game (CUSA). A game's PS5 "
+                           + "version keeps saves of its own.")
             }
-            RowLayout {
+            NoteLine {
                 visible: confirmSend.missing > 0
-                Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                spacing: 10
-                Icon {
-                    Layout.alignment: Qt.AlignTop
-                    Layout.topMargin: 2
-                    name: "archive"
-                    size: 14
-                    color: Theme.accent
-                }
-                Text {
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    color: Theme.text
-                    font.pixelSize: 12
-                    text: qsTr("Any of them the console does not list are added to its list of saves too, so "
-                               + "it shows them. A copy of that list stays on this PC first.")
-                }
+                iconName: "archive"
+                tone: Theme.accent
+                text: qsTr("Any of them the console does not list are added to its list of saves too, so "
+                           + "it shows them. A copy of that list stays on this PC first.")
             }
-            Item { implicitHeight: 2 }
         }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    onClicked: confirmSend.close()
-                }
-                StyledButton {
-                    text: qsTr("The game is closed — send to %1").arg(confirmSend.name)
-                    iconName: "upload"
-                    primary: true
-                    enabled: !saves.busy && confirmSend.ready && confirmSend.reachable
-                             && confirmSend.unplaced < confirmSend.keys.length
-                             // Only PS5 games' saves, to a PS4: nothing can go.
-                             && !(confirmSend.ps4Saves === 0 && confirmSend.targetConsole !== null
-                                  && confirmSend.targetConsole.type === "ps4")
-                    onClicked: { saves.send(confirmSend.keys, confirmSend.address); confirmSend.close() }
-                }
+        footer: GlassDialog.Footer {
+            StyledButton {
+                text: qsTr("Cancel")
+                onClicked: confirmSend.close()
+            }
+            StyledButton {
+                text: qsTr("The game is closed — send to %1").arg(confirmSend.name)
+                iconName: "upload"
+                primary: true
+                enabled: !saves.busy && confirmSend.ready && confirmSend.reachable
+                         && confirmSend.unplaced < confirmSend.keys.length
+                         // Only PS5 games' saves, to a PS4: nothing can go.
+                         && !(confirmSend.ps4Saves === 0 && confirmSend.targetConsole !== null
+                              && confirmSend.targetConsole.type === "ps4")
+                onClicked: { saves.send(confirmSend.keys, confirmSend.address); confirmSend.close() }
             }
         }
     }
@@ -2119,9 +1765,9 @@ Item {
     // The console whose saves are shown.
     Menu {
         id: sourceMenu
-        topPadding: 8
-        bottomPadding: 8
-        background: ShelfTile.MenuGlass { implicitWidth: 280 }
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: ShelfTile.MenuGlass { implicitWidth: Theme.sideNavWidth + Theme.space10 }
         Instantiator {
             model: saves.consoles
             delegate: StyledMenuItem {
@@ -2140,9 +1786,9 @@ Item {
     // The console "Send to" sends to.
     Menu {
         id: targetMenu
-        topPadding: 8
-        bottomPadding: 8
-        background: ShelfTile.MenuGlass { implicitWidth: 280 }
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: ShelfTile.MenuGlass { implicitWidth: Theme.sideNavWidth + Theme.space10 }
         Instantiator {
             model: root.targets
             delegate: StyledMenuItem {
@@ -2161,38 +1807,25 @@ Item {
     }
 
     // Which of the app's Account IDs a console user is.
-    Dialog {
+    GlassDialog {
         id: linkDialog
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(460, parent.width - 32)
-        modal: true
-        padding: 0
+        size: "small"
         property var user: null
         function ask(u) {
             user = u
             open()
         }
-
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: DialogHeader {
-            title: linkDialog.user ? qsTr("Console user %1").arg(linkDialog.user.consoleName !== undefined
-                                                                 && linkDialog.user.consoleName.length > 0
-                                                                 ? linkDialog.user.consoleName : linkDialog.user.user) : ""
-            dialog: linkDialog
-        }
+        title: linkDialog.user ? qsTr("Console user %1").arg(linkDialog.user.consoleName !== undefined
+                                                             && linkDialog.user.consoleName.length > 0
+                                                             ? linkDialog.user.consoleName : linkDialog.user.user) : ""
         contentItem: ColumnLayout {
-            spacing: 6
+            spacing: Theme.space1
             Text {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.topMargin: 4
-                Layout.bottomMargin: 4
+                Layout.bottomMargin: Theme.space2
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
-                font.pixelSize: 13
+                font: Theme.typeBody
                 text: app.accounts.length > 0
                       ? (root.waitingForLink.length > 0
                          ? qsTr("To back up this user's saves, say which Account ID it is: they are kept under its PSID, as the PS4 keeps them on a USB drive.")
@@ -2201,76 +1834,46 @@ Item {
             }
             Repeater {
                 model: app.accounts
-                Rectangle {
+                ListRow {
+                    id: linkRow
                     required property var modelData
                     readonly property bool current: linkDialog.user !== null && linkDialog.user.linked
                                                     && linkDialog.user.name === modelData.label
                     Layout.fillWidth: true
-                    Layout.leftMargin: Theme.dialogMargin
-                    Layout.rightMargin: Theme.dialogMargin
-                    implicitHeight: 44
-                    radius: 10
-                    color: current ? Theme.accentFill : pick.containsMouse ? Theme.controlHover : Theme.panelAltFill
-                    border.width: 1
-                    border.color: current ? Theme.alpha(Theme.accent, 0.6) : Theme.glassEdge
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        spacing: 10
-                        Icon {
-                            name: parent.parent.current ? "check" : "user"
-                            size: 15
-                            color: parent.parent.current ? Theme.accent : Theme.textSecondary
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            text: parent.parent.modelData.label
-                            color: Theme.text
-                            font.pixelSize: 13
-                            font.weight: Font.Medium
-                        }
+                    title: modelData.label
+                    selected: current
+                    leading: Icon {
+                        name: linkRow.current ? "check" : "user"
+                        size: Theme.iconControl
+                        color: Theme.textSecondary
                     }
-                    MouseArea {
-                        id: pick
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            saves.linkAccount(linkDialog.user.user, parent.modelData.accountId)
-                            linkDialog.close()
-                        }
+                    onActivated: {
+                        saves.linkAccount(linkDialog.user.user, modelData.accountId)
+                        linkDialog.close()
                     }
                 }
             }
-            Item { implicitHeight: 4 }
         }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
+        footer: GlassDialog.Footer {
+            leading: [
                 StyledButton {
                     visible: linkDialog.user !== null && linkDialog.user.linked
+                    subtle: true
                     text: qsTr("Unlink")
                     onClicked: { saves.linkAccount(linkDialog.user.user, ""); linkDialog.close() }
-                }
+                },
                 // No Account IDs yet: the way to Settings → Account IDs, which the text names.
                 StyledButton {
                     visible: app.accounts.length === 0
+                    subtle: true
                     iconName: "settings"
                     text: qsTr("Open the settings")
                     onClicked: { linkDialog.close(); window.openSettings(1) }
                 }
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Close")
-                    onClicked: linkDialog.close()
-                }
+            ]
+            StyledButton {
+                text: qsTr("Close")
+                onClicked: linkDialog.close()
             }
         }
     }
@@ -2278,14 +1881,9 @@ Item {
     // Re-signing: a copy of each save for another PSN account, made by a
     // jailbroken PS5 with GarlicTransfer's save helper. Asks for the
     // account, the PS5 and, the first time, the helper's download.
-    Dialog {
+    GlassDialog {
         id: resignDialog
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(580, parent.width - 32)
-        height: Math.min(implicitHeight, parent.height - 32)
-        modal: true
-        padding: 0
+        height: Math.min(implicitHeight, parent ? parent.height - 2 * Theme.space6 : implicitHeight)
         property var keys: []
         // PS5 games' saves of the selection, left out.
         property int leftOut: 0
@@ -2322,173 +1920,93 @@ Item {
             return accountId
         }
 
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: DialogHeader {
-            eyebrow: qsTr("Re-sign with a jailbroken PS5 (optional)")
-            title: qsTr("Re-sign %n save(s) for another account", "", resignDialog.inVault)
-            dialog: resignDialog
-        }
+        eyebrow: qsTr("Re-sign with a jailbroken PS5 (optional)")
+        title: qsTr("Re-sign %n save(s) for another account", "", resignDialog.inVault)
         contentItem: ScrollView {
             id: resignScroll
             clip: true
             contentWidth: availableWidth
+            implicitHeight: resignBody.implicitHeight
             ColumnLayout {
+                id: resignBody
                 width: resignScroll.availableWidth
-                spacing: 8
+                spacing: Theme.space2
                 Text {
                     Layout.fillWidth: true
-                    Layout.leftMargin: Theme.dialogMargin
-                    Layout.rightMargin: Theme.dialogMargin
-                    Layout.topMargin: 6
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
-                    font.pixelSize: 13
+                    font: Theme.typeBody
                     text: qsTr("Optional: this path needs a jailbroken PS5 with an ELF loader (port 9021), which "
                                + "does the re-signing. A copy of each save's latest backup is made for the account "
                                + "chosen and kept in the vault under its PSID; the save itself is not changed. Only "
                                + "saves of PS4 games.")
                 }
-                Text {
+                Banner {
                     visible: resignDialog.inVault < resignDialog.keys.length
                     Layout.fillWidth: true
-                    Layout.leftMargin: Theme.dialogMargin
-                    Layout.rightMargin: Theme.dialogMargin
-                    wrapMode: Text.WordWrap
-                    color: Theme.warn
-                    font.pixelSize: 12
+                    tone: "warn"
                     text: qsTr("%n of the selected saves are not in the vault: back them up first.", "",
                                resignDialog.keys.length - resignDialog.inVault)
                 }
-                Text {
+                Banner {
                     visible: resignDialog.leftOut > 0
                     Layout.fillWidth: true
-                    Layout.leftMargin: Theme.dialogMargin
-                    Layout.rightMargin: Theme.dialogMargin
-                    wrapMode: Text.WordWrap
-                    color: Theme.warn
-                    font.pixelSize: 12
+                    tone: "warn"
                     text: qsTr("%n PS5 game save(s) left out: the PS5's save helper only re-signs PS4 games' saves.", "",
                                resignDialog.leftOut)
                 }
 
                 Eyebrow {
-                    Layout.leftMargin: Theme.dialogMargin
-                    Layout.topMargin: 6
+                    Layout.topMargin: Theme.space2
                     text: qsTr("For the account")
                 }
                 Repeater {
                     model: app.accounts
-                    Rectangle {
+                    ListRow {
                         required property var modelData
-                        readonly property bool current: resignDialog.account === modelData.accountId
                         Layout.fillWidth: true
-                        Layout.leftMargin: Theme.dialogMargin
-                        Layout.rightMargin: Theme.dialogMargin
-                        implicitHeight: 44
-                        radius: 10
-                        color: current ? Theme.accentFill : accountPick.containsMouse ? Theme.controlHover : Theme.panelAltFill
-                        border.width: 1
-                        border.color: current ? Theme.alpha(Theme.accent, 0.6) : Theme.glassEdge
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            spacing: 10
-                            Icon {
-                                name: parent.parent.current ? "check" : "user"
-                                size: 15
-                                color: parent.parent.current ? Theme.accent : Theme.textSecondary
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                elide: Text.ElideRight
-                                text: parent.parent.modelData.label
-                                color: Theme.text
-                                font.pixelSize: 13
-                                font.weight: Font.Medium
-                            }
-                            Text {
-                                text: resignDialog.accountShown(parent.parent.modelData.accountId)
-                                color: Theme.textSecondary
-                                font.family: Theme.fontMono
-                                font.pixelSize: 12
-                            }
+                        title: modelData.label
+                        trailing: resignDialog.accountShown(modelData.accountId)
+                        selected: resignDialog.account === modelData.accountId
+                        leading: Icon {
+                            name: "user"
+                            size: Theme.iconControl
+                            color: Theme.textSecondary
                         }
-                        MouseArea {
-                            id: accountPick
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: resignDialog.account = parent.modelData.accountId
-                        }
+                        onActivated: resignDialog.account = modelData.accountId
                     }
                 }
-                Rectangle {
-                    readonly property bool current: resignDialog.account === "typed"
+                ListRow {
                     Layout.fillWidth: true
-                    Layout.leftMargin: Theme.dialogMargin
-                    Layout.rightMargin: Theme.dialogMargin
-                    implicitHeight: 44
-                    radius: 10
-                    color: current ? Theme.accentFill : typedPick.containsMouse ? Theme.controlHover : Theme.panelAltFill
-                    border.width: 1
-                    border.color: current ? Theme.alpha(Theme.accent, 0.6) : Theme.glassEdge
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        spacing: 10
-                        Icon {
-                            name: parent.parent.current ? "check" : "pencil"
-                            size: 15
-                            color: parent.parent.current ? Theme.accent : Theme.textSecondary
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: qsTr("Another Account ID")
-                            color: Theme.text
-                            font.pixelSize: 13
-                            font.weight: Font.Medium
-                        }
+                    title: qsTr("Another Account ID")
+                    selected: resignDialog.account === "typed"
+                    leading: Icon {
+                        name: "pencil"
+                        size: Theme.iconControl
+                        color: Theme.textSecondary
                     }
-                    MouseArea {
-                        id: typedPick
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: resignDialog.account = "typed"
-                    }
+                    onActivated: resignDialog.account = "typed"
                 }
                 AccountIdField {
                     id: typedAccount
                     visible: resignDialog.account === "typed"
                     Layout.fillWidth: true
-                    Layout.leftMargin: Theme.dialogMargin
-                    Layout.rightMargin: Theme.dialogMargin
                 }
 
                 Eyebrow {
-                    Layout.leftMargin: Theme.dialogMargin
-                    Layout.topMargin: 6
+                    Layout.topMargin: Theme.space2
                     text: qsTr("Re-signed by")
                 }
-                Text {
+                Banner {
                     visible: resignDialog.consoles.length === 0
                     Layout.fillWidth: true
-                    Layout.leftMargin: Theme.dialogMargin
-                    Layout.rightMargin: Theme.dialogMargin
-                    wrapMode: Text.WordWrap
-                    color: Theme.warn
-                    font.pixelSize: 12
+                    tone: "warn"
                     text: qsTr("No PS5 in the app's list of consoles. Re-signing needs a jailbroken PS5 with an ELF "
                                + "loader: a PS4 alone cannot do it here.")
                 }
                 StyledCombo {
                     visible: resignDialog.consoles.length > 0
                     Layout.fillWidth: true
-                    Layout.leftMargin: Theme.dialogMargin
-                    Layout.rightMargin: Theme.dialogMargin
                     model: resignDialog.consoles.map(function (c) {
                         return c.active ? qsTr("%1 (in use)").arg(c.name) : c.name
                     })
@@ -2505,27 +2023,25 @@ Item {
                 Rectangle {
                     visible: resignDialog.helper.ready !== true
                     Layout.fillWidth: true
-                    Layout.leftMargin: Theme.dialogMargin
-                    Layout.rightMargin: Theme.dialogMargin
-                    Layout.topMargin: 6
-                    radius: 10
-                    color: Theme.panelAltFill
-                    border.width: 1
-                    border.color: Theme.glassEdge
-                    implicitHeight: helperColumn.implicitHeight + 24
+                    Layout.topMargin: Theme.space2
+                    radius: Theme.radiusRow
+                    color: Theme.surfaceSunken
+                    border.width: Theme.hairline
+                    border.color: Theme.strokeSubtle
+                    implicitHeight: helperColumn.implicitHeight + 2 * Theme.space3
                     ColumnLayout {
                         id: helperColumn
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        spacing: 6
+                        anchors.leftMargin: Theme.space3
+                        anchors.rightMargin: Theme.space3
+                        spacing: Theme.space2
                         Text {
                             Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
-                            color: Theme.text
-                            font.pixelSize: 12
+                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                            color: Theme.textPrimary
+                            font: Theme.typeCaption
                             text: qsTr("This needs GarlicTransfer's save helper, %1 (%2), by earthonion. It is not "
                                        + "part of OrbisLink: it is downloaded once, from %3 (commit %4), kept on this "
                                        + "PC, and only used if its SHA-256 is %5. It is then sent to the PS5's ELF "
@@ -2540,95 +2056,58 @@ Item {
                         }
                     }
                 }
-                Item { implicitHeight: 4 }
             }
         }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    onClicked: resignDialog.close()
-                }
-                StyledButton {
-                    text: qsTr("Re-sign")
-                    iconName: "id-card"
-                    primary: true
-                    enabled: resignDialog.canStart && !saves.busy
-                    onClicked: {
-                        saves.resign(resignDialog.keys, resignDialog.chosenAccount, resignDialog.address,
-                                     agree.checked)
-                        resignDialog.close()
-                        resignProgress.open()
-                    }
+        footer: GlassDialog.Footer {
+            StyledButton {
+                text: qsTr("Cancel")
+                onClicked: resignDialog.close()
+            }
+            StyledButton {
+                text: qsTr("Re-sign")
+                iconName: "id-card"
+                primary: true
+                enabled: resignDialog.canStart && !saves.busy
+                onClicked: {
+                    saves.resign(resignDialog.keys, resignDialog.chosenAccount, resignDialog.address,
+                                 agree.checked)
+                    resignDialog.close()
+                    resignProgress.open()
                 }
             }
         }
     }
 
     // While it runs: where it is, and what the helper says.
-    Dialog {
+    GlassDialog {
         id: resignProgress
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(600, parent.width - 32)
-        modal: true
-        padding: 0
         closePolicy: saves.resigning ? Popup.NoAutoClose : Popup.CloseOnEscape
-
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: DialogHeader {
-            title: saves.resigning ? qsTr("Re-signing…") : qsTr("Re-signing finished")
-            dialog: resignProgress
-        }
+        title: saves.resigning ? qsTr("Re-signing…") : qsTr("Re-signing finished")
         contentItem: ColumnLayout {
-            spacing: 8
+            spacing: Theme.space3
             Text {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.topMargin: 6
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
-                font.pixelSize: 13
+                font: Theme.typeBody
                 text: saves.resigning ? saves.status : qsTr("The outcome is in the notice; the copies made are in the vault.")
             }
-            Rectangle {
+            ProgressTrack {
                 visible: saves.resigning
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                implicitHeight: 4
-                radius: 2
-                color: Theme.panelAltFill
-                Rectangle {
-                    width: parent.width * Math.max(0.03, Math.min(1, saves.progress))
-                    height: parent.height
-                    radius: 2
-                    color: Theme.accent
-                }
+                value: Math.max(0.03, Math.min(1, saves.progress))
             }
             Rectangle {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.bottomMargin: 6
-                implicitHeight: 200
-                radius: 10
-                color: Theme.panelAltFill
-                border.width: 1
-                border.color: Theme.glassEdge
+                implicitHeight: Theme.dialogListMaxHeight * 2 / 3
+                radius: Theme.radiusRow
+                color: Theme.surfaceSunken
+                border.width: Theme.hairline
+                border.color: Theme.strokeSubtle
                 ListView {
                     id: resignLines
                     anchors.fill: parent
-                    anchors.margins: 10
+                    anchors.margins: Theme.space3
                     clip: true
                     model: saves.resignLog
                     onCountChanged: positionViewAtEnd()
@@ -2637,32 +2116,22 @@ Item {
                         width: resignLines.width
                         wrapMode: Text.WrapAnywhere
                         text: modelData
-                        color: Theme.text
-                        font.family: Theme.fontMono
-                        font.pixelSize: 11
+                        color: Theme.textPrimary
+                        font: Theme.typeMonoSmall
                     }
                 }
             }
         }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    visible: saves.resigning
-                    text: qsTr("Stop")
-                    onClicked: saves.cancelResign()
-                }
-                StyledButton {
-                    visible: !saves.resigning
-                    text: qsTr("Close")
-                    onClicked: resignProgress.close()
-                }
+        footer: GlassDialog.Footer {
+            StyledButton {
+                visible: saves.resigning
+                text: qsTr("Stop")
+                onClicked: saves.cancelResign()
+            }
+            StyledButton {
+                visible: !saves.resigning
+                text: qsTr("Close")
+                onClicked: resignProgress.close()
             }
         }
     }

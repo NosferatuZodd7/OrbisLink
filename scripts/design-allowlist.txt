@@ -35,13 +35,6 @@ qml/orbislink/ConsoleStatus.qml H 5  # to 0 in WP11
 qml/orbislink/ConsoleStatus.qml I 14  # old names: to 0 by WP13 (file in WP11)
 qml/orbislink/ControllerSketch.qml A 5  # owner keep: the controller outline
 qml/orbislink/ControllerSketch.qml H 1  # owner keep: the controller outline
-qml/orbislink/DecryptedSavesPanel.qml A 3  # to 0 in WP9
-qml/orbislink/DecryptedSavesPanel.qml B 22  # to 0 in WP9
-qml/orbislink/DecryptedSavesPanel.qml C 3  # to 0 in WP9
-qml/orbislink/DecryptedSavesPanel.qml D 9  # to 0 in WP9
-qml/orbislink/DecryptedSavesPanel.qml G 10  # to 0 in WP9
-qml/orbislink/DecryptedSavesPanel.qml H 3  # to 0 in WP9
-qml/orbislink/DecryptedSavesPanel.qml I 45  # old names: to 0 by WP13 (file in WP9)
 qml/orbislink/DiagnosticsDialog.qml A 11  # to 0 in WP12
 qml/orbislink/DiagnosticsDialog.qml D 7  # to 0 in WP12
 qml/orbislink/DiagnosticsDialog.qml G 1  # to 0 in WP12
@@ -90,14 +83,6 @@ qml/orbislink/QueueRail.qml C 2  # to 0 in WP10
 qml/orbislink/QueueRail.qml D 4  # to 0 in WP10
 qml/orbislink/QueueRail.qml H 5  # to 0 in WP10
 qml/orbislink/QueueRail.qml I 7  # old names: to 0 by WP13 (file in WP10)
-qml/orbislink/SavesView.qml A 20  # to 0 in WP9
-qml/orbislink/SavesView.qml B 43  # to 0 in WP9
-qml/orbislink/SavesView.qml C 12  # to 0 in WP9
-qml/orbislink/SavesView.qml D 41  # to 0 in WP9
-qml/orbislink/SavesView.qml E 1  # to 0 in WP9
-qml/orbislink/SavesView.qml G 15  # to 0 in WP9
-qml/orbislink/SavesView.qml H 13  # to 0 in WP9
-qml/orbislink/SavesView.qml I 139  # old names: to 0 by WP13 (file in WP9)
 qml/orbislink/SettingsDialog.qml A 19  # to 0 in WP11
 qml/orbislink/SettingsDialog.qml B 7  # to 0 in WP11
 qml/orbislink/SettingsDialog.qml C 14  # to 0 in WP11
