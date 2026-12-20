@@ -1316,9 +1316,10 @@ Item {
                 width: keysScroll.availableWidth
                 spacing: Theme.space4
 
+                // On the keyboard's column too: one left edge down the body.
                 Text {
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignHCenter
+                    Layout.leftMargin: keyboardMap.Layout.leftMargin
+                    Layout.preferredWidth: keyboardMap.width
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
                     font: Theme.typeBody
@@ -1416,8 +1417,8 @@ Item {
 
                 Text {
                     visible: keyboardMap.padChanges.length > 0
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignHCenter
+                    Layout.leftMargin: keyboardMap.Layout.leftMargin
+                    Layout.preferredWidth: keyboardMap.width
                     wrapMode: Text.WordWrap
                     text: qsTr("Controller buttons changed: %1").arg(keyboardMap.padChanges)
                     color: Theme.textSecondary
