@@ -59,6 +59,7 @@ ColumnLayout {
                  : card.tone === "warn" ? Theme.warnText : Theme.textSecondary
         // Rows of the pane are not picked: a click does nothing of its own.
         activeFocusOnTab: false
+        interactive: false
         leading: Rectangle {
             width: Theme.space10
             height: Theme.space10

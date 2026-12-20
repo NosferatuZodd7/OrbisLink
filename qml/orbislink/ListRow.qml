@@ -34,6 +34,9 @@ FocusScope {
     property string trailing: ""
     property bool selected: false
     property bool hasMenu: false
+    // Off for a row that is only shown (a job): no hover wash, and a click
+    // neither picks it nor gives it focus.
+    property bool interactive: true
     property alias leading: leadingSlot.data
     default property alias actions: actionRow.data
     readonly property bool hovered: hover.hovered
@@ -90,8 +93,9 @@ FocusScope {
         }
     }
 
-    HoverHandler { id: hover }
+    HoverHandler { id: hover; enabled: row.interactive }
     TapHandler {
+        enabled: row.interactive
         onTapped: {
             row.forceActiveFocus()
             row.activated()
