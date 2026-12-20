@@ -190,10 +190,12 @@ GlassDialog {
                 Layout.preferredWidth: Theme.sideNavWidth - Theme.space8
                 Layout.maximumWidth: Theme.sideNavWidth - Theme.space8
                 Layout.fillHeight: true
-                spacing: Theme.space1
+                // Rows back to back, as in the tree, so the two columns' rows line up.
+                spacing: 0
                 Eyebrow {
+                    id: quickLabel
                     text: qsTr("Quick access")
-                    Layout.bottomMargin: Theme.space1
+                    Layout.bottomMargin: Theme.space2
                 }
                 Repeater {
                     model: app.ftpShortcuts
@@ -210,6 +212,15 @@ GlassDialog {
                         background: Rectangle {
                             radius: Theme.radiusRow
                             color: shortcut.chosen ? Theme.selectionFill : shortcut.hovered ? Theme.hoverFill : "transparent"
+                            Rectangle {
+                                visible: shortcut.chosen
+                                x: 0
+                                y: Theme.space2
+                                width: Theme.markWidth
+                                height: parent.height - 2 * Theme.space2
+                                radius: width / 2
+                                color: Theme.selectionEdge
+                            }
                             FocusRing {
                                 visible: shortcut.visualFocus
                                 radius: Theme.radiusRow + gap
@@ -239,6 +250,9 @@ GlassDialog {
             Plate {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                // Down by the label, so its rows (inside the well's space2
+                // margin) are level with the quick-access rows.
+                Layout.topMargin: quickLabel.height
                 sunken: true
                 clip: true
 

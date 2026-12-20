@@ -343,9 +343,17 @@ Item {
                     Behavior on color { ColorAnimation { duration: Theme.fast } }
                     Accessible.role: Accessible.Button
                     Accessible.name: modelData
+                    Accessible.onPressAction: app.ftpNavigate(tag.modelData)
+                    // In the Tab order: Enter or Space opens it, Delete unpins it.
+                    activeFocusOnTab: true
+                    Keys.onReturnPressed: app.ftpNavigate(tag.modelData)
+                    Keys.onEnterPressed: app.ftpNavigate(tag.modelData)
+                    Keys.onSpacePressed: app.ftpNavigate(tag.modelData)
+                    Keys.onDeletePressed: app.unpinFtpFolder(tag.modelData)
 
                     HoverHandler { id: tagHover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: app.ftpNavigate(tag.modelData) }
+                    FocusRing { visible: tag.activeFocus }
 
                     Icon {
                         id: tagIcon
@@ -377,21 +385,23 @@ Item {
                         height: Theme.space5
                         radius: width / 2
                         color: unpinHover.hovered ? Theme.errorFill : "transparent"
-                        opacity: tagHover.hovered ? 1.0 : 0.6
+                        opacity: tagHover.hovered || tag.activeFocus ? 1.0 : 0.6
                         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                         Icon {
                             anchors.centerIn: parent
                             name: "close"
-                            size: Theme.iconInline - 2
+                            size: Theme.iconInline
                             color: unpinHover.hovered ? Theme.errorText : Theme.textSecondary
                         }
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Remove from the top")
+                        Accessible.onPressAction: app.unpinFtpFolder(tag.modelData)
                         HoverHandler { id: unpinHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: app.unpinFtpFolder(tag.modelData) }
-                        ToolTip.visible: unpinHover.hovered
+                        // With the keys: Delete on the focused chip.
+                        ToolTip.visible: unpinHover.hovered || tag.activeFocus
                         ToolTip.delay: Theme.tooltipDelay
-                        ToolTip.text: qsTr("Remove from the top")
+                        ToolTip.text: tag.activeFocus ? qsTr("Remove from the top (Delete)") : qsTr("Remove from the top")
                     }
                 }
             }
@@ -598,13 +608,13 @@ Item {
                                         opacity: kindTile.marking ? 1 : 0
                                         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                                         color: row.picked ? Theme.accent : "transparent"
-                                        border.width: Theme.focusWidth - 0.5
+                                        border.width: Theme.focusWidth
                                         border.color: row.picked ? Theme.accent : Theme.strokeControl
                                         Icon {
                                             anchors.centerIn: parent
                                             visible: row.picked
                                             name: "check"
-                                            size: Theme.iconInline - 2
+                                            size: Theme.iconInline
                                             strokeWidth: 3
                                             color: Theme.onAccent
                                         }
