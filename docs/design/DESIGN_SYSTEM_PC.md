@@ -58,6 +58,7 @@ redrawn.
 | **One primary per view** | Primary = the one thing the view is for (Play on the console in use, Install, Send, Copy to this PC). Wake, Register this PC and Play on a console that is not in use are secondary. A destructive confirm uses danger-solid, and Cancel holds the focus. |
 | **One focus look** | One ring for every control, shown only for keyboard focus (`visualFocus`), never on a mouse click. It is distinct from selection and hover: focus is a ring, selection is a fill plus an edge or bar, hover only raises the fill. A selected item that has focus shows both. Each direction's ring is in section 9. |
 | **One selection look** | Where you are: the current page, the chosen tab or segment, the console in use, selected rows and tiles. A fill plus an accent mark with ≥ 3:1: a 2 px edge (A, C) or a 3 px bar (B). Never colour alone (Calm round 1 failed here at 1.00:1). |
+| **One way to pick tiles** | Library, converter and captures: the round mark in a tile's corner picks it (tooltip "Pick, to do several at once" / "Leave out"); with some picked, the actions sit on the one floating `ShelfTile.SelectionBar` ("%n picked", chip buttons, close "Pick none"). A toolbar above a grid holds only what needs no pick (the captures' counts and "Copy all to this PC"). |
 | **Jailbreak = padlock + HEN name in neutral text** | A neutral tag with the open-padlock icon (Lucide `lock-open`/`unlock`) and the HEN's name (GoldHEN, etaHEN) in `tagText`. The user's custom "Jailbreak" colour tints only the icon (`henIcon`). No card wash, no warm fill (COL-04). No firmware range and no link next to it. |
 | **Disabled says why** | A disabled button keeps its label, and the reason is written in text beside or under it at ≥ 4.5:1 ("Sala PS4 is not responding, so it cannot take a copy."). A tooltip alone is not enough. |
 | **Errors replace, never overlap** | A `StateView` replaces the content area: icon, title, one sentence on what to check in the user's language, a primary action, an optional second way out, and "Details" with the raw error in mono. A failed read is never shown as empty. A hint that names a place has a button that opens it. |
@@ -105,6 +106,7 @@ opacity per theme (section 9).
 | Tags | `tagFill`, `tagText`, `henIcon` |
 | Strokes | `strokeSubtle` (decorative), `strokeControl` (field edge, off switch, checkbox: ≥ 3:1), `divider`, `strokeHighlight`, `trackFill` |
 | Elevation | `elevation1` (window, floating pane), `elevation2` (menus, toasts), `elevation3` (dialogs): one 9-slice PNG each, per light and dark |
+| Art | `artPalette` (dark and light, for `DiscPlaceholder`): `cd`, `dvd`, `bd` disc tints; `glassTop`, `glassBottom`, `shadow`, `glint`, `glintSoft`, `hub`, `hubEdge`, `holeEdge`; `faceMix`, `labelMix` (how far the face and label lean to the theme's surfaces), `edgeAlpha`, `ringAlpha`. Derived in `Theme.qml`: `coverVeil` (a cover under a step under way) and `standbyAlpha` (a track standing by) |
 
 ### 4.3 Shape, space, size, type: per direction
 
