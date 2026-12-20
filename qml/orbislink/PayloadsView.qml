@@ -202,6 +202,16 @@ Item {
         }
     }
 
+    // Sized once for the longer of a file's main actions, so Run and
+    // Download are one width and the sizes beside them make a column.
+    StyledButton {
+        id: runSizer
+        visible: false
+        chip: true
+        iconName: "download"
+        text: qsTr("Run").length >= qsTr("Download").length ? qsTr("Run") : qsTr("Download")
+    }
+
     // A card's head on this page: the name, a count, the path in mono, and
     // the card's actions on the right — on a line of their own under the
     // rest when they do not fit beside it.
@@ -219,8 +229,10 @@ Item {
         columns: stacked ? 1 : 2
         columnSpacing: Theme.space3
         rowSpacing: Theme.space2
+        // Chip-high with or without actions, so titles of cards side by side line up.
         RowLayout {
             Layout.fillWidth: true
+            Layout.minimumHeight: Theme.chipHeight
             Layout.alignment: Qt.AlignVCenter
             spacing: Theme.space2
             ElideText {
@@ -596,50 +608,68 @@ Item {
                                                     }
                                                 }
 
-                                                Tag {
-                                                    visible: fileRow.file.critical
-                                                    text: qsTr("the jailbreak")
-                                                    tone: "brass"
-                                                }
-                                                RowLayout {
-                                                    visible: fileRow.near
-                                                    spacing: Theme.space1
-                                                    StyledToolButton {
-                                                        chip: true
-                                                        iconName: "download"
-                                                        enabled: !payloads.busy
-                                                        visible: fileRow.file.sendable
-                                                        ToolTip.visible: hovered
-                                                        ToolTip.text: qsTr("Download to this PC")
-                                                        ToolTip.delay: Theme.tooltipDelay
-                                                        Accessible.name: ToolTip.text
-                                                        onClicked: payloads.download(fileRow.file.path)
+                                                // One slot as wide on every row, so the sizes make a
+                                                // column: "the jailbreak" at rest, and under the mouse
+                                                // or the keyboard Download, Rename and Delete in its
+                                                // place (kept in the layout, so nothing moves).
+                                                Item {
+                                                    implicitWidth: Math.max(jailbreakTag.implicitWidth, nearTools.implicitWidth)
+                                                    implicitHeight: nearTools.implicitHeight
+                                                    Tag {
+                                                        id: jailbreakTag
+                                                        anchors.right: parent.right
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        visible: fileRow.file.critical && !fileRow.near
+                                                        text: qsTr("the jailbreak")
+                                                        tone: "brass"
                                                     }
-                                                    StyledToolButton {
-                                                        chip: true
-                                                        iconName: "pencil"
-                                                        enabled: !payloads.busy
-                                                        ToolTip.visible: hovered
-                                                        ToolTip.text: qsTr("Rename")
-                                                        ToolTip.delay: Theme.tooltipDelay
-                                                        Accessible.name: ToolTip.text
-                                                        onClicked: renameDialog.ask(fileRow.file)
-                                                    }
-                                                    StyledToolButton {
-                                                        chip: true
-                                                        iconName: "trash"
-                                                        danger: true
-                                                        enabled: !payloads.busy
-                                                        ToolTip.visible: hovered
-                                                        ToolTip.text: qsTr("Delete from the console…")
-                                                        ToolTip.delay: Theme.tooltipDelay
-                                                        Accessible.name: ToolTip.text
-                                                        onClicked: deleteDialog.ask(fileRow.file)
+                                                    RowLayout {
+                                                        id: nearTools
+                                                        anchors.right: parent.right
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        opacity: fileRow.near ? 1 : 0
+                                                        enabled: fileRow.near
+                                                        spacing: Theme.space1
+                                                        StyledToolButton {
+                                                            chip: true
+                                                            iconName: "download"
+                                                            // What does not run has Download as its main action.
+                                                            opacity: fileRow.file.sendable ? 1 : 0
+                                                            enabled: fileRow.file.sendable && !payloads.busy
+                                                            ToolTip.visible: hovered
+                                                            ToolTip.text: qsTr("Download to this PC")
+                                                            ToolTip.delay: Theme.tooltipDelay
+                                                            Accessible.name: ToolTip.text
+                                                            Accessible.ignored: !fileRow.file.sendable
+                                                            onClicked: payloads.download(fileRow.file.path)
+                                                        }
+                                                        StyledToolButton {
+                                                            chip: true
+                                                            iconName: "pencil"
+                                                            enabled: !payloads.busy
+                                                            ToolTip.visible: hovered
+                                                            ToolTip.text: qsTr("Rename")
+                                                            ToolTip.delay: Theme.tooltipDelay
+                                                            Accessible.name: ToolTip.text
+                                                            onClicked: renameDialog.ask(fileRow.file)
+                                                        }
+                                                        StyledToolButton {
+                                                            chip: true
+                                                            iconName: "trash"
+                                                            danger: true
+                                                            enabled: !payloads.busy
+                                                            ToolTip.visible: hovered
+                                                            ToolTip.text: qsTr("Delete from the console…")
+                                                            ToolTip.delay: Theme.tooltipDelay
+                                                            Accessible.name: ToolTip.text
+                                                            onClicked: deleteDialog.ask(fileRow.file)
+                                                        }
                                                     }
                                                 }
                                                 // The main action: Run, or for what does not run, Download.
                                                 StyledButton {
                                                     chip: true
+                                                    minimumWidth: runSizer.implicitWidth
                                                     iconName: fileRow.file.sendable ? "play" : "download"
                                                     text: fileRow.file.sendable ? qsTr("Run") : qsTr("Download")
                                                     enabled: !payloads.busy
