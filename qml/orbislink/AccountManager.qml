@@ -6,6 +6,11 @@
 //
 // The ID is stored in base64, the only form Remote Play accepts, but it is
 // typed and shown in whatever form is at hand: AccountIdField converts it.
+//
+// The section's title and summary are the settings page's; here, the
+// "Accounts" group: its label with Add, a card of rows (the name, the ID in
+// the mono, where it is registered, the PIN's tag, Edit and Remove), the
+// form that adds or edits one, and the PSID note under them.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
@@ -13,7 +18,7 @@ import QtQuick.Layouts
 
 ColumnLayout {
     id: manager
-    spacing: 10
+    spacing: 0
 
     readonly property bool hasStream: typeof stream !== "undefined" && stream !== null
     readonly property var registrations: hasStream ? stream.registrations : []
@@ -72,82 +77,41 @@ ColumnLayout {
         onTriggered: manager.confirming = ""
     }
 
-    PageHeader {
-        Layout.bottomMargin: 8
-        eyebrow: qsTr("Accounts")
-        title: qsTr("Account IDs (PSN)")
-    }
-
-    Text {
+    RowLayout {
         Layout.fillWidth: true
-        Layout.bottomMargin: 4
-        text: qsTr("The PSN Account IDs saved on this PC. Each one registers on a console by "
-                   + "itself and has its own Remote Play PIN; with two or more, connecting asks "
-                   + "which one to use.")
-        color: Theme.textSecondary
-        font.pixelSize: 13
-        wrapMode: Text.WordWrap
-    }
-
-    // Users mix the two up: the PSN account's ID is not the console's PSID.
-    Text {
-        Layout.fillWidth: true
-        Layout.bottomMargin: 4
-        text: qsTr("An Account ID is the ID of your PSN account (PlayStation Network), the same on every "
-                   + "console you sign in to. It is not the console's PSID, which identifies the console itself "
-                   + "and is not used here.")
-        color: Theme.textSecondary
-        font.pixelSize: 12
-        wrapMode: Text.WordWrap
-    }
-
-    // Under the text, not in the header: there it was cut by the dialog's edge.
-    StyledButton {
-        Layout.bottomMargin: 4
-        text: qsTr("Add Account ID…")
-        primary: true
-        iconName: "plus"
-        enabled: manager.editing === ""
-        onClicked: manager.startEdit("+", "", "", "")
+        Layout.topMargin: Theme.space6
+        Layout.bottomMargin: Theme.space2
+        spacing: Theme.space4
+        Eyebrow {
+            Layout.fillWidth: true
+            text: qsTr("Accounts")
+        }
+        StyledButton {
+            chip: true
+            text: qsTr("Add Account ID…")
+            iconName: "plus"
+            enabled: manager.editing === ""
+            onClicked: manager.startEdit("+", "", "", "")
+        }
     }
 
     // Nothing saved yet: the empty state, with the one action it needs.
     Plate {
         visible: app.accounts.length === 0 && manager.editing === ""
-        sunken: true
         Layout.fillWidth: true
-        implicitHeight: emptyColumn.implicitHeight + 48
-        ColumnLayout {
-            id: emptyColumn
-            anchors.centerIn: parent
-            width: parent.width - 48
-            spacing: 8
-            Icon {
-                Layout.alignment: Qt.AlignHCenter
-                name: "id-card"
-                size: 26
-                color: Theme.alpha(Theme.textSecondary, 0.7)
-            }
-            Text {
-                Layout.alignment: Qt.AlignHCenter
-                text: qsTr("No Account ID saved yet.")
-                color: Theme.ink
-                font.family: Theme.fontDisplay
-                font.pixelSize: Theme.fontHeading
-                font.weight: Font.Bold
-            }
-            Text {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-                text: qsTr("Remote Play needs one to register this PC on a console.")
-                color: Theme.textSecondary
-                font.pixelSize: Theme.fontSmall
-            }
+        implicitHeight: emptyView.implicitHeight + 2 * Theme.space6
+        StateView {
+            id: emptyView
+            x: Theme.cardPadding
+            y: Theme.space6
+            width: parent.width - 2 * Theme.cardPadding
+            iconName: "id-card"
+            title: qsTr("No Account ID saved yet")
+            text: qsTr("Remote Play needs one to register this PC on a console.")
         }
     }
 
-    // The saved IDs, one row each on a single quiet pane of glass.
+    // The saved IDs, one row each on one card.
     Plate {
         // Hidden too while its only row is being edited below. Told from the
         // data, not from the rows' height: a hidden plate's rows count as
@@ -155,17 +119,12 @@ ColumnLayout {
         visible: app.accounts.length > 0
                  && !(app.accounts.length === 1 && manager.editing === app.accounts[0].accountId)
         Layout.fillWidth: true
-        implicitHeight: accountColumn.implicitHeight + 8
+        implicitHeight: accountColumn.implicitHeight
 
-        ColumnLayout {
+        Column {
             id: accountColumn
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.topMargin: 4
-            anchors.leftMargin: 18
-            anchors.rightMargin: 14
-            spacing: 0
+            x: Theme.cardPadding
+            width: parent.width - 2 * Theme.cardPadding
 
             Repeater {
                 model: app.accounts
@@ -173,44 +132,44 @@ ColumnLayout {
                 delegate: Item {
                     id: row
                     required property var modelData
-                    Layout.fillWidth: true
+                    required property int index
+                    width: accountColumn.width
                     visible: manager.editing !== modelData.accountId
-                    implicitHeight: visible ? Math.max(64, rowColumn.implicitHeight + 24) : 0
+                    height: visible ? Math.max(Theme.rowHeightTwoLine, rowColumn.implicitHeight + 2 * Theme.space3) : 0
                     readonly property var registeredOn: manager.registeredOn(modelData.accountId)
 
                     Rectangle {
-                        visible: row.y > 1
-                        width: parent.width
-                        height: 1
-                        color: Theme.glassEdge
+                        visible: row.index > 0
+                        x: -Theme.cardPadding
+                        width: row.width + 2 * Theme.cardPadding
+                        height: Theme.hairline
+                        color: Theme.divider
                     }
 
                     RowLayout {
                         anchors.fill: parent
-                        spacing: 12
+                        spacing: Theme.space3
 
                         Icon {
                             name: "user"
-                            size: 18
+                            size: Theme.iconNav
                             color: Theme.textSecondary
                         }
                         ColumnLayout {
                             id: rowColumn
                             Layout.fillWidth: true
-                            spacing: 3
-                            Text {
-                                text: row.modelData.label
-                                color: Theme.ink
-                                font.weight: Font.DemiBold
-                                font.pixelSize: Theme.fontBody
-                                elide: Text.ElideRight
+                            spacing: 2
+                            ElideText {
                                 Layout.fillWidth: true
+                                text: row.modelData.label
+                                color: Theme.textPrimary
+                                font: Theme.typeBodyStrong
                             }
-                            Text {
+                            ElideText {
+                                Layout.fillWidth: true
                                 text: manager.shown(row.modelData.accountId)
-                                color: Theme.text
-                                font.family: Theme.fontMono
-                                font.pixelSize: Theme.fontCaption
+                                color: Theme.textPrimary
+                                font: Theme.typeMonoSmall
                             }
                             // On a line of its own: whole in pt-PT and in a narrow window
                             // (a long list of consoles is cut, whole in its tooltip).
@@ -229,6 +188,7 @@ ColumnLayout {
                         }
                         StyledButton {
                             text: qsTr("Edit")
+                            iconName: "pencil"
                             chip: true
                             enabled: manager.editing === ""
                             onClicked: manager.startEdit(row.modelData.accountId, row.modelData.label,
@@ -237,8 +197,10 @@ ColumnLayout {
                         StyledButton {
                             danger: true
                             chip: true
+                            iconName: "trash"
                             text: manager.confirming === row.modelData.accountId ? qsTr("Confirm?") : qsTr("Remove")
                             ToolTip.visible: hovered
+                            ToolTip.delay: Theme.tooltipDelay
                             ToolTip.text: qsTr("Removes it from the list. Consoles that used it are left "
                                                + "without one; registrations already made stay.")
                             onClicked: manager.confirmRemove(row.modelData.accountId)
@@ -249,68 +211,57 @@ ColumnLayout {
         }
     }
 
-    // Adding or editing: a name and the ID in any form.
+    // Adding or editing: a name and the ID in any form, the field names in
+    // one column and the fields in the other.
     Plate {
         Layout.fillWidth: true
-        Layout.topMargin: 4
+        Layout.topMargin: app.accounts.length > 0 ? Theme.space3 : 0
         visible: manager.editing !== ""
-        implicitHeight: editForm.implicitHeight + 40
-        border.color: Theme.alpha(Theme.accent, 0.7)
+        selected: true
+        implicitHeight: editForm.implicitHeight + 2 * Theme.cardPadding
 
         GridLayout {
             id: editForm
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: 20
+            x: Theme.cardPadding
+            y: Theme.cardPadding
+            width: parent.width - 2 * Theme.cardPadding
             columns: 2
-            columnSpacing: 12
-            rowSpacing: 8
+            columnSpacing: Theme.space4
+            rowSpacing: Theme.space2
 
             Eyebrow {
                 Layout.columnSpan: 2
-                Layout.bottomMargin: 4
+                Layout.bottomMargin: Theme.space1
                 text: manager.editing === "+" ? qsTr("New Account ID") : qsTr("Edit Account ID")
             }
 
             // The username, so the ID can be told apart at a glance: the ID
             // itself is just a long number.
-            Text { text: qsTr("Username"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall; Layout.preferredWidth: 120 }
+            FieldName { text: qsTr("Username") }
             StyledField {
                 id: labelEdit
                 Layout.fillWidth: true
                 placeholderText: qsTr("PSN username, to tell it apart")
             }
 
-            Text {
-                text: qsTr("Account ID")
-                color: Theme.textSecondary
-                font.pixelSize: Theme.fontSmall
-                Layout.alignment: Qt.AlignTop
-                Layout.topMargin: 8
-            }
+            FieldName { text: qsTr("Account ID") }
             AccountIdField {
                 id: idEdit
                 Layout.fillWidth: true
             }
 
             // This account's own PIN: never used for another account.
-            Text {
-                text: qsTr("Remote Play PIN")
-                color: Theme.textSecondary
-                font.pixelSize: Theme.fontSmall
-                Layout.alignment: Qt.AlignTop
-                Layout.topMargin: 8
-            }
+            FieldName { text: qsTr("Remote Play PIN") }
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 4
+                spacing: Theme.space1
                 StyledField {
                     id: pinEdit
                     Layout.fillWidth: true
-                    font.family: Theme.fontMono
+                    mono: true
                     placeholderText: qsTr("Optional — 4 or 8 digits")
                     maximumLength: 8
+                    error: pinEdit.text.length > 0 && pinEdit.text.length !== 4 && pinEdit.text.length !== 8
                     echoMode: activeFocus ? TextInput.Normal : TextInput.Password
                     inputMethodHints: Qt.ImhDigitsOnly
                     validator: RegularExpressionValidator { regularExpression: /[0-9]{0,8}/ }
@@ -318,9 +269,8 @@ ColumnLayout {
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    color: pinEdit.text.length > 0 && pinEdit.text.length !== 4 && pinEdit.text.length !== 8
-                           ? Theme.error : Theme.textSecondary
-                    font.pixelSize: Theme.fontCaption
+                    color: pinEdit.error ? Theme.errorText : Theme.textSecondary
+                    font: Theme.typeCaption
                     text: qsTr("4 digits: the account's passcode, sent when the console asks for it "
                                + "while connecting — unless that console has its own PIN (Consoles → "
                                + "Edit). 8 digits: the pairing PIN, filled in when this account registers "
@@ -328,19 +278,19 @@ ColumnLayout {
                 }
             }
 
-            Item { implicitWidth: 1 }
             RowLayout {
+                Layout.columnSpan: 2
                 Layout.fillWidth: true
+                Layout.topMargin: Theme.space2
+                spacing: Theme.space2
                 Item { Layout.fillWidth: true }
                 StyledButton {
                     text: qsTr("Cancel")
-                    minimumWidth: 90
                     onClicked: manager.editing = ""
                 }
                 StyledButton {
                     text: qsTr("Save")
                     primary: true
-                    minimumWidth: 90
                     enabled: idEdit.ok && (pinEdit.text.length === 0 || pinEdit.text.length === 4
                                            || pinEdit.text.length === 8)
                     onClicked: {
@@ -351,5 +301,27 @@ ColumnLayout {
                 }
             }
         }
+    }
+
+    // Users mix the two up: the PSN account's ID is not the console's PSID.
+    Text {
+        Layout.fillWidth: true
+        Layout.topMargin: Theme.space3
+        text: qsTr("An Account ID is the ID of your PSN account (PlayStation Network), the same on every "
+                   + "console you sign in to. It is not the console's PSID, which identifies the console itself "
+                   + "and is not used here.")
+        color: Theme.textSecondary
+        font: Theme.typeCaption
+        wrapMode: Text.WordWrap
+    }
+
+    // A form's field name, in its column.
+    component FieldName: Text {
+        Layout.preferredWidth: Theme.fieldNameWidth
+        Layout.alignment: Qt.AlignTop
+        Layout.topMargin: Theme.space2
+        color: Theme.textSecondary
+        font: Theme.typeBody
+        wrapMode: Text.WordWrap
     }
 }
