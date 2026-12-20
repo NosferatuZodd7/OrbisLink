@@ -2109,304 +2109,293 @@
         <translation>PS4 or PS5?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="80"/>
-        <source>Decrypted saves</source>
-        <translation>Decrypted saves</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="87"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="75"/>
         <source>An encrypted save (the vault&apos;s) cannot be decrypted or encrypted again on a PC: the keys are inside the console. Decrypted saves come from tools like Apollo Save Tool on a jailbroken console. Here they are kept, copied and their metadata re-signed for another account; to be used, a console has to encrypt them again: “Prepare for use…” has a jailbroken PS5 do it.</source>
         <translation>An encrypted save (the vault&apos;s) cannot be decrypted or encrypted again on a PC: the keys are inside the console. Decrypted saves come from tools like Apollo Save Tool on a jailbroken console. Here they are kept, copied and their metadata re-signed for another account; to be used, a console has to encrypt them again: “Prepare for use…” has a jailbroken PS5 do it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="98"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="80"/>
         <source>For an encrypted save of the vault, use “Re-sign with a jailbroken PS5 (optional)” in the Vault tab.</source>
         <translation>For an encrypted save of the vault, use “Re-sign with a jailbroken PS5 (optional)” in the Vault tab.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="107"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="325"/>
         <source>Add a decrypted save folder…</source>
         <translation>Add a decrypted save folder…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="114"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="336"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="291"/>
         <source>Open the folder</source>
         <translation>Open the folder</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="124"/>
-        <source>Read the folder again</source>
-        <translation>Read the folder again</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="249"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="195"/>
         <source>keystone</source>
         <translation>keystone</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="249"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="195"/>
         <source>no keystone</source>
         <translation>no keystone</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="250"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="196"/>
         <source>icon</source>
         <translation>icon</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="250"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="196"/>
         <source>no icon</source>
         <translation>no icon</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="281"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="228"/>
         <source>Prepare for use…</source>
         <translation>Prepare for use…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="284"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="231"/>
         <source>Encrypted by a jailbroken PS5 for an account, kept in the vault, and sent to a console if you like</source>
         <translation>Encrypted by a jailbroken PS5 for an account, kept in the vault, and sent to a console if you like</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="294"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="241"/>
         <source>Re-sign for…</source>
         <translation>Re-sign for…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="297"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="244"/>
         <source>A copy whose metadata names another account (offline)</source>
         <translation>A copy whose metadata names another account (offline)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="306"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="255"/>
         <source>Duplicate…</source>
         <translation>Duplicate…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="315"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="266"/>
         <source>Rename…</source>
         <translation>Rename…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="325"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="278"/>
         <source>Export a copy to another folder…</source>
         <translation>Export a copy to another folder…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="346"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="303"/>
         <source>Delete…</source>
         <translation>Delete…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="364"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="319"/>
         <source>No decrypted saves yet</source>
         <translation>No decrypted saves yet</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="375"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="320"/>
         <source>Export a save decrypted with Apollo Save Tool to a folder (it holds sce_sys/param.sfo), then add that folder here.</source>
         <translation>Export a save decrypted with Apollo Save Tool to a folder (it holds sce_sys/param.sfo), then add that folder here.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="389"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="338"/>
         <source>A decrypted save folder (with sce_sys/param.sfo)</source>
         <translation>A decrypted save folder (with sce_sys/param.sfo)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="395"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="344"/>
         <source>Folder to export the copy to</source>
         <translation>Folder to export the copy to</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="410"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="355"/>
         <source>That is its name already.</source>
         <translation>That is its name already.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="415"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="360"/>
         <source>copy</source>
         <translation>copy</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="433"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="480"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="375"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="413"/>
         <source>Rename</source>
         <translation>Rename</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="433"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="480"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="375"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="413"/>
         <source>Duplicate</source>
         <translation>Duplicate</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="447"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="384"/>
         <source>The folder&apos;s new name. Nothing inside it changes.</source>
         <translation>The folder&apos;s new name. Nothing inside it changes.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="448"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="385"/>
         <source>A copy of every file, under a new name. The original is not touched.</source>
         <translation>A copy of every file, under a new name. The original is not touched.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="453"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="391"/>
         <source>Folder name</source>
         <translation>Folder name</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="474"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="527"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="819"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="407"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="438"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="658"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="503"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="428"/>
         <source>Delete “%1”?</source>
         <translation>Delete “%1”?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="515"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="433"/>
         <source>The folder and every file in it are deleted from this PC. Saves on a console and the vault&apos;s encrypted saves are not touched.</source>
         <translation>The folder and every file in it are deleted from this PC. Saves on a console and the vault&apos;s encrypted saves are not touched.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="534"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="445"/>
         <source>Delete from the PC</source>
         <translation>Delete from the PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="588"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="493"/>
         <source>re-signed</source>
         <translation>re-signed</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="602"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="854"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="504"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="684"/>
         <source>Offline · metadata only</source>
         <translation>Offline · metadata only</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="604"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="506"/>
         <source>Re-sign “%1” for…</source>
         <translation>Re-sign “%1” for…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="625"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="523"/>
         <source>A new copy is made and its param.sfo rewritten for the account chosen; the original folder is not touched. Only the metadata changes: the copy still has to be encrypted by a console (with Apollo Save Tool, for example) before a game can load it.</source>
         <translation>A new copy is made and its param.sfo rewritten for the account chosen; the original folder is not touched. Only the metadata changes: the copy still has to be encrypted by a console (with Apollo Save Tool, for example) before a game can load it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="632"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="530"/>
         <source>For the account</source>
         <translation>For the account</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="701"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="550"/>
         <source>Another Account ID</source>
         <translation>Another Account ID</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="722"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="727"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="567"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="573"/>
         <source>New folder</source>
         <translation>New folder</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="740"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="586"/>
         <source>Options</source>
         <translation>Options</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="748"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="594"/>
         <source>This save&apos;s param.sfo has no PARAMS block (as on PS5 saves): only its ACCOUNT_ID is changed.</source>
         <translation>This save&apos;s param.sfo has no PARAMS block (as on PS5 saves): only its ACCOUNT_ID is changed.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="755"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="601"/>
         <source>Also set the console user id it belongs to</source>
         <translation>Also set the console user id it belongs to</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="765"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="611"/>
         <source>8 hexadecimal digits, as 1a2b3c4d</source>
         <translation>8 hexadecimal digits, as 1a2b3c4d</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="766"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="612"/>
         <source>Console user id</source>
         <translation>Console user id</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="773"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="619"/>
         <source>The folder name of the user under /user/home on the console. Filled in when a user of the console shown has this account.</source>
         <translation>The folder name of the user under /user/home on the console. Filled in when a user of the console shown has this account.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="781"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="627"/>
         <source>Advanced: console ID and title fix</source>
         <translation>Advanced: console ID and title fix</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="791"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="637"/>
         <source>Console ID (OpenPSID), 32 hexadecimal digits; empty: unchanged</source>
         <translation>Console ID (OpenPSID), 32 hexadecimal digits; empty: unchanged</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="792"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="638"/>
         <source>Console ID (OpenPSID)</source>
         <translation>Console ID (OpenPSID)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="797"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="643"/>
         <source>Copy the title ID inside PARAMS over its second copy</source>
         <translation>Copy the title ID inside PARAMS over its second copy</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="804"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="650"/>
         <source>What Apollo Save Tool also rewrites when it re-signs a PS4 save. Leave these alone unless a console refused the save.</source>
         <translation>What Apollo Save Tool also rewrites when it re-signs a PS4 save. Leave these alone unless a console refused the save.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="825"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="664"/>
         <source>Make a re-signed copy</source>
         <translation>Make a re-signed copy</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="855"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="685"/>
         <source>A re-signed copy was made</source>
         <translation>A re-signed copy was made</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="855"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="685"/>
         <source>No copy was made</source>
         <translation>No copy was made</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="905"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="707"/>
         <source>New copy: “%1”. The original, “%2”, was not touched.</source>
         <translation>New copy: “%1”. The original, “%2”, was not touched.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="907"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="709"/>
         <source>The original, “%1”, was not touched, and nothing was left behind.</source>
         <translation>The original, “%1”, was not touched, and nothing was left behind.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="920"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="721"/>
         <source>Changed: %1</source>
         <translation>Changed: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="934"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="729"/>
         <source>Open the copy</source>
         <translation>Open the copy</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="938"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="733"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
@@ -7613,102 +7602,102 @@
 <context>
     <name>PrepareSaveDialog</name>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="105"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="97"/>
         <source>Needs a jailbroken PS5</source>
         <translation>Needs a jailbroken PS5</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="106"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="98"/>
         <source>Prepare “%1” for use</source>
         <translation>Prepare “%1” for use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="126"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="114"/>
         <source>A game only loads a save once a console has encrypted it. A copy of this folder is made for the account chosen, the PS5 chosen encrypts it, and the result is kept in the vault as that account&apos;s save. This folder is not changed.</source>
         <translation>A game only loads a save once a console has encrypted it. A copy of this folder is made for the account chosen, the PS5 chosen encrypts it, and the result is kept in the vault as that account&apos;s save. This folder is not changed.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="133"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="121"/>
         <source>For the account</source>
         <translation>For the account</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="202"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="141"/>
         <source>Another Account ID</source>
         <translation>Another Account ID</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="223"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="158"/>
         <source>Encrypted by</source>
         <translation>Encrypted by</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="232"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="165"/>
         <source>No PS5 in the app&apos;s list of consoles. Only a console can encrypt a save, and here that takes a jailbroken PS5 with an ELF loader (port 9021): add one in Consoles first. A PS4 alone cannot do it here.</source>
         <translation>No PS5 in the app&apos;s list of consoles. Only a console can encrypt a save, and here that takes a jailbroken PS5 with an ELF loader (port 9021): add one in Consoles first. A PS4 alone cannot do it here.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="240"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="173"/>
         <source>%1 (in use)</source>
         <translation>%1 (in use)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="256"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="189"/>
         <source>Jailbroken, with an ELF loader on port 9021. It works for a PS4 game&apos;s save as for a PS5 one.</source>
         <translation>Jailbroken, with an ELF loader on port 9021. It works for a PS4 game&apos;s save as for a PS5 one.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="280"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="213"/>
         <source>This needs GarlicTransfer&apos;s save helper, %1 (%2), by earthonion. It is not part of OrbisLink: it is downloaded once, from %3 (commit %4), kept on this PC, and only used if its SHA-256 is %5. It is then sent to the PS5&apos;s ELF loader, where it runs until the console restarts.</source>
         <translation>This needs GarlicTransfer&apos;s save helper, %1 (%2), by earthonion. It is not part of OrbisLink: it is downloaded once, from %3 (commit %4), kept on this PC, and only used if its SHA-256 is %5. It is then sent to the PS5&apos;s ELF loader, where it runs until the console restarts.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="290"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="223"/>
         <source>Download it (%1)</source>
         <translation>Download it (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="297"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="230"/>
         <source>Afterwards</source>
         <translation>Afterwards</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="303"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="236"/>
         <source>Send to %1 afterwards</source>
         <translation>Send to %1 afterwards</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="304"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="237"/>
         <source>Send to a console afterwards</source>
         <translation>Send to a console afterwards</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="313"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="246"/>
         <source>No PS5 to send it to in the app&apos;s list: it stays in the vault, to send later.</source>
         <translation>No PS5 to send it to in the app&apos;s list: it stays in the vault, to send later.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="314"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="247"/>
         <source>No console to send it to in the app&apos;s list: it stays in the vault, to send later.</source>
         <translation>No console to send it to in the app&apos;s list: it stays in the vault, to send later.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="325"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="258"/>
         <source>no FTP</source>
         <translation>no FTP</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="338"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="271"/>
         <source>The game must be closed (the console on its home screen): a save written while its game runs comes out corrupted.</source>
         <translation>The game must be closed (the console on its home screen): a save written while its game runs comes out corrupted.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="340"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="273"/>
         <source>Each goes to the user with its PSID there, replacing that console&apos;s copy with the latest backup, and is checked to have arrived whole.</source>
         <translation>Each goes to the user with its PSID there, replacing that console&apos;s copy with the latest backup, and is checked to have arrived whole.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="343"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="276"/>
         <source>%n PS5 game save(s): close the game first. A PS5 save only goes back where that same save (same user, game and name) already exists on the console; one the console does not have is refused.</source>
         <translation>
             <numerusform>%n PS5 game save: close the game first. A PS5 save only goes back where that same save (same user, game and name) already exists on the console; one the console does not have is refused.</numerusform>
@@ -7716,95 +7705,95 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="348"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="281"/>
         <source>On a PS5 these are saves of the PS4 version of each game (CUSA). A game&apos;s PS5 version keeps saves of its own.</source>
         <translation>On a PS5 these are saves of the PS4 version of each game (CUSA). A game&apos;s PS5 version keeps saves of its own.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="351"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="284"/>
         <source>Any of them the console does not list are added to its list of saves too, so it shows them. A copy of that list stays on this PC first.</source>
         <translation>Any of them the console does not list are added to its list of saves too, so it shows them. A copy of that list stays on this PC first.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="388"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="314"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="394"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="320"/>
         <source>Prepare and send</source>
         <translation>Prepare and send</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="394"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="320"/>
         <source>Prepare</source>
         <translation>Prepare</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="426"/>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="427"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="347"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="348"/>
         <source>Preparing…</source>
         <translation>Preparing…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="426"/>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="427"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="347"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="348"/>
         <source>Encrypting…</source>
         <translation>Encrypting…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="426"/>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="427"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="347"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="348"/>
         <source>Keeping it in the vault…</source>
         <translation>Keeping it in the vault…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="426"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="347"/>
         <source>Sending…</source>
         <translation>Sending…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="432"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="350"/>
         <source>Preparing “%1” for use</source>
         <translation>Preparing “%1” for use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="433"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="351"/>
         <source>“%1” is ready</source>
         <translation>“%1” is ready</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="434"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="352"/>
         <source>“%1” was not prepared</source>
         <translation>“%1” was not prepared</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="500"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="403"/>
         <source>It is ready to use: it is in the vault as %1&apos;s save, to send to a console of that account.</source>
         <translation>It is ready to use: it is in the vault as %1&apos;s save, to send to a console of that account.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="502"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="405"/>
         <source>It stopped.</source>
         <translation>It stopped.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="518"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="421"/>
         <source>Encrypted by the PS5 %1</source>
         <translation>Encrypted by the PS5 %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="526"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="428"/>
         <source>The details of each step are in the app&apos;s log (Ctrl+L).</source>
         <translation>The details of each step are in the app&apos;s log (Ctrl+L).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="538"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="434"/>
         <source>Stop</source>
         <translation>Stop</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="543"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="439"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
@@ -7847,204 +7836,204 @@
 <context>
     <name>SaveDetailsDialog</name>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="41"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="37"/>
         <source>PS4 save</source>
         <translation>PS4 save</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="42"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="38"/>
         <source>PS5 save</source>
         <translation>PS5 save</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="43"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="39"/>
         <source>Signs disagree</source>
         <translation>Signs disagree</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="44"/>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="56"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="40"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="52"/>
         <source>Damaged</source>
         <translation>Damaged</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="45"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="41"/>
         <source>Unknown format</source>
         <translation>Unknown format</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="47"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="43"/>
         <source>Not confirmed</source>
         <translation>Not confirmed</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="57"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="53"/>
         <source>Unknown</source>
         <translation>Unknown</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="59"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="55"/>
         <source>Neutral</source>
         <translation>Neutral</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="136"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="129"/>
         <source>PS5 game</source>
         <translation>PS5 game</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="136"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="129"/>
         <source>PS4 game</source>
         <translation>PS4 game</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="137"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="130"/>
         <source>Details</source>
         <translation>Details</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="160"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="149"/>
         <source>Reading the save&apos;s files…</source>
         <translation>Reading the save&apos;s files…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="177"/>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="283"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="164"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="266"/>
         <source>Platform</source>
         <translation>Platform</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="194"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="181"/>
         <source>Confidence %1%</source>
         <translation>Confidence %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="213"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="199"/>
         <source>Only its title ID and folder could be looked at: back it up to the PC to read its image and key too.</source>
         <translation>Only its title ID and folder could be looked at: back it up to the PC to read its image and key too.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="223"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="209"/>
         <source>No param.sfo was kept with this backup (the console did not let it be read), so its signs are left out.</source>
         <translation>No param.sfo was kept with this backup (the console did not let it be read), so its signs are left out.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="257"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="241"/>
         <source>strong sign</source>
         <translation>strong sign</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="257"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="241"/>
         <source>weak sign</source>
         <translation>weak sign</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="277"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="260"/>
         <source>Save</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="278"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="261"/>
         <source>Game</source>
         <translation>Game</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="279"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="262"/>
         <source>Title ID</source>
         <translation>Title ID</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="280"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="263"/>
         <source>Folder</source>
         <translation>Folder</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="281"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="264"/>
         <source>What the game says</source>
         <translation>What the game says</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="284"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="267"/>
         <source>PS5 game (its saves go only to a PS5, over the same save)</source>
         <translation>PS5 game (its saves go only to a PS5, over the same save)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="285"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="268"/>
         <source>PS4 game (its saves go to a PS4 or a PS5)</source>
         <translation>PS4 game (its saves go to a PS4 or a PS5)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="292"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="275"/>
         <source>Owner</source>
         <translation>Owner</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="293"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="276"/>
         <source>Account</source>
         <translation>Account</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="295"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="278"/>
         <source>Account ID</source>
         <translation>Account ID</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="299"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="282"/>
         <source>ACCOUNT_ID as stored</source>
         <translation>ACCOUNT_ID as stored</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="300"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="283"/>
         <source>PSID (vault folder)</source>
         <translation>PSID (vault folder)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="301"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="284"/>
         <source>Console user</source>
         <translation>Console user</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="307"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="290"/>
         <source>Sizes and dates</source>
         <translation>Sizes and dates</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="309"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="292"/>
         <source>On the console</source>
         <translation>On the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="312"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="295"/>
         <source>changed %1</source>
         <translation>changed %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="316"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="299"/>
         <source>In the vault</source>
         <translation>In the vault</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="319"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="302"/>
         <source>backed up %1</source>
         <translation>backed up %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="322"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="305"/>
         <source>On a USB drive</source>
         <translation>On a USB drive</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="323"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="306"/>
         <source>Encrypted by</source>
         <translation>Encrypted by</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="325"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="308"/>
         <source>Backups kept</source>
         <translation>Backups kept</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="327"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="310"/>
         <source>%n backup(s): %1</source>
         <translation>
             <numerusform>%n backup: %1</numerusform>
@@ -8052,62 +8041,62 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="328"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="311"/>
         <source>None on this PC</source>
         <translation>None on this PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="335"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="318"/>
         <source>Sealed key</source>
         <translation>Sealed key</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="336"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="319"/>
         <source>Where</source>
         <translation>Where</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="338"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="321"/>
         <source>Keyset</source>
         <translation>Keyset</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="343"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="326"/>
         <source>Oldest PS4 firmware</source>
         <translation>Oldest PS4 firmware</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="347"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="330"/>
         <source>%1 (a PS4 firmware table: a PS5 game&apos;s save does not open on a PS4)</source>
         <translation>%1 (a PS4 firmware table: a PS5 game&apos;s save does not open on a PS4)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="350"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="333"/>
         <source>Not in the table of known keysets</source>
         <translation>Not in the table of known keysets</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="353"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="336"/>
         <source>Note</source>
         <translation>Note</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="355"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="338"/>
         <source>Bytes after the keyset are not zero: unusual, though the key reads.</source>
         <translation>Bytes after the keyset are not zero: unusual, though the key reads.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="359"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="342"/>
         <source>Not read</source>
         <translation>Not read</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="368"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="351"/>
         <source>Where it is</source>
         <translation>Where it is</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="390"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="366"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
@@ -8125,19 +8114,20 @@
         <translation>%1 is open on the console: its saves were left alone. Close it and try again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="529"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="506"/>
         <source>Save vault</source>
         <translation>Save vault</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="611"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1612"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="533"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="752"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1162"/>
         <source>Read the console again</source>
         <translation>Read the console again</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="667"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1169"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="868"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1186"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selected</numerusform>
@@ -8145,37 +8135,32 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="757"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1271"/>
         <source>Clear the selection</source>
         <translation>Clear the selection</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="787"/>
-        <source>Read the console to see its saves.</source>
-        <translation>Read the console to see its saves.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="809"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="662"/>
         <source>%1 is open: its saves wait until it closes.</source>
         <translation>%1 is open: its saves wait until it closes.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1988"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1710"/>
         <source>The game must be closed (the console on its home screen): a save written while its game runs comes out corrupted.</source>
         <translation>The game must be closed (the console on its home screen): a save written while its game runs comes out corrupted.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2198"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1831"/>
         <source>To back up this user&apos;s saves, say which Account ID it is: they are kept under its PSID, as the PS4 keeps them on a USB drive.</source>
         <translation>To back up this user&apos;s saves, say which Account ID it is: they are kept under its PSID, as the PS4 keeps them on a USB drive.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2199"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1832"/>
         <source>Which Account ID is this user? Its saves take its name, and are kept under its PSID.</source>
         <translation>Which Account ID is this user? Its saves take its name, and are kept under its PSID.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1005"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="826"/>
         <source>Change the link…</source>
         <translation>Change the link…</translation>
     </message>
@@ -8193,77 +8178,58 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="601"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="521"/>
         <source>The console whose saves are shown: click for another</source>
         <translation>The console whose saves are shown: click for another</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="602"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="522"/>
         <source>The console whose saves are shown</source>
         <translation>The console whose saves are shown</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1686"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1340"/>
         <source>Open the folder on the PC (right click to change it)</source>
         <translation>Open the folder on the PC (right click to change it)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1696"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1353"/>
         <source>Change the folder on the PC</source>
         <translation>Change the folder on the PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="677"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1191"/>
         <source>Back up to PC</source>
         <translation>Back up to PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="692"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="2150"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1202"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1796"/>
         <source>Send to %1</source>
         <translation>Send to %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="693"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1203"/>
         <source>Send to a console</source>
         <translation>Send to a console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="697"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1206"/>
         <source>No console&apos;s FTP is answering.</source>
         <translation>No console&apos;s FTP is answering.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="705"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1215"/>
         <source>Send to another console</source>
         <translation>Send to another console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="749"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1262"/>
         <source>Delete from the PC…</source>
         <translation>Delete from the PC…</translation>
     </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="781"/>
-        <source>%1&apos;s FTP is not answering: this is what the PC holds.</source>
-        <translation>%1&apos;s FTP is not answering: this is what the PC holds.</translation>
-    </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="784"/>
-        <source>%n save(s) on the console without a backup on the PC.</source>
-        <translation>
-            <numerusform>%n save on the console without a backup on the PC.</numerusform>
-            <numerusform>%n saves on the console without a backup on the PC.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="785"/>
-        <source>Everything on the console is backed up on the PC.</source>
-        <translation>Everything on the console is backed up on the PC.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="786"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="821"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="673"/>
         <source>%n save(s) on a USB drive without a backup on the PC.</source>
         <translation>
             <numerusform>%n save on a USB drive without a backup on the PC.</numerusform>
@@ -8271,7 +8237,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="829"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="675"/>
         <source>%n save(s) the console no longer has are kept on the PC.</source>
         <translation>
             <numerusform>%n save the console no longer has is kept on the PC.</numerusform>
@@ -8279,7 +8245,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="837"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="677"/>
         <source>%n save(s) on the console are older than the PC&apos;s copy (from another console).</source>
         <translation>
             <numerusform>%n save on the console is older than the PC&apos;s copy (from another console).</numerusform>
@@ -8287,211 +8253,173 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="869"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="550"/>
         <source>Send back what&apos;s missing</source>
         <translation>Send back what&apos;s missing</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="848"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="567"/>
         <source>Back up all to PC</source>
         <translation>Back up all to PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="528"/>
-        <source>Backups</source>
-        <translation>Backups</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="534"/>
-        <source>The saves of %1 beside the copies kept on this PC.</source>
-        <translation>The saves of %1 beside the copies kept on this PC.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="899"/>
-        <source>On the console</source>
-        <translation>On the console</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="904"/>
-        <source>On this PC</source>
-        <translation>On this PC</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="664"/>
-        <source>Selection</source>
-        <translation>Selection</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="532"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="624"/>
         <source>Decrypted saves kept on this PC, as tools like Apollo export them.</source>
         <translation>Decrypted saves kept on this PC, as tools like Apollo export them.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="576"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="709"/>
         <source>Vault</source>
         <translation>Vault</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="581"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="582"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="714"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="715"/>
         <source>Decrypted</source>
         <translation>Decrypted</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="724"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1235"/>
         <source>Not for PS5 games&apos; saves: the PS5&apos;s save helper only re-signs PS4 games&apos; saves.</source>
         <translation>Not for PS5 games&apos; saves: the PS5&apos;s save helper only re-signs PS4 games&apos; saves.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="726"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1237"/>
         <source>Re-sign for another account with a jailbroken PS5 (optional)… PS5 games&apos; saves are left out.</source>
         <translation>Re-sign for another account with a jailbroken PS5 (optional)… PS5 games&apos; saves are left out.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="727"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1238"/>
         <source>Re-sign for another account with a jailbroken PS5 (optional)…</source>
         <translation>Re-sign for another account with a jailbroken PS5 (optional)…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="771"/>
-        <source>Backup status</source>
-        <translation>Backup status</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="909"/>
-        <source>Without a backup</source>
-        <translation>Without a backup</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="927"/>
-        <source>Backed up</source>
-        <translation>Backed up</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="966"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="814"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="816"/>
         <source>Accounts</source>
         <translation>Accounts</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="975"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="812"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1368"/>
         <source>Everyone</source>
         <translation>Everyone</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="987"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="437"/>
         <source>PSID %1 · console user %2</source>
         <translation>PSID %1 · console user %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="989"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="438"/>
         <source>PSID %1 · no user of %2 has it</source>
         <translation>PSID %1 · no user of %2 has it</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1006"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="827"/>
         <source>Link…</source>
         <translation>Link…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1006"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="827"/>
         <source>Link to an Account ID…</source>
         <translation>Link to an Account ID…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1008"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="829"/>
         <source>Which of the app&apos;s Account IDs this console user is</source>
         <translation>Which of the app&apos;s Account IDs this console user is</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1043"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1524"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="464"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="793"/>
         <source>Only on the PC</source>
         <translation>Only on the PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1077"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1095"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="839"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1398"/>
         <source>PS4 games  %1</source>
         <translation>PS4 games  %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1078"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1100"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="840"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1403"/>
         <source>PS5 games  %1</source>
         <translation>PS5 games  %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1079"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="841"/>
         <source>PS4 and PS5</source>
         <translation>PS4 and PS5</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1081"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="843"/>
         <source>Which console&apos;s games: a PS4 game&apos;s saves go to a PS4 or a PS5, a PS5 game&apos;s only to a PS5</source>
         <translation>Which console&apos;s games: a PS4 game&apos;s saves go to a PS4 or a PS5, a PS5 game&apos;s only to a PS5</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1090"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1393"/>
         <source>PS4 and PS5 games  %1</source>
         <translation>PS4 and PS5 games  %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1113"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="730"/>
         <source>Game, title ID or save</source>
         <translation>Game, title ID or save</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1117"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="733"/>
         <source>Search the saves</source>
         <translation>Search the saves</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1132"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="852"/>
         <source>Date</source>
         <translation>Date</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1132"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="852"/>
         <source>Size</source>
         <translation>Size</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1132"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="852"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1134"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="854"/>
         <source>Order of the games and their saves</source>
         <translation>Order of the games and their saves</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1142"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1414"/>
         <source>By game name</source>
         <translation>By game name</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1147"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1419"/>
         <source>Newest backup first</source>
         <translation>Newest backup first</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1152"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1424"/>
         <source>Largest first</source>
         <translation>Largest first</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1332"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="985"/>
         <source>PS5 game</source>
         <translation>PS5 game</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1333"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="986"/>
         <source>PS4 game</source>
         <translation>PS4 game</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1348"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1006"/>
         <source>Unselect %n</source>
         <translation>
             <numerusform>Unselect %n</numerusform>
@@ -8499,12 +8427,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1349"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1007"/>
         <source>%1 of %2</source>
         <translation>%1 of %2</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1350"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1008"/>
         <source>Select %n</source>
         <translation>
             <numerusform>Select %n</numerusform>
@@ -8512,82 +8440,167 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1353"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1011"/>
         <source>Unselect every save of this game</source>
         <translation>Unselect every save of this game</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1354"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1012"/>
         <source>Select every save of this game</source>
         <translation>Select every save of this game</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1521"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="461"/>
         <source>On the PC</source>
         <translation>On the PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1523"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="463"/>
         <source>The PC has a newer one</source>
         <translation>The PC has a newer one</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1525"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="465"/>
         <source>On the console&apos;s USB drive</source>
         <translation>On the console&apos;s USB drive</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1526"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="465"/>
         <source>On a USB drive</source>
         <translation>On a USB drive</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1538"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1117"/>
         <source>Details</source>
         <translation>Details</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1539"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1119"/>
         <source>Details of %1</source>
         <translation>Details of %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1589"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1153"/>
         <source>No saves on the console or on the PC.</source>
         <translation>No saves on the console or on the PC.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1590"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="747"/>
         <source>No console to read</source>
         <translation>No console to read</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1601"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="533"/>
+        <source>Read the folder again</source>
+        <translation>Read the folder again</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="588"/>
+        <source>Open the folder</source>
+        <translation>Open the folder</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="600"/>
+        <source>Add a decrypted save folder…</source>
+        <translation>Add a decrypted save folder…</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/orbislink/SavesView.qml" line="626"/>
+        <source>%n save(s) on this PC</source>
+        <translation>
+            <numerusform>%n save on this PC</numerusform>
+            <numerusform>%n saves on this PC</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/orbislink/SavesView.qml" line="627"/>
+        <source>%n on the console</source>
+        <comment>saves</comment>
+        <translation>
+            <numerusform>%n on the console</numerusform>
+            <numerusform>%n on the console</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/orbislink/SavesView.qml" line="628"/>
+        <source>%n on this PC</source>
+        <comment>saves</comment>
+        <translation>
+            <numerusform>%n on this PC</numerusform>
+            <numerusform>%n on this PC</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="629"/>
+        <source>%1 % backed up</source>
+        <translation>%1 % backed up</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/orbislink/SavesView.qml" line="644"/>
+        <source>%n without a backup</source>
+        <comment>saves</comment>
+        <translation>
+            <numerusform>%n without a backup</numerusform>
+            <numerusform>%n without a backup</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="652"/>
+        <source>All backed up</source>
+        <translation>All backed up</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="745"/>
+        <source>%1&apos;s FTP is not answering: this is what the PC holds. Load the jailbreak (GoldHEN or etaHEN) with its FTP server on, then read again.</source>
+        <translation>%1&apos;s FTP is not answering: this is what the PC holds. Load the jailbreak (GoldHEN or etaHEN) with its FTP server on, then read again.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="757"/>
+        <source>Console settings</source>
+        <translation>Console settings</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="788"/>
+        <source>Which saves</source>
+        <translation>Which saves</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1154"/>
+        <source>No saves on this PC yet</source>
+        <translation>No saves on this PC yet</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1155"/>
         <source>No save of this kind for the owner shown.</source>
         <translation>No save of this kind for the owner shown.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1602"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1156"/>
         <source>Saves the console&apos;s users make show up here once it is read again.</source>
         <translation>Saves the console&apos;s users make show up here once it is read again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1619"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1157"/>
+        <source>The saves backed up from a console are kept here.</source>
+        <translation>The saves backed up from a console are kept here.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1167"/>
         <source>Show all</source>
         <translation>Show all</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1671"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1323"/>
         <source>Saves are kept on the PC as the PS4 copies them to a USB drive: PS4/SAVEDATA/&lt;PSID&gt;/&lt;game&gt;. A save only goes to a console user with its PSID, on this console or another — a PS4 game&apos;s save works on a PS5 too.</source>
         <translation>Saves are kept on the PC as the PS4 copies them to a USB drive: PS4/SAVEDATA/&lt;PSID&gt;/&lt;game&gt;. A save only goes to a console user with its PSID, on this console or another — a PS4 game&apos;s save works on a PS5 too.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1710"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1453"/>
         <source>Folder for the saves on the PC</source>
         <translation>Folder for the saves on the PC</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1731"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1466"/>
         <source>Delete %n save(s) from the PC?</source>
         <translation>
             <numerusform>Delete %n save from the PC?</numerusform>
@@ -8595,12 +8608,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1744"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1474"/>
         <source>Their copies on this PC go, every backup kept. The consoles&apos; saves are not touched: those are deleted on the console itself (Settings → Saved Data), so it stays in order.</source>
         <translation>Their copies on this PC go, every backup kept. The consoles&apos; saves are not touched: those are deleted on the console itself (Settings → Saved Data), so it stays in order.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1756"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1482"/>
         <source>%n of them are not on the console: this may be their only copy.</source>
         <translation>
             <numerusform>%n of them is not on the console: this may be its only copy.</numerusform>
@@ -8608,17 +8621,17 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1774"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1492"/>
         <source>Delete from the PC</source>
         <translation>Delete from the PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1874"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1610"/>
         <source>user %1</source>
         <translation>user %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1887"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1620"/>
         <source>Send %n save(s) to %1?</source>
         <translation>
             <numerusform>Send %n save to %1?</numerusform>
@@ -8626,12 +8639,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1925"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1647"/>
         <source>%1&apos;s FTP did not answer: %2</source>
         <translation>%1&apos;s FTP did not answer: %2</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1951"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1674"/>
         <source>%1 (%n save(s)) → %2</source>
         <translation>
             <numerusform>%1 (%n save) → %2</numerusform>
@@ -8639,32 +8652,32 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1955"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1678"/>
         <source>%1: no user of %2 has this PSID. Which one is it?</source>
         <translation>%1: no user of %2 has this PSID. Which one is it?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1957"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1680"/>
         <source>%1: whose these are is not known; link the console user first.</source>
         <translation>%1: whose these are is not known; link the console user first.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1979"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1702"/>
         <source>Sign in with that account on the console once, then try again.</source>
         <translation>Sign in with that account on the console once, then try again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1991"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1715"/>
         <source>Each replaces the console&apos;s copy with the latest backup, and is checked to have arrived whole.</source>
         <translation>Each replaces the console&apos;s copy with the latest backup, and is checked to have arrived whole.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1993"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1717"/>
         <source>Each goes to the user with its PSID there, replacing that console&apos;s copy with the latest backup, and is checked to have arrived whole.</source>
         <translation>Each goes to the user with its PSID there, replacing that console&apos;s copy with the latest backup, and is checked to have arrived whole.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="2038"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1726"/>
         <source>%n PS5 game save(s): a PS4 cannot take them.</source>
         <translation>
             <numerusform>%n PS5 game save: a PS4 cannot take it.</numerusform>
@@ -8672,7 +8685,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="2039"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1727"/>
         <source>%n PS5 game save(s): close the game first. A PS5 save only goes back where that same save (same user, game and name) already exists on the console; one the console does not have is refused.</source>
         <translation>
             <numerusform>%n PS5 game save: close the game first. A PS5 save only goes back where that same save (same user, game and name) already exists on the console; one the console does not have is refused.</numerusform>
@@ -8680,58 +8693,58 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2063"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1735"/>
         <source>On a PS5 these are saves of the PS4 version of each game (CUSA). A game&apos;s PS5 version keeps saves of its own.</source>
         <translation>On a PS5 these are saves of the PS4 version of each game (CUSA). A game&apos;s PS5 version keeps saves of its own.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2085"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1742"/>
         <source>Any of them the console does not list are added to its list of saves too, so it shows them. A copy of that list stays on this PC first.</source>
         <translation>Any of them the console does not list are added to its list of saves too, so it shows them. A copy of that list stays on this PC first.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2105"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1752"/>
         <source>The game is closed — send to %1</source>
         <translation>The game is closed — send to %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2130"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1776"/>
         <source>no FTP</source>
         <translation>no FTP</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2180"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1818"/>
         <source>Console user %1</source>
         <translation>Console user %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2200"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1833"/>
         <source>No Account IDs kept in the app yet: add them under Settings → Account IDs.</source>
         <translation>No Account IDs kept in the app yet: add them under Settings → Account IDs.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2259"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1862"/>
         <source>Unlink</source>
         <translation>Unlink</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2266"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1870"/>
         <source>Open the settings</source>
         <translation>Open the settings</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2271"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="2663"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1875"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2133"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2328"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1923"/>
         <source>Re-sign with a jailbroken PS5 (optional)</source>
         <translation>Re-sign with a jailbroken PS5 (optional)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="2329"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1924"/>
         <source>Re-sign %n save(s) for another account</source>
         <translation>
             <numerusform>Re-sign %n save for another account</numerusform>
@@ -8739,12 +8752,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2347"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1939"/>
         <source>Optional: this path needs a jailbroken PS5 with an ELF loader (port 9021), which does the re-signing. A copy of each save&apos;s latest backup is made for the account chosen and kept in the vault under its PSID; the save itself is not changed. Only saves of PS4 games.</source>
         <translation>Optional: this path needs a jailbroken PS5 with an ELF loader (port 9021), which does the re-signing. A copy of each save&apos;s latest backup is made for the account chosen and kept in the vault under its PSID; the save itself is not changed. Only saves of PS4 games.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="2360"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1948"/>
         <source>%n of the selected saves are not in the vault: back them up first.</source>
         <translation>
             <numerusform>%n of the selected saves are not in the vault: back them up first.</numerusform>
@@ -8752,7 +8765,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="2371"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1955"/>
         <source>%n PS5 game save(s) left out: the PS5&apos;s save helper only re-signs PS4 games&apos; saves.</source>
         <translation>
             <numerusform>%n PS5 game save left out: the PS5&apos;s save helper only re-signs PS4 games&apos; saves.</numerusform>
@@ -8760,105 +8773,105 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2378"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1961"/>
         <source>For the account</source>
         <translation>For the account</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2449"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1981"/>
         <source>Another Account ID</source>
         <translation>Another Account ID</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2474"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1998"/>
         <source>Re-signed by</source>
         <translation>Re-signed by</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2484"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2004"/>
         <source>No PS5 in the app&apos;s list of consoles. Re-signing needs a jailbroken PS5 with an ELF loader: a PS4 alone cannot do it here.</source>
         <translation>No PS5 in the app&apos;s list of consoles. Re-signing needs a jailbroken PS5 with an ELF loader: a PS4 alone cannot do it here.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2493"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2011"/>
         <source>%1 (in use)</source>
         <translation>%1 (in use)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2529"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2045"/>
         <source>This needs GarlicTransfer&apos;s save helper, %1 (%2), by earthonion. It is not part of OrbisLink: it is downloaded once, from %3 (commit %4), kept on this PC, and only used if its SHA-256 is %5. It is then sent to the PS5&apos;s ELF loader, where it runs until the console restarts.</source>
         <translation>This needs GarlicTransfer&apos;s save helper, %1 (%2), by earthonion. It is not part of OrbisLink: it is downloaded once, from %3 (commit %4), kept on this PC, and only used if its SHA-256 is %5. It is then sent to the PS5&apos;s ELF loader, where it runs until the console restarts.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2539"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2055"/>
         <source>Download it (%1)</source>
         <translation>Download it (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2560"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2067"/>
         <source>Re-sign</source>
         <translation>Re-sign</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2588"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2085"/>
         <source>Re-signing…</source>
         <translation>Re-signing…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2588"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2085"/>
         <source>Re-signing finished</source>
         <translation>Re-signing finished</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2601"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2093"/>
         <source>The outcome is in the notice; the copies made are in the vault.</source>
         <translation>The outcome is in the notice; the copies made are in the vault.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2658"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2128"/>
         <source>Stop</source>
         <translation>Stop</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="990"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="436"/>
         <source>Console user %1 · PSID unknown: link it to an Account ID to back up its saves.</source>
         <translation>Console user %1 · PSID unknown: link it to an Account ID to back up its saves.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1040"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="790"/>
         <source>All</source>
         <translation>All</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1041"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1527"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="466"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="791"/>
         <source>Not backed up</source>
         <translation>Not backed up</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1042"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="792"/>
         <source>Changed</source>
         <translation>Changed</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1167"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1196"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="866"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1440"/>
         <source>Select none</source>
         <translation>Select none</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1168"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1191"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="867"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1435"/>
         <source>Select all</source>
         <translation>Select all</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1522"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="462"/>
         <source>Changed since the backup</source>
         <translation>Changed since the backup</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1529"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1106"/>
         <source>Last backup: %1 (%n kept)</source>
         <translation>
             <numerusform>Last backup: %1 (%n kept)</numerusform>
@@ -8866,19 +8879,14 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1588"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1152"/>
         <source>Nothing here.</source>
         <translation>Nothing here.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1603"/>
-        <source>Connect to a console with FTP (GoldHEN, etaHEN) to see its saves.</source>
-        <translation>Connect to a console with FTP (GoldHEN, etaHEN) to see its saves.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1770"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="2101"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="2556"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1488"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1748"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2063"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
