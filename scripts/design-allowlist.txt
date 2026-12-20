@@ -131,14 +131,6 @@ qml/orbislink/ShadowMountView.qml D 11  # to 0 in WP12
 qml/orbislink/ShadowMountView.qml G 2  # to 0 in WP12
 qml/orbislink/ShadowMountView.qml H 4  # to 0 in WP12
 qml/orbislink/ShadowMountView.qml I 24  # old names: to 0 by WP13 (file in WP12)
-qml/orbislink/StoreView.qml A 12  # to 0 in WP8
-qml/orbislink/StoreView.qml B 46  # to 0 in WP8
-qml/orbislink/StoreView.qml C 10  # to 0 in WP8
-qml/orbislink/StoreView.qml D 34  # to 0 in WP8
-qml/orbislink/StoreView.qml E 2  # to 0 in WP8
-qml/orbislink/StoreView.qml G 9  # to 0 in WP8
-qml/orbislink/StoreView.qml H 11  # to 0 in WP8
-qml/orbislink/StoreView.qml I 102  # old names: to 0 by WP13 (file in WP8)
 qml/orbislink/Theme.qml A 35  # the token singleton (black and white for the contrast helpers, the QR tile)
 qml/orbislink/Tokens.mjs A 187  # the token data
 qml/orbislink/TransferDialog.qml B 13  # to 0 in WP10
