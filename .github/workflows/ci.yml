@@ -170,7 +170,8 @@ jobs:
             && test -x build/tests/test_nova_controller \
             || { echo "NOVA pairing or its tests were not built in this job." >&2; exit 1; }
       - name: Test
-        run: ctest --test-dir build --output-on-failure
+        # Four at a time: the window's self-tests run once per theme, each in its own home.
+        run: ctest --test-dir build --output-on-failure --parallel 4
 
   windows-gui:
     name: Windows x64 — graphical interface (Qt 6 + MSVC)
