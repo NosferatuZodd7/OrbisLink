@@ -140,7 +140,7 @@ GlassDialog {
                              dialog.game.serial.length > 0],
                             [qsTr("Region"), dialog.game.region.length > 0 ? dialog.game.region : "—", false],
                             [qsTr("File"), dialog.game.fileName, true],
-                            [qsTr("Size"), dialog.game.sizeText + "  ·  ." + dialog.game.format, true],
+                            [qsTr("Size"), dialog.game.sizeText + " · ." + dialog.game.format, true],
                             [qsTr("Folder"), dialog.game.folder, true]
                         ] : []
                         delegate: ShelfTile.FactRow {
