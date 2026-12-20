@@ -197,10 +197,16 @@ Item {
 
         // The saves.
         "saves-decrypted": [3000, function () { all("StyledTab", first("SavesView"))[1].clicked() }],
-        // Saves picked: the bar of what to do with them; the accounts' menu.
+        // Saves picked: the bar of what to do with them; one owner chosen
+        // (its segment while the owners fit the row, else the accounts' menu).
         "saves-picked": [5000, function () { var v = first("SavesView"); v.pickAll(v.shown.slice(0, 3)) }],
-        "saves-accounts": [5000, function () { press(function (o) { return o.iconName === "users" && typeof o.clicked === "function" },
-                                                     first("SavesView")) }],
+        "saves-accounts": [5000, function () {
+            var v = first("SavesView"), tabs = named("ownerTabs", v)
+            if (tabs.visible)
+                tabs.choose(1)
+            else
+                press(function (o) { return o.iconName === "users" && typeof o.clicked === "function" }, v)
+        }],
         "save-details": [5000, function () { press(iconButton("info"), first("SavesView")) }],
         "prepare-save": [3000, function () { all("StyledTab", first("SavesView"))[1].clicked() },
                          3000, function () {
