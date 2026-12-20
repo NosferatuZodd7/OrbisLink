@@ -120,7 +120,6 @@ qml/orbislink/TrophiesView.qml C 5  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophiesView.qml D 12  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophiesView.qml G 2  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophiesView.qml H 12  # owner keep: the trophy look (kept parts)
-qml/orbislink/TrophiesView.qml I 61  # old names: to 0 by WP13 (file in WP9)
 qml/orbislink/TrophyGlyph.qml A 15  # owner keep: the trophy look
 qml/orbislink/UpdateDialog.qml A 10  # to 0 in WP11
 qml/orbislink/UpdateDialog.qml B 1  # to 0 in WP11

@@ -220,10 +220,10 @@ FocusScope {
         // Over Remote Play the page is narrow: smaller pieces, room for the title.
         readonly property bool narrow: width < 720
         implicitHeight: row ? 92 : 104
-        radius: Theme.radiusSmall + 2
+        radius: Theme.radiusRow + 2
         hoverable: row
-        color: lit ? root.pickedFill : Qt.rgba(1, 1, 1, Theme.light ? 0.5 : Theme.glassSubtle)
-        border.color: lit ? root.pickedEdge : Theme.light ? Theme.lightHairline : Theme.glassEdge
+        color: lit ? root.pickedFill : Qt.rgba(1, 1, 1, Theme.light ? 0.5 : 0.06)
+        border.color: lit ? root.pickedEdge : Theme.light ? Theme.strokeSubtle : Theme.strokeSubtle
         border.width: lit ? 1.5 : 1
         PickedGlow {
             on: summary.lit
@@ -238,8 +238,8 @@ FocusScope {
             Rectangle {
                 Layout.preferredWidth: summary.narrow ? 92 : summary.row ? 136 : 146
                 Layout.fillHeight: true
-                radius: Theme.radiusSmall - 2
-                color: Theme.light ? Theme.lightWell : Qt.rgba(0, 0, 0, 0.25)
+                radius: Theme.radiusRow - 2
+                color: Theme.light ? Theme.surfaceSunken : Qt.rgba(0, 0, 0, 0.25)
                 clip: true
                 Image {
                     anchors.fill: parent
@@ -262,9 +262,9 @@ FocusScope {
                 Text {
                     Layout.fillWidth: true
                     text: summary.g.title || ""
-                    color: Theme.ink
+                    color: Theme.textPrimary
                     font.family: Theme.fontDisplay
-                    font.pixelSize: summary.row ? Theme.fontCardTitle : Theme.fontHeading
+                    font.pixelSize: summary.row ? Theme.typeCardTitle.pixelSize : Theme.typeHeading.pixelSize
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
@@ -292,7 +292,7 @@ FocusScope {
                 Text {
                     Layout.alignment: Qt.AlignRight
                     text: (summary.g.progress || 0) + "%"
-                    color: Theme.ink
+                    color: Theme.textPrimary
                     font.family: Theme.fontDisplay
                     font.pixelSize: summary.row ? 17 : 20
                     font.weight: Font.DemiBold
@@ -301,12 +301,12 @@ FocusScope {
                     Layout.fillWidth: true
                     height: 4
                     radius: 2
-                    color: Theme.light ? Theme.lightTrack : Qt.rgba(1, 1, 1, 0.12)
+                    color: Theme.light ? Theme.trackFill : Qt.rgba(1, 1, 1, 0.12)
                     Rectangle {
                         width: parent.width * Math.min(1, (summary.g.progress || 0) / 100)
                         height: parent.height
                         radius: 2
-                        color: Theme.text
+                        color: Theme.textPrimary
                     }
                 }
             }
@@ -379,8 +379,8 @@ FocusScope {
     // The page, straight on the sheet, as the other pages.
     ColumnLayout {
         anchors.fill: parent
-        anchors.leftMargin: root.framed ? Theme.gutter : 18
-        anchors.rightMargin: root.framed ? Theme.gutter : 18
+        anchors.leftMargin: root.framed ? Theme.space6 : 18
+        anchors.rightMargin: root.framed ? Theme.space6 : 18
         anchors.topMargin: root.framed ? 22 : 18
         anchors.bottomMargin: root.framed ? 10 : 12
         spacing: 16
@@ -520,7 +520,7 @@ FocusScope {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.fontBody
+                    font.pixelSize: Theme.typeBody.pixelSize
                     text: trophies.ps5 ? qsTr("A PS5 keeps its trophies another way, which this does not read yet.")
                         : !app.canUseFtp ? qsTr("The trophies are read over the console's FTP (GoldHEN).")
                         : root.onlyCopied ? qsTr("No game's trophies are copied to this PC yet.")
@@ -567,10 +567,10 @@ FocusScope {
                     readonly property bool picked: index === root.trophyIndex
                     width: list.width - 24
                     height: 96
-                    radius: Theme.radiusSmall + 2
+                    radius: Theme.radiusRow + 2
                     hoverable: true
-                    color: picked ? root.pickedFill : Qt.rgba(1, 1, 1, Theme.light ? 0.5 : Theme.glassSubtle)
-                    border.color: picked ? root.pickedEdge : Theme.light ? Theme.lightHairline : Theme.glassEdge
+                    color: picked ? root.pickedFill : Qt.rgba(1, 1, 1, Theme.light ? 0.5 : 0.06)
+                    border.color: picked ? root.pickedEdge : Theme.light ? Theme.strokeSubtle : Theme.strokeSubtle
                     border.width: picked ? 1.5 : 1
                     PickedGlow {
                         on: trow.picked
@@ -585,8 +585,8 @@ FocusScope {
                         Rectangle {
                             Layout.preferredWidth: 96
                             Layout.fillHeight: true
-                            radius: Theme.radiusSmall - 2
-                            color: Theme.light ? Theme.lightWell : Qt.rgba(0, 0, 0, 0.25)
+                            radius: Theme.radiusRow - 2
+                            color: Theme.light ? Theme.surfaceSunken : Qt.rgba(0, 0, 0, 0.25)
                             clip: true
                             Image {
                                 anchors.fill: parent
@@ -609,9 +609,9 @@ FocusScope {
                             Text {
                                 Layout.fillWidth: true
                                 text: root.concealed(trow.modelData) ? qsTr("Hidden trophy") : trow.modelData.title
-                                color: Theme.ink
+                                color: Theme.textPrimary
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: Theme.fontCardTitle
+                                font.pixelSize: Theme.typeCardTitle.pixelSize
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
@@ -620,7 +620,7 @@ FocusScope {
                                 text: root.concealed(trow.modelData) ? qsTr("Shown once it is earned.")
                                                                      : trow.modelData.description
                                 color: Theme.textSecondary
-                                font.pixelSize: Theme.fontBody
+                                font.pixelSize: Theme.typeBody.pixelSize
                                 elide: Text.ElideRight
                             }
                             Row {
@@ -636,7 +636,7 @@ FocusScope {
                                     text: root.rarityName(trow.modelData.rarity) + "  "
                                           + Number(trow.modelData.rarity).toFixed(1) + "%"
                                     color: Theme.textSecondary
-                                    font.pixelSize: Theme.fontSmall
+                                    font.pixelSize: Theme.typeCaption.pixelSize
                                 }
                             }
                         }
@@ -644,14 +644,14 @@ FocusScope {
                             text: trow.modelData.unlocked ? trow.modelData.day + "  " + (trow.modelData.time || "")
                                                           : qsTr("Not earned")
                             color: Theme.textSecondary
-                            font.pixelSize: Theme.fontBody
+                            font.pixelSize: Theme.typeBody.pixelSize
                         }
                         Rectangle {
                             Layout.fillHeight: true
                             Layout.topMargin: 16
                             Layout.bottomMargin: 16
                             width: 1
-                            color: Theme.rule
+                            color: Theme.divider
                         }
                         TrophyGlyph {
                             grade: trow.modelData.grade
@@ -682,7 +682,7 @@ FocusScope {
                     text: root.filter === "earned" ? qsTr("No trophy earned in this game yet.")
                                                    : qsTr("Every trophy of this game is earned.")
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.fontBody
+                    font.pixelSize: Theme.typeBody.pixelSize
                 }
             }
 
@@ -716,9 +716,9 @@ FocusScope {
                     Text {
                         Layout.fillWidth: true
                         text: !root.current ? "" : root.concealed(root.current) ? qsTr("Hidden trophy") : root.current.title
-                        color: Theme.ink
+                        color: Theme.textPrimary
                         font.family: Theme.fontDisplay
-                        font.pixelSize: Theme.fontHeading
+                        font.pixelSize: Theme.typeHeading.pixelSize
                         font.weight: Font.DemiBold
                         wrapMode: Text.WordWrap
                     }
@@ -728,7 +728,7 @@ FocusScope {
                         text: !root.current ? "" : root.concealed(root.current) ? qsTr("Shown once it is earned.")
                                                                                : root.current.description
                         color: Theme.textSecondary
-                        font.pixelSize: Theme.fontBody
+                        font.pixelSize: Theme.typeBody.pixelSize
                         wrapMode: Text.WordWrap
                     }
                     Repeater {
@@ -750,7 +750,7 @@ FocusScope {
                             Rectangle {
                                 Layout.fillWidth: true
                                 height: 1
-                                color: Theme.rule
+                                color: Theme.divider
                             }
                             RowLayout {
                                 Layout.fillWidth: true
@@ -762,7 +762,7 @@ FocusScope {
                                     Layout.alignment: Qt.AlignTop
                                     text: modelData[0]
                                     color: Theme.textSecondary
-                                    font.pixelSize: Theme.fontBody
+                                    font.pixelSize: Theme.typeBody.pixelSize
                                 }
                                 Icon {
                                     visible: modelData[2].length > 0
@@ -775,8 +775,8 @@ FocusScope {
                                 Text {
                                     Layout.fillWidth: !modelData[3]
                                     text: modelData[1]
-                                    color: Theme.text
-                                    font.pixelSize: modelData[3] ? 16 : Theme.fontBody
+                                    color: Theme.textPrimary
+                                    font.pixelSize: modelData[3] ? 16 : Theme.typeBody.pixelSize
                                     font.weight: modelData[3] ? Font.DemiBold : Font.Normal
                                     wrapMode: Text.WordWrap
                                 }
@@ -784,8 +784,8 @@ FocusScope {
                                     visible: !!modelData[3]
                                     Layout.fillWidth: true
                                     text: modelData[3]
-                                    color: Theme.text
-                                    font.pixelSize: Theme.fontBody
+                                    color: Theme.textPrimary
+                                    font.pixelSize: Theme.typeBody.pixelSize
                                 }
                             }
                         }
@@ -898,13 +898,13 @@ FocusScope {
             }
             Text {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.bottomMargin: Theme.dialogMargin
+                Layout.leftMargin: Theme.dialogPadding
+                Layout.rightMargin: Theme.dialogPadding
+                Layout.bottomMargin: Theme.dialogPadding
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
-                font.pixelSize: Theme.fontBody
+                font.pixelSize: Theme.typeBody.pixelSize
                 text: !root.current ? "" : (root.concealed(root.current) ? qsTr("Shown once it is earned.")
                                                                          : root.current.description)
                       + "\n" + (root.current.unlocked ? qsTr("Earned %1").arg(root.current.date) : qsTr("Not earned"))
@@ -935,11 +935,11 @@ FocusScope {
             Text {
                 visible: compareDialog.rows.length < 2
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
+                Layout.leftMargin: Theme.dialogPadding
+                Layout.rightMargin: Theme.dialogPadding
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
-                font.pixelSize: Theme.fontBody
+                font.pixelSize: Theme.typeBody.pixelSize
                 text: qsTr("No other user of this console has played it: the comparison is between the console's users.")
             }
             // Each user: progress and trophies by type.
@@ -949,12 +949,12 @@ FocusScope {
                     id: urow
                     required property var modelData
                     Layout.fillWidth: true
-                    Layout.leftMargin: Theme.dialogMargin
-                    Layout.rightMargin: Theme.dialogMargin
+                    Layout.leftMargin: Theme.dialogPadding
+                    Layout.rightMargin: Theme.dialogPadding
                     implicitHeight: 60
-                    radius: Theme.radiusSmall
+                    radius: Theme.radiusRow
                     color: modelData.user === trophies.user ? root.pickedFill
-                                                            : Qt.rgba(1, 1, 1, Theme.light ? 0.5 : Theme.glassSubtle)
+                                                            : Qt.rgba(1, 1, 1, Theme.light ? 0.5 : 0.06)
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: 16
@@ -968,14 +968,14 @@ FocusScope {
                             Text {
                                 anchors.centerIn: parent
                                 text: urow.modelData.name.charAt(0).toUpperCase()
-                                color: Theme.ink
+                                color: Theme.textPrimary
                                 font.weight: Font.DemiBold
                             }
                         }
                         Text {
                             Layout.preferredWidth: 150
                             text: urow.modelData.name
-                            color: Theme.ink
+                            color: Theme.textPrimary
                             font.pixelSize: 15
                             elide: Text.ElideRight
                         }
@@ -983,17 +983,17 @@ FocusScope {
                             Layout.fillWidth: true
                             height: 4
                             radius: 2
-                            color: Theme.light ? Theme.lightTrack : Qt.rgba(1, 1, 1, 0.12)
+                            color: Theme.light ? Theme.trackFill : Qt.rgba(1, 1, 1, 0.12)
                             Rectangle {
                                 width: parent.width * Math.min(1, urow.modelData.progress / 100)
                                 height: parent.height
                                 radius: 2
-                                color: Theme.text
+                                color: Theme.textPrimary
                             }
                         }
                         Text {
                             text: urow.modelData.progress + "%"
-                            color: Theme.ink
+                            color: Theme.textPrimary
                             font.pixelSize: 15
                         }
                         Repeater {
@@ -1021,15 +1021,15 @@ FocusScope {
             RowLayout {
                 visible: compareDialog.rows.length > 1
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin + 12
+                Layout.leftMargin: Theme.dialogPadding
+                Layout.rightMargin: Theme.dialogPadding + 12
                 Layout.topMargin: 6
                 spacing: 12
                 Text {
                     Layout.fillWidth: true
                     text: qsTr("Trophy")
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.fontSmall
+                    font.pixelSize: Theme.typeCaption.pixelSize
                 }
                 Repeater {
                     model: compareDialog.rows
@@ -1039,7 +1039,7 @@ FocusScope {
                         horizontalAlignment: Text.AlignHCenter
                         text: modelData.name
                         color: Theme.textSecondary
-                        font.pixelSize: Theme.fontSmall
+                        font.pixelSize: Theme.typeCaption.pixelSize
                         elide: Text.ElideRight
                     }
                 }
@@ -1048,8 +1048,8 @@ FocusScope {
             ListView {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
+                Layout.leftMargin: Theme.dialogPadding
+                Layout.rightMargin: Theme.dialogPadding
                 Layout.bottomMargin: 12
                 clip: true
                 visible: compareDialog.rows.length > 1
@@ -1068,8 +1068,8 @@ FocusScope {
                     Text {
                         Layout.fillWidth: true
                         text: root.concealed(crow.modelData) ? qsTr("Hidden trophy") : crow.modelData.title
-                        color: Theme.text
-                        font.pixelSize: Theme.fontBody
+                        color: Theme.textPrimary
+                        font.pixelSize: Theme.typeBody.pixelSize
                         elide: Text.ElideRight
                     }
                     Repeater {
