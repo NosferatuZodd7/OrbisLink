@@ -85,14 +85,6 @@ qml/orbislink/NovaPairDialog.qml B 5  # to 0 in WP12
 qml/orbislink/NovaPairDialog.qml D 1  # to 0 in WP12
 qml/orbislink/NovaPairDialog.qml I 20  # old names: to 0 by WP13 (file in WP12)
 qml/orbislink/Orbit.mjs A 4  # the Orbit scene's palettes
-qml/orbislink/PayloadsView.qml A 10  # to 0 in WP8
-qml/orbislink/PayloadsView.qml B 35  # to 0 in WP8
-qml/orbislink/PayloadsView.qml C 5  # to 0 in WP8
-qml/orbislink/PayloadsView.qml D 25  # to 0 in WP8
-qml/orbislink/PayloadsView.qml F 1  # found when rule F learnt one-line and conditional forms; to 0 in WP8
-qml/orbislink/PayloadsView.qml G 17  # to 0 in WP8
-qml/orbislink/PayloadsView.qml H 7  # to 0 in WP8
-qml/orbislink/PayloadsView.qml I 86  # old names: to 0 by WP13 (file in WP8)
 qml/orbislink/PrepareSaveDialog.qml B 14  # to 0 in WP9
 qml/orbislink/PrepareSaveDialog.qml C 5  # to 0 in WP9
 qml/orbislink/PrepareSaveDialog.qml D 7  # to 0 in WP9

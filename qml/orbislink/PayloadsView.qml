@@ -9,6 +9,11 @@
 // on this PC, can be sent to the console's loader to run now. On a PS5 the
 // Library tab lists the community's payloads (the list PLK's Payload Manager
 // reads): run one now, or install it, or bring an older copy up to date.
+//
+// A file is a row: its switch, its name and what it does, its size, Run (or
+// Download) in sight, Download, Rename and Delete beside it under the mouse
+// or the keyboard, and all of them under "⋯". The settings files and what
+// the console answered sit in a column beside the folders on a wide page.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
@@ -32,6 +37,10 @@ Item {
     readonly property bool library: ps5 && tab === 1
     property string search: ""
     property string category: "all"
+    // The settings files and the console's answers beside the folders, in
+    // a column a place card wide.
+    readonly property bool wide: width - (framed ? 2 * Theme.space6 : 0)
+                                 >= Theme.stateViewWidth + Theme.cardGap + Theme.placeCard
 
     // The console's payloads at a glance: the files in its folders, those
     // that start by themselves, and the folders that are there.
@@ -80,6 +89,8 @@ Item {
                 ++n
         return n
     }
+    readonly property int installedCount: countWhere(function (p) { return p.installed })
+    readonly property int updateCount: countWhere(function (p) { return p.update })
     function shownPayloads() {
         var needle = search.trim().toLowerCase()
         var out = []
@@ -87,7 +98,7 @@ Item {
         for (var i = 0; i < items.length; ++i) {
             var p = items[i]
             if (category === "installed" ? !p.installed : category === "updates" ? !p.update
-                : category !== "all" && p.category !== category)
+                : category !== "all" && category !== "any" && p.category !== category)
                 continue
             if (needle.length > 0 && p.name.toLowerCase().indexOf(needle) < 0
                     && p.description.toLowerCase().indexOf(needle) < 0)
@@ -129,11 +140,11 @@ Item {
         case "goldhen-payloads":
             return qsTr("goldhen.bin is GoldHEN itself: the loader starts it at every boot.")
         case "payload-library":
-            return qsTr("The payloads Payload Guest lists. ▶ sends one to GoldHEN's BinLoader (port 9090).")
+            return qsTr("The payloads Payload Guest lists. Run sends one to GoldHEN's BinLoader (port 9090).")
         case "goldhen-plugins":
             return qsTr("Switched on: the plugin loads with every game ([default] in plugins.ini).")
         case "etahen-payloads":
-            return qsTr("Switched on: it starts every time etaHEN loads. ▶ runs one now (port 9021).")
+            return qsTr("Switched on: it starts every time etaHEN loads. Run starts one now (port 9021).")
         case "etahen-plugins":
             return qsTr("Switched on: it starts every time etaHEN loads.")
         case "autoloader":
@@ -156,6 +167,12 @@ Item {
         for (var i = 0; i < items.length; ++i)
             all.push(items[i].address)
         app.probeFtp(all)
+    }
+    function readAgain() {
+        probeConsoles()
+        if (library)
+            payloads.refreshCatalog()
+        payloads.refresh()
     }
 
     onVisibleChanged: {
@@ -185,70 +202,54 @@ Item {
         }
     }
 
-    // The head of a plate on this page: a small glass disc with its icon,
-    // the name in bold, a count, and the line under it (a path).
-    component SectionHead: RowLayout {
+    // A card's head on this page: the name, a count, the path in mono, and
+    // the card's actions on the right — on a line of their own under the
+    // rest when they do not fit beside it.
+    component CardHead: GridLayout {
         id: head
-        property string iconName: ""
         property string title: ""
         property string count: ""
         property string path: ""
         default property alias actions: headActions.data
+        readonly property bool stacked: width > 0 && headActions.implicitWidth > 0
+            && headTitle.implicitWidth + (count.length > 0 ? Theme.tagHeight + Theme.space2 : 0)
+               + (path.length > 0 ? Theme.factLabelWidth + Theme.space2 : 0)
+               + Theme.space3 + headActions.implicitWidth > width
         Layout.fillWidth: true
-        spacing: 12
-        Rectangle {
-            Layout.alignment: Qt.AlignTop
-            implicitWidth: 36
-            implicitHeight: 36
-            radius: 18
-            color: Theme.controlFill
-            border.width: 1
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 0.95) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.10)
-            Icon {
-                anchors.centerIn: parent
-                name: head.iconName
-                size: 16
-                color: Theme.ink
-            }
-        }
-        ColumnLayout {
+        columns: stacked ? 1 : 2
+        columnSpacing: Theme.space3
+        rowSpacing: Theme.space2
+        RowLayout {
             Layout.fillWidth: true
-            spacing: 2
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-                Text {
-                    Layout.fillWidth: implicitWidth > width
-                    Layout.maximumWidth: implicitWidth
-                    elide: Text.ElideRight
-                    text: head.title
-                    color: Theme.ink
-                    font.family: Theme.fontDisplay
-                    font.pixelSize: Theme.fontCardTitle
-                    font.weight: Font.Bold
-                    font.letterSpacing: -0.2
-                }
-                Tag {
-                    visible: head.count.length > 0
-                    text: head.count
-                    mono: true
-                }
-                Item { Layout.fillWidth: true }
+            Layout.alignment: Qt.AlignVCenter
+            spacing: Theme.space2
+            ElideText {
+                id: headTitle
+                Layout.fillWidth: implicitWidth > width
+                Layout.maximumWidth: implicitWidth
+                text: head.title
+                font: Theme.typeCardTitle
+                Accessible.role: Accessible.Heading
             }
-            Text {
+            Tag {
+                visible: head.count.length > 0
+                text: head.count
+                mono: true
+            }
+            ElideText {
                 Layout.fillWidth: true
                 visible: head.path.length > 0
                 elide: Text.ElideMiddle
                 text: head.path
                 color: Theme.textSecondary
-                font.pixelSize: 11
-                font.family: Theme.fontMono
+                font: Theme.typeMonoSmall
             }
         }
         RowLayout {
             id: headActions
-            Layout.alignment: Qt.AlignTop
-            spacing: 6
+            Layout.alignment: head.stacked ? Qt.AlignLeft : Qt.AlignRight | Qt.AlignVCenter
+            Layout.fillWidth: false
+            spacing: Theme.space2
         }
     }
 
@@ -256,123 +257,111 @@ Item {
     // area the sheet is the frame; over Remote Play the overlay is).
     ColumnLayout {
         anchors.fill: parent
-        anchors.leftMargin: root.framed ? Theme.gutter : 18
-        anchors.rightMargin: root.framed ? Theme.gutter : 18
-        anchors.topMargin: root.framed ? 22 : 18
-        anchors.bottomMargin: root.framed ? 12 : 14
-        spacing: 16
+        anchors.leftMargin: root.framed ? Theme.space6 : 0
+        anchors.rightMargin: root.framed ? Theme.space6 : 0
+        anchors.topMargin: root.framed ? Theme.space6 : 0
+        anchors.bottomMargin: root.framed ? Theme.space3 : 0
+        spacing: 0
 
-        // ── the page's head: which console, which jailbreak, and the two
-        // actions that do not depend on a folder
+        // ── the page's head: which console, which jailbreak, how many
+        // payloads, and the actions that do not depend on a folder. Over
+        // Remote Play the overlay names the page: only the summary and the
+        // actions.
         PageHeader {
-            id: pageHeader
-            visible: root.framed
-            eyebrow: qsTr("Console tools")
-            title: qsTr("Payloads")
+            title: root.framed ? qsTr("Payloads") : ""
+            rule: false
             subtitle: payloads.busy && payloads.status.length > 0 ? payloads.status
-                    : root.ps5 ? qsTr("PS5 · etaHEN and the autoloader")
-                    : qsTr("PS4 · GoldHEN")
-
-            // The page's actions sit here; over Remote Play, where the
-            // overlay's own header names the page, on the line below.
-            Item {
-                id: headerSlot
-                implicitWidth: childrenRect.width
-                implicitHeight: childrenRect.height
-            }
-        }
-        // Over Remote Play: what stands, in a line, and the same actions.
-        RowLayout {
-            visible: !root.framed
-            Layout.fillWidth: true
-            spacing: 12
-            Text {
-                Layout.fillWidth: true
-                elide: Text.ElideRight
-                text: pageHeader.subtitle
-                color: Theme.textSecondary
-                font.pixelSize: 12
-            }
-            Item {
-                id: overlaySlot
-                implicitWidth: childrenRect.width
-                implicitHeight: childrenRect.height
-            }
-        }
-        Row {
-            id: pageActions
-            parent: root.framed ? headerSlot : overlaySlot
-            spacing: 8
+                    : [root.ps5 ? qsTr("PS5 · etaHEN and the autoloader") : qsTr("PS4 · GoldHEN"),
+                       root.library
+                       ? (payloads.catalog.length > 0
+                          ? qsTr("%n in the library", "", payloads.catalog.length) + ", "
+                            + qsTr("%n installed", "payloads of the library on the console", root.installedCount) : "")
+                       : root.online && payloads.folders.length > 0
+                         ? qsTr("%n payload(s)", "", root.overview.files) + ", "
+                           + qsTr("%n starting by itself", "payloads", root.overview.auto) + ", "
+                           + qsTr("%n folder(s)", "", root.overview.folders) : ""]
+                      .filter(function (t) { return t.length > 0 }).join("  ·  ")
 
             StyledButton {
-                anchors.verticalCenter: parent.verticalCenter
                 id: consoleChip
+                Layout.alignment: Qt.AlignVCenter
                 iconName: "gamepad"
                 opensMenu: payloads.consoles.length > 1
                 text: payloads.targetName
-                width: Math.min(implicitWidth, 220)
+                maximumWidth: Theme.sideNavWidth
                 enabled: !payloads.busy
                 ToolTip.visible: hovered
                 ToolTip.text: payloads.consoles.length > 1 ? qsTr("The console shown: click for another")
                                                            : qsTr("The console shown")
-                onClicked: if (payloads.consoles.length > 1) consoleMenu.popup(consoleChip, 0, consoleChip.height + 4)
-            }
-            StyledButton {
-                anchors.verticalCenter: parent.verticalCenter
-                iconName: "upload"
-                text: qsTr("Send from this PC…")
-                // The page's one solid button, except in the library, where
-                // an update waiting is what stands out.
-                primary: !root.library
-                enabled: !payloads.busy && payloads.target.length > 0
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Run a payload from this PC on the console now, without copying it there")
-                onClicked: pcPayloadDialog.open()
+                ToolTip.delay: Theme.tooltipDelay
+                onClicked: if (payloads.consoles.length > 1) consoleMenu.popup(consoleChip, 0, consoleChip.height + Theme.space1)
             }
             StyledToolButton {
-                anchors.verticalCenter: parent.verticalCenter
+                Layout.alignment: Qt.AlignVCenter
                 iconName: payloads.busy || (root.library && payloads.catalogLoading) ? "loader" : "refresh"
                 spinning: payloads.busy || (root.library && payloads.catalogLoading)
                 enabled: root.library ? !payloads.catalogLoading : !payloads.busy
                 ToolTip.visible: hovered
                 ToolTip.text: root.library ? qsTr("Read the payload list again") : qsTr("Read the console again")
+                ToolTip.delay: Theme.tooltipDelay
                 Accessible.name: ToolTip.text
-                onClicked: {
-                    root.probeConsoles()
-                    if (root.library)
-                        payloads.refreshCatalog()
-                    payloads.refresh()
-                }
+                onClicked: root.readAgain()
+            }
+            StyledButton {
+                Layout.alignment: Qt.AlignVCenter
+                iconName: "upload"
+                text: qsTr("Send from this PC…")
+                // The page's one solid button, except where a state view or
+                // an update waiting in the library is what stands out.
+                primary: root.online && !root.library
+                enabled: !payloads.busy && payloads.target.length > 0
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Run a payload from this PC on the console now, without copying it there")
+                ToolTip.delay: Theme.tooltipDelay
+                onClicked: pcPayloadDialog.open()
             }
         }
 
-        // ── on the console | the library (PS5): a segmented row of tabs
-        RowLayout {
+        // ── on the console | the library (PS5), as tabs; beside them the
+        // library's search (on a line of its own when they do not fit)
+        Item {
+            id: tabRow
             visible: root.ps5
             Layout.fillWidth: true
-            Layout.topMargin: -4
-            spacing: 12
+            Layout.topMargin: Theme.space4
+            readonly property bool stacked: searchField.visible && width > 0
+                && pageTabs.implicitWidth + Theme.space4 + searchField.Layout.minimumWidth > width
+            implicitHeight: pageTabs.implicitHeight + (stacked ? Theme.space3 + searchField.implicitHeight : 0)
+
+            ShelfTile.TabTrack {
+                width: tabRow.width
+                height: pageTabs.height
+            }
             TabBar {
                 id: pageTabs
-                Layout.fillWidth: false
+                width: Math.min(implicitWidth, tabRow.width)
                 currentIndex: root.tab
                 onCurrentIndexChanged: root.tab = currentIndex
                 spacing: 0
-                background: ShelfTile.TabTrack {}
+                background: null
                 StyledTab {
                     width: implicitWidth
                     text: qsTr("On the console")
                 }
                 StyledTab {
-                    readonly property int updates: root.countWhere(function (p) { return p.update })
                     width: implicitWidth
-                    text: updates > 0 ? qsTr("Library (%n update(s))", "", updates) : qsTr("Library")
+                    text: root.updateCount > 0 ? qsTr("Library (%n update(s))", "", root.updateCount) : qsTr("Library")
                 }
             }
-            Item { Layout.fillWidth: true }
             StyledField {
+                id: searchField
                 visible: root.library
-                Layout.preferredWidth: 240
+                Layout.minimumWidth: Theme.factLabelWidth + Theme.space10
+                x: tabRow.width - width
+                y: tabRow.stacked ? pageTabs.implicitHeight + Theme.space3 : Math.round((pageTabs.height - height) / 2)
+                width: tabRow.stacked ? tabRow.width
+                                      : Math.min(Theme.placeCard, tabRow.width - pageTabs.implicitWidth - Theme.space4)
+                search: true
                 placeholderText: qsTr("Search payloads")
                 text: root.search
                 onTextChanged: root.search = text
@@ -380,42 +369,17 @@ Item {
         }
 
         // ── no FTP: nothing to read on the console, though a payload from
-        // this PC can still be sent
-        ColumnLayout {
+        // this PC can still be sent (the header's Send from this PC)
+        Item {
             visible: !root.online && !root.library
             Layout.fillWidth: true
             Layout.fillHeight: true
-            // A layout is no wider than its widest child allows (the text,
-            // up to 520): without this it would sit at the left.
-            Layout.alignment: Qt.AlignHCenter
-            spacing: 10
-            Item { Layout.fillHeight: true }
-            Image {
-                // In a short window the orb goes first.
-                visible: root.height > 520
-                Layout.alignment: Qt.AlignHCenter
-                source: "qrc:/icons/mark.png"
-                sourceSize.width: 112
-                sourceSize.height: 112
-                fillMode: Image.PreserveAspectFit
-                opacity: Theme.light ? 0.35 : 0.45
-            }
-            Text {
-                Layout.alignment: Qt.AlignHCenter
-                text: qsTr("No FTP to read the console with")
-                color: Theme.ink
-                font.family: Theme.fontDisplay
-                font.pixelSize: Theme.fontHeading
-                font.weight: Font.Bold
-            }
-            Text {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.maximumWidth: 520
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-                color: Theme.textSecondary
-                font.pixelSize: 13
+            Layout.topMargin: Theme.space4
+            StateView {
+                anchors.centerIn: parent
+                width: Math.min(parent.width - 2 * Theme.space4, Theme.stateViewWidth)
+                kind: "offline"
+                title: qsTr("No FTP to read the console with")
                 // Without a name (no console saved yet), not "'s FTP".
                 text: payloads.targetName.length > 0
                       ? qsTr("%1's FTP is not answering. Load the jailbreak (GoldHEN or etaHEN) with its "
@@ -423,459 +387,380 @@ Item {
                         .arg(payloads.targetName)
                       : qsTr("The console's FTP is not answering. Load the jailbreak (GoldHEN or etaHEN) with "
                              + "its FTP server on, then read again. Payloads from this PC can still be sent.")
+                StyledButton {
+                    primary: true
+                    iconName: "refresh"
+                    text: qsTr("Read the console again")
+                    enabled: !payloads.busy
+                    onClicked: root.readAgain()
+                }
+                StyledButton {
+                    subtle: true
+                    iconName: "settings"
+                    text: qsTr("Console settings")
+                    onClicked: window.openSettings(0)
+                }
             }
-            StyledButton {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.topMargin: 6
-                iconName: "refresh"
-                text: qsTr("Read the console again")
-                enabled: !payloads.busy
-                onClicked: { root.probeConsoles(); payloads.refresh() }
-            }
-            Item { Layout.fillHeight: true }
         }
 
-        // ── the folders, the settings files and what the payloads said
+        // ── the folders; beside them (or under them) the settings files
+        // and what the payloads said
         Flickable {
             id: body
             visible: !root.library && root.online
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.topMargin: Theme.space4
             // The scroll bar's lane is in the page's margin: the cards end on
             // the header's right edge.
-            Layout.rightMargin: -14
+            Layout.rightMargin: root.framed ? -Theme.space4 : 0
             contentWidth: width
             contentHeight: sections.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-            ColumnLayout {
+            GridLayout {
                 id: sections
-                width: body.width - 14
-                spacing: 16
+                width: body.width - (root.framed ? Theme.space4 : Theme.space3)
+                columns: root.wide ? 2 : 1
+                columnSpacing: Theme.cardGap
+                rowSpacing: Theme.cardGap
 
-                // Reading: the shape of the folders about to come.
-                Repeater {
-                    model: payloads.busy && payloads.folders.length === 0 ? 4 : 0
-                    SkeletonRow {
-                        required property int index
-                        Layout.fillWidth: true
-                        delay: index * 80
-                    }
-                }
-
-                // At a glance: how many payloads the console holds, how many
-                // start by themselves, and in how many folders.
-                RowLayout {
-                    visible: payloads.folders.length > 0
+                ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 12
+                    Layout.alignment: Qt.AlignTop
+                    spacing: Theme.cardGap
+
+                    // Reading: the shape of the folders about to come.
                     Repeater {
-                        model: [
-                            { icon: "zap", label: qsTr("Payloads"), value: root.overview.files },
-                            { icon: "play", label: qsTr("Auto-start"), value: root.overview.auto },
-                            { icon: "folder", label: qsTr("Folders"), value: root.overview.folders }
-                        ]
-                        // The three share their height and their tops: a
-                        // label on two lines (pt-PT) does not move a figure
-                        // off its neighbours' line.
+                        model: payloads.busy && payloads.folders.length === 0 ? 4 : 0
+                        SkeletonRow {
+                            required property int index
+                            Layout.fillWidth: true
+                            delay: index * Theme.space10 * 2
+                        }
+                    }
+
+                    // Each folder: a card with its head, what switching on
+                    // means there, and its files.
+                    Repeater {
+                        model: root.online ? payloads.folders : []
+
                         Plate {
+                            id: folderCard
                             required property var modelData
                             Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            Layout.preferredWidth: 1
-                            implicitHeight: Math.max(74, statRow.implicitHeight + 2 * 15)
-                            RowLayout {
-                                id: statRow
+                            implicitHeight: folderColumn.implicitHeight + 2 * Theme.cardPadding
+                                            - (folderCard.modelData.files.length > 0 ? Theme.space2 : 0)
+
+                            ColumnLayout {
+                                id: folderColumn
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.top: parent.top
-                                anchors.topMargin: 15
-                                anchors.leftMargin: 16
-                                anchors.rightMargin: 12
-                                spacing: 12
-                                Rectangle {
-                                    // Centred on a figure and a one-line label.
-                                    Layout.alignment: Qt.AlignTop
-                                    Layout.topMargin: Theme.space1
-                                    implicitWidth: 36
-                                    implicitHeight: 36
-                                    radius: 18
-                                    color: Theme.controlFill
-                                    border.width: 1
-                                    border.color: Theme.light ? Qt.rgba(1, 1, 1, 0.95) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.10)
-                                    Icon {
-                                        anchors.centerIn: parent
-                                        name: modelData.icon
-                                        size: 16
-                                        color: Theme.ink
-                                    }
-                                }
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    Layout.alignment: Qt.AlignTop
-                                    spacing: 0
-                                    Text {
-                                        text: modelData.value
-                                        color: Theme.ink
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 22
-                                        font.weight: Font.Bold
-                                        font.letterSpacing: -0.3
-                                    }
-                                    // Whole, on two lines in a narrow card (pt-PT).
-                                    Text {
-                                        Layout.fillWidth: true
-                                        wrapMode: Text.WordWrap
-                                        text: modelData.label
-                                        color: Theme.textSecondary
-                                        font.pixelSize: Theme.fontCaption
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                                anchors.margins: Theme.cardPadding
+                                spacing: Theme.space1
 
-                // Each folder: a plate with its head, what switching on
-                // means there, and its files in a hairline list.
-                Repeater {
-                    model: root.online ? payloads.folders : []
+                                CardHead {
+                                    title: root.folderTitle(folderCard.modelData.id)
+                                    count: folderCard.modelData.files.length > 0 ? String(folderCard.modelData.files.length) : ""
+                                    path: folderCard.modelData.path
 
-                    Plate {
-                        id: folderCard
-                        required property var modelData
-                        Layout.fillWidth: true
-                        implicitHeight: folderColumn.implicitHeight + 36
-
-                        ColumnLayout {
-                            id: folderColumn
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.margins: 18
-                            spacing: 10
-
-                            SectionHead {
-                                iconName: root.folderIcon(folderCard.modelData.id)
-                                title: root.folderTitle(folderCard.modelData.id)
-                                count: folderCard.modelData.files.length > 0 ? String(folderCard.modelData.files.length) : ""
-                                path: folderCard.modelData.path
-
-                                StyledButton {
-                                    visible: folderCard.modelData.autoStart === "list" && folderCard.modelData.exists
-                                    chip: true
-                                    iconName: "list-ordered"
-                                    text: qsTr("Order and waits…")
-                                    enabled: !payloads.busy
-                                    ToolTip.visible: hovered
-                                    ToolTip.text: qsTr("The order they start in, and how long to wait before each")
-                                    onClicked: {
-                                        orderDialog.files = folderCard.modelData.files
-                                        orderDialog.listTitle = root.folderTitle(folderCard.modelData.id)
-                                        orderDialog.pending = folderCard.modelData.configPath
-                                        payloads.loadText(folderCard.modelData.configPath)
-                                    }
-                                }
-                                StyledButton {
-                                    chip: true
-                                    iconName: "plus"
-                                    text: qsTr("Add…")
-                                    enabled: !payloads.busy
-                                    ToolTip.visible: hovered
-                                    ToolTip.text: qsTr("Copy files from this PC into %1").arg(folderCard.modelData.path)
-                                    onClicked: {
-                                        addDialog.folderId = folderCard.modelData.id
-                                        addDialog.open()
-                                    }
-                                }
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                Layout.leftMargin: 48
-                                wrapMode: Text.WordWrap
-                                color: Theme.textSecondary
-                                font.pixelSize: 12
-                                text: folderCard.modelData.exists
-                                      ? root.folderNote(folderCard.modelData.id)
-                                      : qsTr("Not on this console yet. Adding a file makes the folder.")
-                            }
-
-                            // The files, one per line under a hairline.
-                            ColumnLayout {
-                                visible: folderCard.modelData.files.length > 0
-                                Layout.fillWidth: true
-                                Layout.topMargin: 2
-                                spacing: 0
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    implicitHeight: 1
-                                    color: Theme.glassEdge
-                                }
-
-                                Repeater {
-                                    model: folderCard.modelData.files
-
-                                    Rectangle {
-                                        id: fileRow
-                                        required property var modelData
-                                        required property int index
-                                        // What it does: the payload list's words, what is
-                                        // known of it, or what kind of file it is.
-                                        readonly property string about: (modelData.description || "").length > 0
-                                                                        ? modelData.description : (modelData.typeNote || "")
-                                        Layout.fillWidth: true
-                                        implicitHeight: about.length > 0 ? 56 : 46
-                                        radius: Theme.radiusSmall
-                                        color: rowHover.hovered ? Theme.controlFill : "transparent"
-                                        Behavior on color { ColorAnimation { duration: Theme.fast } }
-                                        HoverHandler { id: rowHover }
-
-                                        // The hairline under each but the last.
-                                        Rectangle {
-                                            visible: fileRow.index < folderCard.modelData.files.length - 1
-                                            anchors.left: parent.left
-                                            anchors.right: parent.right
-                                            anchors.bottom: parent.bottom
-                                            anchors.leftMargin: 60
-                                            height: 1
-                                            color: Theme.glassEdge
-                                        }
-
-                                        RowLayout {
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 8
-                                            anchors.rightMargin: 4
-                                            spacing: 12
-
-                                            // Starts by itself, where the folder allows it;
-                                            // the same width either way, so names line up.
-                                            Item {
-                                                Layout.preferredWidth: 40
-                                                Layout.preferredHeight: 24
-                                                StyledCheck {
-                                                    anchors.fill: parent
-                                                    visible: folderCard.modelData.autoStart !== "none"
-                                                    checked: fileRow.modelData.autoStart
-                                                    enabled: !payloads.busy
-                                                    Accessible.name: qsTr("Start %1 by itself").arg(fileRow.modelData.name)
-                                                    ToolTip.visible: hovered
-                                                    ToolTip.text: checked ? qsTr("Starts by itself: click to stop that")
-                                                                          : qsTr("Click to start it by itself")
-                                                    onToggled: payloads.setAutoStart(fileRow.modelData.path, checked)
-                                                }
-                                                Icon {
-                                                    anchors.centerIn: parent
-                                                    visible: folderCard.modelData.autoStart === "none"
-                                                    name: "file"
-                                                    size: 16
-                                                    color: Theme.textSecondary
-                                                }
-                                            }
-                                            ColumnLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 2
-                                                RowLayout {
-                                                    Layout.fillWidth: true
-                                                    spacing: 8
-                                                    // A file's name: in the mono, as on the console.
-                                                    Text {
-                                                        Layout.fillWidth: implicitWidth > width
-                                                        Layout.maximumWidth: implicitWidth
-                                                        elide: Text.ElideMiddle
-                                                        text: fileRow.modelData.name
-                                                        color: fileRow.modelData.autoStart || folderCard.modelData.autoStart === "none"
-                                                               ? Theme.ink : Theme.text
-                                                        font.family: Theme.fontMono
-                                                        font.pixelSize: 12
-                                                        font.weight: Font.Medium
-                                                    }
-                                                    Tag {
-                                                        visible: fileRow.modelData.version.length > 0
-                                                        text: fileRow.modelData.version
-                                                        mono: true
-                                                    }
-                                                    Tag {
-                                                        visible: fileRow.modelData.critical
-                                                        text: qsTr("the jailbreak")
-                                                        tone: "brass"
-                                                        solid: true
-                                                    }
-                                                    Item { Layout.fillWidth: true }
-                                                }
-                                                Text {
-                                                    id: aboutText
-                                                    Layout.fillWidth: true
-                                                    visible: fileRow.about.length > 0
-                                                    elide: Text.ElideRight
-                                                    text: fileRow.about
-                                                    color: Theme.textSecondary
-                                                    // Only the kind of file it is: quieter.
-                                                    opacity: (fileRow.modelData.description || "").length > 0 ? 1 : 0.8
-                                                    font.pixelSize: 11
-                                                    ToolTip.visible: aboutHover.hovered && aboutText.truncated
-                                                    ToolTip.text: fileRow.about
-                                                    HoverHandler { id: aboutHover }
-                                                }
-                                            }
-                                            // Its authors' page, for the ones whose page is known.
-                                            StyledToolButton {
-                                                visible: (fileRow.modelData.source || "").length > 0
-                                                iconName: "external-link"
-                                                ToolTip.visible: hovered
-                                                ToolTip.text: qsTr("Its page, at its author's")
-                                                Accessible.name: ToolTip.text
-                                                onClicked: Qt.openUrlExternally(fileRow.modelData.source)
-                                            }
-                                            Text {
-                                                text: root.sizeText(fileRow.modelData.size)
-                                                color: Theme.textSecondary
-                                                font.family: Theme.fontMono
-                                                font.pixelSize: 11
-                                            }
-                                            StyledToolButton {
-                                                visible: fileRow.modelData.sendable
-                                                iconName: "play"
-                                                enabled: !payloads.busy
-                                                ToolTip.visible: hovered
-                                                ToolTip.text: qsTr("Run it now (port %1)").arg(fileRow.modelData.port)
-                                                Accessible.name: ToolTip.text
-                                                onClicked: payloads.sendFromConsole(fileRow.modelData.path, 0)
-                                            }
-                                            StyledToolButton {
-                                                iconName: "download"
-                                                enabled: !payloads.busy
-                                                ToolTip.visible: hovered
-                                                ToolTip.text: qsTr("Download to this PC")
-                                                Accessible.name: ToolTip.text
-                                                onClicked: payloads.download(fileRow.modelData.path)
-                                            }
-                                            StyledToolButton {
-                                                iconName: "pencil"
-                                                enabled: !payloads.busy
-                                                ToolTip.visible: hovered
-                                                ToolTip.text: qsTr("Rename")
-                                                Accessible.name: ToolTip.text
-                                                onClicked: renameDialog.ask(fileRow.modelData)
-                                            }
-                                            StyledToolButton {
-                                                iconName: "trash"
-                                                danger: true
-                                                enabled: !payloads.busy
-                                                ToolTip.visible: hovered
-                                                ToolTip.text: qsTr("Delete from the console…")
-                                                Accessible.name: ToolTip.text
-                                                onClicked: deleteDialog.ask(fileRow.modelData)
-                                            }
+                                    StyledButton {
+                                        visible: folderCard.modelData.autoStart === "list" && folderCard.modelData.exists
+                                        chip: true
+                                        iconName: "list-ordered"
+                                        text: qsTr("Order and waits…")
+                                        enabled: !payloads.busy
+                                        ToolTip.visible: hovered
+                                        ToolTip.text: qsTr("The order they start in, and how long to wait before each")
+                                        ToolTip.delay: Theme.tooltipDelay
+                                        onClicked: {
+                                            orderDialog.files = folderCard.modelData.files
+                                            orderDialog.listTitle = root.folderTitle(folderCard.modelData.id)
+                                            orderDialog.pending = folderCard.modelData.configPath
+                                            payloads.loadText(folderCard.modelData.configPath)
                                         }
                                     }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // ── settings files: plugins.ini, autoload.txt, config.ini…
-                Plate {
-                    visible: root.online && payloads.configs.length > 0
-                    Layout.fillWidth: true
-                    implicitHeight: configColumn.implicitHeight + 36
-
-                    ColumnLayout {
-                        id: configColumn
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.margins: 18
-                        spacing: 8
-                        SectionHead {
-                            iconName: "settings"
-                            title: qsTr("Settings files")
-                        }
-                        Rectangle {
-                            Layout.fillWidth: true
-                            implicitHeight: 1
-                            color: Theme.glassEdge
-                        }
-                        Repeater {
-                            model: payloads.configs
-                            RowLayout {
-                                id: configRow
-                                required property var modelData
-                                Layout.fillWidth: true
-                                Layout.leftMargin: 8
-                                spacing: 10
-                                Icon {
-                                    name: "file"
-                                    size: 14
-                                    color: Theme.textSecondary
+                                    StyledButton {
+                                        chip: true
+                                        iconName: "plus"
+                                        text: qsTr("Add…")
+                                        enabled: !payloads.busy
+                                        ToolTip.visible: hovered
+                                        ToolTip.text: qsTr("Copy files from this PC into %1").arg(folderCard.modelData.path)
+                                        ToolTip.delay: Theme.tooltipDelay
+                                        onClicked: {
+                                            addDialog.folderId = folderCard.modelData.id
+                                            addDialog.open()
+                                        }
+                                    }
                                 }
                                 Text {
                                     Layout.fillWidth: true
-                                    elide: Text.ElideMiddle
-                                    text: configRow.modelData.path
-                                    color: configRow.modelData.exists ? Theme.ink : Theme.textSecondary
-                                    font.pixelSize: 12
-                                    font.family: Theme.fontMono
+                                    wrapMode: Text.WordWrap
+                                    color: Theme.textSecondary
+                                    font: Theme.typeCaption
+                                    lineHeightMode: Text.FixedHeight
+                                    lineHeight: Theme.lineCaption
+                                    text: folderCard.modelData.exists
+                                          ? root.folderNote(folderCard.modelData.id)
+                                          : qsTr("Not on this console yet. Adding a file makes the folder.")
                                 }
-                                Tag {
-                                    visible: !configRow.modelData.exists
-                                    text: qsTr("not there yet")
+
+                                // The files, one per row; a hairline between two.
+                                ColumnLayout {
+                                    visible: folderCard.modelData.files.length > 0
+                                    Layout.fillWidth: true
+                                    // The rows 8 px from the card's edges, their actions on its padding.
+                                    Layout.leftMargin: -Theme.space2
+                                    Layout.rightMargin: -Theme.space2
+                                    Layout.topMargin: Theme.space1
+                                    spacing: 0
+
+                                    Repeater {
+                                        model: folderCard.modelData.files
+
+                                        Item {
+                                            id: fileItem
+                                            required property var modelData
+                                            required property int index
+                                            Layout.fillWidth: true
+                                            implicitHeight: fileRow.implicitHeight
+
+                                            EngravedRule {
+                                                visible: fileItem.index > 0
+                                                anchors.left: parent.left
+                                                anchors.right: parent.right
+                                                anchors.leftMargin: Theme.rowPadding
+                                                anchors.rightMargin: Theme.space2
+                                                z: 1
+                                            }
+
+                                            ListRow {
+                                                id: fileRow
+                                                readonly property var file: fileItem.modelData
+                                                readonly property bool switchable: folderCard.modelData.autoStart !== "none"
+                                                // Download, Rename and Delete beside the main action, under
+                                                // the mouse or the keyboard.
+                                                readonly property bool near: hovered || activeFocus
+                                                anchors.left: parent.left
+                                                anchors.right: parent.right
+                                                title: file.name
+                                                titleMono: true
+                                                // What it does: the payload list's words, what is known
+                                                // of it, or what kind of file it is; and its version.
+                                                meta: [(file.description || "").length > 0 ? file.description : (file.typeNote || ""),
+                                                       file.version.length > 0 ? file.version : ""]
+                                                      .filter(function (t) { return t.length > 0 }).join("  ·  ")
+                                                trailing: root.sizeText(file.size)
+                                                hasMenu: true
+                                                onMenuRequested: (from) => fileMenu.ask(file, from)
+
+                                                // Starts by itself, where the folder allows it; the same
+                                                // width either way, so names line up.
+                                                leading: Item {
+                                                    width: fileRow.switchable ? Theme.space12 + Theme.space6 : Theme.iconControl
+                                                    height: Theme.rowHeight
+                                                    Column {
+                                                        visible: fileRow.switchable
+                                                        anchors.centerIn: parent
+                                                        spacing: 0
+                                                        StyledCheck {
+                                                            anchors.horizontalCenter: parent.horizontalCenter
+                                                            checked: fileRow.file.autoStart
+                                                            enabled: !payloads.busy
+                                                            Accessible.name: qsTr("Start %1 by itself").arg(fileRow.file.name)
+                                                            ToolTip.visible: hovered
+                                                            ToolTip.text: checked ? qsTr("Starts by itself: click to stop that")
+                                                                                  : qsTr("Click to start it by itself")
+                                                            ToolTip.delay: Theme.tooltipDelay
+                                                            onToggled: payloads.setAutoStart(fileRow.file.path, checked)
+                                                        }
+                                                        ElideText {
+                                                            width: Theme.space12 + Theme.space6
+                                                            horizontalAlignment: Text.AlignHCenter
+                                                            text: fileRow.file.autoStart ? qsTr("Auto", "a payload that starts by itself")
+                                                                                         : qsTr("Off", "a payload that does not start by itself")
+                                                            color: Theme.textSecondary
+                                                            font: Theme.typeCaption
+                                                        }
+                                                    }
+                                                    Icon {
+                                                        visible: !fileRow.switchable
+                                                        anchors.centerIn: parent
+                                                        name: fileRow.file.critical ? "unlock" : "file"
+                                                        size: Theme.iconControl
+                                                        color: fileRow.file.critical ? Theme.henIcon : Theme.textSecondary
+                                                    }
+                                                }
+
+                                                Tag {
+                                                    visible: fileRow.file.critical
+                                                    text: qsTr("the jailbreak")
+                                                    tone: "brass"
+                                                }
+                                                RowLayout {
+                                                    visible: fileRow.near
+                                                    spacing: Theme.space1
+                                                    StyledToolButton {
+                                                        chip: true
+                                                        iconName: "download"
+                                                        enabled: !payloads.busy
+                                                        visible: fileRow.file.sendable
+                                                        ToolTip.visible: hovered
+                                                        ToolTip.text: qsTr("Download to this PC")
+                                                        ToolTip.delay: Theme.tooltipDelay
+                                                        Accessible.name: ToolTip.text
+                                                        onClicked: payloads.download(fileRow.file.path)
+                                                    }
+                                                    StyledToolButton {
+                                                        chip: true
+                                                        iconName: "pencil"
+                                                        enabled: !payloads.busy
+                                                        ToolTip.visible: hovered
+                                                        ToolTip.text: qsTr("Rename")
+                                                        ToolTip.delay: Theme.tooltipDelay
+                                                        Accessible.name: ToolTip.text
+                                                        onClicked: renameDialog.ask(fileRow.file)
+                                                    }
+                                                    StyledToolButton {
+                                                        chip: true
+                                                        iconName: "trash"
+                                                        danger: true
+                                                        enabled: !payloads.busy
+                                                        ToolTip.visible: hovered
+                                                        ToolTip.text: qsTr("Delete from the console…")
+                                                        ToolTip.delay: Theme.tooltipDelay
+                                                        Accessible.name: ToolTip.text
+                                                        onClicked: deleteDialog.ask(fileRow.file)
+                                                    }
+                                                }
+                                                // The main action: Run, or for what does not run, Download.
+                                                StyledButton {
+                                                    chip: true
+                                                    iconName: fileRow.file.sendable ? "play" : "download"
+                                                    text: fileRow.file.sendable ? qsTr("Run") : qsTr("Download")
+                                                    enabled: !payloads.busy
+                                                    ToolTip.visible: hovered
+                                                    ToolTip.text: fileRow.file.sendable ? qsTr("Run it now (port %1)").arg(fileRow.file.port)
+                                                                                        : qsTr("Download to this PC")
+                                                    ToolTip.delay: Theme.tooltipDelay
+                                                    onClicked: fileRow.file.sendable ? payloads.sendFromConsole(fileRow.file.path, 0)
+                                                                                     : payloads.download(fileRow.file.path)
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
+                            }
+                        }
+                    }
+                }
+
+                // ── the settings files and what the payloads said
+                ColumnLayout {
+                    Layout.fillWidth: !root.wide
+                    Layout.preferredWidth: root.wide ? Theme.placeCard : -1
+                    Layout.alignment: Qt.AlignTop
+                    spacing: Theme.cardGap
+
+                    // ── settings files: plugins.ini, autoload.txt, config.ini…
+                    Plate {
+                        visible: root.online && payloads.configs.length > 0
+                        Layout.fillWidth: true
+                        implicitHeight: configColumn.implicitHeight + 2 * Theme.cardPadding - Theme.space2
+
+                        ColumnLayout {
+                            id: configColumn
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: Theme.cardPadding
+                            spacing: Theme.space1
+                            CardHead {
+                                title: qsTr("Settings files")
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                // The rows' icons and actions on the card's padding.
+                                Layout.leftMargin: -Theme.rowPadding
+                                Layout.rightMargin: -Theme.space2
+                                spacing: 0
+                                Repeater {
+                                    model: payloads.configs
+                                    ListRow {
+                                        id: configRow
+                                        required property var modelData
+                                        readonly property int cut: modelData.path.lastIndexOf("/")
+                                        Layout.fillWidth: true
+                                        title: modelData.path.substring(cut + 1)
+                                        titleMono: true
+                                        meta: modelData.exists ? modelData.path.substring(0, cut) : qsTr("not there yet")
+                                        metaMono: modelData.exists
+                                        onActivated: if (!payloads.busy) payloads.loadText(modelData.path)
+                                        leading: Icon {
+                                            name: "file"
+                                            size: Theme.iconControl
+                                            color: Theme.textSecondary
+                                        }
+                                        StyledButton {
+                                            chip: true
+                                            subtle: true
+                                            iconName: "pencil"
+                                            text: qsTr("Edit")
+                                            enabled: !payloads.busy
+                                            onClicked: payloads.loadText(configRow.modelData.path)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ── what the payloads said: a log, in a sunken well
+                    Plate {
+                        visible: payloads.output.length > 0
+                        Layout.fillWidth: true
+                        implicitHeight: outputColumn.implicitHeight + 2 * Theme.cardPadding
+
+                        ColumnLayout {
+                            id: outputColumn
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: Theme.cardPadding
+                            spacing: Theme.space3
+                            CardHead {
+                                title: qsTr("What the console answered")
                                 StyledButton {
                                     chip: true
-                                    iconName: "pencil"
-                                    text: qsTr("Edit")
-                                    enabled: !payloads.busy
-                                    onClicked: payloads.loadText(configRow.modelData.path)
+                                    subtle: true
+                                    text: qsTr("Clear")
+                                    onClicked: payloads.clearOutput()
+                                }
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: outputText.implicitHeight + 2 * Theme.space3
+                                radius: Theme.radiusRow
+                                color: Theme.surfaceSunken
+                                border.width: Theme.hairline
+                                border.color: Theme.strokeSubtle
+                                Text {
+                                    id: outputText
+                                    anchors.fill: parent
+                                    anchors.margins: Theme.space3
+                                    wrapMode: Text.WrapAnywhere
+                                    text: payloads.output.slice(-40).join("\n")
+                                    color: Theme.textPrimary
+                                    font: Theme.typeMonoSmall
                                 }
                             }
                         }
                     }
                 }
-
-                // ── what the payloads said: a log, so a sunken well
-                Plate {
-                    visible: payloads.output.length > 0
-                    sunken: true
-                    Layout.fillWidth: true
-                    implicitHeight: outputColumn.implicitHeight + 32
-
-                    ColumnLayout {
-                        id: outputColumn
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.margins: 16
-                        spacing: 8
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 10
-                            Icon { name: "terminal"; size: 14; color: Theme.brass }
-                            Eyebrow {
-                                Layout.fillWidth: true
-                                text: qsTr("What the console answered")
-                            }
-                            StyledButton {
-                                chip: true
-                                text: qsTr("Clear")
-                                onClicked: payloads.clearOutput()
-                            }
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            wrapMode: Text.WrapAnywhere
-                            text: payloads.output.slice(-40).join("\n")
-                            color: Theme.text
-                            font.pixelSize: 12
-                            font.family: Theme.fontMono
-                            lineHeight: 1.15
-                        }
-                    }
-                }
-
-                Item { implicitHeight: 4 }
             }
         }
 
@@ -884,44 +769,32 @@ Item {
             visible: root.library
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 12
+            Layout.topMargin: Theme.space4
+            spacing: Theme.space3
 
             Flow {
                 visible: payloads.catalog.length > 0
                 Layout.fillWidth: true
-                spacing: 6
-                FilterPill {
-                    chosen: root.category === "all"
-                    text: qsTr("All")
-                    count: String(payloads.catalog.length)
-                    onClicked: root.category = "all"
+                spacing: Theme.space2
+                SegmentedControl {
+                    slim: true
+                    Accessible.name: qsTr("Which payloads")
+                    model: [qsTr("All"),
+                            qsTr("Installed", "filter: the payloads on the console") + (root.installedCount > 0 ? "  " + root.installedCount : ""),
+                            qsTr("Updates") + (root.updateCount > 0 ? "  " + root.updateCount : "")]
+                    currentIndex: root.category === "installed" ? 1 : root.category === "updates" ? 2 : 0
+                    onActivated: (index) => root.category = ["all", "installed", "updates"][index]
                 }
+                // A gap a segment wide between the two groups.
+                Item { width: Theme.space2; height: Theme.chipHeight }
                 Repeater {
                     model: root.library ? root.categories() : []
                     FilterPill {
                         required property string modelData
                         chosen: root.category === modelData
                         text: modelData
-                        onClicked: root.category = modelData
+                        onClicked: root.category = root.category === modelData ? "all" : modelData
                     }
-                }
-                FilterPill {
-                    readonly property int n: root.countWhere(function (p) { return p.installed })
-                    visible: n > 0
-                    iconName: "check"
-                    chosen: root.category === "installed"
-                    text: qsTr("Installed", "filter: the payloads on the console")
-                    count: String(n)
-                    onClicked: root.category = "installed"
-                }
-                FilterPill {
-                    readonly property int n: root.countWhere(function (p) { return p.update })
-                    visible: n > 0
-                    iconName: "arrow-up"
-                    chosen: root.category === "updates"
-                    text: qsTr("Updates")
-                    count: String(n)
-                    onClicked: root.category = "updates"
                 }
             }
 
@@ -930,14 +803,16 @@ Item {
                 Layout.minimumHeight: implicitHeight
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
-                font.pixelSize: 12
+                font: Theme.typeCaption
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.lineCaption
                 text: payloads.catalogLoading && payloads.catalog.length === 0
                       ? qsTr("Reading the payload list…")
                       : !root.online
-                        ? qsTr("%1's FTP is not answering: installing needs it. ▶ runs a payload without it.")
+                        ? qsTr("%1's FTP is not answering: installing needs it. Run starts a payload without it.")
                           .arg(payloads.targetName)
                         : qsTr("The payloads PLK's Payload Manager lists, each one checked against its "
-                               + "SHA-256. ▶ runs one now; installing puts it in a folder on the console, "
+                               + "SHA-256. Run starts one now; installing puts it in a folder on the console, "
                                + "in place of an older copy there.")
             }
 
@@ -948,8 +823,9 @@ Item {
                 // Never squeezed under the text around it when the page is short.
                 Layout.minimumHeight: implicitHeight
                 tone: "warn"
-                // One sentence in the app's language; what the network said in the tooltip.
-                text: qsTr("The payload list could not be read: check this PC's internet connection, then try again.")
+                // What to check in the app's language; what the network said
+                // in the tooltip and the log.
+                text: qsTr("The payload list could not be read.") + " " + app.plainNetworkError(payloads.catalogError)
                       + (payloads.catalogOffline ? " " + qsTr("Shown: the list from last time.") : "")
                 details: payloads.catalogError
                 StyledButton {
@@ -967,40 +843,49 @@ Item {
                 wrapMode: Text.WordWrap
                 textFormat: Text.PlainText
                 color: Theme.textSecondary
-                font.pixelSize: 12
+                font: Theme.typeCaption
                 text: payloads.catalogNote
             }
 
             // What the last payload run said (all of it under "On the console").
-            Plate {
+            Rectangle {
                 visible: payloads.output.length > 0
-                sunken: true
                 Layout.fillWidth: true
-                Layout.rightMargin: 14
-                implicitHeight: libraryOutput.implicitHeight + 22
+                implicitHeight: libraryOutput.implicitHeight + 2 * Theme.space2
+                radius: Theme.radiusRow
+                color: Theme.surfaceSunken
+                border.width: Theme.hairline
+                border.color: Theme.strokeSubtle
                 RowLayout {
                     id: libraryOutput
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 10
-                    spacing: 10
-                    Icon { name: "terminal"; size: 14; color: Theme.brass; Layout.alignment: Qt.AlignTop; Layout.topMargin: 2 }
+                    anchors.leftMargin: Theme.rowPadding
+                    anchors.rightMargin: Theme.space2
+                    spacing: Theme.space3
+                    Icon {
+                        Layout.alignment: Qt.AlignTop
+                        Layout.topMargin: Math.round((Theme.chipHeight - height) / 2)
+                        name: "terminal"
+                        size: Theme.iconInline
+                        color: Theme.textSecondary
+                    }
                     Text {
                         Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
                         wrapMode: Text.WrapAnywhere
                         maximumLineCount: 4
                         elide: Text.ElideRight
                         text: payloads.output.slice(-4).join("\n")
-                        color: Theme.text
-                        font.pixelSize: 12
-                        font.family: Theme.fontMono
+                        color: Theme.textPrimary
+                        font: Theme.typeMonoSmall
                     }
                     StyledButton {
-                        chip: true
-                        text: qsTr("Clear")
                         Layout.alignment: Qt.AlignTop
+                        chip: true
+                        subtle: true
+                        text: qsTr("Clear")
                         onClicked: payloads.clearOutput()
                     }
                 }
@@ -1014,223 +899,163 @@ Item {
                 Column {
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.rightMargin: 14
                     visible: payloads.catalogLoading && payloads.catalog.length === 0
-                    spacing: 6
+                    spacing: Theme.space1
                     Repeater {
                         model: parent.visible ? 5 : 0
                         SkeletonRow {
                             required property int index
                             width: parent.width
-                            delay: index * 80
+                            delay: index * Theme.space10 * 2
                         }
                     }
                 }
 
-                // The payloads: a card of glass each, the name in bold.
-                ListView {
-                    id: libraryList
-                    anchors.fill: parent
-                    clip: true
-                    spacing: 10
-                    boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                    model: root.library ? root.shownPayloads() : []
+                // Nothing that matches.
+                StateView {
+                    visible: libraryList.count === 0 && payloads.catalog.length > 0
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: Theme.space8
+                    width: Math.min(parent.width - 2 * Theme.space4, Theme.stateViewWidth)
+                    iconName: "search"
+                    title: qsTr("No payload here.")
+                    StyledButton {
+                        visible: root.category !== "all" || root.search.length > 0
+                        text: qsTr("Show all")
+                        onClicked: { root.category = "all"; root.search = "" }
+                    }
+                }
 
-                    ColumnLayout {
-                        visible: libraryList.count === 0 && payloads.catalog.length > 0
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: 32
-                        spacing: 8
-                        Icon {
-                            Layout.alignment: Qt.AlignHCenter
-                            name: "search"
-                            size: 22
-                            color: Theme.textSecondary
-                        }
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: qsTr("No payload here.")
-                            color: Theme.ink
-                            font.family: Theme.fontDisplay
-                            font.pixelSize: Theme.fontHeading
-                            font.weight: Font.Bold
-                        }
-                        StyledButton {
-                            Layout.alignment: Qt.AlignHCenter
-                            visible: root.category !== "all" || root.search.length > 0
-                            text: qsTr("Show all")
-                            onClicked: { root.category = "all"; root.search = "" }
-                        }
+                // The payloads: rows on one card.
+                Plate {
+                    visible: libraryList.count > 0
+                    width: parent.width
+                    height: Math.min(parent.height, libraryList.contentHeight + 2 * Theme.space1)
+
+                    // Sized once for the longest of its words, so every row's
+                    // Run lines up over the one above.
+                    StyledButton {
+                        id: installSizer
+                        visible: false
+                        chip: true
+                        iconName: "download"
+                        text: [qsTr("Update…"), qsTr("Install again…"), qsTr("Install…")].reduce(function (a, b) {
+                            return a.length >= b.length ? a : b
+                        })
                     }
 
-                    delegate: Plate {
-                        id: payloadCard
-                        required property var modelData
-                        required property int index
-                        width: libraryList.width - 14
-                        implicitHeight: payloadRow.implicitHeight + 32
-                        hoverable: true
-                        // An update waiting: the card's edge in the accent.
-                        border.color: modelData.update ? Theme.alpha(Theme.accent, hovered ? 0.75 : 0.5)
-                                    : hovered ? (Theme.light ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.16))
-                                    : Theme.light ? Qt.rgba(1, 1, 1, 0.80) : Theme.glassEdge
+                    ListView {
+                        id: libraryList
+                        anchors.fill: parent
+                        anchors.margins: Theme.space1
+                        clip: true
+                        spacing: 0
+                        boundsBehavior: Flickable.StopAtBounds
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        model: root.library ? root.shownPayloads() : []
 
-                        RowLayout {
-                            id: payloadRow
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            anchors.leftMargin: 16
-                            anchors.rightMargin: 12
-                            spacing: 14
-
-                            // Its sign: a glass disc, the accent when it is on
-                            // the console.
-                            Rectangle {
-                                Layout.alignment: Qt.AlignTop
-                                implicitWidth: 40
-                                implicitHeight: 40
-                                radius: 20
-                                color: Theme.controlFill
-                                border.width: 1
-                                border.color: payloadCard.modelData.installed ? Theme.alpha(Theme.accent, 0.55)
-                                            : Theme.light ? Qt.rgba(1, 1, 1, 0.95) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.10)
-                                Icon {
-                                    anchors.centerIn: parent
-                                    name: "zap"
-                                    size: 17
-                                    color: payloadCard.modelData.installed ? (Theme.light ? Qt.darker(Theme.accent, 1.3) : Theme.accent) : Theme.ink
-                                }
+                        delegate: Item {
+                            id: payloadItem
+                            required property var modelData
+                            required property int index
+                            width: libraryList.width
+                            implicitHeight: payloadRow.implicitHeight
+                            height: implicitHeight
+                            EngravedRule {
+                                visible: payloadItem.index > 0
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.leftMargin: Theme.rowPadding
+                                anchors.rightMargin: Theme.space2
+                                z: 1
                             }
 
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 4
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 8
-                                    Text {
-                                        Layout.fillWidth: implicitWidth > width
-                                        Layout.maximumWidth: implicitWidth
-                                        elide: Text.ElideRight
-                                        text: payloadCard.modelData.name
-                                        color: Theme.ink
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 16
-                                        font.weight: Font.Bold
-                                        font.letterSpacing: -0.2
-                                    }
-                                    Tag {
-                                        visible: payloadCard.modelData.version.length > 0
-                                        text: payloadCard.modelData.version
-                                        mono: true
-                                    }
-                                    Tag {
-                                        visible: payloadCard.modelData.installed
-                                        tone: payloadCard.modelData.update ? "accent" : "ok"
-                                        iconName: payloadCard.modelData.update ? "arrow-up" : "check"
-                                        text: payloadCard.modelData.update
-                                              ? qsTr("Update: %1 → %2").arg(payloadCard.modelData.installedVersion)
-                                                .arg(payloadCard.modelData.version)
-                                              : qsTr("Installed", "a payload on the console")
-                                    }
-                                    Item { Layout.fillWidth: true }
+                            ListRow {
+                                id: payloadRow
+                                readonly property var payload: payloadItem.modelData
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                title: payload.name + (payload.version.length > 0 ? "  " + payload.version : "")
+                                titleMono: true
+                                // A tool from its author's own release: where from and its
+                                // licence; else what it does, its kind and date.
+                                meta: (payload.origin || "").length > 0
+                                      ? qsTr("From %1 · licence: %2").arg(payload.origin || "")
+                                            .arg((payload.licence || "").length > 0 ? payload.licence
+                                                                                    : qsTr("none stated in its repository"))
+                                      : [payload.category, payload.lastUpdate, payload.description]
+                                        .filter(function (t) { return t && t.length > 0 }).join("  ·  ")
+
+                                Tag {
+                                    visible: payloadRow.payload.installed
+                                    maximumWidth: Theme.placeCard
+                                    tone: payloadRow.payload.update ? "accent" : "ok"
+                                    iconName: payloadRow.payload.update ? "arrow-up" : "check-circle"
+                                    text: payloadRow.payload.update
+                                          ? qsTr("Update: %1 → %2").arg(payloadRow.payload.installedVersion)
+                                            .arg(payloadRow.payload.version)
+                                          : qsTr("Installed", "a payload on the console")
+                                    ToolTip.visible: installedHover.hovered
+                                    ToolTip.text: qsTr("in %1").arg(root.copyLine(payloadRow.payload))
+                                    ToolTip.delay: Theme.tooltipDelay
+                                    Accessible.description: ToolTip.text
+                                    HoverHandler { id: installedHover }
                                 }
-                                Text {
-                                    Layout.fillWidth: true
-                                    wrapMode: Text.WordWrap
-                                    text: payloadCard.modelData.description
-                                    color: Theme.text
-                                    font.pixelSize: 12
+                                // New versions without asking again, once agreed to.
+                                StyledCheck {
+                                    objectName: "autoUpdateSwitch"
+                                    Layout.fillWidth: false
+                                    visible: payloadRow.payload.agreed === true
+                                    text: checked ? qsTr("Auto", "updates without asking") : qsTr("Manual", "asks before each update")
+                                    labelColor: Theme.textSecondary
+                                    font: Theme.typeCaption
+                                    checked: payloadRow.payload.autoUpdate === true
+                                    Accessible.name: qsTr("Update automatically")
+                                    ToolTip.visible: hovered
+                                    ToolTip.text: qsTr("Newer versions are downloaded without asking again, still "
+                                                       + "checked against the SHA-256 of their release.")
+                                    ToolTip.delay: Theme.tooltipDelay
+                                    onToggled: payloads.setAutoUpdate(payloadRow.payload.name, checked)
                                 }
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 8
-                                    Text {
-                                        text: payloadCard.modelData.category
-                                        color: Theme.brass
-                                        font.pixelSize: Theme.fontEyebrow
-                                        font.weight: Font.Bold
-                                        font.letterSpacing: Theme.eyebrowSpacing
-                                        font.capitalization: Font.AllUppercase
-                                    }
-                                    Text {
-                                        visible: payloadCard.modelData.lastUpdate.length > 0
-                                        text: payloadCard.modelData.lastUpdate
-                                        color: Theme.textSecondary
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 11
-                                    }
-                                    Text {
-                                        Layout.fillWidth: true
-                                        visible: payloadCard.modelData.installed
-                                        elide: Text.ElideRight
-                                        text: qsTr("in %1").arg(root.copyLine(payloadCard.modelData))
-                                        color: Theme.textSecondary
-                                        font.pixelSize: 11
-                                    }
-                                    Item { Layout.fillWidth: true; visible: !payloadCard.modelData.installed }
+                                StyledToolButton {
+                                    visible: payloadRow.payload.source.length > 0
+                                    chip: true
+                                    iconName: "external-link"
+                                    ToolTip.visible: hovered
+                                    ToolTip.text: qsTr("Its page, at its author's")
+                                    ToolTip.delay: Theme.tooltipDelay
+                                    Accessible.name: ToolTip.text
+                                    onClicked: Qt.openUrlExternally(payloadRow.payload.source)
                                 }
-                                // A tool from its author's own release: where from,
-                                // its licence, and whether new versions need asking.
-                                RowLayout {
-                                    visible: (payloadCard.modelData.origin || "").length > 0
-                                    Layout.fillWidth: true
-                                    spacing: 8
-                                    Text {
-                                        Layout.fillWidth: true
-                                        wrapMode: Text.WordWrap
-                                        textFormat: Text.PlainText
-                                        text: qsTr("From %1 · licence: %2").arg(payloadCard.modelData.origin || "")
-                                              .arg((payloadCard.modelData.licence || "").length > 0
-                                                   ? payloadCard.modelData.licence : qsTr("none stated in its repository"))
-                                        color: Theme.textSecondary
-                                        font.pixelSize: 11
-                                    }
-                                    StyledCheck {
-                                        objectName: "autoUpdateSwitch"
-                                        Layout.fillWidth: false
-                                        visible: payloadCard.modelData.agreed === true
-                                        text: qsTr("Update automatically")
-                                        checked: payloadCard.modelData.autoUpdate === true
-                                        ToolTip.visible: hovered
-                                        ToolTip.text: qsTr("Newer versions are downloaded without asking again, still "
-                                                           + "checked against the SHA-256 of their release.")
-                                        onToggled: payloads.setAutoUpdate(payloadCard.modelData.name, checked)
-                                    }
+                                StyledButton {
+                                    id: runButton
+                                    visible: payloadRow.payload.sendable
+                                    chip: true
+                                    iconName: "play"
+                                    text: qsTr("Run")
+                                    enabled: !payloads.busy && payloads.target.length > 0
+                                    ToolTip.visible: hovered
+                                    ToolTip.text: qsTr("Run it now, without installing it (port %1)")
+                                                  .arg(payloadRow.payload.port)
+                                    ToolTip.delay: Theme.tooltipDelay
+                                    onClicked: payloadRow.payload.askFirst
+                                               ? fetchConsent.ask(payloadRow.payload, "")
+                                               : payloads.runFromCatalog(payloadRow.payload.name)
                                 }
-                            }
-                            StyledToolButton {
-                                visible: payloadCard.modelData.source.length > 0
-                                iconName: "external-link"
-                                ToolTip.visible: hovered
-                                ToolTip.text: qsTr("Its page, at its author's")
-                                Accessible.name: ToolTip.text
-                                onClicked: Qt.openUrlExternally(payloadCard.modelData.source)
-                            }
-                            StyledToolButton {
-                                visible: payloadCard.modelData.sendable
-                                iconName: "play"
-                                enabled: !payloads.busy && payloads.target.length > 0
-                                ToolTip.visible: hovered
-                                ToolTip.text: qsTr("Run it now, without installing it (port %1)")
-                                              .arg(payloadCard.modelData.port)
-                                Accessible.name: ToolTip.text
-                                onClicked: payloadCard.modelData.askFirst
-                                           ? fetchConsent.ask(payloadCard.modelData, "")
-                                           : payloads.runFromCatalog(payloadCard.modelData.name)
-                            }
-                            StyledButton {
-                                id: installButton
-                                iconName: payloadCard.modelData.update ? "arrow-up" : "download"
-                                text: payloadCard.modelData.update ? qsTr("Update…")
-                                      : payloadCard.modelData.installed ? qsTr("Install again…") : qsTr("Install…")
-                                primary: payloadCard.modelData.update
-                                enabled: !payloads.busy && root.online
-                                ToolTip.visible: hovered
-                                ToolTip.text: qsTr("Put it in a folder on the console")
-                                onClicked: installMenu.ask(payloadCard.modelData, installButton)
+                                StyledButton {
+                                    id: installButton
+                                    chip: true
+                                    minimumWidth: installSizer.implicitWidth
+                                    iconName: payloadRow.payload.update ? "arrow-up" : "download"
+                                    text: payloadRow.payload.update ? qsTr("Update…")
+                                          : payloadRow.payload.installed ? qsTr("Install again…") : qsTr("Install…")
+                                    primary: payloadRow.payload.update
+                                    enabled: !payloads.busy && root.online
+                                    ToolTip.visible: hovered
+                                    ToolTip.text: qsTr("Put it in a folder on the console")
+                                    ToolTip.delay: Theme.tooltipDelay
+                                    onClicked: installMenu.ask(payloadRow.payload, installButton)
+                                }
                             }
                         }
                     }
@@ -1241,6 +1066,59 @@ Item {
 
     // ───────────────────────────── menus and dialogs
 
+    // The rest of a file's row: everything it can do, the destructive one last.
+    Menu {
+        id: fileMenu
+        property var file: ({ name: "", path: "", sendable: false, source: "" })
+        function ask(f, from) {
+            file = f
+            popup(from, 0, from.height + Theme.space1)
+        }
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: Plate {
+            implicitWidth: Theme.listRowWidth * 2 / 3
+            level: "overlay"
+        }
+        StyledMenuItem {
+            visible: fileMenu.file.sendable === true
+            height: visible ? implicitHeight : 0
+            text: qsTr("Run it now (port %1)").arg(fileMenu.file.port)
+            iconName: "play"
+            enabled: !payloads.busy
+            onTriggered: payloads.sendFromConsole(fileMenu.file.path, 0)
+        }
+        StyledMenuItem {
+            text: qsTr("Download to this PC")
+            iconName: "download"
+            enabled: !payloads.busy
+            onTriggered: payloads.download(fileMenu.file.path)
+        }
+        StyledMenuItem {
+            visible: (fileMenu.file.source || "").length > 0
+            height: visible ? implicitHeight : 0
+            text: qsTr("Its page, at its author's")
+            iconName: "external-link"
+            onTriggered: Qt.openUrlExternally(fileMenu.file.source)
+        }
+        StyledMenuItem {
+            text: qsTr("Rename")
+            iconName: "pencil"
+            enabled: !payloads.busy
+            onTriggered: renameDialog.ask(fileMenu.file)
+        }
+        MenuSeparator {
+            contentItem: EngravedRule {}
+        }
+        StyledMenuItem {
+            text: qsTr("Delete from the console…")
+            iconName: "trash"
+            danger: true
+            enabled: !payloads.busy
+            onTriggered: deleteDialog.ask(fileMenu.file)
+        }
+    }
+
     // Where a payload from the library goes.
     Menu {
         id: installMenu
@@ -1249,7 +1127,7 @@ Item {
         function ask(p, from) {
             payload = p
             choices = root.installFolders(p.filename)
-            popup(from, 0, from.height + 4)
+            popup(from, 0, from.height + Theme.space1)
         }
         function copyIn(folderId) {
             for (var i = 0; i < payload.copies.length; ++i)
@@ -1257,9 +1135,12 @@ Item {
                     return payload.copies[i]
             return null
         }
-        topPadding: 8
-        bottomPadding: 8
-        background: ShelfTile.MenuGlass { implicitWidth: 320 }
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: Plate {
+            implicitWidth: Theme.listRowWidth * 5 / 6
+            level: "overlay"
+        }
         Instantiator {
             model: installMenu.choices
             delegate: StyledMenuItem {
@@ -1320,9 +1201,12 @@ Item {
 
     Menu {
         id: addStepMenu
-        topPadding: 8
-        bottomPadding: 8
-        background: ShelfTile.MenuGlass { implicitWidth: 280 }
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: Plate {
+            implicitWidth: Theme.listRowWidth * 3 / 4
+            level: "overlay"
+        }
         Instantiator {
             model: orderDialog.unlisted
             delegate: StyledMenuItem {
@@ -1343,9 +1227,12 @@ Item {
 
     Menu {
         id: consoleMenu
-        topPadding: 8
-        bottomPadding: 8
-        background: ShelfTile.MenuGlass { implicitWidth: 280 }
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: Plate {
+            implicitWidth: Theme.listRowWidth * 3 / 4
+            level: "overlay"
+        }
         Instantiator {
             model: payloads.consoles
             delegate: StyledMenuItem {
@@ -1390,86 +1277,111 @@ Item {
     }
 
     // A payload from this PC: which file, to which port.
-    Dialog {
+    GlassDialog {
         id: pcPayloadDialog
         property string file: ""
-        readonly property string fileName: file.length > 0 ? decodeURIComponent(file.split("/").pop()) : ""
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(520, parent.width - 32)
-        modal: true
-        padding: 0
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: DialogHeader {
-            title: qsTr("Run a payload from this PC")
-            dialog: pcPayloadDialog
-        }
+        readonly property var parts: file.length > 0 ? decodeURIComponent(file.replace(/^file:\/\/(\/(?=[A-Za-z]:))?/, "")).split("/") : []
+        readonly property string fileName: parts.length > 0 ? parts[parts.length - 1] : ""
+        readonly property string folder: parts.length > 1 ? parts.slice(0, -1).join("/") : ""
+        title: qsTr("Run a payload from this PC")
+        size: "small"
         contentItem: ColumnLayout {
-            spacing: 10
-            Text {
+            spacing: Theme.space3
+            // The file: its name and folder, and choosing another.
+            Rectangle {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.topMargin: 6
-                wrapMode: Text.WordWrap
-                color: Theme.textSecondary
-                font.pixelSize: 12
-                text: root.ps5
-                      ? qsTr("ELF payloads go to the ELF loader (port 9021, etaHEN's or elfldr); .bin to the "
-                             + "exploit's loader (9020); .lua to 9026, .jar to 9025, .js to 50000.")
-                      : qsTr("Payloads go to GoldHEN's BinLoader, port 9090: turn it on in GoldHEN's settings.")
+                implicitHeight: Theme.rowHeightTwoLine
+                radius: Theme.radiusRow
+                color: Theme.surfaceSunken
+                border.width: Theme.hairline
+                border.color: Theme.strokeSubtle
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: Theme.rowPadding
+                    anchors.rightMargin: Theme.space2
+                    spacing: Theme.space3
+                    Icon {
+                        name: "file"
+                        size: Theme.iconControl
+                        color: Theme.textSecondary
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        ElideText {
+                            Layout.fillWidth: true
+                            elide: Text.ElideMiddle
+                            text: pcPayloadDialog.fileName.length > 0 ? pcPayloadDialog.fileName : qsTr("No file chosen yet")
+                            color: pcPayloadDialog.fileName.length > 0 ? Theme.textPrimary : Theme.textSecondary
+                            font: pcPayloadDialog.fileName.length > 0 ? Theme.typeMono : Theme.typeBody
+                        }
+                        ElideText {
+                            Layout.fillWidth: true
+                            visible: pcPayloadDialog.folder.length > 0
+                            elide: Text.ElideMiddle
+                            text: pcPayloadDialog.folder
+                            color: Theme.textSecondary
+                            font: Theme.typeMonoSmall
+                        }
+                    }
+                    StyledButton {
+                        chip: true
+                        subtle: true
+                        iconName: "folder-open"
+                        text: qsTr("Choose the file…")
+                        onClicked: pcFileDialog.open()
+                    }
+                }
+            }
+            Eyebrow {
+                text: qsTr("Port")
             }
             RowLayout {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                spacing: 10
-                StyledButton {
-                    iconName: "folder-open"
-                    text: pcPayloadDialog.fileName.length > 0 ? pcPayloadDialog.fileName : qsTr("Choose the file…")
-                    Layout.fillWidth: true
-                    onClicked: pcFileDialog.open()
-                }
-                Text { text: qsTr("Port"); color: Theme.textMuted; font.pixelSize: 12 }
+                spacing: Theme.space3
                 StyledField {
                     id: portField
-                    Layout.preferredWidth: 90
+                    Layout.preferredWidth: Theme.factLabelWidth
+                    Layout.alignment: Qt.AlignTop
+                    mono: true
                     text: root.ps5 ? "9021" : "9090"
                     inputMethodHints: Qt.ImhDigitsOnly
                     validator: IntValidator { bottom: 1; top: 65535 }
+                    Accessible.name: qsTr("Port")
+                }
+                Text {
+                    Layout.fillWidth: true
+                    Layout.minimumHeight: Theme.controlHeight
+                    verticalAlignment: Text.AlignVCenter
+                    wrapMode: Text.WordWrap
+                    color: Theme.textSecondary
+                    font: Theme.typeCaption
+                    text: root.ps5
+                          ? qsTr("ELF payloads go to the ELF loader (port 9021, etaHEN's or elfldr); .bin to the "
+                                 + "exploit's loader (9020); .lua to 9026, .jar to 9025, .js to 50000.")
+                          : qsTr("Payloads go to GoldHEN's BinLoader, port 9090: turn it on in GoldHEN's settings.")
                 }
             }
-            Item { implicitHeight: 4 }
         }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    onClicked: pcPayloadDialog.close()
-                }
-                StyledButton {
-                    text: qsTr("Send")
-                    iconName: "play"
-                    primary: true
-                    enabled: pcPayloadDialog.file.length > 0 && portField.acceptableInput
-                    onClicked: {
-                        payloads.sendFromPc(pcPayloadDialog.file, parseInt(portField.text))
-                        pcPayloadDialog.close()
-                    }
+        footer: GlassDialog.Footer {
+            StyledButton {
+                text: qsTr("Cancel")
+                onClicked: pcPayloadDialog.close()
+            }
+            StyledButton {
+                text: qsTr("Send")
+                iconName: "upload"
+                primary: true
+                enabled: pcPayloadDialog.file.length > 0 && portField.acceptableInput
+                onClicked: {
+                    payloads.sendFromPc(pcPayloadDialog.file, parseInt(portField.text))
+                    pcPayloadDialog.close()
                 }
             }
         }
     }
 
-    Dialog {
+    GlassDialog {
         id: renameDialog
         property string path: ""
         property string name: ""
@@ -1481,130 +1393,53 @@ Item {
             renameField.forceActiveFocus()
             renameField.selectAll()
         }
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(460, parent.width - 32)
-        modal: true
-        padding: 0
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: DialogHeader {
-            title: qsTr("Rename %1").arg(renameDialog.name)
-            dialog: renameDialog
+        title: qsTr("Rename %1").arg(renameDialog.name)
+        size: "small"
+        contentItem: StyledField {
+            id: renameField
+            mono: true
+            Accessible.name: qsTr("Rename %1").arg(renameDialog.name)
+            onAccepted: renameButton.clicked()
         }
-        contentItem: ColumnLayout {
-            StyledField {
-                id: renameField
-                Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.topMargin: 8
-                Layout.bottomMargin: 8
-                onAccepted: renameButton.clicked()
+        footer: GlassDialog.Footer {
+            StyledButton {
+                text: qsTr("Cancel")
+                onClicked: renameDialog.close()
             }
-        }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    onClicked: renameDialog.close()
-                }
-                StyledButton {
-                    id: renameButton
-                    text: qsTr("Rename")
-                    primary: true
-                    enabled: renameField.text.trim().length > 0 && renameField.text.indexOf("/") < 0
-                             && renameField.text.trim() !== renameDialog.name
-                    onClicked: {
-                        payloads.rename(renameDialog.path, renameField.text.trim())
-                        renameDialog.close()
-                    }
+            StyledButton {
+                id: renameButton
+                text: qsTr("Rename")
+                primary: true
+                enabled: renameField.text.trim().length > 0 && renameField.text.indexOf("/") < 0
+                         && renameField.text.trim() !== renameDialog.name
+                onClicked: {
+                    payloads.rename(renameDialog.path, renameField.text.trim())
+                    renameDialog.close()
                 }
             }
         }
     }
 
-    Dialog {
+    // Deleting a file from the console: asked first, Cancel the default.
+    ConfirmDialog {
         id: deleteDialog
-        property var file: ({ name: "", path: "", critical: false })
         function ask(f) {
-            file = f
+            payload = f.path
+            heading = qsTr("Delete %1 from the console?").arg(f.name)
+            warning = f.critical === true
+                      ? qsTr("This is the jailbreak itself: without it, GoldHEN does not come back after a "
+                             + "restart until it is copied there again.") : ""
             open()
         }
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(480, parent.width - 32)
-        modal: true
-        padding: 0
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: DialogHeader {
-            title: qsTr("Delete %1 from the console?").arg(deleteDialog.file.name)
-            dialog: deleteDialog
-        }
-        contentItem: ColumnLayout {
-            spacing: 8
-            Text {
-                Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.topMargin: 6
-                wrapMode: Text.WordWrap
-                color: Theme.textSecondary
-                font.pixelSize: 13
-                text: qsTr("It goes from the console, and from the lists that start it by itself. Download it "
-                           + "first if you have no other copy.")
-            }
-            Text {
-                visible: deleteDialog.file.critical === true
-                Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                wrapMode: Text.WordWrap
-                color: Theme.error
-                font.pixelSize: 13
-                font.weight: Font.DemiBold
-                text: qsTr("This is the jailbreak itself: without it, GoldHEN does not come back after a "
-                           + "restart until it is copied there again.")
-            }
-            Item { implicitHeight: 4 }
-        }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    onClicked: deleteDialog.close()
-                }
-                StyledButton {
-                    text: qsTr("Delete")
-                    iconName: "trash"
-                    danger: true
-                    solid: true
-                    onClicked: {
-                        payloads.remove(deleteDialog.file.path)
-                        deleteDialog.close()
-                    }
-                }
-            }
-        }
+        body: qsTr("It goes from the console, and from the lists that start it by itself. Download it "
+                   + "first if you have no other copy.")
+        confirmText: qsTr("Delete")
+        confirmIcon: "trash"
+        onConfirmed: (path) => payloads.remove(path)
     }
 
     // A settings file, as text.
-    Dialog {
+    GlassDialog {
         id: editor
         property string path: ""
         property string original: ""
@@ -1615,75 +1450,55 @@ Item {
             open()
             editorArea.forceActiveFocus()
         }
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(760, parent.width - 48)
-        height: Math.min(620, parent.height - 48)
-        modal: true
-        padding: 0
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: DialogHeader {
-            title: editor.path
-            dialog: editor
-        }
-        contentItem: Item {
-            ScrollView {
-                anchors.fill: parent
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                anchors.topMargin: 4
-                TextArea {
-                    id: editorArea
-                    wrapMode: TextEdit.NoWrap
-                    selectByMouse: true
-                    color: Theme.text
-                    selectionColor: Theme.alpha(Theme.accent, 0.4)
-                    font.family: Theme.fontMono
-                    font.pixelSize: 13
-                    background: Rectangle {
-                        color: Theme.panelAltFill
-                        border.color: Theme.border
-                        radius: 8
-                    }
+        title: editor.path
+        size: "large"
+        height: Math.min(Theme.dialogMaxHeight, parent ? parent.height - 2 * Theme.space6 : Theme.dialogMaxHeight)
+        contentItem: ScrollView {
+            TextArea {
+                id: editorArea
+                wrapMode: TextEdit.NoWrap
+                selectByMouse: true
+                color: Theme.textPrimary
+                selectionColor: Theme.accentSubtle
+                selectedTextColor: Theme.textPrimary
+                font: Theme.typeMono
+                padding: Theme.space3
+                Accessible.name: editor.path
+                background: Rectangle {
+                    color: Theme.surfaceSunken
+                    border.width: Theme.hairline
+                    border.color: editorArea.activeFocus ? Theme.strokeControl : Theme.strokeSubtle
+                    radius: Theme.radiusRow
                 }
             }
         }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                Text {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: editorArea.text !== editor.original ? qsTr("Changed — saving puts it on the console.") : ""
-                    color: Theme.textSecondary
-                    font.pixelSize: 12
-                }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    onClicked: editor.close()
-                }
-                StyledButton {
-                    text: qsTr("Save on the console")
-                    iconName: "save"
-                    primary: true
-                    enabled: editorArea.text !== editor.original && !payloads.busy
-                    onClicked: {
-                        payloads.saveText(editor.path, editorArea.text)
-                        editor.close()
-                    }
+        footer: GlassDialog.Footer {
+            leading: Text {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: editorArea.text !== editor.original ? qsTr("Changed — saving puts it on the console.") : ""
+                color: Theme.textSecondary
+                font: Theme.typeCaption
+            }
+            StyledButton {
+                text: qsTr("Cancel")
+                onClicked: editor.close()
+            }
+            StyledButton {
+                text: qsTr("Save on the console")
+                iconName: "save"
+                primary: true
+                enabled: editorArea.text !== editor.original && !payloads.busy
+                onClicked: {
+                    payloads.saveText(editor.path, editorArea.text)
+                    editor.close()
                 }
             }
         }
     }
 
     // An autoload list: which start, in what order, and the wait before each.
-    Dialog {
+    GlassDialog {
         id: orderDialog
         // The list asked for: its text opens this, not the editor.
         property string pending: ""
@@ -1721,159 +1536,122 @@ Item {
                 out.push({ name: orderSteps.get(i).name, delayMs: orderSteps.get(i).delayMs })
             return out
         }
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(620, parent.width - 48)
-        modal: true
-        padding: 0
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: DialogHeader {
-            title: qsTr("%1: order and waits").arg(orderDialog.listTitle)
-            dialog: orderDialog
-        }
+        title: qsTr("%1: order and waits").arg(orderDialog.listTitle)
+        size: "medium"
         contentItem: ColumnLayout {
-            spacing: 10
+            spacing: Theme.space3
             Text {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.topMargin: 6
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
-                font.pixelSize: 12
+                font: Theme.typeBody
                 text: qsTr("They start from the top. The wait holds one back, in milliseconds (1000 is one second): "
                            + "for a payload that needs the one before it running first.")
             }
             ListView {
                 id: stepList
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.preferredHeight: Math.min(contentHeight, 340)
+                Layout.preferredHeight: Math.min(contentHeight, Theme.dialogListMaxHeight)
+                visible: orderSteps.count > 0
                 clip: true
-                spacing: 4
+                spacing: Theme.space1
                 boundsBehavior: Flickable.StopAtBounds
                 model: orderSteps
-                delegate: Rectangle {
+                delegate: RowLayout {
                     id: stepRow
                     required property int index
                     required property string name
                     required property int delayMs
                     width: stepList.width
-                    implicitHeight: 44
-                    radius: 10
-                    color: Theme.panelAltFill
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 4
-                        spacing: 8
-                        Text {
-                            text: (stepRow.index + 1) + "."
-                            color: Theme.textSecondary
-                            font.pixelSize: 12
-                            Layout.preferredWidth: 22
+                    height: Theme.rowHeight
+                    spacing: Theme.space2
+                    Tag {
+                        text: String(stepRow.index + 1)
+                        mono: true
+                    }
+                    ElideText {
+                        Layout.fillWidth: true
+                        elide: Text.ElideMiddle
+                        text: stepRow.name
+                        font: Theme.typeMono
+                    }
+                    Text { text: qsTr("wait"); color: Theme.textSecondary; font: Theme.typeCaption }
+                    StyledField {
+                        Layout.preferredWidth: Theme.factLabelWidth - Theme.space4
+                        horizontalAlignment: TextInput.AlignRight
+                        mono: true
+                        inputMethodHints: Qt.ImhDigitsOnly
+                        validator: IntValidator { bottom: 0; top: 600000 }
+                        Accessible.name: qsTr("wait") + " " + stepRow.name
+                        Component.onCompleted: text = stepRow.delayMs
+                        onTextEdited: {
+                            orderSteps.setProperty(stepRow.index, "delayMs", parseInt(text) || 0)
+                            orderDialog.touch()
                         }
-                        Text {
-                            Layout.fillWidth: true
-                            elide: Text.ElideMiddle
-                            text: stepRow.name
-                            color: Theme.text
-                            font.pixelSize: 13
-                        }
-                        Text { text: qsTr("wait"); color: Theme.textMuted; font.pixelSize: 12 }
-                        StyledField {
-                            Layout.preferredWidth: 84
-                            implicitHeight: 32
-                            horizontalAlignment: TextInput.AlignRight
-                            inputMethodHints: Qt.ImhDigitsOnly
-                            validator: IntValidator { bottom: 0; top: 600000 }
-                            Component.onCompleted: text = stepRow.delayMs
-                            onTextEdited: {
-                                orderSteps.setProperty(stepRow.index, "delayMs", parseInt(text) || 0)
-                                orderDialog.touch()
-                            }
-                        }
-                        Text { text: qsTr("ms"); color: Theme.textMuted; font.pixelSize: 12 }
-                        StyledToolButton {
-                            iconName: "arrow-up"
-                            iconSize: 16
-                            enabled: stepRow.index > 0
-                            onClicked: { orderSteps.move(stepRow.index, stepRow.index - 1, 1); orderDialog.touch() }
-                        }
-                        StyledToolButton {
-                            iconName: "arrow-down"
-                            iconSize: 16
-                            enabled: stepRow.index < orderSteps.count - 1
-                            onClicked: { orderSteps.move(stepRow.index, stepRow.index + 1, 1); orderDialog.touch() }
-                        }
-                        StyledToolButton {
-                            iconName: "close"
-                            iconSize: 16
-                            danger: true
-                            ToolTip.visible: hovered
-                            ToolTip.text: qsTr("Take it out: it no longer starts by itself")
-                            onClicked: { orderSteps.remove(stepRow.index); orderDialog.touch() }
-                        }
+                    }
+                    Text { text: qsTr("ms"); color: Theme.textSecondary; font: Theme.typeCaption }
+                    StyledToolButton {
+                        chip: true
+                        iconName: "arrow-up"
+                        enabled: stepRow.index > 0
+                        Accessible.name: qsTr("Start it earlier")
+                        onClicked: { orderSteps.move(stepRow.index, stepRow.index - 1, 1); orderDialog.touch() }
+                    }
+                    StyledToolButton {
+                        chip: true
+                        iconName: "arrow-down"
+                        enabled: stepRow.index < orderSteps.count - 1
+                        Accessible.name: qsTr("Start it later")
+                        onClicked: { orderSteps.move(stepRow.index, stepRow.index + 1, 1); orderDialog.touch() }
+                    }
+                    StyledToolButton {
+                        chip: true
+                        iconName: "close"
+                        danger: true
+                        ToolTip.visible: hovered
+                        ToolTip.text: qsTr("Take it out: it no longer starts by itself")
+                        ToolTip.delay: Theme.tooltipDelay
+                        Accessible.name: ToolTip.text
+                        onClicked: { orderSteps.remove(stepRow.index); orderDialog.touch() }
                     }
                 }
             }
             Text {
                 visible: orderSteps.count === 0
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
-                font.pixelSize: 13
+                font: Theme.typeBody
                 text: qsTr("Nothing starts by itself from here yet.")
             }
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                StyledButton {
-                    id: addStepButton
-                    chip: true
-                    iconName: "plus"
-                    text: qsTr("Add a file from the folder")
-                    enabled: orderDialog.unlisted.length > 0
-                    onClicked: addStepMenu.popup(addStepButton, 0, addStepButton.height + 4)
-                }
-                Item { Layout.fillWidth: true }
+            StyledButton {
+                id: addStepButton
+                chip: true
+                iconName: "plus"
+                text: qsTr("Add a file from the folder")
+                enabled: orderDialog.unlisted.length > 0
+                onClicked: addStepMenu.popup(addStepButton, 0, addStepButton.height + Theme.space1)
             }
-            Item { implicitHeight: 2 }
         }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                Text {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: orderDialog.path
-                    color: Theme.textSecondary
-                    font.pixelSize: 11
-                    font.family: Theme.fontMono
-                }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    onClicked: orderDialog.close()
-                }
-                StyledButton {
-                    text: qsTr("Save on the console")
-                    iconName: "save"
-                    primary: true
-                    enabled: orderDialog.revision > 0 && !payloads.busy
-                    onClicked: {
-                        payloads.saveText(orderDialog.path, payloads.autoloadText(orderDialog.steps(), orderDialog.original))
-                        orderDialog.close()
-                    }
+        footer: GlassDialog.Footer {
+            leading: ElideText {
+                Layout.fillWidth: true
+                text: orderDialog.path
+                color: Theme.textSecondary
+                font: Theme.typeMonoSmall
+            }
+            StyledButton {
+                text: qsTr("Cancel")
+                onClicked: orderDialog.close()
+            }
+            StyledButton {
+                text: qsTr("Save on the console")
+                iconName: "save"
+                primary: true
+                enabled: orderDialog.revision > 0 && !payloads.busy
+                onClicked: {
+                    payloads.saveText(orderDialog.path, payloads.autoloadText(orderDialog.steps(), orderDialog.original))
+                    orderDialog.close()
                 }
             }
         }
