@@ -30,7 +30,6 @@ Item {
     readonly property string corruptionWarning: qsTr("ShadowMountPlus's authors warn that mounting images can cause "
         + "shutdown problems and data corruption, especially on the internal drive and on older firmware. Back up "
         + "your saves first (Save vault). An external USB drive is recommended.")
-    readonly property color warnInk: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
 
     // The page asks when it opens, and again each time it is shown.
     onVisibleChanged: if (visible) shadowMount.refresh()
@@ -136,9 +135,9 @@ Item {
         id: moveMenu
         objectName: "smpMoveMenu"
         property var game: ({})
-        topPadding: 8
-        bottomPadding: 8
-        background: ShelfTile.MenuGlass { implicitWidth: 360 }
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: ShelfTile.MenuGlass { implicitWidth: Theme.listRowWidth }
         Instantiator {
             model: moveMenu.game.titleId !== undefined ? root.moveTargets(moveMenu.game) : []
             delegate: StyledMenuItem {
@@ -185,170 +184,113 @@ Item {
         onAccepted: root.picked = root.picked.concat([selectedFolder.toString()])
     }
 
+    // The page, straight on the sheet (in the main area the sheet is the
+    // frame; over Remote Play the overlay is).
     ColumnLayout {
         anchors.fill: parent
-        anchors.leftMargin: root.framed ? Theme.gutter : 18
-        anchors.rightMargin: root.framed ? Theme.gutter : 18
-        anchors.topMargin: root.framed ? 22 : 18
-        anchors.bottomMargin: root.framed ? 12 : 14
-        spacing: 14
+        anchors.leftMargin: root.framed ? Theme.space6 : 0
+        anchors.rightMargin: root.framed ? Theme.space6 : 0
+        anchors.topMargin: root.framed ? Theme.space6 : 0
+        anchors.bottomMargin: root.framed ? Theme.space3 : 0
+        spacing: Theme.space4
 
+        // Over Remote Play the overlay names the page: only the summary and the actions.
         PageHeader {
-            id: pageHeader
-            visible: root.framed
-            eyebrow: qsTr("Console tools · Experimental")
-            title: qsTr("ShadowMountPlus")
-            iconName: "hard-drive"
-            // The page header shows no group label: "Experimental" leads the summary.
+            title: root.framed ? qsTr("ShadowMountPlus") : ""
+            rule: false
+            // "Experimental" leads the summary.
             subtitle: qsTr("Experimental") + " · "
                       + (root.found ? qsTr("%1 · version %2").arg(shadowMount.consoleName).arg(shadowMount.version)
                                     : shadowMount.consoleName)
-            Item {
-                id: headerSlot
-                implicitWidth: childrenRect.width
-                implicitHeight: childrenRect.height
-            }
-        }
-        RowLayout {
-            visible: !root.framed
-            Layout.fillWidth: true
-            spacing: 12
-            Text {
-                Layout.fillWidth: true
-                elide: Text.ElideRight
-                textFormat: Text.PlainText
-                text: pageHeader.subtitle
-                color: Theme.textSecondary
-                font.pixelSize: 12
-            }
-            Item {
-                id: overlaySlot
-                implicitWidth: childrenRect.width
-                implicitHeight: childrenRect.height
-            }
-        }
-        // Not found: the state's own Ask again stands in for these.
-        Row {
-            visible: root.found
-            parent: root.framed ? headerSlot : overlaySlot
-            spacing: 8
+            // Not found: the state's own Ask again stands in for these.
             StyledButton {
-                anchors.verticalCenter: parent.verticalCenter
+                Layout.alignment: Qt.AlignVCenter
+                visible: root.found
                 iconName: "search"
                 text: qsTr("Scan now")
-                visible: root.found
                 enabled: !shadowMount.busy
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Ask ShadowMountPlus to look for games again, retrying what it gave up on")
+                ToolTip.delay: Theme.tooltipDelay
                 onClicked: shadowMount.scan()
             }
             StyledToolButton {
-                anchors.verticalCenter: parent.verticalCenter
+                Layout.alignment: Qt.AlignVCenter
+                visible: root.found
                 iconName: shadowMount.busy ? "loader" : "refresh"
                 spinning: shadowMount.busy
                 enabled: !shadowMount.busy
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Ask ShadowMountPlus again")
+                ToolTip.delay: Theme.tooltipDelay
                 Accessible.name: ToolTip.text
                 onClicked: shadowMount.refresh()
             }
         }
 
-        // ── not (yet) talking to it: what stands, and what to do
-        Plate {
+        // ── not (yet) talking to it: what stands, and what to do, in the page's place
+        Item {
             visible: !root.found
             Layout.fillWidth: true
-            radius: 16
-            implicitHeight: stateColumn.implicitHeight + 32
-            ColumnLayout {
-                id: stateColumn
-                anchors.fill: parent
-                anchors.margins: 16
-                spacing: 10
-                Text {
-                    objectName: "smpStateText"
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    textFormat: Text.PlainText
-                    color: Theme.text
-                    font.pixelSize: 13
-                    text: shadowMount.stateText.length > 0 ? shadowMount.stateText
-                                                           : qsTr("ShadowMountPlus has not been asked yet.")
-                }
-                RowLayout {
-                    spacing: 8
+            Layout.fillHeight: true
+            StateView {
+                anchors.centerIn: parent
+                width: Math.min(parent.width, Theme.stateViewWidth)
+                kind: shadowMount.state === "checking" ? "loading"
+                    : shadowMount.state === "not-ps5" ? "unsupported" : "offline"
+                title: shadowMount.state === "checking" ? shadowMount.stateText : ""
+                text: shadowMount.state === "checking" ? ""
+                    : shadowMount.stateText.length > 0 ? shadowMount.stateText
+                                                       : qsTr("ShadowMountPlus has not been asked yet.")
+                StyledButton {
                     visible: shadowMount.state !== "not-ps5" && shadowMount.state !== "checking"
-                    StyledButton {
-                        iconName: "refresh"
-                        text: qsTr("Ask again")
-                        enabled: !shadowMount.busy
-                        onClicked: shadowMount.refresh()
-                    }
-                    // Only where starting it is the way on (not a setting in its file).
-                    StyledButton {
-                        visible: shadowMount.state === "silent" || shadowMount.state === "not-found"
-                        iconName: "zap"
-                        text: qsTr("Open Payloads")
-                        onClicked: window.goTo("payloads")
-                    }
+                    iconName: "refresh"
+                    text: qsTr("Ask again")
+                    primary: true
+                    enabled: !shadowMount.busy
+                    onClicked: shadowMount.refresh()
+                }
+                // Only where starting it is the way on (not a setting in its file).
+                StyledButton {
+                    visible: shadowMount.state === "silent" || shadowMount.state === "not-found"
+                    iconName: "zap"
+                    text: qsTr("Open Payloads")
+                    onClicked: window.goTo("payloads")
                 }
             }
         }
 
-        // ── its API answers this PC: so does it any device on the network
-        Plate {
+        // ── its API answers this PC: so does it any device on the network.
+        // A standing condition, read with the page.
+        Banner {
+            objectName: "smpLanBanner"
             visible: root.found
             Layout.fillWidth: true
-            radius: 14
-            color: Theme.alpha(Theme.warn, Theme.light ? 0.12 : 0.10)
-            border.color: Theme.alpha(Theme.warn, 0.40)
-            implicitHeight: lanRow.implicitHeight + 20
-            RowLayout {
-                id: lanRow
-                anchors.fill: parent
-                anchors.margins: 10
-                anchors.leftMargin: 14
-                spacing: 10
-                Icon {
-                    Layout.alignment: Qt.AlignTop
-                    name: "warning"
-                    size: 16
-                    color: root.warnInk
-                }
-                // A standing condition, read with the page: not an alert.
-                Text {
-                    objectName: "smpLanBanner"
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    textFormat: Text.PlainText
-                    text: qsTr("ShadowMountPlus's API answers any device on your network without a password, and web "
-                               + "pages opened on those devices can use it too. It can move, uninstall and delete "
-                               + "games. Use it only on a network you trust, and turn LAN access off in its settings "
-                               + "when you don't need it.")
-                    color: Theme.text
-                    font.pixelSize: Theme.fontSmall
-                }
-            }
+            Layout.minimumHeight: implicitHeight
+            tone: "warn"
+            text: qsTr("ShadowMountPlus's API answers any device on your network without a password, and web "
+                       + "pages opened on those devices can use it too. It can move, uninstall and delete "
+                       + "games. Use it only on a network you trust, and turn LAN access off in its settings "
+                       + "when you don't need it.")
         }
 
         // ── a move: ours (followed by its id) or one started elsewhere
         Plate {
             visible: root.hasJob
             Layout.fillWidth: true
-            radius: 16
-            implicitHeight: jobColumn.implicitHeight + 28
+            implicitHeight: jobColumn.implicitHeight + 2 * padding
             ColumnLayout {
                 id: jobColumn
-                anchors.fill: parent
-                anchors.margins: 14
-                spacing: 6
+                x: parent.padding
+                y: parent.padding
+                width: parent.width - 2 * parent.padding
+                spacing: Theme.space2
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     textFormat: Text.PlainText
-                    color: Theme.ink
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
+                    color: Theme.textPrimary
+                    font: Theme.typeBodyStrong
                     text: root.job.ours ? qsTr("Moving %1 to %2").arg(root.job.name).arg(root.job.to)
                                         : root.elsewhereText(root.job)
                 }
@@ -357,23 +299,15 @@ Item {
                     wrapMode: Text.WordWrap
                     textFormat: Text.PlainText
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.fontSmall
+                    font: Theme.typeCaption
                     text: root.job.stateText + (root.job.total > 0
                           ? "  ·  " + app.queue.bytesText(root.job.processed) + " / " + app.queue.bytesText(root.job.total)
-                          : "") + (root.job.percent > 0 ? "  ·  " + Math.round(root.job.percent) + "%" : "")
-                          + (root.job.ours ? "" : "\n" + qsTr("Move and Uninstall wait for it to end."))
+                          : "") + (root.job.ours ? "" : "\n" + qsTr("Move and Uninstall wait for it to end."))
                 }
-                Rectangle {
+                ProgressTrack {
                     Layout.fillWidth: true
-                    implicitHeight: 4
-                    radius: 2
-                    color: Theme.controlFill
-                    Rectangle {
-                        width: parent.width * Math.max(0, Math.min(1, (root.job.percent || 0) / 100))
-                        height: parent.height
-                        radius: 2
-                        color: Theme.accent
-                    }
+                    value: Math.max(0, Math.min(1, (root.job.percent || 0) / 100))
+                    valueText: root.job.percent > 0 ? Math.round(root.job.percent) + " %" : ""
                 }
                 Text {
                     visible: root.job.stalled === true || root.job.quiet === true
@@ -381,8 +315,8 @@ Item {
                     wrapMode: Text.WordWrap
                     Accessible.role: Accessible.AlertMessage
                     Accessible.name: text
-                    color: root.warnInk
-                    font.pixelSize: Theme.fontSmall
+                    color: Theme.warnText
+                    font: Theme.typeCaption
                     text: root.job.stalled === true
                           ? qsTr("The console stopped answering during the move. This app keeps asking; it never "
                                  + "cancels or starts the move again on its own.")
@@ -392,7 +326,9 @@ Item {
                 // Cancelling needs an answering console, and ends once it deletes the original.
                 StyledButton {
                     visible: root.job.ours === true && root.job.stalled !== true && root.job.deleting !== true
+                    chip: true
                     enabled: root.job.cancellable === true && !shadowMount.busy
+                    maximumWidth: jobColumn.width
                     text: qsTr("Cancel the move")
                     onClicked: shadowMount.cancelMove()
                 }
@@ -402,42 +338,23 @@ Item {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
-                    font.pixelSize: 11
+                    font: Theme.typeCaption
                     text: qsTr("It cannot be cancelled now.")
                 }
             }
         }
         // How a move this app followed ended, until dismissed.
-        Plate {
+        Banner {
+            objectName: "smpOutcome"
             visible: shadowMount.outcome.length > 0
             Layout.fillWidth: true
-            radius: 14
-            color: shadowMount.outcomeError ? Theme.alpha(Theme.warn, Theme.light ? 0.12 : 0.10) : Theme.controlFill
-            border.color: shadowMount.outcomeError ? Theme.alpha(Theme.warn, 0.40) : Theme.glassEdge
-            implicitHeight: outcomeRow.implicitHeight + 20
-            RowLayout {
-                id: outcomeRow
-                anchors.fill: parent
-                anchors.margins: 10
-                anchors.leftMargin: 14
-                spacing: 10
-                Text {
-                    objectName: "smpOutcome"
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    textFormat: Text.PlainText
-                    Accessible.role: Accessible.AlertMessage
-                    Accessible.name: text
-                    text: shadowMount.outcome
-                    color: Theme.text
-                    font.pixelSize: Theme.fontSmall
-                }
-                StyledButton {
-                    Layout.alignment: Qt.AlignVCenter
-                    chip: true
-                    text: qsTr("Dismiss")
-                    onClicked: shadowMount.dismissOutcome()
-                }
+            Layout.minimumHeight: implicitHeight
+            tone: shadowMount.outcomeError ? "warn" : "ok"
+            text: shadowMount.outcome
+            StyledButton {
+                chip: true
+                text: qsTr("Dismiss")
+                onClicked: shadowMount.dismissOutcome()
             }
         }
         Text {
@@ -446,22 +363,32 @@ Item {
             wrapMode: Text.WordWrap
             textFormat: Text.PlainText
             text: shadowMount.message
-            color: shadowMount.messageError ? root.warnInk : Theme.textSecondary
-            font.pixelSize: Theme.fontSmall
+            color: shadowMount.messageError ? Theme.warnText : Theme.textSecondary
+            font: Theme.typeCaption
         }
 
-        TabBar {
-            id: tabs
+        // ── its games | an upload | its settings; the hairline runs the page's width
+        Item {
             visible: root.found
-            currentIndex: root.tab
-            onCurrentIndexChanged: root.tab = currentIndex
-            spacing: 0
-            background: ShelfTile.TabTrack {}
-            Keys.onLeftPressed: if (currentIndex > 0) --currentIndex
-            Keys.onRightPressed: if (currentIndex < count - 1) ++currentIndex
-            StyledTab { width: implicitWidth; text: qsTr("Games (%1)").arg(shadowMount.games.length) }
-            StyledTab { width: implicitWidth; text: qsTr("Upload") }
-            StyledTab { width: implicitWidth; text: qsTr("Settings") }
+            Layout.fillWidth: true
+            implicitHeight: tabs.implicitHeight
+            ShelfTile.TabTrack {
+                width: parent.width
+                height: tabs.height
+            }
+            TabBar {
+                id: tabs
+                width: Math.min(implicitWidth, parent.width)
+                currentIndex: root.tab
+                onCurrentIndexChanged: root.tab = currentIndex
+                spacing: 0
+                background: null
+                Keys.onLeftPressed: if (currentIndex > 0) --currentIndex
+                Keys.onRightPressed: if (currentIndex < count - 1) ++currentIndex
+                StyledTab { width: implicitWidth; text: qsTr("Games (%1)").arg(shadowMount.games.length) }
+                StyledTab { width: implicitWidth; text: qsTr("Upload") }
+                StyledTab { width: implicitWidth; text: qsTr("Settings") }
+            }
         }
 
         StackLayout {
@@ -470,105 +397,91 @@ Item {
             Layout.fillHeight: true
             currentIndex: root.tab
 
-            // ── Games
-            ColumnLayout {
-                spacing: 8
-                Text {
+            // ── Games: list rows on one card, as tall as they need up to the page's foot
+            Item {
+                StateView {
                     visible: shadowMount.games.length === 0
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    color: Theme.textSecondary
-                    font.pixelSize: 13
+                    anchors.centerIn: parent
+                    width: Math.min(parent.width, Theme.stateViewWidth)
+                    kind: "empty"
+                    iconName: "hard-drive"
                     text: qsTr("ShadowMountPlus lists no games yet. Send a game on the Upload tab, or put one where it "
                                + "looks (Settings tab) and press Scan now.")
                 }
-                ListView {
-                    id: gameList
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    clip: true
-                    spacing: 8
-                    boundsBehavior: Flickable.StopAtBounds
-                    model: shadowMount.games
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                    delegate: Plate {
-                        id: row
-                        required property var modelData
-                        required property int index
-                        width: gameList.width - 14
-                        radius: 14
-                        implicitHeight: rowColumn.implicitHeight + 24
-                        // The row that has the keyboard stays in sight.
-                        function follow(focused) { if (focused) gameList.positionViewAtIndex(row.index, ListView.Contain) }
-                        // An installed package has nothing to mount: no button, no reason.
-                        readonly property var reasons: {
-                            var out = []
-                            var mountWhy = modelData.mounted ? modelData.unmountWhy : modelData.mountWhy
-                            if (mountWhy.length > 0 && !modelData.installedPkg)
-                                out.push((modelData.mounted ? qsTr("Can't unmount: %1") : qsTr("Can't mount: %1"))
-                                         .arg(mountWhy))
-                            if (modelData.moveWhy.length > 0)
-                                out.push(qsTr("Can't move: %1").arg(modelData.moveWhy))
-                            if (modelData.uninstallWhy.length > 0)
-                                out.push(qsTr("Can't uninstall: %1").arg(modelData.uninstallWhy))
-                            return out
-                        }
-                        ColumnLayout {
-                            id: rowColumn
-                            anchors.fill: parent
-                            anchors.margins: 12
-                            spacing: 4
-                            Text {
-                                objectName: "smpGameName"
-                                Layout.fillWidth: true
-                                elide: Text.ElideRight
-                                textFormat: Text.PlainText
-                                text: row.modelData.name
-                                color: Theme.ink
-                                font.pixelSize: 14
-                                font.weight: Font.DemiBold
+                Plate {
+                    visible: shadowMount.games.length > 0
+                    width: parent.width
+                    height: Math.min(parent.height, gameList.contentHeight + 2 * Theme.space1)
+                    ListView {
+                        id: gameList
+                        // The rows' words on the cards' 16 px column, their buttons 16 px from the edge.
+                        anchors.fill: parent
+                        anchors.topMargin: Theme.space1
+                        anchors.bottomMargin: Theme.space1
+                        anchors.leftMargin: Theme.cardPadding - Theme.rowPadding
+                        anchors.rightMargin: Theme.cardPadding - Theme.space2
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: shadowMount.games
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        delegate: Item {
+                            id: game
+                            required property var modelData
+                            required property int index
+                            width: gameList.width
+                            height: extras.y + extras.height
+                            // The row that has the keyboard stays in sight.
+                            function follow(focused) { if (focused) gameList.positionViewAtIndex(game.index, ListView.Contain) }
+                            // An installed package has nothing to mount: no button, no reason.
+                            readonly property var reasons: {
+                                var out = []
+                                var mountWhy = modelData.mounted ? modelData.unmountWhy : modelData.mountWhy
+                                if (mountWhy.length > 0 && !modelData.installedPkg)
+                                    out.push((modelData.mounted ? qsTr("Can't unmount: %1") : qsTr("Can't mount: %1"))
+                                             .arg(mountWhy))
+                                if (modelData.moveWhy.length > 0)
+                                    out.push(qsTr("Can't move: %1").arg(modelData.moveWhy))
+                                if (modelData.uninstallWhy.length > 0)
+                                    out.push(qsTr("Can't uninstall: %1").arg(modelData.uninstallWhy))
+                                return out
                             }
-                            Text {
-                                Layout.fillWidth: true
-                                wrapMode: Text.WordWrap
-                                textFormat: Text.PlainText
-                                color: Theme.textSecondary
-                                font.pixelSize: Theme.fontSmall
-                                text: [row.modelData.titleId, row.modelData.version, row.modelData.platform,
-                                       root.sourceName(row.modelData.sourceType), root.driveName(row.modelData.drive),
-                                       row.modelData.installedPkg ? "" : row.modelData.mounted ? qsTr("mounted")
-                                                                                              : qsTr("not mounted")]
+
+                            EngravedRule {
+                                visible: game.index > 0
+                                x: Theme.rowPadding
+                                width: parent.width - Theme.rowPadding - Theme.space2
+                            }
+                            ListRow {
+                                id: gameRow
+                                width: parent.width
+                                // Its buttons are the row's actions: the row itself is not a stop.
+                                interactive: false
+                                activeFocusOnTab: false
+                                title: game.modelData.name
+                                titleObjectName: "smpGameName"
+                                meta: [game.modelData.titleId, game.modelData.version, game.modelData.platform,
+                                       root.sourceName(game.modelData.sourceType), root.driveName(game.modelData.drive),
+                                       game.modelData.installedPkg ? "" : game.modelData.mounted ? qsTr("mounted")
+                                                                                                : qsTr("not mounted")]
                                       .filter(function (part) { return part.length > 0 }).join("  ·  ")
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                elide: Text.ElideMiddle
-                                textFormat: Text.PlainText
-                                color: Theme.textSecondary
-                                font.pixelSize: 11
-                                text: row.modelData.path
-                            }
-                            RowLayout {
-                                spacing: 8
-                                Layout.topMargin: 4
                                 StyledButton {
                                     objectName: "smpMountButton"
-                                    visible: !row.modelData.installedPkg
+                                    visible: !game.modelData.installedPkg
                                     chip: true
-                                    text: row.modelData.mounted ? qsTr("Unmount") : qsTr("Mount")
-                                    enabled: !shadowMount.busy && (row.modelData.mounted ? row.modelData.unmountWhy
-                                                                                         : row.modelData.mountWhy).length === 0
-                                    onActiveFocusChanged: row.follow(activeFocus)
+                                    text: game.modelData.mounted ? qsTr("Unmount") : qsTr("Mount")
+                                    enabled: !shadowMount.busy && (game.modelData.mounted ? game.modelData.unmountWhy
+                                                                                          : game.modelData.mountWhy).length === 0
+                                    onActiveFocusChanged: game.follow(activeFocus)
                                     onClicked: {
-                                        if (row.modelData.mounted)
-                                            return shadowMount.unmount(row.modelData.titleId)
+                                        if (game.modelData.mounted)
+                                            return shadowMount.unmount(game.modelData.titleId)
                                         if (shadowMount.mountWarned)
-                                            return shadowMount.mount(row.modelData.titleId, true)
-                                        mountConfirm.heading = qsTr("Mount %1?").arg(row.modelData.name)
+                                            return shadowMount.mount(game.modelData.titleId, true)
+                                        mountConfirm.heading = qsTr("Mount %1?").arg(game.modelData.name)
                                         mountConfirm.body = qsTr("ShadowMountPlus mounts %1 from %2. This is asked once "
                                                                  + "each time the app runs.")
-                                                            .arg(row.modelData.name).arg(row.modelData.path)
-                                        mountConfirm.payload = { titleId: row.modelData.titleId }
+                                                            .arg(game.modelData.name).arg(game.modelData.path)
+                                        mountConfirm.payload = { titleId: game.modelData.titleId }
                                         mountConfirm.open()
                                     }
                                 }
@@ -577,14 +490,14 @@ Item {
                                     objectName: "smpMoveButton"
                                     chip: true
                                     text: qsTr("Move…")
-                                    enabled: !shadowMount.busy && row.modelData.moveWhy.length === 0
-                                             && root.moveTargets(row.modelData).length > 0
-                                    onActiveFocusChanged: row.follow(activeFocus)
+                                    enabled: !shadowMount.busy && game.modelData.moveWhy.length === 0
+                                             && root.moveTargets(game.modelData).length > 0
+                                    onActiveFocusChanged: game.follow(activeFocus)
                                     onClicked: {
                                         // The question opens from a menu item: the keyboard comes back here.
                                         moveConfirm.opener = moveButton
-                                        moveMenu.game = row.modelData
-                                        moveMenu.popup(moveButton, 0, moveButton.height + 4)
+                                        moveMenu.game = game.modelData
+                                        moveMenu.popup(moveButton, 0, moveButton.height + Theme.space1)
                                     }
                                 }
                                 StyledButton {
@@ -592,10 +505,10 @@ Item {
                                     chip: true
                                     danger: true
                                     text: qsTr("Uninstall…")
-                                    enabled: !shadowMount.busy && row.modelData.uninstallWhy.length === 0
-                                    onActiveFocusChanged: row.follow(activeFocus)
+                                    enabled: !shadowMount.busy && game.modelData.uninstallWhy.length === 0
+                                    onActiveFocusChanged: game.follow(activeFocus)
                                     onClicked: {
-                                        var g = row.modelData
+                                        var g = game.modelData
                                         uninstallConfirm.heading = qsTr("Uninstall %1?").arg(g.name)
                                         uninstallConfirm.body = g.installedPkg
                                             ? qsTr("%1 (%2) is an installed package. The console deletes the installed "
@@ -610,15 +523,36 @@ Item {
                                     }
                                 }
                             }
-                            // Why an action is off, in words a keyboard can reach.
-                            Text {
-                                visible: row.reasons.length > 0
-                                Layout.fillWidth: true
-                                wrapMode: Text.WordWrap
-                                textFormat: Text.PlainText
-                                color: Theme.textSecondary
-                                font.pixelSize: 11
-                                text: row.reasons.join("\n")
+                            // Where it is, and why an action is off, in words a
+                            // keyboard can reach: under the title, on its column.
+                            Column {
+                                id: extras
+                                // The row's title and meta sit this far in from its top: these
+                                // lines follow the meta as it follows the title, and end as far
+                                // from the next row.
+                                readonly property int inset: Math.round((gameRow.height - Theme.lineBody - Theme.lineCaption) / 2)
+                                x: Theme.rowPadding
+                                y: gameRow.height - inset
+                                width: parent.width - Theme.rowPadding - Theme.space2
+                                bottomPadding: inset
+                                spacing: Theme.space1
+                                ElideText {
+                                    width: parent.width
+                                    elide: Text.ElideMiddle
+                                    textFormat: Text.PlainText
+                                    color: Theme.textSecondary
+                                    font: Theme.typeMonoSmall
+                                    text: game.modelData.path
+                                }
+                                Text {
+                                    visible: game.reasons.length > 0
+                                    width: parent.width
+                                    wrapMode: Text.WordWrap
+                                    textFormat: Text.PlainText
+                                    color: Theme.textSecondary
+                                    font: Theme.typeCaption
+                                    text: game.reasons.join("\n")
+                                }
                             }
                         }
                     }
@@ -634,158 +568,233 @@ Item {
                 ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                 ColumnLayout {
                     id: uploadColumn
-                    width: parent.width - 14
-                    spacing: 10
+                    width: parent.width
+                    spacing: Theme.space4
                     Text {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         color: Theme.textSecondary
-                        font.pixelSize: Theme.fontSmall
+                        font: Theme.typeBody
                         text: qsTr("Files go over FTP in the transfers panel. An image is renamed into place only once "
                                    + "it is whole, then ShadowMountPlus is asked to scan for it.")
                     }
-                    RowLayout {
-                        spacing: 8
-                        StyledButton { iconName: "file"; text: qsTr("Choose files…"); onClicked: filesDialog.open() }
-                        StyledButton { iconName: "folder"; text: qsTr("Choose a folder…"); onClicked: folderDialog.open() }
-                        StyledButton {
-                            visible: root.picked.length > 0
-                            chip: true
-                            text: qsTr("Clear")
-                            onClicked: root.picked = []
+                    // What, then where, then Send: one card, its groups under their labels.
+                    Plate {
+                        Layout.fillWidth: true
+                        implicitHeight: uploadCard.implicitHeight + 2 * padding
+                        ColumnLayout {
+                            id: uploadCard
+                            x: parent.padding
+                            y: parent.padding
+                            width: parent.width - 2 * parent.padding
+                            spacing: Theme.space3
+                            Eyebrow { text: qsTr("What to send") }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: Theme.space2
+                                StyledButton {
+                                    iconName: "file"
+                                    text: qsTr("Choose files…")
+                                    maximumWidth: uploadCard.width
+                                    onClicked: filesDialog.open()
+                                }
+                                StyledButton {
+                                    iconName: "folder"
+                                    text: qsTr("Choose a folder…")
+                                    maximumWidth: uploadCard.width
+                                    onClicked: folderDialog.open()
+                                }
+                                StyledButton {
+                                    visible: root.picked.length > 0
+                                    subtle: true
+                                    text: qsTr("Clear")
+                                    maximumWidth: uploadCard.width
+                                    onClicked: root.picked = []
+                                }
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WrapAnywhere
+                                textFormat: Text.PlainText
+                                color: root.picked.length === 0 ? Theme.textSecondary : Theme.textPrimary
+                                font: root.picked.length === 0 ? Theme.typeCaption : Theme.typeMonoSmall
+                                text: root.picked.length === 0 ? qsTr("Nothing chosen yet.")
+                                      : root.picked.map(function (url) { return root.fileName(url) }).join("\n")
+                            }
+                            EngravedRule { Layout.fillWidth: true }
+                            Eyebrow { text: qsTr("Send to") }
+                            Text {
+                                visible: shadowMount.destinations.length === 0
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                color: Theme.textSecondary
+                                font: Theme.typeCaption
+                                text: qsTr("ShadowMountPlus lists no drive to send to.")
+                            }
+                            StyledCombo {
+                                id: driveBox
+                                objectName: "smpDriveBox"
+                                visible: shadowMount.destinations.length > 0
+                                Layout.preferredWidth: Theme.listRowWidth + Theme.space10 * 2
+                                Layout.maximumWidth: uploadCard.width
+                                readonly property var places: root.sortedDestinations()
+                                model: places.map(function (place) { return root.placeText(place) })
+                                currentIndex: -1
+                                displayText: currentIndex < 0 ? qsTr("Choose a drive") : currentText
+                                Accessible.name: qsTr("Send to")
+                                onActivated: function (index) { root.destination = places[index].path }
+                                // ComboBox sets currentIndex to 0 after a model change: the
+                                // person's choice is put back after that (or none).
+                                onModelChanged: {
+                                    currentIndex = places.findIndex(function (place) { return place.path === root.destination })
+                                    if (currentIndex < 0)
+                                        root.destination = ""
+                                }
+                            }
+                            Banner {
+                                Layout.fillWidth: true
+                                Layout.minimumHeight: implicitHeight
+                                tone: "warn"
+                                text: root.corruptionWarning
+                            }
+                            Banner {
+                                visible: root.check.problem.length > 0
+                                Layout.fillWidth: true
+                                Layout.minimumHeight: implicitHeight
+                                tone: "error"
+                                text: root.check.problem
+                            }
+                            EngravedRule { Layout.fillWidth: true }
+                            // Send, and while it cannot, why, beside it (under it when narrow).
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: Theme.space3
+                                StyledButton {
+                                    id: sendButton
+                                    primary: true
+                                    iconName: "upload"
+                                    text: qsTr("Send")
+                                    maximumWidth: uploadCard.width
+                                    enabled: root.picked.length > 0 && root.destination.length > 0
+                                             && root.check.problem.length === 0
+                                    onClicked: root.send()
+                                }
+                                Text {
+                                    visible: !(root.picked.length > 0 && root.destination.length > 0)
+                                    width: Math.min(implicitWidth, uploadCard.width)
+                                    height: sendButton.height
+                                    verticalAlignment: Text.AlignVCenter
+                                    wrapMode: Text.WordWrap
+                                    color: Theme.textSecondary
+                                    font: Theme.typeCaption
+                                    text: qsTr("Choose what to send and a drive first.")
+                                }
+                            }
                         }
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        textFormat: Text.PlainText
-                        color: Theme.text
-                        font.pixelSize: Theme.fontSmall
-                        text: root.picked.length === 0 ? qsTr("Nothing chosen yet.")
-                              : root.picked.map(function (url) { return root.fileName(url) }).join("\n")
-                    }
-                    Eyebrow { text: qsTr("Send to") }
-                    Text {
-                        visible: shadowMount.destinations.length === 0
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        color: Theme.textSecondary
-                        font.pixelSize: Theme.fontSmall
-                        text: qsTr("ShadowMountPlus lists no drive to send to.")
-                    }
-                    StyledCombo {
-                        id: driveBox
-                        objectName: "smpDriveBox"
-                        visible: shadowMount.destinations.length > 0
-                        Layout.preferredWidth: 460
-                        Layout.maximumWidth: uploadColumn.width
-                        readonly property var places: root.sortedDestinations()
-                        model: places.map(function (place) { return root.placeText(place) })
-                        currentIndex: -1
-                        displayText: currentIndex < 0 ? qsTr("Choose a drive") : currentText
-                        Accessible.name: qsTr("Send to")
-                        onActivated: function (index) { root.destination = places[index].path }
-                        // ComboBox sets currentIndex to 0 after a model change: the
-                        // person's choice is put back after that (or none).
-                        onModelChanged: {
-                            currentIndex = places.findIndex(function (place) { return place.path === root.destination })
-                            if (currentIndex < 0)
-                                root.destination = ""
-                        }
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        text: root.corruptionWarning
-                        color: root.warnInk
-                        font.pixelSize: Theme.fontSmall
-                    }
-                    Text {
-                        visible: root.check.problem.length > 0
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        textFormat: Text.PlainText
-                        Accessible.role: Accessible.AlertMessage
-                        Accessible.name: text
-                        color: Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error
-                        font.pixelSize: Theme.fontSmall
-                        text: root.check.problem
-                    }
-                    StyledButton {
-                        primary: true
-                        iconName: "upload"
-                        text: qsTr("Send")
-                        enabled: root.picked.length > 0 && root.destination.length > 0 && root.check.problem.length === 0
-                        onClicked: root.send()
-                    }
-                    Text {
-                        visible: !(root.picked.length > 0 && root.destination.length > 0)
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        color: Theme.textSecondary
-                        font.pixelSize: 11
-                        text: qsTr("Choose what to send and a drive first.")
                     }
                 }
             }
 
-            // ── Settings, read only
-            ColumnLayout {
-                spacing: 8
-                Text {
-                    visible: !shadowMount.settings.read
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    color: Theme.text
-                    font.pixelSize: 13
-                    text: qsTr("Its settings could not be read.")
-                }
-                // Label and value rows, as the status panel shows its own.
-                Repeater {
-                    model: !shadowMount.settings.read ? [] : [
-                        [qsTr("API"), shadowMount.settings.apiEnabled ? qsTr("on") : qsTr("off")],
-                        [qsTr("Port"), String(shadowMount.port)],
-                        [qsTr("LAN access"), shadowMount.settings.lanAccess ? qsTr("on") : qsTr("off")],
-                        [qsTr("Remove missing games"), !shadowMount.settings.autoRemove ? qsTr("off")
-                            : shadowMount.settings.autoRemoveDelay >= 60 && shadowMount.settings.autoRemoveDelay % 60 === 0
-                            ? qsTr("on, after %n minute(s)", "", shadowMount.settings.autoRemoveDelay / 60)
-                            : qsTr("on, after %n second(s)", "", shadowMount.settings.autoRemoveDelay)],
-                        [qsTr("Where it looks"), shadowMount.settings.scanPaths.length > 0
-                            ? shadowMount.settings.scanPaths.join("\n") : qsTr("its built-in folders")]
-                    ]
-                    delegate: RowLayout {
-                        required property var modelData
+            // ── Settings, read only: label and value rows on one card, as Settings shows its own
+            Flickable {
+                contentWidth: width
+                contentHeight: settingsColumn.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ColumnLayout {
+                    id: settingsColumn
+                    width: parent.width
+                    spacing: Theme.space3
+                    Text {
+                        visible: !shadowMount.settings.read
                         Layout.fillWidth: true
-                        spacing: 16
-                        Text {
-                            Layout.preferredWidth: 190
-                            Layout.alignment: Qt.AlignTop
-                            wrapMode: Text.WordWrap
-                            textFormat: Text.PlainText
-                            text: modelData[0]
-                            color: Theme.textSecondary
-                            font.pixelSize: 13
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
-                            textFormat: Text.PlainText
-                            text: modelData[1]
-                            color: Theme.text
-                            font.pixelSize: 13
+                        wrapMode: Text.WordWrap
+                        color: Theme.textPrimary
+                        font: Theme.typeBody
+                        text: qsTr("Its settings could not be read.")
+                    }
+                    Plate {
+                        visible: shadowMount.settings.read === true
+                        Layout.fillWidth: true
+                        implicitHeight: factColumn.implicitHeight
+                        Column {
+                            id: factColumn
+                            x: parent.padding
+                            width: parent.width - 2 * parent.padding
+                            // The labels' column: as wide as the longest label, up to a third of the card.
+                            readonly property real labelWidth: {
+                                var most = 0
+                                for (var i = 0; i < facts.count; ++i)
+                                    if (facts.itemAt(i))
+                                        most = Math.max(most, facts.itemAt(i).labelNeed)
+                                return Math.ceil(Math.min(most, width / 3))
+                            }
+                            // A one-line fact is a 40 px row; a longer one keeps the same margins.
+                            readonly property int pad: Math.round((Theme.rowHeight - Theme.lineBody) / 2)
+                            Repeater {
+                                id: facts
+                                model: !shadowMount.settings.read ? [] : [
+                                    [qsTr("API"), shadowMount.settings.apiEnabled ? qsTr("on") : qsTr("off")],
+                                    [qsTr("Port"), String(shadowMount.port)],
+                                    [qsTr("LAN access"), shadowMount.settings.lanAccess ? qsTr("on") : qsTr("off")],
+                                    [qsTr("Remove missing games"), !shadowMount.settings.autoRemove ? qsTr("off")
+                                        : shadowMount.settings.autoRemoveDelay >= 60 && shadowMount.settings.autoRemoveDelay % 60 === 0
+                                        ? qsTr("on, after %n minute(s)", "", shadowMount.settings.autoRemoveDelay / 60)
+                                        : qsTr("on, after %n second(s)", "", shadowMount.settings.autoRemoveDelay)],
+                                    [qsTr("Where it looks"), shadowMount.settings.scanPaths.length > 0
+                                        ? shadowMount.settings.scanPaths.join("\n") : qsTr("its built-in folders")]
+                                ]
+                                delegate: Item {
+                                    id: fact
+                                    required property var modelData
+                                    required property int index
+                                    readonly property real labelNeed: label.implicitWidth
+                                    width: factColumn.width
+                                    height: Math.max(label.implicitHeight, value.implicitHeight) + 2 * factColumn.pad
+                                    Text {
+                                        id: label
+                                        y: factColumn.pad
+                                        width: factColumn.labelWidth
+                                        wrapMode: Text.WordWrap
+                                        textFormat: Text.PlainText
+                                        text: fact.modelData[0]
+                                        color: Theme.textSecondary
+                                        font: Theme.typeBody
+                                        lineHeightMode: Text.FixedHeight
+                                        lineHeight: Theme.lineBody
+                                    }
+                                    Text {
+                                        id: value
+                                        x: factColumn.labelWidth + Theme.space4
+                                        y: factColumn.pad
+                                        width: parent.width - x
+                                        wrapMode: Text.WordWrap
+                                        textFormat: Text.PlainText
+                                        text: fact.modelData[1]
+                                        color: Theme.textPrimary
+                                        font: Theme.typeBody
+                                        lineHeightMode: Text.FixedHeight
+                                        lineHeight: Theme.lineBody
+                                    }
+                                    EngravedRule {
+                                        visible: fact.index < facts.count - 1
+                                        anchors.bottom: parent.bottom
+                                        width: parent.width
+                                    }
+                                }
+                            }
                         }
                     }
+                    Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        color: Theme.textSecondary
+                        font: Theme.typeCaption
+                        text: qsTr("Read only: change them on the console. Its network share settings are not read by this app.")
+                    }
                 }
-                Text {
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    color: Theme.textSecondary
-                    font.pixelSize: 11
-                    text: qsTr("Read only: change them on the console. Its network share settings are not read by this app.")
-                }
-                Item { Layout.fillHeight: true }
             }
         }
-        Item { visible: !root.found; Layout.fillHeight: true }
     }
 }

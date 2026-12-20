@@ -31,17 +31,6 @@ qml/orbislink/NovaPairDialog.qml B 5  # to 0 in WP12
 qml/orbislink/NovaPairDialog.qml D 1  # to 0 in WP12
 qml/orbislink/NovaPairDialog.qml I 20  # old names: to 0 by WP13 (file in WP12)
 qml/orbislink/Orbit.mjs A 4  # the Orbit scene's palettes
-qml/orbislink/ShadowMountStartRow.qml C 1  # to 0 in WP12
-qml/orbislink/ShadowMountStartRow.qml D 2  # to 0 in WP12
-qml/orbislink/ShadowMountStartRow.qml H 1  # to 0 in WP12
-qml/orbislink/ShadowMountStartRow.qml I 2  # old names: to 0 by WP13 (file in WP12)
-qml/orbislink/ShadowMountView.qml A 2  # to 0 in WP12
-qml/orbislink/ShadowMountView.qml B 13  # to 0 in WP12
-qml/orbislink/ShadowMountView.qml C 7  # to 0 in WP12
-qml/orbislink/ShadowMountView.qml D 11  # to 0 in WP12
-qml/orbislink/ShadowMountView.qml G 2  # to 0 in WP12
-qml/orbislink/ShadowMountView.qml H 4  # to 0 in WP12
-qml/orbislink/ShadowMountView.qml I 24  # old names: to 0 by WP13 (file in WP12)
 qml/orbislink/Theme.qml A 35  # the token singleton (black and white for the contrast helpers, the QR tile)
 qml/orbislink/Tokens.mjs A 187  # the token data
 qml/orbislink/TransferDialog.qml G 1  # to 0 in WP10
