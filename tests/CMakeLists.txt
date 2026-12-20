@@ -346,12 +346,15 @@ if(TARGET orbislink-gui)
 	# clean.
 	set(layout_pages "home,games,store,payloads,saves,trophies,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,diagnostics")
 	set(layout_console "\"first_run_done\": true, \"console_name\": \"Sala PS4\", \"console_address\": \"192.0.2.10\", \"consoles\": [{\"name\": \"Sala PS4\", \"address\": \"192.0.2.10\", \"type\": \"ps4\"}, {\"name\": \"Quarto PS5\", \"address\": \"192.0.2.24\", \"type\": \"ps5\"}]")
+	# The longest resolution (1080p) chosen and the console's technical
+	# details unfolded, so both are measured too.
+	set(layout_looks "\"stream_resolution\": 1080, \"show_technical_details\": true")
 	foreach(layout_case en pt)
 		set(layout_home "${gui_home}-layout-${layout_case}")
 		if(layout_case STREQUAL "pt")
-			file(WRITE "${layout_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"language\": \"pt_PT\", ${layout_console}}\n")
+			file(WRITE "${layout_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"language\": \"pt_PT\", ${layout_looks}, ${layout_console}}\n")
 		else()
-			file(WRITE "${layout_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, ${layout_console}}\n")
+			file(WRITE "${layout_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, ${layout_looks}, ${layout_console}}\n")
 		endif()
 		add_test(NAME gui_layout_${layout_case} COMMAND orbislink-gui --software
 			--selftest-layout "size=1280x800,${layout_pages},size=910x560,${layout_pages}")

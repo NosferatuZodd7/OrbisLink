@@ -245,6 +245,20 @@ QtObject {
     property int qrSize               // 123: a QR code at a whole 3x of its 41 px, so it stays crisp
     property int tipShotMin           // 120: under this height a tip's screenshot is left out
     property int tipShotReserve       // 560: the room a tip dialog keeps for everything but its screenshot
+    // Settings: the sheet's height, its sections' column, a row's control
+    // (a field or a list; a list whose choices are long; a number).
+    property int settingsSheetHeight  // 728
+    property int settingsNavWidth     // 244
+    property int settingsFieldWidth   // 240
+    property int settingsWideFieldWidth // 280
+    property int settingsNumberWidth  // 120
+    // A theme's preview in Settings: its height, the picture's decoded
+    // width, and its panes' opacity over the backdrop.
+    property int previewHeight        // 84
+    property int previewSourceWidth   // 400
+    property real previewPaneOpacity  // 0.9
+    // The ring around a colour swatch that sits over another.
+    property int swatchRing           // 2
     // What is off (a row, a control): its opacity.
     property real disabledOpacity
     // A toned edge (a banner's, a file's on the console): the tone at this alpha.

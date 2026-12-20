@@ -20,15 +20,14 @@ GlassDialog {
     size: "xl"
     title: qsTr("Settings")
     // As tall as the window allows, up to the sheet's own height.
-    readonly property int sheetHeight: 728
-    height: parent ? Math.min(parent.height - 2 * Theme.space6, sheetHeight) : sheetHeight
+    height: parent ? Math.min(parent.height - 2 * Theme.space6, Theme.settingsSheetHeight) : Theme.settingsSheetHeight
     leftPadding: 0
     rightPadding: 0
     bottomPadding: 0
 
     // The widths of the controls in a row: a field or a list, and a number.
-    readonly property int fieldWidth: 240
-    readonly property int numberWidth: 120
+    readonly property int fieldWidth: Theme.settingsFieldWidth
+    readonly property int numberWidth: Theme.settingsNumberWidth
 
     // The section shown on the right: 0 Consoles, 1 Account IDs, 2 Console in
     // use, 3 Remote Play, 4 Appearance, 5 General, 6 About.
@@ -208,7 +207,13 @@ GlassDialog {
         advancedBox.checked = values.ftpAdvancedMode
         debugBox.checked = values.debugLogging
         siblingTipBox.checked = app.showSiblingTip
+        loaded = collect()
     }
+
+    // What the fields held when the dialog opened, as save() would send it:
+    // while the fields differ from it there is something to save.
+    property var loaded: ({})
+    readonly property bool edited: JSON.stringify(collect()) !== JSON.stringify(loaded)
 
     // Switching, editing or removing consoles in the list changes which one
     // is in use: its fields follow, so saving never writes one console's
@@ -228,11 +233,22 @@ GlassDialog {
             addressField.text = fresh.consoleAddress
             ftpPortField.text = fresh.ftpPort
             dialog.consoleIsPs5 = fresh.consoleIsPs5 === true
+            // The console the list chose is not an edit of this dialog's.
+            dialog.loaded = Object.assign({}, dialog.loaded, {
+                "consoleName": nameField.text,
+                "consoleAddress": addressField.text,
+                "ftpPort": dialog.collect().ftpPort
+            })
         }
     }
 
     function save() {
-        app.applySettings({
+        app.applySettings(collect())
+        close()
+    }
+
+    function collect() {
+        return {
             "consoleName": nameField.text,
             "consoleAddress": addressField.text,
             "ftpPort": parseInt(ftpPortField.text) || (dialog.consoleIsPs5 ? 1337 : 2121),
@@ -263,8 +279,7 @@ GlassDialog {
             "streamCapturesFolder": capturesFolderField.text.trim(),
             "pcName": pcNameField.text.trim(),
             "language": ["en", "pt_PT"][languageBox.currentIndex]
-        })
-        close()
+        }
     }
 
     // Save first: otherwise the old repository would be checked, not the one
@@ -587,7 +602,7 @@ GlassDialog {
     }
 
     // Save and Cancel as today (a section applies at once only where it
-    // says so); About changes nothing, so it only closes.
+    // says so); About changes nothing, so with nothing edited it only closes.
     footer: GlassDialog.Footer {
         leading: StyledButton {
             subtle: true
@@ -599,18 +614,18 @@ GlassDialog {
             onClicked: dialog.openWizard()
         }
         StyledButton {
-            visible: dialog.section !== 6
+            visible: dialog.section !== 6 || dialog.edited
             text: qsTr("Cancel")
             onClicked: dialog.close()
         }
         StyledButton {
-            visible: dialog.section !== 6
+            visible: dialog.section !== 6 || dialog.edited
             text: qsTr("Save")
             primary: true
             onClicked: dialog.save()
         }
         StyledButton {
-            visible: dialog.section === 6
+            visible: dialog.section === 6 && !dialog.edited
             text: qsTr("Close")
             onClicked: dialog.close()
         }
@@ -635,7 +650,7 @@ GlassDialog {
             // ── The sections, on the left, a divider on their right.
             Item {
                 Layout.fillHeight: true
-                Layout.preferredWidth: 244
+                Layout.preferredWidth: Theme.settingsNavWidth
 
                 Rectangle {
                     anchors.right: parent.right
@@ -1038,6 +1053,8 @@ GlassDialog {
                     SettingsGroup {
                         SettingRow {
                             label: qsTr("Resolution")
+                            // "1080p — PS4 Pro and PS5 only" whole, in both languages.
+                            controlWidth: Theme.settingsWideFieldWidth
                             description: qsTr("These three only take effect from the next connection: the video "
                                               + "profile is agreed with the console when the session starts. "
                                               + "During the stream, the bar at the bottom shows what is actually "
@@ -1280,14 +1297,14 @@ GlassDialog {
                                     Rectangle {
                                         id: thumb
                                         Layout.fillWidth: true
-                                        Layout.preferredHeight: 84
+                                        Layout.preferredHeight: Theme.previewHeight
                                         radius: Theme.radiusRow
                                         color: themeCard.custom ? Theme.backdropBase : themeCard.tk.backdropBase
                                         Image {
                                             anchors.fill: parent
                                             visible: !themeCard.custom
                                             source: visible ? "qrc:/icons/thumbs/" + themeCard.modelData.name + ".png" : ""
-                                            sourceSize.width: 400
+                                            sourceSize.width: Theme.previewSourceWidth
                                             fillMode: Image.Stretch
                                             smooth: true
                                             asynchronous: true
@@ -1295,11 +1312,11 @@ GlassDialog {
                                         Rectangle {
                                             x: Theme.space2
                                             y: Theme.space2
-                                            width: Theme.space8 + 2
+                                            width: Theme.space8
                                             height: parent.height - 2 * Theme.space2
                                             radius: Theme.radiusRow / 2
                                             color: themeCard.custom ? Theme.surfaceChrome : themeCard.tk.surfaceChrome
-                                            opacity: 0.9
+                                            opacity: Theme.previewPaneOpacity
                                         }
                                         Rectangle {
                                             id: thumbPane
@@ -1309,21 +1326,21 @@ GlassDialog {
                                             height: parent.height - 2 * Theme.space2
                                             radius: Theme.radiusRow / 2
                                             color: themeCard.custom ? Theme.surfaceChrome : themeCard.tk.surfaceChrome
-                                            opacity: 0.9
+                                            opacity: Theme.previewPaneOpacity
                                         }
                                         Rectangle {
                                             x: thumbPane.x + Theme.space2
                                             y: thumbPane.y + Theme.space2
                                             width: Math.min(Theme.space10 + Theme.space1, thumbPane.width - 2 * Theme.space2)
-                                            height: Theme.space1 + 1
+                                            height: Theme.space1
                                             radius: height / 2
                                             color: themeCard.custom ? Theme.textPrimary : themeCard.tk.textPrimary
                                         }
                                         Rectangle {
                                             x: thumbPane.x + thumbPane.width - width - Theme.space2
                                             y: thumbPane.y + thumbPane.height - height - Theme.space2
-                                            width: Theme.space8 - 2
-                                            height: Theme.space3 + 2
+                                            width: Theme.space8
+                                            height: Theme.space3
                                             radius: height / 2
                                             color: themeCard.custom ? Theme.buttonPrimaryFill : themeCard.tk.buttonPrimaryFill
                                         }
@@ -1346,10 +1363,9 @@ GlassDialog {
                                         }
                                     }
 
+                                    // On the preview's left edge.
                                     ColumnLayout {
                                         Layout.fillWidth: true
-                                        Layout.leftMargin: Theme.space1
-                                        Layout.rightMargin: Theme.space1
                                         spacing: 0
                                         RowLayout {
                                             Layout.fillWidth: true
@@ -1650,7 +1666,7 @@ GlassDialog {
                                     spacing: Theme.space3
                                     // Its colours at a glance (the theme's own where it kept none).
                                     Row {
-                                        spacing: -Theme.space2 + 2
+                                        spacing: -Theme.space2
                                         Repeater {
                                             model: ["accent", "hen", "background", "panel"]
                                             Rectangle {
@@ -1659,7 +1675,7 @@ GlassDialog {
                                                 height: width
                                                 radius: width / 2
                                                 color: presetRow.modelData.colors[modelData] || Theme.surfaceSunken
-                                                border.width: 2
+                                                border.width: Theme.swatchRing
                                                 border.color: Theme.surfaceRaised
                                             }
                                         }
