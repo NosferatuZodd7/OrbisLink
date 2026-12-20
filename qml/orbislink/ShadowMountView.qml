@@ -453,7 +453,6 @@ Item {
                             }
                             ListRow {
                                 id: gameRow
-                                width: parent.width
                                 // Its buttons are the row's actions: the row itself is not a stop.
                                 interactive: false
                                 activeFocusOnTab: false
@@ -464,6 +463,15 @@ Item {
                                        game.modelData.installedPkg ? "" : game.modelData.mounted ? qsTr("mounted")
                                                                                                 : qsTr("not mounted")]
                                       .filter(function (part) { return part.length > 0 }).join("  ·  ")
+                                width: parent.width - gameActions.width - Theme.space3
+                            }
+                            // The row's actions, centred on the whole row (title, meta and the lines under them).
+                            RowLayout {
+                                id: gameActions
+                                anchors.right: parent.right
+                                anchors.rightMargin: Theme.space2
+                                y: Math.round((game.height - height) / 2)
+                                spacing: Theme.space2
                                 StyledButton {
                                     objectName: "smpMountButton"
                                     visible: !game.modelData.installedPkg
@@ -533,7 +541,7 @@ Item {
                                 readonly property int inset: Math.round((gameRow.height - Theme.lineBody - Theme.lineCaption) / 2)
                                 x: Theme.rowPadding
                                 y: gameRow.height - inset
-                                width: parent.width - Theme.rowPadding - Theme.space2
+                                width: gameRow.width - Theme.rowPadding - Theme.space2
                                 bottomPadding: inset
                                 spacing: Theme.space1
                                 ElideText {
@@ -569,15 +577,7 @@ Item {
                 ColumnLayout {
                     id: uploadColumn
                     width: parent.width
-                    spacing: Theme.space4
-                    Text {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        color: Theme.textSecondary
-                        font: Theme.typeBody
-                        text: qsTr("Files go over FTP in the transfers panel. An image is renamed into place only once "
-                                   + "it is whole, then ShadowMountPlus is asked to scan for it.")
-                    }
+                    spacing: Theme.space3
                     // The authors' warning, what, then where and Send: one card, its
                     // groups under their labels.
                     Plate {
@@ -692,6 +692,15 @@ Item {
                                 text: root.check.problem
                             }
                         }
+                    }
+                    // How it goes, under the card as on the Settings tab.
+                    Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        color: Theme.textSecondary
+                        font: Theme.typeCaption
+                        text: qsTr("Files go over FTP in the transfers panel. An image is renamed into place only once "
+                                   + "it is whole, then ShadowMountPlus is asked to scan for it.")
                     }
                 }
             }
