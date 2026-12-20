@@ -882,7 +882,7 @@ FocusScope {
         modal: true
         padding: 0
         Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
+        background: Plate { level: "dialog" }
         header: DialogHeader {
             eyebrow: root.game.title || ""
             title: !root.current ? "" : root.concealed(root.current) ? qsTr("Hidden trophy") : root.current.title
@@ -924,7 +924,7 @@ FocusScope {
         modal: true
         padding: 0
         Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
+        background: Plate { level: "dialog" }
         header: DialogHeader {
             eyebrow: qsTr("Compare Trophies")
             title: root.game.title || ""

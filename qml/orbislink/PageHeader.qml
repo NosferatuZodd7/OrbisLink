@@ -17,9 +17,6 @@ import QtQuick.Layouts
 Item {
     id: header
 
-    // Kept for the pages that still set them, not shown: the title says it all.
-    property string eyebrow: ""
-    property string iconName: ""
     property string title: ""
     property string subtitle: ""
     // The divider under it; off where the page draws its own (tabs).

@@ -863,17 +863,17 @@ FocusScope {
                 }
 
                 // ── nothing to show, and why
-                ShelfTile.EmptyState {
+                StateView {
                     anchors.centerIn: parent
                     width: Math.min(Theme.stateViewWidth, parent.width - 2 * Theme.space4)
                     visible: shelf.count === 0 && !shelf.loading
                     kind: shelf.gone || shelf.message.length > 0 ? "error" : "empty"
-                    heading: shelf.gone || shelf.message.length > 0 ? qsTr("This place cannot be read")
+                    title: shelf.gone || shelf.message.length > 0 ? qsTr("This place cannot be read")
                            : shelf.level === "search" ? qsTr("Nothing found")
                            : view.home ? qsTr("No places yet")
                            : view.noGamesHere ? qsTr("No games here")
                            : qsTr("Nothing to show")
-                    line: shelf.message.length > 0 ? shelf.message
+                    text: shelf.message.length > 0 ? shelf.message
                         : shelf.level === "search" ? qsTr("Nothing found for “%1” in the places searched.").arg(shelf.query)
                         : view.home ? qsTr("No places yet: add a folder of this PC, a drive or a folder of the console.")
                         : view.noGamesHere ? qsTr("No games here. Everything shows all this folder holds.")
