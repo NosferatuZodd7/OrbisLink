@@ -10,8 +10,12 @@ import QtQuick.Controls
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-Dialog {
+GlassDialog {
     id: dialog
+    size: "small"
+    eyebrow: qsTr("NOVA Bridge") + "  ·  " + qsTr("Experimental")
+    title: qsTr("Pair this PC with the console")
+
     property string consoleId: ""
     property string address: ""
     property int port: 0
@@ -34,13 +38,6 @@ Dialog {
             nova.completePairing(field.text)
     }
 
-    parent: Overlay.overlay
-    anchors.centerIn: parent
-    width: Math.min(460, parent.width - 32)
-    modal: true
-    padding: 0
-    Overlay.modal: Rectangle { color: Theme.scrim }
-    background: ShelfTile.DialogGlass {}
     onClosed: {
         field.text = ""
         if (ready && !paired)
@@ -59,108 +56,86 @@ Dialog {
         }
     }
 
-    header: ShelfTile.DialogHead {
-        eyebrow: qsTr("NOVA Bridge") + "  ·  " + qsTr("Experimental")
-        title: qsTr("Pair this PC with the console")
-        dialog: dialog
-    }
-
     contentItem: ColumnLayout {
-        spacing: 10
+        spacing: Theme.space3
         Text {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             wrapMode: Text.WordWrap
             color: Theme.textSecondary
-            font.pixelSize: 13
+            font: Theme.typeBody
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.lineBody
             text: qsTr("Enter the 6-digit code printed by the NOVA Runtime on %1 (in the output of the tool you used to "
                        + "load it). After three wrong codes the pairing is cancelled.").arg(dialog.address)
         }
         StyledField {
             id: field
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             visible: !dialog.paired
             enabled: dialog.ready && nova.waitingForCode
+            mono: true
             maximumLength: 6
             validator: RegularExpressionValidator { regularExpression: /[0-9]{0,6}/ }
             inputMethodHints: Qt.ImhDigitsOnly | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
             placeholderText: qsTr("6-digit code")
-            font.family: Theme.fontMono
-            font.pixelSize: 18
+            Accessible.name: placeholderText
             onAccepted: dialog.send()
         }
-        Text {
+        // What the console said last: a failure on its tone, progress as a line.
+        Banner {
+            visible: dialog.ready && nova.messageIsError && nova.message.length > 0
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            visible: text.length > 0
-            wrapMode: Text.WordWrap
-            font.pixelSize: 13
-            color: dialog.ready && nova.messageIsError ? Theme.error : Theme.text
+            Layout.minimumHeight: implicitHeight
+            tone: "error"
             text: dialog.ready ? nova.message : ""
         }
         Text {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
+            visible: dialog.ready && !nova.messageIsError && text.length > 0
+            wrapMode: Text.WordWrap
+            textFormat: Text.PlainText
+            color: Theme.textPrimary
+            font: Theme.typeBody
+            text: dialog.ready ? nova.message : ""
+        }
+        Text {
+            Layout.fillWidth: true
             visible: dialog.paired && nova.sessionAddress === dialog.address
             wrapMode: Text.WordWrap
-            font.pixelSize: 13
-            color: Theme.text
+            textFormat: Text.PlainText
+            color: Theme.textPrimary
+            font: Theme.typeBody
             text: visible ? qsTr("The console granted: %1").arg(nova.grantedScopes.join(", ")) : ""
         }
         Text {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            Layout.bottomMargin: Theme.dialogInner
             wrapMode: Text.WordWrap
-            color: Theme.alpha(Theme.textSecondary, 0.8)
-            font.pixelSize: 11
+            color: Theme.textSecondary
+            font: Theme.typeCaption
             text: qsTr("The pairing is kept on this PC, readable by your user only, and never written to the log. "
                        + "Remove the device on the console to end it there too.")
         }
     }
 
-    footer: Item {
-        implicitHeight: Theme.dialogFooter
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            height: 1
-            color: Theme.glassEdge
+    footer: GlassDialog.Footer {
+        // The console gave up (wrong codes, time) or did not answer.
+        leading: StyledButton {
+            visible: dialog.ready && !dialog.paired && !nova.busy && !nova.waitingForCode
+            subtle: true
+            text: qsTr("Ask for a new code")
+            onClicked: nova.beginPairing(dialog.consoleId, dialog.address, dialog.port)
         }
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: Theme.dialogInner
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            spacing: 8
-            Item { Layout.fillWidth: true }
-            StyledButton {
-                text: dialog.paired ? qsTr("Close") : qsTr("Cancel")
-                onClicked: dialog.close()
-            }
-            // The console gave up (wrong codes, time) or did not answer.
-            StyledButton {
-                visible: dialog.ready && !dialog.paired && !nova.busy && !nova.waitingForCode
-                text: qsTr("Ask for a new code")
-                onClicked: nova.beginPairing(dialog.consoleId, dialog.address, dialog.port)
-            }
-            StyledButton {
-                visible: !dialog.paired
-                text: qsTr("Pair")
-                iconName: "link"
-                solid: true
-                enabled: dialog.canSend && !nova.busy
-                onClicked: dialog.send()
-            }
+        StyledButton {
+            text: dialog.paired ? qsTr("Close") : qsTr("Cancel")
+            onClicked: dialog.close()
+        }
+        StyledButton {
+            visible: !dialog.paired
+            text: qsTr("Pair")
+            iconName: "link"
+            primary: true
+            enabled: dialog.canSend && !nova.busy
+            onClicked: dialog.send()
         }
     }
 }

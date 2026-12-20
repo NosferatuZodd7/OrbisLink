@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/qt/nova_controller.h"
 
+#include "orbislink/common/log.h"
 #include "orbislink/nova/nova_credentials.h"
 
 #ifdef ORBISLINK_HAS_NOVA
@@ -26,7 +27,6 @@ constexpr int kCodeTries = 3;
 // What a refusal means for the person, by the protocol's code.
 QString explain(const NovaLinkResult &result, bool pairing)
 {
-	const QString detail = QString::fromStdString(result.message);
 	if(result.code == "UNAUTHENTICATED")
 		return pairing ? NovaController::tr("That is not the code the NOVA Runtime printed. Type it again.")
 					   : NovaController::tr("The console no longer knows this PC: pair it again.");
@@ -40,9 +40,12 @@ QString explain(const NovaLinkResult &result, bool pairing)
 	}
 	if(result.code == "NOT_FOUND" && pairing)
 		return NovaController::tr("The pairing expired on the console. Ask for a new code.");
+	// What the bridge or the network said stays in the log; the person gets what to check.
+	logWarning("NOVA Bridge: " + result.code + (result.message.empty() ? "" : ": " + result.message));
 	if(result.code == "TRANSPORT_ERROR" || result.code == "DEADLINE_EXCEEDED")
-		return NovaController::tr("The NOVA Bridge did not answer: %1").arg(detail);
-	return NovaController::tr("The NOVA Bridge refused it (%1): %2").arg(QString::fromStdString(result.code), detail);
+		return NovaController::tr("The NOVA Bridge did not answer. Check that the console is on, on the same network, "
+								  "and that NOVA is running, then try again.");
+	return NovaController::tr("The NOVA Bridge refused it. What it said is in Log and diagnostics.");
 }
 
 // Connect NOVA's outcomes, in plain words (the detail goes to the log only).
