@@ -396,6 +396,7 @@ Item {
                 id: storeTabs
                 spacing: 0
                 StyledTab {
+                    flush: true
                     checkable: false
                     checked: root.filter !== "local"
                     text: qsTr("Catalog") + "  " + store.apps.length
