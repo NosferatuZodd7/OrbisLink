@@ -43,6 +43,8 @@ Button {
     property int minimumWidth: 0
     // The most the button may take; past it the label elides.
     property real maximumWidth: Infinity
+    // Where a label too long is cut: the middle keeps a path's last folder.
+    property int elide: Text.ElideRight
     // Where its colours come from: Theme, or Theme.stageLook on the stage.
     property var look: Theme
 
@@ -153,7 +155,7 @@ Button {
                 text: button.text
                 font: button.font
                 color: button.textColor
-                elide: Text.ElideRight
+                elide: button.elide
                 Behavior on color { ColorAnimation { duration: Theme.fast } }
             }
             Icon {

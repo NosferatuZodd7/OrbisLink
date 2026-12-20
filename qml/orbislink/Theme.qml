@@ -98,6 +98,9 @@ QtObject {
     readonly property color stageScrimStart: withAlpha(stageIdle, 0.92)
     readonly property color stageScrimMid: withAlpha(stageIdle, 0.75)
     readonly property color stageScrimEnd: withAlpha(stageIdle, 0.15)
+    // A cover under a step under way (the converter's), and a track standing by.
+    readonly property color coverVeil: alpha(surfaceOverlay, 0.85)
+    readonly property real standbyAlpha: 0.4
     readonly property int repaintSettle: 200
     // A QR code's tile: white in every theme, so any phone reads it.
     readonly property color qrTile: "#FFFFFF"
