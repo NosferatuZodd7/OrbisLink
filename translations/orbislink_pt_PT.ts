@@ -4311,118 +4311,118 @@
         <translation>Consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="219"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="221"/>
         <source>Plays as</source>
         <translation>Joga como</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="233"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="235"/>
         <source>The PSN account Remote Play uses on this console</source>
         <translation>A conta PSN com que o Remote Play entra nesta consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="247"/>
-        <location filename="../qml/orbislink/LaunchView.qml" line="255"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="249"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="257"/>
         <source>Resolution</source>
         <translation>Resolução</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="259"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="261"/>
         <source>1080p (PS4 Pro)</source>
         <translation>1080p (PS4 Pro)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="265"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="267"/>
         <source>Frames</source>
         <translation>Imagens</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="275"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="277"/>
         <source>Frames per second</source>
         <translation>Imagens por segundo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="282"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="284"/>
         <source>per second</source>
         <translation>por segundo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="294"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="297"/>
         <source>Cancel to change the quality.</source>
         <translation>Cancela para mudar a qualidade.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="294"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="297"/>
         <source>Applies from this connection.</source>
         <translation>Aplica-se a partir desta ligação.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="303"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="306"/>
         <source>More settings</source>
         <translation>Mais definições</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="307"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="310"/>
         <source>Bitrate, decoding, full screen, rumble, triggers and the touchpad</source>
         <translation>Bitrate, descodificação, ecrã inteiro, vibração, gatilhos e touchpad</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="319"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="322"/>
         <source>Controller: %1</source>
         <translation>Comando: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="320"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="323"/>
         <source>none connected</source>
         <translation>nenhum ligado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="322"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="325"/>
         <source>Full screen on connect: on</source>
         <translation>Ecrã inteiro ao ligar: sim</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="322"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="325"/>
         <source>Full screen on connect: off</source>
         <translation>Ecrã inteiro ao ligar: não</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="341"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="344"/>
         <source>Waking %1…</source>
         <translation>A acordar a %1…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="342"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="345"/>
         <source>Connecting to %1…</source>
         <translation>A ligar à %1…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="345"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="348"/>
         <source>Register this PC</source>
         <translation>Registar este PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="346"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="349"/>
         <source>Wake</source>
         <translation>Acordar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="347"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="350"/>
         <source>Play</source>
         <translation>Jogar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="365"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="368"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="380"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="383"/>
         <source>Files (FTP)</source>
         <translation>Ficheiros (FTP)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="386"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="389"/>
         <source>Browse the console&apos;s files over FTP, without Remote Play</source>
         <translation>Explorar os ficheiros da consola por FTP, sem Remote Play</translation>
     </message>
