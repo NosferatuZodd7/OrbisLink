@@ -1356,12 +1356,23 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 0
+                        // Not a name: wraps to two lines rather than being cut.
+                        Text {
+                            Layout.fillWidth: true
+                            visible: pcPayloadDialog.fileName.length === 0
+                            text: qsTr("No file chosen yet")
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                            color: Theme.textSecondary
+                            font: Theme.typeBody
+                        }
                         ElideText {
                             Layout.fillWidth: true
+                            visible: pcPayloadDialog.fileName.length > 0
                             elide: Text.ElideMiddle
-                            text: pcPayloadDialog.fileName.length > 0 ? pcPayloadDialog.fileName : qsTr("No file chosen yet")
-                            color: pcPayloadDialog.fileName.length > 0 ? Theme.textPrimary : Theme.textSecondary
-                            font: pcPayloadDialog.fileName.length > 0 ? Theme.typeMono : Theme.typeBody
+                            text: pcPayloadDialog.fileName
+                            font: Theme.typeMono
                         }
                         ElideText {
                             Layout.fillWidth: true
