@@ -539,6 +539,8 @@ public:
 	// they make sent to the other one. A Remote Play session is not a
 	// reason: it keeps its own console.
 	Q_INVOKABLE QString consoleSwitchBlock() const;
+	// A network error as it came, in plain words (translate_message.h).
+	Q_INVOKABLE QString plainNetworkError(const QString &raw) const;
 	// Adds a console to the list and, with `select`, switches to it. If the
 	// address is already there, it is just selected.
 	// `type` is "ps4", "ps5" or empty (unknown).

@@ -556,6 +556,11 @@ QString AppController::consoleSwitchBlock() const
 	return QString();
 }
 
+QString AppController::plainNetworkError(const QString &raw) const
+{
+	return orbislink::plainNetworkError(raw);
+}
+
 void AppController::rememberConsoleType(const QString &address, bool ps5, const QString &hostId)
 {
 	const std::string trimmedAddress = address.trimmed().toStdString();
