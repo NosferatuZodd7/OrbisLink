@@ -92,6 +92,13 @@ QtObject {
     // The Orbit scene's palette for the still on the launch stage: grey under
     // the graphite looks, indigo elsewhere.
     readonly property var stagePalette: Orbit.PALETTES[name === "dark" || name === "orbit-graphite" ? "graphite" : "indigo"]
+    // Remote Play's launch view: the still of the scene under a scrim, dark
+    // under the words on the left, the scene showing on the right; the still
+    // repaints once a resize settles, not on every step.
+    readonly property color stageScrimStart: withAlpha(stageIdle, 0.92)
+    readonly property color stageScrimMid: withAlpha(stageIdle, 0.75)
+    readonly property color stageScrimEnd: withAlpha(stageIdle, 0.15)
+    readonly property int repaintSettle: 200
     // A QR code's tile: white in every theme, so any phone reads it.
     readonly property color qrTile: "#FFFFFF"
 
