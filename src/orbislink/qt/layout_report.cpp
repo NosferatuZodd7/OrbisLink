@@ -361,9 +361,11 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 		}
 		QQuickItem *root = nullptr;
 		bool dialog = false;
-		if(page == QLatin1String("settings"))
+		// "settings" is its first section; "settings:N" another (0-6).
+		if(page == QLatin1String("settings") || page.startsWith(QLatin1String("settings:")))
 		{
-			QMetaObject::invokeMethod(window, "openSettings", Q_ARG(QVariant, QVariant(0)));
+			const int section = page.contains(QLatin1Char(':')) ? page.section(QLatin1Char(':'), 1).toInt() : 0;
+			QMetaObject::invokeMethod(window, "openSettings", Q_ARG(QVariant, QVariant(section)));
 			dialog = true;
 		}
 		else if(page == QLatin1String("diagnostics"))

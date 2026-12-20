@@ -32,7 +32,8 @@ QStringList check(QQuickWindow *window, QQuickItem *root = nullptr);
 bool write(QQuickWindow *window, const QString &path);
 
 // --selftest-layout <pages>: opens each page in turn (home, games, store,
-// payloads, saves, trophies, settings, diagnostics; comma separated;
+// payloads, saves, trophies, settings, settings:N for its section N (0-6),
+// diagnostics; comma separated;
 // "size=910x560" resizes the window for the pages after it) and prints
 // "Layout <page> <WxH>: clean" or "...: N fault(s)" and the lines. Returns
 // the number of faults.
