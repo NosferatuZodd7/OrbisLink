@@ -9,21 +9,9 @@ qml/orbislink/AboutPage.qml B 3  # owner keep: the credit block's lettering (Cla
 qml/orbislink/ColorPicker.qml A 17  # its subject: the hue strip's pure hues, the square's white and black ramps, its handles' white ring
 qml/orbislink/ControllerSketch.qml A 5  # owner keep: the controller outline
 qml/orbislink/ControllerSketch.qml H 1  # owner keep: the controller outline
-qml/orbislink/DiagnosticsDialog.qml A 11  # to 0 in WP12
-qml/orbislink/DiagnosticsDialog.qml D 7  # to 0 in WP12
-qml/orbislink/DiagnosticsDialog.qml G 1  # to 0 in WP12
-qml/orbislink/DiagnosticsDialog.qml H 8  # to 0 in WP12
-qml/orbislink/DiagnosticsDialog.qml I 31  # old names: to 0 by WP13 (file in WP12)
 qml/orbislink/Icon.qml E 1  # to 0 in WP0
 qml/orbislink/KeyboardMap.qml A 4  # owner keep: the controller outline
 qml/orbislink/KeyboardMap.qml D 1  # owner keep: the controller outline
-qml/orbislink/KlogPanel.qml A 4  # to 0 in WP12
-qml/orbislink/KlogPanel.qml C 3  # to 0 in WP12
-qml/orbislink/KlogPanel.qml D 7  # to 0 in WP12
-qml/orbislink/KlogPanel.qml E 3  # to 0 in WP12
-qml/orbislink/KlogPanel.qml G 1  # to 0 in WP12
-qml/orbislink/KlogPanel.qml H 5  # to 0 in WP12
-qml/orbislink/KlogPanel.qml I 20  # old names: to 0 by WP13 (file in WP12)
 qml/orbislink/Orbit.mjs A 4  # the Orbit scene's palettes
 qml/orbislink/Theme.qml A 35  # the token singleton (black and white for the contrast helpers, the QR tile)
 qml/orbislink/Tokens.mjs A 187  # the token data
