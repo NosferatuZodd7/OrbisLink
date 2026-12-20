@@ -1515,8 +1515,9 @@ Item {
                 Accessible.name: editor.path
                 background: Rectangle {
                     color: Theme.surfaceSunken
-                    border.width: Theme.hairline
-                    border.color: editorArea.activeFocus ? Theme.strokeControl : Theme.strokeSubtle
+                    // A field's edit edge, as StyledField draws it.
+                    border.width: editorArea.activeFocus ? 2 * Theme.hairline : Theme.hairline
+                    border.color: editorArea.activeFocus ? Theme.accent : Theme.strokeControl
                     radius: Theme.radiusRow
                 }
             }

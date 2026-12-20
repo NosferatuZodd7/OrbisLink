@@ -615,7 +615,6 @@ Item {
                                             visible: row.picked
                                             name: "check"
                                             size: Theme.iconInline
-                                            strokeWidth: 3
                                             color: Theme.onAccent
                                         }
                                     }
@@ -1712,7 +1711,7 @@ Item {
                     // through the text.
                     background: Rectangle {
                         color: Theme.surfaceSunken
-                        border.width: Theme.hairline
+                        border.width: textArea.activeFocus ? 2 * Theme.hairline : Theme.hairline
                         border.color: textArea.activeFocus ? Theme.accent : Theme.strokeControl
                         radius: Theme.radiusRow
                     }
