@@ -26,6 +26,8 @@ FocusScope {
     property string title: ""
     property string meta: ""
     property bool metaMono: false
+    // A file's name: in the mono, as on the console.
+    property bool titleMono: false
     property string trailing: ""
     property bool selected: false
     property bool hasMenu: false
@@ -118,7 +120,7 @@ FocusScope {
             ElideText {
                 Layout.fillWidth: true
                 text: row.title
-                font: Theme.typeBodyStrong
+                font: row.titleMono ? Theme.typeMono : Theme.typeBodyStrong
             }
             ElideText {
                 Layout.fillWidth: true
