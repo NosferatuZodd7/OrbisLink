@@ -30,7 +30,7 @@ FocusScope {
     readonly property int inset: slim ? Theme.space1 / 2 : Theme.space1
     readonly property int segmentHeight: slim ? Theme.chipHeight - 2 * inset
                                        : chip ? Theme.chipHeight : Theme.controlHeight
-    implicitWidth: row.implicitWidth + 2 * inset
+    implicitWidth: Math.ceil(row.implicitWidth) + 2 * inset
     implicitHeight: (vertical ? row.implicitHeight : segmentHeight) + 2 * inset
     opacity: enabled ? 1 : Theme.disabledOpacity
     activeFocusOnTab: true
