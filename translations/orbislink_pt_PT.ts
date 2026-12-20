@@ -2119,283 +2119,283 @@
         <translation>Para um save cifrado do baú, usa “Re-assinar com uma PS5 desbloqueada (opcional)” no separador Baú.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="325"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="334"/>
         <source>Add a decrypted save folder…</source>
         <translation>Adicionar uma pasta de save decifrado…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="291"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="300"/>
         <source>Open the folder</source>
         <translation>Abrir a pasta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="195"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="204"/>
         <source>keystone</source>
         <translation>keystone</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="195"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="204"/>
         <source>no keystone</source>
         <translation>sem keystone</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="196"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="205"/>
         <source>icon</source>
         <translation>ícone</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="196"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="205"/>
         <source>no icon</source>
         <translation>sem ícone</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="228"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="237"/>
         <source>Prepare for use…</source>
         <translation>Preparar para usar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="231"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="240"/>
         <source>Encrypted by a jailbroken PS5 for an account, kept in the vault, and sent to a console if you like</source>
         <translation>Cifrado por uma PS5 desbloqueada para uma conta, guardado no baú e enviado para uma consola, se quiseres</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="241"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="250"/>
         <source>Re-sign for…</source>
         <translation>Re-assinar para…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="244"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="253"/>
         <source>A copy whose metadata names another account (offline)</source>
         <translation>Uma cópia cujos metadados indicam outra conta (offline)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="255"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="264"/>
         <source>Duplicate…</source>
         <translation>Duplicar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="266"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="275"/>
         <source>Rename…</source>
         <translation>Renomear…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="278"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="287"/>
         <source>Export a copy to another folder…</source>
         <translation>Exportar uma cópia para outra pasta…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="303"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="312"/>
         <source>Delete…</source>
         <translation>Apagar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="319"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="328"/>
         <source>No decrypted saves yet</source>
         <translation>Ainda não há saves decifrados</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="320"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="329"/>
         <source>Export a save decrypted with Apollo Save Tool to a folder (it holds sce_sys/param.sfo), then add that folder here.</source>
         <translation>Exporta um save decifrado com o Apollo Save Tool para uma pasta (ela contém sce_sys/param.sfo) e depois adiciona essa pasta aqui.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="338"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="347"/>
         <source>A decrypted save folder (with sce_sys/param.sfo)</source>
         <translation>Uma pasta de save decifrado (com sce_sys/param.sfo)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="344"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="353"/>
         <source>Folder to export the copy to</source>
         <translation>Pasta para onde exportar a cópia</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="355"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="364"/>
         <source>That is its name already.</source>
         <translation>Esse já é o nome dela.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="360"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="369"/>
         <source>copy</source>
         <translation>cópia</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="375"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="413"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="384"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="422"/>
         <source>Rename</source>
         <translation>Renomear</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="375"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="413"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="384"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="422"/>
         <source>Duplicate</source>
         <translation>Duplicar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="384"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="393"/>
         <source>The folder&apos;s new name. Nothing inside it changes.</source>
         <translation>O novo nome da pasta. Nada lá dentro muda.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="385"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="394"/>
         <source>A copy of every file, under a new name. The original is not touched.</source>
         <translation>Uma cópia de todos os ficheiros, com um novo nome. O original não é tocado.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="391"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="400"/>
         <source>Folder name</source>
         <translation>Nome da pasta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="407"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="438"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="658"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="416"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="447"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="667"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="428"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="437"/>
         <source>Delete “%1”?</source>
         <translation>Apagar “%1”?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="433"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="442"/>
         <source>The folder and every file in it are deleted from this PC. Saves on a console and the vault&apos;s encrypted saves are not touched.</source>
         <translation>A pasta e todos os ficheiros nela são apagados deste PC. Os saves numa consola e os saves cifrados do baú não são tocados.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="445"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="454"/>
         <source>Delete from the PC</source>
         <translation>Apagar do PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="493"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="502"/>
         <source>re-signed</source>
         <translation>re-assinado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="504"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="684"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="513"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="693"/>
         <source>Offline · metadata only</source>
         <translation>Offline · só metadados</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="506"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="515"/>
         <source>Re-sign “%1” for…</source>
         <translation>Re-assinar “%1” para…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="523"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="532"/>
         <source>A new copy is made and its param.sfo rewritten for the account chosen; the original folder is not touched. Only the metadata changes: the copy still has to be encrypted by a console (with Apollo Save Tool, for example) before a game can load it.</source>
         <translation>É feita uma nova cópia e o param.sfo dela é reescrito para a conta escolhida; a pasta original não é tocada. Só os metadados mudam: a cópia ainda tem de ser cifrada por uma consola (com o Apollo Save Tool, por exemplo) antes de um jogo a poder carregar.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="530"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="539"/>
         <source>For the account</source>
         <translation>Para a conta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="550"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="559"/>
         <source>Another Account ID</source>
         <translation>Outro Account ID</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="567"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="573"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="576"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="582"/>
         <source>New folder</source>
         <translation>Nova pasta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="586"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="595"/>
         <source>Options</source>
         <translation>Opções</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="594"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="603"/>
         <source>This save&apos;s param.sfo has no PARAMS block (as on PS5 saves): only its ACCOUNT_ID is changed.</source>
         <translation>O param.sfo deste save não tem bloco PARAMS (como nos saves de PS5): só o ACCOUNT_ID dele é mudado.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="601"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="610"/>
         <source>Also set the console user id it belongs to</source>
         <translation>Definir também o id de utilizador da consola a que pertence</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="611"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="620"/>
         <source>8 hexadecimal digits, as 1a2b3c4d</source>
         <translation>8 dígitos hexadecimais, como 1a2b3c4d</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="612"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="621"/>
         <source>Console user id</source>
         <translation>Id de utilizador da consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="619"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="628"/>
         <source>The folder name of the user under /user/home on the console. Filled in when a user of the console shown has this account.</source>
         <translation>O nome da pasta do utilizador em /user/home na consola. Preenchido quando um utilizador da consola mostrada tem esta conta.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="627"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="636"/>
         <source>Advanced: console ID and title fix</source>
         <translation>Avançado: ID da consola e correção do título</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="637"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="646"/>
         <source>Console ID (OpenPSID), 32 hexadecimal digits; empty: unchanged</source>
         <translation>ID da consola (OpenPSID), 32 dígitos hexadecimais; vazio: sem alteração</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="638"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="647"/>
         <source>Console ID (OpenPSID)</source>
         <translation>ID da consola (OpenPSID)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="643"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="652"/>
         <source>Copy the title ID inside PARAMS over its second copy</source>
         <translation>Copiar o ID do título dentro de PARAMS por cima da segunda cópia dele</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="650"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="659"/>
         <source>What Apollo Save Tool also rewrites when it re-signs a PS4 save. Leave these alone unless a console refused the save.</source>
         <translation>O que o Apollo Save Tool também reescreve quando re-assina um save de PS4. Deixa isto como está, a menos que uma consola tenha recusado o save.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="664"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="673"/>
         <source>Make a re-signed copy</source>
         <translation>Fazer uma cópia re-assinada</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="685"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="694"/>
         <source>A re-signed copy was made</source>
         <translation>Foi feita uma cópia re-assinada</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="685"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="694"/>
         <source>No copy was made</source>
         <translation>Não foi feita nenhuma cópia</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="707"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="716"/>
         <source>New copy: “%1”. The original, “%2”, was not touched.</source>
         <translation>Nova cópia: “%1”. O original, “%2”, não foi tocado.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="709"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="718"/>
         <source>The original, “%1”, was not touched, and nothing was left behind.</source>
         <translation>O original, “%1”, não foi tocado, e não ficou nada para trás.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="721"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="730"/>
         <source>Changed: %1</source>
         <translation>Mudado: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="729"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="738"/>
         <source>Open the copy</source>
         <translation>Abrir a cópia</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="733"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="742"/>
         <source>Close</source>
         <translation>Fechar</translation>
     </message>
