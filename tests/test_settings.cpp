@@ -554,6 +554,39 @@ ORBISLINK_TEST(theme_colours_presets_and_pad_map_round_trip)
 	CHECK_EQ(older.ftpPinnedFoldersPs5.size(), Settings().ftpPinnedFoldersPs5.size());
 }
 
+ORBISLINK_TEST(saved_theme_choices_keep_their_meaning_in_every_theme)
+{
+	// The redesign changes how each theme looks, never what a saved file
+	// says: each of the five names, all eight custom colours, a preset and
+	// the motion setting read back as written, and write back the same.
+	const char *themes[] = { "dark", "glass", "light", "orbit-graphite", "orbit-indigo" };
+	const char *motions[] = { "on", "reduced", "off" };
+	for(int i = 0; i < 5; ++i)
+	{
+		const std::string theme = themes[i];
+		const std::string motion = motions[i % 3];
+		const std::string json = R"({"theme":")" + theme + R"(","background_animation":")" + motion
+			+ R"(","theme_colors":{"accent":"#E0A030","hen":"#C080FF","ok":"#30C080","warn":"#E0B040",)"
+			+ R"("error":"#E05050","background":"#202830","panel":"#283038","text":"#E8E8E8"},)"
+			+ R"("theme_presets":[{"name":"Exemplo","theme":")" + theme + R"(","colors":{"panel":"#101010"}}],)"
+			+ R"("theme_active_preset":"Exemplo"})";
+		bool ok = false;
+		const Settings read = Settings::fromJson(json, &ok);
+		CHECK(ok);
+		CHECK_EQ(read.theme, theme);
+		CHECK_EQ(read.backgroundAnimation, motion);
+		CHECK_EQ(read.themeColors.size(), static_cast<size_t>(8));
+		CHECK_EQ(read.themeColors.at("text"), std::string("#E8E8E8"));
+		CHECK_EQ(read.themePresets.size(), static_cast<size_t>(1));
+		CHECK_EQ(read.themePresets[0].theme, theme);
+		CHECK_EQ(read.activePreset, std::string("Exemplo"));
+		const Settings again = Settings::fromJson(read.toJson(), &ok);
+		CHECK(ok);
+		CHECK_EQ(again.toJson(), read.toJson());
+		CHECK(again.themeColors == read.themeColors);
+	}
+}
+
 ORBISLINK_TEST(install_storage_round_trip)
 {
 	CHECK_EQ(Settings().installStorage, std::string("internal"));
