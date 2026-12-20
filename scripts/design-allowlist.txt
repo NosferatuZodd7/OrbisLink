@@ -5,12 +5,7 @@
 # Seeded with the counts of WP0b; a count may only go down (check-qml.py
 # --tighten lowers it), a file not listed must be at 0. At WP13 only the
 # token files and the owner's keeps are left, each with its reason.
-qml/orbislink/AboutPage.qml A 3  # to 0 in WP11
-qml/orbislink/AboutPage.qml B 8  # to 0 in WP11
-qml/orbislink/AboutPage.qml D 12  # to 0 in WP11
-qml/orbislink/AboutPage.qml G 1  # to 0 in WP11
-qml/orbislink/AboutPage.qml H 5  # to 0 in WP11
-qml/orbislink/AboutPage.qml I 19  # old names: to 0 by WP13 (file in WP11)
+qml/orbislink/AboutPage.qml B 3  # owner keep: the credit block's lettering (Claude 48, the × 36, its tracking)
 qml/orbislink/ColorPicker.qml A 20  # to 0 in WP11
 qml/orbislink/ColorPicker.qml C 6  # to 0 in WP11
 qml/orbislink/ColorPicker.qml D 2  # to 0 in WP11
