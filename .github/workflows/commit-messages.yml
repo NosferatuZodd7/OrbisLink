@@ -1,0 +1,61 @@
+name: Commit messages
+
+# Commit messages carry no tool or session attribution: no "Co-Authored-By"
+# line naming the assistant, no session trailer and no assistant session link.
+# Only the commits new to this push or pull request are read.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  attribution:
+    name: No tool attribution in commit messages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Read the new commits
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          REF_NAME: ${{ github.ref_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          if [ "$EVENT" = pull_request ]; then
+            range="$PR_BASE..$PR_HEAD"
+          elif [ -n "$BEFORE" ] && [ -n "${BEFORE##*[!0]*}" ]; then
+            # A new branch (before is all zeros): its commits not on any other branch.
+            others=$(git for-each-ref --format='%(refname)' refs/remotes/origin \
+              | grep -vx "refs/remotes/origin/$REF_NAME" | grep -v '/HEAD$' || true)
+            range="$AFTER --not $others"
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            range="$BEFORE..$AFTER"
+          else
+            # Rewritten history: the old tip is gone, so read what no other branch has.
+            others=$(git for-each-ref --format='%(refname)' refs/remotes/origin \
+              | grep -vx "refs/remotes/origin/$REF_NAME" | grep -v '/HEAD$' || true)
+            range="$AFTER --not $others"
+          fi
+          bad=0
+          n=0
+          for c in $(git rev-list $range); do
+            n=$((n + 1))
+            if git log -1 --format=%B "$c" \
+              | grep -Eiq '^Co-Authored-By:[[:space:]]*Claude|^Claude-Session:|claude[.]ai/code'; then
+              echo "::error::$(git log -1 --format='%h %s' "$c"): the message carries tool or session attribution"
+              bad=1
+            fi
+          done
+          echo "Read $n new commit(s)."
+          exit $bad
