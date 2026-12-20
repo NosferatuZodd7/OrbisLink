@@ -552,13 +552,8 @@
 </context>
 <context>
     <name>CapturesView</name>
-    <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="82"/>
-        <source>Screenshots and video clips, from %1 on the console</source>
-        <translation>Capturas de ecrã e vídeos, de %1 na consola</translation>
-    </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/CapturesView.qml" line="83"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="89"/>
         <source>%n picked</source>
         <translation>
             <numerusform>%n escolhida</numerusform>
@@ -566,7 +561,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/CapturesView.qml" line="84"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="90"/>
         <source>%n photo(s)</source>
         <translation>
             <numerusform>%n foto</numerusform>
@@ -574,7 +569,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/CapturesView.qml" line="85"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="91"/>
         <source>%n clip(s)</source>
         <translation>
             <numerusform>%n vídeo</numerusform>
@@ -582,22 +577,22 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="85"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="91"/>
         <source>newest first</source>
         <translation>as mais recentes primeiro</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="89"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="95"/>
         <source>Pick none</source>
         <translation>Não escolher nenhuma</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="96"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="102"/>
         <source>Delete from the console…</source>
         <translation>Apagar da consola…</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/CapturesView.qml" line="107"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="113"/>
         <source>Copy %n to this PC</source>
         <translation>
             <numerusform>Copiar %n para este PC</numerusform>
@@ -605,142 +600,142 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="108"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="114"/>
         <source>Copy all to this PC</source>
         <translation>Copiar todas para este PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="110"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="117"/>
         <source>Into %1, a folder per game; one already there is skipped</source>
         <translation>Para %1, uma pasta por jogo; as que já lá estão são saltadas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="111"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="118"/>
         <source>From a PS5 these are its previews, smaller than the originals.</source>
         <translation>De uma PS5, são as pré-visualizações dela, mais pequenas do que os originais.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="118"/>
-        <source>Open the folder on this PC</source>
-        <translation>Abrir a pasta neste PC</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="126"/>
-        <source>Read the console again</source>
-        <translation>Ler a consola de novo</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="138"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="128"/>
         <source>A PS5 keeps its originals encrypted: these are its own previews, smaller pictures. For full-size copies, or to delete, use its Media Gallery (it copies to a USB drive).</source>
         <translation>Uma PS5 guarda os originais cifrados: estas são as pré-visualizações dela, imagens mais pequenas. Para cópias em tamanho real, ou para apagar, usa a Galeria multimédia dela (copia para uma pen USB).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="169"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="151"/>
         <source>The console&apos;s FTP is not answering</source>
         <translation>O FTP da consola não responde</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="170"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="152"/>
         <source>Could not read the captures</source>
         <translation>Não foi possível ler as capturas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="171"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="153"/>
         <source>No captures on the console</source>
         <translation>Não há capturas na consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="171"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="153"/>
         <source>The console&apos;s captures</source>
         <translation>As capturas da consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="172"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="154"/>
         <source>Its captures are read over FTP: once it answers, they show here.</source>
         <translation>As capturas são lidas por FTP: assim que responder, aparecem aqui.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="174"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="156"/>
         <source>%1 could not be read on the console. Check that its FTP server is running, then try again.</source>
         <translation>Não foi possível ler %1 na consola. Confirma que o servidor FTP dela está a correr e tenta de novo.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="177"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="159"/>
         <source>Looked in %1 for the previews a PS5 makes of its captures (it keeps the originals encrypted). Full-size copies come from its Media Gallery: copy them to a USB drive.</source>
         <translation>Procurei em %1 as pré-visualizações que uma PS5 faz das capturas (os originais ficam cifrados). As cópias em tamanho real vêm da Galeria multimédia dela: copia-as para uma pen USB.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="181"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="163"/>
         <source>Looked in %1, where a PS4 keeps its screenshots and clips (a folder per game). On a PS5 they may be elsewhere: the Files (FTP) tab in Transfers shows the console&apos;s folders.</source>
         <translation>Procurei em %1, onde uma PS4 guarda as capturas de ecrã e os vídeos (uma pasta por jogo). Numa PS5 podem estar noutro sítio: o separador Ficheiros (FTP) de Transferências mostra as pastas da consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="183"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="165"/>
         <source>Its screenshots and video clips, to look at and copy to this PC.</source>
         <translation>As capturas de ecrã e os vídeos dela, para ver e copiar para este PC.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="188"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="171"/>
         <source>Read the console</source>
         <translation>Ler a consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="188"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="171"/>
         <source>Try again</source>
         <translation>Tentar de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="195"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="179"/>
         <source>Open the Files (FTP) tab</source>
         <translation>Abrir o separador Ficheiros (FTP)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="262"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="253"/>
         <source>Clip</source>
         <translation>Vídeo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="363"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="281"/>
+        <source>Unselect</source>
+        <translation>Desmarcar</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/CapturesView.qml" line="281"/>
+        <source>Select, to do several at once</source>
+        <translation>Selecionar, para fazer vários de uma vez</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/CapturesView.qml" line="303"/>
         <source>Capture</source>
         <translation>Captura</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="415"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="356"/>
         <source>The whole picture could not be fetched now: this is its small one.</source>
         <translation>Não foi possível obter a imagem completa agora: esta é a miniatura.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="416"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="357"/>
         <source>A clip: copy it to this PC to play it.</source>
         <translation>Um vídeo: copia-o para este PC para o reproduzir.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="425"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="366"/>
         <source>Previous</source>
         <translation>Anterior</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="434"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="375"/>
         <source>Next</source>
         <translation>Seguinte</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="455"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="389"/>
         <source>Picked</source>
         <translation>Escolhida</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="455"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="389"/>
         <source>Pick</source>
         <translation>Escolher</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="460"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="394"/>
         <source>Copy to this PC</source>
         <translation>Copiar para este PC</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/CapturesView.qml" line="481"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="406"/>
         <source>Delete %n capture(s) from the console?</source>
         <translation>
             <numerusform>Apagar %n captura da consola?</numerusform>
@@ -748,17 +743,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="491"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="407"/>
         <source>They are deleted from the console for good. Copy them to this PC first to keep them.</source>
         <translation>São apagadas da consola de vez. Copia-as primeiro para este PC se as quiseres guardar.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="503"/>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="507"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="408"/>
         <source>Delete from the console</source>
         <translation>Apagar da consola</translation>
     </message>
@@ -780,7 +770,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/CheatsDialog.qml" line="58"/>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="118"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="123"/>
         <source>Cheats</source>
         <translation>Cheats</translation>
     </message>
@@ -790,164 +780,174 @@
         <translation>Voltar ao jogo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="90"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="95"/>
         <source>version %1</source>
         <translation>versão %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="94"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="99"/>
         <source>etaHEN (PS5)</source>
         <translation>etaHEN (PS5)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="94"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="99"/>
         <source>GoldHEN (PS4)</source>
         <translation>GoldHEN (PS4)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="101"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="106"/>
         <source>Fetch the lists again</source>
         <translation>Buscar as listas de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="118"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="123"/>
         <source>Cheats (%1)</source>
         <translation>Cheats (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="122"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="127"/>
         <source>Patches (%1)</source>
         <translation>Patches (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="122"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="127"/>
         <source>Patches</source>
         <translation>Patches</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="130"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="135"/>
         <source>The lists did not answer (%1): what is shown is the copy kept on this PC.</source>
         <translation>As listas não responderam (%1): o que se vê é a cópia guardada neste PC.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="132"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="137"/>
         <source>The console&apos;s FTP is not answering: what it already has could not be read.</source>
         <translation>O FTP da consola não responde: não foi possível ler o que ela já tem.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="134"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="139"/>
         <source>GoldHEN&apos;s game_patch plugin is not in plugins.ini: the patches do nothing until it is (Payloads page, GoldHEN plugins).</source>
         <translation>O plugin game_patch do GoldHEN não está no plugins.ini: os patches não fazem nada até estar (página Payloads, plugins do GoldHEN).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="169"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="176"/>
         <source>The lists could not be fetched</source>
         <translation>Não foi possível obter as listas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="170"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="177"/>
+        <source>No patches for this game</source>
+        <translation>Sem patches para este jogo</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="177"/>
+        <source>No cheats for this game</source>
+        <translation>Sem cheats para este jogo</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="178"/>
         <source>Check this PC&apos;s internet connection, then try again.</source>
         <translation>Verifica a ligação à Internet deste PC e tenta de novo.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="175"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="190"/>
         <source>Try again</source>
         <translation>Tentar de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="205"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="220"/>
         <source>Also on the console for this game</source>
         <translation>Também na consola para este jogo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="229"/>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="286"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="244"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="301"/>
         <source>Delete</source>
         <translation>Apagar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="264"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="279"/>
         <source>Version %1</source>
         <translation>Versão %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="270"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="285"/>
         <source>the version installed</source>
         <translation>a versão instalada</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="271"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="286"/>
         <source>another version</source>
         <translation>outra versão</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="277"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="292"/>
         <source>On the console</source>
         <translation>Na consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="295"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="310"/>
         <source>Send to the console</source>
         <translation>Enviar para a consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="306"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="321"/>
         <source>An MC4 file is encrypted: its cheats show in the console&apos;s menu.</source>
         <translation>Um ficheiro MC4 é cifrado: os cheats dele aparecem no menu da consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="307"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="322"/>
         <source>Its cheats could not be read.</source>
         <translation>Não foi possível ler os cheats dele.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="317"/>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="402"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="332"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="407"/>
         <source>by %1</source>
         <translation>por %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="329"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="179"/>
         <source>The cheat lists have nothing for %1.</source>
         <translation>As listas de cheats não têm nada para %1.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="403"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="408"/>
         <source>every version</source>
         <translation>todas as versões</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="437"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="180"/>
         <source>The patch archive has nothing for version %1 of this game.</source>
         <translation>O arquivo de patches não tem nada para a versão %1 deste jogo.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="438"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="181"/>
         <source>The patch archive has nothing for this game.</source>
         <translation>O arquivo de patches não tem nada para este jogo.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="440"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="183"/>
         <source>It has patches for version %1.</source>
         <translation>Tem patches para a versão %1.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="468"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="461"/>
         <source>A patch applies when the game starts: turn it on here, then start the game. GoldHEN&apos;s own menu turns the same switches on and off.</source>
         <translation>Um patch aplica-se quando o jogo arranca: liga-o aqui e depois abre o jogo. O menu do próprio GoldHEN liga e desliga os mesmos interruptores.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="471"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="464"/>
         <source>etaHEN reads new cheat files when it starts, or after “Reload cheats” in its toolbox; they only work for the version of the game they say.</source>
         <translation>O etaHEN lê os ficheiros de cheats novos quando arranca, ou depois de “Reload cheats” na toolbox dele; só funcionam na versão do jogo que indicam.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="473"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="466"/>
         <source>In the game, hold Share for GoldHEN&apos;s cheat menu. A cheat file only works for the version of the game it says, and GoldHEN loads one format per version.</source>
         <translation>No jogo, mantém Share premido para o menu de cheats do GoldHEN. Um ficheiro de cheats só funciona na versão do jogo que indica, e o GoldHEN carrega um formato por versão.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="501"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="494"/>
         <source>%n patch(es) on</source>
         <translation>
             <numerusform>%n patch ligado</numerusform>
@@ -955,7 +955,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="502"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="495"/>
         <source>%n file(s) for the version installed</source>
         <translation>
             <numerusform>%n ficheiro para a versão instalada</numerusform>
@@ -963,12 +963,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="514"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="507"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="519"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="512"/>
         <source>Close</source>
         <translation>Fechar</translation>
     </message>
@@ -3435,92 +3435,102 @@
 <context>
     <name>GameCard</name>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="32"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="39"/>
         <source> (disc %1)</source>
         <translation> (disco %1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="58"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="66"/>
         <source>Waiting to convert</source>
         <translation>À espera para converter</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="60"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="68"/>
         <source>Emulator files · %1</source>
         <translation>Ficheiros do emulador · %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="61"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="69"/>
         <source>Unpacking · %1</source>
         <translation>A extrair · %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="62"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="70"/>
         <source>Getting the cover</source>
         <translation>A obter a capa</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="63"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="71"/>
         <source>Converting · %1</source>
         <translation>A converter · %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="64"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="72"/>
         <source>Package ready</source>
         <translation>Pacote pronto</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="65"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="73"/>
         <source>Waiting to send</source>
         <translation>À espera para enviar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="65"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="73"/>
         <source>Sending · %1</source>
         <translation>A enviar · %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="66"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="74"/>
         <source>On the console</source>
         <translation>Na consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="67"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="75"/>
         <source>Waiting to install</source>
         <translation>À espera para instalar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="67"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="75"/>
         <source>Installing · %1</source>
         <translation>A instalar · %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="68"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="76"/>
         <source>Installed</source>
         <translation>Instalado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="70"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="78"/>
         <source>Failed</source>
         <translation>Falhou</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="162"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="138"/>
+        <source>Not a game</source>
+        <translation>Não é um jogo</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/GameCard.qml" line="138"/>
+        <source>No emulator</source>
+        <translation>Sem emulador</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/GameCard.qml" line="145"/>
         <source>This disc starts %1, not a game: a disc of software or a tool (PS2 Linux, a demo disc…). There is no game in it to convert.</source>
         <translation>Este disco arranca %1, não um jogo: é um disco de software ou de uma ferramenta (PS2 Linux, um disco de demos…). Não tem nenhum jogo para converter.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="164"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="147"/>
         <source>No emulator for this game yet: it can be sent as it is, not converted</source>
         <translation>Ainda não há emulador para este jogo: pode ser enviado tal como está, não convertido</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="189"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="174"/>
         <source>Unselect</source>
         <translation>Desmarcar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="189"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="174"/>
         <source>Select, to do several at once</source>
         <translation>Selecionar, para fazer vários de uma vez</translation>
     </message>
@@ -3770,7 +3780,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/GamesView.qml" line="139"/>
-        <location filename="../qml/orbislink/GamesView.qml" line="405"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="432"/>
         <source>Change the games folder</source>
         <translation>Alterar a pasta dos jogos</translation>
     </message>
@@ -3821,12 +3831,12 @@
         <translation>A consola não tem FTP neste momento</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="170"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="197"/>
         <source>All games</source>
         <translation>Todos os jogos</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="175"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="202"/>
         <source>PS1/PS2 converter</source>
         <translation>Conversor PS1/PS2</translation>
     </message>
@@ -3856,117 +3866,128 @@
         <translation>Ler esta pasta de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="179"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="153"/>
+        <source>Read the console again</source>
+        <translation>Ler a consola de novo</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/GamesView.qml" line="165"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="167"/>
+        <source>Open the folder on this PC</source>
+        <translation>Abrir a pasta neste PC</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/GamesView.qml" line="206"/>
         <source>Captures</source>
         <translation>Capturas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="197"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="224"/>
         <source>Search every place</source>
         <translation>Procurar em todos os locais</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="198"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="225"/>
         <source>Search here</source>
         <translation>Procurar aqui</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="207"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="234"/>
         <source>Done</source>
         <translation>Concluído</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="207"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="234"/>
         <source>Select</source>
         <translation>Selecionar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="209"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="236"/>
         <source>Pick several games and do one thing to all of them</source>
         <translation>Escolhe vários jogos e faz o mesmo a todos</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="228"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="255"/>
         <source>Downloading the PS1/PS2 emulator files… %1%</source>
         <translation>A descarregar os ficheiros do emulador PS1/PS2… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="230"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="257"/>
         <source>Unpacking the emulator files… %1%</source>
         <translation>A extrair os ficheiros do emulador… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="232"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="259"/>
         <source>The emulator files could not be downloaded: %1</source>
         <translation>Não foi possível descarregar os ficheiros do emulador: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="233"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="260"/>
         <source>Nothing else is needed: the first conversion downloads the PS1/PS2 emulator files once (about 109 MB), like easy-ps2-fpkg.</source>
         <translation>Não é preciso mais nada: a primeira conversão descarrega os ficheiros do emulador PS1/PS2 uma única vez (cerca de 109 MB), como o easy-ps2-fpkg.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="237"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="264"/>
         <source>Try again</source>
         <translation>Tentar de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="237"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="264"/>
         <source>Download now</source>
         <translation>Descarregar agora</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="274"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="301"/>
         <source>Ready to convert</source>
         <translation>Prontos a converter</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="275"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="302"/>
         <source>Converting</source>
         <translation>A converter</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="276"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="303"/>
         <source>On its way</source>
         <translation>A caminho</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="277"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="304"/>
         <source>Installed</source>
         <translation>Instalado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="278"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="305"/>
         <source>Failed</source>
         <translation>Falhou</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="301"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="328"/>
         <source>Your PS1 and PS2 games, ready for the console</source>
         <translation>Os teus jogos de PS1 e PS2, prontos para a consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="302"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="329"/>
         <source>Choose the folder with your disc images (.iso, .bin/.cue, .img). The app finds which are PS1 and PS2 games, converts them into PS4 packages, sends them to the console over FTP and installs them.</source>
         <translation>Escolhe a pasta com as imagens dos teus discos (.iso, .bin/.cue, .img). A app descobre quais são jogos de PS1 e PS2, converte-os em pacotes de PS4, envia-os para a consola por FTP e instala-os.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="306"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="333"/>
         <source>Choose games folder…</source>
         <translation>Escolher pasta dos jogos…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="402"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="429"/>
         <source>No discs here</source>
         <translation>Nenhum disco aqui</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="403"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="430"/>
         <source>No PS1 or PS2 discs in this folder.</source>
         <translation>Não há discos de PS1 ou PS2 nesta pasta.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/GamesView.qml" line="420"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="447"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selecionado</numerusform>
@@ -3974,32 +3995,32 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="433"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="460"/>
         <source>Clear the selection</source>
         <translation>Limpar a seleção</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="424"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="451"/>
         <source>Continue…</source>
         <translation>Continuar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="449"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="476"/>
         <source>Packages to install</source>
         <translation>Pacotes a instalar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="451"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="478"/>
         <source>Packages (*.pkg)</source>
         <translation>Pacotes (*.pkg)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="451"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="478"/>
         <source>All files (*)</source>
         <translation>Todos os ficheiros (*)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="457"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="484"/>
         <source>Folder with your PS1/PS2 disc images</source>
         <translation>Pasta com as imagens dos teus discos de PS1/PS2</translation>
     </message>
@@ -12874,37 +12895,37 @@
 <context>
     <name>Theme</name>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="440"/>
+        <location filename="../qml/orbislink/Theme.qml" line="444"/>
         <source>Ready</source>
         <translation>Pronta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="441"/>
+        <location filename="../qml/orbislink/Theme.qml" line="445"/>
         <source>Connects directly</source>
         <translation>Liga diretamente</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="442"/>
+        <location filename="../qml/orbislink/Theme.qml" line="446"/>
         <source>Not registered for Remote Play</source>
         <translation>Não registada para Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="443"/>
+        <location filename="../qml/orbislink/Theme.qml" line="447"/>
         <source>Not responding</source>
         <translation>Não responde</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="444"/>
+        <location filename="../qml/orbislink/Theme.qml" line="448"/>
         <source>In rest mode</source>
         <translation>Em repouso</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="445"/>
+        <location filename="../qml/orbislink/Theme.qml" line="449"/>
         <source>Checking…</source>
         <translation>A verificar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="446"/>
+        <location filename="../qml/orbislink/Theme.qml" line="450"/>
         <source>Remote Play is not in this build</source>
         <translation>Remote Play não incluído nesta versão</translation>
     </message>
