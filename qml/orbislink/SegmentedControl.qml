@@ -4,6 +4,7 @@
 // Updates), a resolution, Motion. A sunken pill track; the chosen segment
 // carries the selection fill and edge, which slide to the next choice.
 // Segments are 28 px (`chip`, the default: in rows and headers) or 36.
+// `slim`: the whole track as tall as a chip, for a row of chips.
 //
 // `model`: a list of strings, or of { text, icon, tip } (an icon alone needs
 // a tip: it is the segment's name). `currentIndex` is the choice;
@@ -19,15 +20,18 @@ FocusScope {
     property var model: []
     property int currentIndex: 0
     property bool chip: true
+    property bool slim: false
     property bool vertical: false
     property real segmentWidth: 0
     // Where its colours come from: Theme, or Theme.stageLook on the stage.
     property var look: Theme
     signal activated(int index)
 
-    readonly property int segmentHeight: chip ? Theme.chipHeight : Theme.controlHeight
-    implicitWidth: row.implicitWidth + 2 * Theme.space1
-    implicitHeight: segmentHeight + 2 * Theme.space1
+    readonly property int inset: slim ? Theme.space1 / 2 : Theme.space1
+    readonly property int segmentHeight: slim ? Theme.chipHeight - 2 * inset
+                                       : chip ? Theme.chipHeight : Theme.controlHeight
+    implicitWidth: row.implicitWidth + 2 * inset
+    implicitHeight: (vertical ? row.implicitHeight : segmentHeight) + 2 * inset
     opacity: enabled ? 1 : Theme.disabledOpacity
     activeFocusOnTab: true
     Accessible.role: Accessible.PageTabList
@@ -81,8 +85,8 @@ FocusScope {
 
     Grid {
         id: row
-        x: Theme.space1
-        y: Theme.space1
+        x: control.inset
+        y: control.inset
         columns: control.vertical ? 1 : Math.max(1, control.model.length)
         Repeater {
             id: repeater

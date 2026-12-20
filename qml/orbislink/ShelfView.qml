@@ -405,6 +405,33 @@ FocusScope {
     function addPlace(from) { addMenu.popup(from, 0, from.height + Theme.space1) }
     function managePlaces() { places.open() }
     function focusList() { list.forceActiveFocus() }
+    // The first action the inspector offers (Esc comes back to the grid).
+    function focusInspector() {
+        var targets = [mainAction, secondChip, dangerChip, moreButton]
+        for (var i = 0; i < targets.length; ++i)
+            if (targets[i].visible) {
+                targets[i].forceActiveFocus(Qt.TabFocusReason)
+                return
+            }
+    }
+    // Keep what has the keyboard in the inspector's sight.
+    Connections {
+        target: view.Window.window
+        function onActiveFocusItemChanged() {
+            var item = view.Window.activeFocusItem
+            var up = item
+            while (up && up !== detailsBody)
+                up = up.parent
+            if (!view.inspecting || !up)
+                return
+            var top = item.mapToItem(detailsBody, 0, 0).y
+            var room = inspectorSlot.height
+            if (top < inspectorSlot.contentY)
+                inspectorSlot.contentY = top
+            else if (top + item.height > inspectorSlot.contentY + room)
+                inspectorSlot.contentY = Math.min(top + item.height - room, inspectorSlot.contentHeight - room)
+        }
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -448,10 +475,15 @@ FocusScope {
                         id: crumbRow
                         required property var modelData
                         required property int index
-                        spacing: Theme.space1
+                        // The link's own padding takes the row's gap: every
+                        // step of the path is as far from the next.
+                        Layout.leftMargin: -Theme.space2
+                        spacing: 0
                         StyledButton {
                             subtle: true
                             chip: true
+                            leftPadding: Theme.space2
+                            rightPadding: Theme.space2
                             text: crumbRow.modelData.title
                             maximumWidth: Theme.footerStatusMin
                             onClicked: {
@@ -472,6 +504,7 @@ FocusScope {
                     // Whole when there is room (a fractional width would cut it).
                     Layout.preferredWidth: Math.ceil(implicitWidth)
                     Layout.alignment: Qt.AlignVCenter
+                    Layout.rightMargin: Theme.space1
                     text: shelf.crumbs.length > 0 ? shelf.crumbs[shelf.crumbs.length - 1].title : shelf.title
                     textFormat: Text.PlainText
                     color: Theme.textPrimary
@@ -520,6 +553,7 @@ FocusScope {
                 // Only what holds games (and the folders on the way to
                 // them), or everything the places hold.
                 SegmentedControl {
+                    slim: true
                     model: [qsTr("Only games"), qsTr("Everything")]
                     currentIndex: shelf.onlyGames ? 0 : 1
                     Accessible.name: qsTr("What the places show")
@@ -599,7 +633,14 @@ FocusScope {
                         case Qt.Key_End: view.select(shelf.count - 1); break
                         case Qt.Key_Return:
                         case Qt.Key_Enter:
-                        case Qt.Key_Space: view.activate(view.current, event.modifiers); break
+                        case Qt.Key_Space: {
+                            var kind = shelf.card(view.current).card
+                            view.activate(view.current, event.modifiers)
+                            // Beside the grid, Enter goes on to the game's actions.
+                            if (view.inspecting && !view.picking && kind !== "source" && kind !== "folder")
+                                view.focusInspector()
+                            break
+                        }
                         case Qt.Key_Escape:
                             if (view.picking) {
                                 view.stopPicking()
@@ -898,7 +939,16 @@ FocusScope {
                     contentWidth: width
                     contentHeight: detailsBody.implicitHeight
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    // In the card's padding, and always in sight when there
+                    // is more than shows.
+                    ScrollBar.vertical: ScrollBar {
+                        parent: inspector
+                        x: inspector.width - width - Theme.space1
+                        y: Theme.cardPadding
+                        height: inspectorSlot.height
+                        policy: inspectorSlot.contentHeight > inspectorSlot.height ? ScrollBar.AlwaysOn
+                                                                                   : ScrollBar.AsNeeded
+                    }
                 }
             }
         }
@@ -986,6 +1036,12 @@ FocusScope {
         parent: view.inspecting ? inspectorSlot.contentItem : dialogSlot.contentItem
         width: parent ? parent.width : 0
         spacing: Theme.space3
+        Keys.onEscapePressed: (event) => {
+            if (view.inspecting)
+                view.focusList()
+            else
+                event.accepted = false
+        }
 
         // What it is: the picture, the kind over the name, its state (in
         // the dialog its header says the kind and the name).
@@ -1104,6 +1160,8 @@ FocusScope {
             StyledButton {
                 visible: details.noteShort !== details.note
                 Layout.leftMargin: -leftPadding
+                // Its words right under the line, not a chip's height below.
+                Layout.topMargin: -Math.round((Theme.chipHeight - Theme.lineCaption) / 2)
                 subtle: true
                 link: true
                 chip: true
@@ -1166,6 +1224,7 @@ FocusScope {
 
         // The main action, at the full width.
         StyledButton {
+            id: mainAction
             visible: details.mainActions.length > 0
             Layout.fillWidth: true
             Layout.topMargin: Theme.space1

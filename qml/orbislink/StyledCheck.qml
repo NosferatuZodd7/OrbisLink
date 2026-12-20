@@ -12,7 +12,8 @@ CheckBox {
     property color labelColor: Theme.textPrimary
 
     implicitHeight: Math.max(Theme.chipHeight, label.implicitHeight)
-    spacing: Theme.space3
+    // No label, no gap: a switch alone centres on its column.
+    spacing: text.length > 0 ? Theme.space3 : 0
     leftPadding: 0
     rightPadding: 0
     // A setting row takes the whole width, so every switch lines up on the right.

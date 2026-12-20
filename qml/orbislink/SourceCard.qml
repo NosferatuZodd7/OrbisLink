@@ -17,6 +17,8 @@ Item {
     // The focus ring around the selected card (the grid has the keys).
     property bool focused: false
     readonly property var previews: info.previews || []
+    // A real cover only: a game without one would show a stand-in disc.
+    readonly property bool hasCover: previews.length > 0 && (previews[0].picture || "").length > 0
     readonly property int count: info.count === undefined ? -1 : info.count
     readonly property bool available: info.available !== false
     readonly property bool hover: area.containsMouse
@@ -63,14 +65,14 @@ Item {
         border.color: Theme.strokeSubtle
         CoverArt {
             anchors.fill: parent
-            visible: card.previews.length > 0
+            visible: card.hasCover
             crop: true
             radius: parent.radius
-            picture: visible ? (card.previews[0].picture || "") : ""
+            picture: visible ? card.previews[0].picture : ""
             placeholder: visible ? (card.previews[0].placeholder || "bd") : "bd"
         }
         Icon {
-            visible: card.previews.length === 0
+            visible: !card.hasCover
             anchors.centerIn: parent
             name: card.sign
             size: Theme.iconEmpty
