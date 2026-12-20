@@ -8,8 +8,8 @@
 // On the dialog shell: the two logs as tabs; over each, its tools on one
 // line (a search field and filters on the left, how the log runs on the
 // right; the right part goes under the left one when they do not fit);
-// the lines in a sunken well in the mono; the ways to take the log away in
-// the footer, with the file's path (or the console log's count) beside them.
+// the lines in a sunken well in the mono, the file's path under them; the
+// ways to take the log away in the footer.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
@@ -119,26 +119,15 @@ GlassDialog {
     }
 
     footer: GlassDialog.Footer {
-        // This application's log: where its file is. The console's: what is
-        // kept, or what the last export did.
+        // This application's log: copying it all, a tertiary action. The
+        // console's: what is kept, or what the last export did.
         leading: [
-            RowLayout {
+            StyledButton {
                 visible: dialog.tab === 0
-                Layout.fillWidth: true
-                spacing: Theme.space2
-                Icon {
-                    name: "file"
-                    size: Theme.iconInline
-                    color: Theme.textSecondary
-                }
-                ElideText {
-                    Layout.fillWidth: true
-                    text: app.logFilePath()
-                    textFormat: Text.PlainText
-                    color: Theme.textSecondary
-                    font: Theme.typeMonoSmall
-                    elide: Text.ElideMiddle
-                }
+                subtle: true
+                text: qsTr("Copy everything")
+                iconName: "copy"
+                onClicked: app.copyDiagnosticsToClipboard()
             },
             Text {
                 visible: dialog.tab === 1
@@ -154,12 +143,6 @@ GlassDialog {
                 wrapMode: Text.WordWrap
             }
         ]
-        StyledButton {
-            visible: dialog.tab === 0
-            text: qsTr("Copy everything")
-            iconName: "copy"
-            onClicked: app.copyDiagnosticsToClipboard()
-        }
         // Opt-in: addresses, MAC addresses, ids and names taken out.
         StyledButton {
             visible: dialog.tab === 0
@@ -349,6 +332,24 @@ GlassDialog {
                         kind: "empty"
                         iconName: "file"
                         text: qsTr("Nothing logged yet.")
+                    }
+                }
+                // Where the log's file is, under it.
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.space2
+                    Icon {
+                        name: "file"
+                        size: Theme.iconInline
+                        color: Theme.textSecondary
+                    }
+                    ElideText {
+                        Layout.fillWidth: true
+                        text: app.logFilePath()
+                        textFormat: Text.PlainText
+                        color: Theme.textSecondary
+                        font: Theme.typeMonoSmall
+                        elide: Text.ElideMiddle
                     }
                 }
             }

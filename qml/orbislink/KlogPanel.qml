@@ -52,7 +52,7 @@ ColumnLayout {
     // button that starts or ends it, on one card.
     Plate {
         Layout.fillWidth: true
-        implicitHeight: connectRow.implicitHeight + 2 * Theme.space3
+        implicitHeight: connectRow.implicitHeight + 2 * padding
 
         RowLayout {
             id: connectRow
