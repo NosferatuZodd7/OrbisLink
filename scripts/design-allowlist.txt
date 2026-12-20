@@ -42,8 +42,6 @@ qml/orbislink/ConsoleStatus.qml H 5  # to 0 in WP11
 qml/orbislink/ConsoleStatus.qml I 14  # old names: to 0 by WP13 (file in WP11)
 qml/orbislink/ControllerSketch.qml A 5  # owner keep: the controller outline
 qml/orbislink/ControllerSketch.qml H 1  # owner keep: the controller outline
-qml/orbislink/CoverArt.qml C 1  # to 0 in WP6
-qml/orbislink/CoverArt.qml I 2  # old names: to 0 by WP13 (file in WP6)
 qml/orbislink/DecryptedSavesPanel.qml A 3  # to 0 in WP9
 qml/orbislink/DecryptedSavesPanel.qml B 22  # to 0 in WP9
 qml/orbislink/DecryptedSavesPanel.qml C 3  # to 0 in WP9
@@ -61,9 +59,6 @@ qml/orbislink/DiscPlaceholder.qml B 1  # to 0 in WP7
 qml/orbislink/DiscPlaceholder.qml C 1  # to 0 in WP7
 qml/orbislink/DiscPlaceholder.qml H 17  # to 0 in WP7
 qml/orbislink/DiscPlaceholder.qml I 2  # old names: to 0 by WP13 (file in WP7)
-qml/orbislink/FolderCard.qml C 2  # to 0 in WP6
-qml/orbislink/FolderCard.qml D 2  # to 0 in WP6
-qml/orbislink/FolderCard.qml I 5  # old names: to 0 by WP13 (file in WP6)
 qml/orbislink/FtpBrowser.qml A 33  # to 0 in WP10
 qml/orbislink/FtpBrowser.qml B 4  # to 0 in WP10
 qml/orbislink/FtpBrowser.qml C 14  # to 0 in WP10
@@ -83,21 +78,6 @@ qml/orbislink/GameCard.qml C 3  # to 0 in WP7
 qml/orbislink/GameCard.qml E 1  # to 0 in WP7
 qml/orbislink/GameCard.qml G 2  # to 0 in WP7
 qml/orbislink/GameCard.qml H 4  # to 0 in WP7
-qml/orbislink/GameDialog.qml A 5  # to 0 in WP6
-qml/orbislink/GameDialog.qml B 7  # to 0 in WP6
-qml/orbislink/GameDialog.qml C 5  # to 0 in WP6
-qml/orbislink/GameDialog.qml D 11  # to 0 in WP6
-qml/orbislink/GameDialog.qml G 3  # to 0 in WP6
-qml/orbislink/GameDialog.qml H 6  # to 0 in WP6
-qml/orbislink/GameDialog.qml I 29  # old names: to 0 by WP13 (file in WP6)
-qml/orbislink/GamesView.qml A 4  # to 0 in WP6
-qml/orbislink/GamesView.qml B 5  # to 0 in WP6
-qml/orbislink/GamesView.qml C 3  # to 0 in WP6
-qml/orbislink/GamesView.qml D 9  # to 0 in WP6
-qml/orbislink/GamesView.qml E 1  # to 0 in WP6
-qml/orbislink/GamesView.qml G 7  # to 0 in WP6
-qml/orbislink/GamesView.qml H 5  # to 0 in WP6
-qml/orbislink/GamesView.qml I 9  # old names: to 0 by WP13 (file in WP6)
 qml/orbislink/Icon.qml E 1  # to 0 in WP0
 qml/orbislink/JobCard.qml A 12  # to 0 in WP10
 qml/orbislink/JobCard.qml C 4  # to 0 in WP10
@@ -122,11 +102,6 @@ qml/orbislink/NovaPairDialog.qml B 5  # to 0 in WP12
 qml/orbislink/NovaPairDialog.qml D 1  # to 0 in WP12
 qml/orbislink/NovaPairDialog.qml I 20  # old names: to 0 by WP13 (file in WP12)
 qml/orbislink/Orbit.mjs A 4  # the Orbit scene's palettes
-qml/orbislink/OrganizeDialog.qml A 2  # to 0 in WP6
-qml/orbislink/OrganizeDialog.qml B 6  # to 0 in WP6
-qml/orbislink/OrganizeDialog.qml D 6  # to 0 in WP6
-qml/orbislink/OrganizeDialog.qml H 2  # to 0 in WP6
-qml/orbislink/OrganizeDialog.qml I 22  # old names: to 0 by WP13 (file in WP6)
 qml/orbislink/PayloadsView.qml A 10  # to 0 in WP8
 qml/orbislink/PayloadsView.qml B 35  # to 0 in WP8
 qml/orbislink/PayloadsView.qml C 5  # to 0 in WP8
@@ -173,18 +148,6 @@ qml/orbislink/ShadowMountView.qml D 11  # to 0 in WP12
 qml/orbislink/ShadowMountView.qml G 2  # to 0 in WP12
 qml/orbislink/ShadowMountView.qml H 4  # to 0 in WP12
 qml/orbislink/ShadowMountView.qml I 24  # old names: to 0 by WP13 (file in WP12)
-qml/orbislink/ShelfView.qml A 8  # to 0 in WP6
-qml/orbislink/ShelfView.qml B 29  # to 0 in WP6
-qml/orbislink/ShelfView.qml C 6  # to 0 in WP6
-qml/orbislink/ShelfView.qml D 30  # to 0 in WP6
-qml/orbislink/ShelfView.qml G 9  # to 0 in WP6
-qml/orbislink/ShelfView.qml H 7  # to 0 in WP6
-qml/orbislink/ShelfView.qml I 105  # old names: to 0 by WP13 (file in WP6)
-qml/orbislink/SourceCard.qml A 2  # to 0 in WP6
-qml/orbislink/SourceCard.qml C 2  # to 0 in WP6
-qml/orbislink/SourceCard.qml D 3  # to 0 in WP6
-qml/orbislink/SourceCard.qml H 1  # to 0 in WP6
-qml/orbislink/SourceCard.qml I 10  # old names: to 0 by WP13 (file in WP6)
 qml/orbislink/StoreView.qml A 12  # to 0 in WP8
 qml/orbislink/StoreView.qml B 46  # to 0 in WP8
 qml/orbislink/StoreView.qml C 10  # to 0 in WP8
@@ -194,9 +157,6 @@ qml/orbislink/StoreView.qml G 9  # to 0 in WP8
 qml/orbislink/StoreView.qml H 11  # to 0 in WP8
 qml/orbislink/StoreView.qml I 102  # old names: to 0 by WP13 (file in WP8)
 qml/orbislink/Theme.qml A 35  # the token singleton (black and white for the contrast helpers, the QR tile)
-qml/orbislink/TitleCard.qml A 5  # to 0 in WP6
-qml/orbislink/TitleCard.qml C 1  # to 0 in WP6
-qml/orbislink/TitleCard.qml H 2  # to 0 in WP6
 qml/orbislink/Tokens.mjs A 165  # the token data
 qml/orbislink/TransferDialog.qml B 13  # to 0 in WP10
 qml/orbislink/TransferDialog.qml D 1  # to 0 in WP10

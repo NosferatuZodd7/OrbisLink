@@ -10,14 +10,12 @@ import QtQuick.Controls
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-Dialog {
+GlassDialog {
     id: dialog
-    parent: Overlay.overlay
-    anchors.centerIn: parent
-    width: Math.min(720, parent.width - 48)
-    height: Math.min(640, parent.height - 48)
-    modal: true
-    padding: 0
+    size: "large"
+    height: Math.min(Theme.dialogMaxHeight, parent ? parent.height - 2 * Theme.space6 : Theme.dialogMaxHeight)
+    eyebrow: dialog.folderName
+    title: qsTr("Organise packages")
     closePolicy: shelf.organizing ? Popup.NoAutoClose : Popup.CloseOnEscape
 
     property string folderName: ""
@@ -72,44 +70,39 @@ Dialog {
         }
     }
 
-    Overlay.modal: Rectangle { color: Theme.scrim }
-
-    background: ShelfTile.DialogGlass {}
-
-    header: ShelfTile.DialogHead {
-        eyebrow: dialog.folderName
-        title: qsTr("Organise packages")
-        dialog: dialog
-    }
-
     contentItem: ColumnLayout {
-        spacing: 12
+        spacing: Theme.space4
 
         Text {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             text: qsTr("The .pkg files in %1 and its folders, renamed from what each package says about itself. "
                        + "Nothing changes until you press Organise.").arg(dialog.folderName)
+            textFormat: Text.PlainText
             color: Theme.textSecondary
-            font.pixelSize: 12
+            font: Theme.typeBody
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.lineBody
             wrapMode: Text.WordWrap
         }
 
-        // The name: a preset or one's own, with the placeholders below.
+        // The name: a preset or one's own, with the placeholders below; the
+        // label in its column, the fields in theirs.
         GridLayout {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             columns: 2
-            columnSpacing: 10
-            rowSpacing: 8
-            Eyebrow {
+            columnSpacing: Theme.space3
+            rowSpacing: Theme.space2
+            Text {
+                Layout.preferredWidth: Theme.space12
                 text: qsTr("Name")
+                textFormat: Text.PlainText
+                color: Theme.textSecondary
+                font: Theme.typeBodyStrong
             }
             StyledCombo {
                 id: presetCombo
                 Layout.fillWidth: true
+                Accessible.name: qsTr("Name")
                 model: dialog.presets.concat([qsTr("My own…")])
                 onActivated: function (index) {
                     if (index < dialog.presets.length) {
@@ -125,8 +118,8 @@ Dialog {
             StyledField {
                 id: patternField
                 Layout.fillWidth: true
-                font.family: Theme.fontMono
-                font.pixelSize: 12
+                mono: true
+                Accessible.name: qsTr("My own…")
                 text: dialog.pattern
                 onTextEdited: {
                     dialog.pattern = text
@@ -138,25 +131,27 @@ Dialog {
             Item { implicitWidth: 1 }
             Text {
                 Layout.fillWidth: true
+                Layout.leftMargin: Theme.space4
                 text: "{TITLE}  {TITLE_ID}  {VERSION}  {CATEGORY}  {REGION}  {CONTENT_ID}  {FIRMWARE}  {TYPE}"
+                textFormat: Text.PlainText
                 color: Theme.textSecondary
-                font.pixelSize: 10
-                font.family: Theme.fontMono
+                font: Theme.typeMonoSmall
                 wrapMode: Text.WrapAnywhere
             }
         }
 
         ColumnLayout {
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            spacing: 2
+            Layout.fillWidth: true
+            spacing: Theme.space1
             StyledCheck {
                 id: orderCheck
+                Layout.fillWidth: true
                 text: qsTr("Number them in install order: 00 the game, 01 its update, 02 its add-ons")
                 onToggled: dialog.plan()
             }
             StyledCheck {
                 id: folderCheck
+                Layout.fillWidth: true
                 text: qsTr("A folder per game: “Title (TITLE ID)”")
                 onToggled: dialog.plan()
             }
@@ -166,65 +161,60 @@ Dialog {
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            radius: Theme.radiusSmall + 2
-            color: Theme.light ? Theme.alpha(Theme.ink, 0.04) : Qt.rgba(0, 0, 0, 0.16)
-            border.width: 1
-            border.color: Theme.glassEdge
+            radius: Theme.radiusRow
+            color: Theme.surfaceSunken
+            border.width: Theme.hairline
+            border.color: Theme.strokeSubtle
             clip: true
 
             ListView {
                 id: stepList
                 anchors.fill: parent
-                anchors.margins: 4
+                anchors.margins: Theme.hairline
                 model: dialog.steps
                 spacing: 0
-                ScrollBar.vertical: ScrollBar {}
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                 delegate: Item {
                     id: stepRow
                     required property var modelData
                     required property int index
-                    width: stepList.width - 8
-                    height: stepColumn.implicitHeight + 16
-                    // A hairline between packages.
-                    Rectangle {
+                    width: stepList.width
+                    height: Theme.rowHeightTwoLine
+                    // A divider between packages.
+                    EngravedRule {
                         visible: stepRow.index < stepList.count - 1
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        anchors.leftMargin: 10
+                        anchors.leftMargin: Theme.rowPadding
                         anchors.bottom: parent.bottom
-                        height: 1
-                        color: Theme.glassEdge
                     }
-                    ColumnLayout {
-                        id: stepColumn
+                    Column {
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 10
+                        anchors.leftMargin: Theme.rowPadding
+                        anchors.rightMargin: Theme.rowPadding
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 3
-                        Text {
-                            Layout.fillWidth: true
+                        spacing: Theme.space1
+                        ElideText {
+                            width: parent.width
                             text: stepRow.modelData.from
-                            color: stepRow.modelData.changes ? Theme.textSecondary : Theme.textMuted
-                            font.family: Theme.fontMono
-                            font.pixelSize: 10
+                            textFormat: Text.PlainText
+                            color: Theme.textSecondary
+                            font: Theme.typeMonoSmall
                             elide: Text.ElideMiddle
                         }
-                        Text {
-                            Layout.fillWidth: true
+                        ElideText {
+                            width: parent.width
+                            readonly property bool renamed: stepRow.modelData.changes && !stepRow.modelData.duplicate
                             text: stepRow.modelData.duplicate
                                   ? qsTr("The same package as %1 — left as it is").arg(stepRow.modelData.sameAs)
                                   : stepRow.modelData.changes ? "→ " + stepRow.modelData.to
                                   : qsTr("Already named this way")
-                            color: stepRow.modelData.duplicate ? (Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn)
-                                   : stepRow.modelData.changes ? Theme.ink : Theme.textMuted
-                            font.family: stepRow.modelData.changes && !stepRow.modelData.duplicate
-                                         ? Theme.fontMono : Theme.fontSans
-                            font.pixelSize: stepRow.modelData.changes && !stepRow.modelData.duplicate ? 11 : 12
-                            font.weight: stepRow.modelData.changes ? Font.Medium : Font.Normal
+                            textFormat: Text.PlainText
+                            color: stepRow.modelData.duplicate ? Theme.warnText
+                                   : stepRow.modelData.changes ? Theme.textPrimary : Theme.textSecondary
+                            font: renamed ? Theme.typeMono : Theme.typeCaption
                             elide: Text.ElideMiddle
                         }
                     }
@@ -234,14 +224,15 @@ Dialog {
                 anchors.centerIn: parent
                 visible: dialog.planned && dialog.steps.length === 0
                 text: qsTr("No packages in this folder.")
+                textFormat: Text.PlainText
                 color: Theme.textSecondary
-                font.pixelSize: 13
+                font: Theme.typeBody
             }
             Column {
                 anchors.fill: parent
-                anchors.margins: 6
+                anchors.margins: Theme.space2
                 visible: !dialog.planned
-                spacing: 2
+                spacing: Theme.space1
                 Repeater {
                     model: parent.visible ? 7 : 0
                     SkeletonRow {
@@ -255,48 +246,30 @@ Dialog {
         }
     }
 
-    footer: Rectangle {
-        implicitHeight: Theme.dialogFooter
-        color: "transparent"
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            height: 1
-            color: Theme.glassEdge
+    footer: GlassDialog.Footer {
+        leading: Text {
+            text: shelf.organizing && dialog.total > 0
+                  ? qsTr("Renaming %1 of %2…").arg(dialog.done).arg(dialog.total)
+                  : !dialog.planned ? qsTr("Reading the packages…")
+                  : (qsTr("%n to rename", "", dialog.changes)
+                     + (dialog.duplicates > 0 ? "  ·  " + qsTr("%n copies", "", dialog.duplicates) : ""))
+            textFormat: Text.PlainText
+            color: Theme.textSecondary
+            font: Theme.typeCaption
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
         }
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: Theme.dialogInner
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            spacing: 8
-            Text {
-                Layout.fillWidth: true
-                text: shelf.organizing && dialog.total > 0
-                      ? qsTr("Renaming %1 of %2…").arg(dialog.done).arg(dialog.total)
-                      : !dialog.planned ? qsTr("Reading the packages…")
-                      : (qsTr("%n to rename", "", dialog.changes)
-                         + (dialog.duplicates > 0 ? "  ·  " + qsTr("%n copies", "", dialog.duplicates) : ""))
-                color: Theme.textSecondary
-                font.pixelSize: 12
-                elide: Text.ElideRight
-            }
-            StyledButton {
-                text: qsTr("Cancel")
-                minimumWidth: 90
-                enabled: !shelf.organizing
-                onClicked: dialog.close()
-            }
-            StyledButton {
-                text: qsTr("Organise")
-                iconName: "list-ordered"
-                primary: true
-                enabled: dialog.planned && dialog.changes > 0 && !shelf.organizing
-                onClicked: shelf.applyOrganize()
-            }
+        StyledButton {
+            text: qsTr("Cancel")
+            enabled: !shelf.organizing
+            onClicked: dialog.close()
+        }
+        StyledButton {
+            text: qsTr("Organise")
+            iconName: "list-ordered"
+            primary: true
+            enabled: dialog.planned && dialog.changes > 0 && !shelf.organizing
+            onClicked: shelf.applyOrganize()
         }
     }
 }
