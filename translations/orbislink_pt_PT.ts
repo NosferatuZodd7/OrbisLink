@@ -2384,132 +2384,132 @@
         <translation>Registo e diagnóstico</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="279"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="262"/>
         <source>Filter the lines</source>
         <translation>Filtrar as linhas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="286"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="269"/>
         <source>All (%1)</source>
         <translation>Todas (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="286"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="269"/>
         <source>Warnings (%1)</source>
         <translation>Avisos (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="287"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="270"/>
         <source>Errors (%1)</source>
         <translation>Erros (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="301"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="284"/>
         <source>Remote Play detail</source>
         <translation>Detalhe do Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="312"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="295"/>
         <source>Follow the tail</source>
         <translation>Acompanhar o fim</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="159"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="128"/>
         <source>Copy everything</source>
         <translation>Copiar tudo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="180"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="163"/>
         <source>Save to…</source>
         <translation>Guardar em…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="186"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="169"/>
         <source>Save to the desktop</source>
         <translation>Guardar no ambiente de trabalho</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="166"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="149"/>
         <source>Save a report to share</source>
         <translation>Guardar um relatório para partilhar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="170"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="153"/>
         <source>Saves the report to the desktop with addresses, MAC addresses, ids and names taken out. Read it before you send it.</source>
         <translation>Guarda o relatório no ambiente de trabalho sem endereços, endereços MAC, identificadores e nomes. Lê-o antes de o enviares.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="147"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="136"/>
         <source>%1 lines kept (the newest %2); %3 older ones dropped</source>
         <translation>%1 linhas guardadas (as %2 mais recentes); %3 mais antigas descartadas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="149"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="138"/>
         <source>%1 lines kept (the newest %2)</source>
         <translation>%1 linhas guardadas (as %2 mais recentes)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="150"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="139"/>
         <source>Ctrl+C copies the selected lines</source>
         <translation>Ctrl+C copia as linhas selecionadas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="197"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="180"/>
         <source>Copy selected</source>
         <translation>Copiar selecionadas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="204"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="187"/>
         <source>Copy all</source>
         <translation>Copiar tudo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="211"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="194"/>
         <source>Export…</source>
         <translation>Exportar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="244"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="227"/>
         <source>Application log</source>
         <translation>Registo da aplicação</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="248"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="231"/>
         <source>Console log (klog) ●</source>
         <translation>Registo da consola (klog) ●</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="248"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="231"/>
         <source>Console log (klog)</source>
         <translation>Registo da consola (klog)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="351"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="334"/>
         <source>Nothing logged yet.</source>
         <translation>Sem nada registado ainda.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="365"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="366"/>
         <source>Export the console&apos;s log</source>
         <translation>Exportar o registo da consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="368"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="369"/>
         <source>Text files (*.txt)</source>
         <translation>Ficheiros de texto (*.txt)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="368"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="369"/>
         <source>All files (*)</source>
         <translation>Todos os ficheiros (*)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="372"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="373"/>
         <source>Saved to %1</source>
         <translation>Guardado em %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="384"/>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="385"/>
         <source>Where to save the diagnostics</source>
         <translation>Onde guardar o diagnóstico</translation>
     </message>
@@ -10009,7 +10009,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/ShadowMountView.qml" line="128"/>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="676"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="673"/>
         <source>Send</source>
         <translation>Enviar</translation>
     </message>
@@ -10268,32 +10268,32 @@
         <translation>Os ficheiros vão por FTP no painel de transferências. Uma imagem só recebe o nome final quando está completa; depois, é pedido ao ShadowMountPlus que a procure.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="591"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="598"/>
         <source>What to send</source>
         <translation>O que enviar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="738"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="739"/>
         <source>API</source>
         <translation>API</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="739"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="740"/>
         <source>Port</source>
         <translation>Porta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="740"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="741"/>
         <source>LAN access</source>
         <translation>Acesso pela rede local</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="741"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="742"/>
         <source>Remove missing games</source>
         <translation>Remover jogos em falta</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="743"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="744"/>
         <source>on, after %n minute(s)</source>
         <translation>
             <numerusform>ligado, após %n minuto</numerusform>
@@ -10301,38 +10301,38 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="745"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="746"/>
         <source>Where it looks</source>
         <translation>Onde procura</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="597"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="604"/>
         <source>Choose files…</source>
         <translation>Escolher ficheiros…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="603"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="610"/>
         <source>Choose a folder…</source>
         <translation>Escolher uma pasta…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="610"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="617"/>
         <source>Clear</source>
         <translation>Limpar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="621"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="628"/>
         <source>Nothing chosen yet.</source>
         <translation>Ainda não escolheste nada.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="625"/>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="644"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="632"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="659"/>
         <source>Send to</source>
         <translation>Enviar para</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="632"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="639"/>
         <source>ShadowMountPlus lists no drive to send to.</source>
         <translation>O ShadowMountPlus não lista nenhuma unidade para onde enviar.</translation>
     </message>
@@ -10347,35 +10347,35 @@
         <translation>só de leitura</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="643"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="658"/>
         <source>Choose a drive</source>
         <translation>Escolhe uma unidade</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="690"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="685"/>
         <source>Choose what to send and a drive first.</source>
         <translation>Escolhe primeiro o que enviar e uma unidade.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="715"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="716"/>
         <source>Its settings could not be read.</source>
         <translation>Não foi possível ler as definições dele.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="738"/>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="740"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="739"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="741"/>
         <source>on</source>
         <translation>ligado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="738"/>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="740"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="739"/>
         <location filename="../qml/orbislink/ShadowMountView.qml" line="741"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="742"/>
         <source>off</source>
         <translation>desligado</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="744"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="745"/>
         <source>on, after %n second(s)</source>
         <translation>
             <numerusform>ligado, após %n segundo</numerusform>
@@ -10383,12 +10383,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="746"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="747"/>
         <source>its built-in folders</source>
         <translation>as pastas predefinidas dele</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="794"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="795"/>
         <source>Read only: change them on the console. Its network share settings are not read by this app.</source>
         <translation>Só de leitura: muda-as na consola. Esta app não lê as definições de partilhas de rede dele.</translation>
     </message>
