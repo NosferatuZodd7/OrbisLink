@@ -1,51 +1,37 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The settings: a large sheet of glass with its own navigation on the left
-// (the sections, then the update check and About) and the open section on
-// the right, each setting on a quiet glass group with what it is on the
-// left and its control on the right.
+// The settings: the dialog shell (title and close at the top, Save and
+// Cancel at the foot), the sections on the left (the open one on the
+// selection fill with the azure mark, then the update check and About) and
+// the open section on the right. A section is a title, a line on what it is
+// for, and groups: a group label over a card of rows, each row what it is
+// (and what it does) on the left and its control on the right, every
+// control of a card on the card's one right edge.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Dialogs
 
-Dialog {
+GlassDialog {
     id: dialog
     // The console in use is a PS5: the FTP port being edited is its own.
     property bool consoleIsPs5: false
-    modal: true
-    parent: Overlay.overlay
-    anchors.centerIn: parent
-    width: Math.min(parent ? parent.width - 60 : 980, 980)
-    height: Math.min(parent ? parent.height - 60 : 700, 720)
-    padding: 0
+    size: "xl"
+    title: qsTr("Settings")
+    // As tall as the window allows, up to the sheet's own height.
+    readonly property int sheetHeight: 728
+    height: parent ? Math.min(parent.height - 2 * Theme.space6, sheetHeight) : sheetHeight
+    leftPadding: 0
+    rightPadding: 0
+    bottomPadding: 0
 
-    // A nearly opaque modal: with the panels' transparency, what is behind
-    // would show through the box, and a box asking for a decision must not
-    // be a window.
-    Overlay.modal: Rectangle { color: Theme.scrim }
-
-    // A large sheet of glass floating over the window: nearly opaque, lit
-    // along its upper edge, with a sheen from the top and a soft shadow.
-    background: Plate {
-        level: "secondary"
-        radius: Theme.radiusDialog
-        color: Theme.dialogFill
-        border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-    }
-
-    // It fades in and settles, without bouncing.
-    enter: Transition {
-        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-        NumberAnimation { property: "scale"; from: 0.98; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-    }
-    exit: Transition {
-        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.fast; easing.type: Theme.easeOut }
-    }
+    // The widths of the controls in a row: a field or a list, and a number.
+    readonly property int fieldWidth: 240
+    readonly property int numberWidth: 120
 
     // The section shown on the right: 0 Consoles, 1 Account IDs, 2 Console in
-    // use, 3 Remote Play, 4 Personalisation, 5 General, 6 About.
+    // use, 3 Remote Play, 4 Appearance, 5 General, 6 About.
     property int section: 0
 
     // While a Remote Play session runs on the console in use, its IP stays
@@ -81,11 +67,16 @@ Dialog {
     // Where FTP answered when it was not on the typed port (0 otherwise).
     property int probeOtherFtpPort: 0
 
-    readonly property color probeColor: probeState === "ok" ? Theme.ok
-        : probeState === "partial" ? Theme.warn
-        : probeState === "fail" ? Theme.error
-        : probeState === "checking" ? Theme.warn
-        : Theme.textMuted
+    // The check's result: its icon and the colour of its words.
+    readonly property string probeIcon: probeState === "ok" ? "check-circle"
+        : probeState === "partial" ? "warning"
+        : probeState === "fail" ? "circle-x"
+        : probeState === "checking" ? "loader"
+        : "info"
+    readonly property color probeTone: probeState === "ok" ? Theme.okText
+        : probeState === "partial" ? Theme.warnText
+        : probeState === "fail" ? Theme.errorText
+        : Theme.textSecondary
 
     readonly property string probeText: {
         if (probeState === "checking")
@@ -287,10 +278,10 @@ Dialog {
         app.checkForUpdatesNow(false)
     }
 
-    // ── The pieces every page is made of.
+    // ── The pieces every section is made of.
 
-    // One page of the settings: its head (eyebrow, bold title, what the page
-    // is for) and its groups, scrolling on its own.
+    // One section: its title and what it is for, then its groups, scrolling
+    // on its own. (`eyebrow` is kept for the pages that set it, not shown.)
     component SettingsPage: ScrollView {
         id: page
         property string eyebrow: ""
@@ -302,155 +293,181 @@ Dialog {
         // Told outright, top and bottom margins included: worked out on its
         // own, the height could come out short and the end of a page would
         // be out of reach.
-        contentHeight: pageColumn.implicitHeight + 56
+        contentHeight: pageColumn.implicitHeight + Theme.space6 + Theme.space10
         ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-        // A slim glass rail, inside the dialog's rounded shape: it starts
-        // under the round close button and stops short of the bottom corner,
-        // instead of running into both. In sight whenever there is more
-        // below, not only while scrolling.
+        // A slim rail in the page's right margin, in sight whenever there is
+        // more below, not only while scrolling.
         ScrollBar.vertical: ScrollBar {
             id: rail
             parent: page
-            x: page.width - width - 8
-            y: 76
-            height: Math.max(0, page.height - 76 - 24)
+            x: page.width - width - Theme.space2
+            y: Theme.space2
+            height: Math.max(0, page.height - 2 * Theme.space2)
             policy: page.contentHeight > page.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
             padding: 0
             contentItem: Rectangle {
-                implicitWidth: rail.hovered || rail.pressed ? 6 : 4
+                implicitWidth: rail.hovered || rail.pressed ? Theme.space2 - 2 : Theme.space1
                 radius: width / 2
                 // Nothing to scroll: no rail.
-                opacity: rail.size < 1.0 && (rail.policy === ScrollBar.AlwaysOn || rail.active) ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Theme.fast } }
-                color: Theme.alpha(Theme.ink, rail.pressed ? 0.45 : rail.hovered ? 0.32 : 0.20)
-                Behavior on implicitWidth { NumberAnimation { duration: Theme.fast } }
+                visible: rail.size < 1.0 && (rail.policy === ScrollBar.AlwaysOn || rail.active)
+                color: rail.pressed ? Theme.textSecondary : Theme.strokeControl
             }
             background: Item {}
         }
 
         ColumnLayout {
             id: pageColumn
-            x: 36
-            y: 28
+            x: Theme.space8
+            y: Theme.space6
             // Never narrower than a row needs: a page not shown yet can be
             // laid out at almost no width, where its wrapped words grow taller
             // with every pass and the layouts never settle (a polish loop).
-            // While something keeps redrawing the window — the live dot of a
-            // Remote Play session — the dialog then never finished opening.
-            // On the right, also the dialog's round close button's column, so
-            // a page's header, its actions and its cards share one right edge.
-            width: Math.max(page.availableWidth - 72 - 40, 320)
-            spacing: 12
+            width: Math.max(page.availableWidth - 2 * Theme.space8, 320)
+            spacing: 0
 
-            PageHeader {
+            Text {
+                Layout.fillWidth: true
                 visible: page.title.length > 0
-                Layout.bottomMargin: 8
-                eyebrow: page.eyebrow
-                title: page.title
-                subtitle: page.subtitle
+                text: page.title
+                color: Theme.textPrimary
+                font: Theme.typeConsoleKind
+                elide: Text.ElideRight
+                Accessible.role: Accessible.Heading
+                Accessible.name: text
+            }
+            Text {
+                Layout.fillWidth: true
+                Layout.topMargin: Theme.space2
+                visible: page.subtitle.length > 0
+                text: page.subtitle
+                color: Theme.textSecondary
+                font: Theme.typeBody
+                wrapMode: Text.WordWrap
             }
         }
     }
 
-    // A few related settings on one quiet pane of glass, a hairline between each.
+    // A group's label over its card, with the group's own action on the
+    // right where it has one (a chip).
+    component GroupTitle: Item {
+        id: groupTitle
+        property string text: ""
+        default property alias actions: groupActions.data
+        Layout.fillWidth: true
+        Layout.topMargin: Theme.space6
+        Layout.bottomMargin: Theme.space2
+        implicitHeight: Math.max(groupLabel.implicitHeight, groupActions.implicitHeight)
+        Eyebrow {
+            id: groupLabel
+            anchors.left: parent.left
+            anchors.right: groupActions.left
+            anchors.rightMargin: Theme.space4
+            anchors.verticalCenter: parent.verticalCenter
+            text: groupTitle.text
+        }
+        RowLayout {
+            id: groupActions
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Theme.space2
+        }
+    }
+
+    // A few related settings on one card, a divider between each row. The
+    // rows keep the card's padding on both sides.
     component SettingsGroup: Plate {
         default property alias content: groupColumn.data
         Layout.fillWidth: true
-        implicitHeight: groupColumn.implicitHeight + 8
+        implicitHeight: groupColumn.implicitHeight
         ColumnLayout {
             id: groupColumn
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.topMargin: 4
-            anchors.leftMargin: 20
-            anchors.rightMargin: 20
+            anchors.leftMargin: Theme.cardPadding
+            anchors.rightMargin: Theme.cardPadding
             spacing: 0
         }
     }
 
-    // The label over a group, in champagne small capitals.
-    component GroupTitle: Eyebrow {
-        Layout.fillWidth: true
-        Layout.topMargin: 12
-        Layout.leftMargin: 4
+    // The divider over a row of a card, across the card's whole width; left
+    // out on the first row.
+    component RowDivider: Rectangle {
+        visible: parent.y > 1
+        x: -Theme.cardPadding
+        width: parent.width + 2 * Theme.cardPadding
+        height: Theme.hairline
+        color: Theme.divider
     }
 
     // One setting: what it is and what it does on the left, its control on
-    // the right. The hairline above it is left out on the first row, which
-    // sits at the top of its group.
+    // the right, on the card's right edge. `stacked`: a wide control (a
+    // folder and its buttons) on a line of its own under the words.
     component SettingRow: Item {
         id: setting
         property string label: ""
         property string description: ""
-        property color labelColor: Theme.text
+        property color labelColor: Theme.textPrimary
         // The control's column; 0 lets it take what it needs.
-        property int controlWidth: 280
-        // Indented under the setting it depends on.
-        property int indent: 0
+        property int controlWidth: dialog.fieldWidth
+        property bool stacked: false
         // A click on the words does what a click on the control does.
         signal labelClicked()
         property bool labelClickable: false
         default property alias control: slot.data
 
         Layout.fillWidth: true
-        implicitHeight: Math.max(words.implicitHeight, slot.implicitHeight) + 28
+        implicitHeight: Math.max(Theme.rowHeightTwoLine,
+                                 (stacked ? words.implicitHeight + Theme.space2 + slot.implicitHeight
+                                          : Math.max(words.implicitHeight, slot.implicitHeight))
+                                 + 2 * Theme.space2)
 
-        Rectangle {
-            visible: setting.y > 1
-            width: parent.width
-            height: 1
-            color: Theme.glassEdge
+        RowDivider {}
+
+        ColumnLayout {
+            id: words
+            x: 0
+            y: setting.stacked ? Theme.space2
+                               : Math.round((setting.height - implicitHeight) / 2)
+            width: setting.stacked ? setting.width
+                                   : Math.max(0, setting.width - (slot.implicitWidth > 0 ? slot.width + Theme.space4 : 0))
+            spacing: 2
+            Text {
+                Layout.fillWidth: true
+                visible: text.length > 0
+                text: setting.label
+                color: setting.enabled ? setting.labelColor : Theme.textDisabled
+                font: Theme.typeBodyStrong
+                wrapMode: Text.WordWrap
+            }
+            Text {
+                Layout.fillWidth: true
+                visible: text.length > 0
+                text: setting.description
+                color: Theme.textSecondary
+                font: Theme.typeCaption
+                // A folder's path has no spaces to break at.
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            }
         }
 
         RowLayout {
-            id: settingLayout
-            anchors.fill: parent
-            anchors.topMargin: 14
-            anchors.bottomMargin: 14
-            anchors.leftMargin: setting.indent
-            spacing: 24
-
-            ColumnLayout {
-                id: words
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignVCenter
-                spacing: 3
-                Text {
-                    Layout.fillWidth: true
-                    visible: text.length > 0
-                    text: setting.label
-                    color: setting.enabled ? setting.labelColor : Theme.textSecondary
-                    font.pixelSize: Theme.fontBody
-                    font.weight: Font.Medium
-                    wrapMode: Text.WordWrap
-                }
-                Text {
-                    Layout.fillWidth: true
-                    visible: text.length > 0
-                    text: setting.description
-                    color: Theme.textSecondary
-                    font.pixelSize: Theme.fontSmall
-                    lineHeight: 1.15
-                    wrapMode: Text.WordWrap
-                }
-            }
-
-            RowLayout {
-                id: slot
-                Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
-                // A layout fills by default when a child does: told not to,
-                // so every control's column keeps its width and they line up.
-                Layout.fillWidth: false
-                Layout.preferredWidth: setting.controlWidth > 0 ? setting.controlWidth : -1
-                spacing: 8
-            }
+            id: slot
+            readonly property real natural: implicitWidth
+            x: setting.width - width
+            y: setting.stacked ? words.y + words.implicitHeight + Theme.space2
+                               : Math.round((setting.height - height) / 2)
+            width: setting.stacked ? setting.width
+                 : setting.controlWidth > 0 ? Math.min(setting.controlWidth, setting.width)
+                 : Math.min(natural, setting.width)
+            height: implicitHeight
+            spacing: Theme.space2
         }
 
         // Over the words only: the control takes its own clicks.
         MouseArea {
-            x: settingLayout.x + words.x
-            y: settingLayout.y + words.y
+            x: words.x
+            y: words.y
             width: words.width
             height: words.height
             visible: setting.labelClickable
@@ -475,8 +492,23 @@ Dialog {
         }
     }
 
-    // One entry of the sidebar, as in the window's navigation: the open one
-    // sits on a pill of brighter glass, the others brighten under the mouse.
+    // A choice of a few, in one click: a segmented control on the row.
+    component ChoiceRow: SettingRow {
+        id: choiceRow
+        property alias model: choice.model
+        property alias currentIndex: choice.currentIndex
+        signal activated(int index)
+        controlWidth: 0
+        SegmentedControl {
+            id: choice
+            Accessible.name: choiceRow.label
+            onActivated: (index) => choiceRow.activated(index)
+        }
+    }
+
+    // One entry of the sections, as in the window's navigation: the open one
+    // on the selection fill with the azure mark, the others brighten under
+    // the mouse.
     component RailItem: Item {
         id: railItem
         property string iconName: ""
@@ -488,7 +520,7 @@ Dialog {
         signal clicked()
 
         width: parent ? parent.width : 0
-        implicitHeight: 40
+        implicitHeight: Theme.navItemHeight
         Accessible.role: Accessible.Button
         Accessible.name: text
         Accessible.onPressAction: railItem.clicked()
@@ -499,38 +531,41 @@ Dialog {
         Keys.onPressed: (event) => { railItem.quiet = false; event.accepted = false }
         onActiveFocusChanged: if (!activeFocus) quiet = false
 
-        // The current section on the selection fill and edge, as the side navigation draws its page.
         Rectangle {
             anchors.fill: parent
             radius: height / 2
             color: railItem.selected ? Theme.selectionFill
                  : railMouse.containsMouse ? Theme.hoverFill : "transparent"
-            border.width: railItem.selected ? Theme.hairline : 0
-            border.color: Theme.selectionEdge
-            Behavior on color { ColorAnimation { duration: Theme.fast } }
+            Rectangle {
+                visible: railItem.selected
+                x: Math.floor((Theme.space4 - width) / 2)
+                anchors.verticalCenter: parent.verticalCenter
+                width: Theme.markWidth
+                height: Theme.space4
+                radius: width / 2
+                color: Theme.accent
+            }
         }
         Icon {
             id: railGlyph
-            x: 14
+            x: Theme.space4
             anchors.verticalCenter: parent.verticalCenter
             name: railItem.iconName
-            size: 18
+            size: Theme.iconNav
             spinning: railItem.spinning
-            color: railItem.selected ? Theme.selectionText
-                 : railItem.spinning ? Theme.ink
-                 : railMouse.containsMouse ? Theme.text : Theme.textSecondary
+            color: railItem.selected ? Theme.accent
+                 : railMouse.containsMouse ? Theme.textPrimary : Theme.textSecondary
         }
-        Text {
+        ElideText {
             anchors.left: railGlyph.right
-            anchors.leftMargin: 12
+            anchors.leftMargin: Theme.space3
             anchors.right: parent.right
-            anchors.rightMargin: 12
+            anchors.rightMargin: Theme.space3
             anchors.verticalCenter: parent.verticalCenter
             text: railItem.text
-            color: railItem.selected ? Theme.selectionText : Theme.text
-            font.pixelSize: Theme.fontBody
-            font.weight: railItem.selected ? Font.DemiBold : Font.Medium
-            elide: Text.ElideRight
+            color: railItem.selected ? Theme.selectionText
+                 : railMouse.containsMouse ? Theme.textPrimary : Theme.textSecondary
+            font: Theme.typeLabel
         }
         MouseArea {
             id: railMouse
@@ -545,1428 +580,1317 @@ Dialog {
         }
     }
 
-    // A field for a number or an address: in the mono, as every technical
-    // value in the app.
+    // A field for a number, an address or a path: in the mono, as every
+    // technical value in the app.
     component MonoField: StyledField {
-        font.family: Theme.fontMono
-        font.pixelSize: 13
+        mono: true
     }
 
-    contentItem: RowLayout {
-        spacing: 0
+    // Save and Cancel as today (a section applies at once only where it
+    // says so); About changes nothing, so it only closes.
+    footer: GlassDialog.Footer {
+        leading: StyledButton {
+            subtle: true
+            text: qsTr("Setup wizard…")
+            iconName: "sparkles"
+            ToolTip.visible: hovered
+            ToolTip.delay: Theme.tooltipDelay
+            ToolTip.text: qsTr("See the three first-run steps again")
+            onClicked: dialog.openWizard()
+        }
+        StyledButton {
+            visible: dialog.section !== 6
+            text: qsTr("Cancel")
+            onClicked: dialog.close()
+        }
+        StyledButton {
+            visible: dialog.section !== 6
+            text: qsTr("Save")
+            primary: true
+            onClicked: dialog.save()
+        }
+        StyledButton {
+            visible: dialog.section === 6
+            text: qsTr("Close")
+            onClicked: dialog.close()
+        }
+    }
 
-        // ── The sidebar: the sections of the settings, on a pane of glass
-        // inset in the sheet, on the left.
-        Plate {
-            Layout.fillHeight: true
-            Layout.preferredWidth: 248
-            Layout.topMargin: 10
-            Layout.bottomMargin: 10
-            Layout.leftMargin: 10
-            radius: Theme.radiusDialog - 8
-            color: Theme.light ? Qt.rgba(1, 1, 1, 0.42) : Qt.rgba(1, 1, 1, 0.045)
-
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.topMargin: 20
-                anchors.bottomMargin: 12
-                anchors.leftMargin: 10
-                anchors.rightMargin: 10
-                spacing: 0
-
-                // The dialog's own head, at the top of the sidebar.
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 10
-                    Layout.bottomMargin: 18
-                    spacing: 2
-                    Eyebrow { text: qsTr("Preferences") }
-                    Text {
-                        text: qsTr("Settings")
-                        color: Theme.ink
-                        font.pixelSize: 26
-                        font.family: Theme.fontDisplay
-                        font.weight: Font.Bold
-                        font.letterSpacing: -0.3
-                    }
-                }
-
-                Column {
-                    Layout.fillWidth: true
-                    spacing: 2
-
-                    Repeater {
-                        id: railItems
-                        model: [
-                            { icon: "monitor", label: qsTr("Consoles") },
-                            { icon: "id-card", label: qsTr("Account IDs (PSN)") },
-                            { icon: "server", label: qsTr("Console in use") },
-                            { icon: "cast", label: qsTr("Remote Play") },
-                            { icon: "sparkles", label: qsTr("Personalisation") },
-                            { icon: "sliders", label: qsTr("General") }
-                        ]
-
-                        delegate: RailItem {
-                            required property var modelData
-                            required property int index
-                            iconName: modelData.icon
-                            text: modelData.label
-                            selected: dialog.section === index
-                            onClicked: dialog.section = index
-                            // Up and Down go through the sections, as in a list.
-                            Keys.onUpPressed: dialog.stepSection(index - 1)
-                            Keys.onDownPressed: dialog.stepSection(index + 1)
-                        }
-                    }
-                }
-
-                Item { Layout.fillHeight: true }
-
-                EngravedRule {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 8
-                    Layout.rightMargin: 8
-                    Layout.bottomMargin: 8
-                    star: false
-                }
-
-                Column {
-                    Layout.fillWidth: true
-                    spacing: 2
-
-                    // Not a section: looks for a new version straight away, on
-                    // the repository and channel set under General, and says
-                    // how it went.
-                    RailItem {
-                        readonly property bool busy: app.updateState === "checking"
-                                                     || app.updateState === "downloading"
-                        iconName: "refresh"
-                        text: qsTr("Update check")
-                        spinning: busy
-                        onClicked: dialog.checkUpdatesNow()
-                    }
-
-                    // About OrbisLink: a section of its own, opened here like
-                    // the others.
-                    RailItem {
-                        iconName: "info"
-                        text: qsTr("About OrbisLink")
-                        selected: dialog.section === 6
-                        onClicked: dialog.section = 6
-                    }
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    Layout.topMargin: 6
-                    leftPadding: 12
-                    rightPadding: 4
-                    visible: app.updateMessage.length > 0
-                    wrapMode: Text.WordWrap
-                    maximumLineCount: 3
-                    elide: Text.ElideRight
-                    text: app.updateMessage
-                    color: app.updateState === "error" ? (Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error)
-                         : app.updateState === "available" ? (Theme.light ? Qt.darker(Theme.ok, 1.3) : Theme.ok)
-                         : Theme.textSecondary
-                    font.pixelSize: Theme.fontCaption
-                }
-            }
+    contentItem: Item {
+        // Under the header, a divider across the sheet.
+        EngravedRule {
+            id: headRule
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
         }
 
-        // ── The open section, on the right, and the dialog's actions under it.
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+        RowLayout {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: headRule.bottom
+            anchors.bottom: parent.bottom
             spacing: 0
 
+            // ── The sections, on the left, a divider on their right.
             Item {
+                Layout.fillHeight: true
+                Layout.preferredWidth: 244
+
+                Rectangle {
+                    anchors.right: parent.right
+                    width: Theme.hairline
+                    height: parent.height
+                    color: Theme.divider
+                }
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.topMargin: Theme.space4
+                    anchors.bottomMargin: Theme.space4
+                    anchors.leftMargin: Theme.space3
+                    anchors.rightMargin: Theme.space3
+                    spacing: 0
+
+                    Column {
+                        Layout.fillWidth: true
+                        spacing: Theme.space1
+
+                        Repeater {
+                            id: railItems
+                            model: [
+                                { icon: "monitor", label: qsTr("Consoles") },
+                                { icon: "id-card", label: qsTr("Account IDs (PSN)") },
+                                { icon: "link", label: qsTr("Console in use") },
+                                { icon: "play", label: qsTr("Remote Play") },
+                                { icon: "palette", label: qsTr("Appearance") },
+                                { icon: "sliders", label: qsTr("General") }
+                            ]
+
+                            delegate: RailItem {
+                                required property var modelData
+                                required property int index
+                                iconName: modelData.icon
+                                text: modelData.label
+                                selected: dialog.section === index
+                                onClicked: dialog.section = index
+                                // Up and Down go through the sections, as in a list.
+                                Keys.onUpPressed: dialog.stepSection(index - 1)
+                                Keys.onDownPressed: dialog.stepSection(index + 1)
+                            }
+                        }
+                    }
+
+                    EngravedRule {
+                        Layout.fillWidth: true
+                        Layout.topMargin: Theme.space2
+                        Layout.bottomMargin: Theme.space2
+                        Layout.leftMargin: Theme.space2
+                        Layout.rightMargin: Theme.space2
+                    }
+
+                    Column {
+                        Layout.fillWidth: true
+                        spacing: Theme.space1
+
+                        // Not a section: looks for a new version straight away, on
+                        // the repository and channel set under General, and says
+                        // how it went.
+                        RailItem {
+                            readonly property bool busy: app.updateState === "checking"
+                                                         || app.updateState === "downloading"
+                            iconName: "download"
+                            text: qsTr("Update check")
+                            spinning: busy
+                            onClicked: dialog.checkUpdatesNow()
+                        }
+
+                        // About OrbisLink: a section of its own, opened here like
+                        // the others.
+                        RailItem {
+                            iconName: "info"
+                            text: qsTr("About OrbisLink")
+                            selected: dialog.section === 6
+                            onClicked: dialog.section = 6
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.topMargin: Theme.space2
+                        leftPadding: Theme.space4
+                        rightPadding: Theme.space1
+                        visible: app.updateMessage.length > 0
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 3
+                        elide: Text.ElideRight
+                        text: app.updateMessage
+                        color: app.updateState === "error" ? Theme.errorText
+                             : app.updateState === "available" ? Theme.okText
+                             : Theme.textSecondary
+                        font: Theme.typeCaption
+                    }
+
+                    Item { Layout.fillHeight: true }
+                }
+            }
+
+            // ── The open section, on the right.
+            StackLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                currentIndex: dialog.section
 
-                StackLayout {
-                    anchors.fill: parent
-                    currentIndex: dialog.section
+                SettingsPage {
+                    eyebrow: qsTr("Network")
+                    title: qsTr("Consoles")
+                    subtitle: qsTr("The consoles this PC knows, and how the one in use answers. Its address and "
+                                   + "ports are under Console in use.")
+                    ConsoleManager { Layout.fillWidth: true }
+                }
 
-                    SettingsPage {
-                        ConsoleManager { Layout.fillWidth: true }
-                    }
+                SettingsPage {
+                    eyebrow: qsTr("Accounts")
+                    title: qsTr("Account IDs (PSN)")
+                    subtitle: qsTr("The PSN Account IDs saved on this PC. Each one registers on a console by "
+                                   + "itself and has its own Remote Play PIN; with two or more, connecting asks "
+                                   + "which one to use.")
+                    AccountManager { Layout.fillWidth: true }
+                }
 
-                    SettingsPage {
-                        AccountManager { Layout.fillWidth: true }
-                    }
+                SettingsPage {
+                    eyebrow: qsTr("Connection")
+                    title: qsTr("Console in use")
+                    subtitle: qsTr("Where it is on the network, how packages reach it and the PC's "
+                                   + "own HTTP server.")
 
-                    SettingsPage {
-                        eyebrow: qsTr("Connection")
-                        title: qsTr("Console in use")
-                        subtitle: qsTr("Where it is on the network, how packages reach it and the PC's "
-                                       + "own HTTP server.")
-
-                        GroupTitle { text: qsTr("Address") }
-                        SettingsGroup {
-                            SettingRow {
-                                label: qsTr("Name")
-                                StyledField { id: nameField; Layout.fillWidth: true }
-                            }
-                            SettingRow {
-                                label: qsTr("IP address")
-                                MonoField {
-                                    id: addressField
-                                    Layout.fillWidth: true
-                                    enabled: !dialog.sessionActive
-                                    ToolTip.visible: dialog.sessionActive && addressHover.hovered
-                                    ToolTip.text: qsTr("End the Remote Play session first: it is running on "
-                                                       + "the console in use.")
-                                    HoverHandler { id: addressHover }
-                                    placeholderText: "192.0.2.42"
-                                    onTextChanged: dialog.scheduleProbe()
-                                }
-                            }
-                            SettingRow {
-                                // The port is the console in use's: a PS5 with etaHEN uses another.
-                                label: dialog.consoleIsPs5 ? qsTr("FTP port (PS5)") : qsTr("FTP port")
-                                controlWidth: 140
-                                MonoField {
-                                    id: ftpPortField
-                                    Layout.fillWidth: true
-                                    onTextChanged: dialog.scheduleProbe()
-                                }
-                            }
-                            SettingRow {
-                                label: qsTr("Installer port")
-                                controlWidth: 140
-                                MonoField {
-                                    id: installerPortField
-                                    Layout.fillWidth: true
-                                    onTextChanged: dialog.scheduleProbe()
-                                }
-                            }
-
-                            // Result of the automatic check, with no button at all.
-                            Item {
-                                id: probeRow
+                    GroupTitle { text: qsTr("Address") }
+                    SettingsGroup {
+                        SettingRow {
+                            label: qsTr("Name")
+                            StyledField { id: nameField; Layout.fillWidth: true }
+                        }
+                        SettingRow {
+                            label: qsTr("IP address")
+                            MonoField {
+                                id: addressField
                                 Layout.fillWidth: true
-                                implicitHeight: probeColumn.implicitHeight + 28
-                                Rectangle { width: parent.width; height: 1; color: Theme.glassEdge }
-
-                                ColumnLayout {
-                                    id: probeColumn
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 10
-
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 10
-
-                                        Item {
-                                            implicitWidth: 14
-                                            implicitHeight: 14
-                                            Rectangle {
-                                                anchors.centerIn: parent
-                                                width: 8
-                                                height: 8
-                                                radius: 4
-                                                color: dialog.probeColor
-                                                SequentialAnimation on opacity {
-                                                    running: dialog.probeState === "checking"
-                                                    loops: Animation.Infinite
-                                                    alwaysRunToEnd: true
-                                                    NumberAnimation { to: 0.25; duration: 480; easing.type: Easing.InOutQuad }
-                                                    NumberAnimation { to: 1.0; duration: 480; easing.type: Easing.InOutQuad }
-                                                }
-                                                onVisibleChanged: if (!visible) opacity = 1.0
-                                            }
-                                            Rectangle {
-                                                anchors.centerIn: parent
-                                                width: 14
-                                                height: 14
-                                                radius: 7
-                                                color: "transparent"
-                                                border.width: 1
-                                                border.color: dialog.probeColor
-                                                opacity: dialog.probeState === "ok" ? 0.45 : 0.0
-                                                Behavior on opacity { NumberAnimation { duration: 180 } }
-                                            }
-                                        }
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: dialog.probeText
-                                            color: dialog.probeState === "idle" ? Theme.textSecondary
-                                                 : Theme.light ? Qt.darker(dialog.probeColor, 1.3)
-                                                 : dialog.probeColor
-                                            font.pixelSize: Theme.fontSmall
-                                            wrapMode: Text.WordWrap
-                                        }
-                                    }
-
-                                    // FTP was found, but on another port than the one typed.
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        Layout.leftMargin: 24
-                                        visible: dialog.probeOtherFtpPort > 0
-                                        spacing: 10
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: qsTr("FTP answers on port %1, not on %2.")
-                                                .arg(dialog.probeOtherFtpPort).arg(dialog.typedFtpPort())
-                                            color: Theme.textSecondary
-                                            font.pixelSize: Theme.fontSmall
-                                            wrapMode: Text.WordWrap
-                                        }
-                                        StyledButton {
-                                            chip: true
-                                            text: qsTr("Use port %1").arg(dialog.probeOtherFtpPort)
-                                            onClicked: ftpPortField.text = String(dialog.probeOtherFtpPort)
-                                        }
-                                    }
-                                }
+                                enabled: !dialog.sessionActive
+                                ToolTip.visible: dialog.sessionActive && addressHover.hovered
+                                ToolTip.delay: Theme.tooltipDelay
+                                ToolTip.text: qsTr("End the Remote Play session first: it is running on "
+                                                   + "the console in use.")
+                                HoverHandler { id: addressHover }
+                                placeholderText: "192.0.2.42"
+                                onTextChanged: dialog.scheduleProbe()
+                            }
+                        }
+                        SettingRow {
+                            // The port is the console in use's: a PS5 with etaHEN uses another.
+                            label: dialog.consoleIsPs5 ? qsTr("FTP port (PS5)") : qsTr("FTP port")
+                            controlWidth: dialog.numberWidth
+                            MonoField {
+                                id: ftpPortField
+                                Layout.fillWidth: true
+                                onTextChanged: dialog.scheduleProbe()
+                            }
+                        }
+                        SettingRow {
+                            label: qsTr("Installer port")
+                            controlWidth: dialog.numberWidth
+                            MonoField {
+                                id: installerPortField
+                                Layout.fillWidth: true
+                                onTextChanged: dialog.scheduleProbe()
                             }
                         }
 
-                        GroupTitle { text: qsTr("Installation") }
-                        SettingsGroup {
-                            SettingRow {
-                                label: qsTr("Default mode")
-                                StyledCombo {
-                                    id: modeBox
-                                    Layout.fillWidth: true
-                                    model: [qsTr("Direct install"), qsTr("FTP upload")]
-                                }
-                            }
-                            SettingRow {
-                                label: qsTr("FTP folder")
-                                MonoField { id: uploadDirField; Layout.fillWidth: true }
-                            }
-                            SwitchRow {
-                                id: existsBox
-                                label: qsTr("Check whether the title is already on the console before installing")
-                            }
-                            SwitchRow {
-                                id: installAfterBox
-                                label: qsTr("Also install after sending over FTP")
-                                description: qsTr("The file stays on the console and is installed right away from the "
-                                                  + "PC — the remote installer only knows how to download over HTTP.")
-                            }
-                            SwitchRow {
-                                id: deleteAfterBox
-                                indent: 20
-                                enabled: installAfterBox.checked
-                                label: qsTr("And delete the console copy once installed")
-                            }
-                            SwitchRow {
-                                id: keepConvertedBox
-                                label: qsTr("Keep the packages the converter makes once they are on the console")
-                                description: qsTr("Off, a package made from a PS1/PS2 disc or an app folder is deleted from "
-                                                  + "the output folder once the console has it — installed, or sent when it "
-                                                  + "is not installed. Packages of your own are never touched.")
-                            }
-                            SwitchRow {
-                                id: autoSaveBackupBox
-                                label: qsTr("Back up the saves by themselves when the console appears")
-                                description: qsTr("The Save vault copies to this PC what is new or changed on the console in "
-                                                  + "use once its FTP answers, at most every six hours, and not during Remote "
-                                                  + "Play or the install queue. Each save keeps its last backups; nothing is "
-                                                  + "ever sent to a console by itself.")
-                            }
-                        }
-
-                        GroupTitle { text: qsTr("Local HTTP server") }
-                        SettingsGroup {
-                            SettingRow {
-                                label: qsTr("Port")
-                                controlWidth: 140
-                                MonoField { id: httpPortField; Layout.fillWidth: true }
-                            }
-                            SwitchRow {
-                                id: restrictBox
-                                label: qsTr("Only accept requests from the console's IP")
-                            }
-                        }
-
-                        // The phone page: applied at once, not by Save, like
-                        // the code it shows. Off until turned on.
-                        GroupTitle { text: qsTr("Phone page") }
-                        SettingsGroup {
-                            id: phoneGroup
-                            readonly property bool ready: typeof webRemote !== "undefined" && webRemote !== null
-                            SettingRow {
-                                label: qsTr("Open the queue on a phone on this network")
-                                description: qsTr("A web page on its own port, only for devices on the local network. "
-                                                  + "The phone enters the pairing code once; it can then see the queue, "
-                                                  + "cancel or pause, and send files to this PC to install or upload over "
-                                                  + "FTP. It cannot change settings, send payloads or delete anything on "
-                                                  + "the console. The page is in English for now.")
-                                controlWidth: 0
-                                StyledCheck {
-                                    Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                                    checked: phoneGroup.ready && webRemote.enabled
-                                    enabled: phoneGroup.ready
-                                    Accessible.name: qsTr("Phone page")
-                                    onToggled: webRemote.setEnabled(checked)
-                                }
-                            }
-                            SettingRow {
-                                visible: phoneGroup.ready && webRemote.error.length > 0
-                                label: phoneGroup.ready ? webRemote.error : ""
-                                labelColor: Theme.error
-                                controlWidth: 0
-                            }
-                            SettingRow {
-                                visible: phoneGroup.ready && webRemote.running
-                                label: qsTr("Address")
-                                description: qsTr("Open it in the phone's browser.")
-                                controlWidth: 0
-                                Text {
-                                    text: phoneGroup.ready ? webRemote.url : ""
-                                    color: Theme.text
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: Theme.fontBody
-                                }
-                                StyledButton {
-                                    text: qsTr("Copy")
-                                    onClicked: app.copyToClipboard(webRemote.url)
-                                }
-                            }
-                            SettingRow {
-                                visible: phoneGroup.ready && webRemote.running
-                                label: qsTr("Pairing code")
-                                description: qsTr("A new one each time the page starts. A new code does not sign out "
-                                                  + "phones already paired.")
-                                controlWidth: 0
-                                Text {
-                                    text: phoneGroup.ready ? webRemote.pairingCode : ""
-                                    color: Theme.text
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: Theme.fontBody + 6
-                                    font.letterSpacing: 4
-                                }
-                                StyledButton {
-                                    text: qsTr("New code")
-                                    onClicked: webRemote.rotateCode()
-                                }
-                            }
-                            SettingRow {
-                                visible: phoneGroup.ready && webRemote.running
-                                label: qsTr("%n device(s) paired", "", phoneGroup.ready ? webRemote.deviceCount : 0)
-                                controlWidth: 0
-                                StyledButton {
-                                    text: qsTr("Disconnect devices")
-                                    danger: true
-                                    enabled: phoneGroup.ready && webRemote.deviceCount > 0
-                                    onClicked: webRemote.disconnectDevices()
-                                }
-                            }
-                            SettingRow {
-                                label: qsTr("Files from the phone go to")
-                                description: phoneGroup.ready ? webRemote.incomingDirectory : ""
-                                controlWidth: 0
-                                StyledButton {
-                                    text: qsTr("Open")
-                                    enabled: phoneGroup.ready
-                                    onClicked: webRemote.openIncomingFolder()
-                                }
-                                StyledButton {
-                                    text: qsTr("Choose…")
-                                    enabled: phoneGroup.ready
-                                    onClicked: phoneFolderDialog.open()
-                                }
-                            }
-                            SettingRow {
-                                label: qsTr("Largest file a phone may send (GB)")
-                                controlWidth: 140
-                                MonoField {
-                                    Layout.fillWidth: true
-                                    enabled: phoneGroup.ready
-                                    text: phoneGroup.ready ? String(webRemote.maxUploadGiB) : ""
-                                    inputMethodHints: Qt.ImhDigitsOnly
-                                    validator: RegularExpressionValidator { regularExpression: /[0-9]{1,4}/ }
-                                    onEditingFinished: if (parseInt(text) > 0) webRemote.setMaxUploadGiB(parseInt(text))
-                                }
-                            }
-                        }
-
-                        FolderDialog {
-                            id: phoneFolderDialog
-                            title: qsTr("Folder for files from the phone")
-                            onAccepted: webRemote.setIncomingDirectory(selectedFolder.toString())
-                        }
-                    }
-
-                    SettingsPage {
-                        eyebrow: qsTr("Streaming")
-                        title: qsTr("Remote Play")
-                        subtitle: qsTr("The picture, the controller and the window while a console streams.")
-
-                        GroupTitle { text: qsTr("Picture") }
-                        SettingsGroup {
-                            SettingRow {
-                                label: qsTr("Quality")
-                                description: qsTr("These three only take effect from the next connection: the video "
-                                                  + "profile is agreed with the console when the session starts. "
-                                                  + "During the stream, the bar at the bottom shows what is actually "
-                                                  + "arriving.")
-                                controlWidth: 360
-                                StyledCombo {
-                                    id: resolutionBox
-                                    Layout.fillWidth: true
-                                    // 1080p only exists on PS4 Pro and PS5. On a regular
-                                    // PS4 the request is lowered to 720p by the console
-                                    // itself, and the label says so instead of leaving
-                                    // the person thinking the setting does nothing.
-                                    model: [qsTr("1080p — PS4 Pro and PS5 only"), qsTr("720p — balanced"),
-                                            qsTr("540p"), qsTr("360p — weak network")]
-                                }
-                                StyledCombo {
-                                    id: fpsBox
-                                    Layout.preferredWidth: 116
-                                    model: ["60 fps", "30 fps"]
-                                }
-                            }
-                            SettingRow {
-                                label: qsTr("Bitrate")
-                                controlWidth: 200
-                                MonoField {
-                                    id: bitrateField
-                                    Layout.fillWidth: true
-                                    placeholderText: qsTr("automatic (kbps)")
-                                    inputMethodHints: Qt.ImhDigitsOnly
-                                    validator: RegularExpressionValidator { regularExpression: /[0-9]{0,6}/ }
-                                }
-                            }
-                            SwitchRow {
-                                id: hardwareBox
-                                label: qsTr("Decode video on the graphics card (falls back to the processor if it "
-                                            + "cannot)")
-                            }
-                        }
-
-                        GroupTitle { text: qsTr("Session") }
-                        SettingsGroup {
-                            SwitchRow {
-                                id: fullscreenBox
-                                label: qsTr("Full screen on connect")
-                            }
-                            SwitchRow {
-                                id: rumbleBox
-                                label: qsTr("Controller rumble")
-                            }
-                            SwitchRow {
-                                id: triggersBox
-                                label: qsTr("DualSense adaptive triggers")
-                                description: qsTr("On a PS5, the triggers resist as the game asks.")
-                            }
-                            SwitchRow {
-                                id: hapticsBox
-                                label: qsTr("PS5 haptics as rumble")
-                                description: qsTr("Games that use the DualSense's haptics are felt through "
-                                                  + "the controller's rumble.")
-                            }
-                            SwitchRow {
-                                id: touchpadBox
-                                label: qsTr("Mouse acts as the touchpad while streaming")
-                            }
-                        }
-
-                        // The name a TV shows when this PC sends it a registration.
-                        GroupTitle {
-                            visible: dialog.canTransfer
-                            text: qsTr("Sending to a TV")
-                        }
-                        SettingsGroup {
-                            visible: dialog.canTransfer
-                            SettingRow {
-                                label: qsTr("This PC's name")
-                                description: pcNameField.ok
-                                    ? qsTr("Shown on the TV when you send it a registration. No digits.")
-                                    : qsTr("Not saved: use 1 to 96 bytes with a letter, and no digits or control characters.")
-                                controlWidth: 260
-                                StyledField {
-                                    id: pcNameField
-                                    readonly property bool ok: !dialog.canTransfer || transfer.pcNameOk(text.trim())
-                                    Layout.fillWidth: true
-                                    placeholderText: "OrbisLink PC"
-                                    maximumLength: 96
-                                }
-                            }
-                        }
-
-                        // Screenshots (F12) and recordings (F10) of the picture, on this PC.
-                        GroupTitle { text: qsTr("Screenshots and recordings") }
-                        SettingsGroup {
-                            SettingRow {
-                                label: qsTr("Folder")
-                                description: qsTr("Screenshots are PNG at the stream's full size. Recordings keep the "
-                                                  + "stream exactly as it arrives (MKV, no re-encoding), so their "
-                                                  + "quality is the resolution and bitrate above. Empty: Pictures/OrbisLink.")
-                                controlWidth: 360
-                                MonoField {
-                                    id: capturesFolderField
-                                    Layout.fillWidth: true
-                                    placeholderText: qsTr("Pictures/OrbisLink")
-                                }
-                                StyledButton {
-                                    text: qsTr("Choose…")
-                                    onClicked: capturesFolderDialog.open()
-                                }
-                            }
-                        }
-
-                        // The Account ID is chosen per console, from the saved ones.
-                        RowLayout {
+                        // Result of the automatic check, with no button at all.
+                        Item {
+                            id: probeRow
                             Layout.fillWidth: true
-                            Layout.topMargin: 4
-                            Layout.leftMargin: 4
-                            spacing: 10
-                            Icon {
-                                Layout.alignment: Qt.AlignTop
-                                name: "id-card"
-                                size: 16
-                                color: Theme.brass
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                text: qsTr("The Account ID each console registers with is chosen in Consoles (Edit), "
-                                           + "from the ones saved in Account IDs.")
-                                color: Theme.textSecondary
-                                font.pixelSize: Theme.fontSmall
-                                wrapMode: Text.WordWrap
-                            }
-                        }
-                    }
+                            implicitHeight: Math.max(Theme.rowHeight, probeColumn.implicitHeight + 2 * Theme.space3)
+                            RowDivider {}
 
-                    SettingsPage {
-                        id: lookPage
-                        eyebrow: qsTr("Appearance")
-                        title: qsTr("Personalisation")
-                        subtitle: qsTr("The theme, what is behind the glass, and the colours on top. Everything "
-                                       + "changes at once; a look can be saved to come back to.")
+                            ColumnLayout {
+                                id: probeColumn
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: Theme.space2
 
-                        // The colours one can change; everything else is made from them.
-                        readonly property var colourKeys: [
-                            { key: "accent", label: qsTr("Accent"),
-                              hint: qsTr("Buttons, selection, links and the console in use") },
-                            { key: "hen", label: qsTr("Jailbreak"),
-                              hint: qsTr("GoldHEN, etaHEN, HEN: the console chip, badges and cards") },
-                            { key: "ok", label: qsTr("Available"),
-                              hint: qsTr("Services that answer, finished tasks") },
-                            { key: "warn", label: qsTr("Checking"),
-                              hint: qsTr("Services being checked, warnings") },
-                            { key: "error", label: qsTr("Error"),
-                              hint: qsTr("Errors, services that do not answer") },
-                            { key: "background", label: qsTr("Window background"), hint: "" },
-                            { key: "panel", label: qsTr("Panels"),
-                              hint: qsTr("The navigation, the side panels, dialogs and plates") },
-                            { key: "text", label: qsTr("Text"), hint: "" }
-                        ]
-
-                        // While dragging in the picker the colour changes on screen at
-                        // once; it is written to the settings a moment after it stops.
-                        property string pendingKey: ""
-                        property string pendingColour: ""
-                        Timer {
-                            id: commitColour
-                            interval: 80
-                            onTriggered: app.setThemeColor(lookPage.pendingKey, lookPage.pendingColour)
-                        }
-
-                        ColorPicker {
-                            id: colourPicker
-                            property string key: ""
-                            onPicked: (value) => {
-                                lookPage.pendingKey = key
-                                lookPage.pendingColour = value.toString()
-                                commitColour.restart()
-                            }
-                        }
-
-                        // ── The appearance: the same choice as at the foot of the
-                        // navigation, with a small picture of each.
-                        GroupTitle { text: qsTr("Theme") }
-                        SettingsGroup {
-                            GridLayout {
-                                Layout.fillWidth: true
-                                Layout.topMargin: 16
-                                Layout.bottomMargin: 16
-                                columns: width > 560 ? 3 : 2
-                                columnSpacing: 12
-                                rowSpacing: 12
-                                Repeater {
-                                    // Each appearance is drawn from its own tokens (not the
-                                    // theme in use): its backdrop, a card, a line of text, its primary.
-                                    model: [
-                                        { name: "dark", label: qsTr("Dark"), icon: "moon" },
-                                        { name: "glass", label: qsTr("Glass"), icon: "contrast" },
-                                        { name: "light", label: qsTr("Light"), icon: "sun" },
-                                        { name: "orbit-graphite", label: qsTr("Orbit · Graphite"), icon: "globe" },
-                                        { name: "orbit-indigo", label: qsTr("Orbit · Indigo"), icon: "globe" },
-                                        { name: "custom", label: qsTr("Custom"), icon: "sparkles" }
-                                    ]
-                                    delegate: Rectangle {
-                                        id: themeCard
-                                        required property var modelData
-                                        readonly property bool custom: modelData.name === "custom"
-                                        readonly property var tk: Theme.tokensOf(custom ? Theme.name : modelData.name)
-                                        readonly property bool chosen: custom ? app.customLook
-                                                                       : Theme.name === modelData.name && !app.customLook
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 112
-                                        radius: 16
-                                        color: chosen ? (Theme.light ? Qt.rgba(1, 1, 1, 0.95) : Qt.rgba(1, 1, 1, 0.12))
-                                             : themeArea.containsMouse ? Theme.controlHover : Theme.controlFill
-                                        border.width: chosen ? 2 : 1
-                                        border.color: chosen ? Theme.accent
-                                                    : Theme.light ? Theme.lightHairline : Theme.glassEdge
-                                        Behavior on color { ColorAnimation { duration: Theme.fast } }
-                                        Accessible.role: Accessible.RadioButton
-                                        Accessible.name: modelData.label
-                                        Accessible.checked: chosen
-
-                                        // A small window of that appearance: its room,
-                                        // a pane, a line of text and its accent.
-                                        Rectangle {
-                                            id: thumb
-                                            anchors.left: parent.left
-                                            anchors.right: parent.right
-                                            anchors.top: parent.top
-                                            anchors.margins: 8
-                                            height: 64
-                                            radius: 10
-                                            clip: true
-                                            color: themeCard.custom ? Theme.background : themeCard.tk.backdropBase
-                                            border.width: 1
-                                            border.color: Theme.light ? Theme.lightHairline : Theme.glassEdge
-                                            // Its picture behind the panes (the Orbit themes draw a scene: their base colour).
-                                            Image {
-                                                anchors.fill: parent
-                                                anchors.margins: 1
-                                                visible: !themeCard.custom && themeCard.tk.backdropKind.indexOf("orbit") !== 0
-                                                source: visible ? Theme.pictureOf(themeCard.tk.backdropKind) : ""
-                                                sourceSize.width: 320
-                                                fillMode: Image.PreserveAspectCrop
-                                                asynchronous: true
-                                            }
-                                            Rectangle {
-                                                x: 8; y: 8
-                                                width: parent.width * 0.30
-                                                height: parent.height - 16
-                                                radius: 6
-                                                color: themeCard.custom ? Theme.panel : themeCard.tk.surfaceRaised
-                                                opacity: 0.9
-                                            }
-                                            Rectangle {
-                                                x: parent.width * 0.30 + 16; y: 12
-                                                width: parent.width * 0.42
-                                                height: 6
-                                                radius: 3
-                                                color: themeCard.custom ? Theme.ink : themeCard.tk.textPrimary
-                                                opacity: 0.85
-                                            }
-                                            Rectangle {
-                                                x: parent.width * 0.30 + 16; y: 24
-                                                width: parent.width * 0.28
-                                                height: 4
-                                                radius: 2
-                                                color: themeCard.custom ? Theme.ink : themeCard.tk.textPrimary
-                                                opacity: 0.4
-                                            }
-                                            Rectangle {
-                                                x: parent.width * 0.30 + 16
-                                                y: parent.height - 22
-                                                width: 34
-                                                height: 12
-                                                radius: 6
-                                                color: themeCard.custom ? Theme.buttonPrimaryFill : themeCard.tk.buttonPrimaryFill
-                                            }
-                                        }
-                                        Row {
-                                            anchors.left: parent.left
-                                            anchors.leftMargin: 12
-                                            anchors.bottom: parent.bottom
-                                            anchors.bottomMargin: 10
-                                            spacing: 7
-                                            Icon {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                name: themeCard.modelData.icon
-                                                size: 14
-                                                color: themeCard.chosen ? Theme.accent : Theme.textSecondary
-                                            }
-                                            Text {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                text: themeCard.modelData.label
-                                                color: Theme.text
-                                                font.pixelSize: Theme.fontSmall
-                                                font.weight: themeCard.chosen ? Font.DemiBold : Font.Normal
-                                            }
-                                        }
-                                        MouseArea {
-                                            id: themeArea
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            // A plain appearance sets the custom colours
-                                            // aside; the custom look brings them back (the
-                                            // colours below are where one is made).
-                                            onClicked: {
-                                                if (themeCard.custom)
-                                                    app.applyCustomLook()
-                                                else
-                                                    app.setTheme(themeCard.modelData.name)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // ── Behind the glass: the room, or a picture of one's own.
-                        GroupTitle { text: qsTr("Background") }
-                        SettingsGroup {
-                            // Orbit: its scene is the background; its palette
-                            // and how it moves (both reachable by keyboard).
-                            SettingRow {
-                                visible: Theme.orbit
-                                label: qsTr("Orbit palette")
-                                StyledCombo {
-                                    Layout.fillWidth: true
-                                    Accessible.name: qsTr("Orbit palette")
-                                    model: [qsTr("Graphite"), qsTr("Indigo")]
-                                    currentIndex: Theme.name === "orbit-indigo" ? 1 : 0
-                                    onActivated: (index) => app.setTheme(index === 1 ? "orbit-indigo" : "orbit-graphite")
-                                }
-                            }
-                            SettingRow {
-                                visible: Theme.orbit
-                                label: qsTr("Background animation")
-                                description: qsTr("Reduced draws 15 frames a second instead of 30. It stands still "
-                                                  + "while Remote Play streams and while the window is minimised or "
-                                                  + "hidden.")
-                                StyledCombo {
-                                    readonly property var modes: ["on", "reduced", "off"]
-                                    Layout.fillWidth: true
-                                    Accessible.name: qsTr("Background animation")
-                                    model: [qsTr("On"), qsTr("Reduced (15 fps)"), qsTr("Off")]
-                                    currentIndex: Math.max(0, modes.indexOf(app.backgroundAnimation))
-                                    onActivated: (index) => app.setBackgroundAnimation(modes[index])
-                                }
-                            }
-                            SettingRow {
-                                readonly property bool custom: app.backgroundUrl.length > 0
-                                visible: !Theme.orbit
-                                label: qsTr("Picture")
-                                description: custom
-                                             ? qsTr("Yours, out of focus behind the glass.")
-                                             : qsTr("The theme's own picture. Choose a picture of your own to "
-                                                    + "put behind the glass.")
-                                controlWidth: 0
-
-                                // What is behind the glass now, in small.
-                                Rectangle {
-                                    Layout.preferredWidth: 92
-                                    Layout.preferredHeight: 56
-                                    radius: 12
-                                    color: Theme.controlFill
-                                    border.width: 1
-                                    border.color: Theme.glassEdge
-                                    Image {
-                                        anchors.fill: parent
-                                        anchors.margins: 3
-                                        source: app.backgroundUrl.length > 0 ? app.backgroundUrl : Theme.backdropPicture
-                                        sourceSize.width: 184
-                                        fillMode: Image.PreserveAspectCrop
-                                        asynchronous: true
-                                        smooth: true
-                                    }
-                                }
-                                StyledButton {
-                                    text: qsTr("Choose…")
-                                    iconName: "image"
-                                    onClicked: backgroundDialog.open()
-                                }
-                                StyledToolButton {
-                                    visible: app.backgroundUrl.length > 0
-                                    iconName: "rotate-ccw"
-                                    iconSize: 15
-                                    Accessible.name: qsTr("Back to the theme's picture")
-                                    ToolTip.visible: hovered
-                                    ToolTip.text: qsTr("Back to the theme's picture")
-                                    onClicked: app.clearBackground()
-                                }
-                            }
-                            SwitchRow {
-                                visible: app.backgroundUrl.length > 0 && !Theme.orbit
-                                label: qsTr("Colours from the picture")
-                                description: qsTr("On: the background, the panes, the accent and the champagne take "
-                                                  + "the picture's colours, in the light or dark of the theme in use. "
-                                                  + "Off: the picture stays, with the theme's own colours.")
-                                checked: app.backgroundPalette
-                                onCheckedChanged: app.setBackgroundPalette(checked)
-                            }
-                            SettingRow {
-                                id: blurRow
-                                visible: app.backgroundUrl.length > 0 && !Theme.orbit
-                                label: qsTr("Blur")
-                                description: qsTr("How out of focus the picture is. The glass reads best over a "
-                                                  + "picture that is well blurred.")
-                                controlWidth: 220
-                                Slider {
-                                    id: blurSlider
-                                    Layout.fillWidth: true
-                                    from: 0
-                                    to: 100
-                                    stepSize: 5
-                                    value: app.backgroundBlur
-                                    onPressedChanged: if (!pressed) app.setBackgroundBlur(value)
-                                    Accessible.name: blurRow.label
-                                    background: Rectangle {
-                                        x: blurSlider.leftPadding
-                                        y: blurSlider.topPadding + blurSlider.availableHeight / 2 - height / 2
-                                        width: blurSlider.availableWidth
-                                        height: 4
-                                        radius: 2
-                                        color: Theme.light ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.14)
-                                        Rectangle {
-                                            width: blurSlider.visualPosition * parent.width
-                                            height: parent.height
-                                            radius: 2
-                                            color: Theme.accent
-                                        }
-                                    }
-                                    handle: Rectangle {
-                                        x: blurSlider.leftPadding + blurSlider.visualPosition
-                                           * (blurSlider.availableWidth - width)
-                                        y: blurSlider.topPadding + blurSlider.availableHeight / 2 - height / 2
-                                        width: 20
-                                        height: 20
-                                        radius: 10
-                                        color: "#FBFAF7"
-                                        border.width: 1
-                                        border.color: Theme.light ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.6)
-                                        scale: blurSlider.pressed ? 1.08 : 1
-                                        Behavior on scale { NumberAnimation { duration: Theme.fast } }
-                                    }
-                                }
-                                Text {
-                                    Layout.preferredWidth: 34
-                                    horizontalAlignment: Text.AlignRight
-                                    text: Math.round(blurSlider.value) + "%"
-                                    color: Theme.textSecondary
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: Theme.fontSmall
-                                }
-                            }
-                            SwitchRow {
-                                visible: !Theme.orbit
-                                label: qsTr("Water light")
-                                description: qsTr("Light moves slowly over the background, as through water — only "
-                                                  + "behind the glass. It rests while Remote Play streams and while "
-                                                  + "the window is in the background.")
-                                checked: app.backgroundMotion
-                                onCheckedChanged: app.setBackgroundMotion(checked)
-                            }
-                        }
-
-                        FileDialog {
-                            id: backgroundDialog
-                            title: qsTr("Picture for the background")
-                            fileMode: FileDialog.OpenFile
-                            nameFilters: [qsTr("Pictures (*.jpg *.jpeg *.png *.webp *.bmp)"), qsTr("All files (*)")]
-                            onAccepted: app.chooseBackground(selectedFile.toString())
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Layout.topMargin: 12
-                            spacing: 10
-                            Eyebrow {
-                                Layout.fillWidth: true
-                                Layout.leftMargin: 4
-                                text: qsTr("Colours")
-                            }
-                            StyledButton {
-                                text: qsTr("Theme's colours")
-                                chip: true
-                                iconName: "rotate-ccw"
-                                enabled: Object.keys(app.themeColors).length > 0
-                                ToolTip.visible: hovered
-                                ToolTip.text: qsTr("Every colour back to the theme's own")
-                                onClicked: app.resetThemeColors()
-                            }
-                        }
-                        SettingsGroup {
-                            Repeater {
-                                model: lookPage.colourKeys
-                                SettingRow {
-                                    id: colourRow
-                                    required property var modelData
-                                    readonly property bool changed: app.themeColors[modelData.key] !== undefined
-                                    label: modelData.label
-                                    description: modelData.hint
-                                    controlWidth: 0
-
-                                    StyledToolButton {
-                                        opacity: colourRow.changed ? 1 : 0
-                                        enabled: colourRow.changed
-                                        iconName: "rotate-ccw"
-                                        iconSize: 15
-                                        Accessible.name: qsTr("Back to the theme's colour")
-                                        ToolTip.visible: hovered
-                                        ToolTip.text: qsTr("Back to the theme's colour")
-                                        onClicked: app.setThemeColor(colourRow.modelData.key, "")
-                                    }
-                                    // The swatch: the colour in use and its code; a click opens the picker.
-                                    Rectangle {
-                                        id: swatch
-                                        Layout.preferredWidth: 124
-                                        Layout.preferredHeight: 36
-                                        radius: height / 2
-                                        color: Theme.controlFill
-                                        border.width: 1
-                                        border.color: swatchArea.containsMouse ? Theme.alpha(Theme.accent, 0.6)
-                                                                               : Theme.glassEdge
-                                        readonly property color shown: Theme[colourRow.modelData.key]
-                                        Accessible.role: Accessible.Button
-                                        Accessible.name: colourRow.modelData.label
-                                        Row {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            x: 6
-                                            spacing: 9
-                                            Rectangle {
-                                                width: 24
-                                                height: 24
-                                                radius: 12
-                                                color: swatch.shown
-                                                border.width: 1
-                                                border.color: Theme.alpha(Theme.ink, 0.25)
-                                            }
-                                            Text {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                text: Qt.rgba(swatch.shown.r, swatch.shown.g, swatch.shown.b, 1)
-                                                      .toString().toUpperCase()
-                                                color: Theme.text
-                                                font.family: Theme.fontMono
-                                                font.pixelSize: Theme.fontSmall
-                                            }
-                                        }
-                                        MouseArea {
-                                            id: swatchArea
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                colourPicker.key = colourRow.modelData.key
-                                                colourPicker.load(Qt.rgba(swatch.shown.r, swatch.shown.g,
-                                                                          swatch.shown.b, 1))
-                                                colourPicker.parent = swatch
-                                                colourPicker.x = swatch.width - colourPicker.width
-                                                // Below the colour, or above it when the window
-                                                // has no room left below.
-                                                var below = swatch.mapToItem(null, 0, swatch.height).y
-                                                var room = (swatch.Window.height || 0) - below
-                                                colourPicker.y = room > colourPicker.implicitHeight + 16
-                                                               ? swatch.height + 6
-                                                               : -colourPicker.implicitHeight - 6
-                                                colourPicker.open()
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        GroupTitle { text: qsTr("Saved looks") }
-                        SettingsGroup {
-                            Text {
-                                visible: app.themePresets.length === 0
-                                Layout.fillWidth: true
-                                Layout.topMargin: 14
-                                Layout.bottomMargin: 6
-                                wrapMode: Text.WordWrap
-                                color: Theme.textSecondary
-                                font.pixelSize: Theme.fontSmall
-                                text: qsTr("None yet. Give the look in use a name below to keep it.")
-                            }
-
-                            Repeater {
-                                model: app.themePresets
-                                Item {
-                                    id: presetRow
-                                    required property var modelData
-                                    Layout.fillWidth: true
-                                    implicitHeight: 62
-                                    Rectangle {
-                                        visible: presetRow.y > 1
-                                        width: parent.width
-                                        height: 1
-                                        color: Theme.glassEdge
-                                    }
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        spacing: 14
-                                        // Its colours at a glance (the theme's own where it kept none).
-                                        Row {
-                                            spacing: -6
-                                            Repeater {
-                                                model: ["accent", "hen", "background", "panel"]
-                                                Rectangle {
-                                                    required property string modelData
-                                                    width: 24
-                                                    height: 24
-                                                    radius: 12
-                                                    color: presetRow.modelData.colors[modelData] || Theme.controlFill
-                                                    border.width: 2
-                                                    border.color: Theme.panelFill
-                                                }
-                                            }
-                                        }
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 1
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: presetRow.modelData.name
-                                                color: Theme.text
-                                                font.pixelSize: Theme.fontBody
-                                                font.weight: Font.Medium
-                                                elide: Text.ElideRight
-                                            }
-                                            Text {
-                                                text: presetRow.modelData.theme === "light" ? qsTr("Light theme")
-                                                    : presetRow.modelData.theme === "glass" ? qsTr("Glass theme")
-                                                    : qsTr("Dark theme")
-                                                color: Theme.textSecondary
-                                                font.pixelSize: Theme.fontSmall
-                                            }
-                                        }
-                                        StyledButton {
-                                            readonly property bool inUse: app.customLook
-                                                                          && app.activePreset === presetRow.modelData.name
-                                            text: inUse ? qsTr("In use") : qsTr("Apply")
-                                            chip: true
-                                            primary: inUse
-                                            enabled: !inUse
-                                            onClicked: app.applyThemePreset(presetRow.modelData.name)
-                                        }
-                                        StyledToolButton {
-                                            iconName: "trash"
-                                            iconSize: 15
-                                            danger: true
-                                            Accessible.name: qsTr("Delete this look")
-                                            ToolTip.visible: hovered
-                                            ToolTip.text: qsTr("Delete this look")
-                                            onClicked: app.deleteThemePreset(presetRow.modelData.name)
-                                        }
-                                    }
-                                }
-                            }
-
-                            Item {
-                                Layout.fillWidth: true
-                                implicitHeight: saveLookRow.implicitHeight + 28
-                                Rectangle { width: parent.width; height: 1; color: Theme.glassEdge }
                                 RowLayout {
-                                    id: saveLookRow
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 8
-                                    StyledField {
-                                        id: presetName
+                                    Layout.fillWidth: true
+                                    spacing: Theme.space2
+                                    Icon {
+                                        Layout.alignment: Qt.AlignTop
+                                        Layout.topMargin: 2
+                                        name: dialog.probeIcon
+                                        size: Theme.iconControl
+                                        spinning: dialog.probeState === "checking"
+                                        color: dialog.probeTone
+                                    }
+                                    Text {
                                         Layout.fillWidth: true
-                                        placeholderText: qsTr("Name of the look in use")
-                                        onAccepted: saveLook.clicked()
+                                        text: dialog.probeText
+                                        color: dialog.probeTone
+                                        font: Theme.typeBody
+                                        wrapMode: Text.WordWrap
+                                    }
+                                }
+
+                                // FTP was found, but on another port than the one typed.
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Layout.leftMargin: Theme.iconControl + Theme.space2
+                                    visible: dialog.probeOtherFtpPort > 0
+                                    spacing: Theme.space2
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: qsTr("FTP answers on port %1, not on %2.")
+                                            .arg(dialog.probeOtherFtpPort).arg(dialog.typedFtpPort())
+                                        color: Theme.textSecondary
+                                        font: Theme.typeCaption
+                                        wrapMode: Text.WordWrap
                                     }
                                     StyledButton {
-                                        id: saveLook
-                                        text: qsTr("Save look")
-                                        iconName: "save"
-                                        enabled: presetName.text.trim().length > 0
-                                        onClicked: {
-                                            app.saveThemePreset(presetName.text)
-                                            presetName.text = ""
-                                        }
+                                        chip: true
+                                        text: qsTr("Use port %1").arg(dialog.probeOtherFtpPort)
+                                        onClicked: ftpPortField.text = String(dialog.probeOtherFtpPort)
                                     }
                                 }
                             }
                         }
                     }
 
-                    SettingsPage {
-                        eyebrow: qsTr("Application")
-                        title: qsTr("General")
-                        subtitle: qsTr("The language, how new versions are found, and the options for "
-                                       + "those who know what they do.")
+                    GroupTitle { text: qsTr("Installation") }
+                    SettingsGroup {
+                        ChoiceRow {
+                            id: modeBox
+                            label: qsTr("Default mode")
+                            model: [qsTr("Direct install"), qsTr("FTP upload")]
+                        }
+                        SettingRow {
+                            label: qsTr("FTP folder")
+                            MonoField { id: uploadDirField; Layout.fillWidth: true }
+                        }
+                        SwitchRow {
+                            id: existsBox
+                            label: qsTr("Check whether the title is already on the console before installing")
+                        }
+                        SwitchRow {
+                            id: installAfterBox
+                            label: qsTr("Also install after sending over FTP")
+                            description: qsTr("The file stays on the console and is installed right away from the "
+                                              + "PC — the remote installer only knows how to download over HTTP.")
+                        }
+                        SwitchRow {
+                            id: deleteAfterBox
+                            enabled: installAfterBox.checked
+                            label: qsTr("And delete the console copy once installed")
+                        }
+                        SwitchRow {
+                            id: keepConvertedBox
+                            label: qsTr("Keep the packages the converter makes once they are on the console")
+                            description: qsTr("Off, a package made from a PS1/PS2 disc or an app folder is deleted from "
+                                              + "the output folder once the console has it — installed, or sent when it "
+                                              + "is not installed. Packages of your own are never touched.")
+                        }
+                        SwitchRow {
+                            id: autoSaveBackupBox
+                            label: qsTr("Back up the saves by themselves when the console appears")
+                            description: qsTr("The Save vault copies to this PC what is new or changed on the console in "
+                                              + "use once its FTP answers, at most every six hours, and not during Remote "
+                                              + "Play or the install queue. Each save keeps its last backups; nothing is "
+                                              + "ever sent to a console by itself.")
+                        }
+                    }
 
-                        GroupTitle { text: qsTr("Language") }
-                        SettingsGroup {
-                            SettingRow {
-                                label: qsTr("Language")
-                                description: qsTr("Changes the next time the app opens. The theme is picked at "
-                                                  + "the foot of the navigation.")
-                                controlWidth: 220
-                                StyledCombo {
-                                    id: languageBox
-                                    Layout.fillWidth: true
-                                    model: ["English", "Português"]
-                                }
+                    GroupTitle { text: qsTr("Local HTTP server") }
+                    SettingsGroup {
+                        SettingRow {
+                            label: qsTr("Port")
+                            controlWidth: dialog.numberWidth
+                            MonoField { id: httpPortField; Layout.fillWidth: true }
+                        }
+                        SwitchRow {
+                            id: restrictBox
+                            label: qsTr("Only accept requests from the console's IP")
+                        }
+                    }
+
+                    // The phone page: applied at once, not by Save, like
+                    // the code it shows. Off until turned on.
+                    GroupTitle { text: qsTr("Phone page") }
+                    SettingsGroup {
+                        id: phoneGroup
+                        readonly property bool ready: typeof webRemote !== "undefined" && webRemote !== null
+                        SettingRow {
+                            label: qsTr("Open the queue on a phone on this network")
+                            description: qsTr("A web page on its own port, only for devices on the local network. "
+                                              + "The phone enters the pairing code once; it can then see the queue, "
+                                              + "cancel or pause, and send files to this PC to install or upload over "
+                                              + "FTP. It cannot change settings, send payloads or delete anything on "
+                                              + "the console. The page is in English for now.")
+                            controlWidth: 0
+                            StyledCheck {
+                                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                checked: phoneGroup.ready && webRemote.enabled
+                                enabled: phoneGroup.ready
+                                Accessible.name: qsTr("Phone page")
+                                onToggled: webRemote.setEnabled(checked)
                             }
                         }
-
-                        GroupTitle { text: qsTr("Updates") }
-                        SettingsGroup {
-                            SwitchRow {
-                                id: updatesBox
-                                label: qsTr("Updates over the internet")
-                                description: checked
-                                      ? qsTr("On start, looks for a new version in the repository below and asks "
-                                             + "before installing. Nothing is installed without your click.")
-                                      : qsTr("Off: the app does not go online looking for versions. \"Check now\" "
-                                             + "still works.")
+                        SettingRow {
+                            visible: phoneGroup.ready && webRemote.error.length > 0
+                            label: phoneGroup.ready ? webRemote.error : ""
+                            labelColor: Theme.errorText
+                            controlWidth: 0
+                        }
+                        SettingRow {
+                            visible: phoneGroup.ready && webRemote.running
+                            label: qsTr("Address")
+                            description: qsTr("Open it in the phone's browser.")
+                            controlWidth: 0
+                            Text {
+                                text: phoneGroup.ready ? webRemote.url : ""
+                                color: Theme.textPrimary
+                                font: Theme.typeMono
                             }
-                            SettingRow {
-                                label: qsTr("Repository")
-                                description: qsTr("Releases are read from the GitHub API and the repository has to be "
-                                                  + "public. \"Check now\" saves the settings first.")
-                                MonoField {
-                                    id: updateRepoField
-                                    Layout.fillWidth: true
-                                    placeholderText: qsTr("owner/name")
-                                }
+                            StyledButton {
+                                text: qsTr("Copy")
+                                iconName: "copy"
+                                onClicked: app.copyToClipboard(webRemote.url)
                             }
-                            SettingRow {
-                                label: qsTr("Channel")
-                                StyledCombo {
-                                    id: updateChannelBox
-                                    Layout.fillWidth: true
-                                    model: [qsTr("Stable"), qsTr("Testing (branch builds)")]
-                                }
+                        }
+                        SettingRow {
+                            visible: phoneGroup.ready && webRemote.running
+                            label: qsTr("Pairing code")
+                            description: qsTr("A new one each time the page starts. A new code does not sign out "
+                                              + "phones already paired.")
+                            controlWidth: 0
+                            Text {
+                                text: phoneGroup.ready ? webRemote.pairingCode : ""
+                                color: Theme.textPrimary
+                                font.family: Theme.fontMono
+                                font.pixelSize: Theme.typeCardTitle.pixelSize
+                                font.weight: Font.DemiBold
                             }
-                            // On the test builds: the stable channel, apart. A newer stable
-                            // version is lit in the accent; a click offers to switch.
-                            Item {
-                                id: stableBox
-                                readonly property bool fresh: app.stableUpdateVersion.length > 0
-                                visible: updateChannelBox.currentIndex === 1
+                            StyledButton {
+                                text: qsTr("New code")
+                                onClicked: webRemote.rotateCode()
+                            }
+                        }
+                        SettingRow {
+                            visible: phoneGroup.ready && webRemote.running
+                            label: qsTr("%n device(s) paired", "", phoneGroup.ready ? webRemote.deviceCount : 0)
+                            controlWidth: 0
+                            StyledButton {
+                                text: qsTr("Disconnect devices")
+                                danger: true
+                                enabled: phoneGroup.ready && webRemote.deviceCount > 0
+                                onClicked: webRemote.disconnectDevices()
+                            }
+                        }
+                        SettingRow {
+                            label: qsTr("Files from the phone go to")
+                            description: phoneGroup.ready ? webRemote.incomingDirectory : ""
+                            controlWidth: 0
+                            StyledButton {
+                                text: qsTr("Open")
+                                enabled: phoneGroup.ready
+                                onClicked: webRemote.openIncomingFolder()
+                            }
+                            StyledButton {
+                                text: qsTr("Choose…")
+                                enabled: phoneGroup.ready
+                                onClicked: phoneFolderDialog.open()
+                            }
+                        }
+                        SettingRow {
+                            label: qsTr("Largest file a phone may send (GB)")
+                            controlWidth: dialog.numberWidth
+                            MonoField {
                                 Layout.fillWidth: true
-                                implicitHeight: stableCard.height + 28
-                                Rectangle {
-                                    width: parent.width
-                                    height: 1
-                                    color: Theme.glassEdge
+                                enabled: phoneGroup.ready
+                                text: phoneGroup.ready ? String(webRemote.maxUploadGiB) : ""
+                                inputMethodHints: Qt.ImhDigitsOnly
+                                validator: RegularExpressionValidator { regularExpression: /[0-9]{1,4}/ }
+                                onEditingFinished: if (parseInt(text) > 0) webRemote.setMaxUploadGiB(parseInt(text))
+                            }
+                        }
+                    }
+
+                    FolderDialog {
+                        id: phoneFolderDialog
+                        title: qsTr("Folder for files from the phone")
+                        onAccepted: webRemote.setIncomingDirectory(selectedFolder.toString())
+                    }
+                }
+
+                SettingsPage {
+                    eyebrow: qsTr("Streaming")
+                    title: qsTr("Remote Play")
+                    subtitle: qsTr("The picture, the controller and the window while a console streams.")
+
+                    GroupTitle { text: qsTr("Picture") }
+                    SettingsGroup {
+                        SettingRow {
+                            label: qsTr("Resolution")
+                            description: qsTr("These three only take effect from the next connection: the video "
+                                              + "profile is agreed with the console when the session starts. "
+                                              + "During the stream, the bar at the bottom shows what is actually "
+                                              + "arriving.")
+                            StyledCombo {
+                                id: resolutionBox
+                                Layout.fillWidth: true
+                                // 1080p only exists on PS4 Pro and PS5. On a regular
+                                // PS4 the request is lowered to 720p by the console
+                                // itself, and the label says so instead of leaving
+                                // the person thinking the setting does nothing.
+                                model: [qsTr("1080p — PS4 Pro and PS5 only"), qsTr("720p — balanced"),
+                                        qsTr("540p"), qsTr("360p — weak network")]
+                            }
+                        }
+                        ChoiceRow {
+                            id: fpsBox
+                            label: qsTr("Frame rate")
+                            model: ["60 fps", "30 fps"]
+                        }
+                        SettingRow {
+                            label: qsTr("Bitrate")
+                            controlWidth: dialog.numberWidth + Theme.space10 + Theme.space4
+                            MonoField {
+                                id: bitrateField
+                                Layout.fillWidth: true
+                                placeholderText: qsTr("automatic (kbps)")
+                                inputMethodHints: Qt.ImhDigitsOnly
+                                validator: RegularExpressionValidator { regularExpression: /[0-9]{0,6}/ }
+                            }
+                        }
+                        SwitchRow {
+                            id: hardwareBox
+                            label: qsTr("Decode video on the graphics card (falls back to the processor if it "
+                                        + "cannot)")
+                        }
+                    }
+
+                    GroupTitle { text: qsTr("Session") }
+                    SettingsGroup {
+                        SwitchRow {
+                            id: fullscreenBox
+                            label: qsTr("Full screen on connect")
+                        }
+                        SwitchRow {
+                            id: rumbleBox
+                            label: qsTr("Controller rumble")
+                        }
+                        SwitchRow {
+                            id: triggersBox
+                            label: qsTr("DualSense adaptive triggers")
+                            description: qsTr("On a PS5, the triggers resist as the game asks.")
+                        }
+                        SwitchRow {
+                            id: hapticsBox
+                            label: qsTr("PS5 haptics as rumble")
+                            description: qsTr("Games that use the DualSense's haptics are felt through "
+                                              + "the controller's rumble.")
+                        }
+                        SwitchRow {
+                            id: touchpadBox
+                            label: qsTr("Mouse acts as the touchpad while streaming")
+                        }
+                    }
+
+                    // The name a TV shows when this PC sends it a registration.
+                    GroupTitle {
+                        visible: dialog.canTransfer
+                        text: qsTr("Sending to a TV")
+                    }
+                    SettingsGroup {
+                        visible: dialog.canTransfer
+                        SettingRow {
+                            label: qsTr("This PC's name")
+                            description: pcNameField.ok
+                                ? qsTr("Shown on the TV when you send it a registration. No digits.")
+                                : qsTr("Not saved: use 1 to 96 bytes with a letter, and no digits or control characters.")
+                            StyledField {
+                                id: pcNameField
+                                readonly property bool ok: !dialog.canTransfer || transfer.pcNameOk(text.trim())
+                                Layout.fillWidth: true
+                                error: !ok
+                                placeholderText: "OrbisLink PC"
+                                maximumLength: 96
+                            }
+                        }
+                    }
+
+                    // Screenshots (F12) and recordings (F10) of the picture, on this PC.
+                    GroupTitle { text: qsTr("Screenshots and recordings") }
+                    SettingsGroup {
+                        SettingRow {
+                            label: qsTr("Folder")
+                            description: qsTr("Screenshots are PNG at the stream's full size. Recordings keep the "
+                                              + "stream exactly as it arrives (MKV, no re-encoding), so their "
+                                              + "quality is the resolution and bitrate above. Empty: Pictures/OrbisLink.")
+                            stacked: true
+                            MonoField {
+                                id: capturesFolderField
+                                Layout.fillWidth: true
+                                placeholderText: qsTr("Pictures/OrbisLink")
+                            }
+                            StyledButton {
+                                text: qsTr("Choose…")
+                                onClicked: capturesFolderDialog.open()
+                            }
+                        }
+                    }
+
+                    // The Account ID is chosen per console, from the saved ones.
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.topMargin: Theme.space4
+                        spacing: Theme.space2
+                        Icon {
+                            Layout.alignment: Qt.AlignTop
+                            Layout.topMargin: 2
+                            name: "id-card"
+                            size: Theme.iconInline
+                            color: Theme.textSecondary
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: qsTr("The Account ID each console registers with is chosen in Consoles (Edit), "
+                                       + "from the ones saved in Account IDs.")
+                            color: Theme.textSecondary
+                            font: Theme.typeCaption
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                }
+
+                SettingsPage {
+                    id: lookPage
+                    eyebrow: qsTr("Appearance")
+                    title: qsTr("Appearance")
+                    subtitle: qsTr("The theme, what is behind the panes, and the colours on top. Everything "
+                                   + "changes at once; a look can be saved to come back to.")
+
+                    // The colours one can change; everything else is made from them.
+                    readonly property var colourKeys: [
+                        { key: "accent", label: qsTr("Accent"),
+                          hint: qsTr("Buttons, selection, links and the console in use") },
+                        { key: "hen", label: qsTr("Jailbreak"),
+                          hint: qsTr("GoldHEN, etaHEN, HEN: the console chip, badges and cards") },
+                        { key: "ok", label: qsTr("Available"),
+                          hint: qsTr("Services that answer, finished tasks") },
+                        { key: "warn", label: qsTr("Checking"),
+                          hint: qsTr("Services being checked, warnings") },
+                        { key: "error", label: qsTr("Error"),
+                          hint: qsTr("Errors, services that do not answer") },
+                        { key: "background", label: qsTr("Window background"), hint: "" },
+                        { key: "panel", label: qsTr("Panels"),
+                          hint: qsTr("The navigation, the side panels, dialogs and plates") },
+                        { key: "text", label: qsTr("Text"), hint: "" }
+                    ]
+
+                    // While dragging in the picker the colour changes on screen at
+                    // once; it is written to the settings a moment after it stops.
+                    property string pendingKey: ""
+                    property string pendingColour: ""
+                    Timer {
+                        id: commitColour
+                        interval: 80
+                        onTriggered: app.setThemeColor(lookPage.pendingKey, lookPage.pendingColour)
+                    }
+
+                    ColorPicker {
+                        id: colourPicker
+                        property string key: ""
+                        onPicked: (value) => {
+                            lookPage.pendingKey = key
+                            lookPage.pendingColour = value.toString()
+                            commitColour.restart()
+                        }
+                    }
+
+                    // ── The theme: the same choice as at the foot of the
+                    // navigation, each card with a small picture of it.
+                    GroupTitle { text: qsTr("Theme") }
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 3
+                        columnSpacing: Theme.space3
+                        rowSpacing: Theme.space3
+                        Repeater {
+                            model: [
+                                { name: "dark", label: qsTr("Graphite"), hint: qsTr("Quiet grey, still") },
+                                { name: "orbit-indigo", label: qsTr("Orbit · Indigo"),
+                                  hint: qsTr("The moving scene, in the logo's colours") },
+                                { name: "orbit-graphite", label: qsTr("Orbit · Graphite"),
+                                  hint: qsTr("The same scene in grey") },
+                                { name: "glass", label: qsTr("Glass"), hint: qsTr("The room behind frosted panes") },
+                                { name: "light", label: qsTr("Light"), hint: qsTr("Lavender paper, ink text") },
+                                { name: "custom", label: qsTr("Custom"), hint: qsTr("Your colours over any of these") }
+                            ]
+                            delegate: Plate {
+                                id: themeCard
+                                required property var modelData
+                                readonly property bool custom: modelData.name === "custom"
+                                // Each theme is drawn from its own tokens (not the
+                                // theme in use); the custom look from the colours in use.
+                                readonly property var tk: Theme.tokensOf(custom ? Theme.name : modelData.name)
+                                readonly property bool chosen: custom ? app.customLook
+                                                               : Theme.name === modelData.name && !app.customLook
+                                function choose() {
+                                    // A plain theme sets the custom colours aside; the
+                                    // custom look brings them back (the colours below
+                                    // are where one is made).
+                                    if (custom)
+                                        app.applyCustomLook()
+                                    else
+                                        app.setTheme(modelData.name)
                                 }
-                                Rectangle {
-                                    id: stableCard
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    height: stableColumn.implicitHeight + 16
-                                    radius: Theme.radiusField
-                                    readonly property color lit: Theme.light ? Qt.darker(Theme.accent, 1.3) : Theme.accent
-                                    color: Theme.controlFill
-                                    border.width: 1
-                                    border.color: stableBox.fresh
-                                                  ? (stableArea.containsMouse ? lit : Theme.alpha(lit, 0.55))
-                                                  : Theme.glassEdge
-                                    Behavior on border.color { ColorAnimation { duration: Theme.fast } }
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.preferredWidth: 1
+                                implicitHeight: themeColumn.implicitHeight + Theme.space2 + Theme.space3
+                                selected: chosen
+                                hoverable: !chosen
+                                activeFocusOnTab: true
+                                Keys.onSpacePressed: choose()
+                                Keys.onReturnPressed: choose()
+                                Keys.onEnterPressed: choose()
+                                Accessible.role: Accessible.RadioButton
+                                Accessible.name: modelData.label
+                                Accessible.description: modelData.hint
+                                Accessible.checked: chosen
+                                Accessible.onPressAction: choose()
+
+                                ColumnLayout {
+                                    id: themeColumn
+                                    x: Theme.space2
+                                    y: Theme.space2
+                                    width: parent.width - 2 * Theme.space2
+                                    spacing: Theme.space2
+
+                                    // A small window of that theme: its backdrop, the
+                                    // sidebar and a pane, a line of text and its primary.
+                                    Rectangle {
+                                        id: thumb
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 84
+                                        radius: Theme.radiusRow
+                                        color: themeCard.custom ? Theme.backdropBase : themeCard.tk.backdropBase
+                                        Image {
+                                            anchors.fill: parent
+                                            visible: !themeCard.custom
+                                            source: visible ? "qrc:/icons/thumbs/" + themeCard.modelData.name + ".png" : ""
+                                            sourceSize.width: 400
+                                            fillMode: Image.Stretch
+                                            smooth: true
+                                            asynchronous: true
+                                        }
+                                        Rectangle {
+                                            x: Theme.space2
+                                            y: Theme.space2
+                                            width: Theme.space8 + 2
+                                            height: parent.height - 2 * Theme.space2
+                                            radius: Theme.radiusRow / 2
+                                            color: themeCard.custom ? Theme.surfaceChrome : themeCard.tk.surfaceChrome
+                                            opacity: 0.9
+                                        }
+                                        Rectangle {
+                                            id: thumbPane
+                                            x: Theme.space8 + Theme.space4
+                                            y: Theme.space2
+                                            width: parent.width - x - Theme.space2
+                                            height: parent.height - 2 * Theme.space2
+                                            radius: Theme.radiusRow / 2
+                                            color: themeCard.custom ? Theme.surfaceChrome : themeCard.tk.surfaceChrome
+                                            opacity: 0.9
+                                        }
+                                        Rectangle {
+                                            x: thumbPane.x + Theme.space2
+                                            y: thumbPane.y + Theme.space2
+                                            width: Math.min(Theme.space10 + Theme.space1, thumbPane.width - 2 * Theme.space2)
+                                            height: Theme.space1 + 1
+                                            radius: height / 2
+                                            color: themeCard.custom ? Theme.textPrimary : themeCard.tk.textPrimary
+                                        }
+                                        Rectangle {
+                                            x: thumbPane.x + thumbPane.width - width - Theme.space2
+                                            y: thumbPane.y + thumbPane.height - height - Theme.space2
+                                            width: Theme.space8 - 2
+                                            height: Theme.space3 + 2
+                                            radius: height / 2
+                                            color: themeCard.custom ? Theme.buttonPrimaryFill : themeCard.tk.buttonPrimaryFill
+                                        }
+                                        // The custom look's colours, at a glance.
+                                        Row {
+                                            visible: themeCard.custom
+                                            x: thumbPane.x + thumbPane.width - width - Theme.space2
+                                            y: thumbPane.y + Theme.space2
+                                            spacing: Theme.space1
+                                            Repeater {
+                                                model: [Theme.accent, Theme.henIcon, Theme.ok]
+                                                Rectangle {
+                                                    required property color modelData
+                                                    width: Theme.space3
+                                                    height: width
+                                                    radius: width / 2
+                                                    color: modelData
+                                                }
+                                            }
+                                        }
+                                    }
+
                                     ColumnLayout {
-                                        id: stableColumn
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.top: parent.top
-                                        anchors.topMargin: 4
+                                        Layout.fillWidth: true
+                                        Layout.leftMargin: Theme.space1
+                                        Layout.rightMargin: Theme.space1
                                         spacing: 0
-                                        // Plain text: the glowing Canvas lettering it once had
-                                        // took seconds to draw on the processor, and the whole
-                                        // settings window waited for it each time it opened.
-                                        Text {
-                                            Layout.alignment: Qt.AlignHCenter
-                                            Layout.topMargin: 6
-                                            Layout.bottomMargin: 4
-                                            text: stableBox.fresh ? qsTr("STABLE %1").arg(app.stableUpdateVersion)
-                                                                  : qsTr("STABLE")
-                                            color: stableBox.fresh ? stableCard.lit : Theme.ink
-                                            font.family: Theme.fontMono
-                                            font.pixelSize: 22
-                                            font.weight: Font.DemiBold
-                                            font.letterSpacing: 2.2
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: Theme.space2
+                                            Icon {
+                                                visible: themeCard.chosen
+                                                name: "check-circle"
+                                                size: Theme.iconInline
+                                                color: Theme.selectionText
+                                            }
+                                            ElideText {
+                                                Layout.fillWidth: true
+                                                text: themeCard.modelData.label
+                                                color: themeCard.chosen ? Theme.selectionText : Theme.textPrimary
+                                                font: Theme.typeBodyStrong
+                                            }
                                         }
                                         Text {
                                             Layout.fillWidth: true
-                                            Layout.leftMargin: 16
-                                            Layout.rightMargin: 16
-                                            horizontalAlignment: Text.AlignHCenter
+                                            text: themeCard.modelData.hint
+                                            color: Theme.textSecondary
+                                            font: Theme.typeCaption
                                             wrapMode: Text.WordWrap
-                                            color: stableBox.fresh ? Theme.text : Theme.textSecondary
-                                            font.pixelSize: Theme.fontSmall
-                                            text: stableBox.fresh
-                                                  ? qsTr("A new stable version is out. Click to leave the test builds "
-                                                         + "and update to it.")
-                                                  : qsTr("No stable version newer than this test build. \"Check now\" "
-                                                         + "looks again.")
+                                        }
+                                    }
+                                }
+                                MouseArea {
+                                    id: themeArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: themeCard.choose()
+                                }
+                                FocusRing {
+                                    visible: themeCard.activeFocus
+                                    radius: themeCard.radius + gap
+                                }
+                            }
+                        }
+                    }
+
+                    // ── Behind the panes: what each theme can show there.
+                    GroupTitle { text: qsTr("Background") }
+                    SettingsGroup {
+                        // Orbit: its scene is the background, in one of two palettes.
+                        ChoiceRow {
+                            visible: Theme.orbit
+                            label: qsTr("Orbit palette")
+                            description: qsTr("The colours of the moving scene. How it moves is Motion, under General.")
+                            model: [qsTr("Graphite"), qsTr("Indigo")]
+                            currentIndex: Theme.name === "orbit-indigo" ? 1 : 0
+                            onActivated: (index) => app.setTheme(index === 1 ? "orbit-indigo" : "orbit-graphite")
+                        }
+                        SettingRow {
+                            readonly property bool custom: app.backgroundUrl.length > 0
+                            visible: !Theme.orbit
+                            label: qsTr("Picture")
+                            description: custom
+                                         ? qsTr("Yours, out of focus behind the panes.")
+                                         : Theme.glass
+                                           ? qsTr("The theme's own room. Choose a picture of your own to put behind the panes.")
+                                           : qsTr("The theme's own, and still. Choose a picture of your own to put behind the panes.")
+                            controlWidth: 0
+
+                            // What is behind the panes now, in small.
+                            Rectangle {
+                                Layout.preferredWidth: Theme.space12 + Theme.space4
+                                Layout.preferredHeight: Theme.controlHeight
+                                radius: Theme.radiusRow
+                                color: Theme.surfaceSunken
+                                border.width: Theme.hairline
+                                border.color: Theme.strokeSubtle
+                                Image {
+                                    anchors.fill: parent
+                                    anchors.margins: 2
+                                    source: app.backgroundUrl.length > 0 ? app.backgroundUrl : Theme.backdropPicture
+                                    sourceSize.width: 128
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    smooth: true
+                                }
+                            }
+                            StyledButton {
+                                text: qsTr("Choose…")
+                                iconName: "image"
+                                onClicked: backgroundDialog.open()
+                            }
+                            StyledToolButton {
+                                visible: app.backgroundUrl.length > 0
+                                iconName: "rotate-ccw"
+                                Accessible.name: qsTr("Back to the theme's picture")
+                                ToolTip.visible: hovered
+                                ToolTip.delay: Theme.tooltipDelay
+                                ToolTip.text: qsTr("Back to the theme's picture")
+                                onClicked: app.clearBackground()
+                            }
+                        }
+                        SwitchRow {
+                            visible: app.backgroundUrl.length > 0 && !Theme.orbit
+                            label: qsTr("Colours from the picture")
+                            description: qsTr("On: the background, the panes, the accent and the champagne take "
+                                              + "the picture's colours, in the light or dark of the theme in use. "
+                                              + "Off: the picture stays, with the theme's own colours.")
+                            checked: app.backgroundPalette
+                            onCheckedChanged: app.setBackgroundPalette(checked)
+                        }
+                        SettingRow {
+                            id: blurRow
+                            visible: app.backgroundUrl.length > 0 && !Theme.orbit
+                            label: qsTr("Blur")
+                            description: qsTr("How out of focus the picture is. The glass reads best over a "
+                                              + "picture that is well blurred.")
+                            Slider {
+                                id: blurSlider
+                                Layout.fillWidth: true
+                                from: 0
+                                to: 100
+                                stepSize: 5
+                                value: app.backgroundBlur
+                                onPressedChanged: if (!pressed) app.setBackgroundBlur(value)
+                                Accessible.name: blurRow.label
+                                background: Rectangle {
+                                    x: blurSlider.leftPadding
+                                    y: blurSlider.topPadding + Math.round((blurSlider.availableHeight - height) / 2)
+                                    width: blurSlider.availableWidth
+                                    height: Theme.space1 + 2
+                                    radius: height / 2
+                                    color: Theme.trackFill
+                                    Rectangle {
+                                        width: blurSlider.visualPosition * parent.width
+                                        height: parent.height
+                                        radius: height / 2
+                                        color: Theme.progressFill
+                                    }
+                                }
+                                handle: Rectangle {
+                                    x: blurSlider.leftPadding + Math.round(blurSlider.visualPosition
+                                       * (blurSlider.availableWidth - width))
+                                    y: blurSlider.topPadding + Math.round((blurSlider.availableHeight - height) / 2)
+                                    width: Theme.space5
+                                    height: width
+                                    radius: width / 2
+                                    color: Theme.buttonPrimaryText
+                                    border.width: Theme.hairline
+                                    border.color: Theme.strokeControl
+                                    FocusRing { visible: blurSlider.visualFocus }
+                                }
+                            }
+                            Text {
+                                Layout.preferredWidth: Theme.space10
+                                horizontalAlignment: Text.AlignRight
+                                text: Math.round(blurSlider.value) + "%"
+                                color: Theme.textSecondary
+                                font: Theme.typeMonoSmall
+                            }
+                        }
+                        // The water light: over the room (Glass) or a picture of one's own.
+                        SwitchRow {
+                            visible: !Theme.orbit && (Theme.glass || app.backgroundUrl.length > 0)
+                            label: qsTr("Water light")
+                            description: qsTr("Light moves slowly over the background, as through water — only "
+                                              + "under Motion Full. It rests while Remote Play streams and while "
+                                              + "the window is in the background.")
+                            checked: app.backgroundMotion
+                            onCheckedChanged: app.setBackgroundMotion(checked)
+                        }
+                    }
+
+                    FileDialog {
+                        id: backgroundDialog
+                        title: qsTr("Picture for the background")
+                        fileMode: FileDialog.OpenFile
+                        nameFilters: [qsTr("Pictures (*.jpg *.jpeg *.png *.webp *.bmp)"), qsTr("All files (*)")]
+                        onAccepted: app.chooseBackground(selectedFile.toString())
+                    }
+
+                    GroupTitle {
+                        text: qsTr("Colours")
+                        StyledButton {
+                            text: qsTr("Theme's colours")
+                            chip: true
+                            iconName: "rotate-ccw"
+                            enabled: Object.keys(app.themeColors).length > 0
+                            ToolTip.visible: hovered
+                            ToolTip.delay: Theme.tooltipDelay
+                            ToolTip.text: qsTr("Every colour back to the theme's own")
+                            onClicked: app.resetThemeColors()
+                        }
+                    }
+                    SettingsGroup {
+                        Repeater {
+                            model: lookPage.colourKeys
+                            SettingRow {
+                                id: colourRow
+                                required property var modelData
+                                readonly property bool changed: app.themeColors[modelData.key] !== undefined
+                                label: modelData.label
+                                description: modelData.hint
+                                controlWidth: 0
+
+                                StyledToolButton {
+                                    // Kept in its place when hidden: every swatch on one edge.
+                                    opacity: colourRow.changed ? 1 : 0
+                                    enabled: colourRow.changed
+                                    iconName: "rotate-ccw"
+                                    Accessible.name: qsTr("Back to the theme's colour")
+                                    ToolTip.visible: hovered
+                                    ToolTip.delay: Theme.tooltipDelay
+                                    ToolTip.text: qsTr("Back to the theme's colour")
+                                    onClicked: app.setThemeColor(colourRow.modelData.key, "")
+                                }
+                                // The swatch: the colour in use and its code; a click opens the picker.
+                                Rectangle {
+                                    id: swatch
+                                    Layout.preferredWidth: Theme.space8 * 4
+                                    Layout.preferredHeight: Theme.controlHeight
+                                    radius: height / 2
+                                    color: swatchArea.containsMouse ? Theme.buttonSecondaryFill : Theme.surfaceSunken
+                                    border.width: Theme.hairline
+                                    border.color: Theme.buttonSecondaryEdge
+                                    readonly property color shown: Theme[colourRow.modelData.key]
+                                    activeFocusOnTab: true
+                                    Keys.onSpacePressed: swatchArea.clicked(null)
+                                    Keys.onReturnPressed: swatchArea.clicked(null)
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: colourRow.modelData.label
+                                    Accessible.description: swatchCode.text
+                                    Accessible.onPressAction: swatchArea.clicked(null)
+                                    Row {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        x: Theme.space1 + 2
+                                        spacing: Theme.space2
+                                        Rectangle {
+                                            width: Theme.space6
+                                            height: width
+                                            radius: width / 2
+                                            color: swatch.shown
+                                            border.width: Theme.hairline
+                                            border.color: Theme.strokeControl
+                                        }
+                                        Text {
+                                            id: swatchCode
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: Theme.withAlpha(swatch.shown, 1).toString().toUpperCase()
+                                            color: Theme.textPrimary
+                                            font: Theme.typeMonoSmall
                                         }
                                     }
                                     MouseArea {
-                                        id: stableArea
+                                        id: swatchArea
                                         anchors.fill: parent
-                                        enabled: stableBox.fresh
                                         hoverEnabled: true
-                                        cursorShape: stableBox.fresh ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                        onClicked: stableConfirm.open()
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            colourPicker.key = colourRow.modelData.key
+                                            colourPicker.load(swatchCode.text)
+                                            colourPicker.parent = swatch
+                                            colourPicker.x = swatch.width - colourPicker.width
+                                            // Below the colour, or above it when the window
+                                            // has no room left below.
+                                            var below = swatch.mapToItem(null, 0, swatch.height).y
+                                            var room = (swatch.Window.height || 0) - below
+                                            colourPicker.y = room > colourPicker.implicitHeight + Theme.space4
+                                                           ? swatch.height + Theme.space2
+                                                           : -colourPicker.implicitHeight - Theme.space2
+                                            colourPicker.open()
+                                        }
+                                    }
+                                    FocusRing { visible: swatch.activeFocus }
+                                }
+                            }
+                        }
+                    }
+
+                    GroupTitle { text: qsTr("Saved looks") }
+                    SettingsGroup {
+                        Text {
+                            visible: app.themePresets.length === 0
+                            Layout.fillWidth: true
+                            Layout.topMargin: Theme.space4
+                            Layout.bottomMargin: Theme.space4
+                            wrapMode: Text.WordWrap
+                            color: Theme.textSecondary
+                            font: Theme.typeBody
+                            text: qsTr("None yet. Give the look in use a name below to keep it.")
+                        }
+
+                        Repeater {
+                            model: app.themePresets
+                            Item {
+                                id: presetRow
+                                required property var modelData
+                                Layout.fillWidth: true
+                                implicitHeight: Theme.rowHeightTwoLine + Theme.space2
+                                RowDivider {}
+                                RowLayout {
+                                    anchors.fill: parent
+                                    spacing: Theme.space3
+                                    // Its colours at a glance (the theme's own where it kept none).
+                                    Row {
+                                        spacing: -Theme.space2 + 2
+                                        Repeater {
+                                            model: ["accent", "hen", "background", "panel"]
+                                            Rectangle {
+                                                required property string modelData
+                                                width: Theme.space6
+                                                height: width
+                                                radius: width / 2
+                                                color: presetRow.modelData.colors[modelData] || Theme.surfaceSunken
+                                                border.width: 2
+                                                border.color: Theme.surfaceRaised
+                                            }
+                                        }
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+                                        ElideText {
+                                            Layout.fillWidth: true
+                                            text: presetRow.modelData.name
+                                            color: Theme.textPrimary
+                                            font: Theme.typeBodyStrong
+                                        }
+                                        Text {
+                                            text: presetRow.modelData.theme === "light" ? qsTr("Light theme")
+                                                : presetRow.modelData.theme === "glass" ? qsTr("Glass theme")
+                                                : qsTr("Dark theme")
+                                            color: Theme.textSecondary
+                                            font: Theme.typeCaption
+                                        }
+                                    }
+                                    StyledButton {
+                                        readonly property bool inUse: app.customLook
+                                                                      && app.activePreset === presetRow.modelData.name
+                                        text: inUse ? qsTr("In use") : qsTr("Apply")
+                                        chip: true
+                                        iconName: inUse ? "check" : ""
+                                        enabled: !inUse
+                                        onClicked: app.applyThemePreset(presetRow.modelData.name)
+                                    }
+                                    StyledToolButton {
+                                        iconName: "trash"
+                                        danger: true
+                                        Accessible.name: qsTr("Delete this look")
+                                        ToolTip.visible: hovered
+                                        ToolTip.delay: Theme.tooltipDelay
+                                        ToolTip.text: qsTr("Delete this look")
+                                        onClicked: app.deleteThemePreset(presetRow.modelData.name)
                                     }
                                 }
                             }
-                            SettingRow {
-                                label: app.updateMessage.length > 0 ? app.updateMessage : qsTr("Look for a new version now")
-                                labelColor: app.updateState === "error"
-                                            ? (Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error)
-                                          : app.updateState === "available"
-                                            ? (Theme.light ? Qt.darker(Theme.ok, 1.3) : Theme.ok)
-                                          : Theme.text
-                                controlWidth: 0
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                            implicitHeight: Theme.rowHeightTwoLine + Theme.space2
+                            RowDivider {}
+                            RowLayout {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: Theme.space2
+                                StyledField {
+                                    id: presetName
+                                    Layout.fillWidth: true
+                                    placeholderText: qsTr("Name of the look in use")
+                                    onAccepted: saveLook.clicked()
+                                }
                                 StyledButton {
-                                    text: qsTr("Check now")
-                                    iconName: "refresh"
-                                    enabled: app.updateState !== "checking"
-                                             && app.updateState !== "downloading"
-                                    onClicked: dialog.checkUpdatesNow()
+                                    id: saveLook
+                                    text: qsTr("Save look")
+                                    iconName: "save"
+                                    enabled: presetName.text.trim().length > 0
+                                    onClicked: {
+                                        app.saveThemePreset(presetName.text)
+                                        presetName.text = ""
+                                    }
                                 }
                             }
                         }
+                    }
+                }
 
-                        GroupTitle { text: qsTr("Tips") }
-                        SettingsGroup {
-                            // Applies at once, like the card's own "×".
-                            SwitchRow {
-                                id: siblingTipBox
-                                objectName: "siblingTipSwitch"
-                                label: qsTr("Show tips about OrbisLink TV")
-                                description: qsTr("A card under the consoles about the same author's app for "
-                                                  + "Android TV. It makes no network requests.")
-                                checked: app.showSiblingTip
-                                onCheckedChanged: app.setShowSiblingTip(checked)
+                SettingsPage {
+                    eyebrow: qsTr("Application")
+                    title: qsTr("General")
+                    subtitle: qsTr("The language, how new versions are found, and the options for "
+                                   + "those who know what they do.")
+
+                    GroupTitle { text: qsTr("Language") }
+                    SettingsGroup {
+                        ChoiceRow {
+                            id: languageBox
+                            label: qsTr("Language")
+                            description: qsTr("Changes the next time the app opens.")
+                            model: ["English", "Português"]
+                        }
+                    }
+
+                    // The one Motion setting (saved as background_animation): it
+                    // applies at once, as the theme does.
+                    GroupTitle { text: qsTr("Accessibility") }
+                    SettingsGroup {
+                        ChoiceRow {
+                            readonly property var modes: ["on", "reduced", "off"]
+                            label: qsTr("Motion")
+                            description: qsTr("Every animation in the app, the Orbit scene and the water light. "
+                                              + "Reduced keeps short fades and a slower Orbit; Off stops what moves.")
+                            model: [qsTr("Full"), qsTr("Reduced"), qsTr("Off")]
+                            currentIndex: Math.max(0, modes.indexOf(app.backgroundAnimation))
+                            onActivated: (index) => app.setBackgroundAnimation(modes[index])
+                        }
+                    }
+
+                    GroupTitle { text: qsTr("Updates") }
+                    SettingsGroup {
+                        SwitchRow {
+                            id: updatesBox
+                            label: qsTr("Updates over the internet")
+                            description: checked
+                                  ? qsTr("On start, looks for a new version in the repository below and asks "
+                                         + "before installing. Nothing is installed without your click.")
+                                  : qsTr("Off: the app does not go online looking for versions. \"Check now\" "
+                                         + "still works.")
+                        }
+                        SettingRow {
+                            label: qsTr("Repository")
+                            description: qsTr("Releases are read from the GitHub API and the repository has to be "
+                                              + "public. \"Check now\" saves the settings first.")
+                            MonoField {
+                                id: updateRepoField
+                                Layout.fillWidth: true
+                                placeholderText: qsTr("owner/name")
                             }
                         }
-
-                        GroupTitle { text: qsTr("Advanced") }
-                        SettingsGroup {
-                            SwitchRow {
-                                id: advancedBox
-                                labelColor: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
-                                label: qsTr("Advanced mode: allows writing to the FTP system areas")
+                        ChoiceRow {
+                            id: updateChannelBox
+                            label: qsTr("Channel")
+                            model: [qsTr("Stable"), qsTr("Testing (branch builds)")]
+                        }
+                        // On the test builds: the stable channel, apart. A newer
+                        // stable version is offered here; Switch asks first.
+                        SettingRow {
+                            id: stableBox
+                            readonly property bool fresh: app.stableUpdateVersion.length > 0
+                            visible: updateChannelBox.currentIndex === 1
+                            label: fresh ? qsTr("STABLE %1").arg(app.stableUpdateVersion) : qsTr("STABLE")
+                            labelColor: fresh ? Theme.accentText : Theme.textPrimary
+                            description: fresh
+                                  ? qsTr("A new stable version is out. Click to leave the test builds "
+                                         + "and update to it.")
+                                  : qsTr("No stable version newer than this test build. \"Check now\" "
+                                         + "looks again.")
+                            controlWidth: 0
+                            StyledButton {
+                                visible: stableBox.fresh
+                                text: qsTr("Switch and update")
+                                iconName: "download"
+                                onClicked: stableConfirm.open()
                             }
-                            SwitchRow {
-                                id: debugBox
-                                label: qsTr("Verbose log (debug)")
+                        }
+                        SettingRow {
+                            label: app.updateMessage.length > 0 ? app.updateMessage : qsTr("Look for a new version now")
+                            labelColor: app.updateState === "error" ? Theme.errorText
+                                      : app.updateState === "available" ? Theme.okText
+                                      : Theme.textPrimary
+                            controlWidth: 0
+                            StyledButton {
+                                text: qsTr("Check now")
+                                iconName: "refresh"
+                                enabled: app.updateState !== "checking"
+                                         && app.updateState !== "downloading"
+                                onClicked: dialog.checkUpdatesNow()
                             }
                         }
                     }
 
-                    SettingsPage {
-                        AboutPage {
-                            onCheckUpdates: dialog.checkUpdatesNow()
+                    GroupTitle { text: qsTr("Tips") }
+                    SettingsGroup {
+                        // Applies at once, like the card's own "×".
+                        SwitchRow {
+                            id: siblingTipBox
+                            objectName: "siblingTipSwitch"
+                            label: qsTr("Show tips about OrbisLink TV")
+                            description: qsTr("A card under the consoles about the same author's app for "
+                                              + "Android TV. It makes no network requests.")
+                            checked: app.showSiblingTip
+                            onCheckedChanged: app.setShowSiblingTip(checked)
+                        }
+                    }
+
+                    GroupTitle { text: qsTr("Advanced") }
+                    SettingsGroup {
+                        SwitchRow {
+                            id: advancedBox
+                            labelColor: Theme.warnText
+                            label: qsTr("Advanced mode: allows writing to the FTP system areas")
+                        }
+                        SwitchRow {
+                            id: debugBox
+                            label: qsTr("Verbose log (debug)")
                         }
                     }
                 }
 
-                // The dialog's round close button, over the top right of every page.
-                StyledToolButton {
-                    anchors.top: parent.top
-                    anchors.right: parent.right
-                    anchors.topMargin: 22
-                    anchors.rightMargin: 22
-                    z: 2
-                    iconName: "close"
-                    Accessible.name: qsTr("Close")
-                    ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Close")
-                    onClicked: dialog.close()
-                }
-            }
-
-            // ── The actions: the wizard on the left, cancel and save on the right.
-            EngravedRule { Layout.fillWidth: true; Layout.leftMargin: 28; Layout.rightMargin: 28; star: false }
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.preferredHeight: Theme.dialogFooter
-                Layout.leftMargin: 28
-                Layout.rightMargin: 28
-                spacing: 10
-                StyledButton {
-                    text: qsTr("Setup wizard…")
-                    iconName: "sparkles"
-                    minimumWidth: 130
-                    ToolTip.visible: hovered
-                    ToolTip.text: qsTr("See the three first-run steps again")
-                    onClicked: dialog.openWizard()
-                }
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    minimumWidth: 110
-                    onClicked: dialog.close()
-                }
-                StyledButton {
-                    text: qsTr("Save")
-                    minimumWidth: 110
-                    primary: true
-                    onClicked: dialog.save()
+                SettingsPage {
+                    AboutPage {
+                        onCheckUpdates: dialog.checkUpdatesNow()
+                    }
                 }
             }
         }
     }
 
     // Leaving the test builds for a newer stable version: asked first.
-    Dialog {
+    GlassDialog {
         id: stableConfirm
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(460, parent.width - 32)
-        modal: true
-        padding: 0
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: DialogHeader {
-            eyebrow: qsTr("Updates")
-            title: qsTr("Switch to the stable version %1?").arg(app.stableUpdateVersion)
-            dialog: stableConfirm
-        }
+        size: "small"
+        eyebrow: qsTr("Updates")
+        title: qsTr("Switch to the stable version %1?").arg(app.stableUpdateVersion)
         contentItem: Text {
-            leftPadding: Theme.dialogMargin
-            rightPadding: Theme.dialogMargin
-            topPadding: 6
-            bottomPadding: 6
             wrapMode: Text.WordWrap
             color: Theme.textSecondary
-            font.pixelSize: 13
+            font: Theme.typeBody
             text: qsTr("The channel becomes Stable and version %1 is offered now. Test builds are not "
                        + "offered any more until you choose Testing again.").arg(app.stableUpdateVersion)
         }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    onClicked: stableConfirm.close()
-                }
-                StyledButton {
-                    text: qsTr("Switch and update")
-                    iconName: "download"
-                    solid: true
-                    onClicked: {
-                        stableConfirm.close()
-                        // What the dialog shows follows, so Save keeps the stable channel.
-                        updateChannelBox.currentIndex = 0
-                        app.switchToStableUpdate()
-                    }
+        footer: GlassDialog.Footer {
+            StyledButton {
+                text: qsTr("Cancel")
+                onClicked: stableConfirm.close()
+            }
+            StyledButton {
+                text: qsTr("Switch and update")
+                iconName: "download"
+                primary: true
+                onClicked: {
+                    stableConfirm.close()
+                    // What the dialog shows follows, so Save keeps the stable channel.
+                    updateChannelBox.currentIndex = 0
+                    app.switchToStableUpdate()
                 }
             }
         }

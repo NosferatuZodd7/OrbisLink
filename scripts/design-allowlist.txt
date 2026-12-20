@@ -57,13 +57,6 @@ qml/orbislink/NovaPairDialog.qml B 5  # to 0 in WP12
 qml/orbislink/NovaPairDialog.qml D 1  # to 0 in WP12
 qml/orbislink/NovaPairDialog.qml I 20  # old names: to 0 by WP13 (file in WP12)
 qml/orbislink/Orbit.mjs A 4  # the Orbit scene's palettes
-qml/orbislink/SettingsDialog.qml A 19  # to 0 in WP11
-qml/orbislink/SettingsDialog.qml B 7  # to 0 in WP11
-qml/orbislink/SettingsDialog.qml C 14  # to 0 in WP11
-qml/orbislink/SettingsDialog.qml D 30  # to 0 in WP11
-qml/orbislink/SettingsDialog.qml E 4  # to 0 in WP11
-qml/orbislink/SettingsDialog.qml G 7  # to 0 in WP11
-qml/orbislink/SettingsDialog.qml I 69  # old names: to 0 by WP13 (file in WP11)
 qml/orbislink/ShadowMountStartRow.qml C 1  # to 0 in WP12
 qml/orbislink/ShadowMountStartRow.qml D 2  # to 0 in WP12
 qml/orbislink/ShadowMountStartRow.qml H 1  # to 0 in WP12
