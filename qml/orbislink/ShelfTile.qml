@@ -250,7 +250,8 @@ Item {
         // Centred over its parent on whole pixels (an anchor would leave a half).
         x: Math.round(((parent ? parent.width : 0) - width) / 2)
         radius: stacked ? Theme.radiusCard : height / 2
-        width: Math.round(Math.min(room, Theme.space4 + barText.implicitWidth + Theme.space3 + actionsWidth + Theme.space2))
+        // Whole pixels up: rounding down would cut the words' last letter.
+        width: Math.min(Math.floor(room), Theme.space4 + Math.ceil(barText.implicitWidth) + Theme.space3 + Math.ceil(actionsWidth) + Theme.space2)
         height: stacked ? Theme.space3 + barText.height + Theme.space2 + barActions.height + Theme.space3
                         : Theme.chipHeight + 2 * Theme.space2
         Accessible.role: Accessible.ToolBar
