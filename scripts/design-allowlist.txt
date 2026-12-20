@@ -2,24 +2,22 @@
 # "file rule count  # reason": the literals and old names a file may still hold.
 # Rules: A colour, B type, C radius, D 4 px grid, E motion, F text opacity,
 # G tooltip delay, H theme branch, I old Theme names, J third-party names.
-# Seeded with the counts of WP0b; a count may only go down (check-qml.py
-# --tighten lowers it), a file not listed must be at 0. At WP13 only the
-# token files and the owner's keeps are left, each with its reason.
+# A count may only go down (check-qml.py --tighten lowers it), a file not
+# listed must be at 0. The final list (WP13): the token files, the Orbit
+# scene, the owner's keeps (controller outline, trophy look, About's credit)
+# and the colour picker's spectrum, each with its reason.
 qml/orbislink/AboutPage.qml B 3  # owner keep: the credit block's lettering (Claude 48, the × 36, its tracking)
-qml/orbislink/ColorPicker.qml A 17  # its subject: the hue strip's pure hues, the square's white and black ramps, its handles' white ring
+qml/orbislink/ColorPicker.qml A 16  # its subject: the hue strip's pure hues, the square's white and black ramps, its handles' white ring
 qml/orbislink/ControllerSketch.qml A 5  # owner keep: the controller outline
 qml/orbislink/ControllerSketch.qml H 1  # owner keep: the controller outline
-qml/orbislink/Icon.qml E 1  # to 0 in WP0
 qml/orbislink/KeyboardMap.qml A 4  # owner keep: the controller outline
 qml/orbislink/KeyboardMap.qml D 1  # owner keep: the controller outline
 qml/orbislink/Orbit.mjs A 4  # the Orbit scene's palettes
 qml/orbislink/Theme.qml A 35  # the token singleton (black and white for the contrast helpers, the QR tile)
 qml/orbislink/Tokens.mjs A 187  # the token data
-qml/orbislink/TransferDialog.qml G 1  # to 0 in WP10
 qml/orbislink/TrophiesView.qml A 14  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophiesView.qml B 4  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophiesView.qml C 5  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophiesView.qml D 12  # owner keep: the trophy look (kept parts)
-qml/orbislink/TrophiesView.qml G 2  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophiesView.qml H 12  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophyGlyph.qml A 15  # owner keep: the trophy look

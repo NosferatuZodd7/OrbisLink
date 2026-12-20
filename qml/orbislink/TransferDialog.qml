@@ -112,6 +112,7 @@ GlassDialog {
             enabled: dialog.current !== null && dialog.current.passcode
             text: qsTr("Include the passcode")
             ToolTip.visible: hovered && !enabled
+            ToolTip.delay: Theme.tooltipDelay
             ToolTip.text: qsTr("No 4-digit passcode is saved for this console or account.")
         }
         Eyebrow {

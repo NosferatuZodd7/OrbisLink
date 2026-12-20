@@ -20,9 +20,7 @@ Item {
     // iconHero 40.
     property real size: Theme.iconNav
     // One stroke everywhere (Theme.iconStroke on Lucide's 24 grid), never
-    // thinner than one pixel once drawn. Kept for callers that still set it;
-    // it no longer changes the line.
-    property real strokeWidth: Theme.iconStroke
+    // thinner than one pixel once drawn.
     readonly property real stroke: Math.max(Theme.iconStroke, 24 / Math.max(1, size))
     // Turns while waiting (the "loader" icon), unless Motion is Off.
     property bool spinning: false
@@ -93,7 +91,7 @@ Item {
         running: icon.spinning && icon.visible && Theme.spinnerTurns
         from: 0
         to: 360
-        duration: 900
+        duration: Theme.spinnerTurn
         loops: Animation.Infinite
         onStopped: icon.rotation = 0
     }

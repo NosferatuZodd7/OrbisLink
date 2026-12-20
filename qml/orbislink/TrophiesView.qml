@@ -442,6 +442,7 @@ FocusScope {
                 width: Math.min(implicitWidth, 220)
                 enabled: !trophies.busy
                 ToolTip.visible: hovered
+                ToolTip.delay: Theme.tooltipDelay
                 ToolTip.text: trophies.users.length > 1 ? qsTr("The user whose trophies are shown: click for another")
                                                        : qsTr("The user whose trophies are shown")
                 onClicked: if (trophies.users.length > 1) userMenu.popup(userChip, 0, userChip.height + 4)
@@ -464,6 +465,7 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 iconName: "menu"
                 ToolTip.visible: hovered
+                ToolTip.delay: Theme.tooltipDelay
                 ToolTip.text: qsTr("Options")
                 Accessible.name: ToolTip.text
                 onClicked: optionsMenu.popup(optionsButton, optionsButton.width - optionsMenu.implicitWidth,
