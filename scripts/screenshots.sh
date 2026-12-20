@@ -83,6 +83,7 @@ mkdir -p "$OUT" "$CONSOLE/data/pkg" "$CONSOLE/data/GoldHEN" "$CONFIG/orbislink" 
 cleanup() {
 	[ -n "${MOCK_PID:-}" ] && kill "$MOCK_PID" 2>/dev/null || true
 	[ -n "${MOCK5_PID:-}" ] && kill "$MOCK5_PID" 2>/dev/null || true
+	[ -n "${STORE_PID:-}" ] && kill "$STORE_PID" 2>/dev/null || true
 	[ -n "${XVFB_PID:-}" ] && kill "$XVFB_PID" 2>/dev/null || true
 	[ -z "${DISPLAY_LOCK:-}" ] || rm -rf "$DISPLAY_LOCK"
 	rm -rf "$WORK"
@@ -218,6 +219,67 @@ python3 "$REPO/tools/mock-console/mock_console.py" --host "$PS5_IP" --ftp-port 1
 	--api-port 12800 --dpi-v2 --discovery-port 9302 --discovery-ps5 --discovery-name "Quarto PS5" \
 	--root "$CONSOLE5" > "$WORK/mock5.log" 2>&1 &
 MOCK5_PID=$!
+# A Homebrew Store of made-up apps on this PC's address (its store.db and
+# each app's download count), so the store page has a list to show where
+# the real stores cannot be reached.
+STORE_URL="http://$PC_IP:8810"
+python3 - "$WORK/store.db" <<'PY'
+import sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+db.execute("CREATE TABLE homebrews (id TEXT, name TEXT, package TEXT, desc TEXT, Author TEXT, version TEXT,"
+           " Size TEXT, apptype TEXT, pv TEXT, releaseddate TEXT, ps5_version TEXT)")
+apps = [("CUSA90001", "Gestor de Ficheiros de Exemplo", "Copies folders between USB drives and the console.",
+         "2.3.1", "4.1 MB", "Utility", "5.05+, ps5"),
+        ("CUSA90002", "Emulador de Exemplo", "Plays the classics of an old console.", "1.8.0", "22 MB", "Emulator", "5.05+, ps5"),
+        ("CUSA90003", "Leitor de Exemplo", "Plays music and video from a USB drive.", "0.9.4", "6.3 MB", "Media", "5.05+, ps5"),
+        ("CUSA90004", "Tema de Exemplo", "A dark theme for the home screen.", "1.1.0", "2.2 MB", "Theme", "9.00+"),
+        ("CUSA90005", "Jogo Caseiro de Exemplo", "A small puzzle game.", "0.4.2", "38 MB", "HB Game", "9.00+"),
+        ("CUSA90006", "Mod de Exemplo", "A mod for a game.", "2.0.1", "1.4 MB", "Mod", "5.05+, ps5")]
+for tid, name, desc, version, size, kind, pv in apps:
+    db.execute("INSERT INTO homebrews VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+               (tid, name, "/" + tid + ".pkg", desc, "Autor de Exemplo", version, size, kind, pv, "2026-11-30", ""))
+db.commit()
+PY
+python3 - "$PC_IP" 8810 "$WORK/store.db" > "$WORK/store.log" 2>&1 <<'PY' &
+import http.server, json, sys, urllib.parse
+counts = {"CUSA90001": 12400, "CUSA90002": 9870, "CUSA90003": 7210, "CUSA90004": 4100,
+          "CUSA90005": 3870, "CUSA90006": 2540}
+class Store(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        url = urllib.parse.urlparse(self.path)
+        if url.path == "/store.db":
+            body, kind = open(sys.argv[3], "rb").read(), "application/octet-stream"
+        elif url.path == "/download.php":
+            tid = urllib.parse.parse_qs(url.query).get("tid", [""])[0]
+            body, kind = json.dumps({"number_of_downloads": str(counts.get(tid, 0))}).encode(), "application/json"
+        else:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+http.server.ThreadingHTTPServer((sys.argv[1], int(sys.argv[2])), Store).serve_forever()
+PY
+STORE_PID=$!
+# The payload list as a run of the app kept it (made-up payloads): the
+# Library tab shows it as the list from last time, since the real one
+# cannot be read from here.
+mkdir -p "$DEMO_HOME/.cache/OrbisLink/OrbisLink/payloads"
+python3 - "$DEMO_HOME/.cache/OrbisLink/OrbisLink/payloads/catalog.json" <<'PY'
+import json, sys
+def item(name, version, category, description, date):
+    return {"name": name, "filename": name, "url": "https://example.com/payloads/" + name,
+            "source": "https://example.com/" + name.split(".")[0], "description": description,
+            "last_update": date, "version": version, "category": category}
+json.dump({"payloads": [
+    item("exemplo-ftp.elf", "v1.2", "Tools", "An FTP server on the console", "2026-10-02"),
+    item("exemplo-menu.elf", "v1.1", "Menus", "A menu of shortcuts on the home screen", "2026-11-14"),
+    item("exemplo-cheats.elf", "v2.4", "Games", "Cheat menu for games", "2026-09-21"),
+    item("shadowmountplus.elf", "v1.0", "Tools", "Mounts game images, and puts homebrew app folders on the home screen",
+         "2026-11-30")]}, open(sys.argv[1], "w"))
+PY
 sleep 2
 
 # The consoles' downloads from this PC leave from its address in the
@@ -369,7 +431,9 @@ if [ -n "${ORBISLINK_STORE_COUNTS:-}" ] && [ -f "$ORBISLINK_STORE_COUNTS" ]; the
 	mkdir -p "$COUNTS_DIR"
 	cp "$ORBISLINK_STORE_COUNTS" "$COUNTS_DIR/downloads.json"
 fi
-shot 17-store.png --screenshot-delay 40000 --demo-view store
+setting stores "[{\"name\":\"Loja de Exemplo\",\"url\":\"$STORE_URL\",\"kind\":\"hb-store\",\"enabled\":true}]"
+shot 17-store.png --screenshot-delay 15000 --demo-view store
+setting stores "[]"
 shot 18-payloads-ps5.png --screenshot-delay 5000 --demo-view payloads
 
 if [ -n "$EXTRA" ]; then
