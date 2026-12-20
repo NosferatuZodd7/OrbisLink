@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The console's files, in the transfers pane: a glass address pill (up, the
-// path, refresh), the pinned folders as glass chips, the folder's contents
-// in a well of glass — each row an icon tile, the name, the size, More and
-// the bin, a brighter glass pill when picked — then the folder's count and
-// size, and a composer pill to make a new folder. Picking rows swaps the
-// composer for a floating glass bar of what can be done with them all.
+// The console's files, in the transfers pane: an address pill (up, the
+// path, refresh), the pinned folders as chips that wrap inside the pane,
+// the filter, the folder's contents in a sunken well — each row the kind's
+// icon, the name, the size, More and the bin, the selection fill when
+// picked — then the folder's count and size, and the new folder's field
+// and button inside the pane's padding. Picking rows swaps them for a bar
+// of what can be done with them all. Its dialogs are on the one shell
+// (GlassDialog), its menus on the overlay surface.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
@@ -164,7 +166,7 @@ Item {
             togglePick(files.currentIndex, row.path)
         } else if (ctrl && event.key === Qt.Key_C) {
             app.copyToClipboard(row.path)
-            notice.show(qsTr("Path copied."))
+            toast.show(qsTr("Path copied."))
         } else {
             return
         }
@@ -205,7 +207,7 @@ Item {
         if (rows.length === 0)
             return
         consoleLibrary.download(rows, destination)
-        notice.show(qsTr("%n item(s) added to the queue.", "", rows.length))
+        toast.show(qsTr("%n item(s) added to the queue.", "", rows.length))
     }
 
     property url lastDestination
@@ -231,40 +233,30 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.topMargin: 12
-        spacing: 10
+        anchors.topMargin: Theme.space3
+        spacing: Theme.space3
 
-        // Where the list is: one glass address pill, with up on its left,
-        // the path in mono and refresh on its right.
+        // Where the list is: one address pill (a field's look), with up on
+        // its left, the path in mono and refresh on its right.
         Rectangle {
             id: addressPill
             Layout.fillWidth: true
             // A 36 px pill with 28 px chips inside it, 4 px from its edge.
             implicitHeight: Theme.controlHeight
             radius: height / 2
-            color: Theme.light ? (pathField.activeFocus ? Qt.rgba(1, 1, 1, 0.95) : Theme.lightWell)
-                               : Qt.rgba(0, 0, 0, pathField.activeFocus ? 0.30 : 0.20)
-            border.width: 1
-            border.color: pathField.activeFocus ? Theme.accent
-                        : Theme.light ? Theme.lightHairline : Theme.glassEdge
+            color: Theme.surfaceSunken
+            border.width: Theme.hairline
+            border.color: pathField.activeFocus ? Theme.accent : Theme.strokeControl
             Behavior on border.color { ColorAnimation { duration: Theme.fast } }
-            // The focus glow, around it.
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: -3
-                radius: height / 2
-                z: -1
-                visible: pathField.activeFocus
-                color: "transparent"
-                border.width: 3
-                border.color: Theme.alpha(Theme.accent, 0.20)
+            FocusRing {
+                visible: pathField.keyboardFocus
             }
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 4
-                anchors.rightMargin: 4
-                spacing: 2
+                anchors.leftMargin: Theme.space1
+                anchors.rightMargin: Theme.space1
+                spacing: Theme.space1
 
                 StyledToolButton {
                     iconName: "arrow-up"
@@ -273,23 +265,22 @@ Item {
                     enabled: !app.ftpBusy
                     Accessible.name: qsTr("Up one folder")
                     ToolTip.visible: hovered
-                    ToolTip.delay: 400
+                    ToolTip.delay: Theme.tooltipDelay
                     ToolTip.text: qsTr("Up one folder")
                 }
                 Rectangle {
-                    implicitWidth: 1
-                    implicitHeight: 18
-                    color: Theme.rule
+                    implicitWidth: Theme.hairline
+                    implicitHeight: Theme.iconNav
+                    color: Theme.divider
                 }
                 StyledField {
                     id: pathField
                     Layout.fillWidth: true
                     implicitHeight: Theme.chipHeight
-                    leftPadding: 10
-                    rightPadding: 8
+                    leftPadding: Theme.space2
+                    rightPadding: Theme.space2
                     text: app.ftpPath
-                    font.family: Theme.fontMono
-                    font.pixelSize: Theme.fontSmall
+                    mono: true
                     // The pill is its frame.
                     background: Item { }
                     Accessible.name: qsTr("Folder on the console")
@@ -305,7 +296,7 @@ Item {
                     enabled: !app.ftpBusy
                     Accessible.name: qsTr("Refresh")
                     ToolTip.visible: hovered
-                    ToolTip.delay: 400
+                    ToolTip.delay: Theme.tooltipDelay
                     ToolTip.text: qsTr("Refresh (F5)")
                 }
                 // The console's FTP server itself: only with Advanced mode on.
@@ -316,92 +307,100 @@ Item {
                     chip: true
                     Accessible.name: qsTr("The console's FTP server")
                     ToolTip.visible: hovered
-                    ToolTip.delay: 400
+                    ToolTip.delay: Theme.tooltipDelay
                     ToolTip.text: qsTr("The console's FTP server")
-                    onClicked: serverMenu.popup(serverButton, 0, serverButton.height + 4)
+                    onClicked: serverMenu.popup(serverButton, 0, serverButton.height + Theme.space1)
                 }
             }
         }
 
-        // Pinned folders, as glass chips under their label: a click opens
-        // one (the folder open is the brighter chip), its ✕ unpins it; the
-        // last chip pins the folder that is open.
+        // Pinned folders, as chips under their label that wrap inside the
+        // pane (a long path is cut in the middle, whole in its tooltip): a
+        // click opens one (the folder open is on the selection fill), its ✕
+        // unpins it; the last chip pins the folder that is open.
         Eyebrow {
-            Layout.topMargin: 2
             text: qsTr("Pinned")
             visible: app.ftpShortcuts.length > 0
         }
         Flow {
+            id: pins
             Layout.fillWidth: true
-            spacing: 6
+            spacing: Theme.space2
             Repeater {
                 model: app.ftpShortcuts
                 delegate: Rectangle {
                     id: tag
                     required property string modelData
                     readonly property bool here: root.samePath(modelData, app.ftpPath)
-                    implicitWidth: Math.ceil(tagRow.implicitWidth) + 18
-                    implicitHeight: 28
+                    readonly property real need: Theme.space3 + Theme.iconInline + Theme.space1
+                                                 + Math.ceil(tagName.implicitWidth) + Theme.space1 + Theme.space5 + Theme.space1
+                    width: Math.min(need, pins.width)
+                    height: Theme.chipHeight
                     radius: height / 2
-                    color: here ? (Theme.light ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, 0.14))
-                         : tagHover.hovered ? Theme.controlHover : Theme.controlFill
-                    border.width: 1
-                    border.color: here ? Theme.alpha(Theme.accent, 0.55)
-                                : Theme.light ? Qt.rgba(1, 1, 1, tagHover.hovered ? 1 : 0.85)
-                                : Qt.rgba(1, 1, 1, Theme.glassBorder + (tagHover.hovered ? 0.12 : 0))
+                    color: here ? Theme.selectionFill : tagHover.hovered ? Theme.hoverFill : Theme.buttonSecondaryFill
+                    border.width: Theme.hairline
+                    border.color: here ? Theme.selectionEdge : Theme.strokeSubtle
                     Behavior on color { ColorAnimation { duration: Theme.fast } }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: modelData
 
                     HoverHandler { id: tagHover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: app.ftpNavigate(tag.modelData) }
 
-                    Row {
-                        id: tagRow
+                    Icon {
+                        id: tagIcon
+                        x: Theme.space3
                         anchors.verticalCenter: parent.verticalCenter
-                        x: 10
-                        spacing: 5
+                        name: tag.modelData.indexOf("/mnt/") === 0 ? "hard-drive" : "folder"
+                        size: Theme.iconInline
+                        color: tag.here ? Theme.accentText : Theme.textSecondary
+                    }
+                    ElideText {
+                        id: tagName
+                        anchors.left: tagIcon.right
+                        anchors.leftMargin: Theme.space1
+                        anchors.right: unpin.left
+                        anchors.rightMargin: Theme.space1
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: tag.modelData
+                        elide: Text.ElideMiddle
+                        color: tag.here ? Theme.selectionText : Theme.textPrimary
+                        font: Theme.typeMonoSmall
+                    }
+                    // Unpin: a small round ✕, clearer once the chip is under the mouse.
+                    Rectangle {
+                        id: unpin
+                        anchors.right: parent.right
+                        anchors.rightMargin: Theme.space1
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Theme.space5
+                        height: Theme.space5
+                        radius: width / 2
+                        color: unpinHover.hovered ? Theme.errorFill : "transparent"
+                        opacity: tagHover.hovered ? 1.0 : 0.6
+                        Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                         Icon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: tag.modelData.indexOf("/mnt/") === 0 ? "hard-drive" : "folder"
-                            size: 12
-                            color: tag.here ? (Theme.light ? Qt.darker(Theme.accent, 1.3) : Theme.accent)
-                                            : Theme.textSecondary
+                            anchors.centerIn: parent
+                            name: "close"
+                            size: Theme.iconInline - 2
+                            color: unpinHover.hovered ? Theme.errorText : Theme.textSecondary
                         }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: tag.modelData
-                            color: tag.here ? Theme.ink : Theme.text
-                            font.family: Theme.fontMono
-                            font.pixelSize: Theme.fontCaption
-                            font.weight: tag.here ? Font.DemiBold : Font.Normal
-                        }
-                        // Unpin: a small round ✕, clearer once the tag is under the mouse.
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 16
-                            height: 16
-                            radius: 8
-                            color: unpinHover.hovered ? Theme.alpha(Theme.error, 0.22) : "transparent"
-                            opacity: tagHover.hovered ? 1.0 : 0.4
-                            Behavior on opacity { NumberAnimation { duration: Theme.fast } }
-                            Icon {
-                                anchors.centerIn: parent
-                                name: "close"
-                                size: 10
-                                color: unpinHover.hovered ? Theme.error : Theme.textSecondary
-                            }
-                            HoverHandler { id: unpinHover; cursorShape: Qt.PointingHandCursor }
-                            TapHandler { onTapped: app.unpinFtpFolder(tag.modelData) }
-                            ToolTip.visible: unpinHover.hovered
-                            ToolTip.delay: 400
-                            ToolTip.text: qsTr("Remove from the top")
-                        }
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Remove from the top")
+                        HoverHandler { id: unpinHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: app.unpinFtpFolder(tag.modelData) }
+                        ToolTip.visible: unpinHover.hovered
+                        ToolTip.delay: Theme.tooltipDelay
+                        ToolTip.text: qsTr("Remove from the top")
                     }
                 }
             }
             StyledButton {
                 chip: true
+                subtle: true
                 iconName: "pin"
                 text: qsTr("Pin this folder")
+                maximumWidth: pins.width
                 visible: app.ftpPath.length > 0 && !root.pinnedHere
                 onClicked: app.pinFtpFolder(app.ftpPath)
             }
@@ -411,56 +410,23 @@ Item {
         // and the order of the rows — folders always first.
         RowLayout {
             Layout.fillWidth: true
-            spacing: 6
+            spacing: Theme.space2
             visible: app.files.total > 0 || filterField.text.length > 0
-            Rectangle {
+            StyledField {
+                id: filterField
                 Layout.fillWidth: true
-                implicitHeight: Theme.controlHeight
-                radius: height / 2
-                color: Theme.light ? (filterField.activeFocus ? Qt.rgba(1, 1, 1, 0.95) : Theme.lightWell)
-                                   : Qt.rgba(0, 0, 0, filterField.activeFocus ? 0.30 : 0.20)
-                border.width: 1
-                border.color: filterField.activeFocus ? Theme.accent
-                            : Theme.light ? Theme.lightHairline : Theme.glassEdge
-                Behavior on border.color { ColorAnimation { duration: Theme.fast } }
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 11
-                    anchors.rightMargin: Theme.space1
-                    spacing: 2
-                    Icon {
-                        name: "search"
-                        size: 13
-                        color: Theme.textSecondary
-                    }
-                    StyledField {
-                        id: filterField
-                        Layout.fillWidth: true
-                        implicitHeight: Theme.chipHeight
-                        leftPadding: 6
-                        rightPadding: 4
-                        font.pixelSize: Theme.fontSmall
-                        placeholderText: qsTr("Filter this folder")
-                        background: Item { }
-                        Accessible.name: qsTr("Filter this folder")
-                        onTextChanged: app.files.setFilter(text)
-                        Keys.onEscapePressed: {
-                            text = ""
-                            files.forceActiveFocus()
-                        }
-                        Keys.onDownPressed: {
-                            files.forceActiveFocus()
-                            if (files.currentIndex < 0 && files.count > 0)
-                                files.currentIndex = 0
-                        }
-                    }
-                    StyledToolButton {
-                        visible: filterField.text.length > 0
-                        iconName: "close"
-                        chip: true
-                        Accessible.name: qsTr("Clear the filter")
-                        onClicked: filterField.text = ""
-                    }
+                search: true
+                placeholderText: qsTr("Filter this folder")
+                Accessible.name: qsTr("Filter this folder")
+                onTextChanged: app.files.setFilter(text)
+                Keys.onEscapePressed: {
+                    text = ""
+                    files.forceActiveFocus()
+                }
+                Keys.onDownPressed: {
+                    files.forceActiveFocus()
+                    if (files.currentIndex < 0 && files.count > 0)
+                        files.currentIndex = 0
                 }
             }
             StyledToolButton {
@@ -470,26 +436,23 @@ Item {
                                                 : app.files.sortKey === "date" ? qsTr("date") : qsTr("name")
                 Accessible.name: qsTr("Order")
                 ToolTip.visible: hovered
-                ToolTip.delay: 400
+                ToolTip.delay: Theme.tooltipDelay
                 ToolTip.text: app.files.sortAscending ? qsTr("By %1, ascending").arg(keyName)
                                                       : qsTr("By %1, descending").arg(keyName)
-                onClicked: sortMenu.popup(sortButton, sortButton.width - 200, sortButton.height + 4)
+                onClicked: sortMenu.popup(sortButton, sortButton.width - sortMenu.width, sortButton.height + Theme.space1)
             }
         }
 
-        // The folder's contents: a well of glass one step below the pane,
-        // its rows between hairlines.
+        // The folder's contents: a well one step below the pane.
         Plate {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.topMargin: 2
             sunken: true
-            radius: Theme.radius
 
             ListView {
                 id: files
                 anchors.fill: parent
-                anchors.margins: 6
+                anchors.margins: Theme.space1
                 clip: true
                 model: app.files
                 ScrollBar.vertical: ScrollBar { }
@@ -513,55 +476,58 @@ Item {
                     // Being deleted: the row says so where it is.
                     readonly property bool deleting: app.ftpDeleting.indexOf(model.path) >= 0
                     readonly property bool picked: root.picked[model.path] === true
-                    height: 40
+                    height: Theme.rowHeight
                     // The current row holds the keys: without this, being a
                     // button, it would take Space for itself.
                     Keys.onPressed: (event) => root.listKey(event)
-                    opacity: deleting ? 0.55 : 1.0
+                    opacity: deleting ? Theme.disabledOpacity : 1.0
                     Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                     // The Basic style pads 12px all round, which in a 34px row
                     // squeezes the content into a sliver and leaves it off the
                     // lit box. The row sets its own.
                     topPadding: 0
                     bottomPadding: 0
-                    leftPadding: 8
-                    rightPadding: 6
+                    leftPadding: Theme.space2
+                    rightPadding: Theme.space1
 
-                    // The row under the mouse becomes a glass pill, a picked one
-                    // a brighter pill; an upload draws its progress along the
-                    // bottom.
+                    // Under the mouse the hover wash; picked, the selection
+                    // fill and its bar; the keyboard's row, the focus ring
+                    // inside it; an upload draws its progress along the bottom.
                     background: Rectangle {
-                        radius: 12
+                        radius: Theme.radiusRow
                         // The keyboard's row: a ring while the list has the keys.
                         readonly property bool keyed: row.ListView.isCurrentItem && files.activeFocus
-                        color: row.picked ? (Theme.light ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, 0.14))
-                             : row.hovered || keyed ? Theme.controlFill : "transparent"
-                        border.width: row.picked || keyed ? 1 : 0
-                        border.color: Theme.alpha(Theme.accent, keyed ? 0.75 : 0.45)
+                        color: row.picked ? Theme.selectionFill : row.hovered ? Theme.hoverFill : "transparent"
                         Behavior on color { ColorAnimation { duration: Theme.fast } }
-                        // The hairline under each row but the last.
                         Rectangle {
-                            visible: index < files.count - 1 && !row.picked
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.bottom: parent.bottom
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            height: 1
-                            color: Theme.rule
-                            opacity: row.hovered ? 0 : 0.6
+                            visible: row.picked
+                            x: 0
+                            y: Theme.space2
+                            width: Theme.markWidth
+                            height: parent.height - 2 * Theme.space2
+                            radius: width / 2
+                            color: Theme.selectionEdge
+                        }
+                        Rectangle {
+                            visible: parent.keyed
+                            anchors.fill: parent
+                            radius: parent.radius
+                            color: "transparent"
+                            border.width: Theme.focusWidth
+                            border.color: Theme.focusRing
                         }
                         Rectangle {
                             visible: row.arriving
                             anchors.left: parent.left
                             anchors.bottom: parent.bottom
-                            anchors.leftMargin: 8
-                            anchors.bottomMargin: 2
+                            anchors.leftMargin: Theme.space2
+                            anchors.bottomMargin: Theme.hairline
                             height: 2
-                            radius: 1
-                            width: (parent.width - 16) * Math.max(0, Math.min(1, (row.upload ? row.upload.percent : 0) / 100))
-                            color: Theme.accent
-                            Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+                            radius: height / 2
+                            width: Math.round((parent.width - 2 * Theme.space2)
+                                              * Math.max(0, Math.min(1, (row.upload ? row.upload.percent : 0) / 100)))
+                            color: Theme.progressFill
+                            Behavior on width { NumberAnimation { duration: Theme.normal } }
                         }
                     }
                     HoverHandler {
@@ -598,7 +564,7 @@ Item {
                     }
 
                     contentItem: RowLayout {
-                        spacing: 8
+                        spacing: Theme.space2
 
                         Item {
                             Layout.fillWidth: true
@@ -606,50 +572,41 @@ Item {
 
                             RowLayout {
                                 anchors.fill: parent
-                                spacing: 10
-                                // The kind of thing on a small glass tile. Under the
-                                // mouse, and on every row while some are picked,
-                                // the tile turns into the round mark that picks
-                                // the row (a click on it picks; see dragArea).
+                                spacing: Theme.space2
+                                // The kind of thing as its icon. Under the
+                                // mouse, and on every row while some are
+                                // picked, it turns into the round mark that
+                                // picks the row (a click on it picks; see dragArea).
                                 Item {
                                     id: kindTile
                                     readonly property bool marking: root.picking || row.hovered
-                                    implicitWidth: 26
-                                    implicitHeight: 26
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        radius: 8
-                                        color: model.isDirectory ? Theme.accentFill : Theme.controlFill
-                                        border.width: 1
-                                        border.color: model.isDirectory ? Theme.alpha(Theme.accent, 0.35)
-                                                    : Theme.light ? Qt.rgba(1, 1, 1, 0.95) : Theme.glassEdge
+                                    implicitWidth: Theme.space6
+                                    implicitHeight: Theme.space6
+                                    Icon {
+                                        anchors.centerIn: parent
                                         opacity: kindTile.marking ? 0 : 1
                                         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
-                                        Icon {
-                                            anchors.centerIn: parent
-                                            name: model.isDirectory ? "folder" : (row.localUrl.length > 0 ? "download" : "file")
-                                            size: 14
-                                            color: model.isDirectory ? (Theme.light ? Qt.darker(Theme.accent, 1.3) : Theme.accent)
-                                                                     : Theme.textSecondary
-                                        }
+                                        name: model.isDirectory ? "folder" : (row.localUrl.length > 0 ? "download" : "file")
+                                        size: Theme.iconControl
+                                        color: model.isDirectory ? Theme.accentText : Theme.textSecondary
                                     }
                                     Rectangle {
                                         anchors.centerIn: parent
-                                        width: 20
-                                        height: 20
-                                        radius: 10
+                                        width: Theme.space5
+                                        height: Theme.space5
+                                        radius: width / 2
                                         opacity: kindTile.marking ? 1 : 0
                                         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
-                                        color: row.picked ? Theme.accent : (Theme.light ? Qt.rgba(1, 1, 1, 0.9) : Qt.rgba(1, 1, 1, 0.06))
-                                        border.width: 1.5
-                                        border.color: row.picked ? Theme.accent : Theme.alpha(Theme.textSecondary, 0.7)
+                                        color: row.picked ? Theme.accent : "transparent"
+                                        border.width: Theme.focusWidth - 0.5
+                                        border.color: row.picked ? Theme.accent : Theme.strokeControl
                                         Icon {
                                             anchors.centerIn: parent
                                             visible: row.picked
                                             name: "check"
-                                            size: 11
+                                            size: Theme.iconInline - 2
                                             strokeWidth: 3
-                                            color: "#FFFFFF"
+                                            color: Theme.onAccent
                                         }
                                     }
                                 }
@@ -658,20 +615,18 @@ Item {
                                     spacing: 0
                                     RowLayout {
                                         Layout.fillWidth: true
-                                        spacing: 5
-                                        Text {
+                                        spacing: Theme.space1
+                                        ElideText {
                                             Layout.fillWidth: true
                                             text: model.name
-                                            color: model.isDirectory ? Theme.ink : Theme.text
-                                            font.pixelSize: Theme.fontSmall + 1
-                                            font.weight: model.isDirectory ? Font.DemiBold : Font.Medium
+                                            font: model.isDirectory ? Theme.typeBodyStrong : Theme.typeBody
                                             elide: Text.ElideMiddle
                                         }
                                         // A symbolic link: where it leads is elsewhere.
                                         Icon {
                                             visible: model.isLink
                                             name: "link"
-                                            size: 11
+                                            size: Theme.iconInline
                                             color: Theme.textSecondary
                                         }
                                     }
@@ -682,8 +637,7 @@ Item {
                                         visible: (model.modified || "").length > 0
                                         text: model.modified || ""
                                         color: Theme.textSecondary
-                                        font.pixelSize: Theme.fontEyebrow
-                                        font.family: Theme.fontMono
+                                        font: Theme.typeMonoSmall
                                         elide: Text.ElideRight
                                     }
                                 }
@@ -782,12 +736,12 @@ Item {
                                 }
                                 Rectangle {
                                     anchors.fill: parent
-                                    anchors.margins: -4
-                                    radius: 12
+                                    anchors.margins: -Theme.space1
+                                    radius: Theme.radiusRow
                                     visible: parent.containsDrag
-                                    color: Theme.alpha(Theme.accent, 0.12)
-                                    border.width: 1
-                                    border.color: Theme.accent
+                                    color: Theme.selectionFill
+                                    border.width: Theme.hairline
+                                    border.color: Theme.selectionEdge
                                 }
                             }
                         }
@@ -797,42 +751,39 @@ Item {
                                 : row.preparing ? qsTr("getting it…")
                                 : row.arriving ? (row.upload.sending ? Math.floor(row.upload.percent) + "%" : qsTr("waiting"))
                                 : model.sizeText
-                            color: row.deleting ? (Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error)
-                                 : row.preparing || row.arriving ? Theme.accent : Theme.textSecondary
-                            font.pixelSize: Theme.fontCaption
-                            font.family: Theme.fontMono
-                            font.weight: row.arriving ? Font.DemiBold : Font.Normal
+                            color: row.deleting ? Theme.errorText
+                                 : row.preparing || row.arriving ? Theme.accentText : Theme.textSecondary
+                            font: Theme.typeMonoSmall
                         }
                         StyledToolButton {
                             iconName: "more"
-                            iconSize: 15
-                            implicitWidth: 28; implicitHeight: 28
+                            chip: true
                             enabled: !row.deleting
                             Accessible.name: qsTr("More")
                             ToolTip.visible: hovered
-                            ToolTip.delay: 500
+                            ToolTip.delay: Theme.tooltipDelay
                             ToolTip.text: qsTr("More")
                             onClicked: rowMenu.popupFor(model.path, model.name, model.isDirectory, model.size, model.sizeText, row)
                         }
                         // Deleting: the row's own wheel, where its bin was.
                         Item {
-                            implicitWidth: 28
-                            implicitHeight: 28
+                            implicitWidth: Theme.chipHeight
+                            implicitHeight: Theme.chipHeight
                             Spinner {
                                 anchors.centerIn: parent
                                 visible: row.deleting
-                                size: 14
-                                color: Theme.error
+                                size: Theme.iconInline
+                                color: Theme.errorText
                             }
                             StyledToolButton {
                                 anchors.fill: parent
                                 visible: !row.deleting
                                 iconName: "trash"
-                                iconSize: 15
+                                chip: true
                                 danger: true
                                 Accessible.name: qsTr("Delete on the console")
                                 ToolTip.visible: hovered
-                                ToolTip.delay: 500
+                                ToolTip.delay: Theme.tooltipDelay
                                 ToolTip.text: qsTr("Delete on the console")
                                 onClicked: confirmDelete.openRows([{ path: model.path, name: model.name,
                                                                      isDirectory: model.isDirectory }])
@@ -841,57 +792,25 @@ Item {
                     }
                 }
 
-                // Nothing here: an empty folder on a glass disc, one quiet line —
-                // or, when the folder could not be opened, why, and a way to
-                // try again. The two are never the same message.
-                Column {
+                // Nothing here: an empty folder, one quiet line — or, when the
+                // folder could not be opened, why, and a way to try again.
+                // The two are never the same message.
+                StateView {
+                    id: folderState
                     readonly property bool failed: app.ftpListError.length > 0
                     anchors.centerIn: parent
-                    width: parent.width - 32
+                    width: Math.min(parent.width - 2 * Theme.space4, Theme.stateViewWidth)
                     visible: files.count === 0 && !app.ftpBusy && !root.ftpChecking
-                    spacing: 12
-                    Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: 52
-                        height: 52
-                        radius: 26
-                        color: Theme.controlFill
-                        border.width: 1
-                        border.color: Theme.light ? Theme.lightHairline : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.04)
-                        Icon {
-                            anchors.centerIn: parent
-                            name: parent.parent.failed ? "alert" : "folder-open"
-                            size: 22
-                            color: parent.parent.failed ? (Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error)
-                                                        : Theme.textSecondary
-                        }
-                    }
-                    Text {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                        text: parent.failed ? qsTr("This folder could not be opened.")
-                            : app.files.total > 0 ? qsTr("Nothing here has “%1” in its name.").arg(app.files.filter)
-                            : qsTr("This folder is empty.")
-                        color: parent.failed ? Theme.text : Theme.textSecondary
-                        font.pixelSize: Theme.fontSmall
-                        font.weight: parent.failed ? Font.DemiBold : Font.Normal
-                    }
-                    Text {
-                        visible: parent.failed
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                        text: app.ftpListError
-                        color: Theme.textSecondary
-                        font.pixelSize: Theme.fontCaption
-                    }
+                    kind: failed ? "error" : "empty"
+                    iconName: failed ? "" : "folder-open"
+                    title: failed ? qsTr("This folder could not be opened.")
+                         : app.files.total > 0 ? qsTr("Nothing here has “%1” in its name.").arg(app.files.filter)
+                         : qsTr("This folder is empty.")
+                    details: failed ? app.ftpListError : ""
                     StyledButton {
-                        visible: parent.failed
-                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: folderState.failed
                         text: qsTr("Try again")
                         iconName: "refresh"
-                        chip: true
                         onClicked: app.ftpRefresh()
                     }
                 }
@@ -900,7 +819,6 @@ Item {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    anchors.topMargin: 6
                     visible: (app.ftpBusy || root.ftpChecking) && files.count === 0
                     Repeater {
                         model: parent.visible ? 8 : 0
@@ -914,49 +832,14 @@ Item {
                 }
             }
 
-            // A word that something went to the queue, for a moment: a small
-            // pill of floating glass.
-            Plate {
-                id: notice
-                level: "secondary"
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 12
-                width: Math.min(parent.width - 24, noticeText.implicitWidth + 32)
-                height: 32
-                radius: 16
-                color: Theme.menuFill
-                opacity: 0
-                visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: Theme.normal } }
-                function show(text) {
-                    noticeText.text = text
-                    opacity = 1
-                    noticeTimer.restart()
-                }
-                Text {
-                    id: noticeText
-                    anchors.centerIn: parent
-                    width: parent.width - 20
-                    horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideRight
-                    color: Theme.text
-                    font.pixelSize: 12
-                }
-                Timer {
-                    id: noticeTimer
-                    interval: 2600
-                    onTriggered: notice.opacity = 0
-                }
-            }
         }
 
         // What the folder holds, and the room left on its disk when the
         // console's server says.
-        Text {
+        ElideText {
             Layout.fillWidth: true
-            Layout.leftMargin: 6
-            Layout.rightMargin: 6
+            Layout.leftMargin: Theme.space1
+            Layout.rightMargin: Theme.space1
             readonly property var space: app.ftpSpace
             visible: files.count > 0
             text: {
@@ -974,9 +857,7 @@ Item {
                 return parts.join(" · ")
             }
             color: Theme.textSecondary
-            font.family: Theme.fontMono
-            font.pixelSize: Theme.fontCaption
-            elide: Text.ElideRight
+            font: Theme.typeMonoSmall
         }
 
         // A move between two disks of the console (through this PC), or a
@@ -984,196 +865,152 @@ Item {
         // Downloads go to the queue.
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: Theme.space2
             visible: app.downloadActive
 
-            Text {
+            ElideText {
+                Layout.maximumWidth: Theme.inspectorWidth / 3
                 text: app.downloadCopying ? qsTr("Copying %1").arg(app.downloadName)
                     : app.downloadMoving ? qsTr("Moving %1").arg(app.downloadName)
                     : qsTr("Downloading %1").arg(app.downloadName)
                 color: Theme.textSecondary
-                font.pixelSize: Theme.fontCaption
+                font: Theme.typeCaption
                 elide: Text.ElideMiddle
-                Layout.maximumWidth: 150
             }
-            // The same thin bar as the queue's.
-            Rectangle {
+            ProgressTrack {
                 Layout.fillWidth: true
-                height: 3
-                radius: 1.5
-                color: Theme.light ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.09)
-                Rectangle {
-                    width: parent.width * Math.max(0, Math.min(1, app.downloadProgress))
-                    height: parent.height
-                    radius: parent.radius
-                    color: Theme.accent
-                    Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-                }
-            }
-            Text {
-                text: Math.round(app.downloadProgress * 100) + "%"
-                color: Theme.ink
-                font.family: Theme.fontMono
-                font.pixelSize: Theme.fontCaption
+                value: app.downloadProgress
+                valueText: qsTr("%1%").arg(Math.round(app.downloadProgress * 100))
             }
             StyledToolButton {
                 iconName: "close"
-                iconSize: 14
-                implicitWidth: 28; implicitHeight: 28
-                danger: true
+                chip: true
                 Accessible.name: qsTr("Cancel")
                 ToolTip.visible: hovered
+                ToolTip.delay: Theme.tooltipDelay
                 ToolTip.text: qsTr("Cancel")
                 onClicked: app.cancelDownload()
             }
         }
 
-        // What can be done with the rows picked, all at once: a floating
-        // glass bar in place of the new folder's composer, so the rows never
-        // move under the mouse.
+        // What can be done with the rows picked, all at once: a bar of the
+        // overlay surface in place of the new folder's field, so the rows
+        // never move under the mouse.
         Plate {
             Layout.fillWidth: true
             visible: root.picking
-            level: "secondary"
-            implicitHeight: 42
+            level: "overlay"
+            implicitHeight: Theme.controlHeight
             radius: height / 2
-            color: Theme.menuFill
-            border.color: Theme.alpha(Theme.accent, 0.45)
+            Accessible.role: Accessible.ToolBar
+            Accessible.name: pickedText.text
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 14
-                anchors.rightMargin: 4
+                anchors.leftMargin: Theme.space4
+                anchors.rightMargin: Theme.space1
                 spacing: 0
 
-                Text {
+                ElideText {
+                    id: pickedText
                     Layout.fillWidth: true
                     text: qsTr("%n selected", "", root.pickedCount)
-                    color: Theme.ink
-                    font.pixelSize: Theme.fontSmall
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
+                    font: Theme.typeLabel
                 }
-                StyledToolButton {
+                PickedButton {
                     readonly property bool all: root.pickedCount === app.files.count
                     // The box says what is picked: all of them, or some.
                     iconName: all ? "square-check" : "square-minus"
-                    iconSize: 15
-                    implicitWidth: 32; implicitHeight: 32
-                    ToolTip.visible: hovered
-                    ToolTip.text: all ? qsTr("Clear the selection") : qsTr("Select all")
+                    hint: all ? qsTr("Clear the selection") : qsTr("Select all")
                     onClicked: all ? root.clearPicks() : root.pickAll()
                 }
-                StyledToolButton {
+                PickedButton {
                     iconName: "download"
-                    iconSize: 15
-                    implicitWidth: 32; implicitHeight: 32
-                    ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Download to the desktop")
+                    hint: qsTr("Download to the desktop")
                     onClicked: {
                         root.download(root.pickedRows(), "")
                         root.clearPicks()
                     }
                 }
-                StyledToolButton {
+                PickedButton {
                     iconName: "folder-open"
-                    iconSize: 15
-                    implicitWidth: 32; implicitHeight: 32
-                    ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Move to…")
+                    hint: qsTr("Move to…")
                     onClicked: {
                         var paths = root.pickedRows().map(function (row) { return row.path })
                         folderPicker.openForMany(paths, qsTr("%n item(s)", "", paths.length), app.ftpPath, false)
                     }
                 }
-                StyledToolButton {
+                PickedButton {
                     iconName: "copy"
-                    iconSize: 15
-                    implicitWidth: 32; implicitHeight: 32
-                    ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Copy to…")
+                    hint: qsTr("Copy to…")
                     onClicked: {
                         var paths = root.pickedRows().map(function (row) { return row.path })
                         folderPicker.openForMany(paths, qsTr("%n item(s)", "", paths.length), app.ftpPath, true)
                     }
                 }
-                StyledToolButton {
+                PickedButton {
                     iconName: "trash"
-                    iconSize: 15
                     danger: true
-                    implicitWidth: 32; implicitHeight: 32
-                    ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Delete on the console")
+                    hint: qsTr("Delete on the console")
                     onClicked: confirmDelete.openRows(root.pickedRows())
                 }
-                StyledToolButton {
+                PickedButton {
                     id: pickedMore
                     iconName: "more"
-                    iconSize: 15
-                    implicitWidth: 32; implicitHeight: 32
-                    ToolTip.visible: hovered
-                    ToolTip.text: qsTr("More")
-                    onClicked: pickedMenu.popup(pickedMore, pickedMore.width - 240, -pickedMenu.implicitHeight - 6)
+                    hint: qsTr("More")
+                    onClicked: pickedMenu.popup(pickedMore, pickedMore.width - pickedMenu.width,
+                                                -pickedMenu.implicitHeight - Theme.space1)
                 }
-                StyledToolButton {
+                PickedButton {
                     iconName: "close"
-                    iconSize: 15
-                    implicitWidth: 32; implicitHeight: 32
-                    ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Clear the selection")
+                    hint: qsTr("Clear the selection")
                     onClicked: root.clearPicks()
                 }
             }
         }
 
-        // A new folder: one glass composer pill — the name on the left,
-        // Create on the right, which becomes the solid button once there is
-        // a name to make.
-        Rectangle {
+        // A new folder: its name and Create, inside the pane's padding.
+        RowLayout {
             Layout.fillWidth: true
             visible: !root.picking
-            implicitHeight: Theme.controlHeight
-            radius: height / 2
-            color: Theme.light ? (newFolderName.activeFocus ? Qt.rgba(1, 1, 1, 0.95) : Theme.lightWell)
-                               : Qt.rgba(0, 0, 0, newFolderName.activeFocus ? 0.30 : 0.20)
-            border.width: 1
-            border.color: newFolderName.activeFocus ? Theme.accent
-                        : Theme.light ? Theme.lightHairline : Theme.glassEdge
-            Behavior on border.color { ColorAnimation { duration: Theme.fast } }
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 14
-                anchors.rightMargin: 4
-                spacing: 6
-                Icon {
-                    name: "folder-plus"
-                    size: 15
-                    color: Theme.textSecondary
-                }
-                StyledField {
-                    id: newFolderName
-                    Layout.fillWidth: true
-                    implicitHeight: Theme.chipHeight
-                    leftPadding: 4
-                    font.pixelSize: Theme.fontSmall
-                    placeholderText: qsTr("New folder name")
-                    background: Item { }
-                    onAccepted: if (text.trim().length > 0 && !app.ftpBusy) create()
-                    function create() {
-                        app.ftpMakeDirectory(text.trim())
-                        text = ""
-                    }
-                }
-                StyledButton {
-                    chip: true
-                    text: qsTr("Create")
-                    primary: enabled
-                    enabled: newFolderName.text.trim().length > 0 && !app.ftpBusy
-                    onClicked: newFolderName.create()
+            spacing: Theme.space2
+            StyledField {
+                id: newFolderName
+                Layout.fillWidth: true
+                placeholderText: qsTr("New folder name")
+                Accessible.name: qsTr("New folder name")
+                onAccepted: if (text.trim().length > 0 && !app.ftpBusy) create()
+                function create() {
+                    app.ftpMakeDirectory(text.trim())
+                    text = ""
                 }
             }
+            StyledButton {
+                iconName: "folder-plus"
+                text: qsTr("Create")
+                enabled: newFolderName.text.trim().length > 0 && !app.ftpBusy
+                onClicked: newFolderName.create()
+            }
         }
+    }
+
+    // The picked rows' small round buttons, named by their tooltip.
+    component PickedButton: StyledToolButton {
+        property string hint: ""
+        chip: true
+        Accessible.name: hint
+        ToolTip.visible: hovered
+        ToolTip.delay: Theme.tooltipDelay
+        ToolTip.text: hint
+    }
+
+    // A menu's divider, inset from its edges.
+    component MenuRule: MenuSeparator {
+        topPadding: Theme.space1
+        bottomPadding: Theme.space1
+        leftPadding: Theme.space3
+        rightPadding: Theme.space3
+        contentItem: Rectangle { implicitHeight: Theme.hairline; color: Theme.divider }
     }
 
     // What can be done with what is under the cursor.
@@ -1199,10 +1036,8 @@ Item {
             return [{ path: targetPath, name: targetName, isDirectory: targetIsDirectory, size: targetSize }]
         }
 
-        // Room above and below so the highlight of the first and last
-        // rows never reaches the rounded corners.
-        topPadding: 8
-        bottomPadding: 8
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
 
         // Clear of the window frame (16) and inside the panes' edge (30), never flush with either.
         margins: Theme.space10
@@ -1217,72 +1052,51 @@ Item {
             return w
         }
 
-        // Floating glass, with its soft shadow and lit upper edge.
-        background: Plate {
-            implicitWidth: Math.min(520, Math.max(300, rowMenu.widest))
-            level: "secondary"
-            radius: 16
-            color: Theme.menuFill
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
+        background: ShelfTile.MenuGlass {
+            implicitWidth: Math.min(Theme.listRowWidth + Theme.space12 * 3, Math.max(Theme.listRowWidth - Theme.space10 * 2, rowMenu.widest))
         }
 
-        // Header with the name and size, so there is no doubt about which
-        // file the menu is acting on.
-        Rectangle {
-            implicitHeight: 60
+        // The name and size on top, so there is no doubt about which file
+        // the menu acts on.
+        Item {
+            implicitHeight: Theme.rowHeightTwoLine
             implicitWidth: rowMenu.width
-            color: "transparent"
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 16
-                anchors.rightMargin: 16
-                anchors.topMargin: 6
-                anchors.bottomMargin: 6
-                spacing: 12
-                // The kind of thing on a small glass tile.
+                anchors.leftMargin: Theme.space3
+                anchors.rightMargin: Theme.space3
+                spacing: Theme.space3
                 Rectangle {
-                    implicitWidth: 36
-                    implicitHeight: 36
-                    radius: 11
-                    color: rowMenu.targetIsDirectory ? Theme.accentFill : Theme.controlFill
-                    border.color: Theme.light ? Theme.lightHairline : Theme.glassEdge
+                    implicitWidth: Theme.space8
+                    implicitHeight: Theme.space8
+                    radius: Theme.radiusRow
+                    color: Theme.surfaceSunken
                     Icon {
                         anchors.centerIn: parent
                         name: rowMenu.targetIsDirectory ? "folder" : "file"
-                        size: 17
-                        color: rowMenu.targetIsDirectory ? Theme.accent : Theme.textSecondary
+                        size: Theme.iconControl
+                        color: rowMenu.targetIsDirectory ? Theme.accentText : Theme.textSecondary
                     }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 2
-                    Text {
+                    spacing: 0
+                    ElideText {
                         Layout.fillWidth: true
                         text: rowMenu.targetName
-                        color: Theme.ink
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: 15
-                        font.weight: Font.Bold
+                        font: Theme.typeBodyStrong
                         elide: Text.ElideMiddle
                     }
                     Text {
                         text: rowMenu.targetIsDirectory ? qsTr("folder") : rowMenu.targetSizeText
                         color: Theme.textSecondary
-                        font.family: rowMenu.targetIsDirectory ? Theme.fontSans : Theme.fontMono
-                        font.pixelSize: Theme.fontCaption
+                        font: rowMenu.targetIsDirectory ? Theme.typeCaption : Theme.typeMonoSmall
                     }
                 }
             }
         }
 
-        MenuSeparator {
-            // The separator breathes too: without margins it would run edge
-            // to edge and cut the menu in half.
-            padding: 6
-            leftPadding: 16
-            rightPadding: 16
-            contentItem: Rectangle { implicitHeight: 1; color: Theme.rule }
-        }
+        MenuRule { }
 
         StyledMenuItem {
             text: qsTr("Open")
@@ -1349,14 +1163,7 @@ Item {
             onTriggered: app.openLocalFolder(rowMenu.targetRow.localUrl)
         }
 
-        MenuSeparator {
-            // The separator breathes too: without margins it would run edge
-            // to edge and cut the menu in half.
-            padding: 6
-            leftPadding: 16
-            rightPadding: 16
-            contentItem: Rectangle { implicitHeight: 1; color: Theme.rule }
-        }
+        MenuRule { }
 
         StyledMenuItem {
             text: qsTr("Select")
@@ -1428,14 +1235,10 @@ Item {
         }
     }
 
-    Dialog {
+    GlassDialog {
         id: renameDialog
         property string targetPath: ""
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: 440
-        modal: true
-        padding: 0
+        size: "small"
 
         function open(path, name) {
             targetPath = path
@@ -1452,61 +1255,26 @@ Item {
             close()
         }
 
-        Overlay.modal: Rectangle { color: Theme.scrim }
-
-        // A sheet of glass floating over the window, lit along its upper edge;
-        // it fades in and settles, without bouncing.
-        background: Plate {
-            level: "secondary"
-            radius: Theme.radiusDialog
-            color: Theme.dialogFill
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-        }
-        enter: Transition {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-            NumberAnimation { property: "scale"; from: 0.98; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-        }
-        exit: Transition {
-            NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.fast; easing.type: Theme.easeOut }
-        }
-
-        header: DialogHeader {
-            eyebrow: qsTr("Console files")
-            title: qsTr("Rename")
-            dialog: renameDialog
-        }
+        eyebrow: qsTr("Console files")
+        title: qsTr("Rename")
 
         contentItem: StyledField {
             id: nameInput
-            font.family: Theme.fontMono
-            leftInset: Theme.dialogMargin
-            rightInset: Theme.dialogMargin
-            leftPadding: Theme.dialogMargin + 14
-            rightPadding: Theme.dialogMargin + 14
+            mono: true
+            Accessible.name: qsTr("Rename")
             onAccepted: renameDialog.confirm()
         }
 
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 10
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    minimumWidth: 100
-                    onClicked: renameDialog.close()
-                }
-                StyledButton {
-                    text: qsTr("Rename")
-                    primary: true
-                    minimumWidth: 110
-                    enabled: nameInput.text.trim().length > 0
-                    onClicked: renameDialog.confirm()
-                }
+        footer: GlassDialog.Footer {
+            StyledButton {
+                text: qsTr("Cancel")
+                onClicked: renameDialog.close()
+            }
+            StyledButton {
+                text: qsTr("Rename")
+                primary: true
+                enabled: nameInput.text.trim().length > 0
+                onClicked: renameDialog.confirm()
             }
         }
     }
@@ -1631,17 +1399,11 @@ Item {
     // The order of the rows: name, size or date; the same one again turns it round.
     Menu {
         id: sortMenu
-        topPadding: 6
-        bottomPadding: 6
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
         // The keys go back to the list, on the same row.
         onClosed: files.forceActiveFocus()
-        background: Plate {
-            implicitWidth: 200
-            level: "secondary"
-            radius: 16
-            color: Theme.menuFill
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-        }
+        background: ShelfTile.MenuGlass { implicitWidth: Theme.fieldNameWidth }
         Repeater {
             model: [{ key: "name", label: qsTr("Name") }, { key: "size", label: qsTr("Size") },
                     { key: "date", label: qsTr("Date") }]
@@ -1657,15 +1419,9 @@ Item {
     // What else can be done with the rows picked.
     Menu {
         id: pickedMenu
-        topPadding: 6
-        bottomPadding: 6
-        background: Plate {
-            implicitWidth: 240
-            level: "secondary"
-            radius: 16
-            color: Theme.menuFill
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-        }
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: ShelfTile.MenuGlass { implicitWidth: Theme.fieldNameWidth + Theme.space10 }
         StyledMenuItem {
             text: qsTr("Download to…")
             iconName: "save"
@@ -1685,15 +1441,9 @@ Item {
     // commands of its own. Other servers say they do not know them.
     Menu {
         id: serverMenu
-        topPadding: 6
-        bottomPadding: 6
-        background: Plate {
-            implicitWidth: 300
-            level: "secondary"
-            radius: 16
-            color: Theme.menuFill
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-        }
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        background: ShelfTile.MenuGlass { implicitWidth: Theme.listRowWidth - Theme.space10 * 2 }
         StyledMenuItem {
             text: qsTr("Make /system writable (ftpsrv)")
             iconName: "unlock"
@@ -1708,65 +1458,40 @@ Item {
     }
 
     // A server command always asks first: both act on the console itself.
-    Dialog {
+    GlassDialog {
         id: serverConfirm
         property string command: ""
         function ask(name) {
             command = name
             open()
         }
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: 460
-        modal: true
-        padding: 0
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: Plate {
-            level: "secondary"
-            radius: Theme.radiusDialog
-            color: Theme.dialogFill
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-        }
-        header: DialogHeader {
-            eyebrow: qsTr("The console's FTP server")
-            title: serverConfirm.command === "KILL" ? qsTr("Stop the FTP server?") : qsTr("Make /system writable?")
-            dialog: serverConfirm
-        }
+        size: "small"
+        eyebrow: qsTr("The console's FTP server")
+        title: serverConfirm.command === "KILL" ? qsTr("Stop the FTP server?") : qsTr("Make /system writable?")
         contentItem: Text {
-            leftPadding: Theme.dialogMargin
-            rightPadding: Theme.dialogMargin
             wrapMode: Text.WordWrap
             color: Theme.textSecondary
-            font.pixelSize: Theme.fontSmall
+            font: Theme.typeBody
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.lineBody
             text: serverConfirm.command === "KILL"
                   ? qsTr("ftpsrv stops itself: FTP is gone until the payload is loaded again on the console.")
                   : qsTr("ftpsrv remounts /system and /system_ex with writing allowed until the console restarts. "
                          + "A wrong change there can stop the console from starting: only for those who know what "
                          + "they change.")
         }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 10
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    minimumWidth: 100
-                    onClicked: serverConfirm.close()
-                }
-                StyledButton {
-                    text: serverConfirm.command === "KILL" ? qsTr("Stop it") : qsTr("Make it writable")
-                    danger: true
-                    solid: true
-                    minimumWidth: 130
-                    onClicked: {
-                        app.ftpServerCommand(serverConfirm.command)
-                        serverConfirm.close()
-                    }
+        footer: GlassDialog.Footer {
+            StyledButton {
+                text: qsTr("Cancel")
+                onClicked: serverConfirm.close()
+            }
+            StyledButton {
+                text: serverConfirm.command === "KILL" ? qsTr("Stop it") : qsTr("Make it writable")
+                danger: true
+                solid: true
+                onClicked: {
+                    app.ftpServerCommand(serverConfirm.command)
+                    serverConfirm.close()
                 }
             }
         }
@@ -1774,7 +1499,7 @@ Item {
 
     // Permissions (SITE CHMOD): a mode in three digits, with the usual ones
     // a click away, and — for folders — everything inside them too.
-    Dialog {
+    GlassDialog {
         id: permissionsDialog
         // [{ path, name, isDirectory }]
         property var targets: []
@@ -1820,42 +1545,22 @@ Item {
             insideBox.checked = false
             open()
         }
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: 480
-        modal: true
-        padding: 0
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: Plate {
-            level: "secondary"
-            radius: Theme.radiusDialog
-            color: Theme.dialogFill
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-        }
-        header: DialogHeader {
-            eyebrow: qsTr("Console files")
-            title: qsTr("Permissions")
-            dialog: permissionsDialog
-        }
+        size: "small"
+        eyebrow: qsTr("Console files")
+        title: qsTr("Permissions")
         contentItem: ColumnLayout {
-            spacing: 12
-            Text {
+            spacing: Theme.space3
+            ElideText {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
                 text: (permissionsDialog.targets.length === 1 ? permissionsDialog.targets[0].name
                                                               : qsTr("%n item(s)", "", permissionsDialog.targets.length))
                       + (permissionsDialog.current.length > 0 ? "  ·  " + permissionsDialog.current : "")
-                color: Theme.ink
-                font.family: Theme.fontMono
-                font.pixelSize: Theme.fontSmall
+                font: Theme.typeMono
                 elide: Text.ElideMiddle
             }
             Flow {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                spacing: 6
+                spacing: Theme.space2
                 Repeater {
                     model: [{ mode: "755", hint: qsTr("everyone reads, the owner writes") },
                             { mode: "777", hint: qsTr("everyone reads and writes") },
@@ -1866,6 +1571,7 @@ Item {
                         text: modelData.mode
                         primary: modeField.text.trim() === modelData.mode
                         ToolTip.visible: hovered
+                        ToolTip.delay: Theme.tooltipDelay
                         ToolTip.text: modelData.hint
                         onClicked: modeField.text = modelData.mode
                     }
@@ -1873,13 +1579,11 @@ Item {
             }
             RowLayout {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                spacing: 10
+                spacing: Theme.space3
                 StyledField {
                     id: modeField
-                    Layout.preferredWidth: 110
-                    font.family: Theme.fontMono
+                    Layout.preferredWidth: Theme.space12 * 2
+                    mono: true
                     maximumLength: 4
                     inputMethodHints: Qt.ImhDigitsOnly
                     validator: RegularExpressionValidator { regularExpression: /[0-7]{0,4}/ }
@@ -1890,62 +1594,45 @@ Item {
                     Layout.fillWidth: true
                     text: permissionsDialog.lettersOf(modeField.text.trim())
                     color: Theme.textSecondary
-                    font.family: Theme.fontMono
-                    font.pixelSize: Theme.fontSmall
+                    font: Theme.typeMono
                 }
             }
             StyledCheck {
                 id: insideBox
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
                 visible: permissionsDialog.anyFolder
                 text: qsTr("Also everything inside the folders")
             }
             Text {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogMargin
-                Layout.rightMargin: Theme.dialogMargin
-                Layout.bottomMargin: Theme.dialogInner
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
-                font.pixelSize: Theme.fontCaption
+                font: Theme.typeCaption
                 text: qsTr("Sent as SITE CHMOD. Not every console's FTP server takes it; when one does not, nothing "
                            + "changes and the app says so.")
             }
         }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 10
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    minimumWidth: 100
-                    onClicked: permissionsDialog.close()
-                }
-                StyledButton {
-                    id: applyButton
-                    text: qsTr("Apply")
-                    primary: true
-                    minimumWidth: 110
-                    enabled: permissionsDialog.valid
-                    onClicked: {
-                        app.ftpChmod(permissionsDialog.targets, modeField.text.trim(), insideBox.checked)
-                        if (permissionsDialog.targets.length > 1)
-                            root.clearPicks()
-                        permissionsDialog.close()
-                    }
+        footer: GlassDialog.Footer {
+            StyledButton {
+                text: qsTr("Cancel")
+                onClicked: permissionsDialog.close()
+            }
+            StyledButton {
+                id: applyButton
+                text: qsTr("Apply")
+                primary: true
+                enabled: permissionsDialog.valid
+                onClicked: {
+                    app.ftpChmod(permissionsDialog.targets, modeField.text.trim(), insideBox.checked)
+                    if (permissionsDialog.targets.length > 1)
+                        root.clearPicks()
+                    permissionsDialog.close()
                 }
             }
         }
     }
 
     // A small text file of the console, to read and change in place.
-    Dialog {
+    GlassDialog {
         id: textEditor
         property string path: ""
         property string original: ""
@@ -1972,7 +1659,7 @@ Item {
                 textEditor.loading = false
                 if (error.length > 0) {
                     textEditor.close()
-                    notice.show(qsTr("Could not open it: %1").arg(error))
+                    toast.show(qsTr("Could not open it: %1").arg(error), true)
                     return
                 }
                 textEditor.windowsLines = text.indexOf("\r\n") >= 0
@@ -1989,33 +1676,16 @@ Item {
                     textEditor.close()
             }
         }
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(760, parent.width - 48)
-        height: Math.min(620, parent.height - 48)
-        modal: true
-        padding: 0
+        size: "large"
+        height: Math.min(Theme.dialogMaxHeight, parent ? parent.height - 2 * Theme.space6 : Theme.dialogMaxHeight)
         // With changes not saved, a stray Esc or click outside does not
         // throw them away: only Cancel or the close button do.
         closePolicy: textArea.text !== original ? Popup.NoAutoClose : (Popup.CloseOnEscape | Popup.CloseOnPressOutside)
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: Plate {
-            level: "secondary"
-            radius: Theme.radiusDialog
-            color: Theme.dialogFill
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-        }
-        header: DialogHeader {
-            eyebrow: qsTr("Console files")
-            title: textEditor.path
-            dialog: textEditor
-        }
+        eyebrow: qsTr("Console files")
+        title: textEditor.path
         contentItem: Item {
             ScrollView {
                 anchors.fill: parent
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                anchors.topMargin: 4
                 enabled: !textEditor.loading
                 TextArea {
                     id: textArea
@@ -2023,51 +1693,42 @@ Item {
                     textFormat: TextEdit.PlainText
                     wrapMode: TextEdit.NoWrap
                     selectByMouse: true
-                    color: Theme.text
-                    selectionColor: Theme.alpha(Theme.accent, 0.4)
-                    font.family: Theme.fontMono
-                    font.pixelSize: 13
+                    color: Theme.textPrimary
+                    selectionColor: Theme.selectionFill
+                    selectedTextColor: Theme.selectionText
+                    font: Theme.typeMono
                     placeholderText: textEditor.loading ? qsTr("Reading it from the console…") : ""
                     // Solid enough that nothing behind the dialog shows
                     // through the text.
                     background: Rectangle {
-                        color: Theme.light ? Qt.rgba(1, 1, 1, 0.94) : Qt.rgba(0, 0, 0, 0.30)
-                        border.color: Theme.light ? Theme.lightHairline : Theme.glassEdge
-                        radius: Theme.radiusField
+                        color: Theme.surfaceSunken
+                        border.width: Theme.hairline
+                        border.color: textArea.activeFocus ? Theme.accent : Theme.strokeControl
+                        radius: Theme.radiusRow
                     }
                 }
             }
         }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                Text {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: textEditor.saving ? qsTr("Saving on the console…")
-                        : textArea.text !== textEditor.original ? qsTr("Changed — saving puts it on the console.") : ""
-                    color: Theme.textSecondary
-                    font.pixelSize: 12
-                }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    onClicked: textEditor.close()
-                }
-                StyledButton {
-                    text: qsTr("Save on the console")
-                    iconName: "save"
-                    primary: true
-                    enabled: !textEditor.loading && !textEditor.saving && textArea.text !== textEditor.original
-                    onClicked: {
-                        textEditor.saving = true
-                        app.ftpSaveText(textEditor.path, textEditor.windowsLines
-                                        ? textArea.text.replace(/\r?\n/g, "\r\n") : textArea.text)
-                    }
+        footer: GlassDialog.Footer {
+            leading: ElideText {
+                text: textEditor.saving ? qsTr("Saving on the console…")
+                    : textArea.text !== textEditor.original ? qsTr("Changed — saving puts it on the console.") : ""
+                color: Theme.textSecondary
+                font: Theme.typeCaption
+            }
+            StyledButton {
+                text: qsTr("Cancel")
+                onClicked: textEditor.close()
+            }
+            StyledButton {
+                text: qsTr("Save on the console")
+                iconName: "save"
+                primary: true
+                enabled: !textEditor.loading && !textEditor.saving && textArea.text !== textEditor.original
+                onClicked: {
+                    textEditor.saving = true
+                    app.ftpSaveText(textEditor.path, textEditor.windowsLines
+                                    ? textArea.text.replace(/\r?\n/g, "\r\n") : textArea.text)
                 }
             }
         }

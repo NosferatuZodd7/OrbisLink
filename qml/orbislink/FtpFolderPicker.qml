@@ -8,7 +8,7 @@ import QtQuick.Controls
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-Dialog {
+GlassDialog {
     id: picker
 
     // Moving, or copying (the same tree; a copy may go into its own folder,
@@ -164,98 +164,69 @@ Dialog {
         }
     }
 
-    parent: Overlay.overlay
-    anchors.centerIn: parent
-    width: Math.min(parent ? parent.width - 48 : 720, 720)
-    height: Math.min(parent ? parent.height - 48 : 560, 560)
-    modal: true
-    padding: 0
-
-    Overlay.modal: Rectangle { color: Theme.scrim }
-
-    // A sheet of glass floating over the window, lit along its upper edge;
-    // it fades in and settles, without bouncing.
-    background: Plate {
-        level: "secondary"
-        radius: Theme.radiusDialog
-        color: Theme.dialogFill
-        border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-    }
-    enter: Transition {
-        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-        NumberAnimation { property: "scale"; from: 0.98; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-    }
-    exit: Transition {
-        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.fast; easing.type: Theme.easeOut }
-    }
-
-    header: DialogHeader {
-        eyebrow: qsTr("Console files")
-        title: picker.copying ? qsTr("Copy to…") : qsTr("Move to…")
-        dialog: picker
-    }
+    size: "large"
+    height: Math.min(Theme.dialogMaxHeight, parent ? parent.height - 2 * Theme.space6 : Theme.dialogMaxHeight)
+    eyebrow: qsTr("Console files")
+    title: picker.copying ? qsTr("Copy to…") : qsTr("Move to…")
 
     contentItem: ColumnLayout {
-        spacing: 12
+        spacing: Theme.space3
 
-        Text {
+        ElideText {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             text: qsTr("Where should %1 go?").arg(picker.movingName)
             color: Theme.textSecondary
-            font.pixelSize: 13
             elide: Text.ElideMiddle
         }
 
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            spacing: 12
+            spacing: Theme.space4
 
             // ── quick access
             ColumnLayout {
                 Layout.fillWidth: false
-                Layout.preferredWidth: 170
-                Layout.maximumWidth: 170
+                Layout.preferredWidth: Theme.sideNavWidth - Theme.space8
+                Layout.maximumWidth: Theme.sideNavWidth - Theme.space8
                 Layout.fillHeight: true
-                spacing: 2
+                spacing: Theme.space1
                 Eyebrow {
                     text: qsTr("Quick access")
-                    Layout.leftMargin: 4
-                    Layout.topMargin: 4
-                    Layout.bottomMargin: 6
+                    Layout.bottomMargin: Theme.space1
                 }
                 Repeater {
                     model: app.ftpShortcuts
                     ItemDelegate {
+                        id: shortcut
                         required property string modelData
                         readonly property string target: picker.norm(modelData)
+                        readonly property bool chosen: picker.norm(picker.selected) === target
                         Layout.fillWidth: true
-                        implicitHeight: 32
+                        implicitHeight: Theme.rowHeight
                         padding: 0
+                        leftPadding: Theme.space3
+                        rightPadding: Theme.space2
                         background: Rectangle {
-                            radius: height / 2
-                            color: picker.norm(picker.selected) === parent.target ? (Theme.light ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, 0.14))
-                                 : parent.hovered ? Theme.controlFill : "transparent"
+                            radius: Theme.radiusRow
+                            color: shortcut.chosen ? Theme.selectionFill : shortcut.hovered ? Theme.hoverFill : "transparent"
+                            FocusRing {
+                                visible: shortcut.visualFocus
+                                radius: Theme.radiusRow + gap
+                            }
                         }
                         contentItem: RowLayout {
-                            spacing: 8
-                            Item { implicitWidth: 2 }
+                            spacing: Theme.space2
                             Icon {
-                                name: modelData.indexOf("/mnt/") === 0 ? "hard-drive" : "folder"
-                                size: 15
-                                color: Theme.accent
+                                name: shortcut.modelData.indexOf("/mnt/") === 0 ? "hard-drive" : "folder"
+                                size: Theme.iconControl
+                                color: shortcut.chosen ? Theme.accentText : Theme.textSecondary
                             }
-                            Text {
+                            ElideText {
                                 Layout.fillWidth: true
-                                text: modelData
-                                color: Theme.text
-                                font.family: Theme.fontMono
-                                font.pixelSize: Theme.fontCaption
-                                elide: Text.ElideRight
+                                text: shortcut.modelData
+                                color: shortcut.chosen ? Theme.selectionText : Theme.textPrimary
+                                font: Theme.typeMonoSmall
                             }
                         }
                         onClicked: picker.reveal(target)
@@ -264,24 +235,17 @@ Dialog {
                 Item { Layout.fillHeight: true }
             }
 
-            Rectangle {
-                Layout.fillHeight: true
-                implicitWidth: 1
-                color: Theme.rule
-            }
-
-            // ── the tree, in a well of glass
+            // ── the tree, in a sunken well
             Plate {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 sunken: true
-                radius: Theme.radius
                 clip: true
 
                 ListView {
                     id: tree
                     anchors.fill: parent
-                    anchors.margins: 8
+                    anchors.margins: Theme.space2
                     model: rows
                     boundsBehavior: Flickable.StopAtBounds
                     ScrollBar.vertical: ScrollBar { }
@@ -299,25 +263,34 @@ Dialog {
                         readonly property bool blocked: picker.excluded(path)
                         readonly property bool current: picker.norm(picker.selected) === path
                         width: tree.width
-                        implicitHeight: 30
+                        implicitHeight: Theme.rowHeight
                         padding: 0
                         enabled: !blocked
-                        opacity: blocked ? 0.4 : 1.0
+                        opacity: blocked ? Theme.disabledOpacity : 1.0
                         background: Rectangle {
-                            radius: 10
-                            color: node.current ? (Theme.light ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, 0.14))
-                                 : node.hovered ? Theme.controlFill
-                                 : "transparent"
-                            border.width: node.current ? 1 : 0
-                            border.color: Theme.alpha(Theme.accent, 0.6)
+                            radius: Theme.radiusRow
+                            color: node.current ? Theme.selectionFill : node.hovered ? Theme.hoverFill : "transparent"
+                            Rectangle {
+                                visible: node.current
+                                x: 0
+                                y: Theme.space2
+                                width: Theme.markWidth
+                                height: parent.height - 2 * Theme.space2
+                                radius: width / 2
+                                color: Theme.selectionEdge
+                            }
+                            FocusRing {
+                                visible: node.visualFocus
+                                radius: Theme.radiusRow + gap
+                            }
                         }
                         contentItem: RowLayout {
-                            spacing: 6
-                            Item { implicitWidth: 4 + node.depth * 18 }
+                            spacing: Theme.space2
+                            Item { implicitWidth: Theme.space1 + node.depth * Theme.space4 }
                             // Opens / closes; turns while the folder is listed.
                             Item {
-                                implicitWidth: 18
-                                implicitHeight: 18
+                                implicitWidth: Theme.iconNav
+                                implicitHeight: Theme.iconNav
                                 // The chevron turns here; the icon's own
                                 // rotation is the spinner's.
                                 Item {
@@ -329,7 +302,7 @@ Dialog {
                                         visible: !node.empty
                                         name: node.loading ? "loader" : "chevron-right"
                                         spinning: node.loading
-                                        size: 14
+                                        size: Theme.iconInline
                                         color: Theme.textSecondary
                                     }
                                 }
@@ -342,16 +315,14 @@ Dialog {
                             }
                             Icon {
                                 name: node.depth === 0 ? "hard-drive" : node.expanded ? "folder-open" : "folder"
-                                size: 16
-                                color: node.current ? Theme.accent : Theme.alpha(Theme.accent, 0.8)
+                                size: Theme.iconControl
+                                color: node.current ? Theme.accentText : Theme.textSecondary
                             }
-                            Text {
+                            ElideText {
                                 Layout.fillWidth: true
                                 text: node.error.length > 0 ? node.name + "  —  " + node.error : node.name
-                                color: node.error.length > 0 ? Theme.error : node.current ? Theme.ink : Theme.text
-                                font.pixelSize: Theme.fontSmall + 1
-                                font.weight: node.current ? Font.DemiBold : Font.Normal
-                                elide: Text.ElideRight
+                                color: node.error.length > 0 ? Theme.errorText : node.current ? Theme.selectionText : Theme.textPrimary
+                                font: node.current ? Theme.typeBodyStrong : Theme.typeBody
                             }
                         }
                         onClicked: picker.selected = path
@@ -364,63 +335,49 @@ Dialog {
         // ── where it goes: the path in mono, under its label
         RowLayout {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            spacing: 10
+            spacing: Theme.space2
             Eyebrow {
                 text: qsTr("Destination")
-                color: Theme.textSecondary
             }
-            Icon { name: "folder-open"; size: 15; color: picker.canMove ? Theme.accent : Theme.warn }
-            Text {
+            Icon { name: "folder-open"; size: Theme.iconControl; color: picker.canMove ? Theme.accentText : Theme.warnText }
+            ElideText {
                 Layout.fillWidth: true
                 text: picker.canMove ? picker.selected
                     : picker.excluded(picker.norm(picker.selected))
                       ? qsTr("%1 — a folder cannot go inside itself").arg(picker.selected)
                       : qsTr("%1 — it is already here").arg(picker.selected)
-                color: picker.canMove ? Theme.ink : (Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn)
-                font.family: Theme.fontMono
-                font.pixelSize: Theme.fontSmall
+                color: picker.canMove ? Theme.textPrimary : Theme.warnText
+                font: Theme.typeMono
                 elide: Text.ElideMiddle
             }
         }
     }
 
-    footer: Item {
-        implicitHeight: Theme.dialogFooter
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: Theme.dialogInner
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            spacing: 10
-            StyledButton {
-                id: newFolderButton
-                text: qsTr("New folder")
-                iconName: "plus"
-                enabled: !picker.excluded(picker.norm(picker.selected))
-                onClicked: {
-                    newFolderName.text = ""
-                    newFolderError.text = ""
-                    newFolderPopup.open()
-                    newFolderName.forceActiveFocus()
-                }
+    footer: GlassDialog.Footer {
+        leading: StyledButton {
+            id: newFolderButton
+            text: qsTr("New folder")
+            iconName: "folder-plus"
+            subtle: true
+            enabled: !picker.excluded(picker.norm(picker.selected))
+            onClicked: {
+                newFolderName.text = ""
+                newFolderError.text = ""
+                newFolderPopup.open()
+                newFolderName.forceActiveFocus()
             }
-            Item { Layout.fillWidth: true }
-            StyledButton {
-                text: qsTr("Cancel")
-                minimumWidth: 100
-                onClicked: picker.close()
-            }
-            StyledButton {
-                text: picker.copying ? qsTr("Copy here") : qsTr("Move here")
-                primary: true
-                minimumWidth: 120
-                enabled: picker.canMove
-                onClicked: {
-                    picker.chosen(picker.norm(picker.selected))
-                    picker.close()
-                }
+        }
+        StyledButton {
+            text: qsTr("Cancel")
+            onClicked: picker.close()
+        }
+        StyledButton {
+            text: picker.copying ? qsTr("Copy here") : qsTr("Move here")
+            primary: true
+            enabled: picker.canMove
+            onClicked: {
+                picker.chosen(picker.norm(picker.selected))
+                picker.close()
             }
         }
     }
@@ -429,17 +386,12 @@ Dialog {
     Popup {
         id: newFolderPopup
         parent: picker.footer
-        x: Theme.dialogMargin
-        y: -height - 6
-        width: 320
-        padding: 14
+        x: Theme.dialogPadding
+        y: -height - Theme.space2
+        width: Math.min(Theme.listRowWidth, picker.width - 2 * Theme.dialogPadding)
+        padding: Theme.space4
         modal: false
-        background: Plate {
-            level: "secondary"
-            radius: 16
-            color: Theme.menuFill
-            border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-        }
+        background: ShelfTile.MenuGlass {}
         function create() {
             var name = newFolderName.text.trim()
             if (name.length === 0 || name.indexOf("/") >= 0)
@@ -447,17 +399,17 @@ Dialog {
             app.ftpCreateFolder(picker.childPath(picker.norm(picker.selected), name))
         }
         contentItem: ColumnLayout {
-            spacing: 8
-            Text {
+            spacing: Theme.space2
+            ElideText {
                 text: qsTr("New folder in %1").arg(picker.norm(picker.selected))
                 color: Theme.textSecondary
-                font.pixelSize: Theme.fontCaption
+                font: Theme.typeCaption
                 elide: Text.ElideMiddle
                 Layout.fillWidth: true
             }
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: Theme.space2
                 StyledField {
                     id: newFolderName
                     Layout.fillWidth: true
@@ -475,9 +427,9 @@ Dialog {
                 id: newFolderError
                 visible: text.length > 0
                 Layout.fillWidth: true
-                color: Theme.error
-                font.pixelSize: 11
-                wrapMode: Text.WordWrap
+                color: Theme.errorText
+                font: Theme.typeCaption
+                wrapMode: Text.Wrap
             }
         }
     }
