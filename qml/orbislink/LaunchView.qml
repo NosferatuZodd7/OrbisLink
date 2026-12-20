@@ -194,6 +194,7 @@ FocusScope {
                     }
                     Text {
                         id: addressText
+                        width: Math.ceil(implicitWidth)
                         anchors.baseline: nameText.baseline
                         text: view.card ? view.card.address : ""
                         color: Theme.onStageMuted
@@ -201,7 +202,7 @@ FocusScope {
                     }
                     Tag {
                         id: henTag
-                        anchors.verticalCenter: parent.verticalCenter
+                        y: Math.round((parent.height - height) / 2)
                         visible: view.card !== null && view.card.jailbreak.length > 0 && view.card.ftpAvailable
                         width: visible ? implicitWidth : 0
                         look: view.look
@@ -216,6 +217,7 @@ FocusScope {
                     spacing: Theme.space2
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
+                        width: Math.ceil(implicitWidth)
                         text: qsTr("Plays as")
                         color: Theme.onStageMuted
                         font: Theme.typeBody
@@ -289,6 +291,7 @@ FocusScope {
                         Layout.preferredWidth: content.width - resolutionChoice.x
                         spacing: Theme.space2
                         Text {
+                            width: Math.ceil(implicitWidth)
                             height: Theme.chipHeight
                             verticalAlignment: Text.AlignVCenter
                             text: view.busy ? qsTr("Cancel to change the quality.") : qsTr("Applies from this connection.")
