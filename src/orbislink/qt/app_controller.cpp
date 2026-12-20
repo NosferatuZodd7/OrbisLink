@@ -1174,6 +1174,15 @@ QVariantMap colorsToMap(const std::map<std::string, std::string> &colors)
 
 } // namespace
 
+std::set<std::string> AppController::queueTaskIds() const
+{
+	std::set<std::string> ids;
+	for(const auto &list : { queue_->tasks(), queue_->history() })
+		for(const QueueTask &task : list)
+			ids.insert(task.id);
+	return ids;
+}
+
 FtpClient::Config AppController::ftpClientConfig() const
 {
 	if(ftp_)

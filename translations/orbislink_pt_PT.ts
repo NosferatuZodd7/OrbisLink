@@ -9917,6 +9917,49 @@
         <source>Read only: change them on the console. Its network share settings are not read by this app.</source>
         <translation>Só de leitura: muda-as na consola. Esta app não lê as definições de partilhas de rede dele.</translation>
     </message>
+    <message>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="126"/>
+        <source>Delete</source>
+        <translation>Apagar</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="735"/>
+        <source>Unfinished uploads</source>
+        <translation>Envios por acabar</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="743"/>
+        <source>An image whose upload stopped and was taken off the transfers panel leaves its piece (.orbislink-part) in orbislink/staging on its drive.</source>
+        <translation>Uma imagem cujo envio parou e foi tirado do painel de transferências deixa o pedaço dela (.orbislink-part) em orbislink/staging, no disco dela.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="745"/>
+        <source>None found.</source>
+        <translation>Nenhum encontrado.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="755"/>
+        <source>Look for them</source>
+        <translation>Procurar</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="764"/>
+        <source>Delete…</source>
+        <translation>Apagar…</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="767"/>
+        <source>Delete %n unfinished upload(s)?</source>
+        <translation>
+            <numerusform>Apagar %n envio por acabar?</numerusform>
+            <numerusform>Apagar %n envios por acabar?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="769"/>
+        <source>Only the pieces listed are deleted. An upload from another PC still under way to this console is listed too: delete only while nothing is being sent to it.</source>
+        <translation>Só são apagados os pedaços da lista. Um envio de outro PC ainda em curso para esta consola também aparece: apaga só quando nada estiver a ser enviado para ela.</translation>
+    </message>
 </context>
 <context>
     <name>ShelfTile</name>
@@ -16751,6 +16794,19 @@ A instalação fica à espera na fila e continua sozinha quando um deles respond
         <translation>
             <numerusform>%n item na fila para %1 no painel de transferências. É pedido ao ShadowMountPlus que procure quando lá estiver.</numerusform>
             <numerusform>%n itens na fila para %1 no painel de transferências. É pedido ao ShadowMountPlus que procure quando lá estiverem.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/shadowmount_controller.cpp" line="878"/>
+        <source>%1 could not be deleted: %2</source>
+        <translation>Não foi possível apagar %1: %2</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/orbislink/qt/shadowmount_controller.cpp" line="892"/>
+        <source>%n leftover file(s) deleted.</source>
+        <translation>
+            <numerusform>%n ficheiro que sobrou apagado.</numerusform>
+            <numerusform>%n ficheiros que sobraram apagados.</numerusform>
         </translation>
     </message>
 </context>

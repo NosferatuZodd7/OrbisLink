@@ -1596,4 +1596,44 @@ bool InstallQueue::load(const std::string &path)
 	return fromJson(text);
 }
 
+std::vector<FtpEntry> leftoverImageStaging(FtpClient &ftp, const std::vector<std::string> &mountFolders,
+	const std::set<std::string> &owners)
+{
+	std::set<std::string> roots;
+	for(const std::string &folder : mountFolders)
+		if(!library::stagingFolderFor(folder).empty())
+			roots.insert(library::stagingFolderFor(folder));
+	std::vector<FtpEntry> found;
+	for(const std::string &root : roots)
+	{
+		std::vector<FtpEntry> folders;
+		if(!ftp.list(root, &folders).ok)
+			continue; // no staging folder on that drive
+		for(const FtpEntry &folder : folders)
+		{
+			std::vector<FtpEntry> files;
+			if(!folder.isDirectory || owners.count(folder.name) || !ftp.list(folder.path, &files).ok)
+				continue;
+			for(const FtpEntry &file : files)
+			{
+				std::string owner;
+				if(!file.isDirectory && library::isImageStagingPath(file.path, &owner) && !owners.count(owner))
+					found.push_back(file);
+			}
+		}
+	}
+	return found;
+}
+
+FtpResult removeLeftoverImageStaging(FtpClient &ftp, const std::string &path, const std::set<std::string> &owners)
+{
+	std::string owner;
+	if(!library::isImageStagingPath(path, &owner) || owners.count(owner))
+		return FtpResult::failure("not a leftover staging file: " + path);
+	const FtpResult removed = ftp.removeFile(path);
+	if(removed.ok)
+		ftp.removeDirectory(path.substr(0, path.find_last_of('/'))); // only goes when empty
+	return removed;
+}
+
 } // namespace orbislink

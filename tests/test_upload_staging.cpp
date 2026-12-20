@@ -5,7 +5,8 @@
 // staging name and is renamed into place, a game folder is put in place
 // whole, nothing already there is written over (even when the server has no
 // SIZE), a retry goes on from the bytes its own staging file holds, a
-// cancel leaves nothing behind, and a full disk is an error, not progress.
+// cancel leaves nothing behind, a full disk is an error, not progress, and
+// what a stopped upload left in staging is found and deleted alone.
 #include "fake_ftp_server.h"
 #include "orbislink/ftp/ftp_client.h"
 #include "orbislink/queue/install_queue.h"
@@ -16,6 +17,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <set>
 #include <memory>
 #include <thread>
 
@@ -259,6 +261,63 @@ ORBISLINK_TEST(a_game_folder_already_there_is_never_written_over)
 }
 
 TEST_MAIN()
+
+// What an upload stopped for good leaves in staging is found and deleted,
+// and nothing else is: not a part a queued task keeps for Retry, not
+// another file there, not a game folder's staging, not a file elsewhere.
+ORBISLINK_TEST(leftover_staging_parts_are_found_and_only_they_are_deleted)
+{
+	Rig rig;
+	test::FakeFtpServer::Faults full;
+	full.fullAfter = 1000;
+	rig.server.setFaults(full);
+	const std::string id = rig.send(writeLocal(rig.local / "Jogo.ffpkg", bytesOf(5000, 'k')));
+	CHECK(rig.ended(id).state == TaskState::Error);
+	rig.server.setFaults({});
+	const std::string kept = "/data/orbislink/staging/" + id + "/Jogo.ffpkg.orbislink-part";
+	CHECK(rig.server.hasFile(kept));
+
+	const std::string staging = "/data/orbislink/staging";
+	rig.server.makeFolder(staging + "/aaaa1111");
+	rig.server.putFile(staging + "/aaaa1111/Outro.exfat.orbislink-part", "x");
+	rig.server.putFile(staging + "/aaaa1111/notas.txt", "keep");
+	rig.server.makeFolder(staging + "/bbbb2222");
+	rig.server.putFile(staging + "/bbbb2222/Terceiro.ffpkg.orbislink-part", "y");
+	rig.server.makeFolder(staging + "/cafe0000/Jogo/sce_sys");
+	rig.server.putFile(staging + "/cafe0000/Jogo/eboot.bin", "g");
+	rig.server.putFile(staging + "/cafe0000/Jogo/sce_sys/param.json.orbislink-part", "p");
+	rig.server.putFile("/data/homebrew/Quarto.ffpkg.orbislink-part", "z");
+
+	std::set<std::string> owners;
+	for(const auto &list : { rig.queue->tasks(), rig.queue->history() })
+		for(const QueueTask &task : list)
+			owners.insert(task.id);
+	std::vector<std::string> found;
+	for(const FtpEntry &entry : leftoverImageStaging(*rig.ftp, { "/data/homebrew" }, owners))
+		found.push_back(entry.path);
+	std::sort(found.begin(), found.end());
+	CHECK_EQ(found.size(), size_t(2));
+	CHECK_EQ(found[0], staging + "/aaaa1111/Outro.exfat.orbislink-part");
+	CHECK_EQ(found[1], staging + "/bbbb2222/Terceiro.ffpkg.orbislink-part");
+
+	for(const std::string &path : { kept, staging + "/aaaa1111/notas.txt", staging + "/cafe0000/Jogo/eboot.bin",
+			 staging + "/cafe0000/Jogo/sce_sys/param.json.orbislink-part", std::string("/data/homebrew/Quarto.ffpkg.orbislink-part"),
+			 staging + "/aaaa1111/../bbbb2222/Terceiro.ffpkg.orbislink-part" })
+		CHECK(!removeLeftoverImageStaging(*rig.ftp, path, owners).ok);
+	for(const std::string &path : found)
+		CHECK(removeLeftoverImageStaging(*rig.ftp, path, owners).ok);
+	CHECK(!rig.server.hasFile(found[0]));
+	CHECK(!rig.server.hasFile(found[1]));
+	// Its owner's folder goes once empty, and only then.
+	CHECK(!rig.server.hasFolder(staging + "/bbbb2222"));
+	CHECK(rig.server.hasFolder(staging + "/aaaa1111"));
+	for(const std::string &path : { kept, staging + "/aaaa1111/notas.txt", staging + "/cafe0000/Jogo/eboot.bin",
+			 staging + "/cafe0000/Jogo/sce_sys/param.json.orbislink-part", std::string("/data/homebrew/Quarto.ffpkg.orbislink-part") })
+		CHECK(rig.server.hasFile(path));
+
+	// Taken off the queue, the failed upload's part is a leftover too.
+	CHECK(leftoverImageStaging(*rig.ftp, { "/data/homebrew" }, {}).size() == 1);
+}
 
 // A full disk on the console: the bytes the socket took are not progress.
 ORBISLINK_TEST(a_full_disk_is_an_error_and_not_progress)
