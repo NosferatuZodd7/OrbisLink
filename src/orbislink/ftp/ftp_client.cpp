@@ -769,11 +769,14 @@ FtpResult FtpClient::upload(const std::string &localPath, const std::string &rem
 		if(result.cancelled)
 			break;
 		// `reached` counts bytes handed to the socket, which the console may
-		// never have written (a full disk): only its own SIZE counts as headway,
-		// and the progress shown goes back to it.
+		// never have written (a full disk): its own SIZE counts as headway, and
+		// the progress shown goes back to it. A console that cannot answer yet
+		// (the Wi-Fi that cut the transfer still down) says nothing against the
+		// bytes sent; one that will not say (no SIZE) gives no headway.
 		int64_t remote = -1;
-		const bool sized = querySize(path, &remote).ok && remote >= 0;
-		const int64_t confirmed = sized ? std::min(reached, remote) : alreadyThere;
+		const FtpResult asked = querySize(path, &remote);
+		const bool sized = asked.ok && remote >= 0;
+		const int64_t confirmed = sized ? std::min(reached, remote) : !asked.ok && !asked.final ? reached : alreadyThere;
 		if(sized && progress)
 			progress(confirmed, localSize);
 		if(result.final)

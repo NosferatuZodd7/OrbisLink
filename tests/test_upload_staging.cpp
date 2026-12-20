@@ -5,7 +5,8 @@
 // staging name and is renamed into place, a game folder is put in place
 // whole, nothing already there is written over (even when the server has no
 // SIZE), a retry goes on from the bytes its own staging file holds, a
-// cancel leaves nothing behind, a full disk is an error, not progress, and
+// cancel leaves nothing behind, a full disk is an error, not progress, a
+// cut the console cannot answer about at once still counts as headway, and
 // what a stopped upload left in staging is found and deleted alone.
 #include "fake_ftp_server.h"
 #include "orbislink/ftp/ftp_client.h"
@@ -260,8 +261,6 @@ ORBISLINK_TEST(a_game_folder_already_there_is_never_written_over)
 	CHECK(rig.server.file("/data/homebrew/Jogo/eboot.bin") == "old");
 }
 
-TEST_MAIN()
-
 // What an upload stopped for good leaves in staging is found and deleted,
 // and nothing else is: not a part a queued task keeps for Retry, not
 // another file there, not a game folder's staging, not a file elsewhere.
@@ -365,3 +364,32 @@ ORBISLINK_TEST(a_full_disk_is_an_error_and_not_progress)
 	}
 	std::filesystem::remove_all(local.parent_path());
 }
+
+// A data connection cut over and over (flaky Wi-Fi), with the console not
+// answering for a moment right after each cut: every try still made
+// headway, so the upload goes on until it is whole.
+ORBISLINK_TEST(a_cut_the_console_cannot_answer_about_yet_still_counts_as_headway)
+{
+	const std::filesystem::path local = std::filesystem::path(".orbislink-test-cut") / "Jogo.ffpkg";
+	test::FakeFtpServer server;
+	server.start();
+	server.makeFolder("/data");
+	test::FakeFtpServer::Faults cuts;
+	cuts.dropEvery = 1536 << 10;
+	cuts.busyAfterDrop = true;
+	server.setFaults(cuts);
+	FtpClient::Config config;
+	config.host = "127.0.0.1";
+	config.port = server.port();
+	config.maxRetries = 1; // one try without headway ends it
+	FtpClient ftp(config);
+	const std::string image = bytesOf(5u << 20, 'c');
+	writeLocal(local, image);
+	const FtpResult result = ftp.upload(local.string(), "/data/Jogo.ffpkg", nullptr);
+	CHECK(result.ok);
+	CHECK(server.file("/data/Jogo.ffpkg") == image);
+	CHECK_EQ(server.count("APPE"), 3);
+	std::filesystem::remove_all(local.parent_path());
+}
+
+TEST_MAIN()

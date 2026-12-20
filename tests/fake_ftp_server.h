@@ -6,7 +6,8 @@
 // REST, STOR, APPE, RETR, LIST, MKD, RNFR/RNTO, DELE, RMD). Faults can be
 // set: a SIZE it does not know (as some console servers answer), a file
 // name it never takes, a drive that fills after so many bytes, a pause per
-// block, a read that fails.
+// block, a read that fails, a data connection cut every so many bytes
+// with the next SIZE refused.
 // Like most servers, RNTO writes over a file already there.
 
 #include "orbislink/net/socket_compat.h"
@@ -43,6 +44,8 @@ public:
 		int64_t fullAfter = -1;    // once this many bytes were taken: 552
 		int blockDelayMs = 0;      // a pause after each block received
 		bool brokenRead = false;   // RETR of a file that is there: 451
+		int64_t dropEvery = -1;    // each STOR/APPE: the data connection cut after this many bytes (426)
+		bool busyAfterDrop = false; // the first SIZE after such a cut: 421, and the connection closed
 	};
 
 	FakeFtpServer()
@@ -332,7 +335,13 @@ private:
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
 				const auto found = files_.find(path);
-				if(faults.noSize)
+				if(sizeBusy_)
+				{
+					sizeBusy_ = false;
+					reply(client, "421 too many connections");
+					open = false;
+				}
+				else if(faults.noSize)
 					reply(client, "502 not implemented");
 				else if(found == files_.end())
 					reply(client, "550 no such file");
@@ -368,6 +377,8 @@ private:
 				}
 				rest = 0;
 				bool full = false;
+				bool cut = false;
+				int64_t thisTime = 0;
 				for(;;)
 				{
 					const int got = static_cast<int>(recv(data, buffer, sizeof(buffer), 0));
@@ -380,12 +391,22 @@ private:
 					int64_t take = got;
 					if(faults_.fullAfter >= 0)
 						take = std::max<int64_t>(0, std::min<int64_t>(take, faults_.fullAfter - taken_));
+					const bool fullNow = take < got;
+					if(faults_.dropEvery >= 0)
+						take = std::min<int64_t>(take, faults_.dropEvery - thisTime);
 					files_[path].append(buffer, static_cast<size_t>(take));
 					taken_ += take;
 					received_ += take;
-					if(take < got)
+					thisTime += take;
+					if(fullNow)
 					{
 						full = true;
+						break;
+					}
+					if(faults_.dropEvery >= 0 && thisTime >= faults_.dropEvery)
+					{
+						cut = true;
+						sizeBusy_ = faults_.busyAfterDrop;
 						break;
 					}
 					if(faults_.blockDelayMs > 0)
@@ -396,7 +417,7 @@ private:
 					}
 				}
 				closeSocketHandle(data);
-				reply(client, full ? "552 disk full" : "226 done");
+				reply(client, full ? "552 disk full" : cut ? "426 connection cut" : "226 done");
 			}
 			else if(verb == "RETR")
 			{
@@ -545,6 +566,7 @@ private:
 	std::set<socket_t> clients_;
 	Faults faults_;
 	int64_t taken_ = 0;
+	bool sizeBusy_ = false;
 	std::map<std::string, std::string> files_;
 	std::set<std::string> folders_;
 	std::vector<std::string> log_;
