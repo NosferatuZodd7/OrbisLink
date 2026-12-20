@@ -153,7 +153,7 @@ ColumnLayout {
     Plate {
         Layout.fillWidth: true
         Layout.topMargin: Theme.space6
-        ornate: true
+        selected: true
         implicitHeight: makersColumn.implicitHeight + 56
         color: Theme.surfaceRaised
 

@@ -92,7 +92,6 @@ Item {
             : "package"
         // In step with the ring, at any size.
         size: Math.max(10, Math.round(loader.width * 0.45))
-        strokeWidth: 1.9
         color: loader.tone
     }
 

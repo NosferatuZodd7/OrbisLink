@@ -5,19 +5,18 @@
 // * "chrome"  — the sidebar and the toolbar band: translucent over the
 //               backdrop, a hairline edge lit along the top.
 // * "content" — the page pane and the docked transfers: the same, a little
-//               more opaque. (The old "primary".)
+//               more opaque.
 // * "raised"  — what sits inside a pane: a card, a group of settings, a list.
 //               Solid, so nothing translucent sits on something translucent.
-//               The default (the old "subtle").
+//               The default.
 // * "sunken"  — a well one step below its pane: a log, a file list, a track.
 //               (Also `sunken: true`.)
 // * "overlay" — menus, tooltips, toasts, a floating pane: with a shadow.
-//               (The old "secondary".)
 // * "dialog"  — a dialog's sheet, with the deepest shadow.
 // * "window"  — the one pane the application may sit in.
 //
 // * selected: what is chosen (the console in use): the selection fill and a
-//   stronger edge. (`ornate` is its old name.)
+//   stronger edge.
 // * glow: the soft glow under the console card in use.
 // * hoverable: a wash under the mouse.
 // * padding: the card padding its content keeps from the edge; children
@@ -29,20 +28,14 @@ Rectangle {
 
     property string level: "raised"
     property bool selected: false
-    property bool ornate: false
     property bool sunken: false
     property bool glow: false
     property bool hoverable: false
     property int padding: Theme.cardPadding
     readonly property bool hovered: hoverable && hover.hovered
 
-    // The old names of the levels still work.
-    readonly property string kind: sunken ? "sunken"
-                                 : level === "primary" ? "content"
-                                 : level === "secondary" ? "overlay"
-                                 : level === "subtle" ? "raised"
-                                 : level
-    readonly property bool chosen: selected || ornate
+    readonly property string kind: sunken ? "sunken" : level
+    readonly property bool chosen: selected
     readonly property bool floating: kind === "overlay" || kind === "dialog" || kind === "window"
     readonly property bool pane: kind === "chrome" || kind === "content" || kind === "window"
 
