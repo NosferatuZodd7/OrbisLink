@@ -11,7 +11,7 @@ import QtQuick.Layouts
 
 ColumnLayout {
     id: panel
-    spacing: 12
+    spacing: Theme.space3
 
     property bool followTail: true
     // The line the search last went to (for Enter, ↑ and ↓).
@@ -34,7 +34,7 @@ ColumnLayout {
 
     readonly property color stateColor: {
         if (klog.state === "connected") return Theme.ok
-        if (klog.state === "connecting") return Theme.accent
+        if (klog.state === "connecting") return Theme.info
         if (klog.state === "waiting") return Theme.warn
         return Theme.textSecondary
     }
@@ -49,82 +49,76 @@ ColumnLayout {
     }
 
     // The connection: where the log comes from, how it is going, and the
-    // button that starts or ends it.
+    // button that starts or ends it, on one card.
     Plate {
         Layout.fillWidth: true
-        Layout.leftMargin: Theme.dialogMargin
-        Layout.rightMargin: Theme.dialogMargin
-        Layout.topMargin: 4
-        Layout.preferredHeight: connectRow.implicitHeight + 24
-        radius: Theme.radius
-        color: Theme.light ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(1, 1, 1, 0.045)
+        implicitHeight: connectRow.implicitHeight + 2 * Theme.space3
 
         RowLayout {
             id: connectRow
-            anchors.fill: parent
-            anchors.leftMargin: 18
-            anchors.rightMargin: 12
-            spacing: 12
+            x: parent.padding
+            width: parent.width - 2 * parent.padding
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Theme.space3
 
             Rectangle {
                 Layout.alignment: Qt.AlignVCenter
-                width: 9
-                height: 9
-                radius: 4.5
+                implicitWidth: Theme.space2
+                implicitHeight: Theme.space2
+                radius: width / 2
                 color: panel.stateColor
                 SequentialAnimation on opacity {
-                    running: klog.state === "connecting"
+                    running: klog.state === "connecting" && Theme.loops
                     loops: Animation.Infinite
                     alwaysRunToEnd: true
-                    NumberAnimation { to: 0.3; duration: 500 }
-                    NumberAnimation { to: 1; duration: 500 }
+                    NumberAnimation { to: Theme.pulseDimOpacity; duration: Theme.slow }
+                    NumberAnimation { to: 1; duration: Theme.slow }
                 }
             }
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 3
-                Text {
+                spacing: 0
+                ElideText {
                     Layout.fillWidth: true
                     text: klog.status
-                    color: Theme.text
-                    font.pixelSize: Theme.fontSmall
-                    font.weight: Font.Medium
-                    elide: Text.ElideRight
+                    textFormat: Text.PlainText
+                    font: Theme.typeBodyStrong
                 }
                 Text {
                     Layout.fillWidth: true
                     visible: text.length > 0
                     text: klog.hint
+                    textFormat: Text.PlainText
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.fontCaption
+                    font: Theme.typeCaption
                     wrapMode: Text.WordWrap
                 }
-                Text {
+                ElideText {
                     Layout.fillWidth: true
                     visible: klog.hint.length === 0 && !klog.active
                     text: klog.address.length > 0
                           ? qsTr("Console in use: %1").arg(klog.address)
                           : qsTr("No console is in use.")
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.fontCaption
-                    elide: Text.ElideRight
+                    font: Theme.typeCaption
                 }
             }
             Text {
                 text: qsTr("Port")
                 color: Theme.textSecondary
-                font.pixelSize: Theme.fontSmall
+                font: Theme.typeBody
             }
             StyledField {
                 id: portField
-                Layout.preferredWidth: 84
+                Layout.preferredWidth: Theme.settingsNumberWidth
                 text: klog.port
+                mono: true
                 horizontalAlignment: Text.AlignHCenter
-                font.family: Theme.fontMono
                 inputMethodHints: Qt.ImhDigitsOnly
                 validator: IntValidator { bottom: 1; top: 65535 }
+                Accessible.name: qsTr("Port")
                 ToolTip.visible: portHover.hovered
-                ToolTip.delay: 600
+                ToolTip.delay: Theme.tooltipDelay
                 ToolTip.text: qsTr("klogsrv and GoldHEN: %1 · etaHEN: %2").arg(klog.defaultPort).arg(klog.etaHenPort)
                 HoverHandler { id: portHover }
                 onEditingFinished: {
@@ -133,19 +127,21 @@ ColumnLayout {
                     text = Qt.binding(function() { return klog.port })
                 }
             }
+            // The other usual port, in one click.
             StyledButton {
-                chip: true
                 text: klog.port === klog.etaHenPort ? String(klog.defaultPort) : String(klog.etaHenPort)
                 ToolTip.visible: hovered
-                ToolTip.delay: 600
+                ToolTip.delay: Theme.tooltipDelay
                 ToolTip.text: klog.port === klog.etaHenPort ? qsTr("Use klogsrv's and GoldHEN's port")
                                                             : qsTr("Use etaHEN's port")
+                Accessible.name: ToolTip.text
                 onClicked: klog.port = (klog.port === klog.etaHenPort ? klog.defaultPort : klog.etaHenPort)
             }
             StyledButton {
                 primary: !klog.active
                 iconName: klog.active ? "power" : "plug"
-                minimumWidth: 128
+                // One width for both words: the row does not move when it changes.
+                minimumWidth: Theme.settingsNumberWidth
                 text: klog.active ? qsTr("Disconnect") : qsTr("Connect")
                 enabled: klog.active || klog.address.length > 0
                 onClicked: klog.active ? klog.stop() : klog.start()
@@ -153,38 +149,25 @@ ColumnLayout {
         }
     }
 
-    // The tools over the lines: search on the left, the flow on the right.
-    Plate {
+    // The tools over the lines: the search on the left, the flow on the right
+    // (under the search when they do not fit beside it).
+    Item {
+        id: toolRow
         Layout.fillWidth: true
-        Layout.leftMargin: Theme.dialogMargin
-        Layout.rightMargin: Theme.dialogMargin
-        Layout.preferredHeight: toolRow.implicitHeight + 12
-        radius: height / 2
-        color: Theme.light ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(1, 1, 1, 0.045)
+        readonly property real leftNeed: searchField.Layout.minimumWidth + searchTools.implicitWidth - searchField.implicitWidth
+        readonly property bool stacked: width > 0 && leftNeed + Theme.space4 + flowTools.implicitWidth > width
+        implicitHeight: searchTools.implicitHeight + (stacked ? Theme.space3 + flowTools.implicitHeight : 0)
 
         RowLayout {
-            id: toolRow
-            // Room for "Only matching lines" in words: counted with them, so
-            // folding them does not unfold them again.
-            readonly property bool roomy: width >= implicitWidth
-                                          + (onlyMatching.text.length > 0 ? 0
-                                             : onlyMatchingMetrics.advanceWidth + onlyMatching.iconSize
-                                               + Theme.space2 + 2 * Theme.space3 - Theme.chipHeight)
-            anchors.fill: parent
-            anchors.leftMargin: 6
-            anchors.rightMargin: 16
-            spacing: 8
-            TextMetrics {
-                id: onlyMatchingMetrics
-                font: Theme.typeChip
-                text: onlyMatching.label
-            }
+            id: searchTools
+            width: toolRow.stacked ? toolRow.width : toolRow.width - flowTools.implicitWidth - Theme.space4
+            spacing: Theme.space2
             StyledField {
                 id: searchField
                 Layout.fillWidth: true
-                Layout.minimumWidth: 160
-                Layout.maximumWidth: 300
-                leftPadding: 38
+                Layout.minimumWidth: Theme.fieldNameWidth
+                Layout.maximumWidth: Theme.listRowWidth
+                search: true
                 placeholderText: qsTr("search the console's log")
                 text: klog.search
                 onTextChanged: klog.search = text
@@ -192,58 +175,49 @@ ColumnLayout {
                 Keys.onEnterPressed: (event) => panel.goToMatch(!(event.modifiers & Qt.ShiftModifier))
                 Keys.onUpPressed: panel.goToMatch(false)
                 Keys.onDownPressed: panel.goToMatch(true)
-                Icon {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 14
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: "search"
-                    size: 15
-                    color: Theme.textSecondary
-                }
             }
             StyledButton {
-                chip: true
                 iconName: "arrow-up"
                 enabled: klog.matchCount > 0
                 Accessible.name: qsTr("Previous match")
                 ToolTip.visible: hovered
-                ToolTip.delay: 600
+                ToolTip.delay: Theme.tooltipDelay
                 ToolTip.text: qsTr("Previous match")
                 onClicked: panel.goToMatch(false)
             }
             StyledButton {
-                chip: true
                 iconName: "arrow-down"
                 enabled: klog.matchCount > 0
                 Accessible.name: qsTr("Next match")
                 ToolTip.visible: hovered
-                ToolTip.delay: 600
+                ToolTip.delay: Theme.tooltipDelay
                 ToolTip.text: qsTr("Next match")
                 onClicked: panel.goToMatch(true)
             }
             Text {
                 visible: klog.search.length > 0
                 text: qsTr("Matches: %1").arg(klog.matchCount)
-                color: klog.matchCount > 0 ? Theme.textSecondary : Theme.warn
-                font.pixelSize: Theme.fontCaption
+                color: klog.matchCount > 0 ? Theme.textSecondary : Theme.warnText
+                font: Theme.typeCaption
             }
             StyledButton {
-                id: onlyMatching
-                readonly property string label: qsTr("Only matching lines")
-                chip: true
                 iconName: "filter"
-                // Its icon alone when the row is short (pt-PT): the words in the tooltip.
-                text: toolRow.roomy ? label : ""
-                Accessible.name: label
-                ToolTip.visible: hovered && text.length === 0
-                ToolTip.text: label
+                text: qsTr("Only matching lines")
                 primary: klog.filterOnly
                 enabled: klog.search.length > 0 || klog.filterOnly
+                Accessible.checkable: true
+                Accessible.checked: klog.filterOnly
                 onClicked: klog.filterOnly = !klog.filterOnly
             }
             Item { Layout.fillWidth: true }
+        }
+        RowLayout {
+            id: flowTools
+            x: toolRow.width - width
+            y: toolRow.stacked ? searchTools.implicitHeight + Theme.space3
+                               : Math.round((searchTools.implicitHeight - implicitHeight) / 2)
+            spacing: Theme.space2
             StyledButton {
-                chip: true
                 iconName: klog.paused ? "play" : "pause"
                 primary: klog.paused
                 text: klog.paused
@@ -252,7 +226,6 @@ ColumnLayout {
                 onClicked: klog.paused = !klog.paused
             }
             StyledButton {
-                chip: true
                 iconName: "trash"
                 text: qsTr("Clear")
                 enabled: klog.lineCount > 0 || klog.waitingLines > 0
@@ -261,7 +234,13 @@ ColumnLayout {
                     klog.clear()
                 }
             }
-            Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 20; color: Theme.glassEdge }
+            Rectangle {
+                Layout.leftMargin: Theme.space1
+                Layout.rightMargin: Theme.space1
+                Layout.preferredWidth: Theme.hairline
+                Layout.preferredHeight: Theme.space5
+                color: Theme.divider
+            }
             StyledCheck {
                 Layout.fillWidth: false
                 text: qsTr("Auto-scroll")
@@ -281,17 +260,13 @@ ColumnLayout {
     Plate {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        Layout.leftMargin: Theme.dialogMargin
-        Layout.rightMargin: Theme.dialogMargin
-        Layout.bottomMargin: 4
-        sunken: true
-        radius: Theme.radius
+        level: "sunken"
 
         ListView {
             id: items
             anchors.fill: parent
-            anchors.margins: 12
-            anchors.rightMargin: 6
+            anchors.margins: Theme.space3
+            anchors.rightMargin: Theme.space1
             clip: true
             model: klog.lines
             boundsBehavior: Flickable.StopAtBounds
@@ -308,26 +283,25 @@ ColumnLayout {
                 required property string text
                 required property bool match
                 required property bool selected
-                width: items.width - 10
-                implicitHeight: line.implicitHeight + 2
-                radius: 4
-                color: row.selected ? Theme.alpha(Theme.accent, Theme.light ? 0.22 : 0.30)
-                     : row.index === panel.currentMatch ? Theme.alpha(Theme.warn, 0.30)
-                     : row.match ? Theme.alpha(Theme.warn, Theme.light ? 0.12 : 0.14)
+                width: items.width - Theme.space3
+                implicitHeight: line.implicitHeight
+                radius: Theme.radiusRow / 2
+                // Picked lines on the selection fill; lines holding the search
+                // on the warning's, the one gone to twice over.
+                color: row.selected ? Theme.selectionFill
+                     : row.index === panel.currentMatch ? Theme.over(Theme.warnFill, Theme.warnFill)
+                     : row.match ? Theme.warnFill
                      : "transparent"
                 Text {
                     id: line
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.leftMargin: 4
-                    anchors.rightMargin: 4
-                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.leftMargin: Theme.space1
+                    anchors.rightMargin: Theme.space1
                     text: row.text.length > 0 ? row.text : " "
                     textFormat: Text.PlainText
-                    color: Theme.text
-                    font.family: Theme.fontMono
-                    font.pixelSize: Theme.fontCaption
-                    lineHeight: 1.1
+                    color: row.selected ? Theme.selectionText : Theme.textPrimary
+                    font: Theme.typeMonoSmall
                     wrapMode: Text.WrapAnywhere
                 }
                 MouseArea {
@@ -349,51 +323,31 @@ ColumnLayout {
             }
         }
 
-        // Empty: a faint icon and what to do.
-        Column {
+        // Empty: what to do, in the well's place.
+        StateView {
             anchors.centerIn: parent
-            width: Math.min(parent.width - 60, 460)
+            width: Math.min(parent.width - 2 * Theme.space6, Theme.stateViewWidth)
             visible: items.count === 0
-            spacing: 10
-            Icon {
-                anchors.horizontalCenter: parent.horizontalCenter
-                name: "terminal"
-                size: 22
-                color: Theme.alpha(Theme.textSecondary, 0.6)
-            }
-            Text {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-                text: klog.filterOnly && klog.lineCount > 0
-                      ? qsTr("No line holds \"%1\".").arg(klog.search)
-                      : klog.state === "connected"
-                        ? qsTr("Connected. Waiting for the console to write something.")
-                        : qsTr("Connect to see the console's kernel log as it is written. A klog server must be running on the console (klogsrv, GoldHEN's or etaHEN's).")
-                color: Theme.textSecondary
-                font.pixelSize: Theme.fontSmall
-            }
+            kind: "empty"
+            iconName: "terminal"
+            text: klog.filterOnly && klog.lineCount > 0
+                  ? qsTr("No line holds \"%1\".").arg(klog.search)
+                  : klog.state === "connected"
+                    ? qsTr("Connected. Waiting for the console to write something.")
+                    : qsTr("Connect to see the console's kernel log as it is written. A klog server must be running on the console (klogsrv, GoldHEN's or etaHEN's).")
         }
 
-        // Paused with lines waiting: say so over the bottom of the well.
-        Rectangle {
+        // Paused with lines waiting: said on a tag over the foot of the well.
+        Tag {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 12
+            anchors.bottomMargin: Theme.space3
             visible: klog.paused
-            width: pausedText.implicitWidth + 28
-            height: 28
-            radius: 14
-            color: Theme.alpha(Theme.warn, Theme.light ? 0.85 : 0.9)
-            Text {
-                id: pausedText
-                anchors.centerIn: parent
-                text: klog.waitingLines > 0 ? qsTr("Paused, lines waiting: %1").arg(klog.waitingLines)
-                                            : qsTr("Paused")
-                color: Theme.textOnHen
-                font.pixelSize: Theme.fontSmall
-                font.weight: Font.DemiBold
-            }
+            tone: "warn"
+            solid: true
+            maximumWidth: parent.width - 2 * Theme.space3
+            text: klog.waitingLines > 0 ? qsTr("Paused, lines waiting: %1").arg(klog.waitingLines)
+                                        : qsTr("Paused")
         }
     }
 

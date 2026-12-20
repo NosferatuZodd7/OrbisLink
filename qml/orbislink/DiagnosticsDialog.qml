@@ -4,20 +4,23 @@
 // application is doing (above all Remote Play, which has many steps and
 // can fail at any of them), and producing a file that can be attached
 // to a message without having to explain anything.
+//
+// On the dialog shell: the two logs as tabs; over each, its tools on one
+// line (a search field and filters on the left, how the log runs on the
+// right; the right part goes under the left one when they do not fit);
+// the lines in a sunken well in the mono; the ways to take the log away in
+// the footer, with the file's path (or the console log's count) beside them.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Dialogs
 
-Dialog {
+GlassDialog {
     id: dialog
-    parent: Overlay.overlay
-    anchors.centerIn: parent
-    width: Math.min(parent ? parent.width - 60 : 900, 900)
-    height: Math.min(parent ? parent.height - 60 : 620, 620)
-    modal: true
-    padding: 0
+    size: "xl"
+    title: qsTr("Log and diagnostics")
+    height: Math.min(Theme.dialogMaxHeight, parent ? parent.height - 2 * Theme.space6 : Theme.dialogMaxHeight)
 
     property bool followTail: true
     // 0: this application's log; 1: the console's own (klog).
@@ -25,64 +28,42 @@ Dialog {
     // What the last export of the console's log did, for a few seconds.
     property string klogNote: ""
     property bool klogNoteError: false
+    // The words searched for, and which lines by their level: "", "WARNING" or "ERROR".
     property string filter: ""
-    // How many warnings and errors the lines on screen hold, for the strip
-    // of figures at the top.
+    property string level: ""
+    // How many warnings and errors the lines hold, for the filters' counts.
     property int warnCount: 0
     property int errorCount: 0
 
     function isError(level) { return level === "ERRO" || level === "ERROR" }
     function isWarning(level) { return level === "AVISO" || level === "WARNING" }
 
-    // A nearly opaque modal: with the panels' transparency, what is behind
-    // would show through the box, and a box asking for a decision must not
-    // be a window.
-    Overlay.modal: Rectangle { color: Theme.scrim }
-
-    // A large sheet of glass floating over the window: nearly opaque, lit
-    // along its upper edge, with a sheen from the top and a soft shadow.
-    background: Plate {
-        level: "secondary"
-        radius: Theme.radiusDialog
-        color: Theme.dialogFill
-        border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-    }
-
-    // It fades in and settles, without bouncing.
-    enter: Transition {
-        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-        NumberAnimation { property: "scale"; from: 0.98; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-    }
-    exit: Transition {
-        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.fast; easing.type: Theme.easeOut }
-    }
-
-    // On paper the state colours are too light to read as text: a shade darker.
     function levelColor(level) {
-        if (level === "ERRO" || level === "ERROR")
-            return Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error
-        if (level === "AVISO" || level === "WARNING")
-            return Theme.light ? Qt.darker(Theme.warn, 1.35) : Theme.warn
+        if (isError(level)) return Theme.errorText
+        if (isWarning(level)) return Theme.warnText
         if (level === "DEBUG") return Theme.textSecondary
-        return Theme.text
+        return Theme.textPrimary
     }
 
-    // The list shows "shown": the lines that match the filter, each with the
+    // The list shows "shown": the lines that match the filters, each with the
     // serial of its line in "lines" (hiding delegates instead relaid the
     // whole list out on every keystroke).
     property int serial: 0
-    function matches(message) {
+    function matches(message, lineLevel) {
+        if (level === "ERROR" && !isError(lineLevel)) return false
+        if (level === "WARNING" && !isWarning(lineLevel)) return false
         return filter.length === 0 || message.toLowerCase().indexOf(filter.toLowerCase()) >= 0
     }
     function refilter() {
         shown.clear()
         for (var i = 0; i < lines.count; ++i) {
             var line = lines.get(i)
-            if (matches(line.message))
+            if (matches(line.message, line.level))
                 shown.append({ "message": line.message, "level": line.level, "n": line.n })
         }
     }
     onFilterChanged: refilter()
+    onLevelChanged: refilter()
 
     function load() {
         lines.clear()
@@ -98,17 +79,17 @@ Dialog {
 
     // Lines coming from the log already carry "date [level] text".
     function append(line) {
-        var level = ""
+        var lineLevel = ""
         var openAt = line.indexOf("[")
         var closeAt = line.indexOf("]")
         if (openAt > 0 && closeAt > openAt)
-            level = line.substring(openAt + 1, closeAt)
+            lineLevel = line.substring(openAt + 1, closeAt)
         var n = serial++
-        lines.append({ "message": line, "level": level, "n": n })
-        if (matches(line))
-            shown.append({ "message": line, "level": level, "n": n })
-        if (isError(level)) errorCount++
-        else if (isWarning(level)) warnCount++
+        lines.append({ "message": line, "level": lineLevel, "n": n })
+        if (matches(line, lineLevel))
+            shown.append({ "message": line, "level": lineLevel, "n": n })
+        if (isError(lineLevel)) errorCount++
+        else if (isWarning(lineLevel)) warnCount++
         while (lines.count > 2000) {
             var gone = lines.get(0)
             if (isError(gone.level)) errorCount--
@@ -137,352 +118,245 @@ Dialog {
         }
     }
 
-    header: DialogHeader {
-        eyebrow: qsTr("Diagnostics")
-        title: qsTr("Log and diagnostics")
-        dialog: dialog
-    }
-
-    footer: Item {
-        implicitHeight: dialog.tab === 0 ? Math.max(Theme.dialogFooter, appFooter.implicitHeight + 2 * Theme.dialogInner)
-                                         : Theme.dialogFooter
-        // The log's path beside the buttons; on a line of its own above them
-        // when they leave it no room (pt-PT, 150 %). The buttons wrap onto a
-        // second line when even a line of their own is too narrow.
-        Item {
-            id: appFooter
-            readonly property bool stacked: appButtons.rowWidth + 200 > width
-            visible: dialog.tab === 0
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            implicitHeight: stacked ? appPath.implicitHeight + Theme.space2 + appButtons.height
-                                    : appButtons.height
+    footer: GlassDialog.Footer {
+        // This application's log: where its file is. The console's: what is
+        // kept, or what the last export did.
+        leading: [
             RowLayout {
-                id: appPath
-                anchors.left: parent.left
-                anchors.right: appFooter.stacked ? parent.right : appButtons.left
-                anchors.rightMargin: appFooter.stacked ? 0 : Theme.space2
-                y: appFooter.stacked ? 0 : Math.round((appButtons.height - height) / 2)
+                visible: dialog.tab === 0
+                Layout.fillWidth: true
                 spacing: Theme.space2
                 Icon {
                     name: "file"
                     size: Theme.iconInline
                     color: Theme.textSecondary
                 }
-                Text {
+                ElideText {
                     Layout.fillWidth: true
                     text: app.logFilePath()
+                    textFormat: Text.PlainText
                     color: Theme.textSecondary
-                    font.family: Theme.fontMono
-                    font.pixelSize: Theme.fontCaption
+                    font: Theme.typeMonoSmall
                     elide: Text.ElideMiddle
-                    ToolTip.visible: pathHover.hovered && truncated
-                    ToolTip.text: text
-                    HoverHandler { id: pathHover }
                 }
-            }
-            Flow {
-                id: appButtons
-                readonly property real rowWidth: copyButton.implicitWidth + reportButton.implicitWidth
-                                                 + saveToButton.implicitWidth + desktopButton.implicitWidth + 3 * spacing
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                width: Math.min(parent.width, rowWidth)
-                spacing: Theme.space2
-                StyledButton {
-                    id: copyButton
-                    text: qsTr("Copy everything")
-                    iconName: "copy"
-                    onClicked: app.copyDiagnosticsToClipboard()
-                }
-                // Opt-in: addresses, MAC addresses, ids and names taken out.
-                StyledButton {
-                    id: reportButton
-                    text: qsTr("Save a report to share")
-                    iconName: "shield-check"
-                    ToolTip.visible: hovered
-                    ToolTip.delay: 400
-                    ToolTip.text: qsTr("Saves the report to the desktop with addresses, MAC addresses, ids and names "
-                                       + "taken out. Read it before you send it.")
-                    onClicked: {
-                        var path = app.exportSharedReport("")
-                        if (path.length > 0)
-                            app.openLocalFolder(path)
-                    }
-                }
-                StyledButton {
-                    id: saveToButton
-                    text: qsTr("Save to…")
-                    iconName: "folder"
-                    onClicked: diagnosticsDestination.open()
-                }
-                StyledButton {
-                    id: desktopButton
-                    text: qsTr("Save to the desktop")
-                    iconName: "save"
-                    primary: true
-                    onClicked: {
-                        var path = app.exportDiagnostics("")
-                        if (path.length > 0)
-                            app.openLocalFolder(path)
-                    }
-                }
-            }
-        }
-        // The console's log: what is kept, and ways to take it away.
-        RowLayout {
-            visible: dialog.tab === 1
-            anchors.fill: parent
-            anchors.margins: Theme.dialogInner
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            spacing: 8
-            Icon {
-                name: "terminal"
-                size: 14
-                color: Theme.textSecondary
-            }
+            },
             Text {
+                visible: dialog.tab === 1
                 Layout.fillWidth: true
                 text: dialog.klogNote.length > 0 ? dialog.klogNote : (klog.droppedLines > 0
                        ? qsTr("%1 lines kept (the newest %2); %3 older ones dropped")
                              .arg(klog.lineCount).arg(klog.maxLines).arg(klog.droppedLines)
                        : qsTr("%1 lines kept (the newest %2)").arg(klog.lineCount).arg(klog.maxLines))
                       + (klog.hasSelection ? "  ·  " + qsTr("Ctrl+C copies the selected lines") : "")
-                color: dialog.klogNoteError ? (Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error) : Theme.textSecondary
-                font.pixelSize: Theme.fontCaption
-                elide: Text.ElideMiddle
+                textFormat: Text.PlainText
+                color: dialog.klogNoteError ? Theme.errorText : Theme.textSecondary
+                font: Theme.typeCaption
+                wrapMode: Text.WordWrap
             }
-            StyledButton {
-                text: qsTr("Copy selected")
-                iconName: "copy"
-                enabled: klog.hasSelection
-                onClicked: klog.copySelection()
-            }
-            StyledButton {
-                text: qsTr("Copy all")
-                iconName: "copy"
-                enabled: klog.lineCount > 0 || klog.waitingLines > 0
-                onClicked: klog.copyAll()
-            }
-            StyledButton {
-                text: qsTr("Export…")
-                iconName: "save"
-                primary: true
-                enabled: klog.lineCount > 0 || klog.waitingLines > 0
-                onClicked: {
-                    klogExport.currentFile = klog.suggestedFile()
-                    klogExport.open()
-                }
+        ]
+        StyledButton {
+            visible: dialog.tab === 0
+            text: qsTr("Copy everything")
+            iconName: "copy"
+            onClicked: app.copyDiagnosticsToClipboard()
+        }
+        // Opt-in: addresses, MAC addresses, ids and names taken out.
+        StyledButton {
+            visible: dialog.tab === 0
+            text: qsTr("Save a report to share")
+            iconName: "shield-check"
+            ToolTip.visible: hovered
+            ToolTip.delay: Theme.tooltipDelay
+            ToolTip.text: qsTr("Saves the report to the desktop with addresses, MAC addresses, ids and names "
+                               + "taken out. Read it before you send it.")
+            onClicked: {
+                var path = app.exportSharedReport("")
+                if (path.length > 0)
+                    app.openLocalFolder(path)
             }
         }
-    }
-
-    // A figure of the log on a quiet pane of glass, as the dashboard shows
-    // its own: the number large, what it counts in small capitals. A click
-    // shows only those lines (a second click shows everything again).
-    component StatTile: Plate {
-        id: tile
-        property string label: ""
-        property int value: 0
-        property color tone: Theme.ink
-        property string filterKey: ""
-        readonly property bool chosen: filterKey.length > 0 && dialog.filter === filterKey
-        Layout.fillWidth: true
-        Layout.preferredHeight: 64
-        hoverable: filterKey.length > 0
-        color: chosen ? (Theme.light ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, 0.14))
-                      : Theme.light ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(1, 1, 1, hovered ? 0.07 : 0.045)
-        Accessible.role: filterKey.length > 0 ? Accessible.Button : Accessible.StaticText
-        Accessible.name: label + ": " + value
-        ColumnLayout {
-            anchors.left: parent.left
-            anchors.leftMargin: 18
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
-            Eyebrow { text: tile.label; color: Theme.textSecondary }
-            Text {
-                text: tile.value
-                color: tile.value > 0 ? (Theme.light ? Qt.darker(tile.tone, 1.3) : tile.tone) : Theme.ink
-                font.family: Theme.fontMono
-                font.pixelSize: Theme.fontHeading
-                font.weight: Font.DemiBold
+        StyledButton {
+            visible: dialog.tab === 0
+            text: qsTr("Save to…")
+            iconName: "folder"
+            onClicked: diagnosticsDestination.open()
+        }
+        StyledButton {
+            visible: dialog.tab === 0
+            text: qsTr("Save to the desktop")
+            iconName: "save"
+            primary: true
+            onClicked: {
+                var path = app.exportDiagnostics("")
+                if (path.length > 0)
+                    app.openLocalFolder(path)
             }
         }
-        MouseArea {
-            anchors.fill: parent
-            enabled: tile.filterKey.length > 0
-            cursorShape: Qt.PointingHandCursor
-            onClicked: dialog.filter = tile.chosen ? "" : tile.filterKey
+        StyledButton {
+            visible: dialog.tab === 1
+            text: qsTr("Copy selected")
+            iconName: "copy"
+            enabled: klog.hasSelection
+            onClicked: klog.copySelection()
+        }
+        StyledButton {
+            visible: dialog.tab === 1
+            text: qsTr("Copy all")
+            iconName: "copy"
+            enabled: klog.lineCount > 0 || klog.waitingLines > 0
+            onClicked: klog.copyAll()
+        }
+        StyledButton {
+            visible: dialog.tab === 1
+            text: qsTr("Export…")
+            iconName: "save"
+            primary: true
+            enabled: klog.lineCount > 0 || klog.waitingLines > 0
+            onClicked: {
+                klogExport.currentFile = klog.suggestedFile()
+                klogExport.open()
+            }
         }
     }
 
     contentItem: ColumnLayout {
-        spacing: 12
+        spacing: Theme.space3
 
-        // Which log: this application's, or the console's own.
-        TabBar {
-            Layout.fillWidth: false
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            currentIndex: dialog.tab
-            onCurrentIndexChanged: dialog.tab = currentIndex
-            spacing: 0
-            background: ShelfTile.TabTrack {}
-            StyledTab {
-                // As wide as its name: the two names differ in length.
-                width: implicitWidth
-                text: qsTr("Application log")
+        // Which log: this application's, or the console's own. The hairline
+        // runs the body's width.
+        Item {
+            Layout.fillWidth: true
+            implicitHeight: logTabs.implicitHeight
+            ShelfTile.TabTrack {
+                width: parent.width
+                height: logTabs.height
             }
-            StyledTab {
-                // As wide as its name: the two names differ in length.
-                width: implicitWidth
-                text: klog.active ? qsTr("Console log (klog) ●") : qsTr("Console log (klog)")
+            TabBar {
+                id: logTabs
+                width: Math.min(implicitWidth, parent.width)
+                currentIndex: dialog.tab
+                onCurrentIndexChanged: dialog.tab = currentIndex
+                spacing: 0
+                background: null
+                StyledTab {
+                    // As wide as its name: the two names differ in length.
+                    width: implicitWidth
+                    text: qsTr("Application log")
+                }
+                StyledTab {
+                    width: implicitWidth
+                    text: klog.active ? qsTr("Console log (klog) ●") : qsTr("Console log (klog)")
+                }
             }
         }
 
         StackLayout {
-        Layout.fillWidth: true
-        Layout.fillHeight: true
-        currentIndex: dialog.tab
-
-        ColumnLayout {
-        spacing: 12
-
-        // The figures: lines, warnings, errors; and how the log runs.
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            Layout.topMargin: 4
-            spacing: 10
-            StatTile { label: qsTr("Lines"); value: lines.count }
-            StatTile { label: qsTr("Warnings"); value: dialog.warnCount; tone: Theme.warn; filterKey: "WARNING" }
-            StatTile { label: qsTr("Errors"); value: dialog.errorCount; tone: Theme.error; filterKey: "ERROR" }
-        }
-
-        // The tools over the log, on a glass bar: what to show on the left,
-        // how the log runs on the right.
-        Plate {
-            Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            Layout.preferredHeight: toolRow.implicitHeight + 12
-            radius: height / 2
-            color: Theme.light ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(1, 1, 1, 0.045)
-
-            RowLayout {
-                id: toolRow
-                anchors.fill: parent
-                anchors.leftMargin: 6
-                anchors.rightMargin: 16
-                spacing: 8
-                StyledField {
-                    id: filterField
-                    Layout.fillWidth: true
-                    Layout.maximumWidth: 360
-                    leftPadding: 38
-                    placeholderText: qsTr("Filter the lines")
-                    text: dialog.filter
-                    onTextChanged: dialog.filter = text
-                    Icon {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 14
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: "search"
-                        size: 15
-                        color: Theme.textSecondary
-                    }
-                }
-                StyledButton {
-                    chip: true
-                    iconName: "alert"
-                    text: qsTr("Errors only")
-                    primary: dialog.filter === "ERROR"
-                    onClicked: dialog.filter = dialog.filter === "ERROR" ? "" : "ERROR"
-                }
-                StyledButton {
-                    chip: true
-                    text: qsTr("Clear filter")
-                    enabled: dialog.filter.length > 0
-                    onClicked: dialog.filter = ""
-                }
-                Item { Layout.fillWidth: true }
-                StyledCheck {
-                    Layout.fillWidth: false
-                    text: qsTr("Remote Play detail")
-                    checked: app.streamVerbose()
-                    onCheckedChanged: app.setStreamVerbose(checked)
-                }
-                Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 20; color: Theme.glassEdge }
-                StyledCheck {
-                    Layout.fillWidth: false
-                    text: qsTr("Follow the tail")
-                    checked: dialog.followTail
-                    onCheckedChanged: dialog.followTail = checked
-                }
-            }
-        }
-
-        // The log itself, in a well one step below the sheet, in the mono.
-        Plate {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            Layout.bottomMargin: 4
-            sunken: true
-            radius: Theme.radius
+            currentIndex: dialog.tab
 
-            ListView {
-                id: items
-                anchors.fill: parent
-                anchors.margins: 16
-                anchors.rightMargin: 6
-                clip: true
-                model: shown
-                spacing: 2
-                ScrollBar.vertical: ScrollBar { }
+            ColumnLayout {
+                spacing: Theme.space3
 
-                delegate: Text {
-                    width: items.width - 10
-                    text: model.message
-                    color: dialog.levelColor(model.level)
-                    font.family: Theme.fontMono
-                    font.pixelSize: Theme.fontCaption
-                    lineHeight: 1.1
-                    wrapMode: Text.WrapAnywhere
+                // What to show on the left, how the log runs on the right.
+                Item {
+                    id: toolRow
+                    Layout.fillWidth: true
+                    readonly property real leftNeed: filterField.Layout.minimumWidth + Theme.space2 + levels.implicitWidth
+                    readonly property bool stacked: width > 0 && leftNeed + Theme.space4 + runTools.implicitWidth > width
+                    implicitHeight: leftTools.implicitHeight + (stacked ? Theme.space3 + runTools.implicitHeight : 0)
+
+                    RowLayout {
+                        id: leftTools
+                        width: toolRow.stacked ? toolRow.width : toolRow.width - runTools.implicitWidth - Theme.space4
+                        spacing: Theme.space2
+                        StyledField {
+                            id: filterField
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: Theme.fieldNameWidth
+                            Layout.maximumWidth: Theme.listRowWidth
+                            search: true
+                            placeholderText: qsTr("Filter the lines")
+                            text: dialog.filter
+                            onTextChanged: dialog.filter = text
+                        }
+                        // Every line, or only the warnings or the errors, with how many there are.
+                        SegmentedControl {
+                            id: levels
+                            model: [qsTr("All (%1)").arg(lines.count), qsTr("Warnings (%1)").arg(dialog.warnCount),
+                                    qsTr("Errors (%1)").arg(dialog.errorCount)]
+                            currentIndex: dialog.level === "WARNING" ? 1 : dialog.level === "ERROR" ? 2 : 0
+                            onActivated: (index) => dialog.level = ["", "WARNING", "ERROR"][index]
+                        }
+                        Item { Layout.fillWidth: true }
+                    }
+                    RowLayout {
+                        id: runTools
+                        x: toolRow.width - width
+                        y: toolRow.stacked ? leftTools.implicitHeight + Theme.space3
+                                           : Math.round((leftTools.implicitHeight - implicitHeight) / 2)
+                        spacing: Theme.space3
+                        StyledCheck {
+                            Layout.fillWidth: false
+                            text: qsTr("Remote Play detail")
+                            checked: app.streamVerbose()
+                            onCheckedChanged: app.setStreamVerbose(checked)
+                        }
+                        Rectangle {
+                            Layout.preferredWidth: Theme.hairline
+                            Layout.preferredHeight: Theme.space5
+                            color: Theme.divider
+                        }
+                        StyledCheck {
+                            Layout.fillWidth: false
+                            text: qsTr("Follow the tail")
+                            checked: dialog.followTail
+                            onCheckedChanged: dialog.followTail = checked
+                        }
+                    }
+                }
+
+                // The log itself, in a well one step below the sheet, in the mono.
+                Plate {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    level: "sunken"
+
+                    ListView {
+                        id: items
+                        anchors.fill: parent
+                        anchors.margins: Theme.space3
+                        anchors.rightMargin: Theme.space1
+                        clip: true
+                        model: shown
+                        boundsBehavior: Flickable.StopAtBounds
+                        ScrollBar.vertical: ScrollBar { }
+
+                        delegate: Text {
+                            width: items.width - Theme.space3
+                            text: model.message
+                            textFormat: Text.PlainText
+                            color: dialog.levelColor(model.level)
+                            font: Theme.typeMonoSmall
+                            wrapMode: Text.WrapAnywhere
+                        }
+                    }
+
+                    StateView {
+                        anchors.centerIn: parent
+                        width: Math.min(parent.width - 2 * Theme.space6, Theme.stateViewWidth)
+                        visible: lines.count === 0
+                        kind: "empty"
+                        iconName: "file"
+                        text: qsTr("Nothing logged yet.")
+                    }
                 }
             }
 
-            // Empty: a faint icon and one line.
-            Column {
-                anchors.centerIn: parent
-                visible: lines.count === 0
-                spacing: 10
-                Icon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    name: "file"
-                    size: 22
-                    color: Theme.alpha(Theme.textSecondary, 0.6)
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: qsTr("Nothing logged yet.")
-                    color: Theme.textSecondary
-                    font.pixelSize: Theme.fontSmall
-                }
+            // The console's kernel log, live.
+            KlogPanel {
+                id: klogPanel
             }
-        }
-        }
-
-        // The console's kernel log, live.
-        KlogPanel {
-            id: klogPanel
-        }
         }
     }
 
