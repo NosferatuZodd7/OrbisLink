@@ -1,7 +1,8 @@
 name: Commit messages
 
-# Commit messages carry no tool or session attribution: no "Co-Authored-By"
-# line naming the assistant, no session trailer and no assistant session link.
+# Commit messages carry no tool or session attribution: no co-author trailer
+# naming the assistant, no session trailer and no assistant session link.
+# The patterns below are written with [-] and [.] so this file never holds them.
 # Only the commits new to this push or pull request are read.
 
 on:
@@ -52,7 +53,7 @@ jobs:
           for c in $(git rev-list $range); do
             n=$((n + 1))
             if git log -1 --format=%B "$c" \
-              | grep -Eiq '^Co-Authored-By:[[:space:]]*Claude|^Claude-Session:|claude[.]ai/code'; then
+              | grep -Eiq '^Co-Authored[-]By:[[:space:]]*Claude|^Claude[-]Session:|claude[.]ai/code'; then
               echo "::error::$(git log -1 --format='%h %s' "$c"): the message carries tool or session attribution"
               bad=1
             fi
