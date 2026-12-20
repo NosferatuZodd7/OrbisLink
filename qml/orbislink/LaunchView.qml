@@ -121,7 +121,7 @@ FocusScope {
                 }
                 Timer {
                     id: repaint
-                    interval: 200
+                    interval: Theme.repaintSettle
                     onTriggered: still.requestPaint()
                 }
                 onWidthChanged: repaint.restart()
@@ -137,9 +137,9 @@ FocusScope {
                 radius: Theme.radiusCard
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Theme.withAlpha(Theme.stageIdle, 0.92) }
-                    GradientStop { position: 0.52; color: Theme.withAlpha(Theme.stageIdle, 0.75) }
-                    GradientStop { position: 1.0; color: Theme.withAlpha(Theme.stageIdle, 0.15) }
+                    GradientStop { position: 0.0; color: Theme.stageScrimStart }
+                    GradientStop { position: 0.52; color: Theme.stageScrimMid }
+                    GradientStop { position: 1.0; color: Theme.stageScrimEnd }
                 }
                 border.width: Theme.hairline
                 border.color: Theme.hudEdge
