@@ -589,7 +589,9 @@ Item {
                 Text {
                     id: stateWord
                     x: stateGlyph.width + Theme.space2
-                    y: Math.round((card.statusLine - Theme.lineBody) / 2)
+                    // Its first line centred the way the quality and the
+                    // chip are (natural line height), so they share a baseline.
+                    y: Math.round((card.statusLine - implicitHeight / Math.max(1, lineCount)) / 2)
                     width: Math.min(Math.ceil(implicitWidth), card.textWidth - x)
                     text: card.statusText
                     color: Theme.stateText(card.mood)
@@ -597,8 +599,6 @@ Item {
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
-                    lineHeightMode: Text.FixedHeight
-                    lineHeight: Theme.lineBody
                 }
             }
             // The console in use: the quality the next connection asks for,
