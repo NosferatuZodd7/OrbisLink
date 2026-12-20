@@ -2828,108 +2828,108 @@
 <context>
     <name>FtpBrowser</name>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="389"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="394"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1111"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="397"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="404"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1121"/>
         <source>Remove from the top</source>
         <translation>Remover do topo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="402"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="412"/>
         <source>Pin this folder</source>
         <translation>Afixar esta pasta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="751"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="761"/>
         <source>getting it…</source>
         <translation>a preparar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="874"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="884"/>
         <source>Moving %1</source>
         <translation>A mover %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="875"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="885"/>
         <source>Downloading %1</source>
         <translation>A transferir %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="888"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="891"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1270"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1381"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1485"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1616"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1720"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="898"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="901"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1280"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1391"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1495"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1626"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1730"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="990"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1000"/>
         <source>Create</source>
         <translation>Criar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1091"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1101"/>
         <source>folder</source>
         <translation>pasta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1102"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1112"/>
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1111"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1121"/>
         <source>Pin to the top</source>
         <translation>Afixar no topo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1118"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1128"/>
         <source>Use as the upload folder</source>
         <translation>Usar como pasta de envio</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1126"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1136"/>
         <source>Install on the console</source>
         <translation>Instalar na consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="929"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1134"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="939"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1144"/>
         <source>Download to the desktop</source>
         <translation>Transferir para o ambiente de trabalho</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1139"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1426"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1149"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1436"/>
         <source>Download to…</source>
         <translation>Transferir para…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1147"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1157"/>
         <source>Get it ready to drag</source>
         <translation>Preparar para arrastar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1159"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1169"/>
         <source>Show the local copy</source>
         <translation>Mostrar a cópia local</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1180"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1190"/>
         <source>Copy the path</source>
         <translation>Copiar o caminho</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1185"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1195"/>
         <source>Rename…</source>
         <translation>Mudar o nome…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="937"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1190"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="947"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1200"/>
         <source>Move to…</source>
         <translation>Mover para…</translation>
     </message>
@@ -2942,17 +2942,17 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="750"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="760"/>
         <source>deleting…</source>
         <translation>a apagar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="752"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="762"/>
         <source>waiting</source>
         <translation>à espera</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="851"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="861"/>
         <source>%n folder(s)</source>
         <translation>
             <numerusform>%n pasta</numerusform>
@@ -2960,7 +2960,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="853"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="863"/>
         <source>%n file(s)</source>
         <translation>
             <numerusform>%n ficheiro</numerusform>
@@ -2968,12 +2968,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="856"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="866"/>
         <source>%1 free on this disk</source>
         <translation>%1 livres neste disco</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="917"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="927"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selecionado</numerusform>
@@ -2981,20 +2981,20 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="924"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="966"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="934"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="976"/>
         <source>Clear the selection</source>
         <translation>Limpar a seleção</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="924"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="934"/>
         <source>Select all</source>
         <translation>Selecionar tudo</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="940"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="948"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1556"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="950"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="958"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1566"/>
         <source>%n item(s)</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -3002,10 +3002,10 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="784"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="787"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="954"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1215"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="794"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="797"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="964"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1225"/>
         <source>Delete on the console</source>
         <translation>Apagar na consola</translation>
     </message>
@@ -3038,7 +3038,7 @@
     <message>
         <location filename="../qml/orbislink/FtpBrowser.qml" line="308"/>
         <location filename="../qml/orbislink/FtpBrowser.qml" line="311"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1469"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1479"/>
         <source>The console&apos;s FTP server</source>
         <translation>O servidor FTP da consola</translation>
     </message>
@@ -3048,133 +3048,138 @@
         <translation>Afixadas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="419"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="420"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="404"/>
+        <source>Remove from the top (Delete)</source>
+        <translation>Remover do topo (Delete)</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="429"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="430"/>
         <source>Filter this folder</source>
         <translation>Filtrar esta pasta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="435"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="445"/>
         <source>size</source>
         <translation>tamanho</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="436"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="446"/>
         <source>date</source>
         <translation>data</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="436"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="446"/>
         <source>name</source>
         <translation>nome</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="437"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="447"/>
         <source>Order</source>
         <translation>Ordem</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="440"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="450"/>
         <source>By %1, ascending</source>
         <translation>Por %1, crescente</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="441"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="451"/>
         <source>By %1, descending</source>
         <translation>Por %1, decrescente</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="762"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="765"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="960"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="772"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="775"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="970"/>
         <source>More</source>
         <translation>Mais</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="806"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="816"/>
         <source>This folder could not be opened.</source>
         <translation>Não foi possível abrir esta pasta.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="807"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="817"/>
         <source>Nothing here has “%1” in its name.</source>
         <translation>Nada aqui tem “%1” no nome.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="808"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="818"/>
         <source>This folder is empty.</source>
         <translation>Esta pasta está vazia.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="812"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="822"/>
         <source>Try again</source>
         <translation>Tentar de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="848"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="858"/>
         <source>%1 of %2 shown</source>
         <translation>%1 de %2 visíveis</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="873"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="883"/>
         <source>Copying %1</source>
         <translation>A copiar %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="883"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="893"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="945"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1195"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="955"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1205"/>
         <source>Copy to…</source>
         <translation>Copiar para…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="980"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="981"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="990"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="991"/>
         <source>New folder name</source>
         <translation>Nome da nova pasta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1169"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1179"/>
         <source>Select</source>
         <translation>Selecionar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1200"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1210"/>
         <source>Edit as text…</source>
         <translation>Editar como texto…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1207"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1434"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1217"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1444"/>
         <source>Permissions…</source>
         <translation>Permissões…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1226"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1236"/>
         <source>Where to save</source>
         <translation>Onde guardar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1258"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1319"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1549"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1684"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1268"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1329"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1559"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1694"/>
         <source>Console files</source>
         <translation>Ficheiros da consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1259"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1264"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1269"/>
         <location filename="../qml/orbislink/FtpBrowser.qml" line="1274"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1284"/>
         <source>Rename</source>
         <translation>Mudar o nome</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1320"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1330"/>
         <source>Delete %n item(s) on the console?</source>
         <translation>
             <numerusform>Apagar %n item na consola?</numerusform>
@@ -3182,17 +3187,17 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1321"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1331"/>
         <source>Delete the folder on the console?</source>
         <translation>Apagar a pasta na consola?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1321"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1331"/>
         <source>Delete on the console?</source>
         <translation>Apagar na consola?</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1351"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1361"/>
         <source>and %n more</source>
         <translation>
             <numerusform>e mais %n</numerusform>
@@ -3200,143 +3205,143 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1364"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1374"/>
         <source>The folder and everything inside it are deleted from the console. This cannot be undone.</source>
         <translation>A pasta e tudo o que tem dentro são apagados da consola. Não é possível desfazer.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1366"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1376"/>
         <source>They are deleted from the console, folders with everything inside them. This cannot be undone.</source>
         <translation>São apagados da consola, as pastas com tudo o que têm dentro. Não se pode desfazer.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1368"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1378"/>
         <source>The file is deleted from the console. This cannot be undone.</source>
         <translation>O ficheiro é apagado da consola. Não é possível desfazer.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1369"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1379"/>
         <source>The files are deleted from the console. This cannot be undone.</source>
         <translation>Os ficheiros são apagados da consola. Não se pode desfazer.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1385"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1395"/>
         <source>Delete</source>
         <translation>Apagar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1408"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1418"/>
         <source>Name</source>
         <translation>Nome</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1408"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1418"/>
         <source>Size</source>
         <translation>Tamanho</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1409"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1419"/>
         <source>Date</source>
         <translation>Data</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1448"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1458"/>
         <source>Make /system writable (ftpsrv)</source>
         <translation>Permitir escrita em /system (ftpsrv)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1453"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1463"/>
         <source>Stop the FTP server (ftpsrv)</source>
         <translation>Parar o servidor FTP (ftpsrv)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1470"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1480"/>
         <source>Stop the FTP server?</source>
         <translation>Parar o servidor FTP?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1470"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1480"/>
         <source>Make /system writable?</source>
         <translation>Permitir escrita em /system?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1478"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1488"/>
         <source>ftpsrv stops itself: FTP is gone until the payload is loaded again on the console.</source>
         <translation>O ftpsrv desliga-se: o FTP desaparece até o payload voltar a ser carregado na consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1479"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1489"/>
         <source>ftpsrv remounts /system and /system_ex with writing allowed until the console restarts. A wrong change there can stop the console from starting: only for those who know what they change.</source>
         <translation>O ftpsrv volta a montar /system e /system_ex com escrita permitida até a consola reiniciar. Uma alteração errada ali pode impedir a consola de arrancar: só para quem sabe o que está a mudar.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1489"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1499"/>
         <source>Stop it</source>
         <translation>Parar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1489"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1499"/>
         <source>Make it writable</source>
         <translation>Permitir escrita</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1550"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1590"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1560"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1600"/>
         <source>Permissions</source>
         <translation>Permissões</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1565"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1575"/>
         <source>everyone reads, the owner writes</source>
         <translation>todos leem, só o dono escreve</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1566"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1576"/>
         <source>everyone reads and writes</source>
         <translation>todos leem e escrevem</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1567"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1577"/>
         <source>files: everyone reads, the owner writes</source>
         <translation>ficheiros: todos leem, só o dono escreve</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1603"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1613"/>
         <source>Also everything inside the folders</source>
         <translation>Também tudo o que está dentro das pastas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1610"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1620"/>
         <source>Sent as SITE CHMOD. Not every console&apos;s FTP server takes it; when one does not, nothing changes and the app says so.</source>
         <translation>Enviado como SITE CHMOD. Nem todos os servidores FTP das consolas o aceitam; quando um não aceita, nada muda e a app avisa.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1621"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1631"/>
         <source>Apply</source>
         <translation>Aplicar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1662"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1672"/>
         <source>Could not open it: %1</source>
         <translation>Não foi possível abrir: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1700"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1710"/>
         <source>Reading it from the console…</source>
         <translation>A ler da consola…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1714"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1724"/>
         <source>Saving on the console…</source>
         <translation>A guardar na consola…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1715"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1725"/>
         <source>Changed — saving puts it on the console.</source>
         <translation>Alterado — ao guardar fica na consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1724"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1734"/>
         <source>Save on the console</source>
         <translation>Guardar na consola</translation>
     </message>
@@ -4021,7 +4026,7 @@
 <context>
     <name>JobCard</name>
     <message>
-        <location filename="../qml/orbislink/JobCard.qml" line="177"/>
+        <location filename="../qml/orbislink/JobCard.qml" line="178"/>
         <source>about %1 left</source>
         <translation>cerca de %1 restantes</translation>
     </message>
@@ -4461,12 +4466,12 @@
 <context>
     <name>ListRow</name>
     <message>
-        <location filename="../qml/orbislink/ListRow.qml" line="156"/>
+        <location filename="../qml/orbislink/ListRow.qml" line="160"/>
         <source>More for %1</source>
         <translation>Mais para %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ListRow.qml" line="158"/>
+        <location filename="../qml/orbislink/ListRow.qml" line="162"/>
         <source>More</source>
         <translation>Mais</translation>
     </message>
@@ -8930,7 +8935,7 @@
         <translation>Fechar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ServiceHelpDialog.qml" line="69"/>
+        <location filename="../qml/orbislink/ServiceHelpDialog.qml" line="71"/>
         <source>Open Payloads</source>
         <translation>Abrir Payloads</translation>
     </message>
@@ -13410,117 +13415,117 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
 <context>
     <name>TransferPanel</name>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="420"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="424"/>
         <source>Queue paused.</source>
         <translation>Fila em pausa.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="426"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="519"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="430"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="523"/>
         <source>Resume</source>
         <translation>Retomar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="386"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="477"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="390"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="481"/>
         <source>Clear finished</source>
         <translation>Limpar terminadas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="525"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="666"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="729"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="813"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="529"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="670"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="733"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="817"/>
         <source>Try again</source>
         <translation>Tentar de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="677"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="745"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="829"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="681"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="749"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="833"/>
         <source>Remove</source>
         <translation>Remover</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="632"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="636"/>
         <source>FW %1</source>
         <translation>FW %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="774"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="778"/>
         <source>Removed</source>
         <translation>Removida</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="775"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="779"/>
         <source>Downloaded</source>
         <translation>Transferido</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="779"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="783"/>
         <source>Removing</source>
         <translation>A remover</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TransferPanel.qml" line="340"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="780"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="784"/>
         <source>Installing</source>
         <translation>A instalar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="782"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="786"/>
         <source>Stopped</source>
         <translation>Parado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="784"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="788"/>
         <source>Sent</source>
         <translation>Enviado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="784"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="788"/>
         <source>Sending</source>
         <translation>A enviar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="785"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="789"/>
         <source>On this PC</source>
         <translation>Neste PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="786"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="790"/>
         <source>Copying</source>
         <translation>A copiar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="787"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="791"/>
         <source>Uninstalled</source>
         <translation>Desinstalado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="787"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="791"/>
         <source>Uninstalling</source>
         <translation>A desinstalar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="788"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="792"/>
         <source>On the home screen</source>
         <translation>No ecrã inicial</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="788"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="792"/>
         <source>Moving</source>
         <translation>A mover</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="605"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="609"/>
         <source>Under way</source>
         <translation>Em curso</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TransferPanel.qml" line="337"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="606"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="786"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="610"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="790"/>
         <source>Waiting</source>
         <translation>À espera</translation>
     </message>
@@ -13540,67 +13545,67 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="378"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="381"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="422"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="426"/>
         <source>Waiting for an installer on the console. The install starts by itself once one answers.</source>
         <translation>À espera de um instalador na consola. A instalação começa sozinha assim que um responder.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="434"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="438"/>
         <source>How?</source>
         <translation>Como?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="471"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="475"/>
         <source>nexHEN&apos;s queue on the console</source>
         <translation>Fila do nexHEN na consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="538"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="542"/>
         <source>Remove from nexHEN&apos;s list</source>
         <translation>Tirar da lista do nexHEN</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="606"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="610"/>
         <source>Finished</source>
         <translation>Terminadas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="628"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="632"/>
         <source>Waiting for the installer</source>
         <translation>À espera do instalador</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="652"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="656"/>
         <source>Move up</source>
         <translation>Subir</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="659"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="663"/>
         <source>Move down</source>
         <translation>Descer</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="719"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="723"/>
         <source>Type the password again</source>
         <translation>Escrever a palavra-passe novamente</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="719"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="723"/>
         <source>Type the password</source>
         <translation>Escrever a palavra-passe</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="780"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="784"/>
         <source>Downloading</source>
         <translation>A descarregar</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/TransferPanel.qml" line="872"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="876"/>
         <source>%n job(s) to go</source>
         <translation>
             <numerusform>falta %n tarefa</numerusform>
@@ -13608,244 +13613,244 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="891"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="895"/>
         <source>about %1 left</source>
         <translation>cerca de %1 restantes</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="892"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="896"/>
         <source>working out the time…</source>
         <translation>a calcular o tempo…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="893"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="897"/>
         <source>%1 of %2 to go</source>
         <translation>faltam %1 de %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="910"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="914"/>
         <source>All done</source>
         <translation>Tudo feito</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="934"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="938"/>
         <source>Waiting to convert</source>
         <translation>À espera para converter</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="934"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="938"/>
         <source>Waiting to extract</source>
         <translation>À espera para extrair</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="936"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="940"/>
         <source>Bringing it from the console… %1%</source>
         <translation>A trazer da consola… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="937"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="941"/>
         <source>Downloading the emulator files… %1%</source>
         <translation>A descarregar os ficheiros do emulador… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="938"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="942"/>
         <source>Unpacking the emulator files… %1%</source>
         <translation>A extrair os ficheiros do emulador… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="939"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="943"/>
         <source>Getting the cover…</source>
         <translation>A obter a capa…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="941"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="945"/>
         <source>Signing… %1%</source>
         <translation>A assinar… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="942"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="946"/>
         <source>Joining the parts… %1%</source>
         <translation>A juntar as partes… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="943"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="947"/>
         <source>Extracting… %1%</source>
         <translation>A extrair… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="944"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="948"/>
         <source>Making the image… %1%</source>
         <translation>A fazer a imagem… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="945"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="949"/>
         <source>Packing… %1%</source>
         <translation>A empacotar… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="946"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="950"/>
         <source>Converting… %1%</source>
         <translation>A converter… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="947"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="951"/>
         <source>Package ready</source>
         <translation>Pacote pronto</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="947"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="951"/>
         <source>Image ready</source>
         <translation>Imagem pronta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="948"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="952"/>
         <source>Image made — sending next</source>
         <translation>Imagem feita — a seguir o envio</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="949"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="953"/>
         <source>Parts joined — sending next</source>
         <translation>Partes juntadas — a seguir é enviado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="950"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="954"/>
         <source>Extracted — sending next</source>
         <translation>Extraído — a seguir, o envio</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="951"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="955"/>
         <source>Converted — sending next</source>
         <translation>Convertido — a seguir, envio</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="951"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="955"/>
         <source>Packed — sending next</source>
         <translation>Empacotado — a seguir, enviar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="953"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="957"/>
         <source>Waiting to send</source>
         <translation>À espera para enviar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="953"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="957"/>
         <source>Sending to the console… %1%</source>
         <translation>A enviar para a consola… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="954"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="958"/>
         <source>On the console</source>
         <translation>Na consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="956"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="960"/>
         <source>Waiting to install</source>
         <translation>À espera para instalar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="956"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="960"/>
         <source>Installing… %1%</source>
         <translation>A instalar… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="958"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="962"/>
         <source>Stopped when the app closed</source>
         <translation>Parado quando a app fechou</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="969"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="973"/>
         <source>Pack</source>
         <translation>Empacotar</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TransferPanel.qml" line="341"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="775"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="957"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="779"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="961"/>
         <source>Installed</source>
         <translation>Instalado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="777"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="782"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="958"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="781"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="786"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="962"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TransferPanel.qml" line="342"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="776"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="781"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="959"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="780"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="785"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="963"/>
         <source>Failed</source>
         <translation>Falhou</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="969"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="973"/>
         <source>Convert</source>
         <translation>Converter</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="969"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="973"/>
         <source>Send</source>
         <translation>Enviar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="969"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="973"/>
         <source>Image</source>
         <translation>Imagem</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="969"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="973"/>
         <source>Join</source>
         <translation>Juntar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="969"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="973"/>
         <source>Extract</source>
         <translation>Extrair</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="970"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="974"/>
         <source>Install</source>
         <translation>Instalar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="405"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="531"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="677"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="745"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="409"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="535"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="681"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="749"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="735"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="819"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="739"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="823"/>
         <source>Open the folder</source>
         <translation>Abrir a pasta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="845"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="849"/>
         <source>The queue is empty</source>
         <translation>A fila está vazia</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="423"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="427"/>
         <source>Waiting for Remote Package Installer: open it on the console and the install starts by itself.</source>
         <translation>À espera do Remote Package Installer: abre-o na consola e a instalação começa sozinha.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="426"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="430"/>
         <source>Try now</source>
         <translation>Tentar agora</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="846"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="916"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="850"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="920"/>
         <source>Drag .pkg files onto the window.</source>
         <translation>Arrasta ficheiros .pkg para a janela.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="513"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="517"/>
         <source>Pause</source>
         <translation>Pausar</translation>
     </message>
