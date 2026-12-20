@@ -1061,7 +1061,7 @@ FocusScope {
                     id: crow
                     required property var modelData
                     width: ListView.view.width - 12
-                    height: 36
+                    height: Theme.controlHeight
                     spacing: 12
                     TrophyGlyph {
                         grade: crow.modelData.grade
@@ -1079,7 +1079,7 @@ FocusScope {
                         delegate: Item {
                             required property var modelData
                             implicitWidth: 92
-                            implicitHeight: 24
+                            implicitHeight: Theme.tagHeight
                             Icon {
                                 anchors.centerIn: parent
                                 name: modelData.earned.indexOf(crow.modelData.id) >= 0 ? "check" : "minus"

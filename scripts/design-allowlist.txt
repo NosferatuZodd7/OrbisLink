@@ -1,7 +1,8 @@
 # The design guard's allow-list (scripts/check-qml.py, ctest qml_checks).
 # "file rule count  # reason": the literals and old names a file may still hold.
 # Rules: A colour, B type, C radius, D 4 px grid, E motion, F text opacity,
-# G tooltip delay, H theme branch, I old Theme names, J third-party names.
+# G tooltip delay, H theme branch, I old Theme names, J third-party names,
+# K control heights as numbers.
 # A count may only go down (check-qml.py --tighten lowers it), a file not
 # listed must be at 0. The final list (WP13): the token files, the Orbit
 # scene, the owner's keeps (controller outline, trophy look, About's credit)

@@ -25,8 +25,8 @@ CheckBox {
     }
 
     indicator: Rectangle {
-        implicitWidth: 40
-        implicitHeight: 24
+        implicitWidth: Theme.space10
+        implicitHeight: Theme.space6
         x: control.width - width - control.rightPadding
         y: Math.round((control.height - height) / 2)
         radius: height / 2
