@@ -140,6 +140,33 @@ Item {
                 ToolTip.delay: Theme.tooltipDelay
                 onClicked: gamesFolderDialog.open()
             }
+            // The captures': read the console again (where the library's
+            // read again is), and the folder on this PC they are copied to.
+            StyledToolButton {
+                visible: root.tab === 2
+                readonly property bool reading: captures.busy && !captures.thumbnailing
+                iconName: reading ? "loader" : "refresh"
+                spinning: reading
+                enabled: !reading && app.canUseFtp
+                Accessible.name: ToolTip.text
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Read the console again")
+                ToolTip.delay: Theme.tooltipDelay
+                onClicked: captures.refresh()
+            }
+            StyledButton {
+                visible: root.tab === 2
+                iconName: "folder-open"
+                text: captures.folder
+                font: Theme.typeMono
+                maximumWidth: Theme.placeCard
+                ToolTip.visible: hovered
+                // Whole in its tooltip when the chip cuts it.
+                ToolTip.text: qsTr("Open the folder on this PC") + "\n" + captures.folder
+                ToolTip.delay: Theme.tooltipDelay
+                Accessible.name: qsTr("Open the folder on this PC")
+                onClicked: captures.openFolder()
+            }
         }
 
         // ── all games | the PS1/PS2 converter | captures: views of the

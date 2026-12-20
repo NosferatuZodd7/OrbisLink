@@ -65,21 +65,27 @@ Item {
         }
     }
 
+    // Nothing listed and nothing under way: the state view takes the place.
+    readonly property bool nothing: !captures.busy && captures.captures.length === 0
+    readonly property bool canAct: (!captures.busy || captures.thumbnailing) && app.canUseFtp
+
     ColumnLayout {
         anchors.fill: parent
-        spacing: 10
+        spacing: Theme.space3
 
-        // What there is, and what can be done with it.
+        // What there is, and what can be done with it, on one control
+        // height (reading again and the folder are in the page's header).
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            visible: !root.nothing
+            Layout.preferredHeight: Theme.controlHeight
+            spacing: Theme.space2
             Text {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 color: Theme.textSecondary
-                font.pixelSize: 12
+                font: Theme.typeCaption
                 text: captures.busy ? captures.status
-                    : !captures.scanned ? qsTr("Screenshots and video clips, from %1 on the console").arg(captures.where)
                     : root.pickedPaths.length > 0 ? qsTr("%n picked", "", root.pickedPaths.length)
                     : qsTr("%n photo(s)", "", root.photos) + " · "
                       + qsTr("%n clip(s)", "", captures.captures.length - root.photos) + " · " + qsTr("newest first")
@@ -87,7 +93,7 @@ Item {
             StyledButton {
                 visible: root.pickedPaths.length > 0
                 text: qsTr("Pick none")
-                chip: true
+                subtle: true
                 onClicked: root.picked = ({})
             }
             // Not on a PS5: deleting its preview would leave the original.
@@ -96,80 +102,56 @@ Item {
                 text: qsTr("Delete from the console…")
                 iconName: "trash"
                 danger: true
-                enabled: (!captures.busy || captures.thumbnailing) && app.canUseFtp
+                enabled: root.canAct
                 onClicked: confirmDelete.open()
             }
             StyledButton {
                 visible: captures.captures.length > 0
                 primary: true
                 iconName: "laptop"
-                enabled: (!captures.busy || captures.thumbnailing) && app.canUseFtp
+                enabled: root.canAct
                 text: root.pickedPaths.length > 0 ? qsTr("Copy %n to this PC", "", root.pickedPaths.length)
                                                   : qsTr("Copy all to this PC")
                 ToolTip.visible: hovered
+                ToolTip.delay: Theme.tooltipDelay
                 ToolTip.text: qsTr("Into %1, a folder per game; one already there is skipped").arg(captures.folder)
                               + (captures.ps5 ? "\n" + qsTr("From a PS5 these are its previews, smaller than the "
                                                            + "originals.") : "")
                 onClicked: captures.download(root.pickedPaths)
             }
-            StyledToolButton {
-                iconName: "folder-open"
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Open the folder on this PC")
-                Accessible.name: ToolTip.text
-                onClicked: captures.openFolder()
-            }
-            StyledToolButton {
-                iconName: "refresh"
-                enabled: (!captures.busy || captures.thumbnailing) && app.canUseFtp
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Read the console again")
-                Accessible.name: ToolTip.text
-                onClicked: captures.refresh()
-            }
         }
         // A PS5's are previews: where the full-size ones and deleting are.
-        Text {
+        Banner {
             Layout.fillWidth: true
             visible: captures.ps5 && captures.captures.length > 0
-            wrapMode: Text.WordWrap
-            color: Theme.textSecondary
-            font.pixelSize: 12
+            tone: "info"
             text: qsTr("A PS5 keeps its originals encrypted: these are its own previews, smaller pictures. For "
                        + "full-size copies, or to delete, use its Media Gallery (it copies to a USB drive).")
         }
         // How far an action is.
-        Rectangle {
+        ProgressTrack {
             Layout.fillWidth: true
             visible: captures.busy
-            height: 3
-            radius: 1.5
-            color: Theme.alpha(Theme.accent, 0.18)
-            Rectangle {
-                width: parent.width * Math.max(0.04, Math.min(1, captures.progress))
-                height: parent.height
-                radius: parent.radius
-                color: Theme.accent
-                Behavior on width { NumberAnimation { duration: 200 } }
-            }
+            value: captures.progress
         }
 
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            // Nothing to show: why.
-            ShelfTile.EmptyState {
+            // Nothing to show: why, in the place of the grid.
+            StateView {
                 anchors.centerIn: parent
-                width: Math.min(parent.width - 40, 460)
-                visible: !captures.busy && captures.captures.length === 0
+                width: Math.min(parent.width - 2 * Theme.space4, Theme.stateViewWidth)
+                visible: root.nothing
                 // A failed read is an error, with what went wrong under Details.
                 kind: !app.canUseFtp ? "offline" : captures.readError.length > 0 ? "error" : "empty"
+                iconName: kind === "empty" ? "image" : ""
                 details: app.canUseFtp ? captures.readError : ""
-                heading: !app.canUseFtp ? qsTr("The console's FTP is not answering")
+                title: !app.canUseFtp ? qsTr("The console's FTP is not answering")
                        : captures.readError.length > 0 ? qsTr("Could not read the captures")
                        : captures.scanned ? qsTr("No captures on the console") : qsTr("The console's captures")
-                line: !app.canUseFtp ? qsTr("Its captures are read over FTP: once it answers, they show here.")
+                text: !app.canUseFtp ? qsTr("Its captures are read over FTP: once it answers, they show here.")
                     : captures.readError.length > 0
                     ? qsTr("%1 could not be read on the console. Check that its FTP server is running, then try again.")
                       .arg(captures.where)
@@ -184,156 +166,120 @@ Item {
                 StyledButton {
                     visible: app.canUseFtp && (!captures.scanned || captures.readError.length > 0)
                     primary: true
+                    large: true
                     iconName: captures.readError.length > 0 ? "refresh" : "image"
                     text: captures.readError.length > 0 ? qsTr("Try again") : qsTr("Read the console")
                     onClicked: captures.refresh()
                 }
-                // The hint above names the tab: one click opens it.
+                // Read failed, or the hint names the tab: one click opens it.
                 StyledButton {
-                    visible: app.canUseFtp && captures.scanned && captures.readError.length === 0 && !captures.ps5
+                    visible: app.canUseFtp && captures.scanned && (captures.readError.length > 0 || !captures.ps5)
+                    large: true
                     iconName: "folder"
                     text: qsTr("Open the Files (FTP) tab")
                     onClicked: app.openFiles()
                 }
             }
 
+            // The library's tiles: one size, left on the page's edge.
             GridView {
                 id: grid
                 anchors.fill: parent
+                // Room for the selection's edge on the tiles at the edge.
+                anchors.leftMargin: -Theme.space1
+                anchors.rightMargin: -Theme.space1
                 visible: captures.captures.length > 0
                 clip: true
-                readonly property int fits: Math.max(1, Math.floor(width / 216))
-                cellWidth: Math.floor(width / fits)
-                cellHeight: Math.round(cellWidth * 0.56) + 44
+                cellWidth: Theme.gameTile + 2 * Theme.space2 + Theme.gameTileGap
+                cellHeight: Math.round(Theme.gameTile * 9 / 16) + 3 * Theme.space2 + Theme.gameTileNames + Theme.gameTileGap
                 model: captures.captures
                 ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                 boundsBehavior: Flickable.StopAtBounds
 
                 delegate: Item {
-                    id: tile
+                    id: cell
                     required property var modelData
                     required property int index
-                    readonly property bool isPicked: root.picked[modelData.path] === true
-                    readonly property string thumb: captures.thumbs[modelData.path] || ""
                     width: grid.cellWidth
                     height: grid.cellHeight
 
-                    Rectangle {
-                        id: frame
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.margins: 6
-                        height: Math.round(grid.cellWidth * 0.56)
-                        radius: Theme.radiusSmall
-                        clip: true
-                        color: Theme.controlFill
-                        border.width: tile.isPicked ? 2 : 1
-                        border.color: tile.isPicked ? Theme.accent : Theme.glassEdge
-                        Image {
-                            anchors.fill: parent
-                            anchors.margins: 1
-                            visible: status === Image.Ready
-                            source: tile.thumb
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            sourceSize.width: 480
+                    ShelfTile {
+                        id: tile
+                        x: Theme.space1
+                        readonly property bool isPicked: root.picked[cell.modelData.path] === true
+                        readonly property bool video: cell.modelData.kind === "video"
+                        title: cell.modelData.game || cell.modelData.name
+                        // When it was taken; then its size and file in mono.
+                        meta: cell.modelData.dateText || ""
+                        subtitle: [cell.modelData.sizeText || "", cell.modelData.game ? cell.modelData.name : ""]
+                                  .filter(function (p) { return p.length > 0 }).join(" · ")
+                        Accessible.checkable: true
+                        Accessible.checked: isPicked
+                        // Shown whole; on the round mark, with some picked, or
+                        // with Ctrl held, picked.
+                        function onMark(point) {
+                            return point.x >= mark.x - Theme.space1 && point.x <= mark.x + mark.width + Theme.space1
+                                && point.y >= mark.y - Theme.space1 && point.y <= mark.y + mark.height + Theme.space1
                         }
-                        Icon {
-                            anchors.centerIn: parent
-                            visible: tile.thumb.length === 0
-                            name: tile.modelData.kind === "video" ? "play" : "image"
-                            size: 28
-                            color: Theme.textSecondary
+                        onActivated: (modifiers) => {
+                            if (root.pickedPaths.length > 0 || onMark(clickPoint) || (modifiers & Qt.ControlModifier))
+                                root.toggle(cell.modelData.path)
+                            else
+                                root.show(cell.index)
+                        }
+
+                        CoverArt {
+                            anchors.fill: parent
+                            crop: true
+                            radius: tile.artRadius
+                            picture: captures.thumbs[cell.modelData.path] || ""
+                            placeholder: tile.video ? "video" : "image"
+                        }
+                        // Picked: the selection's edge around the picture.
+                        Rectangle {
+                            anchors.fill: parent
+                            visible: tile.isPicked
+                            radius: tile.artRadius
+                            color: "transparent"
+                            border.width: 2 * Theme.hairline
+                            border.color: Theme.selectionEdge
                         }
                         // A clip says so in its corner.
-                        Rectangle {
-                            visible: tile.modelData.kind === "video"
+                        ShelfTile.CoverTag {
+                            visible: tile.video
                             anchors.left: parent.left
                             anchors.bottom: parent.bottom
-                            anchors.margins: 6
-                            radius: 6
-                            color: Qt.rgba(0, 0, 0, 0.55)
-                            implicitWidth: clipLabel.implicitWidth + 12
-                            implicitHeight: clipLabel.implicitHeight + 4
-                            Text {
-                                id: clipLabel
-                                anchors.centerIn: parent
-                                text: qsTr("Clip")
-                                color: "#FFFFFF"
-                                font.pixelSize: 10
-                                font.weight: Font.DemiBold
-                            }
+                            anchors.margins: Theme.space2
+                            text: qsTr("Clip")
+                            iconName: "play"
                         }
+                        // The round mark that picks it: under the mouse, while
+                        // picking, or filled once picked.
                         Rectangle {
-                            visible: tile.isPicked
+                            id: mark
                             anchors.right: parent.right
                             anchors.top: parent.top
-                            anchors.margins: 6
-                            width: 22
-                            height: 22
-                            radius: 11
-                            color: Theme.accent
+                            anchors.margins: Theme.space2
+                            width: Theme.tagHeight
+                            height: Theme.tagHeight
+                            radius: height / 2
+                            visible: tile.isPicked || tile.hover || root.pickedPaths.length > 0
+                            readonly property bool over: tile.hover && tile.onMark(tile.pointer)
+                            color: tile.isPicked ? Theme.buttonPrimaryFill
+                                 : over ? Theme.over(Theme.hoverFill, Theme.surfaceOverlay) : Theme.surfaceOverlay
+                            border.width: tile.isPicked ? 0 : 2 * Theme.hairline
+                            border.color: Theme.strokeControl
                             Icon {
                                 anchors.centerIn: parent
+                                visible: tile.isPicked
                                 name: "check"
-                                size: 13
-                                strokeWidth: 2.5
-                                color: "#FFFFFF"
+                                size: Theme.iconInline
+                                color: Theme.buttonPrimaryText
                             }
+                            ToolTip.visible: over
+                            ToolTip.delay: Theme.tooltipDelay
+                            ToolTip.text: tile.isPicked ? qsTr("Unselect") : qsTr("Select, to do several at once")
                         }
-                        MouseArea {
-                            id: tileArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            // Shown whole; with some picked (or Ctrl held), picked.
-                            onClicked: (mouse) => {
-                                if (root.pickedPaths.length > 0 || (mouse.modifiers & Qt.ControlModifier))
-                                    root.toggle(tile.modelData.path)
-                                else
-                                    root.show(tile.index)
-                            }
-                        }
-                        // The circle that picks it, on hover (filled once picked).
-                        Rectangle {
-                            visible: !tile.isPicked && (tileArea.containsMouse || pickArea.containsMouse
-                                                        || root.pickedPaths.length > 0)
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.margins: 6
-                            width: 22
-                            height: 22
-                            radius: 11
-                            color: pickArea.containsMouse ? Qt.rgba(0, 0, 0, 0.55) : Qt.rgba(0, 0, 0, 0.35)
-                            border.width: 2
-                            border.color: "#FFFFFF"
-                        }
-                        MouseArea {
-                            id: pickArea
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            width: 40
-                            height: 40
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.toggle(tile.modelData.path)
-                        }
-                        ToolTip.visible: tileArea.containsMouse
-                        ToolTip.delay: 600
-                        ToolTip.text: tile.modelData.name + " — " + tile.modelData.sizeText
-                    }
-                    Text {
-                        anchors.left: frame.left
-                        anchors.right: frame.right
-                        anchors.top: frame.bottom
-                        anchors.topMargin: 6
-                        elide: Text.ElideRight
-                        color: Theme.text
-                        font.pixelSize: 12
-                        text: [tile.modelData.game, tile.modelData.dateText].filter(function (p) {
-                            return p && p.length > 0
-                        }).join(" · ") || tile.modelData.name
                     }
                 }
             }
@@ -342,43 +288,36 @@ Item {
 
     // One capture shown whole: its small picture at once, the whole one once
     // fetched; ← and → go to the one before and after.
-    Dialog {
+    GlassDialog {
         id: viewer
+        size: "xl"
         property int index: -1
         property string full: ""
         property bool failed: false
         readonly property var capture: index >= 0 && index < captures.captures.length ? captures.captures[index] : ({})
         readonly property string thumb: capture.path ? (captures.thumbs[capture.path] || "") : ""
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(parent.width - 48, 1180)
-        height: Math.min(parent.height - 48, width * 0.56 + 140)
-        modal: true
-        padding: 0
+        height: Math.min(parent.height - 2 * Theme.space6, Math.round(width * 9 / 16) + 2 * Theme.controlHeightLarge
+                         + 2 * Theme.space12)
         focus: true
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
         onClosed: { full = ""; index = -1 }
-        header: DialogHeader {
-            eyebrow: viewer.capture.game || qsTr("Capture")
-            title: [viewer.capture.name || "", viewer.capture.dateText || ""].filter(function (p) {
-                return p.length > 0 }).join(" · ")
-            dialog: viewer
-        }
+        eyebrow: viewer.capture.game || qsTr("Capture")
+        title: [viewer.capture.name || "", viewer.capture.dateText || ""].filter(function (p) {
+            return p.length > 0 }).join(" · ")
         contentItem: Item {
             focus: true
             Keys.onLeftPressed: root.show(viewer.index - 1)
             Keys.onRightPressed: root.show(viewer.index + 1)
             Rectangle {
                 anchors.fill: parent
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                radius: Theme.radiusSmall
-                color: Qt.rgba(0, 0, 0, 0.35)
+                radius: Theme.radiusRow
+                color: Theme.surfaceSunken
+                border.width: Theme.hairline
+                border.color: Theme.strokeSubtle
                 clip: true
                 Image {
                     id: small
                     anchors.fill: parent
+                    anchors.margins: Theme.hairline
                     visible: !whole.visible && status === Image.Ready
                     source: viewer.thumb
                     fillMode: Image.PreserveAspectFit
@@ -387,6 +326,7 @@ Item {
                 Image {
                     id: whole
                     anchors.fill: parent
+                    anchors.margins: Theme.hairline
                     visible: status === Image.Ready
                     source: viewer.full
                     fillMode: Image.PreserveAspectFit
@@ -397,28 +337,29 @@ Item {
                     anchors.centerIn: parent
                     visible: !whole.visible && !small.visible
                     name: viewer.capture.kind === "video" ? "play" : "image"
-                    size: 40
-                    color: Theme.textSecondary
+                    size: Theme.iconHero
+                    color: Theme.textTertiary
                 }
                 Spinner {
                     anchors.centerIn: parent
                     visible: viewer.capture.kind === "photo" && !whole.visible && !viewer.failed
+                    running: visible
                 }
                 // A clip is copied, not played here.
-                Text {
+                Tag {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 14
+                    anchors.bottomMargin: Theme.space3
                     visible: viewer.capture.kind === "video" || viewer.failed
-                    color: Theme.textSecondary
-                    font.pixelSize: 12
+                    tone: viewer.failed ? "warn" : "neutral"
+                    maximumWidth: parent.width - 2 * Theme.space3
                     text: viewer.failed ? qsTr("The whole picture could not be fetched now: this is its small one.")
                                         : qsTr("A clip: copy it to this PC to play it.")
                 }
                 // The one before and after.
                 StyledToolButton {
                     anchors.left: parent.left
-                    anchors.leftMargin: 8
+                    anchors.leftMargin: Theme.space2
                     anchors.verticalCenter: parent.verticalCenter
                     visible: viewer.index > 0
                     iconName: "chevron-left"
@@ -427,7 +368,7 @@ Item {
                 }
                 StyledToolButton {
                     anchors.right: parent.right
-                    anchors.rightMargin: 8
+                    anchors.rightMargin: Theme.space2
                     anchors.verticalCenter: parent.verticalCenter
                     visible: viewer.index < captures.captures.length - 1
                     iconName: "chevron-right"
@@ -436,82 +377,36 @@ Item {
                 }
             }
         }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                Text {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    color: Theme.textSecondary
-                    font.pixelSize: 12
-                    text: viewer.capture.sizeText || ""
-                }
-                StyledButton {
-                    text: root.picked[viewer.capture.path] === true ? qsTr("Picked") : qsTr("Pick")
-                    iconName: root.picked[viewer.capture.path] === true ? "check" : ""
-                    onClicked: root.toggle(viewer.capture.path)
-                }
-                StyledButton {
-                    text: qsTr("Copy to this PC")
-                    iconName: "download"
-                    solid: true
-                    enabled: !captures.busy || captures.thumbnailing
-                    onClicked: captures.download([viewer.capture.path])
-                }
+        footer: GlassDialog.Footer {
+            leading: Text {
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                color: Theme.textSecondary
+                font: Theme.typeMonoSmall
+                text: viewer.capture.sizeText || ""
+            }
+            StyledButton {
+                text: root.picked[viewer.capture.path] === true ? qsTr("Picked") : qsTr("Pick")
+                iconName: root.picked[viewer.capture.path] === true ? "check" : ""
+                onClicked: root.toggle(viewer.capture.path)
+            }
+            StyledButton {
+                text: qsTr("Copy to this PC")
+                iconName: "download"
+                primary: true
+                enabled: !captures.busy || captures.thumbnailing
+                onClicked: captures.download([viewer.capture.path])
             }
         }
     }
 
     // Deleting from the console asks first: the console keeps no other copy.
-    Dialog {
+    ConfirmDialog {
         id: confirmDelete
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: 460
-        modal: true
-        padding: 0
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: ShelfTile.DialogGlass {}
-        header: DialogHeader {
-            title: qsTr("Delete %n capture(s) from the console?", "", root.pickedPaths.length)
-            dialog: confirmDelete
-        }
-        contentItem: Text {
-            leftPadding: Theme.dialogMargin
-            rightPadding: Theme.dialogMargin
-            topPadding: 6
-            wrapMode: Text.WordWrap
-            color: Theme.textSecondary
-            font.pixelSize: 13
-            text: qsTr("They are deleted from the console for good. Copy them to this PC first to keep them.")
-        }
-        footer: Item {
-            implicitHeight: Theme.dialogFooter
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.dialogInner
-                anchors.leftMargin: Theme.dialogMargin
-                anchors.rightMargin: Theme.dialogMargin
-                spacing: 8
-                Item { Layout.fillWidth: true }
-                StyledButton {
-                    text: qsTr("Cancel")
-                    onClicked: confirmDelete.close()
-                }
-                StyledButton {
-                    text: qsTr("Delete from the console")
-                    iconName: "trash"
-                    danger: true
-                    solid: true
-                    enabled: !captures.busy || captures.thumbnailing
-                    onClicked: { captures.remove(root.pickedPaths); root.picked = ({}); confirmDelete.close() }
-                }
-            }
-        }
+        heading: qsTr("Delete %n capture(s) from the console?", "", root.pickedPaths.length)
+        body: qsTr("They are deleted from the console for good. Copy them to this PC first to keep them.")
+        confirmText: qsTr("Delete from the console")
+        confirmIcon: "trash"
+        onConfirmed: { captures.remove(root.pickedPaths); root.picked = ({}) }
     }
 }
