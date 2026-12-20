@@ -203,11 +203,11 @@ def guard(tighten=False):
     found = {}
     for path in files:
         for rule, c in census(path, aliases).items():
-            found[(str(path.relative_to(ROOT)), rule)] = c
+            found[(path.relative_to(ROOT).as_posix(), rule)] = c
     for ts in sorted((ROOT / "translations").glob("*.ts")):
         c = len(NAMES.findall(ts.read_text(encoding="utf-8")))
         if c:
-            found[(str(ts.relative_to(ROOT)), "J")] = c
+            found[(ts.relative_to(ROOT).as_posix(), "J")] = c
     allowed, reasons = read_allowlist()
     problems, lower = [], {}
     for key in sorted(set(found) | set(allowed)):
