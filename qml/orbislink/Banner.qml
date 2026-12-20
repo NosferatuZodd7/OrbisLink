@@ -61,7 +61,7 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.leftMargin: Theme.rowPadding
-        anchors.rightMargin: Theme.space2
+        anchors.rightMargin: Theme.rowPadding
         anchors.verticalCenter: parent.verticalCenter
         columnSpacing: Theme.space3
         rowSpacing: Theme.space1
