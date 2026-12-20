@@ -327,10 +327,11 @@ ColumnLayout {
                             }
                             Item { Layout.fillWidth: true }
                         }
-                        // How it is set up: whole, on a second line where it needs one (pt-PT).
+                        // How it is set up: a line breaks only between the facts (each
+                        // fact's spaces do not break; one longer than the line still wraps).
                         Text {
                             Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
+                            wrapMode: Text.Wrap
                             text: [row.registration ? qsTr("Registered for Remote Play")
                                    : manager.hostIdOf(row.modelData).length > 0 ? qsTr("Not registered")
                                    : qsTr("Registration unknown until it answers"),
@@ -338,7 +339,8 @@ ColumnLayout {
                                    ? qsTr("Account ID: %1").arg(row.modelData.accountLabel)
                                    : qsTr("No Account ID chosen"),
                                    row.modelData.startMode === "ftp" && row.ftpHere
-                                   ? qsTr("Starts with FTP") : qsTr("Starts with Remote Play")].join("  ·  ")
+                                   ? qsTr("Starts with FTP") : qsTr("Starts with Remote Play")]
+                                  .map(fact => fact.replace(/ /g, "\u00a0")).join("\u00a0\u00a0·  ")
                             color: Theme.textSecondary
                             font: Theme.typeCaption
                         }
