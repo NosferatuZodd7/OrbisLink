@@ -337,8 +337,7 @@ ColumnLayout {
                     }
                     Rectangle {
                         visible: credit.index > 0
-                        x: Theme.cardPadding
-                        width: credit.width - 2 * Theme.cardPadding
+                        width: credit.width
                         height: Theme.hairline
                         color: Theme.divider
                     }
