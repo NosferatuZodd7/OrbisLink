@@ -399,7 +399,7 @@ Plate {
         // ── The foot: the looks, the settings, the fold.
         ThemeSwitcher {
             // In a short window the pages come first: the looks are also in
-            // Settings → Personalisation.
+            // Settings → Appearance.
             visible: nav.height >= (nav.compact ? 700 : 600)
             Layout.fillWidth: !nav.compact
             Layout.alignment: Qt.AlignHCenter

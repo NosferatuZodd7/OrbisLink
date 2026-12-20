@@ -13196,8 +13196,8 @@
     </message>
     <message>
         <location filename="../qml/orbislink/ThemeSwitcher.qml" line="58"/>
-        <source>Custom look (Settings → Personalisation)</source>
-        <translation>Visual personalizado (Definições → Personalização)</translation>
+        <source>Custom look (Settings → Appearance)</source>
+        <translation>Visual personalizado (Definições → Aspeto)</translation>
     </message>
 </context>
 <context>
