@@ -178,8 +178,10 @@ Column {
                 return app.consoles[i].name
         return address
     }
-    // The technical details are folded until asked for.
-    property bool technical: false
+    // The technical details are folded until asked for, and stay as they
+    // were last left.
+    readonly property bool technical: app.showTechnicalDetails
+    function toggleTechnical() { app.setShowTechnicalDetails(!technical) }
 
     readonly property var rows: {
         var out = []
@@ -405,9 +407,12 @@ Column {
                 activeFocusOnTab: true
                 Accessible.role: Accessible.Button
                 Accessible.name: technicalLabel.text
-                Accessible.onPressAction: panel.technical = !panel.technical
-                Keys.onSpacePressed: panel.technical = !panel.technical
-                Keys.onReturnPressed: panel.technical = !panel.technical
+                Accessible.checkable: true
+                Accessible.checked: panel.technical
+                Accessible.onPressAction: panel.toggleTechnical()
+                Accessible.onToggleAction: panel.toggleTechnical()
+                Keys.onSpacePressed: panel.toggleTechnical()
+                Keys.onReturnPressed: panel.toggleTechnical()
 
                 Rectangle {
                     x: -Theme.cardPadding
@@ -437,7 +442,7 @@ Column {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: panel.technical = !panel.technical
+                    onClicked: panel.toggleTechnical()
                 }
                 FocusRing {
                     gap: 0

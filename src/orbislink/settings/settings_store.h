@@ -242,6 +242,8 @@ struct Settings
 	// The card under the consoles about OrbisLink TV, the same author's app
 	// for Android TV. Its "×" turns it off; Settings › General turns it back on.
 	bool showSiblingTip = true;
+	// Settings › Console in use: the technical details shown unfolded.
+	bool showTechnicalDetails = false;
 	// Where to look for releases, as "owner/name". It is a setting and not
 	// a constant in the code: a copy of the project in another repository
 	// points the app at itself without recompiling.

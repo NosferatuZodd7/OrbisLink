@@ -1391,6 +1391,15 @@ void AppController::setShowSiblingTip(bool show)
 	emit showSiblingTipChanged();
 }
 
+void AppController::setShowTechnicalDetails(bool show)
+{
+	if(show == settings_.showTechnicalDetails)
+		return;
+	settings_.showTechnicalDetails = show;
+	store_.save(settings_);
+	emit showTechnicalDetailsChanged();
+}
+
 void AppController::setShadowMountMove(const std::string &address, const std::map<std::string, std::string> &move)
 {
 	const auto found = settings_.shadowMountMoves.find(address);
