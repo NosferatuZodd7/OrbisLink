@@ -3,137 +3,100 @@
 // "There is a new version." Shows which, what changed, and gives a button
 // to install. Nothing happens by itself: the download only starts on
 // request, and the installer only opens after the SHA-256 matches.
+//
+// On the dialog shell: the two versions side by side (the new one on the
+// selection fill), the notes in a sunken well, the download's progress
+// track, and the footer: the release page on the left, Later and Install.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-Dialog {
+GlassDialog {
     id: dialog
-    parent: Overlay.overlay
-    anchors.centerIn: parent
-    width: 630
-    modal: true
-    padding: 0
+    size: "medium"
+    eyebrow: qsTr("Update")
+    title: qsTr("Version %1 available").arg(app.updateVersion)
 
     readonly property bool downloading: app.updateState === "downloading"
     readonly property bool isReady: app.updateState === "ready"
 
-    // A nearly opaque modal: with the panels' transparency, what is behind
-    // would show through the box, and a box asking for a decision must not
-    // be a window.
-    Overlay.modal: Rectangle { color: Theme.scrim }
-
-    // A large sheet of glass floating over the window: nearly opaque, lit
-    // along its upper edge, with a sheen from the top and a soft shadow.
-    background: Plate {
-        level: "secondary"
-        radius: Theme.radiusDialog
-        color: Theme.dialogFill
-        border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-    }
-
-    // It fades in and settles, without bouncing.
-    enter: Transition {
-        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-        NumberAnimation { property: "scale"; from: 0.98; to: 1; duration: Theme.normal; easing.type: Theme.easeOut }
-    }
-    exit: Transition {
-        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.fast; easing.type: Theme.easeOut }
-    }
-
-    header: DialogHeader {
-        eyebrow: qsTr("Update")
-        title: qsTr("Version %1 available").arg(app.updateVersion)
-        dialog: dialog
-    }
-
-    footer: Item {
-        implicitHeight: Theme.dialogFooter
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: Theme.dialogInner
-            anchors.leftMargin: Theme.dialogMargin
-            anchors.rightMargin: Theme.dialogMargin
-            spacing: 8
-            StyledButton {
-                text: qsTr("View on GitHub")
-                iconName: "external-link"
-                enabled: app.updatePageUrl.length > 0
-                onClicked: app.openUpdatePage()
-            }
-            Item { Layout.fillWidth: true }
-            StyledButton {
-                text: qsTr("Later")
-                enabled: !dialog.downloading && !dialog.isReady
-                onClicked: { app.dismissUpdate(); dialog.close() }
-            }
-            StyledButton {
-                text: app.updateCanInstall ? qsTr("Install now") : qsTr("Open the page")
-                iconName: app.updateCanInstall ? "download" : "external-link"
-                primary: true
-                minimumWidth: 140
-                enabled: !dialog.downloading && !dialog.isReady
-                onClicked: app.installUpdate()
-            }
+    footer: GlassDialog.Footer {
+        leading: StyledButton {
+            subtle: true
+            text: qsTr("View on GitHub")
+            iconName: "external-link"
+            enabled: app.updatePageUrl.length > 0
+            onClicked: app.openUpdatePage()
+        }
+        StyledButton {
+            text: qsTr("Later")
+            enabled: !dialog.downloading && !dialog.isReady
+            onClicked: { app.dismissUpdate(); dialog.close() }
+        }
+        StyledButton {
+            text: app.updateCanInstall ? qsTr("Install now") : qsTr("Open the page")
+            iconName: app.updateCanInstall ? "download" : "external-link"
+            primary: true
+            enabled: !dialog.downloading && !dialog.isReady
+            onClicked: app.installUpdate()
         }
     }
 
-    // One version on a quiet pane of glass: what it is in small capitals,
-    // the number in the mono. The new one is lit.
+    // One version on a card: what it is, then the number in the mono. The
+    // new one on the selection fill.
     component VersionTile: Plate {
         id: tile
         property string label: ""
         property string version: ""
         property bool fresh: false
+        selected: fresh
         Layout.fillWidth: true
         Layout.preferredWidth: 1
-        Layout.preferredHeight: 62
-        color: fresh ? (Theme.light ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, 0.12))
-                     : Theme.light ? Qt.rgba(1, 1, 1, 0.40) : Qt.rgba(1, 1, 1, 0.04)
+        Layout.preferredHeight: Theme.rowHeightTwoLine + Theme.space2
         Column {
-            anchors.left: parent.left
-            anchors.leftMargin: 16
+            x: Theme.cardPadding
+            width: parent.width - 2 * Theme.cardPadding
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 3
-            Eyebrow {
-                text: tile.label
-                color: tile.fresh ? Theme.brass : Theme.textSecondary
-            }
+            spacing: 2
             Text {
+                width: parent.width
+                text: tile.label
+                color: Theme.textSecondary
+                font: Theme.typeCaption
+                elide: Text.ElideRight
+            }
+            ElideText {
+                width: parent.width
                 text: "v" + tile.version
-                color: tile.fresh ? (Theme.light ? Qt.darker(Theme.accent, 1.2) : Theme.accent) : Theme.text
+                color: tile.fresh ? Theme.selectionText : Theme.textPrimary
                 font.family: Theme.fontMono
-                font.pixelSize: Theme.fontCardTitle
+                font.pixelSize: Theme.typeCardTitle.pixelSize
                 font.weight: Font.DemiBold
             }
         }
     }
 
     contentItem: ColumnLayout {
-        spacing: 12
+        spacing: Theme.space3
 
-        // From which version to which: the orb, then the one in use and the
-        // new one on two quiet panes of glass, the new one lit.
+        // From which version to which: the logo, then the one in use and the new one.
         RowLayout {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            spacing: 12
+            spacing: Theme.space3
             Image {
-                Layout.preferredWidth: 56
-                Layout.preferredHeight: 56
-                Layout.rightMargin: 6
-                source: "qrc:/icons/mark.png"
-                sourceSize.width: 112
-                sourceSize.height: 112
+                Layout.preferredWidth: Theme.space12
+                Layout.preferredHeight: Theme.space12
+                source: "qrc:/icons/app/128.png"
+                sourceSize.width: 128
+                sourceSize.height: 128
                 smooth: true
                 mipmap: true
             }
             VersionTile { label: qsTr("In use"); version: app.version }
             Icon {
                 name: "chevron-right"
-                size: 16
+                size: Theme.iconControl
                 color: Theme.textSecondary
             }
             VersionTile { label: qsTr("New"); version: app.updateVersion; fresh: true }
@@ -142,32 +105,31 @@ Dialog {
         // What changed. The release body comes in markdown; it is shown as
         // text, which is honest and does not fake formatting that is not there.
         Eyebrow {
-            Layout.leftMargin: Theme.dialogMargin + 4
-            Layout.topMargin: 4
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.space2
             text: qsTr("What changed")
         }
         Plate {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
             Layout.preferredHeight: 220
             sunken: true
-            radius: Theme.radius
 
             ScrollView {
                 anchors.fill: parent
-                anchors.margins: 10
+                anchors.margins: Theme.space3
                 clip: true
                 TextArea {
                     text: app.updateNotes.length > 0 ? app.updateNotes
                                                      : qsTr("This release came with no notes.")
                     readOnly: true
                     wrapMode: Text.WordWrap
-                    color: Theme.text
-                    font.pixelSize: 13
+                    color: Theme.textPrimary
+                    font: Theme.typeBody
+                    padding: 0
                     background: null
                     selectByMouse: true
-                    selectionColor: Theme.alpha(Theme.accent, 0.35)
+                    selectionColor: Theme.selectionFill
+                    selectedTextColor: Theme.selectionText
                 }
             }
         }
@@ -175,54 +137,40 @@ Dialog {
         // The download's progress.
         ColumnLayout {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            spacing: 6
+            spacing: Theme.space2
             visible: dialog.downloading || dialog.isReady || app.updateState === "error"
 
             Text {
                 Layout.fillWidth: true
                 text: app.updateMessage
-                color: app.updateState === "error" ? (Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error)
-                                                   : Theme.textSecondary
-                font.pixelSize: Theme.fontSmall
+                color: app.updateState === "error" ? Theme.errorText : Theme.textSecondary
+                font: Theme.typeCaption
                 wrapMode: Text.WordWrap
             }
-            // A slim glass track, the progress in the accent sliding along it.
-            Rectangle {
+            ProgressTrack {
                 Layout.fillWidth: true
                 visible: dialog.downloading
-                height: 6
-                radius: 3
-                color: Theme.light ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.08)
-                Rectangle {
-                    width: parent.width * app.updateProgress
-                    height: parent.height
-                    radius: 3
-                    color: Theme.accent
-                    Behavior on width { NumberAnimation { duration: Theme.normal; easing.type: Theme.easeOut } }
-                }
+                value: app.updateProgress
+                valueText: Math.round(app.updateProgress * 100) + " %"
             }
         }
 
         RowLayout {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.dialogMargin
-            Layout.rightMargin: Theme.dialogMargin
-            Layout.bottomMargin: 4
             visible: app.updateCanInstall
-            spacing: 8
+            spacing: Theme.space2
             Icon {
                 Layout.alignment: Qt.AlignTop
+                Layout.topMargin: 1
                 name: "shield-check"
-                size: 15
-                color: Theme.light ? Qt.darker(Theme.ok, 1.3) : Theme.ok
+                size: Theme.iconControl
+                color: Theme.okText
             }
             Text {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
-                font.pixelSize: Theme.fontSmall
+                font: Theme.typeCaption
                 text: qsTr("The installer opens and the app closes. Windows will ask for permission "
                            + "— the installer writes to Program Files.")
             }
