@@ -1409,20 +1409,12 @@ GlassDialog {
                     }
 
                     // ── Behind the panes: what each theme can show there.
-                    GroupTitle { text: qsTr("Background") }
+                    // Orbit's background is its scene, chosen with the theme.
+                    GroupTitle { visible: !Theme.orbit; text: qsTr("Background") }
                     SettingsGroup {
-                        // Orbit: its scene is the background, in one of two palettes.
-                        ChoiceRow {
-                            visible: Theme.orbit
-                            label: qsTr("Orbit palette")
-                            description: qsTr("The colours of the moving scene. How it moves is Motion, under General.")
-                            model: [qsTr("Graphite"), qsTr("Indigo")]
-                            currentIndex: Theme.name === "orbit-indigo" ? 1 : 0
-                            onActivated: (index) => app.setTheme(index === 1 ? "orbit-indigo" : "orbit-graphite")
-                        }
+                        visible: !Theme.orbit
                         SettingRow {
                             readonly property bool custom: app.backgroundUrl.length > 0
-                            visible: !Theme.orbit
                             label: qsTr("Picture")
                             description: custom
                                          ? qsTr("Yours, out of focus behind the panes.")
