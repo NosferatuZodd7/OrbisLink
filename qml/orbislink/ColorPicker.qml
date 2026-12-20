@@ -14,7 +14,7 @@ import "Tokens.mjs" as Tokens
 Popup {
     id: picker
 
-    property color color: "#6C9DA0"
+    property color color: Theme.accent
     signal picked(color value)
 
     // Kept apart from `color`: a grey has no hue of its own, and dragging
