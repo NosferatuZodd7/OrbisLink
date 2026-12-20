@@ -6,11 +6,7 @@
 # --tighten lowers it), a file not listed must be at 0. At WP13 only the
 # token files and the owner's keeps are left, each with its reason.
 qml/orbislink/AboutPage.qml B 3  # owner keep: the credit block's lettering (Claude 48, the × 36, its tracking)
-qml/orbislink/ColorPicker.qml A 20  # to 0 in WP11
-qml/orbislink/ColorPicker.qml C 6  # to 0 in WP11
-qml/orbislink/ColorPicker.qml D 2  # to 0 in WP11
-qml/orbislink/ColorPicker.qml H 2  # to 0 in WP11
-qml/orbislink/ColorPicker.qml I 6  # old names: to 0 by WP13 (file in WP11)
+qml/orbislink/ColorPicker.qml A 17  # its subject: the hue strip's pure hues, the square's white and black ramps, its handles' white ring
 qml/orbislink/ControllerSketch.qml A 5  # owner keep: the controller outline
 qml/orbislink/ControllerSketch.qml H 1  # owner keep: the controller outline
 qml/orbislink/DiagnosticsDialog.qml A 11  # to 0 in WP12
@@ -56,9 +52,3 @@ qml/orbislink/TrophiesView.qml D 12  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophiesView.qml G 2  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophiesView.qml H 12  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophyGlyph.qml A 15  # owner keep: the trophy look
-qml/orbislink/UpdateDialog.qml A 10  # to 0 in WP11
-qml/orbislink/UpdateDialog.qml B 1  # to 0 in WP11
-qml/orbislink/UpdateDialog.qml C 2  # to 0 in WP11
-qml/orbislink/UpdateDialog.qml D 4  # to 0 in WP11
-qml/orbislink/UpdateDialog.qml H 7  # to 0 in WP11
-qml/orbislink/UpdateDialog.qml I 26  # old names: to 0 by WP13 (file in WP11)

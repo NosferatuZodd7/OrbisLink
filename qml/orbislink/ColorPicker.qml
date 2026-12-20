@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // A small colour picker: a saturation/brightness square, a hue strip,
-// the hex code and a row of suggested colours. Every change is reported
-// at once (picked), so what it colours changes while choosing.
+// the hex code and the suggested colours (the logo's, the states', then the
+// surfaces and ink). Every change is reported at once (picked), so what it
+// colours changes while choosing. On the overlay surface, as the menus are.
+// Its literal colours are its own subject: the pure hues of the strip and
+// the white and black ramps of the square.
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
@@ -43,33 +46,18 @@ Popup {
     }
 
     width: 272
-    padding: 16
+    padding: Theme.space4
     // Never past the window's edges (nor under the taskbar).
-    margins: 10
+    margins: Theme.space3
     modal: false
     // With the focus, Esc closes only the picker and not the window under it.
     focus: true
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
-    // A floating glass popover, as the menus are.
-    background: Rectangle {
-        color: Theme.menuFill
-        radius: 16
-        border.width: 1
-        border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Theme.glassEdge
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: 1
-            radius: parent.radius - 1
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.light ? 0.5 : 0.05) }
-                GradientStop { position: 0.3; color: Qt.rgba(1, 1, 1, 0) }
-            }
-        }
-    }
+    background: Plate { level: "overlay"; radius: Theme.radiusCard }
 
     contentItem: ColumnLayout {
-        spacing: 12
+        spacing: Theme.space3
 
         Eyebrow { text: qsTr("Pick a colour") }
 
@@ -78,7 +66,7 @@ Popup {
             id: field
             Layout.fillWidth: true
             Layout.preferredHeight: 150
-            radius: Theme.radiusSmall
+            radius: Theme.radiusRow
             color: Qt.hsva(picker.hue, 1, 1, 1)
             clip: true
             Rectangle {
@@ -99,11 +87,11 @@ Popup {
                 }
             }
             Rectangle {
-                x: picker.saturation * field.width - width / 2
-                y: (1 - picker.brightness) * field.height - height / 2
-                width: 16
-                height: 16
-                radius: 8
+                x: Math.round(picker.saturation * field.width - width / 2)
+                y: Math.round((1 - picker.brightness) * field.height - height / 2)
+                width: Theme.space4
+                height: width
+                radius: width / 2
                 color: picker.color
                 border.width: 2
                 border.color: "#FFFFFF"
@@ -125,8 +113,8 @@ Popup {
         Rectangle {
             id: hueStrip
             Layout.fillWidth: true
-            Layout.preferredHeight: 14
-            radius: 7
+            Layout.preferredHeight: Theme.space3 + 2
+            radius: height / 2
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: "#FF0000" }
@@ -138,21 +126,21 @@ Popup {
                 GradientStop { position: 1.0; color: "#FF0000" }
             }
             Rectangle {
-                x: picker.hue * hueStrip.width - width / 2
+                x: Math.round(picker.hue * hueStrip.width - width / 2)
                 anchors.verticalCenter: parent.verticalCenter
-                width: 18
-                height: 18
-                radius: 9
+                width: Theme.space5
+                height: width
+                radius: width / 2
                 color: Qt.hsva(picker.hue, 1, 1, 1)
                 border.width: 2
                 border.color: "#FFFFFF"
             }
             MouseArea {
                 anchors.fill: parent
-                anchors.margins: -6
+                anchors.margins: -Theme.space2
                 cursorShape: Qt.PointingHandCursor
                 function set(mouse) {
-                    picker.hue = Math.max(0, Math.min(0.999, (mouse.x - 6) / hueStrip.width))
+                    picker.hue = Math.max(0, Math.min(0.999, (mouse.x - Theme.space2) / hueStrip.width))
                     picker.update()
                 }
                 onPressed: (mouse) => set(mouse)
@@ -163,19 +151,19 @@ Popup {
         // The code, for whoever knows the exact colour.
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: Theme.space2
             Rectangle {
-                Layout.preferredWidth: 36
-                Layout.preferredHeight: 36
-                radius: 18
+                Layout.preferredWidth: Theme.controlHeight
+                Layout.preferredHeight: Theme.controlHeight
+                radius: width / 2
                 color: picker.color
-                border.width: 1
-                border.color: Theme.glassEdge
+                border.width: Theme.hairline
+                border.color: Theme.strokeControl
             }
             StyledField {
                 id: hexField
                 Layout.fillWidth: true
-                font.family: Theme.fontMono
+                mono: true
                 maximumLength: 7
                 validator: RegularExpressionValidator { regularExpression: /#?[0-9A-Fa-f]{0,6}/ }
                 onTextEdited: {
@@ -193,31 +181,36 @@ Popup {
             }
         }
 
-        // Suggestions: the appearances' own tones — cool blue, champagne and
-        // bronze, the states, graphite and ivory.
+        // Suggestions: the logo's azure and violets, the states, then the
+        // surfaces and the ink.
         Eyebrow {
             Layout.topMargin: 2
             text: qsTr("Suggestions")
-            color: Theme.textSecondary
         }
         GridLayout {
             Layout.fillWidth: true
             columns: 6
-            rowSpacing: 8
-            columnSpacing: 8
+            rowSpacing: Theme.space2
+            columnSpacing: Theme.space2
             Repeater {
                 model: picker.suggestions
                 Rectangle {
+                    id: suggestion
                     required property string modelData
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: 28
-                    Layout.preferredHeight: 28
-                    radius: 14
+                    Layout.preferredWidth: Theme.chipHeight
+                    Layout.preferredHeight: Theme.chipHeight
+                    radius: width / 2
                     color: modelData
-                    border.width: swatchArea.containsMouse ? 2 : 1
-                    border.color: swatchArea.containsMouse ? Theme.text : Theme.glassEdge
+                    border.width: swatchArea.containsMouse ? 2 * Theme.hairline : Theme.hairline
+                    border.color: swatchArea.containsMouse ? Theme.textPrimary : Theme.strokeControl
+                    activeFocusOnTab: true
+                    Keys.onSpacePressed: swatchArea.clicked(null)
+                    Keys.onReturnPressed: swatchArea.clicked(null)
                     Accessible.role: Accessible.Button
                     Accessible.name: modelData
+                    Accessible.onPressAction: swatchArea.clicked(null)
+                    FocusRing { visible: suggestion.activeFocus }
                     MouseArea {
                         id: swatchArea
                         anchors.fill: parent
