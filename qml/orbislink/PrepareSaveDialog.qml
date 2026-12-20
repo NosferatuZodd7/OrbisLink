@@ -218,11 +218,14 @@ Item {
                                   .arg(setup.helper.source).arg(String(setup.helper.commit).substring(0, 12))
                                   .arg(setup.helper.sha256)
                         }
-                        StyledCheck {
-                            id: agree
-                            text: qsTr("Download it (%1)").arg(setup.helper.size)
-                        }
                     }
+                }
+                // Its switch in the dialog's one column of switches.
+                StyledCheck {
+                    id: agree
+                    visible: setup.helper.ready !== true && setup.consoles.length > 0
+                    width: setupBody.width
+                    text: qsTr("Download it (%1)").arg(setup.helper.size)
                 }
 
                 Eyebrow {
