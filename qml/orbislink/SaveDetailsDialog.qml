@@ -12,14 +12,10 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
 
-Dialog {
+GlassDialog {
     id: dialog
-    parent: Overlay.overlay
-    anchors.centerIn: parent
-    width: Math.min(660, parent.width - 32)
-    height: Math.min(implicitHeight, parent.height - 32)
-    modal: true
-    padding: 0
+    height: Math.min(implicitHeight, parent ? Math.min(Theme.dialogMaxHeight, parent.height - 2 * Theme.space6)
+                                            : implicitHeight)
 
     readonly property var d: saves.details
     readonly property bool ready: d.ready === true && d.key === key
@@ -71,104 +67,95 @@ Dialog {
         return accountId
     }
 
-    // One fact: its name on the left, its value on the right (wrapped).
+    // One fact: its name in the label column, its value beside it (wrapped).
+    // Names and values of every section share their two columns.
     component InfoRow: Item {
         id: info
         property string label: ""
         property string value: ""
         property bool mono: false
-        property color tone: Theme.text
+        property color tone: Theme.textPrimary
         width: parent ? parent.width : 0
         visible: value.length > 0
-        implicitHeight: Math.max(infoLabel.implicitHeight, infoValue.implicitHeight) + 8
+        implicitHeight: Math.max(infoLabel.implicitHeight, infoValue.implicitHeight) + Theme.space2
         Text {
             id: infoLabel
-            y: 4
-            width: Math.min(180, info.width * 0.36)
+            y: Theme.space1
+            width: Theme.fieldNameWidth
             wrapMode: Text.WordWrap
             text: info.label
             color: Theme.textSecondary
-            font.pixelSize: 12
+            font: Theme.typeBody
         }
         Text {
             id: infoValue
-            y: 4
-            x: infoLabel.width + 12
+            x: infoLabel.width + Theme.space3
             width: info.width - x
+            anchors.baseline: infoLabel.baseline
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             text: info.value
             color: info.tone
-            font.family: info.mono ? Theme.fontMono : Theme.fontSans
-            font.pixelSize: info.mono ? 12 : 13
+            font: info.mono ? Theme.typeMono : Theme.typeBody
         }
     }
 
-    // A group of facts under its name, on a quiet pane.
+    // A group of facts under its name, on a sunken well.
     component Section: Column {
         id: section
         property string title: ""
         default property alias rows: sectionBody.data
         width: parent ? parent.width : 0
-        spacing: 6
+        spacing: Theme.space2
         Eyebrow {
             text: section.title
         }
         Rectangle {
             width: section.width
-            height: sectionBody.implicitHeight + 16
-            radius: Theme.radiusSmall
-            color: Theme.panelAltFill
-            border.width: 1
-            border.color: Theme.glassEdge
+            height: sectionBody.implicitHeight + 2 * Theme.space2
+            radius: Theme.radiusRow
+            color: Theme.surfaceSunken
+            border.width: Theme.hairline
+            border.color: Theme.strokeSubtle
             Column {
                 id: sectionBody
-                x: 14
-                y: 8
-                width: parent.width - 28
+                x: Theme.space4
+                y: Theme.space2
+                width: parent.width - 2 * Theme.space4
                 spacing: 0
             }
         }
     }
 
-    Overlay.modal: Rectangle { color: Theme.scrim }
-    background: ShelfTile.DialogGlass {}
-    header: DialogHeader {
-        eyebrow: dialog.ready ? dialog.d.titleId + "  ·  " + (dialog.d.platform === "ps5" ? qsTr("PS5 game") : qsTr("PS4 game"))
-                              : qsTr("Details")
-        title: dialog.ready ? dialog.d.saveTitle : dialog.fallbackTitle
-        dialog: dialog
-    }
+    eyebrow: dialog.ready ? dialog.d.titleId + "  ·  " + (dialog.d.platform === "ps5" ? qsTr("PS5 game") : qsTr("PS4 game"))
+                          : qsTr("Details")
+    title: dialog.ready ? dialog.d.saveTitle : dialog.fallbackTitle
     contentItem: ScrollView {
         id: scroll
         clip: true
         contentWidth: availableWidth
-        implicitHeight: body.implicitHeight + 12
+        implicitHeight: body.implicitHeight
 
         Column {
             id: body
-            x: Theme.dialogMargin
-            width: scroll.availableWidth - Theme.dialogMargin * 2
-            topPadding: 4
-            spacing: 16
+            width: scroll.availableWidth
+            spacing: Theme.space4
 
             Row {
                 visible: !dialog.ready
-                spacing: 10
-                Spinner { size: 20 }
+                spacing: Theme.space3
+                Spinner { size: Theme.iconNav }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: qsTr("Reading the save's files…")
                     color: Theme.textSecondary
-                    font.pixelSize: 13
+                    font: Theme.typeBody
                 }
             }
-            Text {
+            Banner {
                 visible: dialog.ready && (dialog.d.error || "").length > 0
                 width: body.width
-                wrapMode: Text.WordWrap
+                tone: "error"
                 text: dialog.d.error || ""
-                color: Theme.error
-                font.pixelSize: 13
             }
 
             // ── which console's save, and why that is believed
@@ -177,53 +164,52 @@ Dialog {
                 title: qsTr("Platform")
                 Item {
                     width: parent.width
-                    implicitHeight: verdict.implicitHeight + 12
+                    implicitHeight: verdict.implicitHeight + Theme.space3
                     Tag {
                         id: verdict
-                        y: 6
+                        y: Theme.space2
                         text: dialog.ready && dialog.d.detection ? dialog.verdictText(dialog.d.detection.platform) : ""
                         tone: dialog.ready && dialog.d.detection ? dialog.verdictTone(dialog.d.detection.platform) : "neutral"
                     }
                     Text {
                         anchors.left: verdict.right
-                        anchors.leftMargin: 10
+                        anchors.leftMargin: Theme.space3
                         anchors.right: parent.right
                         anchors.verticalCenter: verdict.verticalCenter
                         elide: Text.ElideRight
                         text: dialog.ready && dialog.d.detection
                               ? qsTr("Confidence %1%").arg(dialog.d.detection.confidence) : ""
                         color: Theme.textSecondary
-                        font.pixelSize: 12
+                        font: Theme.typeCaption
                     }
                 }
                 Text {
                     width: parent.width
-                    bottomPadding: 6
+                    bottomPadding: Theme.space2
                     wrapMode: Text.WordWrap
                     text: dialog.ready && dialog.d.detection ? dialog.d.detection.summary : ""
-                    color: Theme.ink
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
+                    color: Theme.textPrimary
+                    font: Theme.typeBodyStrong
                 }
                 Text {
                     visible: dialog.ready && dialog.d.readFrom === ""
                     width: parent.width
-                    bottomPadding: 6
+                    bottomPadding: Theme.space2
                     wrapMode: Text.WordWrap
                     text: qsTr("Only its title ID and folder could be looked at: back it up to the PC to read its "
                                + "image and key too.")
                     color: Theme.textSecondary
-                    font.pixelSize: 12
+                    font: Theme.typeCaption
                 }
                 Text {
                     visible: dialog.ready && dialog.d.readFrom !== "" && dialog.d.hasParamSfo !== true
                     width: parent.width
-                    bottomPadding: 6
+                    bottomPadding: Theme.space2
                     wrapMode: Text.WordWrap
                     text: qsTr("No param.sfo was kept with this backup (the console did not let it be read), "
                                + "so its signs are left out.")
                     color: Theme.textSecondary
-                    font.pixelSize: 12
+                    font: Theme.typeCaption
                 }
                 // Each sign: what it says, how much it weighs, where from.
                 Repeater {
@@ -231,40 +217,37 @@ Dialog {
                     Item {
                         required property var modelData
                         width: parent.width
-                        implicitHeight: Math.max(signTag.implicitHeight, signWords.implicitHeight) + 10
-                        Rectangle {
+                        implicitHeight: Math.max(signTag.implicitHeight, signWords.implicitHeight) + Theme.space3
+                        EngravedRule {
                             width: parent.width
-                            height: 1
-                            color: Theme.glassEdge
                         }
                         Tag {
                             id: signTag
-                            y: 6
-                            width: 78
+                            y: Theme.space2
+                            width: Theme.space10 * 2
                             text: dialog.signText(parent.modelData.says)
                             tone: dialog.signTone(parent.modelData.says)
                         }
                         Column {
                             id: signWords
-                            x: 90
-                            y: 6
-                            width: parent.width - 90
-                            spacing: 1
+                            x: signTag.width + Theme.space3
+                            y: Theme.space2
+                            width: parent.width - x
+                            spacing: 0
                             Text {
                                 width: parent.width
                                 elide: Text.ElideRight
                                 text: parent.parent.modelData.source + "  ·  "
                                       + (parent.parent.modelData.strong ? qsTr("strong sign") : qsTr("weak sign"))
-                                color: Theme.text
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
+                                color: Theme.textPrimary
+                                font: Theme.typeBodyStrong
                             }
                             Text {
                                 width: parent.width
                                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                                 text: parent.parent.modelData.detail
                                 color: Theme.textSecondary
-                                font.pixelSize: 12
+                                font: Theme.typeCaption
                             }
                         }
                     }
@@ -353,12 +336,12 @@ Dialog {
                     label: qsTr("Note")
                     value: dialog.ready && dialog.d.sealedKey && dialog.d.sealedKey.reservedBytesSet
                            ? qsTr("Bytes after the keyset are not zero: unusual, though the key reads.") : ""
-                    tone: Theme.warn
+                    tone: Theme.warnText
                 }
                 InfoRow {
                     label: qsTr("Not read")
                     value: dialog.ready && dialog.d.sealedKey ? dialog.d.sealedKey.error || "" : ""
-                    tone: Theme.error
+                    tone: Theme.errorText
                 }
             }
 
@@ -376,20 +359,12 @@ Dialog {
                     }
                 }
             }
-            Item { width: 1; height: 4 }
         }
     }
-    footer: Item {
-        implicitHeight: Theme.dialogFooter
-        Row {
-            anchors.right: parent.right
-            anchors.rightMargin: Theme.dialogMargin
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
-            StyledButton {
-                text: qsTr("Close")
-                onClicked: dialog.close()
-            }
+    footer: GlassDialog.Footer {
+        StyledButton {
+            text: qsTr("Close")
+            onClicked: dialog.close()
         }
     }
 }
