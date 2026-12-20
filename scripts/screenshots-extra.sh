@@ -162,6 +162,14 @@ shot 79-saves-ps5.png --screenshot-delay 7000 --demo-view saves
 shot 80-trophies-ps5.png --screenshot-delay 7000 --demo-view trophies
 # The payloads' Library tab, which only a PS5's page has.
 shot 74-payloads-library.png --screenshot-delay 6000 --demo-view payloads-library
+shot 100-store-stores.png --screenshot-delay 6000 --demo-view store --shot-scene store-stores
+setting stores "[{\"name\":\"Loja de Exemplo\",\"url\":\"$STORE_URL\",\"kind\":\"hb-store\",\"enabled\":true}]"
+shot 105-store-details.png --screenshot-delay 15000 --demo-view store --shot-scene store-details
+setting stores "[]"
+shot 101-payloads-send.png --screenshot-delay 6000 --demo-view payloads --shot-scene payloads-send
+shot 102-payloads-order.png --screenshot-delay 7000 --demo-view payloads --shot-scene payloads-order
+shot 103-payloads-menu.png --screenshot-delay 6000 --demo-view payloads --shot-scene payloads-menu
+shot 104-payloads-delete.png --screenshot-delay 6000 --demo-view payloads --shot-scene payloads-delete
 shot 81-shadowmount.png --screenshot-delay 6000 --demo-view shadowmount
 shot 82-shadowmount-upload.png --screenshot-delay 6000 --demo-view shadowmount --shot-scene shadowmount-1
 shot 83-shadowmount-settings.png --screenshot-delay 6000 --demo-view shadowmount --shot-scene shadowmount-2
