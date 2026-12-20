@@ -39,6 +39,7 @@ Item {
 
     Accessible.role: Accessible.Button
     Accessible.name: info.title || ""
+    Accessible.onPressAction: card.activated(0)
     Accessible.description: [info.path || "", countText, info.favorite === true ? qsTr("Favourite") : ""]
                             .filter(function (part) { return part.length > 0 }).join(", ")
 
