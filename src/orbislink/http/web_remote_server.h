@@ -185,7 +185,10 @@ private:
 	};
 
 	void acceptLoop(socket_t listener);
-	void handleConnection(socket_t client, const std::string &peerAddress);
+	// `placeHeld`: the address's place, given back (releaseClientPlace) once
+	// the answer is ready, before it is sent.
+	void handleConnection(socket_t client, const std::string &peerAddress, bool *placeHeld);
+	void releaseClientPlace(const std::string &peerAddress, bool *placeHeld);
 	void route(socket_t client, Request &request, Response *response);
 	void handleLogin(const Request &request, const std::string &body, Response *response);
 	void handleUpload(socket_t client, Request &request, Response *response);

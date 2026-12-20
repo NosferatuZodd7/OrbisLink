@@ -880,6 +880,39 @@ ORBISLINK_TEST(connections_are_capped)
 	CHECK_EQ(rawRequest(fixture.server.port(), fixture.request("GET", "/", "")).status, 200);
 }
 
+// An answer read whole ends the request: its place is free for the next one
+// from the same address at once, even before that connection is closed
+// (a busy machine may close it late; ctest -j8 did, and got 503s).
+ORBISLINK_TEST(an_answered_request_frees_its_place_at_once)
+{
+	Fixture fixture("answered");
+	std::vector<socket_t> answered;
+	for(int i = 0; i < 2 * WebRemoteServer::Config().maxConnectionsPerClient; ++i)
+	{
+		socket_t sock = connectTo(fixture.server.port());
+		sendRaw(sock, fixture.request("GET", "/", ""));
+		std::string raw;
+		char buffer[4096];
+		size_t split = std::string::npos;
+		size_t length = 0;
+		while(split == std::string::npos || raw.size() < split + 4 + length)
+		{
+			const int got = static_cast<int>(recv(sock, buffer, sizeof(buffer), 0));
+			if(got <= 0)
+				break;
+			raw.append(buffer, static_cast<size_t>(got));
+			split = raw.find("\r\n\r\n");
+			const size_t field = toLower(raw).find("content-length:");
+			if(split != std::string::npos && field != std::string::npos && field < split)
+				length = static_cast<size_t>(std::atoi(raw.c_str() + field + 15));
+		}
+		CHECK_EQ(raw.substr(0, 12), std::string("HTTP/1.1 200"));
+		answered.push_back(sock);
+	}
+	for(socket_t sock : answered)
+		closeSocketHandle(sock);
+}
+
 ORBISLINK_TEST(small_requests_have_a_deadline_for_the_whole_of_them)
 {
 	WebRemoteServer::Config config;

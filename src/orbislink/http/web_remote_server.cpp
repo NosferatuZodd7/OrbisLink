@@ -907,7 +907,9 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 			continue;
 		}
 		std::thread([this, client, peerAddress]() {
-			handleConnection(client, peerAddress);
+			bool placeHeld = true;
+			handleConnection(client, peerAddress, &placeHeld);
+			releaseClientPlace(peerAddress, &placeHeld);
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
 				clients_.erase(client);
@@ -927,16 +929,27 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 			}
 			closeSocketHandle(client);
 			std::lock_guard<std::mutex> lock(mutex_);
-			auto counted = connectionsByClient_.find(peerAddress);
-			if(counted != connectionsByClient_.end() && --counted->second <= 0)
-				connectionsByClient_.erase(counted);
 			if(--activeWorkers_ == 0)
 				workersDone_.notify_all();
 		}).detach();
 	}
 }
 
-void WebRemoteServer::handleConnection(socket_t client, const std::string &peerAddress)
+// A client that has its answer may ask again at once: its address's place is
+// free before the answer goes out. The thread still counts in the total cap
+// while it sends and drains.
+void WebRemoteServer::releaseClientPlace(const std::string &peerAddress, bool *placeHeld)
+{
+	if(!*placeHeld)
+		return;
+	*placeHeld = false;
+	std::lock_guard<std::mutex> lock(mutex_);
+	auto counted = connectionsByClient_.find(peerAddress);
+	if(counted != connectionsByClient_.end() && --counted->second <= 0)
+		connectionsByClient_.erase(counted);
+}
+
+void WebRemoteServer::handleConnection(socket_t client, const std::string &peerAddress, bool *placeHeld)
 {
 	// Nobody outside the local network, whatever they ask for.
 	if(!isLanClient(peerAddress))
@@ -984,6 +997,7 @@ void WebRemoteServer::handleConnection(socket_t client, const std::string &peerA
 		return; // the other side went away; nothing to answer
 	const std::string text =
 		renderResponse(response.status, response.contentType, response.body, response.headers, response.headOnly);
+	releaseClientPlace(peerAddress, placeHeld);
 	sendAll(client, text.data(), text.size());
 }
 
