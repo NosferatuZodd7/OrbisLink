@@ -494,13 +494,15 @@ Plate {
                 StyledButton {
                     visible: !!safetyBlock.safety.shadowMount && typeof shadowMount !== "undefined"
                              && shadowMount !== null
+                    objectName: "settingsOpenShadowMount"
                     chip: true
                     iconName: "hard-drive"
                     text: qsTr("Open ShadowMountPlus")
-                    // The page is under the settings window: out of its way.
+                    // The page is under the settings window: out of its way,
+                    // keeping what was typed there (save() also closes it).
                     onClicked: {
                         if (typeof settingsDialog !== "undefined")
-                            settingsDialog.close()
+                            settingsDialog.save()
                         window.goTo("shadowmount")
                     }
                 }

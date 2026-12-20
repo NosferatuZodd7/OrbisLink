@@ -4,6 +4,7 @@
 #include "fake_http_server.h"
 #include "orbislink/common/log.h"
 #include "orbislink/qt/shadowmount_controller.h"
+#include "orbislink/settings/settings_store.h"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -340,6 +341,33 @@ void run(QQmlApplicationEngine &engine, ShadowMountController &controller)
 	say(QStringLiteral("ShadowMountPlus pictures fetched: %1").arg(pictures.connections()));
 	made.reset();
 	settle();
+
+	// Settings' "Open ShadowMountPlus" keeps what was typed in Settings.
+	QObject *settings = root->findChild<QObject *>(QStringLiteral("settingsDialog"));
+	QObject *uploadDir = root->findChild<QObject *>(QStringLiteral("settingsUploadDir"));
+	QObject *fromSettings = root->findChild<QObject *>(QStringLiteral("settingsOpenShadowMount"));
+	if(settings && uploadDir && fromSettings)
+	{
+		QMetaObject::invokeMethod(root, "goTo", Q_ARG(QVariant, QVariant(QStringLiteral("games"))));
+		QMetaObject::invokeMethod(settings, "loadValues");
+		QMetaObject::invokeMethod(settings, "open");
+		settle();
+		Settings saved;
+		const SettingsStore store(SettingsStore::defaultSettingsPath());
+		store.load(&saved);
+		// Differs from what is stored, also when the test runs again.
+		const std::string typed = saved.ftpUploadDirectory == "/data/exemplo" ? "/data/exemplo2" : "/data/exemplo";
+		uploadDir->setProperty("text", QString::fromStdString(typed));
+		QMetaObject::invokeMethod(fromSettings, "clicked");
+		settle();
+		store.load(&saved);
+		say(QStringLiteral("ShadowMountPlus from Settings: %1, %2, page %3")
+				.arg(QLatin1String(saved.ftpUploadDirectory == typed ? "changes saved" : "changes lost"),
+					QLatin1String(settings->property("visible").toBool() ? "Settings open" : "Settings closed"),
+					root->property("view").toString()));
+	}
+	else
+		say(QStringLiteral("ShadowMountPlus from Settings: controls missing"));
 	console.stop();
 	pictures.stop();
 }

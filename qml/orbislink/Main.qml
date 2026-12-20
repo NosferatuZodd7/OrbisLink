@@ -742,6 +742,7 @@ ApplicationWindow {
 
     SettingsDialog {
         id: settingsDialog
+        objectName: "settingsDialog"
         onOpenWizard: {
             settingsDialog.close()
             firstRunWizard.begin()
