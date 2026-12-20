@@ -51,12 +51,14 @@ Item {
     }
     readonly property int ps4Count: platformCount("ps4")
     readonly property int ps5Count: platformCount("ps5")
+    // Numbers as the interface's language writes them, not the system's.
+    readonly property var numberLocale: Qt.locale(qsTr("en_US", "the locale numbers are written in: pt_PT in Portuguese"))
     // 2706838 → "2.7M", 15234 → "15K": how many times, in short.
     function shortCount(n) {
         if (n >= 1000000)
-            return qsTr("%1M", "millions of downloads").arg(Number(n / 1000000).toLocaleString(Qt.locale(), "f", n >= 10000000 ? 0 : 1))
+            return qsTr("%1M", "millions of downloads").arg(Number(n / 1000000).toLocaleString(root.numberLocale, "f", n >= 10000000 ? 0 : 1))
         if (n >= 1000)
-            return qsTr("%1K", "thousands of downloads").arg(Number(n / 1000).toLocaleString(Qt.locale(), "f", n >= 10000 ? 0 : 1))
+            return qsTr("%1K", "thousands of downloads").arg(Number(n / 1000).toLocaleString(root.numberLocale, "f", n >= 10000 ? 0 : 1))
         return String(n)
     }
 
@@ -333,7 +335,8 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: Theme.space3
-            visible: store.stores.length > 0 && root.filter !== "local"
+            // On "On this PC" too, so the tabs under it stay where they were clicked.
+            visible: store.stores.length > 0
             spacing: Theme.space3
             Eyebrow {
                 Layout.alignment: Qt.AlignTop
@@ -358,9 +361,8 @@ Item {
                         ToolTip.delay: Theme.tooltipDelay
                         ToolTip.text: modelData.error.length === 0 ? modelData.address
                                     : modelData.offline
-                                      ? qsTr("%1 did not answer (%2): its apps are the ones kept from last time.")
-                                            .arg(modelData.name).arg(modelData.error)
-                                      : qsTr("%1 could not be read: %2").arg(modelData.name).arg(modelData.error)
+                                      ? qsTr("%1 did not answer: its apps are the ones kept from last time.").arg(modelData.name)
+                                      : qsTr("%1 could not be read: %2").arg(modelData.name).arg(app.plainNetworkError(modelData.error))
                         Accessible.description: ToolTip.text
                         HoverHandler { id: sourceHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: storesDialog.open() }
@@ -1015,7 +1017,7 @@ Item {
             readonly property real downloads: appInfo.listed.downloads !== undefined ? appInfo.listed.downloads : -1
             visible: text.length > 0
             wrapMode: Text.WordWrap
-            text: [downloads >= 0 ? qsTr("Downloaded %1 times").arg(Number(downloads).toLocaleString(Qt.locale(), "f", 0)) : "",
+            text: [downloads >= 0 ? qsTr("Downloaded %1 times").arg(Number(downloads).toLocaleString(root.numberLocale, "f", 0)) : "",
                    appInfo.listed.updated !== undefined && appInfo.listed.updated.length > 0
                    ? qsTr("Updated %1").arg(appInfo.listed.updated) : "",
                    appInfo.app.license !== undefined && appInfo.app.license.length > 0
@@ -1576,15 +1578,21 @@ Item {
                                             color: Theme.textSecondary
                                             font: Theme.typeCaption
                                         }
+                                        // What to check in the app's language; what the network said under the pointer.
                                         Text {
                                             Layout.fillWidth: true
                                             visible: storeRow.modelData.enabled && storeRow.modelData.error.length > 0
                                             wrapMode: Text.WordWrap
                                             text: storeRow.modelData.offline
-                                                  ? qsTr("Did not answer (%1): the apps kept from last time are shown.").arg(storeRow.modelData.error)
-                                                  : storeRow.modelData.error
+                                                  ? qsTr("Did not answer: the apps kept from last time are shown.")
+                                                  : app.plainNetworkError(storeRow.modelData.error)
                                             color: Theme.warnText
                                             font: Theme.typeCaption
+                                            ToolTip.visible: storeErrorHover.hovered
+                                            ToolTip.text: storeRow.modelData.error
+                                            ToolTip.delay: Theme.tooltipDelay
+                                            Accessible.description: storeRow.modelData.error
+                                            HoverHandler { id: storeErrorHover }
                                         }
                                     }
                                     // homebrew.page's catalog can come from a mirror.
