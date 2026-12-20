@@ -120,6 +120,18 @@ ColumnLayout {
         columns: stacked ? 1 : Math.max(1, children.length)
         horizontalItemAlignment: Grid.AlignHCenter
         Layout.alignment: Qt.AlignHCenter
+        // A subtle button last on the line shows no fill: its right padding
+        // would pull the row left of the title's axis, so the row moves right
+        // by half of it (a left margin of all of it, centred).
+        readonly property real optical: {
+            if (stacked)
+                return 0
+            for (var i = children.length - 1; i >= 0; --i)
+                if (children[i].visible)
+                    return children[i].subtle === true ? children[i].rightPadding : 0
+            return 0
+        }
+        Layout.leftMargin: optical
         Layout.topMargin: oneLine > 0 ? Theme.space1 : -Theme.space3
         Layout.preferredHeight: oneLine > 0 ? implicitHeight : 0
         // Not hidden when it has no button to show: an item reads its
