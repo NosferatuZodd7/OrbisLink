@@ -31,6 +31,8 @@ FocusScope {
     property color metaColor: Theme.textSecondary
     // A file's name: in the mono, as on the console.
     property bool titleMono: false
+    // The title's own name, for a self-test that reads it.
+    property string titleObjectName: ""
     property string trailing: ""
     property bool selected: false
     property bool hasMenu: false
@@ -125,14 +127,18 @@ FocusScope {
             Layout.alignment: Qt.AlignVCenter
             spacing: 0
             ElideText {
+                objectName: row.titleObjectName
                 Layout.fillWidth: true
                 text: row.title
+                // What a console says is shown as it is, never as markup.
+                textFormat: Text.PlainText
                 font: row.titleMono ? Theme.typeMono : Theme.typeBodyStrong
             }
             ElideText {
                 Layout.fillWidth: true
                 visible: row.meta.length > 0
                 text: row.meta
+                textFormat: Text.PlainText
                 color: row.metaColor
                 font: row.metaMono ? Theme.typeMonoSmall : Theme.typeCaption
             }
