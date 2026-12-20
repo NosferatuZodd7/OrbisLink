@@ -7099,7 +7099,7 @@
     <message>
         <location filename="../qml/orbislink/PayloadsView.qml" line="651"/>
         <location filename="../qml/orbislink/PayloadsView.qml" line="1152"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1459"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1470"/>
         <source>Rename</source>
         <translation>Mudar o nome</translation>
     </message>
@@ -7439,124 +7439,124 @@
         <translation>Correr um payload deste PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1362"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1363"/>
         <source>No file chosen yet</source>
         <translation>Ainda não escolheste um ficheiro</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1408"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1419"/>
         <source>ELF payloads go to the ELF loader (port 9021, etaHEN&apos;s or elfldr); .bin to the exploit&apos;s loader (9020); .lua to 9026, .jar to 9025, .js to 50000.</source>
         <translation>Os payloads ELF vão para o loader de ELF (porta 9021, o do etaHEN ou o elfldr); os .bin para o loader do exploit (9020); .lua para a 9026, .jar para a 9025, .js para a 50000.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1410"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1421"/>
         <source>Payloads go to GoldHEN&apos;s BinLoader, port 9090: turn it on in GoldHEN&apos;s settings.</source>
         <translation>Os payloads vão para o BinLoader do GoldHEN, porta 9090: liga-o nas definições do GoldHEN.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1647"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1658"/>
         <source>Start it earlier</source>
         <translation>Arrancar mais cedo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1654"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1665"/>
         <source>Start it later</source>
         <translation>Arrancar mais tarde</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1379"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1390"/>
         <source>Choose the file…</source>
         <translation>Escolher o ficheiro…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1385"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1398"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1396"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1409"/>
         <source>Port</source>
         <translation>Porta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1416"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1454"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1534"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1694"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1427"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1465"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1545"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1705"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1420"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1431"/>
         <source>Send</source>
         <translation>Enviar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1444"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1449"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1455"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1460"/>
         <source>Rename %1</source>
         <translation>Mudar o nome de %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1477"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1488"/>
         <source>Delete %1 from the console?</source>
         <translation>Apagar %1 da consola?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1483"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1494"/>
         <source>It goes from the console, and from the lists that start it by itself. Download it first if you have no other copy.</source>
         <translation>Sai da consola e das listas que o arrancam sozinho. Descarrega-o primeiro se não tiveres outra cópia.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1479"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1490"/>
         <source>This is the jailbreak itself: without it, GoldHEN does not come back after a restart until it is copied there again.</source>
         <translation>Este é o próprio desbloqueio: sem ele, o GoldHEN não volta depois de reiniciar até ser copiado de novo para lá.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1485"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1496"/>
         <source>Delete</source>
         <translation>Apagar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1529"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1540"/>
         <source>Changed — saving puts it on the console.</source>
         <translation>Alterado — guardar põe-no na consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1538"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1698"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1549"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1709"/>
         <source>Save on the console</source>
         <translation>Guardar na consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1589"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1600"/>
         <source>%1: order and waits</source>
         <translation>%1: ordem e esperas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1598"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1609"/>
         <source>They start from the top. The wait holds one back, in milliseconds (1000 is one second): for a payload that needs the one before it running first.</source>
         <translation>Arrancam de cima para baixo. A espera atrasa um deles, em milissegundos (1000 é um segundo): para um payload que precisa que o anterior já esteja a correr.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1628"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1635"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1639"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1646"/>
         <source>wait</source>
         <translation>esperar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1642"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1653"/>
         <source>ms</source>
         <translation>ms</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1662"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1673"/>
         <source>Take it out: it no longer starts by itself</source>
         <translation>Tirar: deixa de arrancar sozinho</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1675"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1686"/>
         <source>Nothing starts by itself from here yet.</source>
         <translation>Ainda nada arranca sozinho daqui.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1681"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1692"/>
         <source>Add a file from the folder</source>
         <translation>Juntar um ficheiro da pasta</translation>
     </message>
