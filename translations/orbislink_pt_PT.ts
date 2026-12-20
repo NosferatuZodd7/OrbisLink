@@ -4168,120 +4168,120 @@
 <context>
     <name>KlogPanel</name>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="100"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="108"/>
         <source>Console in use: %1</source>
         <translation>Consola em uso: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="101"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="109"/>
         <source>No console is in use.</source>
         <translation>Nenhuma consola em uso.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="107"/>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="119"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="115"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="127"/>
         <source>Port</source>
         <translation>Porta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="122"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="130"/>
         <source>klogsrv and GoldHEN: %1 · etaHEN: %2</source>
         <translation>klogsrv e GoldHEN: %1 · etaHEN: %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="135"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="143"/>
         <source>Use klogsrv&apos;s and GoldHEN&apos;s port</source>
         <translation>Usar a porta do klogsrv e do GoldHEN</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="136"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="144"/>
         <source>Use etaHEN&apos;s port</source>
         <translation>Usar a porta do etaHEN</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="145"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="153"/>
         <source>Disconnect</source>
         <translation>Desligar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="145"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="153"/>
         <source>Connect</source>
         <translation>Ligar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="171"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="179"/>
         <source>search the console&apos;s log</source>
         <translation>pesquisar no registo da consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="182"/>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="185"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="190"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="193"/>
         <source>Previous match</source>
         <translation>Resultado anterior</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="191"/>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="194"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="199"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="202"/>
         <source>Next match</source>
         <translation>Resultado seguinte</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="199"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="207"/>
         <source>Matches: %1</source>
         <translation>Resultados: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="205"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="213"/>
         <source>Only matching lines</source>
         <translation>Só as linhas que correspondem</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="224"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="232"/>
         <source>Resume (%1 waiting)</source>
         <translation>Retomar (%1 em espera)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="224"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="232"/>
         <source>Resume</source>
         <translation>Retomar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="225"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="233"/>
         <source>Pause</source>
         <translation>Pausa</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="230"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="238"/>
         <source>Clear</source>
         <translation>Limpar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="246"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="254"/>
         <source>Auto-scroll</source>
         <translation>Deslocamento automático</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="334"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="342"/>
         <source>No line holds &quot;%1&quot;.</source>
         <translation>Nenhuma linha contém &quot;%1&quot;.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="336"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="344"/>
         <source>Connected. Waiting for the console to write something.</source>
         <translation>Ligado. À espera de que a consola escreva algo.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="337"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="345"/>
         <source>Connect to see the console&apos;s kernel log as it is written. A klog server must be running on the console (klogsrv, GoldHEN&apos;s or etaHEN&apos;s).</source>
         <translation>Liga para ver o registo do kernel da consola à medida que é escrito. Tem de haver um servidor de klog a correr na consola (klogsrv, o do GoldHEN ou o do etaHEN).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="349"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="357"/>
         <source>Paused, lines waiting: %1</source>
         <translation>Em pausa, linhas em espera: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="350"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="358"/>
         <source>Paused</source>
         <translation>Em pausa</translation>
     </message>
@@ -10124,13 +10124,13 @@
         <translation>Definições</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="471"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="479"/>
         <source>Unmount</source>
         <translation>Desmontar</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ShadowMountView.qml" line="119"/>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="471"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="479"/>
         <source>Mount</source>
         <translation>Montar</translation>
     </message>
@@ -10218,52 +10218,52 @@
         <translation>Não é possível desinstalar: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="464"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="463"/>
         <source>mounted</source>
         <translation>montado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="465"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="464"/>
         <source>not mounted</source>
         <translation>não montado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="480"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="488"/>
         <source>Mount %1?</source>
         <translation>Montar %1?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="481"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="489"/>
         <source>ShadowMountPlus mounts %1 from %2. This is asked once each time the app runs.</source>
         <translation>O ShadowMountPlus monta %1 a partir de %2. Isto é perguntado uma vez sempre que a app é aberta.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="492"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="500"/>
         <source>Move…</source>
         <translation>Mover…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="507"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="515"/>
         <source>Uninstall…</source>
         <translation>Desinstalar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="512"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="520"/>
         <source>Uninstall %1?</source>
         <translation>Desinstalar %1?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="514"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="522"/>
         <source>%1 (%2) is an installed package. The console deletes the installed game; to play it again, install its package again.</source>
         <translation>%1 (%2) é um pacote instalado. A consola apaga o jogo instalado; para voltares a jogá-lo, instala de novo o pacote dele.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="517"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="525"/>
         <source>%1 (%2) leaves the home screen. Its folder or image stays at %3, so ShadowMountPlus may add it back at its next scan unless you remove it from there. Its saved data stays on the console.</source>
         <translation>%1 (%2) sai do ecrã inicial. A pasta ou imagem dele fica em %3, por isso o ShadowMountPlus pode voltar a adicioná-lo na próxima procura, a menos que a tires de lá. Os dados guardados dele ficam na consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="578"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="702"/>
         <source>Files go over FTP in the transfers panel. An image is renamed into place only once it is whole, then ShadowMountPlus is asked to scan for it.</source>
         <translation>Os ficheiros vão por FTP no painel de transferências. Uma imagem só recebe o nome final quando está completa; depois, é pedido ao ShadowMountPlus que a procure.</translation>
     </message>
@@ -10273,27 +10273,27 @@
         <translation>O que enviar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="739"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="748"/>
         <source>API</source>
         <translation>API</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="740"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="749"/>
         <source>Port</source>
         <translation>Porta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="741"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="750"/>
         <source>LAN access</source>
         <translation>Acesso pela rede local</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="742"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="751"/>
         <source>Remove missing games</source>
         <translation>Remover jogos em falta</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="744"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="753"/>
         <source>on, after %n minute(s)</source>
         <translation>
             <numerusform>ligado, após %n minuto</numerusform>
@@ -10301,7 +10301,7 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="746"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="755"/>
         <source>Where it looks</source>
         <translation>Onde procura</translation>
     </message>
@@ -10357,25 +10357,25 @@
         <translation>Escolhe primeiro o que enviar e uma unidade.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="716"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="725"/>
         <source>Its settings could not be read.</source>
         <translation>Não foi possível ler as definições dele.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="739"/>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="741"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="748"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="750"/>
         <source>on</source>
         <translation>ligado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="739"/>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="741"/>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="742"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="748"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="750"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="751"/>
         <source>off</source>
         <translation>desligado</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="745"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="754"/>
         <source>on, after %n second(s)</source>
         <translation>
             <numerusform>ligado, após %n segundo</numerusform>
@@ -10383,12 +10383,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="747"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="756"/>
         <source>its built-in folders</source>
         <translation>as pastas predefinidas dele</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="795"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="804"/>
         <source>Read only: change them on the console. Its network share settings are not read by this app.</source>
         <translation>Só de leitura: muda-as na consola. Esta app não lê as definições de partilhas de rede dele.</translation>
     </message>
