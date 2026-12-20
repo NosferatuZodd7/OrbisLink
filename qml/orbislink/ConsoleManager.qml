@@ -2,7 +2,9 @@
 //
 // Every console saved on this PC, in the settings: switch to one, rename
 // it, change its IP, remove it, forget this PC's Remote Play registration
-// on it, or add a new one.
+// on it, or add a new one. One card, a row per console: its kind on a disc,
+// its name, address and tags, a line on how it is set up, and its actions
+// at the right (under the words when they do not fit beside them).
 //
 // The registration is tied to the console by its host-id (the MAC it
 // reports in discovery), which is learned the first time the console
@@ -15,7 +17,7 @@ import QtQuick.Layouts
 
 ColumnLayout {
     id: manager
-    spacing: 10
+    spacing: 0
 
     readonly property bool hasStream: typeof stream !== "undefined" && stream !== null
     readonly property var registrations: hasStream ? stream.registrations : []
@@ -172,122 +174,144 @@ ColumnLayout {
         onTriggered: { manager.confirming = ""; manager.confirmingAction = "" }
     }
 
-    PageHeader {
-        Layout.bottomMargin: 8
-        eyebrow: qsTr("Network")
-        title: qsTr("Consoles")
-        subtitle: qsTr("Every console saved on this PC. The one in use is the one FTP, the installer and "
-                       + "Remote Play talk to; its ports are edited below.")
+    // A form's field name, and a note under a field.
+    component FieldName: Text {
+        Layout.preferredWidth: Theme.fieldNameWidth
+        Layout.alignment: Qt.AlignTop
+        Layout.topMargin: Theme.space2
+        color: Theme.textSecondary
+        font: Theme.typeBody
+        wrapMode: Text.WordWrap
+    }
+    component FieldNote: Text {
+        Layout.fillWidth: true
+        wrapMode: Text.WordWrap
+        color: Theme.textSecondary
+        font: Theme.typeCaption
+    }
+
+    // The width of a row of buttons on one line (read in a binding: it
+    // follows every button's width and visibility).
+    function lineWidth(items) {
+        var sum = 0, n = 0
+        for (var i = 0; i < items.length; ++i)
+            if (items[i].visible) {
+                sum += items[i].implicitWidth
+                ++n
+            }
+        return Math.ceil(sum + Math.max(0, n - 1) * Theme.space2)
+    }
+
+    // ── Your consoles: the group's label, with Add on its right.
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.topMargin: Theme.space6
+        Layout.bottomMargin: Theme.space2
+        spacing: Theme.space4
+        Eyebrow {
+            Layout.fillWidth: true
+            text: qsTr("Your consoles")
+        }
         StyledButton {
+            chip: true
             text: qsTr("Add console…")
-            primary: true
             iconName: "plus"
-            minimumWidth: 130
             onClicked: addDialog.open()
         }
     }
 
     // While a session runs, say why the console in use cannot change.
-    Plate {
+    Banner {
         visible: manager.sessionActive
         Layout.fillWidth: true
-        implicitHeight: lockRow.implicitHeight + 24
-        radius: Theme.radiusSmall
-        color: Theme.alpha(Theme.warn, 0.10)
-        border.color: Theme.alpha(Theme.warn, 0.40)
-        sunken: true
-        RowLayout {
-            id: lockRow
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: 16
-            anchors.rightMargin: 16
-            spacing: 10
-            Icon {
-                name: "info"
-                size: 16
-                color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
-            }
-            Text {
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                text: qsTr("Remote Play is running on %1. Another console can be used meanwhile (FTP, "
-                           + "installing and the pages move to it; the picture stays); %1 cannot be edited, "
-                           + "forgotten or removed until the session ends.").arg(manager.sessionConsoleName)
-                color: Theme.text
-                font.pixelSize: Theme.fontSmall
-            }
-        }
+        Layout.bottomMargin: Theme.space2
+        tone: "warn"
+        text: qsTr("Remote Play is running on %1. Another console can be used meanwhile (FTP, "
+                   + "installing and the pages move to it; the picture stays); %1 cannot be edited, "
+                   + "forgotten or removed until the session ends.").arg(manager.sessionConsoleName)
     }
 
-    Repeater {
-        model: app.consoles
+    Plate {
+        Layout.fillWidth: true
+        implicitHeight: consoleColumn.implicitHeight
 
-        // One quiet pane of glass per console. The one in use is a step
-        // brighter, with the champagne edge: the one thing this page is about.
-        // A jailbreak shows as its tag.
-        delegate: Plate {
-            id: row
-            required property var modelData
-            readonly property bool isEditing: manager.editing === modelData.address
-            readonly property var registration: manager.registrationOf(modelData)
-            readonly property string kindText: modelData.type === "ps5" ? "PS5"
-                : modelData.type === "ps4" ? "PS4" : "?"
+        Column {
+            id: consoleColumn
+            x: Theme.cardPadding
+            width: parent.width - 2 * Theme.cardPadding
 
-            Layout.fillWidth: true
-            implicitHeight: content.implicitHeight + 32
-            readonly property bool ftpHere: manager.ftpOk(modelData)
-            ornate: modelData.active
-            hoverable: !modelData.active
-            color: modelData.active ? (Theme.light ? Qt.rgba(1, 1, 1, 0.80) : Qt.rgba(1, 1, 1, 0.09))
-                 : Theme.light ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(1, 1, 1, hovered ? 0.07 : 0.045)
+            Repeater {
+                model: app.consoles
 
-            ColumnLayout {
-                id: content
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: 18
-                anchors.rightMargin: 16
-                spacing: 8
+                delegate: Item {
+                    id: row
+                    required property var modelData
+                    required property int index
+                    readonly property bool isEditing: manager.editing === modelData.address
+                    readonly property var registration: manager.registrationOf(modelData)
+                    readonly property string kindText: modelData.type === "ps5" ? "PS5"
+                        : modelData.type === "ps4" ? "PS4" : "?"
+                    readonly property bool ftpHere: manager.ftpOk(modelData)
+                    // The words' column starts after the disc.
+                    readonly property real textX: Theme.controlHeightLarge + Theme.space3
+                    readonly property real actionsWidth: manager.lineWidth(actions.children)
+                    // The actions beside the words while the words keep a fair column.
+                    readonly property bool inline: width - textX - Theme.space4 - actionsWidth >= 220
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 14
-                    visible: !row.isEditing
+                    width: consoleColumn.width
+                    height: isEditing ? editForm.implicitHeight + 2 * Theme.space4
+                          : inline ? Math.max(Theme.controlHeightLarge, words.implicitHeight, actions.height) + 2 * Theme.space3
+                          : words.implicitHeight + Theme.space2 + actions.height + 2 * Theme.space3
 
-                    // The kind, on a round disc of glass.
                     Rectangle {
-                        implicitWidth: 46
-                        implicitHeight: 46
-                        radius: 23
-                        color: Theme.controlFill
-                        border.width: 1
-                        border.color: Theme.light ? Qt.rgba(1, 1, 1, 0.95) : Theme.glassEdge
+                        visible: row.index > 0
+                        x: -Theme.cardPadding
+                        width: row.width + 2 * Theme.cardPadding
+                        height: Theme.hairline
+                        color: Theme.divider
+                    }
+
+                    // The kind, on a disc: the console in use's on the selection fill.
+                    Rectangle {
+                        visible: !row.isEditing
+                        x: 0
+                        y: Math.round(row.inline ? (row.height - height) / 2 : Theme.space3)
+                        width: Theme.controlHeightLarge
+                        height: width
+                        radius: width / 2
+                        color: row.modelData.active ? Theme.selectionFill : Theme.surfaceSunken
+                        border.width: Theme.hairline
+                        border.color: row.modelData.active ? Theme.selectionEdge : Theme.strokeSubtle
                         Text {
                             anchors.centerIn: parent
                             text: row.kindText
-                            color: Theme.ink
-                            font.family: Theme.fontMono
-                            font.weight: Font.Bold
-                            font.pixelSize: Theme.fontCaption
+                            color: row.modelData.active ? Theme.selectionText : Theme.textPrimary
+                            font: Theme.typeChip
                         }
                     }
 
                     ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 3
+                        id: words
+                        visible: !row.isEditing
+                        x: row.textX
+                        y: Math.round(row.inline ? (row.height - implicitHeight) / 2 : Theme.space3)
+                        width: row.width - x - (row.inline ? row.actionsWidth + Theme.space4 : 0)
+                        spacing: 2
+
                         RowLayout {
-                            spacing: 8
-                            Text {
+                            Layout.fillWidth: true
+                            spacing: Theme.space2
+                            ElideText {
+                                Layout.fillWidth: true
+                                Layout.maximumWidth: Math.ceil(implicitWidth) + 1
                                 text: row.modelData.name
-                                color: Theme.ink
-                                font.family: Theme.fontDisplay
-                                font.weight: Font.Bold
-                                font.pixelSize: Theme.fontCardTitle
-                                elide: Text.ElideRight
-                                Layout.maximumWidth: 220
+                                color: Theme.textPrimary
+                                font: Theme.typeBodyStrong
+                            }
+                            Text {
+                                text: row.modelData.address
+                                color: Theme.textSecondary
+                                font: Theme.typeMonoSmall
                             }
                             Tag {
                                 visible: row.modelData.active
@@ -295,209 +319,200 @@ ColumnLayout {
                                 iconName: "check"
                                 text: qsTr("In use")
                             }
-                            // The jailbreak, in the same gold as the card.
+                            // The jailbreak, as on the console's card.
                             Tag {
                                 visible: row.ftpHere
                                 tone: "brass"
-                                solid: true
                                 text: app.jailbreaks[row.modelData.address] || "HEN"
                             }
+                            Item { Layout.fillWidth: true }
                         }
-                        // One line on every row, so stacked rows keep one height; cut, it shows whole in its tooltip.
-                        ElideText {
-                            text: (row.modelData.accountLabel.length > 0
+                        // How it is set up: whole, on a second line where it needs one (pt-PT).
+                        Text {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            text: [row.registration ? qsTr("Registered for Remote Play")
+                                   : manager.hostIdOf(row.modelData).length > 0 ? qsTr("Not registered")
+                                   : qsTr("Registration unknown until it answers"),
+                                   row.modelData.accountLabel.length > 0
                                    ? qsTr("Account ID: %1").arg(row.modelData.accountLabel)
-                                   : qsTr("No Account ID chosen"))
-                                  + "  ·  "
-                                  + (row.modelData.startMode === "ftp" && manager.ftpOk(row.modelData)
-                                     ? qsTr("Starts with FTP") : qsTr("Starts with Remote Play"))
+                                   : qsTr("No Account ID chosen"),
+                                   row.modelData.startMode === "ftp" && row.ftpHere
+                                   ? qsTr("Starts with FTP") : qsTr("Starts with Remote Play")].join("  ·  ")
                             color: Theme.textSecondary
                             font: Theme.typeCaption
-                            Layout.fillWidth: true
                         }
+                    }
+
+                    // Its actions: beside the words, or under them when they do not fit.
+                    Flow {
+                        id: actions
+                        visible: !row.isEditing
+                        x: row.inline ? row.width - width : row.textX
+                        y: row.inline ? Math.round((row.height - height) / 2)
+                                      : words.y + words.implicitHeight + Theme.space2
+                        width: row.inline ? row.actionsWidth + 1 : row.width - row.textX
+                        spacing: Theme.space2
+
+                        StyledButton {
+                            visible: !row.modelData.active
+                            text: qsTr("Use")
+                            iconName: "check"
+                            chip: true
+                            // The same rule as the console menus: not while
+                            // transfers or a conversion would be cut.
+                            onClicked: {
+                                var block = app.consoleSwitchBlock()
+                                if (block.length > 0)
+                                    toast.show(block, true)
+                                else
+                                    app.selectConsole(row.modelData.address)
+                            }
+                        }
+                        StyledButton {
+                            readonly property bool locked: manager.inSession(row.modelData)
+                            enabled: !locked
+                            text: qsTr("Edit")
+                            iconName: "pencil"
+                            chip: true
+                            ToolTip.visible: hovered && locked
+                            ToolTip.delay: Theme.tooltipDelay
+                            ToolTip.text: manager.sessionLock
+                            onClicked: {
+                                nameEdit.text = row.modelData.name
+                                addressEdit.text = row.modelData.address
+                                accountBox.currentIndex = manager.accountIndex(row.modelData.accountId)
+                                startBox.currentIndex = row.modelData.startMode === "ftp"
+                                                        && manager.ftpOk(row.modelData) ? 1 : 0
+                                providerBox.currentIndex = manager.providerIndex(row.modelData.provider)
+                                manager.editing = row.modelData.address
+                            }
+                        }
+                        StyledButton {
+                            visible: row.registration !== null
+                            enabled: !manager.inSession(row.modelData)
+                            danger: manager.isConfirming(row.modelData.address, "forget")
+                            text: manager.isConfirming(row.modelData.address, "forget")
+                                  ? qsTr("Confirm?") : qsTr("Forget registration")
+                            chip: true
+                            ToolTip.visible: hovered
+                            ToolTip.delay: Theme.tooltipDelay
+                            ToolTip.text: qsTr("Removes this PC's Remote Play registrations on this console, "
+                                               + "every account's. Connecting again will need a new PIN.")
+                            onClicked: manager.confirmForget(row.modelData.address, row.registration.hostId)
+                        }
+                        StyledButton {
+                            readonly property bool locked: manager.inSession(row.modelData)
+                            danger: true
+                            enabled: app.consoles.length > 1 && !locked
+                            text: manager.isConfirming(row.modelData.address, "remove")
+                                  ? qsTr("Confirm?") : qsTr("Remove")
+                            iconName: "trash"
+                            chip: true
+                            ToolTip.visible: hovered
+                            ToolTip.delay: Theme.tooltipDelay
+                            ToolTip.text: locked ? manager.sessionLock
+                                : app.consoles.length > 1
+                                ? qsTr("Removes it from the list. The Remote Play registration stays until you forget it.")
+                                : qsTr("The only console in the list cannot be removed.")
+                            onClicked: manager.confirmRemove(row.modelData.address)
+                        }
+                    }
+
+                    // Editing: this console's name, IP, account, start and provider,
+                    // labels in one column and fields in the other.
+                    GridLayout {
+                        id: editForm
+                        visible: row.isEditing
+                        x: 0
+                        y: Theme.space4
+                        width: row.width
+                        columns: 2
+                        columnSpacing: Theme.space4
+                        rowSpacing: Theme.space2
+
+                        Eyebrow {
+                            Layout.columnSpan: 2
+                            Layout.bottomMargin: Theme.space1
+                            text: qsTr("Edit console")
+                        }
+
+                        FieldName { text: qsTr("Name") }
+                        StyledField { id: nameEdit; Layout.fillWidth: true }
+
+                        FieldName { text: qsTr("IP address") }
+                        StyledField {
+                            id: addressEdit
+                            Layout.fillWidth: true
+                            mono: true
+                            placeholderText: "192.0.2.42"
+                        }
+
+                        FieldName { text: qsTr("Account ID") }
+                        StyledCombo {
+                            id: accountBox
+                            Layout.fillWidth: true
+                            model: manager.accountChoices.map(function (a) { return a.label })
+                        }
+
+                        // What a click on the console's card starts.
+                        FieldName { text: qsTr("Start with") }
+                        StyledCombo {
+                            id: startBox
+                            Layout.fillWidth: true
+                            // Without FTP on the console there is nothing to choose.
+                            readonly property bool ftpHere: manager.ftpOk(row.modelData)
+                            enabled: ftpHere
+                            model: [qsTr("Remote Play (with FTP and the installer)"), qsTr("FTP only")]
+                            onFtpHereChanged: if (!ftpHere) currentIndex = 0
+                        }
+
+                        Item { implicitWidth: 1; visible: !startBox.ftpHere }
+                        FieldNote {
+                            visible: !startBox.ftpHere
+                            text: qsTr("This console is not answering on FTP, so it starts with Remote Play. "
+                                       + "FTP needs a jailbreak: GoldHEN on the PS4, etaHEN on the PS5.")
+                        }
+
+                        // Which console provider installs go through.
+                        FieldName { text: qsTr("Provider") }
+                        StyledCombo {
+                            id: providerBox
+                            Layout.fillWidth: true
+                            model: manager.providerChoices.map(function (p) { return p.name })
+                        }
+
+                        Item { implicitWidth: 1 }
+                        FieldNote {
+                            readonly property var chosen: manager.providerChoices[providerBox.currentIndex] || {}
+                            text: providerBox.currentIndex === 0
+                                  ? qsTr("Installs go through the first provider on the console that offers them; "
+                                         + "without one, send the package over FTP and install it on the console.")
+                                  : chosen.versions.length > 0
+                                  ? qsTr("Only this provider is used. Versions checked: %1").arg(chosen.versions)
+                                  : qsTr("Only this provider is used.")
+                        }
+
                         RowLayout {
+                            Layout.columnSpan: 2
                             Layout.fillWidth: true
-                            spacing: 8
-                            Text {
-                                text: row.modelData.address
-                                color: Theme.text
-                                font.family: Theme.fontMono
-                                font.pixelSize: Theme.fontSmall
+                            Layout.topMargin: Theme.space2
+                            spacing: Theme.space2
+                            Item { Layout.fillWidth: true }
+                            StyledButton {
+                                text: qsTr("Cancel")
+                                onClicked: manager.editing = ""
                             }
-                            Text {
-                                Layout.fillWidth: true
-                                text: "·  " + (row.registration
-                                    ? qsTr("registered for Remote Play")
-                                    : manager.hostIdOf(row.modelData).length > 0
-                                        ? qsTr("not registered")
-                                        : qsTr("registration unknown until it answers"))
-                                color: row.registration ? Theme.okText : Theme.textSecondary
-                                font.pixelSize: Theme.fontSmall
-                                wrapMode: Text.WordWrap
+                            StyledButton {
+                                text: qsTr("Save")
+                                primary: true
+                                onClicked: manager.saveEdit(row.modelData.address, nameEdit.text, addressEdit.text,
+                                    manager.accountChoices[accountBox.currentIndex].accountId,
+                                    // Locked: what was chosen before stays stored, for when FTP appears.
+                                    startBox.enabled ? (startBox.currentIndex === 1 ? "ftp" : "remoteplay")
+                                                     : row.modelData.startMode,
+                                    manager.providerChoices[providerBox.currentIndex].id)
                             }
-                        }
-                    }
-
-                    StyledButton {
-                        visible: !row.modelData.active
-                        text: qsTr("Use")
-                        chip: true
-                        minimumWidth: 64
-                        // The same rule as the console menus: not while
-                        // transfers or a conversion would be cut.
-                        onClicked: {
-                            var block = app.consoleSwitchBlock()
-                            if (block.length > 0)
-                                toast.show(block, true)
-                            else
-                                app.selectConsole(row.modelData.address)
-                        }
-                    }
-                    StyledButton {
-                        readonly property bool locked: manager.inSession(row.modelData)
-                        enabled: !locked
-                        text: qsTr("Edit")
-                        chip: true
-                        minimumWidth: 64
-                        ToolTip.visible: hovered && locked
-                        ToolTip.text: manager.sessionLock
-                        onClicked: {
-                            nameEdit.text = row.modelData.name
-                            addressEdit.text = row.modelData.address
-                            accountBox.currentIndex = manager.accountIndex(row.modelData.accountId)
-                            startBox.currentIndex = row.modelData.startMode === "ftp"
-                                                    && manager.ftpOk(row.modelData) ? 1 : 0
-                            providerBox.currentIndex = manager.providerIndex(row.modelData.provider)
-                            manager.editing = row.modelData.address
-                        }
-                    }
-                    StyledButton {
-                        visible: row.registration !== null
-                        enabled: !manager.inSession(row.modelData)
-                        danger: manager.isConfirming(row.modelData.address, "forget")
-                        text: manager.isConfirming(row.modelData.address, "forget")
-                              ? qsTr("Confirm?") : qsTr("Forget registration")
-                        chip: true
-                        minimumWidth: 90
-                        ToolTip.visible: hovered
-                        ToolTip.text: qsTr("Removes this PC's Remote Play registrations on this console, "
-                                           + "every account's. Connecting again will need a new PIN.")
-                        onClicked: manager.confirmForget(row.modelData.address, row.registration.hostId)
-                    }
-                    StyledButton {
-                        readonly property bool locked: manager.inSession(row.modelData)
-                        danger: true
-                        enabled: app.consoles.length > 1 && !locked
-                        text: manager.isConfirming(row.modelData.address, "remove")
-                              ? qsTr("Confirm?") : qsTr("Remove")
-                        chip: true
-                        minimumWidth: 70
-                        ToolTip.visible: hovered
-                        ToolTip.text: locked ? manager.sessionLock
-                            : app.consoles.length > 1
-                            ? qsTr("Removes it from the list. The Remote Play registration stays until you forget it.")
-                            : qsTr("The only console in the list cannot be removed.")
-                        onClicked: manager.confirmRemove(row.modelData.address)
-                    }
-                }
-
-                // Editing: name and IP of this console.
-                GridLayout {
-                    Layout.fillWidth: true
-                    visible: row.isEditing
-                    columns: 2
-                    columnSpacing: 12
-                    rowSpacing: 8
-
-                    Eyebrow {
-                        Layout.columnSpan: 2
-                        Layout.bottomMargin: 2
-                        text: qsTr("Edit console")
-                    }
-
-                    Text { text: qsTr("Name"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall; Layout.preferredWidth: 110 }
-                    StyledField { id: nameEdit; Layout.fillWidth: true }
-
-                    Text { text: qsTr("IP address"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall }
-                    StyledField {
-                        id: addressEdit
-                        Layout.fillWidth: true
-                        font.family: Theme.fontMono
-                        placeholderText: "192.0.2.42"
-                    }
-
-                    Text { text: qsTr("Account ID"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall }
-                    StyledCombo {
-                        id: accountBox
-                        Layout.fillWidth: true
-                        model: manager.accountChoices.map(function (a) { return a.label })
-                    }
-
-                    // What a click on the console's card starts.
-                    Text { text: qsTr("Start with"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall }
-                    StyledCombo {
-                        id: startBox
-                        Layout.fillWidth: true
-                        // Without FTP on the console there is nothing to choose.
-                        readonly property bool ftpHere: manager.ftpOk(row.modelData)
-                        enabled: ftpHere
-                        model: [qsTr("Remote Play (with FTP and the installer)"), qsTr("FTP only")]
-                        onFtpHereChanged: if (!ftpHere) currentIndex = 0
-                    }
-
-                    Item { implicitWidth: 1; visible: !startBox.ftpHere }
-                    Text {
-                        visible: !startBox.ftpHere
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        text: qsTr("This console is not answering on FTP, so it starts with Remote Play. "
-                                   + "FTP needs a jailbreak: GoldHEN on the PS4, etaHEN on the PS5.")
-                        color: Theme.textSecondary
-                        font.pixelSize: 11
-                    }
-
-                    // Which console provider installs go through.
-                    Text { text: qsTr("Provider"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall }
-                    StyledCombo {
-                        id: providerBox
-                        Layout.fillWidth: true
-                        model: manager.providerChoices.map(function (p) { return p.name })
-                    }
-
-                    Item { implicitWidth: 1 }
-                    Text {
-                        readonly property var chosen: manager.providerChoices[providerBox.currentIndex] || {}
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        text: providerBox.currentIndex === 0
-                              ? qsTr("Installs go through the first provider on the console that offers them; "
-                                     + "without one, send the package over FTP and install it on the console.")
-                              : chosen.versions.length > 0
-                              ? qsTr("Only this provider is used. Versions checked: %1").arg(chosen.versions)
-                              : qsTr("Only this provider is used.")
-                        color: Theme.textSecondary
-                        font.pixelSize: 11
-                    }
-
-                    Item { implicitWidth: 1 }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Item { Layout.fillWidth: true }
-                        StyledButton {
-                            text: qsTr("Cancel")
-                            minimumWidth: 90
-                            onClicked: manager.editing = ""
-                        }
-                        StyledButton {
-                            text: qsTr("Save")
-                            primary: true
-                            minimumWidth: 90
-                            onClicked: manager.saveEdit(row.modelData.address, nameEdit.text, addressEdit.text,
-                                manager.accountChoices[accountBox.currentIndex].accountId,
-                                // Locked: what was chosen before stays stored, for when FTP appears.
-                                startBox.enabled ? (startBox.currentIndex === 1 ? "ftp" : "remoteplay")
-                                                 : row.modelData.startMode,
-                                manager.providerChoices[providerBox.currentIndex].id)
                         }
                     }
                 }
@@ -507,49 +522,63 @@ ColumnLayout {
 
     // What the console in use said about itself, read-only.
     ConsoleStatus {
-        Layout.topMargin: 6
+        Layout.fillWidth: true
     }
 
     // Registrations left behind by consoles that are no longer in the list.
     Eyebrow {
         visible: manager.orphans.length > 0
         Layout.fillWidth: true
-        Layout.topMargin: 12
-        Layout.leftMargin: 4
-        text: qsTr("Registered on this PC, but not in the list:")
+        Layout.topMargin: Theme.space6
+        Layout.bottomMargin: Theme.space2
+        text: qsTr("Registered on this PC, but not in the list")
     }
 
-    Repeater {
-        model: manager.orphans
+    Plate {
+        visible: manager.orphans.length > 0
+        Layout.fillWidth: true
+        implicitHeight: orphanColumn.implicitHeight
 
-        delegate: Plate {
-            id: orphan
-            required property var modelData
-            Layout.fillWidth: true
-            implicitHeight: 52
-            radius: Theme.radiusSmall
+        Column {
+            id: orphanColumn
+            x: Theme.cardPadding
+            width: parent.width - 2 * Theme.cardPadding
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 16
-                anchors.rightMargin: 12
-                spacing: 10
-                Text {
-                    Layout.fillWidth: true
-                    text: (orphan.modelData.name.length > 0 ? orphan.modelData.name : qsTr("Console"))
-                          + "  ·  " + (orphan.modelData.ps5 ? "PS5" : "PS4")
-                          + "  ·  " + orphan.modelData.hostId
-                    color: Theme.text
-                    font.family: Theme.fontMono
-                    font.pixelSize: Theme.fontSmall
-                    elide: Text.ElideRight
-                }
-                StyledButton {
-                    danger: manager.isConfirming(orphan.modelData.hostId, "forget")
-                    text: manager.isConfirming(orphan.modelData.hostId, "forget")
-                          ? qsTr("Confirm?") : qsTr("Forget registration")
-                    minimumWidth: 90
-                    onClicked: manager.confirmForget(orphan.modelData.hostId, orphan.modelData.hostId)
+            Repeater {
+                model: manager.orphans
+
+                delegate: Item {
+                    id: orphan
+                    required property var modelData
+                    required property int index
+                    width: orphanColumn.width
+                    height: Theme.rowHeightTwoLine
+                    Rectangle {
+                        visible: orphan.index > 0
+                        x: -Theme.cardPadding
+                        width: orphan.width + 2 * Theme.cardPadding
+                        height: Theme.hairline
+                        color: Theme.divider
+                    }
+                    RowLayout {
+                        anchors.fill: parent
+                        spacing: Theme.space3
+                        ElideText {
+                            Layout.fillWidth: true
+                            text: (orphan.modelData.name.length > 0 ? orphan.modelData.name : qsTr("Console"))
+                                  + "  ·  " + (orphan.modelData.ps5 ? "PS5" : "PS4")
+                                  + "  ·  " + orphan.modelData.hostId
+                            color: Theme.textPrimary
+                            font: Theme.typeMonoSmall
+                        }
+                        StyledButton {
+                            chip: true
+                            danger: manager.isConfirming(orphan.modelData.hostId, "forget")
+                            text: manager.isConfirming(orphan.modelData.hostId, "forget")
+                                  ? qsTr("Confirm?") : qsTr("Forget registration")
+                            onClicked: manager.confirmForget(orphan.modelData.hostId, orphan.modelData.hostId)
+                        }
+                    }
                 }
             }
         }
