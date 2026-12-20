@@ -491,8 +491,10 @@ on the chrome 4.63; Orbit · Indigo `textDisabled` on a secondary button 3.23 (l
 label, 5.45).
 
 The same themes are checked on the screen by the GUI self-tests, all on the software renderer:
-`gui_layout_<en|pt>_<theme>` (containment, overlap, cut text, one height per control size, whole-pixel edges, cards
-in a row sharing height), `gui_focus_<en|pt>_<theme>` (a keyboard round with a visible ring) and
+`gui_layout_<en|pt>_<theme>` (containment, overlap, anything drawn over a control, controls cut by a page or list
+they cannot be scrolled into, cut text, one height per control size, whole-pixel edges, cards in a row sharing
+height; at 900x480, 1280x800, 1440x900 and 1920x1080, with `gui_layout_scaled_*` at 150 % and `gui_layout_live_*`
+against consoles that answer, see [tests/README.md](../../tests/README.md)), `gui_focus_<en|pt>_<theme>` (a keyboard round with a visible ring) and
 `gui_theme_cycle_<theme>` (the five themes switched live under Motion Full, Reduced and Off, no QML warning). The
 final capture matrix (five themes in English at 1280x800; Orbit · Indigo and Light in pt-PT; Orbit · Indigo at
 1920x1080 and at 150 %) wrote a layout report beside every picture; see [BEFORE_AFTER.md](BEFORE_AFTER.md).

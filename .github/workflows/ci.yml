@@ -102,14 +102,21 @@ jobs:
           ctest --test-dir build -R '^gui_payload_fetch(_compiled_out)?$' --no-tests=error --output-on-failure \
             | tee payload-fetch.log
           grep -Eq '100% tests passed(, 0 tests failed)? out of 2$' payload-fetch.log
+      # With a layout report beside each capture: the step fails on any
+      # fault (a control covered, cut or past its card, cut text...) that
+      # tests/layout-known-faults.txt does not list (check-layout-reports.py).
       - name: Open the window and take screenshots (smoke test against the fake console)
+        env:
+          ORBISLINK_SHOTS_LAYOUT: "1"
         run: ./scripts/screenshots.sh "$PWD/screenshots"
       - name: Interface self-checks (drag and drop)
         run: ./scripts/gui-selftest.sh
       - uses: actions/upload-artifact@v4
         with:
           name: orbislink-screenshots
-          path: screenshots/*.png
+          path: |
+            screenshots/*.png
+            screenshots/*.layout.txt
 
   # Pairing with a NOVA Bridge and Connect NOVA (ORBISLINK_WITH_NOVA), and
   # sending a registration to a TV (ORBISLINK_WITH_TRANSFER), the console's
@@ -154,9 +161,18 @@ jobs:
             qml6-module-qtquick-window qml6-module-qtquick-templates \
             qml6-module-qtqml-workerscript qml6-module-qtquick-dialogs \
             qml6-module-qtquick-shapes libqt6sql6-sqlite
+      # The layout tests (gui_layout_*, tests/CMakeLists.txt): the full
+      # matrix (five themes at 900x480, 1280x800, 1440x900 and 1920x1080, and
+      # 1280x800 at 150 %, both languages, with silent and with answering
+      # consoles) on pushes to beta and by hand (Run workflow); on other
+      # pushes and pull requests a subset that keeps the time down: dark and
+      # light, both languages, 1280x800 and 900x480.
       - name: Configure
+        env:
+          LAYOUT_MATRIX: ${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/beta') && 'full' || 'subset' }}
         run: |
           cmake -S OrbisLink -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DORBISLINK_LAYOUT_MATRIX="$LAYOUT_MATRIX" \
             -DORBISLINK_WARNINGS_AS_ERRORS=ON -DORBISLINK_ENABLE_STREAM=ON \
             -DORBISLINK_WITH_NOVA=ON -DNOVA_SDK_DIR="$PWD/nova-sdk" \
             -DORBISLINK_WITH_TRANSFER=ON -DORBISLINK_WITH_CONSOLE_ENV=ON \

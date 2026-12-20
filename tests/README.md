@@ -1,0 +1,45 @@
+# Tests
+
+`ctest --test-dir build` runs everything: the unit tests (`test_*`), the
+integration test against the fake console (`tools/mock-console`), and, in a
+build with the window (`orbislink-gui`), the window's self-tests offscreen
+(`gui_*`, `design_*`, `qml_checks`, `translations_complete`).
+
+## Layout
+
+The layout check (`src/orbislink/qt/layout_report.h`) walks the window and
+fails on a control past its card or the window, covered by anything that is
+not part of it (a floating pane, another card), cut by a page or list it
+cannot be scrolled into, on text cut short or cut by its box, on an odd
+control height, on cards of unequal height in a row and on edges between
+pixels. Every list or page that scrolls is measured down to its end.
+
+| Test | What |
+|---|---|
+| `gui_layout_rules` | each rule fires on a broken fixture and stays quiet on a correct one |
+| `gui_layout_<en\|pt>_<theme>` | the pages, Settings' sections and two dialogs, with consoles that never answer |
+| `gui_layout_live_<en\|pt>_<theme>` | the pages with consoles that answer (`with-mock-consoles.py`: FTP and the installer), with the transfers pane closed and open (floating under 1440 px, docked from it) |
+| `gui_layout_scaled_<en\|pt>_<theme>` | 1280x800 at a real 150 % (`QT_SCALE_FACTOR=1.5`) |
+| `design_layout_reports_*` | the reader of the reports beside the captures |
+
+`-DORBISLINK_LAYOUT_MATRIX=full` (the default) runs the five themes at
+900x480 (the window's minimum), 1280x800, 1440x900 and 1920x1080, plus the
+150 % runs, in English and Portuguese. `subset` runs dark and light at
+1280x800 and 900x480 in both languages, without the 150 % runs. CI
+(`.github/workflows/ci.yml`, job linux-nova) runs `full` on pushes to beta
+and by hand (Run workflow), `subset` on every other push and on pull
+requests.
+
+`scripts/screenshots.sh` with `ORBISLINK_SHOTS_LAYOUT=1` (set in CI) writes
+`NAME.layout.txt` beside each capture and fails the run on any fault
+(`scripts/check-layout-reports.py`).
+
+### Known faults
+
+`layout-known-faults.txt` lists the faults the app has today, one per line,
+`<package> | <pattern>` (`*` for any text), matched against
+`layout <page> <size>: <fault>` in the ctests and `shot <NAME>: <fault>` in
+the capture reports. A listed fault is still printed, as known, with the
+package that is to fix it; it is not counted. The list is meant to be
+emptied: whoever fixes a fault removes its line in the same commit. A fault
+not on the list fails the test.
