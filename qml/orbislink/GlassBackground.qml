@@ -27,7 +27,9 @@ Item {
 
     readonly property bool custom: app.backgroundUrl.length > 0
     readonly property bool streaming: typeof window !== "undefined" && window !== null && window.anyStreaming === true
+    // Over the room (Glass) or a picture of one's own; Graphite and Light stay still.
     readonly property bool water: app.backgroundMotion && Theme.motion === "full"
+                                  && (custom || Theme.backdropKind === "room")
     readonly property bool moving: water && awake && !streaming
                                    && Qt.application.state === Qt.ApplicationActive
     // Seconds of drift: every sheet's place is a function of it.
