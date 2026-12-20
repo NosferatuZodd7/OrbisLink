@@ -283,6 +283,7 @@ int main(int argc, char **argv)
 	// --selftest-layout <pages>: layout_report.h; --layout-report <file>: the
 	// same check written next to a screenshot.
 	QStringList selfTestLayout;
+	bool selfTestLayoutRules = false;
 	QString layoutReportPath;
 	bool selfTestShadowMount = false;
 	QStringList enqueuePaths;
@@ -349,6 +350,8 @@ int main(int argc, char **argv)
 			selfTestThemes = true;
 		else if(argument == QStringLiteral("--selftest-layout") && i + 1 < arguments.size())
 			selfTestLayout = arguments[++i].split(QLatin1Char(','), Qt::SkipEmptyParts);
+		else if(argument == QStringLiteral("--selftest-layout-rules"))
+			selfTestLayoutRules = true;
 		else if(argument == QStringLiteral("--layout-report") && i + 1 < arguments.size())
 			layoutReportPath = arguments[++i];
 		else if(argument == QStringLiteral("--selftest-shadowmount"))
@@ -759,6 +762,7 @@ int main(int argc, char **argv)
 	// startup or the first service check.
 	if(controller->settings().checkForUpdates && screenshotPath.isEmpty() && !printDiagnostics
 		&& !selfTestDrag && !selfTestSiblingTip && !selfTestForget && !selfTestConfirm && selfTestLayout.isEmpty()
+		&& !selfTestLayoutRules
 		&& !selfTestFocus && !selfTestThemes)
 	{
 		QTimer::singleShot(6000, &app, [&controller]() {
@@ -839,6 +843,14 @@ int main(int argc, char **argv)
 		QTimer::singleShot(3000, &app, [&engine, selfTestLayout]() {
 			const int faults = layoutreport::run(engine, selfTestLayout);
 			QCoreApplication::exit(faults > 0 ? 1 : 0);
+		});
+	}
+
+	// Each rule of the layout check against a broken and a correct fixture.
+	if(selfTestLayoutRules)
+	{
+		QTimer::singleShot(1000, &app, [&engine]() {
+			QCoreApplication::exit(layoutreport::selfTestRules(engine) > 0 ? 1 : 0);
 		});
 	}
 

@@ -351,32 +351,104 @@ if(TARGET orbislink-gui)
 		endforeach()
 		endforeach()
 	endif()
-	# The main screens and two dialogs, with two made-up consoles, at
-	# 1280x800 and at 910x560 (1366x768 at 150 %), in both languages: no
-	# control outgrows its card or the window, none drawn over another, no
-	# text cut without a tooltip, one height per control size
-	# (src/orbislink/qt/layout_report.h). A page joins the list when it is
-	# clean.
+	# The main screens and two dialogs, with two made-up consoles, in both
+	# languages: no control outgrows its card or the window, none drawn over
+	# another or covered by anything (a floating pane), none cut by a page or
+	# a list it cannot be scrolled into, no text cut, one height per control
+	# size (src/orbislink/qt/layout_report.h). Each list or page that scrolls
+	# is measured down to its end.
+	#   gui_layout_<lang>_<theme>         consoles that never answer (192.0.2.x)
+	#   gui_layout_live_<lang>_<theme>    consoles that answer (FTP, the
+	#                                     installer: tools/mock-console through
+	#                                     with-mock-consoles.py), so the pages
+	#                                     read them and the transfers pane opens
+	#                                     (floating under 1440 px, docked from it)
+	#   gui_layout_scaled_<lang>_<theme>  1280x800 at a real 150 % (QT_SCALE_FACTOR)
+	#   gui_layout_rules                  each rule fires on a broken fixture and
+	#                                     stays quiet on a correct one
+	# ORBISLINK_LAYOUT_MATRIX: "full" (the default; CI on beta and by hand):
+	# the five themes at 900x480 (the window's minimum), 1280x800, 1440x900
+	# and 1920x1080, and the 150 % runs; "subset" (CI's other pushes): dark and
+	# light at 1280x800 and 900x480, without the 150 % runs. Both languages
+	# either way.
+	# A fault the app has today is listed in layout-known-faults.txt with the
+	# package that is to fix it: printed as known, not counted. Nothing else
+	# lets a fault through.
+	set(ORBISLINK_LAYOUT_MATRIX "full" CACHE STRING "Layout tests: full (5 themes, 4 sizes, 150 %) or subset")
+	set_property(CACHE ORBISLINK_LAYOUT_MATRIX PROPERTY STRINGS full subset)
+	if(ORBISLINK_LAYOUT_MATRIX STREQUAL "subset")
+		set(layout_themes dark light)
+		set(layout_sizes "size=1280x800" "size=900x480")
+	else()
+		set(layout_themes ${gui_themes})
+		set(layout_sizes "size=900x480" "size=1280x800" "size=1440x900" "size=1920x1080")
+	endif()
+	set(layout_known "ORBISLINK_LAYOUT_KNOWN_FAULTS=${CMAKE_CURRENT_SOURCE_DIR}/layout-known-faults.txt")
+	set(layout_fail "fault\\(s\\)|missing|no window|${qml_warnings}")
+	add_test(NAME gui_layout_rules COMMAND orbislink-gui --software --selftest-layout-rules)
+	set_tests_properties(gui_layout_rules PROPERTIES
+		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-layout-rules;XDG_CONFIG_HOME=${gui_home}-layout-rules/config"
+		PASS_REGULAR_EXPRESSION "Layout rules: all hold\n"
+		FAIL_REGULAR_EXPRESSION "FAILED"
+		TIMEOUT 60)
 	set(layout_pages "home,games,store,payloads,saves,trophies,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,diagnostics,confirm")
+	set(layout_live_pages "home,games,payloads,saves,trophies,pane=on,home,games,payloads,saves,trophies,pane=off")
+	set(layout_run "")
+	set(layout_live_run "")
+	foreach(layout_size ${layout_sizes})
+		string(APPEND layout_run "${layout_size},${layout_pages},")
+		string(APPEND layout_live_run "${layout_size},${layout_live_pages},")
+	endforeach()
 	set(layout_console "\"first_run_done\": true, \"console_name\": \"Sala PS4\", \"console_address\": \"192.0.2.10\", \"consoles\": [{\"name\": \"Sala PS4\", \"address\": \"192.0.2.10\", \"type\": \"ps4\"}, {\"name\": \"Quarto PS5\", \"address\": \"192.0.2.24\", \"type\": \"ps5\"}]")
 	# The longest resolution (1080p) chosen and the console's technical
 	# details unfolded, so both are measured too.
 	set(layout_looks "\"stream_resolution\": 1080, \"show_technical_details\": true")
+	find_package(Python3 COMPONENTS Interpreter)
+	set(layout_block 10)
 	foreach(theme ${gui_themes})
 	foreach(layout_case en pt)
 		set(layout_home "${gui_home}-layout-${layout_case}-${theme}")
 		if(layout_case STREQUAL "pt")
-			file(WRITE "${layout_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\", \"language\": \"pt_PT\", ${layout_looks}, ${layout_console}}\n")
+			set(layout_language "\"language\": \"pt_PT\", ")
 		else()
-			file(WRITE "${layout_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\", ${layout_looks}, ${layout_console}}\n")
+			set(layout_language "")
 		endif()
-		add_test(NAME gui_layout_${layout_case}_${theme} COMMAND orbislink-gui --software
-			--selftest-layout "size=1280x800,${layout_pages},size=910x560,${layout_pages}")
-		set_tests_properties(gui_layout_${layout_case}_${theme} PROPERTIES
-			ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${layout_home};XDG_CONFIG_HOME=${layout_home}/config"
-			PASS_REGULAR_EXPRESSION "Layout diagnostics 910x560: clean\n"
-			FAIL_REGULAR_EXPRESSION "fault\\(s\\)|missing|no window|${qml_warnings}"
-			TIMEOUT 180)
+		file(WRITE "${layout_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\", ${layout_language}${layout_looks}, ${layout_console}}\n")
+		if(theme IN_LIST layout_themes)
+			add_test(NAME gui_layout_${layout_case}_${theme} COMMAND orbislink-gui --software
+				--selftest-layout "${layout_run}")
+			set_tests_properties(gui_layout_${layout_case}_${theme} PROPERTIES
+				ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${layout_home};XDG_CONFIG_HOME=${layout_home}/config;${layout_known}"
+				PASS_REGULAR_EXPRESSION "Layout: every page measured\n"
+				FAIL_REGULAR_EXPRESSION "${layout_fail}"
+				TIMEOUT 900)
+			if(ORBISLINK_LAYOUT_MATRIX STREQUAL "full")
+				set(scaled_home "${gui_home}-layout-scaled-${layout_case}-${theme}")
+				file(READ "${layout_home}/config/orbislink/settings.json" scaled_settings)
+				file(WRITE "${scaled_home}/config/orbislink/settings.json" "${scaled_settings}")
+				add_test(NAME gui_layout_scaled_${layout_case}_${theme} COMMAND orbislink-gui --software
+					--selftest-layout "size=1280x800,${layout_pages}")
+				set_tests_properties(gui_layout_scaled_${layout_case}_${theme} PROPERTIES
+					ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1.5;HOME=${scaled_home};XDG_CONFIG_HOME=${scaled_home}/config;${layout_known}"
+					PASS_REGULAR_EXPRESSION "Layout: every page measured\n"
+					FAIL_REGULAR_EXPRESSION "${layout_fail}"
+					TIMEOUT 300)
+			endif()
+			if(Python3_Interpreter_FOUND)
+				# Each run its own 127.0.<block>.x, so they can run side by side.
+				math(EXPR layout_block "${layout_block} + 1")
+				set(live_home "${gui_home}-layout-live-${layout_case}-${theme}")
+				file(WRITE "${live_home}/settings.template.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\", ${layout_language}${layout_looks}, \"first_run_done\": true}\n")
+				add_test(NAME gui_layout_live_${layout_case}_${theme} COMMAND ${Python3_EXECUTABLE}
+					${CMAKE_CURRENT_SOURCE_DIR}/with-mock-consoles.py "${live_home}/settings.template.json" ${layout_block}
+					-- $<TARGET_FILE:orbislink-gui> --software --selftest-layout "${layout_live_run}")
+				set_tests_properties(gui_layout_live_${layout_case}_${theme} PROPERTIES
+					ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${live_home};XDG_CONFIG_HOME=${live_home}/config;${layout_known}"
+					PASS_REGULAR_EXPRESSION "Layout: every page measured\n"
+					FAIL_REGULAR_EXPRESSION "${layout_fail}"
+					TIMEOUT 900)
+			endif()
+		endif()
 		# The keyboard alone: Tab round the window, the sidebar, the console
 		# cards, Settings' rail and a dialog, Esc back to the opener, a ring
 		# at every stop (design_selftest.h).

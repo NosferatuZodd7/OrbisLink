@@ -1,0 +1,63 @@
+# Layout faults the app has today, found by the layout check
+# (src/orbislink/qt/layout_report.h): the ctests gui_layout_* and the reports
+# beside the captures (scripts/check-layout-reports.py). Each line:
+#
+#   <package> | <pattern>
+#
+# <package> is the work package that is to fix the fault (named by the area
+# it works on); <pattern> is matched whole, * standing for any text, against
+# "layout <page> <size>: <fault>" (ctests) or "shot <NAME>: <fault>"
+# (captures). A listed fault is still printed, as known, and not counted.
+# This list is to be emptied: whoever fixes a fault removes its line in the
+# same commit. Never add a line to get a test green without a package that
+# fixes it.
+
+# The transfers pane, floating (window under 1440 px), is drawn over the
+# page's own controls: header buttons, cards, rows (docked from 1440 px,
+# it covers nothing).
+pane | layout home+pane 1280x800: cover: * is covered by Plate at *
+pane | layout home+pane 900x480: cover: * is covered by Plate at *
+pane | layout games+pane 1280x800: cover: * is covered by Plate at *
+pane | layout games+pane 900x480: cover: * is covered by Plate at *
+pane | layout payloads+pane 1280x800: cover: * is covered by Plate at *
+pane | layout payloads+pane 900x480: cover: * is covered by Plate at *
+pane | layout saves+pane 1280x800: cover: * is covered by Plate at *
+pane | layout saves+pane 900x480: cover: * is covered by Plate at *
+pane | layout trophies+pane 1280x800: cover: * is covered by Plate at *
+pane | layout trophies+pane 900x480: cover: * is covered by Plate at *
+pane | shot 03-ftp-browser: cover: * is covered by Plate at *
+pane | shot 05-file-menu: cover: * is covered by Plate at *
+
+# Files (FTP) in the pane at 900x480: the new-folder row (name field and
+# Create) falls past the pane and the window's bottom.
+pane | layout *+pane 900x480: window: StyledField at * is past the window's edge
+pane | layout *+pane 900x480: contain: StyledField at * crosses Plate at * (inset 4)
+pane | layout *+pane 900x480: window: StyledButton "Create" at * is past the window's edge
+pane | layout *+pane 900x480: window: StyledButton "Criar" at * is past the window's edge
+pane | layout *+pane 900x480: contain: StyledButton "Create" at * crosses Plate at * (inset 4)
+pane | layout *+pane 900x480: contain: StyledButton "Criar" at * crosses Plate at * (inset 4)
+pane | layout *+pane 900x480: cut: text "New folder name" at * runs past Plate at *
+pane | layout *+pane 900x480: cut: text "Nome da nova pasta" at * runs past Plate at *
+pane | layout *+pane 900x480: cut: text "Create" at * runs past Plate at *
+pane | layout *+pane 900x480: cut: text "Criar" at * runs past Plate at *
+
+# Save vault at 900x480: the foot (vault folder button, settings, the note)
+# is cut by the page's plate; with saves listed, the list is squeezed to a
+# few pixels and its rows are cut.
+saves | layout saves 900x480: clip: StyledButton * at * is cut by Item in Plate at *
+saves | layout saves 900x480: clip: StyledToolButton "icon settings" at * is cut by Item in Plate at *
+saves | layout saves 900x480: cut: text * at * is cut by Item in Plate at *
+saves | layout saves* 900x480: clip: * at * is cut by ListView in SavesView at *
+saves | layout saves* 900x480: cut: text * at * is cut by ListView in SavesView at *
+
+# Settings at 900x480: the rail's last item ("About OrbisLink") runs past the
+# dialog's bottom.
+settings | layout settings* 900x480: cut: text "About OrbisLink" at * runs past popup at *
+settings | layout settings* 900x480: cut: text "Sobre o OrbisLink" at * runs past popup at *
+
+# Diagnostics: a long log line is cut at the list's right edge (no wrap, no
+# ellipsis). Seen when the log holds such a line.
+diagnostics | layout diagnostics *: cut: text * at * is cut by ListView in Plate at *
+
+# A notice (Toast) shown over a page's controls; seen by timing.
+toast | layout *: cover: * is covered by Plate "toast" at *
