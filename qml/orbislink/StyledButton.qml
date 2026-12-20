@@ -59,8 +59,24 @@ Button {
     implicitHeight: chip ? Theme.chipHeight : large ? Theme.controlHeightLarge : Theme.controlHeight
     Layout.maximumWidth: maximumWidth
     // An icon alone is a circle; text keeps the pill's ends clear of it.
-    leftPadding: text.length === 0 ? 0 : chip ? Theme.space3 : large ? Theme.space6 : Theme.space4
-    rightPadding: leftPadding
+    readonly property int sidePadding: text.length === 0 ? 0 : chip ? Theme.space3 : large ? Theme.space6 : Theme.space4
+    // A link that starts its line (first in its row, or wrapped in a Flow)
+    // has its words on the line's edge, under the text above it. The same
+    // width, so a Flow places it the same; its pill and what takes the click
+    // reach space2 past the words, into the margin.
+    readonly property bool flush: subtle && link && text.length > 0 && x <= 0
+    leftPadding: flush ? 0 : sidePadding
+    rightPadding: flush ? 2 * sidePadding : sidePadding
+    leftInset: flush ? -Theme.space2 : 0
+    rightInset: flush ? 2 * sidePadding - Theme.space2 : 0
+    containmentMask: flush ? flushArea : null
+    QtObject {
+        id: flushArea
+        function contains(point: point): bool {
+            return point.x >= button.leftInset && point.x < button.width - button.rightInset
+                && point.y >= 0 && point.y < button.height
+        }
+    }
     topPadding: 0
     bottomPadding: 0
     font: chip ? Theme.typeChip : Theme.typeLabel

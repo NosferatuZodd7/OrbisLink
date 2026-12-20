@@ -1158,7 +1158,6 @@ FocusScope {
             }
             StyledButton {
                 visible: details.noteShort !== details.note
-                Layout.leftMargin: -leftPadding
                 // Its words right under the line, not a chip's height below.
                 Layout.topMargin: -Math.round((Theme.chipHeight - Theme.lineCaption) / 2)
                 subtle: true
