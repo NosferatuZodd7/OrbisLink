@@ -30,7 +30,7 @@ export const TOKENS = {
         "surfaceOverlay": "#161233",
         "surfaceOverlayOpacity": 0.97,
         "surfaceDialog": "#120F2A",
-        "surfaceDialogOpacity": 0.98,
+        "surfaceDialogOpacity": 1.0,
         "scrim": "#8C03020A",
         "stageIdle": "#07060F",
         "hudFill": "#CC0B0919",
