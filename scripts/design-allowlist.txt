@@ -54,11 +54,6 @@ qml/orbislink/DiagnosticsDialog.qml D 7  # to 0 in WP12
 qml/orbislink/DiagnosticsDialog.qml G 1  # to 0 in WP12
 qml/orbislink/DiagnosticsDialog.qml H 8  # to 0 in WP12
 qml/orbislink/DiagnosticsDialog.qml I 31  # old names: to 0 by WP13 (file in WP12)
-qml/orbislink/DiscPlaceholder.qml A 28  # to 0 in WP7
-qml/orbislink/DiscPlaceholder.qml B 1  # to 0 in WP7
-qml/orbislink/DiscPlaceholder.qml C 1  # to 0 in WP7
-qml/orbislink/DiscPlaceholder.qml H 17  # to 0 in WP7
-qml/orbislink/DiscPlaceholder.qml I 2  # old names: to 0 by WP13 (file in WP7)
 qml/orbislink/FtpBrowser.qml A 33  # to 0 in WP10
 qml/orbislink/FtpBrowser.qml B 4  # to 0 in WP10
 qml/orbislink/FtpBrowser.qml C 14  # to 0 in WP10
@@ -157,7 +152,7 @@ qml/orbislink/StoreView.qml G 9  # to 0 in WP8
 qml/orbislink/StoreView.qml H 11  # to 0 in WP8
 qml/orbislink/StoreView.qml I 102  # old names: to 0 by WP13 (file in WP8)
 qml/orbislink/Theme.qml A 35  # the token singleton (black and white for the contrast helpers, the QR tile)
-qml/orbislink/Tokens.mjs A 165  # the token data
+qml/orbislink/Tokens.mjs A 187  # the token data
 qml/orbislink/TransferDialog.qml B 13  # to 0 in WP10
 qml/orbislink/TransferDialog.qml D 1  # to 0 in WP10
 qml/orbislink/TransferDialog.qml G 1  # to 0 in WP10
