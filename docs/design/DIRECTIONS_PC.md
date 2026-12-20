@@ -1,6 +1,10 @@
 # OrbisLink (PC): the three redesign directions
 
 **The owner chose C, Orbis; it is implemented. A and B were not implemented** and the app has no style selector.
+A and B stay documented here as explored, not shipped. What shipped, the real app in the five themes against the
+app before the redesign, is in [BEFORE_AFTER.md](BEFORE_AFTER.md); the five themes' values and their tested
+contrast are in [DESIGN_SYSTEM_PC.md](DESIGN_SYSTEM_PC.md) section 10.
+
 This page is the gallery that led to the choice, kept as the record. For each direction it shows:
 
 - the idea

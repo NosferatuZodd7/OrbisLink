@@ -235,6 +235,9 @@ about 20 % longer and must fit at 1280 px.
 
 ## 9. The three directions: values and measured contrast
 
+These are the values the three directions were judged on, measured on their mockups. Only C shipped, and some of
+its values moved while it was built; the values and contrast of the five themes as shipped are in section 10.
+
 How to read the contrast columns:
 
 - **Token**: computed from the flat (opaque) token colours. That is what the software renderer draws.
@@ -382,11 +385,114 @@ Controls are pills. The saved name `dark` stays **Graphite**, a neutral, still l
 
 The critic found no failing pair in C, even in round 1 (`aa_pass: true`).
 
-### 9.4 Not measured yet, in any direction
+### 9.4 Not measured yet
 
 - A real screen reader.
-- Windows, and a GPU run of the icon smoke test.
-- The 150 % scale on a real screen (A and B drew it; C did not).
-- Custom colours chosen by a user.
-- A user's own background picture: B and A raise the veil from the picture's brightest tone, which needs a small
-  `brightest` field added to the tones C++ returns.
+- Windows, and a GPU run of the icon smoke test (every ctest GUI test runs on the software renderer).
+- The 150 % scale on a real screen. It is captured (`ORBISLINK_SHOTS_SCALE=1.5`, Orbit · Indigo, every screen) and the
+  layout report runs at 1366x768 at 150 %, but not on a physical display.
+- A user's own background picture: the veil is not raised from the picture's brightest tone. The translucent panes
+  are checked over any backdrop instead (section 10.2), so text stays at AA over a white picture too.
+
+Custom colours are no longer unmeasured: `design_contrast` runs `Theme.apply()` with five hostile sets in all five
+themes (section 10.2).
+
+## 10. As implemented: the five themes
+
+Every theme is drawn in the Orbis style. The saved names keep their meaning: an install on `dark` opens on Graphite,
+now cool instead of warm, and no saved value is migrated. The values below are `qml/orbislink/Tokens.mjs` as shipped
+(`resolve()` merges the shared tokens, the dark or light set, and the graphite or glass overrides). A number in
+brackets is the opacity a pane is drawn at over the backdrop. No blur is used anywhere, so the software renderer
+draws the same panes at the same opacity; it only holds the Orbit scene to the Reduced rate.
+
+### 10.1 Token values
+
+| Token | Graphite (`dark`) | Glass | Light | Orbit · Graphite | Orbit · Indigo |
+|---|---|---|---|---|---|
+| Backdrop | graphite-still | room | paper | orbit-graphite | orbit-indigo |
+| `backdropBase` | `#0A0B0E` | `#06050D` | `#ECE9F8` | `#0A0B0E` | `#06050D` |
+| `surfaceBase` (opacity) | `#0F1115` (0.9) | `#0B0919` (0.9) | `#FFFFFF` (0.92) | `#0F1115` (0.9) | `#0B0919` (0.9) |
+| `surfaceChrome` (opacity) | `#14161B` (0.9) | `#110E26` (0.84) | `#F3F1FB` (0.88) | `#14161B` (0.9) | `#110E26` (0.9) |
+| `surfaceContent` (opacity) | `#0F1115` (0.95) | `#0B0919` (0.9) | `#FFFFFF` (0.95) | `#0F1115` (0.95) | `#0B0919` (0.95) |
+| `surfaceRaised` | `#191C22` | `#17132F` | `#F7F5FD` | `#191C22` | `#17132F` |
+| `surfaceSunken` | `#0A0B0E` | `#07060F` | `#EFECF8` | `#0A0B0E` | `#07060F` |
+| `surfaceOverlay` (opacity) | `#1D2026` (0.97) | `#161233` (0.97) | `#FCFBFF` (0.97) | `#1D2026` (0.97) | `#161233` (0.97) |
+| `surfaceDialog` (opacity) | `#16181D` (1) | `#120F2A` (1) | `#FFFFFF` (1) | `#16181D` (1) | `#120F2A` (1) |
+| `textPrimary` | `#EDEFF3` | `#EEF0FF` | `#120E33` | `#EDEFF3` | `#EEF0FF` |
+| `textSecondary` | `#B5BBC6` | `#B9BCE4` | `#4A4675` | `#B5BBC6` | `#B9BCE4` |
+| `textTertiary` | `#9AA1AE` | `#9C9ECD` | `#5A5683` | `#9AA1AE` | `#9C9ECD` |
+| `textDisabled` | `#737985` | `#6E6C98` | `#8783A9` | `#737985` | `#6E6C98` |
+| `accent` | `#5AD7FF` | `#5AD7FF` | `#3D5CF0` | `#5AD7FF` | `#5AD7FF` |
+| `accentText` | `#5AD7FF` | `#5AD7FF` | `#3248C1` | `#5AD7FF` | `#5AD7FF` |
+| `buttonPrimaryFill` | `#9C86FF` | `#9C86FF` | `#5532D6` | `#9C86FF` | `#9C86FF` |
+| `buttonPrimaryText` | `#0B0919` | `#0B0919` | `#FFFFFF` | `#0B0919` | `#0B0919` |
+| `buttonSecondaryFill` | `#23272E` | `#221C45` | `#FFFFFF` | `#23272E` | `#221C45` |
+| `focusRing` | `#F2F4FF` | `#F2F4FF` | `#120E33` | `#F2F4FF` | `#F2F4FF` |
+| `selectionFill` | `#262A3A` | `#2A2160` | `#E8E2FF` | `#262A3A` | `#2A2160` |
+| `selectionEdge` | `#B3A1FF` | `#B3A1FF` | `#5532D6` | `#B3A1FF` | `#B3A1FF` |
+| `ok` | `#4ADBA0` | `#4ADBA0` | `#0E7A52` | `#4ADBA0` | `#4ADBA0` |
+| `warn` | `#F5B83D` | `#F5B83D` | `#8A5A12` | `#F5B83D` | `#F5B83D` |
+| `error` | `#FF7F8D` | `#FF7F8D` | `#C42B3C` | `#FF7F8D` | `#FF7F8D` |
+| `okText` | `#94E4CB` | `#94E4CB` | `#0F5F4A` | `#94E4CB` | `#94E4CB` |
+| `warnText` | `#F2D194` | `#F2D194` | `#6C471A` | `#F2D194` | `#F2D194` |
+| `errorText` | `#F7B2C0` | `#F7B2C0` | `#98243A` | `#F7B2C0` | `#F7B2C0` |
+| `strokeControl` | `#8A909C` | `#8A86C0` | `#747099` | `#8A909C` | `#8A86C0` |
+| `tagText` | `#DCE0E8` | `#DEDEF6` | `#2E2A57` | `#DCE0E8` | `#DEDEF6` |
+
+Shared by all five (section 4.3, C column, with Figtree in every role):
+
+- Radii: tag and control pill; row 10, card 18, pane 24, dialog 24, window 30.
+- Spacing: 4 px grid, `pagePadding` 32, `groupGap` 28, `dialogPadding` 24, `cardPadding` 16, `cardGap` 16.
+- Sizes: `controlHeight` 36, large 44, `chipHeight` 28, `tagHeight` 24, `rowHeight` 40 (two lines 56),
+  `menuRowHeight` 36, `navItemHeight` 40, `sideNavWidth` 232 (folded 72), `toolbarHeight` 56.
+- Icons: 14, 16, 18, 24, 40 at stroke 1.75. Focus: 2 px ring, 2 px gap. Selection mark 3 px.
+- Type: `typeTitle` 700 32/36, `typeConsoleKind` 700 28/30, `typeHeading` 700 20/26, `typeCardTitle` 700 17/22,
+  `typeBody` 14/20, `typeLabel` 600 14/20, `typeChip` 600 13/18, `typeCaption` 12/16, `typeMono` 13/18.
+- Motion: `fast` 120, `normal` 200, `slow` 320 ms, ease (0.2, 0, 0, 1), press scale 0.98 under Full only.
+
+Backdrops: Graphite a still graphite picture; Glass the room recoloured in the logo's colours; Light lavender paper;
+the two Orbit themes the Orbit scene in graphite or indigo (its still frame under Motion Off, 15 fps under Reduced).
+
+### 10.2 Contrast as tested
+
+`ctest -R design_contrast` (`scripts/check-contrast.py`) checks 102 pairs per theme from the tokens above: every
+text level on every surface, the state words on their tints and on every surface, button labels on their rest, hover
+and pressed fills, tags, the selected row, strokes, the focus ring and the progress fill. A translucent pane is
+checked at both ends, over a black and over a white backdrop pixel, so the result holds over the Orbit scene, the
+room, the paper and a picture of one's own. With `--gui` it also runs the app's `Theme.apply()` with five hostile
+custom-colour sets (white text on a white panel, a black accent, a yellow warning, a red background, all eight keys)
+in all five themes: 30 themes, every pair at WCAG 2.2 AA, 0 failures.
+
+| Pair (minimum) | Graphite (`dark`) | Glass | Light | Orbit · Graphite | Orbit · Indigo |
+|---|---|---|---|---|---|
+| textPrimary on content (4.5) | 14.68 | 13.84 | 16.54 | 14.68 | 15.82 |
+| textSecondary on chrome (4.5) | 7.11 | 6.47 | 5.91 | 7.11 | 7.92 |
+| textTertiary on selection (4.5) | 5.48 | 5.51 | 5.42 | 5.48 | 5.51 |
+| accentText on raised (4.5) | 10.24 | 10.76 | 6.86 | 10.24 | 10.76 |
+| buttonPrimaryText on buttonPrimaryFill (4.5) | 6.81 | 6.81 | 7.46 | 6.81 | 6.81 |
+| buttonSecondaryText on buttonSecondaryFill (4.5) | 13.23 | 14.05 | 18.48 | 13.23 | 14.05 |
+| buttonDangerSolidText on its fill (4.5) | 7.77 | 7.77 | 5.59 | 7.77 | 7.77 |
+| okText on okFill (4.5) | 8.18 | 8.82 | 5.98 | 8.18 | 8.82 |
+| warnText on warnFill (4.5) | 8.26 | 8.88 | 6.45 | 8.26 | 8.88 |
+| errorText on errorFill (4.5) | 7.50 | 7.95 | 6.10 | 7.50 | 7.95 |
+| tagText on tagFill (4.5) | 10.31 | 11.04 | 10.87 | 10.31 | 11.04 |
+| selectionText on selection (4.5) | 12.37 | 12.49 | 14.74 | 12.37 | 12.49 |
+| strokeControl on raised (3) | 5.32 | 5.34 | 4.30 | 5.32 | 5.34 |
+| strokeControl on sunken (3) | 6.14 | 6.00 | 3.99 | 6.14 | 6.00 |
+| focusRing on selection (3) | 12.99 | 12.90 | 14.74 | 12.99 | 12.90 |
+| selectionEdge on raised (3) | 7.69 | 8.08 | 6.91 | 7.69 | 8.08 |
+| progressFill on sunken (3) | 11.81 | 12.09 | 4.52 | 11.81 | 12.09 |
+| textDisabled on raised (2.5) | 3.90 | 3.64 | 3.32 | 3.90 | 3.64 |
+| onStageMuted on hudFill over white (4.5) | 6.02 | 6.02 | 6.02 | 6.02 | 6.02 |
+
+Closest to its minimum, per theme: Graphite and Orbit · Graphite `textDisabled` on a secondary button 3.43 (needs 3;
+the lowest text is `textTertiary` on the chrome, 5.28); Glass `textTertiary` on the chrome 4.65; Light `textTertiary`
+on the chrome 4.63; Orbit · Indigo `textDisabled` on a secondary button 3.23 (lowest text: a pressed primary button's
+label, 5.45).
+
+The same themes are checked on the screen by the GUI self-tests, all on the software renderer:
+`gui_layout_<en|pt>_<theme>` (containment, overlap, cut text, one height per control size, whole-pixel edges, cards
+in a row sharing height), `gui_focus_<en|pt>_<theme>` (a keyboard round with a visible ring) and
+`gui_theme_cycle_<theme>` (the five themes switched live under Motion Full, Reduced and Off, no QML warning). The
+final capture matrix (five themes in English at 1280x800; Orbit · Indigo and Light in pt-PT; Orbit · Indigo at
+1920x1080 and at 150 %) wrote a layout report beside every picture; see [BEFORE_AFTER.md](BEFORE_AFTER.md).
