@@ -1139,42 +1139,42 @@
         <translation>Remote Play at %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="633"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="634"/>
         <source>Change</source>
         <translation>Change</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="638"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="639"/>
         <source>Quality and account, then Play</source>
         <translation>Quality and account, then Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="711"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="712"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="712"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="713"/>
         <source>Register this PC</source>
         <translation>Register this PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="713"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="714"/>
         <source>Wake</source>
         <translation>Wake</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="714"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="715"/>
         <source>Play</source>
         <translation>Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="735"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="736"/>
         <source>Files (FTP)</source>
         <translation>Files (FTP)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="740"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="741"/>
         <source>Browse the console&apos;s files over FTP, without Remote Play</source>
         <translation>Browse the console&apos;s files over FTP, without Remote Play</translation>
     </message>
@@ -4357,72 +4357,72 @@
         <translation>Applies from this connection.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="306"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="307"/>
         <source>More settings</source>
         <translation>More settings</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="310"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="311"/>
         <source>Bitrate, decoding, full screen, rumble, triggers and the touchpad</source>
         <translation>Bitrate, decoding, full screen, rumble, triggers and the touchpad</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="322"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="323"/>
         <source>Controller: %1</source>
         <translation>Controller: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="323"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="324"/>
         <source>none connected</source>
         <translation>none connected</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="325"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="326"/>
         <source>Full screen on connect: on</source>
         <translation>Full screen on connect: on</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="325"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="326"/>
         <source>Full screen on connect: off</source>
         <translation>Full screen on connect: off</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="344"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="345"/>
         <source>Waking %1…</source>
         <translation>Waking %1…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="345"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="346"/>
         <source>Connecting to %1…</source>
         <translation>Connecting to %1…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="348"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="349"/>
         <source>Register this PC</source>
         <translation>Register this PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="349"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="350"/>
         <source>Wake</source>
         <translation>Wake</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="350"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="351"/>
         <source>Play</source>
         <translation>Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="368"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="369"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="383"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="384"/>
         <source>Files (FTP)</source>
         <translation>Files (FTP)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="389"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="390"/>
         <source>Browse the console&apos;s files over FTP, without Remote Play</source>
         <translation>Browse the console&apos;s files over FTP, without Remote Play</translation>
     </message>
@@ -11463,17 +11463,17 @@
 <context>
     <name>StateView</name>
     <message>
-        <location filename="../qml/orbislink/StateView.qml" line="143"/>
+        <location filename="../qml/orbislink/StateView.qml" line="155"/>
         <source>Details</source>
         <translation>Details</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StateView.qml" line="144"/>
+        <location filename="../qml/orbislink/StateView.qml" line="156"/>
         <source>Shown</source>
         <translation>Shown</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StateView.qml" line="144"/>
+        <location filename="../qml/orbislink/StateView.qml" line="156"/>
         <source>Hidden</source>
         <translation>Hidden</translation>
     </message>
@@ -12321,12 +12321,12 @@
         <translation>Go back to the default keys and controller buttons</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1411"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1412"/>
         <source>Press a key or a controller button and both light up. Hover over a key to see which button it presses.</source>
         <translation>Press a key or a controller button and both light up. Hover over a key to see which button it presses.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1422"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1423"/>
         <source>Controller buttons changed: %1</source>
         <translation>Controller buttons changed: %1</translation>
     </message>
@@ -12621,7 +12621,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/StreamArea.qml" line="1262"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1588"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1589"/>
         <source>Remote Play</source>
         <translation>Remote Play</translation>
     </message>
@@ -12641,63 +12641,63 @@
         <translation>Reset</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1331"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1332"/>
         <source>Controller connected: %1. The keyboard works too:</source>
         <translation>Controller connected: %1. The keyboard works too:</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1333"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1334"/>
         <source>No controller connected — plug one in over USB and it is picked up on its own. Meanwhile, the keyboard:</source>
         <translation>No controller connected — plug one in over USB and it is picked up on its own. Meanwhile, the keyboard:</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1406"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1407"/>
         <source>Keyboard: click a key, then press the new one. Controller: click a button on the drawing, then press it on your controller. Taken already? The two swap.</source>
         <translation>Keyboard: click a key, then press the new one. Controller: click a button on the drawing, then press it on your controller. Taken already? The two swap.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1409"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1410"/>
         <source>Click the key you want to change, then press the new key. If it already does something, the two swap.</source>
         <translation>Click the key you want to change, then press the new key. If it already does something, the two swap.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1486"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1487"/>
         <source>Put %1 in rest mode?</source>
         <translation>Put %1 in rest mode?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1589"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1590"/>
         <source>Console PIN</source>
         <translation>Console PIN</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1651"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1652"/>
         <source>Register this PC on that console first, from its card, then connect a second session.</source>
         <translation>Register this PC on that console first, from its card, then connect a second session.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StreamArea.qml" line="289"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1619"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1620"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1623"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1624"/>
         <source>Send</source>
         <translation>Send</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1598"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1599"/>
         <source>The console refused that PIN. Type the right one: it replaces the one saved for this console.</source>
         <translation>The console refused that PIN. Type the right one: it replaces the one saved for this console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1601"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1602"/>
         <source>The console is asking for the login PIN of %1.</source>
         <translation>The console is asking for the login PIN of %1.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1602"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1603"/>
         <source>The console is asking for the account&apos;s login PIN.</source>
         <translation>The console is asking for the account&apos;s login PIN.</translation>
     </message>
@@ -12707,12 +12707,12 @@
         <translation>Put the console in rest mode</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1489"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1490"/>
         <source>The session ends and the console enters rest mode, like choosing it in its power menu. Anything unsaved in the game is lost. Wake it again from its card.</source>
         <translation>The session ends and the console enters rest mode, like choosing it in its power menu. Anything unsaved in the game is lost. Wake it again from its card.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1491"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1492"/>
         <source>Rest mode</source>
         <translation>Rest mode</translation>
     </message>
@@ -12814,37 +12814,37 @@
 <context>
     <name>Theme</name>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="418"/>
+        <location filename="../qml/orbislink/Theme.qml" line="425"/>
         <source>Ready</source>
         <translation>Ready</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="419"/>
+        <location filename="../qml/orbislink/Theme.qml" line="426"/>
         <source>Connects directly</source>
         <translation>Connects directly</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="420"/>
+        <location filename="../qml/orbislink/Theme.qml" line="427"/>
         <source>Not registered for Remote Play</source>
         <translation>Not registered for Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="421"/>
+        <location filename="../qml/orbislink/Theme.qml" line="428"/>
         <source>Not responding</source>
         <translation>Not responding</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="422"/>
+        <location filename="../qml/orbislink/Theme.qml" line="429"/>
         <source>In rest mode</source>
         <translation>In rest mode</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="423"/>
+        <location filename="../qml/orbislink/Theme.qml" line="430"/>
         <source>Checking…</source>
         <translation>Checking…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="424"/>
+        <location filename="../qml/orbislink/Theme.qml" line="431"/>
         <source>Remote Play is not in this build</source>
         <translation>Remote Play is not in this build</translation>
     </message>
