@@ -164,6 +164,10 @@ QtObject {
     property color sheen
     property color trackFill
     property color progressFill
+    // The disc a cover shows with no picture (DiscPlaceholder): a tint for
+    // each kind (cd, dvd, bd), the glass it lies under, its shadow, light and
+    // hub. The face and the hole are the theme's raised and sunken surfaces.
+    property var artPalette: ({})
 
     // ── Elevation: { y, blur, color } (shadowFor draws them)
     property var elevation1: ({ y: 0, blur: 0, color: "transparent" })
