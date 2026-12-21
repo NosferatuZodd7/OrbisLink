@@ -550,7 +550,9 @@ struct Walk
 		const bool painted = (inherits(item, "QQuickImage") && item->property("status").toInt() == 1)
 			|| inherits(item, "QQuickCanvasItem") || inherits(item, "QQuickPaintedItem")
 			|| inherits(item, "QQuickShaderEffect");
-		if(self && (!type.isEmpty() || popup || !typeAmong(item, kCards + QStringList{QStringLiteral("Plate")}).isEmpty()
+		// The drop overlay counts as a whole, as its scrim may be too faint to be a fill (light themes).
+		if(self && (!type.isEmpty() || popup
+						|| !typeAmong(item, kCards + QStringList{QStringLiteral("Plate"), QStringLiteral("DropOverlay")}).isEmpty()
 						|| filled || painted))
 			surfaces << item;
 
@@ -1033,6 +1035,13 @@ const RuleCase kRuleCases[] = {
 		Rectangle { anchors.fill: parent; color: "#333333" })",
 		R"(StyledButton { x: 20; y: 20; text: "Example" }
 		Rectangle { anchors.fill: parent; color: "#80000000" })"},
+	{"cover:", 1, "a sheet over a button, and the drop overlay (a faint scrim, as in a light theme) over it",
+		R"(StyledButton { x: 20; y: 20; text: "Example" }
+		Plate { x: 10; y: 10; width: 200; height: 80 })",
+		// The window as large as the app's, so the sheet holds its two targets.
+		R"(Component.onCompleted: { width = 960; height = 600 }
+		StyledButton { x: 400; y: 280; text: "Example" }
+		DropOverlay { id: drop; active: true; Component.onCompleted: drop.children[0].color = "#33000000" })"},
 	{"cut:", 1, "text past the window's edge, in no card",
 		R"(Text { x: 380; y: 20; text: "A line of example text, past the window's edge" })",
 		R"(Text { x: 20; y: 20; text: "A line of example text, inside the window" })"},
