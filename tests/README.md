@@ -24,7 +24,7 @@ measured.
 |---|---|
 | `gui_layout_rules` | each rule fires on a broken fixture and stays quiet on a correct one |
 | `gui_layout_<en\|pt>_<theme>` | the pages, Settings' sections and two dialogs, with consoles that never answer |
-| `gui_layout_live_<en\|pt>_<theme>` | the pages and Settings' sections with consoles that answer (`with-mock-consoles.py`: FTP and the installer), with the transfers pane closed and open (floating under 1440 px, docked from it) |
+| `gui_layout_live_<en\|pt>_<theme>` | the pages and Settings' sections with consoles that answer (`with-mock-consoles.py`: FTP and the installer) and the Store with a catalog (`tools/mock-console/mock_store.py`, the built-in stores off), with the transfers pane closed and open (floating under 1440 px, docked from it) |
 | `gui_layout_scaled_<en\|pt>_<theme>` | 1280x800 at a real 150 % (`QT_SCALE_FACTOR=1.5`) |
 | `design_layout_reports_*` | the reader of the reports beside the captures |
 

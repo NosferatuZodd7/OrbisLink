@@ -6,9 +6,11 @@
 
 tools/mock-console/mock_console.py plays a PS4 (FTP and the installer, a few
 packages, payloads and saves) at 127.0.<block>.10 and a PS5 (FTP, the
-installer and DPI v2, etaHEN's folder) at 127.0.<block>.24, on ports the
-system gives; each test has its own block, so tests run side by side. The
-template (JSON) is the app's settings without the consoles; the consoles,
+installer and DPI v2, etaHEN's folder) at 127.0.<block>.24, and
+tools/mock-console/mock_store.py a Homebrew Store of made-up apps at
+127.0.<block>.2 (the built-in stores switched off: nothing leaves the
+machine), on ports the system gives; each test has its own block, so tests
+run side by side. The template (JSON) is the app's settings without the consoles; the consoles,
 their ports and this PC's server (127.0.<block>.2) are added and the result
 written to $XDG_CONFIG_HOME/orbislink/settings.json, afresh on every run.
 The command's output and exit code are passed through.
@@ -69,6 +71,12 @@ def main():
             # One installer port in the settings for both consoles.
             process, ports5 = start(ps5, root5, "--ftp-port", "0", "--api-port", str(ports4["api_port"]), "--dpi-v2")
             mocks.append(process)
+            store = subprocess.Popen([sys.executable, str(MOCK / "mock_store.py"), "--host", pc, "--port", "0",
+                                      "--print-port"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            mocks.append(store)
+            store_port = json.loads(store.stdout.readline() or "{}").get("port")
+            if not store_port:
+                sys.exit(f"the mock store on {pc} did not start")
             settings = json.loads(pathlib.Path(template).read_text())
             settings.update({
                 "console_address": ps4, "console_name": "Sala PS4",
@@ -78,6 +86,12 @@ def main():
                 "installer_port": ports4["api_port"],
                 "http_bind_address": pc, "http_port": free_port(pc), "restrict_to_console_ip": False,
                 "ftp_upload_directory": "/data/pkg/", "check_already_installed": False,
+                "stores": [{"name": "Loja de Exemplo", "url": f"http://{pc}:{store_port}", "kind": "hb-store",
+                            "enabled": True},
+                           {"name": "homebrew.page", "url": "https://homebrew.page/api/v1/", "kind": "catalog",
+                            "enabled": False},
+                           {"name": "PKG-Zone", "url": "https://api.pkg-zone.com", "kind": "hb-store",
+                            "enabled": False}],
             })
             config = pathlib.Path(os.environ["XDG_CONFIG_HOME"]) / "orbislink"
             config.mkdir(parents=True, exist_ok=True)

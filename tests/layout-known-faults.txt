@@ -289,3 +289,13 @@ diagnostics | layout diagnostics *: cut: text "20*-*-* *:*:*.* [*] *" at * is cu
 # 145 px tall, shorter than a disc card (182 px), so no card can be
 # scrolled into view whole.
 games | shot 13-games: clip: GameCard at * is cut by Flickable in GamesView at *
+
+# The Store at 900x480 with a catalog loaded (the example store,
+# tools/mock-console/mock_store.py: shot 17-store and the live ctests): the
+# list is left 45 px tall (EN) or 9 px (pt-PT), shorter than one 56 px row,
+# so its rows (icon, name, author line, the "For PS4" tag, Install and the
+# menu button) are cut by the list, in pt-PT the whole catalog.
+store | layout store 900x480: clip: * is cut by ListView in StoreView at *
+store | layout store 900x480: cut: text * is cut by ListView in StoreView at *
+store | shot 17-store: clip: * is cut by ListView in StoreView at *
+store | shot 17-store: cut: text * is cut by ListView in StoreView at *
