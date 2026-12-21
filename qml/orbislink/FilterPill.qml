@@ -16,7 +16,7 @@ Rectangle {
     property string tip: ""
     signal clicked()
 
-    implicitWidth: pillRow.implicitWidth + 2 * Theme.space3
+    implicitWidth: Math.ceil(pillRow.implicitWidth) + 2 * Theme.space3
     implicitHeight: Theme.chipHeight
     radius: height / 2
     color: chosen ? Theme.selectionFill : "transparent"
