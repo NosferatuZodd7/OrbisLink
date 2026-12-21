@@ -817,7 +817,7 @@ Dialog {
                             }
                             SettingRow {
                                 label: qsTr("FTP folder")
-                                MonoField { id: uploadDirField; Layout.fillWidth: true }
+                                MonoField { id: uploadDirField; objectName: "settingsUploadDir"; Layout.fillWidth: true }
                             }
                             SwitchRow {
                                 id: existsBox

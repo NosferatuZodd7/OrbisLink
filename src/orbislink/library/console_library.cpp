@@ -161,6 +161,27 @@ std::string imageStagingPath(const std::string &remotePath, const std::string &o
 	return staging + "/" + (folder.empty() ? std::string("upload") : folder) + "/" + name + ".orbislink-part";
 }
 
+bool isImageStagingPath(const std::string &path, std::string *owner)
+{
+	static const std::string suffix = ".orbislink-part";
+	const size_t nameAt = path.find_last_of('/');
+	if(nameAt == std::string::npos || nameAt == 0 || path.size() < nameAt + 1 + suffix.size()
+		|| path.compare(path.size() - suffix.size(), suffix.size(), suffix) != 0)
+		return false;
+	const size_t ownerAt = path.find_last_of('/', nameAt - 1);
+	if(ownerAt == std::string::npos)
+		return false;
+	const std::string folder = path.substr(ownerAt + 1, nameAt - ownerAt - 1);
+	const std::string name = path.substr(nameAt + 1, path.size() - nameAt - 1 - suffix.size());
+	// Named again from its parts, it must come out the same: an image's name,
+	// the owner's folder as written, under its own drive's staging folder.
+	if(imageStagingPath(path.substr(0, ownerAt) + "/" + name, folder) != path)
+		return false;
+	if(owner)
+		*owner = folder;
+	return true;
+}
+
 int folderUploadRank(const std::string &relative)
 {
 	std::string path = toLower(relative);

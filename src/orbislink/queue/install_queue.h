@@ -13,6 +13,7 @@
 #include <deque>
 #include <functional>
 #include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -221,5 +222,14 @@ private:
 	std::mutex wakeupMutex_;
 	std::thread worker_;
 };
+
+// Image staging files (library::imageStagingPath) on the drives of
+// `mountFolders` (ShadowMountPlus's, /data/homebrew…) that no task in
+// `owners` (the queue's ids) keeps for Retry: left by uploads stopped for good.
+std::vector<FtpEntry> leftoverImageStaging(FtpClient &ftp, const std::vector<std::string> &mountFolders,
+	const std::set<std::string> &owners);
+// Deletes one of those, then its owner's folder if that is left empty.
+// Refused for any other path, and for one a task in `owners` keeps.
+FtpResult removeLeftoverImageStaging(FtpClient &ftp, const std::string &path, const std::set<std::string> &owners);
 
 } // namespace orbislink

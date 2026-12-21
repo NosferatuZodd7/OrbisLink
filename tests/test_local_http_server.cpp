@@ -295,4 +295,33 @@ ORBISLINK_TEST(several_simultaneous_connections)
 		CHECK_EQ(status, 200);
 }
 
+// The console cancelling a download: the app lives on (on Linux, writing to
+// it would otherwise end the process with SIGPIPE).
+ORBISLINK_TEST(a_client_that_hangs_up_mid_file_does_not_end_the_server)
+{
+	ServerFixture fixture(std::string(8 * 1024 * 1024, 'x'));
+	const std::string url = "/f/" + fixture.token + "/x.pkg";
+	initSocketsOnce();
+	socket_t sock = socket(AF_INET, SOCK_STREAM, 0);
+	struct sockaddr_in addr {};
+	addr.sin_family = AF_INET;
+	addr.sin_port = htons(fixture.server.port());
+	inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+	CHECK_EQ(connect(sock, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)), 0);
+	const std::string request = fixture.get(url);
+	send(sock, request.data(), static_cast<int>(request.size()), 0);
+	// Its side closed first, so the reset that follows reads as a broken
+	// pipe on the server's side, not as a reset (which raises no signal).
+#ifdef _WIN32
+	shutdown(sock, SD_SEND);
+#else
+	shutdown(sock, SHUT_WR);
+#endif
+	char buffer[4096];
+	CHECK(recv(sock, buffer, sizeof(buffer), 0) > 0);
+	closeSocketHandle(sock);
+	std::this_thread::sleep_for(std::chrono::milliseconds(300));
+	CHECK_EQ(rawRequest(fixture.server.port(), fixture.get(url, "Range: bytes=0-9\r\n")).status, 206);
+}
+
 TEST_MAIN()
