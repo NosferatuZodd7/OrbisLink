@@ -13,51 +13,279 @@
 # fixes it.
 
 # The transfers pane, floating (window under 1440 px), is drawn over the
-# page's own controls: header buttons, cards, rows (docked from 1440 px,
-# it covers nothing).
-pane | layout home+pane 1280x800: cover: * is covered by Plate at *
-pane | layout home+pane 900x480: cover: * is covered by Plate at *
-pane | layout games+pane 1280x800: cover: * is covered by Plate at *
-pane | layout games+pane 900x480: cover: * is covered by Plate at *
-pane | layout payloads+pane 1280x800: cover: * is covered by Plate at *
-pane | layout payloads+pane 900x480: cover: * is covered by Plate at *
-pane | layout saves+pane 1280x800: cover: * is covered by Plate at *
-pane | layout saves+pane 900x480: cover: * is covered by Plate at *
-pane | layout trophies+pane 1280x800: cover: * is covered by Plate at *
-pane | layout trophies+pane 900x480: cover: * is covered by Plate at *
-pane | shot 03-ftp-browser: cover: * is covered by Plate at *
-pane | shot 05-file-menu: cover: * is covered by Plate at *
+# page's own controls (header buttons, cards, rows, the console switch). The
+# cover is the pane itself (Plate "transfersPane"); docked from 1440 px it
+# covers nothing.
+pane | layout home+pane 1280x800: cover: * is covered by Plate "transfersPane" at *
+pane | layout home+pane 900x480: cover: * is covered by Plate "transfersPane" at *
+pane | layout games+pane 1280x800: cover: * is covered by Plate "transfersPane" at *
+pane | layout games+pane 900x480: cover: * is covered by Plate "transfersPane" at *
+pane | layout payloads+pane 1280x800: cover: * is covered by Plate "transfersPane" at *
+pane | layout payloads+pane 900x480: cover: * is covered by Plate "transfersPane" at *
+pane | layout saves+pane 1280x800: cover: * is covered by Plate "transfersPane" at *
+pane | layout saves+pane 900x480: cover: * is covered by Plate "transfersPane" at *
+pane | layout trophies+pane 1280x800: cover: * is covered by Plate "transfersPane" at *
+pane | layout trophies+pane 900x480: cover: * is covered by Plate "transfersPane" at *
+pane | shot 03-ftp-browser: cover: * is covered by Plate "transfersPane" at *
+pane | shot 05-file-menu: cover: * is covered by Plate "transfersPane" at *
 
 # Files (FTP) in the pane at 900x480: the new-folder row (name field and
 # Create) falls past the pane and the window's bottom.
-pane | layout *+pane 900x480: window: StyledField at * is past the window's edge
-pane | layout *+pane 900x480: contain: StyledField at * crosses Plate at * (inset 4)
-pane | layout *+pane 900x480: window: StyledButton "Create" at * is past the window's edge
-pane | layout *+pane 900x480: window: StyledButton "Criar" at * is past the window's edge
-pane | layout *+pane 900x480: contain: StyledButton "Create" at * crosses Plate at * (inset 4)
-pane | layout *+pane 900x480: contain: StyledButton "Criar" at * crosses Plate at * (inset 4)
-pane | layout *+pane 900x480: cut: text "New folder name" at * runs past Plate at *
-pane | layout *+pane 900x480: cut: text "Nome da nova pasta" at * runs past Plate at *
-pane | layout *+pane 900x480: cut: text "Create" at * runs past Plate at *
-pane | layout *+pane 900x480: cut: text "Criar" at * runs past Plate at *
+pane | layout home+pane 900x480: window: StyledField at * is past the window's edge
+pane | layout home+pane 900x480: contain: StyledField at * crosses Plate "transfersPane" at * (inset 4)
+pane | layout home+pane 900x480: window: StyledButton "Create" at * is past the window's edge
+pane | layout home+pane 900x480: contain: StyledButton "Create" at * crosses Plate "transfersPane" at * (inset 4)
+pane | layout home+pane 900x480: cut: text "Create" at * runs past Plate "transfersPane" at *
+pane | layout home+pane 900x480: window: StyledButton "Criar" at * is past the window's edge
+pane | layout home+pane 900x480: contain: StyledButton "Criar" at * crosses Plate "transfersPane" at * (inset 4)
+pane | layout home+pane 900x480: cut: text "Criar" at * runs past Plate "transfersPane" at *
+pane | layout home+pane 900x480: cut: text "New folder name" at * runs past Plate "transfersPane" at *
+pane | layout home+pane 900x480: cut: text "Nome da nova pasta" at * runs past Plate "transfersPane" at *
+pane | layout games+pane 900x480: window: StyledField at * is past the window's edge
+pane | layout games+pane 900x480: contain: StyledField at * crosses Plate "transfersPane" at * (inset 4)
+pane | layout games+pane 900x480: window: StyledButton "Create" at * is past the window's edge
+pane | layout games+pane 900x480: contain: StyledButton "Create" at * crosses Plate "transfersPane" at * (inset 4)
+pane | layout games+pane 900x480: cut: text "Create" at * runs past Plate "transfersPane" at *
+pane | layout games+pane 900x480: window: StyledButton "Criar" at * is past the window's edge
+pane | layout games+pane 900x480: contain: StyledButton "Criar" at * crosses Plate "transfersPane" at * (inset 4)
+pane | layout games+pane 900x480: cut: text "Criar" at * runs past Plate "transfersPane" at *
+pane | layout games+pane 900x480: cut: text "New folder name" at * runs past Plate "transfersPane" at *
+pane | layout games+pane 900x480: cut: text "Nome da nova pasta" at * runs past Plate "transfersPane" at *
+pane | layout payloads+pane 900x480: window: StyledField at * is past the window's edge
+pane | layout payloads+pane 900x480: contain: StyledField at * crosses Plate "transfersPane" at * (inset 4)
+pane | layout payloads+pane 900x480: window: StyledButton "Create" at * is past the window's edge
+pane | layout payloads+pane 900x480: contain: StyledButton "Create" at * crosses Plate "transfersPane" at * (inset 4)
+pane | layout payloads+pane 900x480: cut: text "Create" at * runs past Plate "transfersPane" at *
+pane | layout payloads+pane 900x480: window: StyledButton "Criar" at * is past the window's edge
+pane | layout payloads+pane 900x480: contain: StyledButton "Criar" at * crosses Plate "transfersPane" at * (inset 4)
+pane | layout payloads+pane 900x480: cut: text "Criar" at * runs past Plate "transfersPane" at *
+pane | layout payloads+pane 900x480: cut: text "New folder name" at * runs past Plate "transfersPane" at *
+pane | layout payloads+pane 900x480: cut: text "Nome da nova pasta" at * runs past Plate "transfersPane" at *
+pane | layout saves+pane 900x480: window: StyledField at * is past the window's edge
+pane | layout saves+pane 900x480: contain: StyledField at * crosses Plate "transfersPane" at * (inset 4)
+pane | layout saves+pane 900x480: window: StyledButton "Create" at * is past the window's edge
+pane | layout saves+pane 900x480: contain: StyledButton "Create" at * crosses Plate "transfersPane" at * (inset 4)
+pane | layout saves+pane 900x480: cut: text "Create" at * runs past Plate "transfersPane" at *
+pane | layout saves+pane 900x480: window: StyledButton "Criar" at * is past the window's edge
+pane | layout saves+pane 900x480: contain: StyledButton "Criar" at * crosses Plate "transfersPane" at * (inset 4)
+pane | layout saves+pane 900x480: cut: text "Criar" at * runs past Plate "transfersPane" at *
+pane | layout saves+pane 900x480: cut: text "New folder name" at * runs past Plate "transfersPane" at *
+pane | layout saves+pane 900x480: cut: text "Nome da nova pasta" at * runs past Plate "transfersPane" at *
+pane | layout trophies+pane 900x480: window: StyledField at * is past the window's edge
+pane | layout trophies+pane 900x480: contain: StyledField at * crosses Plate "transfersPane" at * (inset 4)
+pane | layout trophies+pane 900x480: window: StyledButton "Create" at * is past the window's edge
+pane | layout trophies+pane 900x480: contain: StyledButton "Create" at * crosses Plate "transfersPane" at * (inset 4)
+pane | layout trophies+pane 900x480: cut: text "Create" at * runs past Plate "transfersPane" at *
+pane | layout trophies+pane 900x480: window: StyledButton "Criar" at * is past the window's edge
+pane | layout trophies+pane 900x480: contain: StyledButton "Criar" at * crosses Plate "transfersPane" at * (inset 4)
+pane | layout trophies+pane 900x480: cut: text "Criar" at * runs past Plate "transfersPane" at *
+pane | layout trophies+pane 900x480: cut: text "New folder name" at * runs past Plate "transfersPane" at *
+pane | layout trophies+pane 900x480: cut: text "Nome da nova pasta" at * runs past Plate "transfersPane" at *
+pane | shot 03-ftp-browser: window: StyledField at * is past the window's edge
+pane | shot 03-ftp-browser: contain: StyledField at * crosses Plate "transfersPane" at * (inset 4)
+pane | shot 03-ftp-browser: window: StyledButton "Create" at * is past the window's edge
+pane | shot 03-ftp-browser: contain: StyledButton "Create" at * crosses Plate "transfersPane" at * (inset 4)
+pane | shot 03-ftp-browser: cut: text "Create" at * runs past Plate "transfersPane" at *
+pane | shot 03-ftp-browser: cut: text "New folder name" at * runs past Plate "transfersPane" at *
+pane | shot 03-ftp-browser: window: StyledButton "Criar" at * is past the window's edge
+pane | shot 03-ftp-browser: contain: StyledButton "Criar" at * crosses Plate "transfersPane" at * (inset 4)
+pane | shot 03-ftp-browser: cut: text "Criar" at * runs past Plate "transfersPane" at *
+pane | shot 03-ftp-browser: cut: text "Nome da nova pasta" at * runs past Plate "transfersPane" at *
+pane | shot 05-file-menu: window: StyledField at * is past the window's edge
+pane | shot 05-file-menu: contain: StyledField at * crosses Plate "transfersPane" at * (inset 4)
+pane | shot 05-file-menu: window: StyledButton "Create" at * is past the window's edge
+pane | shot 05-file-menu: contain: StyledButton "Create" at * crosses Plate "transfersPane" at * (inset 4)
+pane | shot 05-file-menu: cut: text "Create" at * runs past Plate "transfersPane" at *
+pane | shot 05-file-menu: cut: text "New folder name" at * runs past Plate "transfersPane" at *
+pane | shot 05-file-menu: window: StyledButton "Criar" at * is past the window's edge
+pane | shot 05-file-menu: contain: StyledButton "Criar" at * crosses Plate "transfersPane" at * (inset 4)
+pane | shot 05-file-menu: cut: text "Criar" at * runs past Plate "transfersPane" at *
+pane | shot 05-file-menu: cut: text "Nome da nova pasta" at * runs past Plate "transfersPane" at *
 
-# Save vault at 900x480: the foot (vault folder button, settings, the note)
-# is cut by the page's plate; with saves listed, the list is squeezed to a
-# few pixels and its rows are cut.
-saves | layout saves 900x480: clip: StyledButton * at * is cut by Item in Plate at *
+# Save vault at 900x480, no save listed: its foot (the vault folder button,
+# whose label is the folder's path, the settings button and the note under
+# them) is cut at the bottom by the page's plate.
+saves | layout saves 900x480: clip: StyledButton "/*" at * is cut by Item in Plate at *
+saves | layout saves 900x480: cut: text "/*" at * is cut by Item in Plate at *
 saves | layout saves 900x480: clip: StyledToolButton "icon settings" at * is cut by Item in Plate at *
-saves | layout saves 900x480: cut: text * at * is cut by Item in Plate at *
-saves | layout saves* 900x480: clip: * at * is cut by ListView in SavesView at *
-saves | layout saves* 900x480: cut: text * at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: cut: text "Saves are kept on the PC as the PS4 copies them to a USB dri" at * is cut by Item in Plate at *
+saves | layout saves 900x480: cut: text "Os saves ficam no PC como a PS4 os copia para uma pen USB: P" at * is cut by Item in Plate at *
 
-# Settings at 900x480: the rail's last item ("About OrbisLink") runs past the
-# dialog's bottom.
-settings | layout settings* 900x480: cut: text "About OrbisLink" at * runs past popup at *
-settings | layout settings* 900x480: cut: text "Sobre o OrbisLink" at * runs past popup at *
+# Save vault at 900x480 with saves listed (consoles that answer): the list
+# is squeezed to about 15 px, so its rows (game names, their tags, Select
+# and info buttons) are cut by the list.
+saves | layout saves 900x480: clip: StyledButton "Select 1" at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: clip: StyledButton "Select 2" at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: clip: StyledButton "Selecionar 1" at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: clip: StyledButton "Selecionar 2" at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: clip: StyledToolButton "icon info" at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: clip: Tag "PS4" at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: clip: Tag "CUSA00000" at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: clip: Tag "CUSA00002" at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: clip: Tag "CUSA00003" at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: clip: Tag "Not backed up" at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: clip: Tag "Sem cópia" at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: clip: ListRow at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: cut: text "Jogo de Exemplo" at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: cut: text "Aventura de Exemplo" at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: cut: text "Corrida de Exemplo" at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: cut: text "Save 1" at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: cut: text "Autosave" at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: cut: text "Chapter 2" at * is cut by ListView in SavesView at *
+saves | layout saves 900x480: cut: text "New game" at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: clip: StyledButton "Select 1" at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: clip: StyledButton "Select 2" at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: clip: StyledButton "Selecionar 1" at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: clip: StyledButton "Selecionar 2" at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: clip: StyledToolButton "icon info" at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: clip: Tag "PS4" at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: clip: Tag "CUSA00000" at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: clip: Tag "CUSA00002" at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: clip: Tag "CUSA00003" at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: clip: Tag "Not backed up" at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: clip: Tag "Sem cópia" at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: clip: ListRow at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: cut: text "Jogo de Exemplo" at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: cut: text "Aventura de Exemplo" at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: cut: text "Corrida de Exemplo" at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: cut: text "Save 1" at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: cut: text "Autosave" at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: cut: text "Chapter 2" at * is cut by ListView in SavesView at *
+saves | layout saves+pane 900x480: cut: text "New game" at * is cut by ListView in SavesView at *
 
-# Diagnostics: a long log line is cut at the list's right edge (no wrap, no
-# ellipsis). Seen when the log holds such a line.
-diagnostics | layout diagnostics *: cut: text * at * is cut by ListView in Plate at *
+# Save vault captured at 900x480 with a game open (shot 15-saves, the
+# screenshot mocks): the page is wider than its plate, so the header's "Back
+# up all to PC", the search field, the "is open" tag and the rows' Select
+# and info buttons are cut at the plate's right edge (the button ends at
+# x 918 in a 900 px window), and the list, 51 px tall, cuts its first row.
+# Seen only in a capture at 900x480, which CI does not take; the ctests do
+# not reach this state.
+saves | shot 15-saves: clip: StyledButton "Back up all to PC" at * is cut by Item in Plate at *
+saves | shot 15-saves: clip: StyledButton "Cópia de segurança de tudo para o PC" at * is cut by Item in Plate at *
+saves | shot 15-saves: clip: StyledField at * is cut by Item in Plate at *
+saves | shot 15-saves: clip: StyledButton "Select 1" at * is cut by Item in Plate at *
+saves | shot 15-saves: clip: StyledButton "Select 2" at * is cut by Item in Plate at *
+saves | shot 15-saves: clip: StyledButton "Selecionar 1" at * is cut by Item in Plate at *
+saves | shot 15-saves: clip: StyledButton "Selecionar 2" at * is cut by Item in Plate at *
+saves | shot 15-saves: clip: StyledToolButton "icon info" at * is cut by Item in Plate at *
+saves | shot 15-saves: clip: StyledToolButton "icon settings" at * is cut by Item in Plate at *
+saves | shot 15-saves: clip: Tag "Jogo de Exemplo is open: its saves wait until i…" at * is cut by Item in Plate at *
+saves | shot 15-saves: clip: Tag "Jogo de Exemplo está aberto: os saves dele espe…" at * is cut by Item in Plate at *
+saves | shot 15-saves: cut: text "Back up all to PC" at * is cut by Item in Plate at *
+saves | shot 15-saves: cut: text "Select 1" at * is cut by Item in Plate at *
+saves | shot 15-saves: cut: text "Select 2" at * is cut by Item in Plate at *
+saves | shot 15-saves: cut: text "Jogo de Exemplo is open: its saves wait until it closes." at * is cut by Item in Plate at *
+saves | shot 15-saves: clip: ListRow at * is cut by ListView in SavesView at *
 
-# A notice (Toast) shown over a page's controls; seen by timing.
-toast | layout *: cover: * is covered by Plate "toast" at *
+# Settings at 900x480: the rail is taller than the dialog. Its last item
+# ("About OrbisLink") runs past the dialog's and the window's bottom, and
+# "Update check" lies under the footer's "Setup wizard…" button, their
+# letters drawn over each other.
+settings | layout settings 900x480: window: RailItem "About OrbisLink" at * is past the window's edge
+settings | layout settings 900x480: contain: RailItem "About OrbisLink" at * crosses popup at * (inset 0)
+settings | layout settings 900x480: cut: text "About OrbisLink" at * runs past popup at *
+settings | layout settings 900x480: window: RailItem "Sobre o OrbisLink" at * is past the window's edge
+settings | layout settings 900x480: contain: RailItem "Sobre o OrbisLink" at * crosses popup at * (inset 0)
+settings | layout settings 900x480: cut: text "Sobre o OrbisLink" at * runs past popup at *
+settings | layout settings 900x480: cover: RailItem "Update check" at * is covered by StyledButton "Setup wizard…" at *
+settings | layout settings 900x480: cover: StyledButton "Setup wizard…" at * and the text "Update check" at * are drawn over each other
+settings | layout settings 900x480: cover: RailItem "Procurar atualizações" at * is covered by StyledButton "Assistente…" at *
+settings | layout settings 900x480: cover: StyledButton "Assistente…" at * and the text "Procurar atualizações" at * are drawn over each other
+settings | layout settings:1 900x480: window: RailItem "About OrbisLink" at * is past the window's edge
+settings | layout settings:1 900x480: contain: RailItem "About OrbisLink" at * crosses popup at * (inset 0)
+settings | layout settings:1 900x480: cut: text "About OrbisLink" at * runs past popup at *
+settings | layout settings:1 900x480: window: RailItem "Sobre o OrbisLink" at * is past the window's edge
+settings | layout settings:1 900x480: contain: RailItem "Sobre o OrbisLink" at * crosses popup at * (inset 0)
+settings | layout settings:1 900x480: cut: text "Sobre o OrbisLink" at * runs past popup at *
+settings | layout settings:1 900x480: cover: RailItem "Update check" at * is covered by StyledButton "Setup wizard…" at *
+settings | layout settings:1 900x480: cover: StyledButton "Setup wizard…" at * and the text "Update check" at * are drawn over each other
+settings | layout settings:1 900x480: cover: RailItem "Procurar atualizações" at * is covered by StyledButton "Assistente…" at *
+settings | layout settings:1 900x480: cover: StyledButton "Assistente…" at * and the text "Procurar atualizações" at * are drawn over each other
+settings | layout settings:2 900x480: window: RailItem "About OrbisLink" at * is past the window's edge
+settings | layout settings:2 900x480: contain: RailItem "About OrbisLink" at * crosses popup at * (inset 0)
+settings | layout settings:2 900x480: cut: text "About OrbisLink" at * runs past popup at *
+settings | layout settings:2 900x480: window: RailItem "Sobre o OrbisLink" at * is past the window's edge
+settings | layout settings:2 900x480: contain: RailItem "Sobre o OrbisLink" at * crosses popup at * (inset 0)
+settings | layout settings:2 900x480: cut: text "Sobre o OrbisLink" at * runs past popup at *
+settings | layout settings:2 900x480: cover: RailItem "Update check" at * is covered by StyledButton "Setup wizard…" at *
+settings | layout settings:2 900x480: cover: StyledButton "Setup wizard…" at * and the text "Update check" at * are drawn over each other
+settings | layout settings:2 900x480: cover: RailItem "Procurar atualizações" at * is covered by StyledButton "Assistente…" at *
+settings | layout settings:2 900x480: cover: StyledButton "Assistente…" at * and the text "Procurar atualizações" at * are drawn over each other
+settings | layout settings:3 900x480: window: RailItem "About OrbisLink" at * is past the window's edge
+settings | layout settings:3 900x480: contain: RailItem "About OrbisLink" at * crosses popup at * (inset 0)
+settings | layout settings:3 900x480: cut: text "About OrbisLink" at * runs past popup at *
+settings | layout settings:3 900x480: window: RailItem "Sobre o OrbisLink" at * is past the window's edge
+settings | layout settings:3 900x480: contain: RailItem "Sobre o OrbisLink" at * crosses popup at * (inset 0)
+settings | layout settings:3 900x480: cut: text "Sobre o OrbisLink" at * runs past popup at *
+settings | layout settings:3 900x480: cover: RailItem "Update check" at * is covered by StyledButton "Setup wizard…" at *
+settings | layout settings:3 900x480: cover: StyledButton "Setup wizard…" at * and the text "Update check" at * are drawn over each other
+settings | layout settings:3 900x480: cover: RailItem "Procurar atualizações" at * is covered by StyledButton "Assistente…" at *
+settings | layout settings:3 900x480: cover: StyledButton "Assistente…" at * and the text "Procurar atualizações" at * are drawn over each other
+settings | layout settings:4 900x480: window: RailItem "About OrbisLink" at * is past the window's edge
+settings | layout settings:4 900x480: contain: RailItem "About OrbisLink" at * crosses popup at * (inset 0)
+settings | layout settings:4 900x480: cut: text "About OrbisLink" at * runs past popup at *
+settings | layout settings:4 900x480: window: RailItem "Sobre o OrbisLink" at * is past the window's edge
+settings | layout settings:4 900x480: contain: RailItem "Sobre o OrbisLink" at * crosses popup at * (inset 0)
+settings | layout settings:4 900x480: cut: text "Sobre o OrbisLink" at * runs past popup at *
+settings | layout settings:4 900x480: cover: RailItem "Update check" at * is covered by StyledButton "Setup wizard…" at *
+settings | layout settings:4 900x480: cover: StyledButton "Setup wizard…" at * and the text "Update check" at * are drawn over each other
+settings | layout settings:4 900x480: cover: RailItem "Procurar atualizações" at * is covered by StyledButton "Assistente…" at *
+settings | layout settings:4 900x480: cover: StyledButton "Assistente…" at * and the text "Procurar atualizações" at * are drawn over each other
+settings | layout settings:5 900x480: window: RailItem "About OrbisLink" at * is past the window's edge
+settings | layout settings:5 900x480: contain: RailItem "About OrbisLink" at * crosses popup at * (inset 0)
+settings | layout settings:5 900x480: cut: text "About OrbisLink" at * runs past popup at *
+settings | layout settings:5 900x480: window: RailItem "Sobre o OrbisLink" at * is past the window's edge
+settings | layout settings:5 900x480: contain: RailItem "Sobre o OrbisLink" at * crosses popup at * (inset 0)
+settings | layout settings:5 900x480: cut: text "Sobre o OrbisLink" at * runs past popup at *
+settings | layout settings:5 900x480: cover: RailItem "Update check" at * is covered by StyledButton "Setup wizard…" at *
+settings | layout settings:5 900x480: cover: StyledButton "Setup wizard…" at * and the text "Update check" at * are drawn over each other
+settings | layout settings:5 900x480: cover: RailItem "Procurar atualizações" at * is covered by StyledButton "Assistente…" at *
+settings | layout settings:5 900x480: cover: StyledButton "Assistente…" at * and the text "Procurar atualizações" at * are drawn over each other
+settings | layout settings:6 900x480: window: RailItem "About OrbisLink" at * is past the window's edge
+settings | layout settings:6 900x480: contain: RailItem "About OrbisLink" at * crosses popup at * (inset 0)
+settings | layout settings:6 900x480: cut: text "About OrbisLink" at * runs past popup at *
+settings | layout settings:6 900x480: window: RailItem "Sobre o OrbisLink" at * is past the window's edge
+settings | layout settings:6 900x480: contain: RailItem "Sobre o OrbisLink" at * crosses popup at * (inset 0)
+settings | layout settings:6 900x480: cut: text "Sobre o OrbisLink" at * runs past popup at *
+settings | layout settings:6 900x480: cover: RailItem "Update check" at * is covered by StyledButton "Setup wizard…" at *
+settings | layout settings:6 900x480: cover: StyledButton "Setup wizard…" at * and the text "Update check" at * are drawn over each other
+settings | layout settings:6 900x480: cover: RailItem "Procurar atualizações" at * is covered by StyledButton "Assistente…" at *
+settings | layout settings:6 900x480: cover: StyledButton "Assistente…" at * and the text "Procurar atualizações" at * are drawn over each other
+settings | shot 04-settings: window: RailItem "About OrbisLink" at * is past the window's edge
+settings | shot 04-settings: contain: RailItem "About OrbisLink" at * crosses popup at * (inset 0)
+settings | shot 04-settings: cut: text "About OrbisLink" at * runs past popup at *
+settings | shot 04-settings: window: RailItem "Sobre o OrbisLink" at * is past the window's edge
+settings | shot 04-settings: contain: RailItem "Sobre o OrbisLink" at * crosses popup at * (inset 0)
+settings | shot 04-settings: cut: text "Sobre o OrbisLink" at * runs past popup at *
+settings | shot 04-settings: cover: RailItem "Update check" at * is covered by StyledButton "Setup wizard…" at *
+settings | shot 04-settings: cover: StyledButton "Setup wizard…" at * and the text "Update check" at * are drawn over each other
+settings | shot 04-settings: cover: RailItem "Procurar atualizações" at * is covered by StyledButton "Assistente…" at *
+settings | shot 04-settings: cover: StyledButton "Assistente…" at * and the text "Procurar atualizações" at * are drawn over each other
+
+# Settings > Consoles at 900x480 with consoles that answer: the console
+# row's name ("Sala PS4") is squeezed to no width (elided to nothing, or
+# drawn under the jailbreak tag), and the installer line ("GoldHEN · Remote
+# Package Installer · port N") is cut with no tooltip.
+settings | layout settings 900x480: cut: text "Sala PS4" at * is elided to under three letters
+settings | layout settings 900x480: cover: Tag "GoldHEN" at * and the text "Sala PS4" at * are drawn over each other
+settings | layout settings 900x480: cut: text "GoldHEN · Remote Package Installer · port *" at * is cut
+settings | layout settings 900x480: cut: text "GoldHEN · Remote Package Installer · porta *" at * is cut
+settings | shot 04-settings: cut: text "Sala PS4" at * is elided to under three letters
+settings | shot 04-settings: cut: text "GoldHEN · Remote Package Installer · port *" at * is cut
+settings | shot 04-settings: cut: text "GoldHEN · Remote Package Installer · porta *" at * is cut
+
+# The Store at 900x480: the note under the list (two lines about where
+# homebrew.page's apps install) is drawn over the last row's "Details"
+# button.
+store | layout store 900x480: cover: StyledButton "Details" at * and the text "homebrew.page's apps install as their folder in /data/homebr" at * are drawn over each other
+store | layout store 900x480: cover: StyledButton "Detalhes" at * and the text "As apps do homebrew.page instalam-se, cada uma, como uma pas" at * are drawn over each other
+
+# Diagnostics: a long line of the log (timestamp, level, source,
+# message) is cut at the log list's right edge (no wrap, no ellipsis). Seen
+# when the log holds such a line.
+diagnostics | layout diagnostics *: cut: text "20*-*-* *:*:*.* [*] *" at * is cut by ListView in Plate at *
+
+# Games, the disc converter (shot 13-games) at 900x480: the grid's view is
+# 145 px tall, shorter than a disc card (182 px), so no card can be
+# scrolled into view whole.
+games | shot 13-games: clip: GameCard at * is cut by Flickable in GamesView at *

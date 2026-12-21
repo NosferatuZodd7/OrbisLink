@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/qt/layout_report.h"
 
+#include <QAccessible>
 #include <QColor>
 #include <QCoreApplication>
 #include <QEventLoop>
 #include <QFile>
+#include <QFontMetricsF>
 #include <QJSValue>
 #include <QKeyEvent>
 #include <QQmlApplicationEngine>
@@ -60,6 +62,48 @@ bool inherits(const QObject *object, const char *className)
 	return false;
 }
 
+// The type an item is, for the report ("RailItem", "Rectangle").
+QString typeName(const QQuickItem *item)
+{
+	QString type = QString::fromLatin1(item->metaObject()->className());
+	const qsizetype cut = type.indexOf(QLatin1String("_QML"));
+	if(cut > 0)
+		type.truncate(cut);
+	if(type.startsWith(QLatin1String("QQuick")))
+		type = type.mid(6);
+	return type;
+}
+
+// A control that is not one of kControls: an item a user clicks or ticks
+// (a rail item, a pill, a row), by its accessible role, or taking the Tab
+// focus with a click handler of its own.
+bool clickable(const QQuickItem *item)
+{
+	for(QObject *child : item->children())
+		if(inherits(child, "QQuickAccessibleAttached"))
+			switch(child->property("role").toInt())
+			{
+			case QAccessible::Button:
+			case QAccessible::ButtonMenu:
+			case QAccessible::CheckBox:
+			case QAccessible::RadioButton:
+			case QAccessible::PageTab:
+			case QAccessible::ListItem:
+				return true;
+			default:
+				break;
+			}
+	if(!item->activeFocusOnTab())
+		return false;
+	for(QObject *child : item->children())
+		if(inherits(child, "QQuickTapHandler"))
+			return true;
+	for(const QQuickItem *child : item->childItems())
+		if(inherits(child, "QQuickMouseArea") && child->isEnabled())
+			return true;
+	return false;
+}
+
 QRectF sceneRect(const QQuickItem *item)
 {
 	return item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
@@ -88,9 +132,17 @@ QString describe(const QQuickItem *item, const QString &type)
 	return label.isEmpty() ? type : QStringLiteral("%1 \"%2\"").arg(type, label);
 }
 
+qreal real(const QQuickItem *item, const char *name)
+{
+	return item->property(name).toReal();
+}
+
 bool shown(const QQuickItem *item)
 {
-	if(!item->isVisible() || item->width() <= 0 || item->height() <= 0)
+	// A text squeezed to no width still draws its letters, or is cut to nothing.
+	const bool letters = inherits(item, "QQuickText")
+		&& (real(item, "contentWidth") > 0 || item->property("truncated").toBool());
+	if(!item->isVisible() || (!letters && (item->width() <= 0 || item->height() <= 0)))
 		return false;
 	for(const QQuickItem *at = item; at; at = at->parentItem())
 		if(at->opacity() < 0.01)
@@ -167,11 +219,6 @@ QRectF visiblePart(const QQuickItem *from, QRectF rect, const QQuickItem *stop)
 	return rect;
 }
 
-qreal real(const QQuickItem *item, const char *name)
-{
-	return item->property(name).toReal();
-}
-
 // Where `rect` (scene) of an item under `from` stands: wholly in view;
 // outside a list or page that scrolls, but reachable by scrolling it; inside
 // a container folded to nothing (hidden on purpose); or cut by a clipping
@@ -231,13 +278,14 @@ Reach reach(const QQuickItem *from, QRectF rect, const QQuickItem *stop, const Q
 // Where a text's letters are drawn (its own box can be wider or narrower).
 QRectF paintedRect(const QQuickItem *text)
 {
-	const qreal w = real(text, "contentWidth");
-	const qreal h = real(text, "contentHeight");
+	const bool image = inherits(text, "QQuickImage");
+	const qreal w = real(text, image ? "paintedWidth" : "contentWidth");
+	const qreal h = real(text, image ? "paintedHeight" : "contentHeight");
 	const qreal left = real(text, "leftPadding");
 	const qreal right = real(text, "rightPadding");
 	const qreal top = real(text, "topPadding");
 	const qreal bottom = real(text, "bottomPadding");
-	const int hAlign = text->property("effectiveHorizontalAlignment").toInt();
+	const int hAlign = text->property(image ? "horizontalAlignment" : "effectiveHorizontalAlignment").toInt();
 	const int vAlign = text->property("verticalAlignment").toInt();
 	qreal x = left;
 	if(hAlign & Qt::AlignRight)
@@ -275,9 +323,11 @@ struct Walk
 	QStringList lines;
 	QSet<QString> seen;
 	// Shown controls, and what may be drawn over one: controls, cards,
-	// plates, popups and filled rectangles (cover).
+	// plates, popups, filled rectangles, images and other painted items
+	// (cover), and the letters of shown texts (cover, either way round).
 	QList<QPair<QQuickItem *, QString>> controls;
 	QList<QQuickItem *> surfaces;
+	QList<QPair<QQuickItem *, QRectF>> texts;
 
 	void add(const QString &line)
 	{
@@ -289,16 +339,33 @@ struct Walk
 		}
 	}
 
+	// A control's type: one of kControls, or a clickable item's own type
+	// ("Rectangle in FtpBrowser" for a plain one). Not a part of a kControls
+	// control, which is measured whole, nor a card's own click area (as
+	// large as the card, its buttons over it on purpose).
+	QString controlType(const QQuickItem *item) const
+	{
+		const QString type = typeAmong(item, kControls);
+		if(!type.isEmpty() || !clickable(item))
+			return type;
+		for(const QQuickItem *at = item->parentItem(); at && at != top; at = at->parentItem())
+			if(!typeAmong(at, kControls).isEmpty())
+				return {};
+		qreal inset = 0;
+		if(const QQuickItem *box = containerOf(item, &inset);
+			box && sceneRect(item).adjusted(-1, -1, 1, 1).contains(sceneRect(box)))
+			return {};
+		const QString own = typeName(item);
+		const bool plain = !QString::fromLatin1(item->metaObject()->className()).contains(QLatin1String("_QML"));
+		const QString file = item->parentItem() ? fileTypeOf(item->parentItem()) : QString();
+		return plain && !file.isEmpty() ? own + QStringLiteral(" in ") + file : own;
+	}
+
 	QString surfaceName(const QQuickItem *item) const
 	{
 		QString type = typeAmong(item, kControls + kCards + QStringList{QStringLiteral("Plate")});
 		if(type.isEmpty())
-		{
-			type = QString::fromLatin1(item->metaObject()->className());
-			type.truncate(type.indexOf(QLatin1String("_QML")) > 0 ? type.indexOf(QLatin1String("_QML")) : type.size());
-			if(type.startsWith(QLatin1String("QQuick")))
-				type = type.mid(6);
-		}
+			type = typeName(item);
 		QString name = describe(item, type);
 		const QString file = item->parentItem() ? fileTypeOf(item->parentItem()) : QString();
 		if(!file.isEmpty() && file != type)
@@ -355,10 +422,13 @@ struct Walk
 		if(!windowRect.adjusted(-0.5, -0.5, 0.5, 0.5).contains(rect))
 			add(QStringLiteral("window: %1 at %2 is past the window's edge").arg(name, rectText(rect)));
 
-		// Inside its card, with room to spare.
+		// Inside its card, with room to spare (a clickable row or rail item:
+		// not crossing it).
 		qreal inset = 4;
 		if(const QQuickItem *box = containerOf(item, &inset))
 		{
+			if(typeAmong(item, kControls).isEmpty())
+				inset = 0;
 			const QRectF inner = sceneRect(box).adjusted(inset - 0.5, inset - 0.5, -inset + 0.5, -inset + 0.5);
 			if(!inner.contains(rect))
 				add(QStringLiteral("contain: %1 at %2 crosses %3 at %4 (inset %5)")
@@ -405,9 +475,18 @@ struct Walk
 			box && !sceneRect(box).adjusted(-0.5, -0.5, 0.5, 0.5).contains(painted))
 			add(QStringLiteral("cut: text \"%1\" at %2 runs past %3 at %4")
 					.arg(shortText, rectText(painted), boxName(box), rectText(sceneRect(box))));
+		if(!QRectF(0, 0, window->width(), window->height()).adjusted(-0.5, -0.5, 0.5, 0.5).contains(painted))
+			add(QStringLiteral("cut: text \"%1\" at %2 runs past the window's edge").arg(shortText, rectText(painted)));
 
 		if(!item->property("truncated").toBool())
 			return;
+		// An ellipsis that leaves less than three letters says nothing, tooltip or not.
+		const qreal room = item->width() - real(item, "leftPadding") - real(item, "rightPadding");
+		if(item->property("elide").toInt() != 0 && whole.size() > 3
+			&& QFontMetricsF(item->property("font").value<QFont>()).horizontalAdvance(whole.left(3) + QChar(0x2026))
+				> room + 0.5)
+			add(QStringLiteral("cut: text \"%1\" at %2 is elided to under three letters")
+					.arg(shortText, rectText(sceneRect(item))));
 		if(!typeAmong(item, {QStringLiteral("ElideText")}).isEmpty())
 			return;
 		// Fine when a tooltip shows it whole: its own, or its button's.
@@ -429,9 +508,11 @@ struct Walk
 
 	void visit(QQuickItem *item)
 	{
-		if(!shown(item))
+		// An item of no size that does not clip still draws its children.
+		if(!item->isVisible() || item->opacity() < 0.01 || (item->clip() && (item->width() <= 0 || item->height() <= 0)))
 			return;
-		const QString type = typeAmong(item, kControls);
+		const bool self = shown(item);
+		const QString type = self ? controlType(item) : QString();
 		const QQuickItem *cutter = nullptr;
 		if(!type.isEmpty())
 		{
@@ -444,12 +525,16 @@ struct Walk
 			else if(where == Reach::Cut)
 				clipped(describe(item, type), sceneRect(item), cutter);
 		}
-		else if(inherits(item, "QQuickText") && !item->property("text").toString().isEmpty())
+		else if(self && inherits(item, "QQuickText") && !item->property("text").toString().isEmpty())
 		{
-			const QRectF painted = paintedRect(item);
+			QRectF painted = paintedRect(item);
+			painted.setWidth(std::max<qreal>(painted.width(), 2));
 			const Reach where = reachOf(item, painted, &cutter);
 			if(where == Reach::Shown)
+			{
 				text(item, painted);
+				texts << qMakePair(item, visiblePart(item, painted, top));
+			}
 			else if(where == Reach::Cut)
 				add(QStringLiteral("cut: text \"%1\" at %2 is cut by %3 at %4")
 						.arg(item->property("text").toString().left(60), rectText(painted), surfaceName(cutter),
@@ -459,7 +544,12 @@ struct Walk
 		// A filled rectangle; not a gradient, which fades a list's edge on purpose.
 		const bool filled = inherits(item, "QQuickRectangle") && item->property("color").value<QColor>().alphaF() >= 0.5
 			&& item->property("gradient").value<QJSValue>().isUndefined();
-		if(!type.isEmpty() || popup || !typeAmong(item, kCards + QStringList{QStringLiteral("Plate")}).isEmpty() || filled)
+		// A picture or anything else painted (an Image that has loaded, a Canvas, a shader).
+		const bool painted = (inherits(item, "QQuickImage") && item->property("status").toInt() == 1)
+			|| inherits(item, "QQuickCanvasItem") || inherits(item, "QQuickPaintedItem")
+			|| inherits(item, "QQuickShaderEffect");
+		if(self && (!type.isEmpty() || popup || !typeAmong(item, kCards + QStringList{QStringLiteral("Plate")}).isEmpty()
+						|| filled || painted))
 			surfaces << item;
 
 		const QList<QQuickItem *> children = item->childItems();
@@ -471,7 +561,7 @@ struct Walk
 			const QQuickItem *ignored = nullptr;
 			if(!shown(child) || reachOf(child, sceneRect(child), &ignored) != Reach::Shown)
 				continue;
-			const QString childType = typeAmong(child, kControls);
+			const QString childType = controlType(child);
 			if(!childType.isEmpty())
 				siblings << qMakePair(child, childType);
 			const bool plate = !typeAmong(child, {QStringLiteral("Plate")}).isEmpty();
@@ -509,14 +599,30 @@ struct Walk
 	}
 
 	// A shown control with anything drawn over it that is not its own part:
-	// a floating pane over a page's buttons, a card over a card's button.
-	// (Sibling controls are the overlap rule's.)
+	// a floating pane over a page's buttons, a card over a card's button, a
+	// picture over a button. (Sibling controls are the overlap rule's.)
+	// A text's letters on a control are a fault whichever is drawn first.
 	// Popups, dialogs and their dimming are over the window, and a menu over
-	// a dialog, on purpose (each popup is measured on its own); so is a scrim
-	// over the whole window.
+	// a dialog, on purpose (each popup is measured on its own); so is a
+	// see-through scrim or the drop overlay over the whole window. An opaque
+	// cover of the whole window hides its controls: a fault.
 	void covers()
 	{
 		const QRectF whole = sceneRect(top).adjusted(1, 1, -1, -1);
+		auto drawn = [this](const QQuickItem *over) {
+			return visiblePart(over->parentItem(), inherits(over, "QQuickImage") ? paintedRect(over) : sceneRect(over), top);
+		};
+		auto scrim = [](const QQuickItem *over) {
+			for(const QQuickItem *at = over; at; at = at->parentItem())
+				if(!typeAmong(at, {QStringLiteral("DropOverlay"), QStringLiteral("DropZone")}).isEmpty())
+					return true;
+			if(!inherits(over, "QQuickRectangle"))
+				return false;
+			qreal opacity = over->property("color").value<QColor>().alphaF();
+			for(const QQuickItem *at = over; at; at = at->parentItem())
+				opacity *= at->opacity();
+			return opacity < 0.99;
+		};
 		for(const auto &[item, type] : std::as_const(controls))
 		{
 			const QRectF rect = sceneRect(item);
@@ -527,21 +633,39 @@ struct Walk
 			};
 			// Under a scrim (a drop zone over the window): out of use for now.
 			if(std::any_of(surfaces.cbegin(), surfaces.cend(), [&](const QQuickItem *over) {
-				   return counts(over) && visiblePart(over->parentItem(), sceneRect(over), top).contains(whole)
-					   && drawnOver(over, item);
+				   return counts(over) && scrim(over) && drawn(over).contains(whole) && drawnOver(over, item);
 			   }))
 				continue;
+			bool covered = false;
 			for(const QQuickItem *over : std::as_const(surfaces))
 			{
 				if(!counts(over))
 					continue;
 				if(!typeAmong(over, kControls).isEmpty() && over->parentItem() == item->parentItem())
 					continue;
-				const QRectF both = visiblePart(over->parentItem(), sceneRect(over), top).intersected(rect);
+				const QRectF both = drawn(over).intersected(rect);
 				if(both.width() <= 0.5 || both.height() <= 0.5 || !drawnOver(over, item))
 					continue;
 				add(QStringLiteral("cover: %1 at %2 is covered by %3 at %4")
-						.arg(describe(item, type), rectText(rect), surfaceName(over), rectText(sceneRect(over))));
+						.arg(describe(item, type), rectText(rect), surfaceName(over), rectText(drawn(over))));
+				covered = true;
+				break;
+			}
+			if(covered)
+				continue;
+			qreal inset = 0;
+			const QQuickItem *box = containerOf(item, &inset);
+			for(const auto &[text, letters] : std::as_const(texts))
+			{
+				const QRectF both = letters.intersected(rect);
+				if(both.width() <= 0.5 || both.height() <= 0.5 || isAncestor(item, text) || popupOf(text) != popup)
+					continue;
+				// A text under the control counts in the same card (not under a pane over it).
+				if(!drawnOver(text, item) && containerOf(text, &inset) != box)
+					continue;
+				add(QStringLiteral("cover: %1 at %2 and the text \"%3\" at %4 are drawn over each other")
+						.arg(describe(item, type), rectText(rect), text->property("text").toString().left(60),
+							rectText(letters)));
 				break;
 			}
 		}
@@ -551,6 +675,7 @@ struct Walk
 	{
 		controls.clear();
 		surfaces.clear();
+		texts.clear();
 		visit(top);
 		covers();
 	}
@@ -776,6 +901,16 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 			say(QStringLiteral("Layout %1 %2: pane missing (no FTP or installer answered)").arg(label, size));
 			++faults;
 		}
+		// A notice that came up by timing (a console answering) is measured
+		// by its own scene, not over whichever page was open: wait it out.
+		if(QObject *toast = window->findChild<QObject *>(QStringLiteral("toast")); toast && toast->property("shown").toBool())
+		{
+			say(QStringLiteral("Layout %1 %2: waiting for the notice \"%3\" to go")
+					.arg(label, size, toast->property("text").toString().left(60)));
+			for(int n = 0; n < 40 && toast->property("shown").toBool(); ++n)
+				settle(250);
+			settle(400);
+		}
 		if(dialog)
 			root = overlayOf(window);
 		const QStringList lines = check(window, root);
@@ -856,6 +991,49 @@ const RuleCase kRuleCases[] = {
 		R"(Flickable { x: 20; y: 20; width: 300; height: 100; clip: true; contentHeight: 500
 			Plate { x: 0; y: 380; width: 280; height: 80
 				StyledButton { x: 20; y: 20; text: "Example" } } })"},
+	{"cover:", 2, "a text's letters on a clickable item and on a button drawn after it",
+		R"(Item { x: 20; y: 20; width: 200; height: 36
+			Accessible.role: Accessible.Button; Accessible.name: "Example" }
+		Text { x: 30; y: 30; text: "Example label" }
+		Text { x: 30; y: 120; text: "Example label" }
+		StyledButton { x: 20; y: 110; text: "Example" })",
+		R"(Item { x: 20; y: 20; width: 200; height: 36
+			Accessible.role: Accessible.Button; Accessible.name: "Example" }
+		Text { x: 30; y: 70; text: "Example label" }
+		StyledButton { x: 20; y: 110; text: "Example" }
+		Text { x: 30; y: 160; text: "Example label" })"},
+	{"cover:", 1, "a picture drawn over a button in another branch",
+		R"(Item { x: 20; y: 20; width: 200; height: 60
+			StyledButton { text: "Example" } }
+		Item { anchors.fill: parent
+			Image { x: 10; y: 10; width: 150; height: 80; source: "qrc:/icons/logo.png" } })",
+		R"(Item { anchors.fill: parent
+			Image { x: 10; y: 10; width: 150; height: 80; source: "qrc:/icons/logo.png" } }
+		Item { x: 20; y: 20; width: 200; height: 60
+			StyledButton { text: "Example" } }
+		Image { x: 300; y: 10; width: 150; height: 80; source: "qrc:/icons/logo.png" })"},
+	{"cover:", 1, "an opaque fill over the whole window hides a button (a see-through scrim does not)",
+		R"(StyledButton { x: 20; y: 20; text: "Example" }
+		Rectangle { anchors.fill: parent; color: "#333333" })",
+		R"(StyledButton { x: 20; y: 20; text: "Example" }
+		Rectangle { anchors.fill: parent; color: "#80000000" })"},
+	{"cut:", 1, "text past the window's edge, in no card",
+		R"(Text { x: 380; y: 20; text: "A line of example text, past the window's edge" })",
+		R"(Text { x: 20; y: 20; text: "A line of example text, inside the window" })"},
+	{"cut:", 2, "a name elided to under three letters, and one squeezed to no width in a row of no width",
+		R"(ElideText { x: 20; y: 20; width: 16; text: "Sala PS4" }
+		Item { x: 20; y: 60; width: 0; height: 20
+			ElideText { width: 0; text: "Quarto PS5" } })",
+		R"(ElideText { x: 20; y: 20; width: 200; text: "Sala PS4" })"},
+	{"contain:", 2, "a clickable item (by its role, or by Tab and a click handler) past its plate's edge",
+		R"(Plate { x: 20; y: 20; width: 120; height: 120
+			Item { x: 60; y: 10; width: 100; height: 36; Accessible.role: Accessible.Button }
+			Item { x: 60; y: 60; width: 100; height: 36; objectName: "tabbed"; activeFocusOnTab: true
+				MouseArea { anchors.fill: parent } } })",
+		R"(Plate { x: 20; y: 20; width: 220; height: 120
+			Item { x: 60; y: 10; width: 100; height: 36; Accessible.role: Accessible.Button }
+			Item { x: 60; y: 60; width: 100; height: 36; objectName: "tabbed"; activeFocusOnTab: true
+				MouseArea { anchors.fill: parent } } })"},
 };
 
 QStringList checkFixture(QQmlEngine &engine, const char *body, QString *error)

@@ -694,6 +694,7 @@ ApplicationWindow {
                 }
                 Plate {
                     id: transfersPlate
+                    objectName: "transfersPane"
                     parent: window.panelFloats ? panelFloat : panelDock
                     anchors.fill: parent
                     anchors.leftMargin: window.panelFloats ? 0 : Theme.paneGap
