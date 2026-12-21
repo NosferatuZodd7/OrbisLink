@@ -391,7 +391,7 @@ if(TARGET orbislink-gui)
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-layout-rules;XDG_CONFIG_HOME=${gui_home}-layout-rules/config"
 		PASS_REGULAR_EXPRESSION "Layout rules: all hold\n"
 		FAIL_REGULAR_EXPRESSION "FAILED"
-		TIMEOUT 60)
+		TIMEOUT 120)
 	set(layout_pages "home,games,store,payloads,saves,trophies,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,diagnostics,confirm")
 	set(layout_live_pages "home,games,payloads,saves,trophies,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,pane=on,home,games,payloads,saves,trophies,pane=off")
 	set(layout_run "")

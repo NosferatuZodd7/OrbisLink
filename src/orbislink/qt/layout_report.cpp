@@ -11,6 +11,8 @@
 #include <QKeyEvent>
 #include <QQmlApplicationEngine>
 #include <QQmlComponent>
+#include <QQmlEngine>
+#include <QQmlIncubationController>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QPointer>
@@ -717,7 +719,21 @@ QStringList check(QQuickWindow *window, QQuickItem *root)
 	Walk walk;
 	walk.window = window;
 	walk.top = root ? root : window->contentItem();
-	walk.pass();
+	// A list builds the rows past its edge in the frames' spare time (more
+	// as it scrolls): a row half built is in the tree, not drawn, its
+	// properties unset and its parts at its corner. Each pass waits for them.
+	QQmlEngine *engine = qmlEngine(window);
+	QQmlIncubationController *rows = engine ? engine->incubationController() : nullptr;
+	auto pass = [&walk, rows]() {
+		if(rows && rows->incubatingObjectCount() > 0)
+		{
+			for(int n = 0; n < 100 && rows->incubatingObjectCount() > 0; ++n)
+				settle(20);
+			settle(120); // and a frame that lays them out
+		}
+		walk.pass();
+	};
+	pass();
 
 	// Below the fold: each list or page taller than its view, scrolled down
 	// a view at a time (at most 12) and measured again, then put back.
@@ -744,7 +760,7 @@ QStringList check(QQuickWindow *window, QQuickItem *root)
 			const qreal y = std::min(origin + n * step, end);
 			view->setProperty("contentY", std::round(y));
 			settle(120);
-			walk.pass();
+			pass();
 			if(!view || y >= end)
 				break;
 		}
@@ -1034,12 +1050,25 @@ const RuleCase kRuleCases[] = {
 			Item { x: 60; y: 10; width: 100; height: 36; Accessible.role: Accessible.Button }
 			Item { x: 60; y: 60; width: 100; height: 36; objectName: "tabbed"; activeFocusOnTab: true
 				MouseArea { anchors.fill: parent } } })"},
+	// The correct list builds many heavy rows ahead as it is scrolled: half
+	// built, a row's parts sit together at its corner, not drawn yet (so
+	// measured without waiting, its button is "covered").
+	{"cover:", 1, "a row's label under its button, and rows still being built as the list scrolls",
+		R"(ListView { x: 20; y: 20; width: 400; height: 100; model: 1
+			delegate: Item { width: 400; height: 48
+				Text { text: "Example label" }
+				StyledButton { text: "Example" } } })",
+		R"(ListView { x: 20; y: 20; width: 400; height: 100; model: 400; cacheBuffer: 20000
+			delegate: RowLayout { width: 400; height: 48
+				Text { text: "Example label"; Layout.fillWidth: true }
+				StyledButton { text: "Example" }
+				Item { Layout.preferredWidth: 0; Repeater { model: 60; Rectangle { width: 1; height: 1 } } } } })"},
 };
 
 QStringList checkFixture(QQmlEngine &engine, const char *body, QString *error)
 {
 	QQmlComponent component(&engine);
-	component.setData(QByteArray("import QtQuick\nimport QtQuick.Window\nimport \"qrc:/qml\"\n"
+	component.setData(QByteArray("import QtQuick\nimport QtQuick.Layouts\nimport QtQuick.Window\nimport \"qrc:/qml\"\n"
 								 "Window { width: 480; height: 320; visible: true; color: \"white\"\n")
 			+ body + "\n}\n",
 		QUrl(QStringLiteral("qrc:/layout-fixture.qml")));
