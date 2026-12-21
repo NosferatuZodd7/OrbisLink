@@ -106,6 +106,15 @@ bool inOverlay(const QQuickItem *item)
 	return false;
 }
 
+// The popup (menu, dialog) an item is drawn in, if any.
+const QQuickItem *popupOf(const QQuickItem *item)
+{
+	for(const QQuickItem *at = item; at; at = at->parentItem())
+		if(inherits(at, "QQuickPopupItem"))
+			return at;
+	return nullptr;
+}
+
 bool isAncestor(const QQuickItem *ancestor, const QQuickItem *item)
 {
 	for(const QQuickItem *at = item->parentItem(); at; at = at->parentItem())
@@ -502,18 +511,19 @@ struct Walk
 	// A shown control with anything drawn over it that is not its own part:
 	// a floating pane over a page's buttons, a card over a card's button.
 	// (Sibling controls are the overlap rule's.)
-	// Popups, dialogs and their dimming are over the window on purpose
-	// (a dialog is measured on its own), and so is a scrim over the whole of it.
+	// Popups, dialogs and their dimming are over the window, and a menu over
+	// a dialog, on purpose (each popup is measured on its own); so is a scrim
+	// over the whole window.
 	void covers()
 	{
 		const QRectF whole = sceneRect(top).adjusted(1, 1, -1, -1);
 		for(const auto &[item, type] : std::as_const(controls))
 		{
 			const QRectF rect = sceneRect(item);
-			const bool itemInOverlay = inOverlay(item);
+			const QQuickItem *popup = popupOf(item);
 			auto counts = [&](const QQuickItem *over) {
 				return over != item && !isAncestor(over, item) && !isAncestor(item, over)
-					&& (itemInOverlay || !inOverlay(over));
+					&& (!inOverlay(over) || (popup && popupOf(over) == popup));
 			};
 			// Under a scrim (a drop zone over the window): out of use for now.
 			if(std::any_of(surfaces.cbegin(), surfaces.cend(), [&](const QQuickItem *over) {
