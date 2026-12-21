@@ -361,8 +361,9 @@ if(TARGET orbislink-gui)
 	#   gui_layout_live_<lang>_<theme>    consoles that answer (FTP, the
 	#                                     installer: tools/mock-console through
 	#                                     with-mock-consoles.py), so the pages
-	#                                     read them and the transfers pane opens
-	#                                     (floating under 1440 px, docked from it)
+	#                                     and Settings' sections read them and the
+	#                                     transfers pane opens (floating under
+	#                                     1440 px, docked from it)
 	#   gui_layout_scaled_<lang>_<theme>  1280x800 at a real 150 % (QT_SCALE_FACTOR)
 	#   gui_layout_rules                  each rule fires on a broken fixture and
 	#                                     stays quiet on a correct one
@@ -392,7 +393,7 @@ if(TARGET orbislink-gui)
 		FAIL_REGULAR_EXPRESSION "FAILED"
 		TIMEOUT 60)
 	set(layout_pages "home,games,store,payloads,saves,trophies,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,diagnostics,confirm")
-	set(layout_live_pages "home,games,payloads,saves,trophies,pane=on,home,games,payloads,saves,trophies,pane=off")
+	set(layout_live_pages "home,games,payloads,saves,trophies,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,pane=on,home,games,payloads,saves,trophies,pane=off")
 	set(layout_run "")
 	set(layout_live_run "")
 	foreach(layout_size ${layout_sizes})

@@ -9,16 +9,22 @@ build with the window (`orbislink-gui`), the window's self-tests offscreen
 
 The layout check (`src/orbislink/qt/layout_report.h`) walks the window and
 fails on a control past its card or the window, covered by anything that is
-not part of it (a floating pane, another card), cut by a page or list it
-cannot be scrolled into, on text cut short or cut by its box, on an odd
-control height, on cards of unequal height in a row and on edges between
-pixels. Every list or page that scrolls is measured down to its end.
+not part of it (a floating pane, another card, a picture, an opaque fill
+over the whole window, a text's letters), cut by a page or list it cannot
+be scrolled into, on text cut short, elided to under three letters or cut
+by its box, card or the window, on an odd control height, on cards of
+unequal height in a row and on edges between pixels. A control is one of
+the Styled controls or any item a user clicks (accessible role Button,
+CheckBox, RadioButton, PageTab or ListItem, or Tab focus with a click
+handler). Every list or page that scrolls is measured down to its end. A
+notice (Toast) that comes up by timing is waited out before a page is
+measured.
 
 | Test | What |
 |---|---|
 | `gui_layout_rules` | each rule fires on a broken fixture and stays quiet on a correct one |
 | `gui_layout_<en\|pt>_<theme>` | the pages, Settings' sections and two dialogs, with consoles that never answer |
-| `gui_layout_live_<en\|pt>_<theme>` | the pages with consoles that answer (`with-mock-consoles.py`: FTP and the installer), with the transfers pane closed and open (floating under 1440 px, docked from it) |
+| `gui_layout_live_<en\|pt>_<theme>` | the pages and Settings' sections with consoles that answer (`with-mock-consoles.py`: FTP and the installer), with the transfers pane closed and open (floating under 1440 px, docked from it) |
 | `gui_layout_scaled_<en\|pt>_<theme>` | 1280x800 at a real 150 % (`QT_SCALE_FACTOR=1.5`) |
 | `design_layout_reports_*` | the reader of the reports beside the captures |
 
