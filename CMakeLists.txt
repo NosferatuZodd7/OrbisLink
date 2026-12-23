@@ -56,6 +56,20 @@ option(ORBISLINK_WITH_SHADOWMOUNT "Offer ShadowMountPlus's page (games, moves, u
 # builds (release.yml, beta) turn it on. The community list never offers them,
 # whatever this says.
 option(ORBISLINK_WITH_PAYLOAD_FETCH "Offer Titan Core and kstuff-lite from their authors' releases" OFF)
+
+# The five options above are for testing builds only: a stable release with
+# any of them on is refused here, whatever the workflow or a script asks for.
+# A release is named by its tag, as release.yml and scripts/build-*.sh pass
+# it: "vX.Y.Z-dev.N" is a testing build, any other "v…" a stable one.
+# A name with no "v" (the default, CI's "0.0.0-ci-<commit>") is a local
+# build, never a release: it may turn them on.
+foreach(testing_option NOVA TRANSFER CONSOLE_ENV SHADOWMOUNT PAYLOAD_FETCH)
+	if(ORBISLINK_WITH_${testing_option} AND ORBISLINK_VERSION_NAME MATCHES "^[vV]"
+			AND NOT ORBISLINK_VERSION_NAME MATCHES "^v[0-9]+\\.[0-9]+\\.[0-9]+-dev\\.[0-9]+$")
+		message(FATAL_ERROR "ORBISLINK_WITH_${testing_option} is only for testing builds (vX.Y.Z-dev.N): "
+			"${ORBISLINK_VERSION_NAME} is a stable release.")
+	endif()
+endforeach()
 set(NOVA_SDK_DIR "" CACHE PATH "A NOVA-SDK checkout; empty: fetched at NOVA_SDK_COMMIT")
 # The NOVA-SDK commit this tree is tested with (a full SHA, never a branch);
 # NOVA-HEN pins the same one, since a Bridge and a client on different SDKs may

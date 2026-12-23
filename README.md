@@ -226,6 +226,17 @@ There are two kinds of release:
   to the `beta` branch, as pre-releases (or by hand, with **Run workflow** and
   an empty version). Only the three most recent are kept; of the stables, only the latest.
 
+What is still being tried is only in the test builds: the options
+`ORBISLINK_WITH_NOVA`, `ORBISLINK_WITH_TRANSFER`, `ORBISLINK_WITH_CONSOLE_ENV`,
+`ORBISLINK_WITH_SHADOWMOUNT` and `ORBISLINK_WITH_PAYLOAD_FETCH`. The build
+itself holds to that: CMake stops when any of them is on and the version it is
+given (`ORBISLINK_VERSION_NAME`) is a stable release's tag, whatever the
+workflow asks for. A release is told by its tag's `v`: `vX.Y.Z-dev.N` is a
+test build and any other `v…` a stable one, which is how the workflow and
+`scripts/build-*.sh` pass it (`ORBISLINK_VERSION`, with or without the `v`). A
+version with no `v` (none given, so `project()`'s, or CI's
+`0.0.0-ci-<commit>`) is a local build, never a release: it may turn them on.
+
 There are two branches: `main` is the official one, and stable releases come
 from it; `beta` is where changes land first, and they move to `main` once
 tested.

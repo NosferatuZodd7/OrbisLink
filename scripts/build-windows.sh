@@ -23,6 +23,9 @@ set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERSION="${ORBISLINK_VERSION:-0.1.0}"
 VERSION="${VERSION#v}"   # "v1.2.3" -> "1.2.3"
+# CMake gets a release by its tag ("v1.2.3"), which is how it refuses the
+# testing-only options in a stable one; with no version given, a local build.
+VERSION_NAME="${ORBISLINK_VERSION:+v}$VERSION"
 
 # Windows' VIProductVersion must be X.X.X.X with numbers only; the visible
 # version may be "1.2.3-dev". The numeric part is extracted and padded.
@@ -79,7 +82,7 @@ cmake -S "$REPO" -B "$WORK/orbislink" "${GENERATOR[@]}" \
 	-DCMAKE_BUILD_TYPE=Release \
 	-DCMAKE_PREFIX_PATH="$CURL_PREFIX" \
 	-DORBISLINK_BUILD_TESTS="${ORBISLINK_WINDOWS_TESTS:-OFF}" \
-	-DORBISLINK_VERSION_NAME="$VERSION" \
+	-DORBISLINK_VERSION_NAME="$VERSION_NAME" \
 	-DORBISLINK_REPOSITORY="${ORBISLINK_REPOSITORY:-}" \
 	-DORBISLINK_WITH_TRANSFER="${ORBISLINK_WITH_TRANSFER:-OFF}" \
 	-DORBISLINK_WITH_NOVA="${ORBISLINK_WITH_NOVA:-OFF}" \
