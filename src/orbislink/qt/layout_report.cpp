@@ -322,6 +322,7 @@ struct Walk
 {
 	QQuickWindow *window = nullptr;
 	QQuickItem *top = nullptr;
+	const QQuickItem *notice = nullptr; // left out: it comes and goes by timing
 	QStringList lines;
 	QSet<QString> seen;
 	// Shown controls, and what may be drawn over one: controls, cards,
@@ -520,7 +521,7 @@ struct Walk
 	void visit(QQuickItem *item)
 	{
 		// An item of no size that does not clip still draws its children.
-		if(!item->isVisible() || item->opacity() < 0.01 || (item->clip() && (item->width() <= 0 || item->height() <= 0)))
+		if(item == notice || !item->isVisible() || item->opacity() < 0.01 || (item->clip() && (item->width() <= 0 || item->height() <= 0)))
 			return;
 		const bool self = shown(item);
 		const QString type = self ? controlType(item) : QString();
@@ -745,11 +746,12 @@ void pressEscape(QQuickWindow *window)
 
 } // namespace
 
-QStringList check(QQuickWindow *window, QQuickItem *root)
+QStringList check(QQuickWindow *window, QQuickItem *root, bool withNotice)
 {
 	Walk walk;
 	walk.window = window;
 	walk.top = root ? root : window->contentItem();
+	walk.notice = withNotice ? nullptr : window->findChild<QQuickItem *>(QStringLiteral("toast"));
 	// A list builds the rows past its edge in the frames' spare time (more
 	// as it scrolls): a row half built is in the tree, not drawn, its
 	// properties unset and its parts at its corner. Each pass waits for them.
@@ -980,19 +982,9 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 			say(QStringLiteral("Layout %1 %2: pane missing (no FTP or installer answered)").arg(label, size));
 			++faults;
 		}
-		// A notice that came up by timing (a console answering) is measured
-		// by "toast", not over whichever page was open: wait it out.
-		if(!notice && toast && toast->property("shown").toBool())
-		{
-			say(QStringLiteral("Layout %1 %2: waiting for the notice \"%3\" to go")
-					.arg(label, size, toast->property("text").toString().left(60)));
-			for(int n = 0; n < 40 && toast->property("shown").toBool(); ++n)
-				settle(250);
-			settle(400);
-		}
 		if(dialog)
 			root = overlayOf(window);
-		QStringList lines = check(window, root);
+		QStringList lines = check(window, root, notice);
 		if(!notice && !dialog)
 		{
 			openFaults.clear();
@@ -1149,6 +1141,11 @@ const RuleCase kRuleCases[] = {
 		R"(Component.onCompleted: { width = 960; height = 600 }
 		StyledButton { x: 400; y: 280; text: "Example" }
 		DropOverlay { id: drop; active: true; Component.onCompleted: drop.children[0].color = "#33000000" })"},
+	{"cover:", 1, "a notice over a button (the app's own, up by timing as a page is measured, is left out)",
+		R"(StyledButton { x: 20; y: 20; text: "Example" }
+		Toast { x: 10; y: 10; timeout: 0; text: "Example notice"; Component.onCompleted: show() })",
+		R"(StyledButton { x: 20; y: 20; text: "Example" }
+		Toast { objectName: "toast"; x: 10; y: 10; timeout: 0; text: "Example notice"; Component.onCompleted: show() })"},
 	{"cut:", 1, "text past the window's edge, in no card",
 		R"(Text { x: 380; y: 20; text: "A line of example text, past the window's edge" })",
 		R"(Text { x: 20; y: 20; text: "A line of example text, inside the window" })"},
