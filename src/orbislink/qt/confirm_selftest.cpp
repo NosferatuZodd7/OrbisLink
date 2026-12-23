@@ -71,6 +71,31 @@ void payloadFromThisPc(QObject *root)
 	settle();
 }
 
+// The first download of a tool of the library: its question opens and says
+// where it comes from, which version and its licence.
+void firstDownload(QObject *root)
+{
+	QObject *consent = root->findChild<QObject *>(QStringLiteral("fetchConsent"));
+	if(!consent)
+	{
+		say(QStringLiteral("First download: missing"));
+		return;
+	}
+	const QString origin = QStringLiteral("https://github.com/etaHEN/etaHEN");
+	const QVariantMap tool { { QStringLiteral("name"), QStringLiteral("etaHEN") },
+		{ QStringLiteral("version"), QStringLiteral("2.5B") }, { QStringLiteral("tag"), QStringLiteral("2.5B") },
+		{ QStringLiteral("origin"), origin }, { QStringLiteral("licence"), QStringLiteral("GPL-3.0") } };
+	QMetaObject::invokeMethod(consent, "ask", Q_ARG(QVariant, tool), Q_ARG(QVariant, QString()));
+	settle();
+	const QString body = consent->property("body").toString();
+	say(QStringLiteral("First download of etaHEN: %1, its origin, version and licence %2")
+			.arg(QLatin1String(consent->property("visible").toBool() ? "asked" : "not asked"),
+				QLatin1String(body.contains(origin) && body.contains(QStringLiteral("2.5B"))
+						&& body.contains(QStringLiteral("GPL-3.0")) ? "said" : "not said")));
+	QMetaObject::invokeMethod(consent, "close");
+	settle();
+}
+
 } // namespace
 
 void run(QQmlApplicationEngine &engine)
@@ -159,6 +184,7 @@ void run(QQmlApplicationEngine &engine)
 	}
 
 	payloadFromThisPc(window);
+	firstDownload(window);
 }
 
 } // namespace orbislink::confirmselftest

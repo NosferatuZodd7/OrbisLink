@@ -350,7 +350,8 @@ if(TARGET orbislink-gui)
 			foreach(file Relapse.js y2jb.lua byepervisor.elf umtx.jar payload.bin)
 				string(APPEND payload_steps "Payload from this PC \"${file}\": ${warned}, Send on\n")
 			endforeach()
-			string(APPEND payload_steps "Payload from the library: ${warned}, Run on\n")
+			string(APPEND payload_steps "Payload from the library: ${warned}, Run on\n"
+				"First download of etaHEN: asked, its origin, version and licence said\n")
 			add_test(NAME gui_confirm_${confirm_case}_${theme} COMMAND orbislink-gui --software --selftest-confirm)
 			set_tests_properties(gui_confirm_${confirm_case}_${theme} PROPERTIES
 				ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${confirm_home};XDG_CONFIG_HOME=${confirm_home}/config"

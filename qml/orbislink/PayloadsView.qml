@@ -1225,7 +1225,8 @@ Item {
             folderId = folder
             payload = { name: p.name, tag: p.tag }
             heading = qsTr("Download %1 %2?").arg(p.name).arg(p.version)
-            body = qsTr("OrbisLink downloads it now from its author's own release on GitHub and uses it only if its "
+            // By its id: "body" alone is the page's own Flickable.
+            fetchConsent.body = qsTr("OrbisLink downloads it now from its author's own release on GitHub and uses it only if its "
                         + "SHA-256 matches the one the release gives. It is not part of OrbisLink.") + "\n\n"
                    + qsTr("Origin: %1").arg(p.origin) + "\n"
                    + qsTr("Version: %1").arg(p.tag) + "\n"
