@@ -50,8 +50,11 @@ struct Rig
 		faults.*fault = true;
 		server.setFaults(faults);
 	}
-	void refuseWith(const std::string &refusal)
+	// `real`: the path it says for "%r", when not where the links on the way lead.
+	void refuseWith(std::string refusal, const std::string &real = std::string())
 	{
+		if(const size_t at = refusal.find("%r"); !real.empty() && at != std::string::npos)
+			refusal.replace(at, 2, real);
 		faults.refusal = refusal;
 		server.setFaults(faults);
 	}
@@ -335,7 +338,8 @@ ORBISLINK_TEST(a_folders_own_name_is_no_answer)
 ORBISLINK_TEST(an_answer_with_no_path_or_the_one_asked_is_understood)
 {
 	for(const std::string refusal : { "%w", "%w.", "%a: %w", "%a/: %w", "%w: %a", "%w: %a/", "%w (%a)", "%a: %w (39)",
-			"\"%a\": %w", "'%a/' %w", "RMD %a: %w: %a.", "Cannot remove %a: %w" })
+			"\"%a\": %w", "'%a/' %w", "RMD %a: %w: %a", "Cannot remove %a: %w", "`%a': %w", "%a - %w", "Can't remove %a, %w",
+			"%a: %w (os error 39)", "%w (os error 39)", "ENOTEMPTY: %w, rmdir '%a'" })
 		for(const bool ps4 : { false, true })
 		{
 			const auto start = [&](Rig &rig) {
@@ -374,7 +378,7 @@ ORBISLINK_TEST(an_answer_with_no_path_or_the_one_asked_is_understood)
 ORBISLINK_TEST(an_answer_about_another_path_is_none_and_says_what_to_do)
 {
 	const auto elsewhere = [](const FtpResult &result) {
-		return !result.ok && result.message.find("The console answered about another path") == 0
+		return !result.ok && result.message.find("The console's answer seems to be about another path") == 0
 			&& result.message.find("Open the folder by its real path and delete, move or change it there") != std::string::npos;
 	};
 	for(const std::string drive : { "/mnt/not empty", "/mnt/not a directory", "/mnt/usual", "/data/drive2", "/data/drive 2" })
@@ -414,24 +418,48 @@ ORBISLINK_TEST(an_answer_about_another_path_is_none_and_says_what_to_do)
 // A server that resolves the link itself answers about where it leads, whose name may only go on from the link's.
 ORBISLINK_TEST(a_path_that_only_starts_like_the_one_asked_is_another)
 {
-	for(const std::string real : { "/data/one2", "/data/one 2", "/data/one-old", "/data/one.old", "/data/one/2", "/data/One", "/x/data/one" })
-		for(const std::string refusal : { ": %w", "/: %w" })
+	for(const std::string real : { "/data/one2", "/data/one 2", "/data/one-old", "/data/one.old", "/data/one/2", "/data/One", "/x/data/one",
+			"/data/one: Two", "/data/one, Two", "/data/one - Two", "/data/one' old", "/data/one: 2", "/data/one (2)", "/data/one directory" })
+		for(const std::string refusal : { "%r: %w", "%r/: %w", "'%r': %w", "%w: %r", "%w (%r)", "Cannot remove %r: %w", "ENOTEMPTY: %w, rmdir '%r'" })
 		{
 			Rig rig(true);
 			rig.server.makeFolder("/data/one");
 			rig.server.putFile("/data/one/one.bin", "one");
-			rig.refuseWith(real + refusal);
-			CHECK(!removeOnConsole(*rig.ftp, "/data/one", true).ok);
+			rig.refuseWith(refusal, real);
+			const FtpResult result = removeOnConsole(*rig.ftp, "/data/one", true);
+			CHECK(!result.ok && result.message.find("The console's answer seems to be about another path") == 0);
 			CHECK(!moveOnConsole(*rig.ftp, "/data/one", "/usb/one", kScratch).ok);
 			CHECK(rig.server.hasFile("/data/one/one.bin"));
 			CHECK(!rig.server.hasFolder("/usb/one"));
 		}
 }
 
+// The path asked for with words of the server's own around it, on a real folder: understood, never "another path".
+ORBISLINK_TEST(the_path_asked_for_in_a_sentence_is_understood)
+{
+	for(const std::string refusal : { "%a is not empty", "Directory %a is not empty.", "The directory %a/ is not empty" })
+	{
+		Rig rig(true);
+		rig.refuseWith(refusal);
+		rig.server.makeFolder("/data/one");
+		rig.server.putFile("/data/one/one.bin", "one");
+		CHECK(removeOnConsole(*rig.ftp, "/data/one", true).ok);
+		CHECK(!rig.server.hasFolder("/data/one"));
+	}
+	for(const std::string refusal : { "%a is busy", "%a: Device busy", "Device busy: %a/" })
+	{
+		Rig rig(true);
+		rig.refuseWith(refusal);
+		const FtpResult result = removeOnConsole(*rig.ftp, "/data/app", true);
+		CHECK(!result.ok && result.message.find("Unmount it first") != std::string::npos);
+		CHECK(rig.server.hasFile("/data/app/one.bin"));
+	}
+}
+
 // "Device busy" about a mounted folder whose real name has the words, said in every way a name can hide in it.
 ORBISLINK_TEST(the_words_in_a_real_name_are_never_the_reason)
 {
-	for(const std::string refusal : { "\\mnt\\not empty\\app: Device busy", "Device busy: \\mnt\\not empty", "\\mnt\\usual: Directory not empty",
+	for(const std::string refusal : { "\\mnt\\not empty\\app: Device busy", "Device busy: \\mnt\\not empty", "\\mnt\\usual: Directory not empty", "/data/one: Resource in use: not empty",
 			"/data/one not empty: Device busy", "/data/one: not empty: Device busy", "Device busy: /data/one: not empty",
 			"not empty: Device busy", "Device busy: not empty", "not empty: Operation not permitted",
 			"%2Fmnt%2Fnot empty: Device busy", "/data/data/one/one not empty/data/one: Device busy",
