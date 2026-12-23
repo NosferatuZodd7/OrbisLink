@@ -175,7 +175,7 @@ Item {
             discSettings("ps2")
             var lines = first(function (o) { return o.placeholderText === "--option=value" })
             lines.forceActiveFocus()
-            lines.text = new Array(30).fill("--example=1").join("\n") + "\nnot an option"
+            lines.text = new Array(30).fill("--example=1").join("\n") + "\n" + new Array(200).fill("not an option").join(" ")
             lines.cursorPosition = lines.text.length
             press(function (o) { return o.text === "Done" || o.text === "Concluído" }, first("ClassicSettings"))
         }],

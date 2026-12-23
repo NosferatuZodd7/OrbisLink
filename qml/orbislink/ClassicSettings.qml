@@ -21,6 +21,8 @@ RowLayout {
     // Whether the emulator files have a 16:9 patch for this disc.
     property bool wide: false
     property string problem: ""
+    // Its window is open.
+    readonly property bool editing: settings.visible
     readonly property bool ps2: values.platform === "ps2"
     // How many things differ from Automatic.
     readonly property int chosen: {
@@ -153,7 +155,15 @@ RowLayout {
             contentHeight: body.implicitHeight
             onContentHeightChanged: lines.follow()
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            // In the window's padding, never over a field, and in sight when
+            // there is more than shows.
+            ScrollBar.vertical: ScrollBar {
+                parent: flick.parent
+                x: flick.x + flick.width + (Theme.dialogPadding - width) / 2
+                y: flick.y
+                height: flick.height
+                policy: flick.contentHeight > flick.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
+            }
 
             ColumnLayout {
                 id: body
@@ -286,6 +296,8 @@ RowLayout {
                 visible: panel.problem.length > 0
                 color: Theme.errorText
                 text: panel.problem
+                // It quotes the line, which may have no spaces.
+                wrapMode: Text.Wrap
             }
             StyledButton {
                 text: qsTr("Done")

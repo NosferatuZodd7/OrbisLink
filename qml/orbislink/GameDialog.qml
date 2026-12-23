@@ -21,6 +21,8 @@ import QtQuick.Layouts
 
 GlassDialog {
     id: dialog
+    // With two modal windows open, Qt 6.4 gives the wheel to neither.
+    modal: !classic.editing
 
     property var items: []
     readonly property bool single: items.length === 1
@@ -102,7 +104,15 @@ GlassDialog {
         contentWidth: width
         contentHeight: body.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+        // In the window's padding, never over a field, and in sight when
+        // there is more than shows.
+        ScrollBar.vertical: ScrollBar {
+            parent: flick.parent
+            x: flick.x + flick.width + (Theme.dialogPadding - width) / 2
+            y: flick.y
+            height: flick.height
+            policy: flick.contentHeight > flick.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
+        }
 
         ColumnLayout {
             id: body
@@ -184,6 +194,7 @@ GlassDialog {
 
             // ── what the game needs of its emulator
             ClassicSettings {
+                id: classic
                 path: dialog.single && dialog.allConvertible ? dialog.game.path : ""
                 name: titleInput.text
                 onEdited: dialog.reuse = false
