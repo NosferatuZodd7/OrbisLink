@@ -26,6 +26,18 @@ ORBISLINK_TEST(reads_unix_style_listing)
 	CHECK_EQ(entries[2].path, std::string("/data/note.txt"));
 }
 
+// Without its spaces, a name is that of another file or folder.
+ORBISLINK_TEST(keeps_the_spaces_around_a_name)
+{
+	const auto entries = FtpClient::parseListing("-rw-r--r-- 1 root root 1 Mar 15  2024  a \r\n"
+		"01-15-24  10:22AM       <DIR>          b \r\n"
+		"c \r\n", "/data");
+	CHECK_EQ(entries.size(), static_cast<size_t>(3));
+	CHECK_EQ(entries[0].path, std::string("/data/b "));
+	CHECK_EQ(entries[1].path, std::string("/data/ a "));
+	CHECK_EQ(entries[2].path, std::string("/data/c "));
+}
+
 ORBISLINK_TEST(ignores_dot_and_dot_dot)
 {
 	const std::string listing =
