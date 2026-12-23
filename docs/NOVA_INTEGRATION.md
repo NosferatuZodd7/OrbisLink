@@ -224,6 +224,11 @@ the first message that differs. Stop if the console freezes or restarts by
 itself. If it fails, *Log and diagnostics* (Ctrl+L) has the detail; the
 lines start with "Connect NOVA". It counts for that console and firmware only.
 
+Passed on one PS4 with nexHEN 1.10 build 75, OrbisLink v1.4.5-dev.172 and NOVA
+v0.1.0-dev.1: connecting, pairing, restarting the console and reconnecting. With
+NOVA connected, a PS2 game was converted, installed and played, and Remote Play
+had picture and sound. FTP answered; browsing folders was not confirmed.
+
 ### Free space and notices on the console's screen (NOVA builds)
 
 Two functions of a NOVA with protocol draft 1.2 (`storage.getSpace` and
@@ -269,18 +274,18 @@ apart, each with its own sentence and with no request sent:
 
 #### Ten-step test: PS4 with nexHEN 1.10
 
-It needs a NOVA ELF for the PS4 that has both functions (they are in no release
-yet) and the testing build of the app. Both on the home network; a USB drive and
-a small package at hand.
+It needs NOVA v0.1.0-dev.2 or newer, which the app downloads, and the testing
+build of the app. Both on the home network; a USB drive and a small package at
+hand.
 
 1. Restart the PS4 and run nexHEN 1.10. Do not load NOVA yet.
 2. In *Files*, download `/data/nova/config.json` and set these keys, leaving the
    others as they are. If there is no such file, make one with just this:
    `{"schema_version": 2, "features": {"disk_space": true, "notify": true}}`.
    Upload it to the same folder, replacing the old one.
-3. Settings → Consoles, card *NOVA*: *Connect NOVA…*, *Choose a file from this
-   PC…*, the ELF, then *Connect NOVA*. Expected: "NOVA is connected", and lines
-   *Internal disk* and *External disk* on the card.
+3. Settings → Consoles, card *NOVA*: *Connect NOVA…*, then *Download* on the
+   question that names v0.1.0-dev.2 or newer. Expected: "NOVA is connected", and
+   lines *Internal disk* and *External disk* on the card.
 4. Compare the internal disk with the PS4's Settings → Storage. Expected: about
    the same (the app counts 1 GB as 1024 MB). *not available* on *External disk*
    is right when there is none.
@@ -288,7 +293,7 @@ a small package at hand.
    again*: the line goes away.
 6. Restart the PS4 and run nexHEN again. When the card says that the Bridge does
    not answer, turn on the notices switch, read why it pairs again, and connect
-   with the same ELF. Expected: "NOVA is connected", and the switch stays on.
+   with the same version. Expected: "NOVA is connected", and the switch stays on.
 7. *Send a test notice*. Expected on the TV: `NOVA (OrbisLink): Test notice.`
 8. Send a small file in *Files*, wait for it, then install the small package.
    Expected on the TV: `… Transfer finished.` and `… Install finished.`, with no
