@@ -1141,12 +1141,16 @@ ApplicationWindow {
     }
 
     // The notices: one Toast at the bottom centre, over the page and clear
-    // of the status line. `show(message, error)`: error true, false (done)
-    // or a tone ("info", "warn").
+    // of the status line and of the transfers floating at the right.
+    // `show(message, error)`: error true, false (done) or a tone ("info",
+    // "warn").
     Toast {
         id: toast
         objectName: "toast"
-        anchors.horizontalCenter: parent.horizontalCenter
+        // Centred on the window, or on what the floating transfers leave of the page.
+        readonly property real room: panelFloat.visible ? sheet.width - Theme.space4 - panelFloat.width : parent.width
+        width: Math.min(implicitWidth, room - 2 * Theme.space4)
+        x: Math.round((room - width) / 2) + (panelFloat.visible ? parent.width - Theme.paneGap - sheet.width : 0)
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Theme.paneGap + Theme.statusHeight + Theme.space4
     }
