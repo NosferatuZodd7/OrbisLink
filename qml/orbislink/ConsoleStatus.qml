@@ -546,10 +546,10 @@ Plate {
             visible: panel.hasNova && nova.built
             spacing: 8
             topPadding: 4
-            // Connect NOVA (experimental, NOVA builds: the testing builds). Until
-            // NOVA-HEN publishes a release this build pins, the dialog asks for the file.
+            // Connect NOVA (experimental, NOVA builds: the testing builds). Paired
+            // too, while no Bridge answers: it is how a newer NOVA-HEN gets there.
             StyledButton {
-                visible: !panel.novaPaired
+                visible: !panel.novaPaired || panel.novaPort === 0
                 enabled: !nova.busy && nova.setupAvailable(panel.ps5)
                 text: qsTr("Connect NOVA…") + "  ·  " + qsTr("Experimental")
                 iconName: "link"
@@ -559,8 +559,9 @@ Plate {
                 visible: panel.novaPaired && panel.novaPort === 0
                 enabled: !nova.busy && nova.setupAvailable(panel.ps5)
                 text: qsTr("Reconnect NOVA")
-                onClicked: nova.releasePinned(panel.ps5)
-                           ? nova.reconnectNova(panel.consoleId, panel.address, panel.ps5)
+                // The last good file on this PC; with none, the dialog gets one.
+                onClicked: nova.canReconnect(panel.address)
+                           ? nova.reconnectNova(panel.consoleId, panel.address)
                            : connectDialog.start("connect", panel.consoleId, panel.address, panel.ps5, panel.ftpPort)
             }
             StyledButton {

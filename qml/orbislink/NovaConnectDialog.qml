@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Connect NOVA (NovaController::connectNova, nova/nova_setup.h), experimental:
-// the app sends NOVA-HEN's release, checked against the SHA-256 pinned in this
-// build, or, while no release is pinned, a NOVA ELF the user picks on this PC,
-// to the jailbreak's ELF loader and pairs this PC through that loader's
-// connection. LAN access is turned on in NOVA's settings on the console only
-// once the warning below is accepted. The same dialog asks before "Remove
-// NOVA and forget devices". Only in builds with NOVA (ORBISLINK_WITH_NOVA).
+// the app sends NOVA-HEN's newest release for this console, downloaded and
+// checked once the user agrees to it (the question below), or a NOVA ELF the
+// user picks on this PC, to the jailbreak's ELF loader and pairs this PC
+// through that loader's connection. LAN access is turned on in NOVA's settings
+// on the console only once the warning below is accepted. The same dialog asks
+// before "Remove NOVA and forget devices". Only in builds with NOVA
+// (ORBISLINK_WITH_NOVA).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
@@ -23,11 +24,12 @@ Dialog {
     property string mode: "connect"
     readonly property bool ready: typeof nova !== "undefined" && nova !== null && nova.built
     readonly property bool available: ready && nova.setupAvailable(ps5)
-    // No NOVA-HEN release pinned in this build: the user picks the ELF.
-    readonly property bool picksFile: ready && !nova.releasePinned(ps5)
+    // A file of the user's, sent instead of the release; "" for the release.
     property string elfFile: ""
     readonly property string elfName: elfFile.length > 0 ? decodeURIComponent(elfFile.split("/").pop()) : ""
     readonly property bool removing: mode === "remove"
+    // Once it runs, how it goes takes the place of the explanations: both do not fit a small window.
+    readonly property bool explains: removing || !started || !ready || nova.message.length === 0
     property bool started: false
 
     function start(which, id, consoleAddress, isPs5, port) {
@@ -40,6 +42,11 @@ Dialog {
         elfFile = ""
         started = false
         open()
+    }
+
+    function send() {
+        started = true
+        nova.connectNova(consoleId, address, ftpPort, lanBox.checked, elfFile)
     }
 
     parent: Overlay.overlay
@@ -62,6 +69,7 @@ Dialog {
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
+            visible: dialog.explains
             wrapMode: Text.WordWrap
             color: Theme.textSecondary
             font.pixelSize: 13
@@ -69,50 +77,61 @@ Dialog {
                   ? qsTr("This deletes the list of paired devices on %1 (this PC, and any phone or TV), turns NOVA's "
                          + "LAN access off and forgets the pairing here. Every device will have to pair again. "
                          + "Restart the console afterwards.").arg(dialog.address)
-                  : dialog.picksFile
+                  : dialog.elfFile.length > 0
                   ? qsTr("The jailbreak must be running on %1. The app sends the NOVA file you choose to the "
                          + "jailbreak's ELF loader (port 9021), and pairs this PC through that loader's "
                          + "connection.").arg(dialog.address)
-                  : qsTr("The jailbreak must be running on %1. The app sends NOVA, from NOVA-HEN's releases and checked "
-                         + "against the checksum this app knows, to the jailbreak's ELF loader (port 9021), and "
-                         + "pairs this PC through that loader's connection.").arg(dialog.address)
+                  : qsTr("The jailbreak must be running on %1. The app downloads NOVA-HEN's newest release for this "
+                         + "console, checks it, sends it to the jailbreak's ELF loader (port 9021), and pairs this "
+                         + "PC through that loader's connection.").arg(dialog.address)
         }
         Text {
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
-            visible: !dialog.removing && dialog.picksFile
+            visible: !dialog.removing && dialog.elfFile.length > 0
             wrapMode: Text.WordWrap
             color: Theme.warn
             font.pixelSize: 13
-            text: qsTr("Experimental. NOVA-HEN has not published a release yet, so there is no checksum this app "
-                       + "knows: the file is sent as it is. Use only a NOVA ELF you built or trust.")
+            text: qsTr("There is no checksum this app knows for a file you choose: it is sent as it is. Use only a "
+                       + "NOVA ELF you built or trust.")
         }
+        // What is sent: the release, or the chosen file's name.
         RowLayout {
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
-            visible: !dialog.removing && dialog.picksFile
+            visible: !dialog.removing
             spacing: 8
             Text {
                 Layout.fillWidth: true
                 elide: Text.ElideMiddle
+                textFormat: Text.PlainText
                 color: dialog.elfFile.length > 0 ? Theme.text : Theme.textSecondary
                 font.pixelSize: 13
-                text: dialog.elfFile.length > 0 ? dialog.elfName : qsTr("No file chosen")
+                text: dialog.elfFile.length > 0 ? dialog.elfName : qsTr("NOVA-HEN's newest release")
             }
             StyledButton {
-                text: qsTr("Choose the NOVA file…")
+                text: qsTr("Choose a file from this PC…")
                 iconName: "folder-open"
                 enabled: dialog.ready && !nova.busy
                 onClicked: elfDialog.open()
             }
         }
+        // Once a release was agreed to: whether newer ones ask again (the payload library's rule).
+        StyledCheck {
+            Layout.leftMargin: Theme.dialogMargin
+            Layout.rightMargin: Theme.dialogMargin
+            visible: !dialog.removing && dialog.elfFile.length === 0 && dialog.ready && nova.agreed
+            text: qsTr("Download newer versions without asking again")
+            checked: dialog.ready && nova.autoUpdate
+            onToggled: nova.setAutoUpdate(checked)
+        }
         Text {
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
-            visible: !dialog.removing
+            visible: !dialog.removing && dialog.explains
             wrapMode: Text.WordWrap
             color: Theme.warn
             font.pixelSize: 12
@@ -134,6 +153,7 @@ Dialog {
             Layout.bottomMargin: Theme.dialogInner
             visible: dialog.started && text.length > 0
             wrapMode: Text.WordWrap
+            textFormat: Text.PlainText
             font.pixelSize: 13
             color: dialog.ready && nova.messageIsError ? Theme.error : Theme.text
             text: dialog.ready ? nova.message : ""
@@ -170,12 +190,7 @@ Dialog {
                 iconName: "link"
                 solid: true
                 enabled: dialog.available && lanBox.checked && !nova.busy
-                         && (!dialog.picksFile || dialog.elfFile.length > 0)
-                onClicked: {
-                    dialog.started = true
-                    nova.connectNova(dialog.consoleId, dialog.address, dialog.ps5, dialog.ftpPort, lanBox.checked,
-                                     dialog.picksFile ? dialog.elfFile : "")
-                }
+                onClicked: dialog.send()
             }
             StyledButton {
                 visible: dialog.removing
@@ -187,6 +202,32 @@ Dialog {
                     nova.removeNova(dialog.consoleId, dialog.address, dialog.ftpPort, true)
                 }
             }
+        }
+    }
+
+    // Before a release is first downloaded, as for the payload library's tools
+    // (PayloadsView.qml). The C++ side downloads none until agreed.
+    Connections {
+        target: dialog.ready ? nova : null
+        function onReleaseAsked(tag, origin, licence) {
+            if (!dialog.opened)
+                return
+            fetchConsent.payload = tag
+            fetchConsent.heading = qsTr("Download NOVA-HEN %1?").arg(tag)
+            fetchConsent.body = qsTr("OrbisLink downloads it now from its author's own release on GitHub and uses it only if "
+                                     + "its SHA-256 matches the one the release gives. It is not part of OrbisLink.")
+                                + "\n\n" + qsTr("Origin: %1").arg(origin) + "\n" + qsTr("Licence: %1").arg(licence)
+                                + "\n\n" + qsTr("Click Download to agree. Later versions ask again, unless you turn on "
+                                                + "\"Download newer versions without asking again\".")
+            fetchConsent.open()
+        }
+    }
+    ConfirmDialog {
+        id: fetchConsent
+        confirmText: qsTr("Download")
+        onConfirmed: (tag) => {
+            nova.agreeToFetch(tag)
+            dialog.send()
         }
     }
 
