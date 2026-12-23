@@ -144,6 +144,25 @@ ORBISLINK_TEST(a_link_the_console_does_not_delete_stops_it)
 
 // ps4-ftp's words: "550 Directory is not empty." of a real folder; of a link,
 // "550 Could not delete the directory.", which leaves a doubt.
+// What a PS4 with ftpsrv answered, word for word, when the app deleted this
+// folder (2026-12-23).
+ORBISLINK_TEST(ftpsrv_on_a_ps4_is_understood)
+{
+	Rig rig(true);
+	rig.server.makeFolder("/data/teste/dentro");
+	rig.server.putFile("/data/teste/dentro/file.bin", "file");
+	const FtpResult result = removeOnConsole(*rig.ftp, "/data/teste", true);
+	CHECK(result.ok);
+	CHECK(!rig.server.hasFolder("/data/teste"));
+	const std::vector<std::string> answers = {
+		"DELE /data/teste: 550 Operation not permitted",
+		"RMD /data/teste: 550 Directory not empty",
+		"DELE /data/teste/dentro: 550 Operation not permitted",
+		"RMD /data/teste/dentro: 550 Directory not empty",
+	};
+	CHECK(rig.server.refusals() == answers);
+}
+
 ORBISLINK_TEST(ps4_ftp_is_understood_and_its_doubt_stops_it)
 {
 	Rig rig(false);
