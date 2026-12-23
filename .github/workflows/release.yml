@@ -734,7 +734,9 @@ jobs:
             connection; *Reconnect NOVA* sends the last checked file again,
             without internet. *Choose a file from this PC…* sends one of
             yours instead, as it is, with no checksum the app knows. Not
-            yet tried on a console; testing builds only, not in the stables. *(pt)
+            yet tried on a console; testing builds only, not in the stables.
+            To try it on a PS4 with nexHEN 1.10: *Five-minute test* in
+            `docs/NOVA_INTEGRATION.md`. *(pt)
             NOVA, experimental (painel da consola → Ligar o NOVA…): a app
             descarrega a versão de teste mais recente do NOVA-HEN para a
             tua consola (PS4 ou PS5) a partir do GitHub do próprio, pergunta
@@ -744,7 +746,8 @@ jobs:
             verificado, sem internet. «Escolher um ficheiro deste PC…» envia
             antes um teu, tal como está, sem soma de verificação que a app
             conheça. Ainda não foi experimentado numa consola; só nas
-            versões de teste.*
+            versões de teste. Para o experimentar numa PS4 com nexHEN 1.10:
+            «Five-minute test» em `docs/NOVA_INTEGRATION.md`.*
       # Only the 3 latest testing builds stay; without this the releases
       # page would fill up with one per push. Any whose commit is no longer
       # in this branch's history is deleted too (after the history is
