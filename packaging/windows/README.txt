@@ -135,8 +135,9 @@ The log never stores the PSN Account ID or registration keys.
 INTENDED USE
 
 For your own consoles, with homebrew and copies of games you legally own.
-The app does not include, download, index or suggest sources of content,
-and it does not jailbreak anything: a PS4 must already be running GoldHEN,
+The app does not host or include any games. Its homebrew stores are run by
+third parties: it shows what they list and does not review that content.
+It does not jailbreak anything: a PS4 must already be running GoldHEN,
 and a PS5 needs etaHEN for FTP and installing.
 
 LICENCE

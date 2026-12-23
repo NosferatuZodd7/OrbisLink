@@ -42,7 +42,7 @@ second) that brings together in one window:
 The app is for the user's own consoles, for homebrew and copies of games the
 user legally owns. The app does **not** host or include any games. Its
 homebrew stores are run by third parties: it shows what they list and does not
-check that content.
+review that content.
 
 ### 1.2 Non-goals
 

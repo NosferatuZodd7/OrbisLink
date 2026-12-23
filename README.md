@@ -343,7 +343,7 @@ console and on this PC; a disc found there converts the same way.
 
 For the user's own consoles, for homebrew and copies of games the user
 legally owns. **The app does not host or include any games. Its homebrew
-stores are run by third parties: it shows what they list and does not check
+stores are run by third parties: it shows what they list and does not review
 that content.** It does not run a jailbreak: the console must already be
 running GoldHEN (PS4) or a jailbreak such as etaHEN (PS5). The homebrew store
 comes with two homebrew stores — prosperostore.net's signed catalog and PKG-Zone,
