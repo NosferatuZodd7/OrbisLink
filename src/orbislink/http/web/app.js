@@ -8,6 +8,7 @@
 	let timer = 0;
 	let lastState = null;
 	let ftpDirTouched = false;
+	let noticeTimer = 0;
 	const chosen = new Set();
 	const $ = (id) => document.getElementById(id);
 
@@ -49,12 +50,29 @@
 		return { status: response.status, data };
 	}
 
+	// A line over the page for a few seconds, wherever it is scrolled to.
+	function tell(message) {
+		clearTimeout(noticeTimer);
+		$('notice').textContent = message;
+		$('notice').hidden = !message;
+		if (message) noticeTimer = setTimeout(() => tell(''), 6000);
+	}
+
+	// A tap that the PC refused never passes in silence.
+	async function act(path, body) {
+		const { status, data } = await api(path, body).catch(() => ({ status: 0, data: {} }));
+		const done = status >= 200 && status < 300;
+		tell(done || status === 401 ? '' : busy(status, data) || data.error || 'The PC did not answer.');
+		return done;
+	}
+
 	function showLogin(message) {
 		clearInterval(timer);
 		timer = 0;
 		csrf = '';
 		$('app').hidden = true;
 		$('login').hidden = false;
+		tell('');
 		$('login-error').textContent = message || '';
 		$('code').focus();
 	}
@@ -72,7 +90,7 @@
 			csrf = data.csrf;
 			showApp();
 		} else {
-			showLogin();
+			showLogin(busy(status, data));
 		}
 	}
 
@@ -100,13 +118,13 @@
 	});
 
 	$('logout').addEventListener('click', async () => {
-		await api('/api/logout', {});
-		showLogin();
+		// Refused, this device is still paired: the page stays.
+		if (await act('/api/logout', {})) showLogin();
 	});
 
 	$('pause').addEventListener('click', async () => {
 		const paused = lastState && lastState.app && lastState.app.queuePaused;
-		await api('/api/queue', { action: paused ? 'resume' : 'pause' });
+		await act('/api/queue', { action: paused ? 'resume' : 'pause' });
 		refresh();
 	});
 
@@ -129,11 +147,11 @@
 		actions.appendChild(el('span', 'tag', task.install ? 'install' : 'FTP'));
 		if (!finished) {
 			const cancel = el('button', 'ghost small', 'Cancel');
-			cancel.addEventListener('click', () => api('/api/queue', { action: 'cancel', id: task.id }).then(refresh));
+			cancel.addEventListener('click', () => act('/api/queue', { action: 'cancel', id: task.id }).then(refresh));
 			actions.appendChild(cancel);
 		} else if (task.state === 'error' || task.state === 'cancelled') {
 			const retry = el('button', 'ghost small', 'Retry');
-			retry.addEventListener('click', () => api('/api/queue', { action: 'retry', id: task.id }).then(refresh));
+			retry.addEventListener('click', () => act('/api/queue', { action: 'retry', id: task.id }).then(refresh));
 			actions.appendChild(retry);
 		}
 		head.appendChild(actions);

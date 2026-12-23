@@ -97,3 +97,8 @@ button:disabled { opacity: .45; cursor: default; }
 .ftp-row { display: flex; gap: 8px; }
 .ftp-row input { flex: 1; }
 footer { text-align: center; padding: 8px 0; }
+#notice {
+	position: fixed; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto;
+	padding: 14px 16px; text-align: center; background: #232A32; border: 1px solid var(--bad); border-radius: 14px;
+	pointer-events: none;
+}
