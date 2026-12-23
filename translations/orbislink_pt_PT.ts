@@ -4351,8 +4351,8 @@
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1207"/>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1218"/>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1228"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1296"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1309"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1302"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1315"/>
         <location filename="../src/orbislink/ftp/remote_move.cpp" line="203"/>
         <source>Protected system area: turn on Advanced mode in the settings.</source>
         <translation>Zona protegida do sistema: ativa o Modo avançado nas definições.</translation>
@@ -4378,27 +4378,27 @@
         <translation>O caminho tem uma quebra de linha ou um carácter nulo, que um comando FTP não consegue levar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1262"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1276"/>
         <source>Its name, or that of a folder it is in, has the words the console answers with (&quot;not empty&quot;, &quot;not a directory&quot;), so the answer cannot be trusted: nothing in it was touched. Rename that folder first</source>
         <translation>O nome dela, ou o de uma pasta onde está, tem as palavras com que a consola responde (&quot;not empty&quot;, &quot;not a directory&quot;), por isso a resposta não é de confiança: não se mexeu em nada lá dentro. Muda primeiro o nome dessa pasta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1266"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1268"/>
         <source>Something the listing does not show is still in it, perhaps a link to a drive that is not connected</source>
         <translation>Ainda lá está algo que a listagem não mostra, talvez um atalho para um disco que não está ligado</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1269"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1271"/>
         <source>It is a link the console did not delete; what it leads to was not touched</source>
         <translation>É um atalho que a consola não apagou; não se tocou naquilo para onde aponta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1271"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1273"/>
         <source>It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing in it was touched. Unmount it first</source>
         <translation>Está em uso, ou é uma pasta montada (ShadowMountPlus, um disco USB): não se tocou em nada do que lá está. Desmonta-a primeiro</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1273"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1279"/>
         <source>The console did not say whether it is a folder or a link: nothing in it was touched</source>
         <translation>A consola não disse se é uma pasta ou um atalho: não se tocou em nada do que lá está</translation>
     </message>

@@ -599,7 +599,7 @@ The console's files. Needs FTP.
 | One click on a file, or ⋮, or right click | The file's menu. |
 | ○ at the left of a row (or Ctrl+click; Shift+click from the last one picked) | Picks it; while some are picked, a click on a row picks it too, and a bar at the bottom (in place of the new-folder row) says how many, with ☑ all / none, **Download to the desktop**, **Move to…**, **Copy to…**, **Delete on the console**, ⋮ (**Download to…**, **Permissions…**) and ✕. |
 | The keyboard (on the list) | ↑ ↓ move along the rows (a ring shows which), Enter opens a folder or a file's menu, Backspace goes up, Space picks the row, Ctrl+A picks them all, Delete deletes (what is picked, or the row), F2 renames, Ctrl+C copies the path, Ctrl+F goes to the filter (↓ comes back to the list), F5 lists again, Esc lets go of the picks and then of the filter. |
-| 🗑 | Deletes on the console, after asking: a folder with everything inside it (what is inside first, then the folder). A link to another folder goes as a link: what it leads to (games on a USB drive, say) stays. At a mounted folder (ShadowMountPlus's, a USB drive's), or when the console does not say what a folder is, it stops and says so, and nothing in that folder is touched (what came before it may already be gone). It also stops when the folder's path has the words *not empty* or *not a directory*, which are the console's own answers: rename that folder first. The row says *deleting…* until it is gone. |
+| 🗑 | Deletes on the console, after asking: a folder with everything inside it (what is inside first, then the folder). A link to another folder goes as a link: what it leads to (games on a USB drive, say) stays. At a mounted folder (ShadowMountPlus's, a USB drive's), or when the console does not say what a folder is, it stops and says so, and nothing in that folder is touched (what came before it may already be gone). It also stops at a folder with something in it when its path has the words *not empty* or *not a directory*, which are the console's own answers: rename that folder first. The row says *deleting…* until it is gone. |
 | The line under the list | How many folders and files the folder has and their size; the free space of its disk when the console's FTP says it (GoldHEN's and etaHEN's do not). |
 | A file arriving | Listed as soon as its upload starts, with its percentage (*waiting* while it is in line). |
 | Drag a row onto a folder row | Moves it there. |
@@ -640,8 +640,9 @@ close it — **Cancel** does.
 digits (755, 777, 644 with one click), for one item or every one picked; for
 folders, **Also everything inside the folders** goes through them too, but
 not through links: what they lead to keeps its permissions. A mounted folder
-in there, or one the console does not say what it is, stops it before
-anything is changed. It is
+in there, or one the console does not say what it is (or whose path has the
+words *not empty* or *not a directory*), stops it before anything is changed.
+Moving a folder to another drive stops at the same ones, before copying. It is
 sent as `SITE CHMOD`: a server that does not take it changes nothing, and the
 app says so with the console's answer.
 

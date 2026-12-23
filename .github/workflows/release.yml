@@ -699,8 +699,8 @@ jobs:
             homebrew app no longer touches what a link inside it leads to,
             such as games on a USB drive. Older versions could delete those
             files. A mounted folder is refused, and says so. So is a folder
-            with "not empty" or "not a directory" in its name or path: rename
-            it first. Tried on a
+            with something in it and "not empty" or "not a directory" in its
+            name or path: rename it first. Tried on a
             PS4 with ftpsrv: a folder deleted with everything in it. Not yet
             tried on a console: links, mounted folders, the PS5 and GoldHEN.
             *(pt) Apagar uma pasta por FTP, movê-la para outro
@@ -708,8 +708,8 @@ jobs:
             naquilo para onde aponta um atalho que lá esteja, como jogos num
             disco USB. As versões anteriores podiam apagar esses ficheiros.
             Uma pasta montada é recusada, com aviso. Também o é uma pasta com
-            "not empty" ou "not a directory" no nome ou no caminho: muda-lhe
-            primeiro o nome. Experimentado
+            alguma coisa dentro e "not empty" ou "not a directory" no nome ou
+            no caminho: muda-lhe primeiro o nome. Experimentado
             numa PS4 com ftpsrv: uma pasta apagada com tudo o que tinha
             dentro. Ainda não foram experimentados numa consola: os atalhos,
             as pastas montadas, a PS5 e o GoldHEN.*
