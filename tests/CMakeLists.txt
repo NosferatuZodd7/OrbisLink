@@ -434,7 +434,7 @@ if(TARGET orbislink-gui)
 	endforeach()
 	# The built-in stores off (Settings puts back one that is missing), so
 	# nothing leaves this machine and the Store is always in the same state.
-	set(layout_stores "\"stores\": [{\"name\": \"homebrew.page\", \"url\": \"https://homebrew.page/api/v1/\", \"kind\": \"catalog\", \"enabled\": false}, {\"name\": \"PKG-Zone\", \"url\": \"https://api.pkg-zone.com\", \"kind\": \"hb-store\", \"enabled\": false}]")
+	set(layout_stores "\"stores\": [{\"name\": \"prosperostore.net\", \"url\": \"https://prosperostore.net/api/v1/\", \"kind\": \"catalog\", \"enabled\": false}, {\"name\": \"PKG-Zone\", \"url\": \"https://api.pkg-zone.com\", \"kind\": \"hb-store\", \"enabled\": false}]")
 	set(layout_console "${layout_stores}, \"first_run_done\": true, \"console_name\": \"Sala PS4\", \"console_address\": \"192.0.2.10\", \"consoles\": [{\"name\": \"Sala PS4\", \"address\": \"192.0.2.10\", \"type\": \"ps4\"}, {\"name\": \"Quarto PS5\", \"address\": \"192.0.2.24\", \"type\": \"ps5\"}]")
 	# The longest resolution (1080p) chosen and the console's technical
 	# details unfolded, so both are measured too.

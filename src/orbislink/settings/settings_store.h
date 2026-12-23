@@ -90,7 +90,7 @@ struct StoreSource
 	// What its tag on each app says.
 	std::string name;
 	std::string url;
-	// "catalog": homebrew.page's signed catalog (PS5 app folders), built in;
+	// "catalog": prosperostore.net's signed catalog (PS5 app folders), built in;
 	// "hb-store": a Homebrew Store's database (store.db) and its packages,
 	// as PKG-Zone has them (built in) and anyone can host.
 	std::string kind;

@@ -314,15 +314,20 @@ ORBISLINK_TEST(catalog_files_are_read_as_documented)
 		{"titleid":"PPSA99002","status":"available","name":"ProsperoLight","kind":"app","author":"Someone",
 		 "version":"01.000.070","content_version":"01.000.070","format":"zip","size":36383357,
 		 "released":"2026-10-01T01:50:46Z","updated":"2026-10-01T04:17:55Z",
-		 "icon_small":"https://homebrew.page/api/v1/icons/PPSA99002-256.png?v=9f2c","icon_hash":"9f2c4d7e1a6b3c58",
-		 "sandbox":"leaves"},
+		 "icon_small":"https://prosperostore.net/api/v1/icons/PPSA99002-256.png?v=9f2c","icon_hash":"9f2c4d7e1a6b3c58",
+		 "sandbox":"leaves","downloads":1974},
 		{"titleid":"PPSA99420","status":"coming_soon","name":"Later","kind":"game","author":"Other",
 		 "version":null,"content_version":null,"format":null,"size":null,"icon_small":null,"icon_hash":null},
-		{"titleid":"../../etc","status":"available","name":"Bad"}]})";
+		{"titleid":"../../etc","status":"available","name":"Bad"}],
+		"shared":[{"id":"EXMP00001","titleid":"EXMP00001","status":"available","name":"Own prefix","format":"zip"},
+		{"id":"PPSA99002-other","titleid":"PPSA99002","status":"available","name":"Same title ID","format":"zip"}]})";
 	std::vector<StoreApp> apps;
 	std::string error;
 	CHECK(parseIndex(index, &apps, &error));
-	CHECK_EQ(apps.size(), size_t(2));
+	CHECK_EQ(apps.size(), size_t(3));
+	CHECK_EQ(apps[2].titleId, std::string("EXMP00001"));
+	CHECK_EQ(apps[0].downloads, int64_t(1974));
+	CHECK_EQ(apps[1].downloads, int64_t(-1));
 	CHECK(apps[0].installable());
 	CHECK_EQ(apps[0].size, int64_t(36383357));
 	CHECK_EQ(apps[0].sandbox, std::string("leaves"));
@@ -338,7 +343,7 @@ ORBISLINK_TEST(catalog_files_are_read_as_documented)
 		"release_notes_truncated":true,"prerelease":false,
 		"safety":{"sandbox":"leaves","routes":["service"],"helpers":1,"helpers_unapproved":0,"network":true,
 		          "build":"developer","build_workflow":null},
-		"page":"https://homebrew.page/app/PPSA99039/"})";
+		"page":"https://prosperostore.net/app/PPSA99039/"})";
 	StoreAppDetail detail;
 	CHECK(parseAppDetail(app, &detail, &error));
 	CHECK_EQ(detail.license, std::string("GPL-3.0"));

@@ -693,6 +693,15 @@ ORBISLINK_TEST(stores_round_trip_and_keep_the_built_in_ones)
 	CHECK_EQ(edited.stores[0].kind, std::string("catalog"));
 	CHECK_EQ(edited.stores[1].name, std::string("PKG-Zone"));
 	CHECK_EQ(edited.stores[2].name, std::string("Mine"));
+	// The catalog as saved up to 1.4.4: at its new address, on or off and in
+	// the place the user left it.
+	const Settings moved = Settings::fromJson(R"({"stores":[
+		{"name":"PKG-Zone","url":"https://api.pkg-zone.com","kind":"hb-store","enabled":true},
+		{"name":"homebrew.page","url":"https://homebrew.page/api/v1/","kind":"catalog","enabled":false}]})", &ok);
+	CHECK_EQ(moved.stores.size(), static_cast<size_t>(2));
+	CHECK(Settings::builtInStore(moved.stores[1]));
+	CHECK_EQ(moved.stores[1].name, std::string("prosperostore.net"));
+	CHECK(!moved.stores[1].enabled);
 }
 
 ORBISLINK_TEST(library_locations_round_trip)

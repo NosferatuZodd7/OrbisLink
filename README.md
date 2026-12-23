@@ -72,7 +72,7 @@ Two versions: the **stable** one (v1.4.3, on `main`) and the **beta** (testing b
 | Games: **cheats** for an installed game (GoldHEN's cheat repository, and etaHEN's on a PS5) sent to the console's cheat folder or taken off it | 🧪 | 🧪 |
 | Games: **game patches** (illusion0001's: 60 FPS, no motion blur, skipped intros…), each with a switch for GoldHEN's game_patch plugin | 🧪 | — |
 | PS5 games as folders or images (`.ffpkg`, `.exfat`) put on the home screen through ShadowMountPlus | — | 🧪 |
-| **Homebrew store**: the apps of several stores together — homebrew.page's signed catalog (PS5 app folders), PKG-Zone's packages (PS4, and PS5 where the store says so) and any Homebrew Store you add; an app in more than one shows each store's tag, and installing it asks which to take it from; the most downloaded first, with **PS4** / **PS5** on each app and a filter for each console; install, update, remove; app archives (`.zip`) from this PC | 🧪 | 🧪 |
+| **Homebrew store**: the apps of several stores together — prosperostore.net's signed catalog (PS5 app folders), PKG-Zone's packages (PS4, and PS5 where the store says so) and any Homebrew Store you add; an app in more than one shows each store's tag, and installing it asks which to take it from; the most downloaded first, with **PS4** / **PS5** on each app and a filter for each console; install, update, remove; app archives (`.zip`) from this PC | 🧪 | 🧪 |
 | **Save vault**: every save backed up to this PC, sent back when the console loses it, or taken to another console of the same PSN account (PS4 ↔ PS5); saves the PS4 copied to a USB drive (on the console or plugged into the PC) are found too; all of a game's saves, or all shown, picked in one click | ✅ | 🧪 |
 | **Trophy vault**: a PS4 user's trophies read from the console (its own list, as Apollo Save Tool reads it), each game with its icon, progress and trophies; the trophy files copied to this PC — only read, nothing unlocked | 🧪 | — |
 | **Payloads**: what the console keeps in its payload and plugin folders, each with what it does — add, rename, delete, start at boot, run now, edit the settings files; the community's PS5 payload list | ✅ | 🧪 |
@@ -345,7 +345,7 @@ For the user's own consoles, for homebrew and copies of games the user
 legally owns. **The app does not include, download, index or suggest sources
 of games**, and it does not run a jailbreak: the console must already be
 running GoldHEN (PS4) or a jailbreak such as etaHEN (PS5). The homebrew store
-comes with two homebrew stores — homebrew.page's signed catalog and PKG-Zone,
+comes with two homebrew stores — prosperostore.net's signed catalog and PKG-Zone,
 the store the PS4's Homebrew Store reads; a store the user adds is the user's
 own choice. The Payloads page starts or installs a payload only when the user
 asks.
@@ -615,7 +615,7 @@ The cheats come from the
 and [etaHEN's PS5 cheats](https://github.com/etaHEN/PS5_Cheats), its game
 patches from [illusion0001's PS4-PS5-Game-Patch](https://github.com/illusion0001/PS4-PS5-Game-Patch),
 all downloaded at run time (none is part of OrbisLink).
-The homebrew store reads [homebrew.page's catalog](https://github.com/blackbearreloaded/ps5-homebrew-catalog)
+The homebrew store reads [prosperostore.net's catalog](https://prosperostore.net/)
 by its documented API, and Homebrew Store databases (PKG-Zone's and the
 like) as LightningMods' [PS4 Homebrew Store](https://github.com/LightningMods/PS4-Store)
 reads them; the GoldHEN plugins' descriptions follow the

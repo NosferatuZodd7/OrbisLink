@@ -17,7 +17,7 @@ Its jobs, around one PlayStation at a time — the **console in use**:
 4. **Save vault** — every save on the console read and backed up on the PC,
    kept as the PS4 keeps saves on a USB drive, and sent to any console of
    the same PSN account (PS4 or PS5).
-5. **Homebrew store** — the apps of several stores at once (homebrew.page's
+5. **Homebrew store** — the apps of several stores at once (prosperostore.net's
    PS5 catalog, PKG-Zone, and any Homebrew Store the user adds), looked at
    and installed on a jailbroken PS4 or PS5 in one click.
 
@@ -1304,7 +1304,7 @@ The apps of every store turned on, shown together:
 
 | Store | What it has | Checked by | Installs as |
 |---|---|---|---|
-| **homebrew.page** (built in) | PS5 homebrew apps, the catalog ProsperoStore reads | Its signature (Ed25519, either of the two keys the catalog publishes) and the SHA-256 of each of its files; a catalog older than one already seen is refused | The app's folder, on a jailbroken PS5 (etaHEN's FTP on, kstuff and ShadowMountPlus running) |
+| **prosperostore.net** (built in) | PS5 homebrew apps, the catalog ProsperoStore reads | Its signature (Ed25519, either of the two keys the catalog publishes) and the SHA-256 of each of its files; a catalog older than one already seen is refused | The app's folder, on a jailbroken PS5 (etaHEN's FTP on, kstuff and ShadowMountPlus running) |
 | **PKG-Zone** (built in) | PS4 homebrew packages, some for the PS5 too: the store the PS4's Homebrew Store reads | The MD5 the store gives for its database (`api.php?db_check_hash=true`), and a package's MD5 when the store has one; nothing signs them | A package, downloaded to this PC and installed through the queue on the console in use |
 | A store the user adds | Any Homebrew Store laid out as PKG-Zone's (`store.db`, `api.php`, the packages' addresses) | The same | The same |
 
@@ -1326,16 +1326,16 @@ this PC for a week (`downloads.json` beside the store's database). The first
 time, the order forms as they come, and a line under the header says how far
 it got; a store that refuses (PKG-Zone answers an error page when asked too
 often) is left alone for three minutes, and after a third refusal the rest wait
-for the next reading. homebrew.page does not count downloads: its apps (and any
-app no store counted) come after the counted ones, by name.
+for the next reading. prosperostore.net gives its own counts in its list; an app
+no store counted comes after the counted ones, by name.
 
 | Item | Does |
 |---|---|
 | Console chip (header) | The console apps go to: the one in use. With several, a click lists them (with PS4/PS5, "no FTP"); picking another makes it the console in use. |
 | Search · chips | Search by name, author or title ID · **PS4** / **PS5**: only the apps for that console (with how many; a click again shows both), together with the other chips · All (how many, for the console picked), by kind (apps, games, tools, emulators, media, themes, mods…), **Installed**, **Updates**, **On this PC**. |
 | **On this PC** | The app archives (`.zip`) in a folder of this PC (Downloads until another is chosen with **Change…**): each with its name, title ID, version, size and file, whether the PS5 has it (and an older version), and **Install** / **Update** / **Install again**; a ZIP that is not an app says why. **Install a file…** takes any archive. They install the way the catalog's do (staging folder, 777, `/data/homebrew/<TITLE ID>`, ShadowMountPlus), but being the user's own files nothing checks them against the catalog. |
-| Sliders (header) · **Stores** | Every store: its name, address, kind and how many apps it has, why it could not be read; a switch shows or leaves out its apps; the user's own have 🗑. **Mirror…** on homebrew.page's row: a mirror of the catalog of the user's own, tried before homebrew.page and its mirror (**Built-in addresses** goes back to those alone); whatever it serves is checked against the catalog's signature as always, so a mirror cannot change the apps. **Add a store**: an address (and a name, else its host) is looked at first — a Homebrew Store is added with its apps; a copy of homebrew.page's catalog becomes its mirror; anything else is said so. |
-| A card | Icon, name, and beside it **PS4** (blue) / **PS5** (white): the consoles what its stores hand out runs on (homebrew.page's folders: the PS5; a package: where its store says, the PS5 only when the PS5 build is that same package); author, version, size, how many times it was downloaded (⤓ 2.7M; the exact number in its tooltip), **Installed** / **Update** / **Coming soon**, or why it does not go on this console (**For the PS5**, **For the PS4**); the stores it is in, as tags. A click opens it. |
+| Sliders (header) · **Stores** | Every store: its name, address, kind and how many apps it has, why it could not be read; a switch shows or leaves out its apps; the user's own have 🗑. **Mirror…** on prosperostore.net's row: a mirror of the catalog of the user's own, tried before the built-in addresses, prosperostore.net and homebrew.page, where it was before (**Built-in addresses** goes back to those alone); whatever it serves is checked against the catalog's signature as always, so a mirror cannot change the apps. **Add a store**: an address (and a name, else its host) is looked at first — a Homebrew Store is added with its apps; a copy of prosperostore.net's catalog becomes its mirror; anything else is said so. |
+| A card | Icon, name, and beside it **PS4** (blue) / **PS5** (white): the consoles what its stores hand out runs on (prosperostore.net's folders: the PS5; a package: where its store says, the PS5 only when the PS5 build is that same package); author, version, size, how many times it was downloaded (⤓ 2.7M; the exact number in its tooltip), **Installed** / **Update** / **Coming soon**, or why it does not go on this console (**For the PS5**, **For the PS4**); the stores it is in, as tags. A click opens it. |
 | The app's window | What it is (description), version, size, title ID, the consoles it is for (**PS4** / **PS5**) and how many times it was downloaded, date, licence; **In the stores**: each store's copy — an app folder or a package, its version and size, the PS4 firmware it needs, and why it does not go on this console when it does not (a PS4 package the store does not say runs on the PS5; a PS5 build of its own that the store does not hand out at the package's address); for the catalog's, **On the console**: whether it stays in the app sandbox, uses the network, starts helper payloads (as the catalog's scan found), **What's new**, and links to its source code, catalog page and release. |
 | **Install on <console>** · **Update on <console>** · **Install again** | From the store picked (asked when more than one can). An **app folder**: downloads the app's ZIP, checks it against the catalog's SHA-256 (a mismatch is not installed), copies its folder to a staging folder on the PS5 (`/data/orbislink/staging`), sets everything in it to 777 (the console starts an app only then: CE-107750-0 otherwise; a server that cannot is said so), then moves it to `/data/homebrew/<TITLE ID>`. An update keeps the copy it replaces in `/data/orbislink/previous/<TITLE ID>-replaced` until the next one, and what the user put in the app's folder — games, saves, settings: what the new archive does not have — moves on into the new folder, as copying the new version over the old one would keep it. What cannot be moved is named, and stays in a numbered copy (`/data/orbislink/previous/<TITLE ID>-1`) that no update deletes. An update cut halfway leaves its copy in `<TITLE ID>-moving-1`, and the next install goes on with it. ShadowMountPlus puts it on the home screen: at once when its API lets the network in, else at its next scan (every 15 seconds). A **package**: downloaded to the store's folder of this PC ("Name_TITLEID_v1.00.pkg"; a download that breaks goes on from where it stopped), checked against the store's MD5 when it has one and to be a package at all, then queued to install on the console in use like any other package; one already downloaded whole is used again. |
 | After an install | ShadowMountPlus is asked to look at once (its API). When its API does not answer this PC, nothing is started on its own: the window offers **Start ShadowMountPlus again**, which sends its file on the console (etaHEN's payloads or plugins, the autoloader, PLDMGR) to the ELF loader (9021). With no copy on the console the button becomes **Download and start**, after saying where from: the payload library's entry, downloaded only when it is pinned with a SHA-256 and checked against it. A new ShadowMountPlus asks the one running to stop and scans everything at once. |
@@ -1351,7 +1351,7 @@ data folder and the licences beside it is common); the shallowest wins, then
 the one named after the title ID, and two that tie are refused. What is
 beside it in the archive is not installed — as ProsperoStore does.
 
-No package is built for homebrew.page's apps: on the PS5 the app folder is the
+No package is built for prosperostore.net's apps: on the PS5 the app folder is the
 install, which is why apps the catalog offers only as disc images are listed
 but not installed. (A PS5 game folder or image of this PC is made into a
 PS5 fake package on the Games page, with Packwright.)
@@ -1593,7 +1593,7 @@ How moves, uploads and their failures behave is in
 | Everything the QML calls (`app`) | `src/orbislink/qt/app_controller.*` |
 | Games (`games`) | `src/orbislink/qt/games_controller.*` |
 | Save vault (`saves`) | `SavesView.qml`, `src/orbislink/qt/saves_controller.*`, `src/orbislink/saves` |
-| Homebrew store (`store`) | `StoreView.qml`, `src/orbislink/qt/store_controller.*` (the stores together, installing from each), `src/orbislink/store` (homebrew.page's catalog `store_catalog.*`, a Homebrew Store's addresses and checks `hb_store.*`), `src/orbislink/qt/hb_store_db.*` (reading a `store.db`, through Qt Sql) |
+| Homebrew store (`store`) | `StoreView.qml`, `src/orbislink/qt/store_controller.*` (the stores together, installing from each), `src/orbislink/store` (prosperostore.net's catalog `store_catalog.*`, a Homebrew Store's addresses and checks `hb_store.*`), `src/orbislink/qt/hb_store_db.*` (reading a `store.db`, through Qt Sql) |
 | Payloads (`payloads`) | `PayloadsView.qml`, `src/orbislink/qt/payloads_controller.*`, `src/orbislink/payloads/payload_layout.*` (folders, `autoload.txt`, `plugins.ini`), `src/orbislink/net/payload_sender.*` (to a loader port) |
 | Remote Play (`stream`) | `src/orbislink/qt/stream_controller.*` |
 | Queue, FTP, installer | `src/orbislink/queue`, `ftp`, `installer` |

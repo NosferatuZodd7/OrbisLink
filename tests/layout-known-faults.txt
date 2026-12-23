@@ -357,9 +357,9 @@ surfaces-1 | shot 04-settings 900x480: cut: text "GoldHEN · Remote Package Inst
 
 # The Store at 900x480 when its catalog cannot be read (the ctests
 # gui_layout_store_error_*): the note under the list (two lines about where
-# homebrew.page's apps install) is drawn over the state's "Details" button.
-surfaces-2 | layout store 900x480: cover: StyledButton "Details" at * and the text "homebrew.page's apps install as their folder in /data/homebr" at * are drawn over each other
-surfaces-2 | layout store 900x480: cover: StyledButton "Detalhes" at * and the text "As apps do homebrew.page instalam-se, cada uma, como uma pas" at * are drawn over each other
+# prosperostore.net's apps install) is drawn over the state's "Details" button.
+surfaces-2 | layout store 900x480: cover: StyledButton "Details" at * and the text "prosperostore.net's apps install as their folder in /data/ho" at * are drawn over each other
+surfaces-2 | layout store 900x480: cover: StyledButton "Detalhes" at * and the text "As apps do prosperostore.net instalam-se, cada uma, como uma" at * are drawn over each other
 
 # Games, the disc converter (shot 13-games) at 900x480: the grid's view is
 # 145 px tall, shorter than a disc card (182 px), so no card can be

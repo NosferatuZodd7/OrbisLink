@@ -26,7 +26,7 @@ namespace orbislink {
 class AppController;
 
 // The homebrew store for QML (`store`): the apps of every store turned on,
-// shown together — homebrew.page's catalog (used only once its signature
+// shown together — prosperostore.net's catalog (used only once its signature
 // checks out), whose apps are folders a jailbroken PS5 gets over FTP where
 // ShadowMountPlus finds them; and the Homebrew Store databases (PKG-Zone and
 // those the user adds), whose apps are packages, downloaded to this PC and
@@ -159,7 +159,7 @@ public:
 	Q_INVOKABLE void clearFinishedJobs();
 
 	// A store of the user's: the address is looked at first (storeAdded says
-	// how it went); a Homebrew Store's is added, a copy of homebrew.page's
+	// how it went); a Homebrew Store's is added, a copy of prosperostore.net's
 	// catalog becomes its mirror. False when it is not an http(s) address.
 	Q_INVOKABLE bool addStore(const QString &address, const QString &name = QString());
 	// Only the user's own go; the built-in ones can be turned off.
@@ -260,7 +260,7 @@ private:
 	mutable std::mutex catalogMutex_;
 	std::vector<store::StoreApp> list_;
 	std::vector<HbStore> hbStores_;
-	// By title ID: homebrew.page's icon, else a store's.
+	// By title ID: prosperostore.net's icon, else a store's.
 	std::map<std::string, std::string> icons_;
 	std::map<std::string, Installed> installed_;
 	// What the console has under /user/app, with the version of those a
