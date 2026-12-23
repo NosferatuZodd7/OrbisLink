@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 
@@ -497,7 +498,7 @@ void LocalHttpServer::handleConnection(socket_t client, const std::string &peerA
 		return;
 	}
 
-	std::ifstream file(stats.path, std::ios::binary);
+	std::ifstream file(std::filesystem::u8path(stats.path), std::ios::binary);
 	if(!file)
 	{
 		logError("Registered file disappeared from disk: " + stats.path);
