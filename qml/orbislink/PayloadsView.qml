@@ -148,7 +148,7 @@ Item {
         case "etahen-plugins":
             return qsTr("Switched on: it starts every time etaHEN loads.")
         case "autoloader":
-            return qsTr("Switched on: it is in autoload.txt and starts after the exploit, in that order.")
+            return qsTr("Switched on: it is in autoload.txt and starts after the jailbreak, in that order.")
         case "pldmgr":
             return qsTr("PLK's Payload Manager. Switched on: it is in its autoload list and starts when the "
                         + "Payload Manager loads, in that order.")
@@ -1417,7 +1417,7 @@ Item {
                     font: Theme.typeCaption
                     text: root.ps5
                           ? qsTr("ELF payloads go to the ELF loader (port 9021, etaHEN's or elfldr); .bin to the "
-                                 + "exploit's loader (9020); .lua to 9026, .jar to 9025, .js to 50000.")
+                                 + "jailbreak's loader (9020); .lua to 9026, .jar to 9025, .js to 50000.")
                           : qsTr("Payloads go to GoldHEN's BinLoader, port 9090: turn it on in GoldHEN's settings.")
                 }
             }

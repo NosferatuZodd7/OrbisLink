@@ -198,7 +198,7 @@ const KnownPayload kKnown[] = {
 	// ps5-payload-dev/klogsrv README: /dev/klog to TCP 3232, PS4 and PS5.
 	{ "klogsrv|klog", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Sends the kernel's log over the network."), "https://github.com/ps5-payload-dev/klogsrv" },
 	// An exploit: named only, never linked or explained (project rule).
-	{ "byepervisor", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Byepervisor: a hypervisor exploit. OrbisLink does not provide, run or link to exploits."), "" },
+	{ "byepervisor", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Byepervisor: a hypervisor jailbreak. OrbisLink does not provide or link to jailbreaks."), "" },
 	{ "titan-core|titan core|titan_core", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Starts installed PS5 fake packages on firmware up to 13.60, with "
 		"kstuff-lite and ShadowMountPlus inside: load it alone, not with them or Kraken Mount. Experimental."),
 		"https://github.com/devchmod/TITAN-CORE" },
@@ -217,7 +217,7 @@ const KnownPayload kKnown[] = {
 	// and a hypervisor exploit, and its page gives exploit steps.
 	{ "hyperhen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "HyperHEN: a PS5 homebrew enabler built on OnionHEN."), "" },
 	// An exploit: named only, never linked or explained (project rule).
-	{ "relapse|relapse-exploit", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Relapse: a PS5 exploit. OrbisLink does not provide, run or link to exploits."), "" },
+	{ "relapse|relapse-exploit", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Relapse: a PS5 jailbreak. OrbisLink does not provide or link to jailbreaks."), "" },
 };
 
 

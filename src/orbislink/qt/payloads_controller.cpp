@@ -905,7 +905,7 @@ QString PayloadsController::typeDescription(const QString &fileName, const QStri
 		return tr("An ELF payload: the ELF loader runs it (port %1).").arg(port);
 	if(ext == ".bin")
 		return kind == Kind::Ps4 ? tr("A payload: GoldHEN's loader runs it (port %1).").arg(port)
-								 : tr("A payload for the exploit's loader (port %1).").arg(port);
+								 : tr("A payload for the jailbreak's loader (port %1).").arg(port);
 	if(ext == ".lua" || ext == ".jar" || ext == ".js")
 		return tr("A script for its loader (port %1).").arg(port);
 	return QString();

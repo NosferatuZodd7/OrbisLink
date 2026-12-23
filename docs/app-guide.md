@@ -1361,9 +1361,9 @@ its SHA-256 and where it comes from. The list is read when the tab first
 opens (⟳ reads it again) and kept: when the site does not answer, the last
 one is shown and said so. A payload is downloaded once to this PC and used
 only if its SHA-256 matches the list. The list is never used for kstuff (in
-any form), Titan Core, etaHEN, firmware-library loaders, exploits, the hypervisor
-exploit, or the Linux and Windows loaders: entries with those names are
-dropped when it is read.
+any form), Titan Core, etaHEN, firmware-library loaders, jailbreaks (the
+hypervisor's too), or the Linux and Windows loaders: entries with those names
+are dropped when it is read.
 
 | Item | Does |
 |---|---|
@@ -1422,8 +1422,8 @@ same version, such as `V1.0` or `1.0` after `v1.0`), unless **Update automatical
 on in that tool's card (off by default): then newer versions are downloaded
 without asking, still checked the same way.
 
-OrbisLink does not provide firmware libraries (fakelibs) or exploits, and does
-not download or start them.
+OrbisLink does not provide firmware libraries (fakelibs) or jailbreaks, and
+does not download or link to them.
 
 ## Settings
 

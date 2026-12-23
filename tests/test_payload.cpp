@@ -853,8 +853,13 @@ ORBISLINK_TEST(knows_the_common_payloads_by_their_whole_name)
 		CHECK(url.rfind("https://github.com/", 0) == 0);
 		CHECK(url.find("/download/") == std::string::npos);
 	}
-	// An exploit is named only: no page at all.
-	CHECK(source("relapse.elf").empty());
+	// A jailbreak is named only: no page at all.
+	for(const char *file : { "relapse.elf", "byepervisor.elf" })
+	{
+		CHECK(source(file).empty());
+		const std::string text = knownPayload(file)->text;
+		CHECK(text.find(" jailbreak. OrbisLink does not provide or link to jailbreaks.") != std::string::npos);
+	}
 }
 
 TEST_MAIN()
