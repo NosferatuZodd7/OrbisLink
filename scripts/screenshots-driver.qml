@@ -70,6 +70,10 @@ Item {
         walk(from || window)
         return found
     }
+    function discSettings(platform) {
+        first(function (o) { return driver.isA(o, "GameCard") && o.game.platform === platform }).open()
+        first("ClassicSettings").openSettings()
+    }
     function first(test, from) {
         var found = all(test, from)
         if (found.length === 0)
@@ -163,6 +167,9 @@ Item {
 
         // The games.
         "game-details": [2500, function () { first("GameCard").open() }],
+        // A disc's own settings, over its details: a PS2's, and a PS1's.
+        "game-settings": [2500, function () { discSettings("ps2") }],
+        "game-settings-ps1": [2500, function () { discSettings("ps1") }],
         "captures": [2500, function () { first("TabBar", first("GamesView")).currentIndex = 2 }],
         "library-place": [4000, function () { openPlace("console-library") }],
         "library-details": [4000, function () { openPlace("console-library") },
