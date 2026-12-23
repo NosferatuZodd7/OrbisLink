@@ -6,6 +6,7 @@
 #include <nova/client.hpp>
 #include <nova/protocol/envelope.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <future>
 
@@ -22,7 +23,8 @@ NovaLinkResult failure(const nova::Result<T> &result)
 	out.message = result.error().message;
 	const auto wait = result.error().details.find("retry_after_ms");
 	if(wait != result.error().details.end() && wait->is_number_integer())
-		out.retryAfterMs = wait->template get<int64_t>();
+		// The longest a Bridge has to ask for: what is left of a pending pairing (PROTOCOL.md 4.2).
+		out.retryAfterMs = std::clamp<int64_t>(wait->template get<int64_t>(), 0, 120000);
 	return out;
 }
 
