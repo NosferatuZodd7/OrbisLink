@@ -976,7 +976,7 @@ void PayloadsController::publishCatalog()
 		item[QStringLiteral("category")] = QString::fromStdString(payload.category);
 		item[QStringLiteral("description")] = QString::fromStdString(payload.description);
 		item[QStringLiteral("lastUpdate")] = QString::fromStdString(payload.lastUpdate);
-		item[QStringLiteral("source")] = QString::fromStdString(payload.source);
+		item[QStringLiteral("source")] = QString::fromStdString(pageOf(payload));
 		item[QStringLiteral("filename")] = QString::fromStdString(payload.filename);
 		item[QStringLiteral("port")] = loaderPort(kind, payload.filename);
 		item[QStringLiteral("sendable")] = sendable(kind, payload.filename);

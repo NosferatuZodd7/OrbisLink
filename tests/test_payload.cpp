@@ -863,3 +863,23 @@ ORBISLINK_TEST(knows_the_common_payloads_by_their_whole_name)
 }
 
 TEST_MAIN()
+// Its page stays off the few whose own page links to exploits; they are
+// still listed.
+ORBISLINK_TEST(four_payloads_are_listed_without_their_page)
+{
+	using namespace payloads;
+	const auto entry = [](const std::string &name, const std::string &repository) {
+		return R"({"name":")" + name + R"(","filename":")" + name + R"(_v1.elf","url":"https://example.org/)" + name
+			+ R"(_v1.elf","source":"https://github.com/)" + repository + R"(/releases"})";
+	};
+	const std::vector<CatalogPayload> list = parseCatalog("[" + entry("elfldr", "ps5-payload-dev/elfldr") + ","
+		+ entry("websrv", "ps5-payload-dev/websrv") + "," + entry("shsrv", "ps5-payload-dev/shsrv") + ","
+		+ entry("pldmgr", "itsPLK/pldmgr") + "," + entry("ELF loader", "ps5-payload-dev/ElfLdr") + ","
+		+ entry("ftpsrv", "ps5-payload-dev/ftpsrv") + "," + entry("klogsrv", "ps5-payload-dev/klogsrv") + ","
+		+ entry("onionHEN", "aydencharles/onionHEN") + "," + entry("GoldHEN", "GoldHEN/GoldHEN") + ","
+		+ entry("nexHEN", "nexHEN/nexHEN") + "]", nullptr);
+	CHECK_EQ(list.size(), size_t(10));
+	for(size_t i = 0; i < list.size(); ++i)
+		CHECK_EQ(pageOf(list[i]), i < 5 ? std::string() : list[i].source);
+}
+

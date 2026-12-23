@@ -1369,7 +1369,7 @@ are dropped when it is read.
 |---|---|
 | Search · chips | By name or description · All, by category, **Installed**, **Updates**. |
 | A row | Name, version, description, category and date; **Installed**, or **Update: v1.10 → v1.11** when a copy on the console is older (its version from PLDMGR's `.json`, else from its file name). *in …* says which folders have it. |
-| ↗ | Its author's page. |
+| ↗ | Its author's page. Not shown for elfldr, websrv, shsrv and pldmgr, whose own pages link to jailbreaks. |
 | ▶ | Runs it now, without installing it: downloaded (or this PC's copy) and sent to the loader port for it (ELF 9021, `.bin` 9020). What it prints shows above the list. |
 | **Install…** · **Update…** · **Install again…** | Puts it in a folder on the console: etaHEN's payloads, the autoloader or PLDMGR (in PLDMGR, in a folder of its name with the same `.json` PLDMGR writes). An older copy in that folder is replaced, and whether it started by itself carries over (its marker, or its place in `autoload.txt`). Needs FTP. |
 

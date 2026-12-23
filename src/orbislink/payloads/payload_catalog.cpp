@@ -104,6 +104,15 @@ std::vector<CatalogPayload> parseCatalog(const std::string &json, std::string *e
 	return list;
 }
 
+std::string pageOf(const CatalogPayload &payload)
+{
+	static const char *const unlinked[] = { "elfldr", "websrv", "shsrv", "pldmgr" };
+	for(const char *name : unlinked)
+		if(hasWord(toLower(payload.name), name) || hasWord(toLower(payload.source), name))
+			return std::string();
+	return payload.source;
+}
+
 std::string detailsJson(const CatalogPayload &p, const std::string &downloadedAt)
 {
 	Json details = Json::makeObject();

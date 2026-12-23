@@ -46,6 +46,10 @@ std::vector<CatalogPayload> parseCatalog(const std::string &json, std::string *e
 // "lapse" must stand as a word of its own.
 bool barredFromList(const CatalogPayload &payload);
 
+// Its page, for the library's button: "" for the few whose own page links to
+// exploits (they stay in the list, unlinked).
+std::string pageOf(const CatalogPayload &payload);
+
 // A tool taken from its author's own GitHub release, never from the list.
 struct OfficialTool
 {
