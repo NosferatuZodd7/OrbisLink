@@ -4773,9 +4773,10 @@
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1214"/>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1230"/>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1241"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1253"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1266"/>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="175"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1251"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1310"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1323"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="185"/>
         <source>Protected system area: turn on Advanced mode in the settings.</source>
         <translation>Zona protegida do sistema: ativa o Modo avançado nas definições.</translation>
     </message>
@@ -4805,12 +4806,31 @@
         <translation>O caminho tem uma quebra de linha ou um carácter nulo, que um comando FTP não consegue levar.</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1280"/>
+        <source>Something the listing does not show is still in it, perhaps a link to a drive that is not connected</source>
+        <translation>Ainda lá está algo que a listagem não mostra, talvez um atalho para um disco que não está ligado</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1283"/>
+        <source>It is a link the console did not delete; what it leads to was not touched</source>
+        <translation>É um atalho que a consola não apagou; não se tocou naquilo para onde aponta</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1285"/>
+        <source>It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing in it was touched. Unmount it first</source>
+        <translation>Está em uso, ou é uma pasta montada (ShadowMountPlus, um disco USB): não se tocou em nada do que lá está. Desmonta-a primeiro</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1287"/>
+        <source>The console did not say whether it is a folder or a link: nothing in it was touched</source>
+        <translation>A consola não disse se é uma pasta ou um atalho: não se tocou em nada do que lá está</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="733"/>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="883"/>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="964"/>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1045"/>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="249"/>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="282"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="283"/>
         <location filename="../src/orbislink/saves/save_decrypted.cpp" line="161"/>
         <source>Operation cancelled.</source>
         <translation>Operação cancelada.</translation>
@@ -5675,38 +5695,38 @@
         <translation>A ligação caiu a meio do envio do payload.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="97"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="107"/>
         <source>Not enough free space on this PC to copy it</source>
         <translation>Não há espaço livre suficiente neste PC para o copiar</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="152"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="162"/>
         <source>It is not on the console any more</source>
         <translation>Já não está na consola</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="179"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="189"/>
         <source>A folder cannot be moved into itself.</source>
         <translation>Uma pasta não pode ser movida para dentro de si própria.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="181"/>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="225"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="191"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="259"/>
         <source>There is already something with that name there</source>
         <translation>Já existe algo com esse nome lá</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="223"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="257"/>
         <source>A folder cannot be copied into itself.</source>
         <translation>Uma pasta não pode ser copiada para dentro de si própria.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="127"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="137"/>
         <source>The copy on the console is not the same size</source>
         <translation>A cópia na consola não tem o mesmo tamanho</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="211"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="218"/>
         <source>Copied, but the original could not be deleted</source>
         <translation>Copiado, mas não foi possível apagar o original</translation>
     </message>
@@ -6803,37 +6823,37 @@
         <translation>Essa não é uma unidade que o ShadowMountPlus tenha indicado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/translate_message.h" line="54"/>
+        <location filename="../src/orbislink/qt/translate_message.h" line="57"/>
         <source>The server&apos;s name could not be found: check this PC&apos;s internet connection.</source>
         <translation>Não foi possível encontrar o nome do servidor: verifica a ligação à Internet deste PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/translate_message.h" line="57"/>
+        <location filename="../src/orbislink/qt/translate_message.h" line="60"/>
         <source>The server took too long to answer: try again in a moment.</source>
         <translation>O servidor demorou demasiado a responder: tenta de novo daqui a pouco.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/translate_message.h" line="59"/>
+        <location filename="../src/orbislink/qt/translate_message.h" line="62"/>
         <source>A secure connection could not be made: check this PC&apos;s date and time.</source>
         <translation>Não foi possível fazer uma ligação segura: verifica a data e a hora deste PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/translate_message.h" line="62"/>
+        <location filename="../src/orbislink/qt/translate_message.h" line="65"/>
         <source>The connection was cut: try again.</source>
         <translation>A ligação foi cortada: tenta de novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/translate_message.h" line="64"/>
+        <location filename="../src/orbislink/qt/translate_message.h" line="67"/>
         <source>The server answered with an error: try again later.</source>
         <translation>O servidor respondeu com um erro: tenta de novo mais tarde.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/translate_message.h" line="65"/>
+        <location filename="../src/orbislink/qt/translate_message.h" line="68"/>
         <source>Check this PC&apos;s internet connection, then try again.</source>
         <translation>Verifica a ligação à Internet deste PC e tenta de novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/translate_message.h" line="75"/>
+        <location filename="../src/orbislink/qt/translate_message.h" line="78"/>
         <source>PSN account %1</source>
         <translation>Conta PSN %1</translation>
     </message>
@@ -12293,7 +12313,7 @@
         <translation>Mods</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="366"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="367"/>
         <source>%1 could not be read: %2</source>
         <translation>Não foi possível ler a %1: %2</translation>
     </message>
@@ -12338,63 +12358,63 @@
         <translation>A pôr no sítio…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="285"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="286"/>
         <source>Homebrew store</source>
         <translation>Loja de homebrew</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="288"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="289"/>
         <source>Reading the stores…</source>
         <translation>A ler as lojas…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="289"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="772"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="290"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="773"/>
         <source>Every store is turned off</source>
         <translation>Todas as lojas estão desligadas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="306"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="307"/>
         <source>Apps are installed on this console, the one in use. Click for another (it becomes the one in use).</source>
         <translation>As apps são instaladas nesta consola, a que está em uso. Clica para escolher outra (passa a ser a que está em uso).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="307"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="308"/>
         <source>Apps are installed on this console</source>
         <translation>As apps são instaladas nesta consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="317"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="318"/>
         <source>Read the stores again</source>
         <translation>Ler as lojas de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="328"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="329"/>
         <source>The stores: add one, turn them on and off</source>
         <translation>As lojas: adicionar uma, ligá-las e desligá-las</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="397"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="398"/>
         <source>These apps are for a jailbroken console. Add yours under Settings → Consoles to install them.</source>
         <translation>Estas apps são para uma consola desbloqueada. Adiciona a tua em Definições → Consolas para as instalar.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="398"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="399"/>
         <source>%1&apos;s FTP is not answering. Turn on FTP in etaHEN (FTP=1 in config.ini), with kstuff and ShadowMountPlus running, to install app folders; packages wait in the queue for its installer.</source>
         <translation>O FTP de %1 não responde. Liga o FTP no etaHEN (FTP=1 no config.ini), com o kstuff e o ShadowMountPlus a correr, para instalar pastas de apps; os pacotes esperam na fila pelo instalador dela.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1592"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1596"/>
         <source>Did not answer: the apps kept from last time are shown.</source>
         <translation>Não respondeu: são mostradas as apps guardadas da última vez.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1718"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1722"/>
         <source>The catalog&apos;s address</source>
         <translation>Endereço do catálogo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="463"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="464"/>
         <source>Search apps</source>
         <translation>Procurar apps</translation>
     </message>
@@ -12411,66 +12431,66 @@
         <translation>%1 mil</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="292"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="293"/>
         <source>still reading…</source>
         <translation>ainda a ler…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="382"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="383"/>
         <source>Ordering by downloads: the store is busy, waiting… %1 of %2</source>
         <translation>A ordenar pelas mais descarregadas: a loja está ocupada, à espera… %1 de %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="383"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="384"/>
         <source>Ordering by downloads… %1 of %2</source>
         <translation>A ordenar pelas mais descarregadas… %1 de %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="480"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="481"/>
         <source>Showing only the apps for the %1. Click again to show those for both consoles.</source>
         <translation>A mostrar só as apps para a %1. Clica outra vez para mostrar as das duas consolas.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="481"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="482"/>
         <source>Show only the apps for the %1</source>
         <translation>Mostrar só as apps para a %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="497"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="498"/>
         <source>All</source>
         <translation>Todas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="498"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="499"/>
         <source>Installed</source>
         <comment>filter: the apps installed</comment>
         <translation>Instaladas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="499"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="500"/>
         <source>Updates</source>
         <translation>Atualizações</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="445"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="446"/>
         <source>On this PC</source>
         <translation>Neste PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="598"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="599"/>
         <source>Coming soon</source>
         <translation>Em breve</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="588"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="727"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1003"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="589"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="728"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1004"/>
         <source>Update</source>
         <translation>Atualização</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="599"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1003"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="600"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1004"/>
         <source>Installed</source>
         <comment>one app</comment>
         <translation>Instalada</translation>
@@ -12487,7 +12507,7 @@
         <translation>pt_PT</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/StoreView.qml" line="291"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="292"/>
         <source>%n app(s), the most downloaded first</source>
         <translation>
             <numerusform>%n aplicação, as mais descarregadas primeiro</numerusform>
@@ -12495,199 +12515,199 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="346"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="347"/>
         <source>Sources</source>
         <translation>Fontes</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="365"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="366"/>
         <source>%1 did not answer: its apps are the ones kept from last time.</source>
         <translation>%1 não respondeu: as apps dela são as guardadas da última vez.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="405"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="406"/>
         <source>Open the settings</source>
         <translation>Abrir as definições</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="441"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="442"/>
         <source>Catalog</source>
         <translation>Catálogo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="659"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="789"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="660"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="790"/>
         <source>Change…</source>
         <translation>Alterar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="667"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="782"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="668"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="783"/>
         <source>Install a file…</source>
         <translation>Instalar um ficheiro…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="695"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="696"/>
         <source>Not an app archive: %1</source>
         <translation>Não é um arquivo de app: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="719"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="720"/>
         <source>Newer than on the PS5 (%1)</source>
         <translation>Mais recente do que na PS5 (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="720"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="721"/>
         <source>On the PS5</source>
         <translation>Na PS5</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="770"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="771"/>
         <source>Reading the folder…</source>
         <translation>A ler a pasta…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="773"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="774"/>
         <source>Nothing here.</source>
         <translation>Nada aqui.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="810"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="811"/>
         <source>Show all</source>
         <translation>Mostrar tudo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="848"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="849"/>
         <source>An archive of this PC installs the same way, as its folder in /data/homebrew; being your own file, nothing checks it against the catalog. Only install what you trust.</source>
         <translation>Um arquivo deste PC instala-se da mesma forma, como a pasta dele em /data/homebrew; sendo um ficheiro teu, nada o verifica com o catálogo. Instala só o que é de confiança.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="850"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="851"/>
         <source>prosperostore.net&apos;s apps install as their folder in /data/homebrew on a PS5, checked against the catalog first; ShadowMountPlus (with kstuff) puts them on the home screen. A store&apos;s packages are downloaded to this PC (checked against their MD5 when the store has one) and installed through the queue on the console in use. The apps are their authors&apos; work, under their own licences.</source>
         <translation>As apps do prosperostore.net instalam-se, cada uma, como uma pasta em /data/homebrew numa PS5, verificadas primeiro com o catálogo; o ShadowMountPlus (com o kstuff) põe-nas no ecrã inicial. Os pacotes de uma loja são descarregados para este PC (verificados com o MD5 quando a loja o tem) e instalados pela fila na consola em uso. As apps são trabalho dos respetivos autores, com as licenças deles.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="872"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="873"/>
         <source>ShadowMountPlus registered it: it is on the home screen (at the end, or in the game library). If not, restart the console once.</source>
         <translation>O ShadowMountPlus registou-a: está no ecrã inicial (no fim, ou na biblioteca de jogos). Se não estiver, reinicia a consola uma vez.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="875"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="876"/>
         <source>ShadowMountPlus saw it while its files were still changing; it looks again every 15 seconds.</source>
         <translation>O ShadowMountPlus viu-a quando os ficheiros ainda estavam a mudar; volta a ver a cada 15 segundos.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="878"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="879"/>
         <source>ShadowMountPlus cannot read its sce_sys/param.json. Install it again.</source>
         <translation>O ShadowMountPlus não consegue ler o sce_sys/param.json dela. Instala-a outra vez.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="880"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="881"/>
         <source>The console refused to register it%1. The app may need a newer ShadowMountPlus (see its notes above); update it and install again.</source>
         <translation>A consola recusou registá-la%1. A app pode precisar de um ShadowMountPlus mais recente (vê as notas dela acima); atualiza-o e instala outra vez.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="885"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="886"/>
         <source>ShadowMountPlus had given up on it after failed tries; it was asked to try again now.</source>
         <translation>O ShadowMountPlus tinha desistido dela depois de tentativas falhadas; foi-lhe pedido para tentar outra vez agora.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="886"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="887"/>
         <source>ShadowMountPlus gave up on it after failed tries. Restart the console, or let OrbisLink ask it to try again: api_bind_address=0.0.0.0 in /data/shadowmount/config.ini.</source>
         <translation>O ShadowMountPlus desistiu dela depois de tentativas falhadas. Reinicia a consola, ou deixa o OrbisLink pedir-lhe para tentar outra vez: api_bind_address=0.0.0.0 no /data/shadowmount/config.ini.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="890"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="891"/>
         <source>Another copy with the same title ID is in a folder ShadowMountPlus checks (another drive, or etaHEN/games): ShadowMountPlus keeps that one. Remove one of them.</source>
         <translation>Há outra cópia com o mesmo ID de título numa pasta que o ShadowMountPlus vê (outro disco, ou etaHEN/games): o ShadowMountPlus fica com essa. Remove uma delas.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="893"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="894"/>
         <source>ShadowMountPlus has not mentioned it. Is it running? (&quot;ShadowMount+&quot; shows on the console when it starts.) It checks /data/homebrew every 15 seconds.</source>
         <translation>O ShadowMountPlus ainda não falou dela. Está a correr? (Aparece &quot;ShadowMount+&quot; na consola quando arranca.) Ele vê o /data/homebrew a cada 15 segundos.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="896"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="897"/>
         <source>This PS5 has no ShadowMountPlus log: it is not installed, or its log is off. It is what puts these apps on the home screen.</source>
         <translation>Esta PS5 não tem registo do ShadowMountPlus: não está instalado, ou o registo está desligado. É ele que põe estas apps no ecrã inicial.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="899"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="900"/>
         <source>This PS5&apos;s FTP is not answering.</source>
         <translation>O FTP desta PS5 não está a responder.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="919"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="920"/>
         <source>Stays inside the app sandbox.</source>
         <translation>Fica dentro da sandbox das apps.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="920"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="921"/>
         <source>Leaves the app sandbox (it uses the jailbreak&apos;s kernel access).</source>
         <translation>Sai da sandbox das apps (usa o acesso ao kernel do jailbreak).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="921"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="922"/>
         <source>Whether it leaves the app sandbox is not clear.</source>
         <translation>Não é claro se sai da sandbox das apps.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1021"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1022"/>
         <source>Downloaded %1 times</source>
         <translation>Descarregada %1 vezes</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1023"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1024"/>
         <source>Updated %1</source>
         <translation>Atualizada a %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1025"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1026"/>
         <source>Licence: %1</source>
         <translation>Licença: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1027"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1028"/>
         <source>Installed: %1 · an update is out</source>
         <translation>Instalada: %1 · há uma atualização</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1028"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1029"/>
         <source>Installed on %1</source>
         <translation>Instalada na %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1087"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1088"/>
         <source>Not on the home screen?</source>
         <translation>Não aparece no ecrã inicial?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1039"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1040"/>
         <source>A pre-release: it may not be finished.</source>
         <translation>Uma versão de testes: pode não estar acabada.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1199"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1200"/>
         <source>In the stores</source>
         <translation>Nas lojas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1220"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1221"/>
         <source>PS4 firmware %1</source>
         <translation>firmware PS4 %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1165"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1166"/>
         <source>On the console</source>
         <translation>Na consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="932"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="933"/>
         <source>Uses the network.</source>
         <translation>Usa a rede.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/StoreView.qml" line="934"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="935"/>
         <source>Starts %n helper payload(s)</source>
         <translation>
             <numerusform>Arranca %n payload auxiliar</numerusform>
@@ -12695,7 +12715,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/StoreView.qml" line="936"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="937"/>
         <source>(%n not reviewed by the catalog)</source>
         <translation>
             <numerusform>(%n não revisto pelo catálogo)</numerusform>
@@ -12703,100 +12723,100 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="938"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="939"/>
         <source>Reaches: %1</source>
         <translation>Acede a: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="940"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="941"/>
         <source>The catalog has not looked into what it does yet.</source>
         <translation>O catálogo ainda não analisou o que ela faz.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1235"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1236"/>
         <source>What&apos;s new</source>
         <translation>O que há de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1257"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1258"/>
         <source>Source code</source>
         <translation>Código-fonte</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1265"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1266"/>
         <source>Catalog page</source>
         <translation>Página no catálogo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1273"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1274"/>
         <source>Release</source>
         <translation>Versão publicada</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1095"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1356"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1096"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1357"/>
         <source>Remove</source>
         <translation>Remover</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1353"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1354"/>
         <source>Its folder is deleted from the console. ShadowMountPlus then takes it off the home screen; if ShadowMountPlus is not running, the icon stays until it next runs. Its saved data stays on the console.</source>
         <translation>A pasta dele é apagada da consola. Depois, o ShadowMountPlus tira-o do ecrã inicial; se o ShadowMountPlus não estiver a correr, o ícone fica até ele voltar a correr. Os dados guardados dele ficam na consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1347"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1348"/>
         <source>Remove %1?</source>
         <translation>Remover %1?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="579"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1073"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1412"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1478"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1757"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="580"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1074"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1413"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1482"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1761"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1300"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1702"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1301"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1706"/>
         <source>Close</source>
         <translation>Fechar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1051"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1052"/>
         <source>Update on %1</source>
         <translation>Atualizar na %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1393"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1394"/>
         <source>Replace %1?</source>
         <translation>Substituir %1?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1400"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1401"/>
         <source>%1 is installed on %2, and the console does not install a package over itself. Once the new version is downloaded and checked, OrbisLink removes the installed one (with its update, if it has one), then installs the new one. If the app keeps saved data, back it up first.</source>
         <translation>%1 está instalado em %2, e a consola não instala um pacote por cima de si próprio. Depois de a nova versão ser transferida e verificada, o OrbisLink remove a instalada (com a atualização dela, se tiver), e depois instala a nova. Se a app guarda dados, faz primeiro uma cópia de segurança.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1417"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1418"/>
         <source>Replace</source>
         <translation>Substituir</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1437"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1441"/>
         <source>Install %1 from which store?</source>
         <translation>Instalar %1 de que loja?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1444"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1448"/>
         <source>It is in more than one store. Each has its own copy, and it goes on %1 from the one you pick.</source>
         <translation>Está em mais do que uma loja. Cada uma tem uma cópia própria, e vai para a %1 a partir da que escolheres.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="326"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="803"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1490"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="327"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="804"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1494"/>
         <source>Stores</source>
         <translation>Lojas</translation>
     </message>
@@ -12807,88 +12827,88 @@
         <translation>%1 descargas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="287"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="288"/>
         <source>App archives in a folder on this PC</source>
         <translation>Arquivos de apps numa pasta deste PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="290"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="771"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="291"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="772"/>
         <source>The catalog could not be read</source>
         <translation>Não foi possível ler o catálogo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="496"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="497"/>
         <source>Which apps</source>
         <translation>Que apps</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="507"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="508"/>
         <source>All kinds</source>
         <translation>Todos os tipos</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="646"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="647"/>
         <source>Folder</source>
         <translation>Pasta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="770"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="771"/>
         <source>No app archives (.zip) in this folder</source>
         <translation>Não há arquivos de apps (.zip) nesta pasta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="774"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="775"/>
         <source>Choose another folder, or install a file from anywhere on this PC.</source>
         <translation>Escolhe outra pasta, ou instala um ficheiro de qualquer sítio deste PC.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="796"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="797"/>
         <source>Try again</source>
         <translation>Tentar de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1008"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1009"/>
         <source>Pre-release</source>
         <translation>Pré-lançamento</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1137"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1138"/>
         <source>Its details could not be read.</source>
         <translation>Não foi possível ler os detalhes.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1321"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1322"/>
         <source>Details</source>
         <translation>Detalhes</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1336"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1337"/>
         <source>Remove…</source>
         <translation>Remover…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1397"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1398"/>
         <source>Two apps use the ID %1, and %2 keeps only one of them. If the one installed is the other app, this one takes its place and uses the same saved data.</source>
         <translation>Há duas apps com o ID %1, e %2 só fica com uma delas. Se a que está instalada é a outra, esta ocupa o lugar dela e usa os mesmos dados guardados.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1522"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1526"/>
         <source>The apps of every store turned on are shown together; an app in more than one shows each store&apos;s tag, and installing it asks which to take it from.</source>
         <translation>As apps de todas as lojas ligadas aparecem juntas; uma app que está em mais do que uma mostra a etiqueta de cada loja, e ao instalá-la é perguntado de qual se descarrega.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1579"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1583"/>
         <source>signed catalog · PS5 app folders</source>
         <translation>catálogo assinado · pastas de apps para PS5</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1579"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1583"/>
         <source>packages · PS4 and PS5</source>
         <translation>pacotes · PS4 e PS5</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/StoreView.qml" line="1581"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1585"/>
         <source>%n app(s)</source>
         <translation>
             <numerusform>%n app</numerusform>
@@ -12896,118 +12916,118 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1608"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1612"/>
         <source>Mirror ✓</source>
         <translation>Espelho ✓</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1608"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1612"/>
         <source>Mirror…</source>
         <translation>Espelho…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1610"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1614"/>
         <source>A mirror of the catalog, tried first</source>
         <translation>Um espelho do catálogo, tentado primeiro</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1619"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1623"/>
         <source>Shown: click to leave its apps out</source>
         <translation>Mostrada: clica para deixar as apps dela de fora</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1620"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1624"/>
         <source>Left out: click to show its apps</source>
         <translation>De fora: clica para mostrar as apps dela</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1630"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1634"/>
         <source>Take this store away</source>
         <translation>Tirar esta loja</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1643"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1647"/>
         <source>Add a store</source>
         <translation>Adicionar uma loja</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1648"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1652"/>
         <source>The address of a Homebrew Store (the one whose store.db the PS4&apos;s Homebrew Store reads, as PKG-Zone&apos;s). Its apps are its own: nothing signs them, so only add stores you trust.</source>
         <translation>O endereço de uma Homebrew Store (aquele cujo store.db a Homebrew Store da PS4 lê, como o da PKG-Zone). As apps são dela: nada as assina, por isso adiciona só lojas em que confias.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1672"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1676"/>
         <source>Name (optional)</source>
         <translation>Nome (opcional)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1680"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1684"/>
         <source>Looking…</source>
         <translation>A verificar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1680"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1684"/>
         <source>Add</source>
         <translation>Adicionar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1685"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1741"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1689"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1745"/>
         <source>That is not an http(s) address.</source>
         <translation>Isso não é um endereço http(s).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1727"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1731"/>
         <source>A mirror of the catalog, tried before the built-in addresses. Whatever it serves is checked against the catalog&apos;s signature, as always: a mirror cannot change the apps. Empty, the built-in addresses alone.</source>
         <translation>Um espelho do catálogo, experimentado antes dos endereços de origem. O que servir é verificado com a assinatura do catálogo, como sempre: um espelho não consegue alterar as apps. Vazio, só os endereços de origem.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1749"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1753"/>
         <source>Built-in addresses</source>
         <translation>Endereços de origem</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1761"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1765"/>
         <source>Save</source>
         <translation>Guardar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1775"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1779"/>
         <source>The folder with your app archives</source>
         <translation>A pasta com os teus arquivos de apps</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1781"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1785"/>
         <source>An app archive to install</source>
         <translation>Um arquivo de app para instalar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1783"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1787"/>
         <source>App archives (*.zip)</source>
         <translation>Arquivos de apps (*.zip)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="728"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1052"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1328"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="729"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1053"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1329"/>
         <source>Install again</source>
         <translation>Instalar outra vez</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1053"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1054"/>
         <source>Install on %1</source>
         <translation>Instalar na %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="588"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="728"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1053"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1470"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="589"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="729"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1054"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1474"/>
         <source>Install</source>
         <translation>Instalar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1374"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1375"/>
         <source>no FTP</source>
         <translation>sem FTP</translation>
     </message>
@@ -18377,156 +18397,156 @@ A instalação fica à espera na fila e continua sozinha quando um deles respond
 <context>
     <name>orbislink::StoreController</name>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="195"/>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1816"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="200"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1823"/>
         <source>Homebrew store</source>
         <translation>Loja de homebrew</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="338"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="343"/>
         <source>Downloading…</source>
         <translation>A transferir…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="339"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="344"/>
         <source>Checking the download…</source>
         <translation>A verificar a transferência…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="340"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="345"/>
         <source>Removing the old version…</source>
         <translation>A remover a versão antiga…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="341"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="346"/>
         <source>Copying to the PS5…</source>
         <translation>A copiar para a PS5…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="342"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="347"/>
         <source>Putting it in place…</source>
         <translation>A pôr no sítio…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="376"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="381"/>
         <source>Coming soon</source>
         <translation>Em breve</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="378"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="383"/>
         <source>Not an app folder</source>
         <translation>Não é uma pasta de app</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="381"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="386"/>
         <source>For the PS5: an app folder ShadowMountPlus puts on its home screen</source>
         <translation>Para a PS5: uma pasta de app que o ShadowMountPlus põe no ecrã inicial dela</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="382"/>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="411"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="387"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="416"/>
         <source>For the PS5</source>
         <translation>Para a PS5</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="398"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="403"/>
         <source>For the PS4: the store does not say it runs on the PS5</source>
         <translation>Para a PS4: a loja não diz que corre na PS5</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="399"/>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="405"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="404"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="410"/>
         <source>For the PS4</source>
         <translation>Para a PS4</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="403"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="408"/>
         <source>Its PS5 build (%1) is not the package the store hands out</source>
         <translation>A versão para PS5 (%1) não é o pacote que a loja dá</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="597"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="604"/>
         <source>Its address is not an http(s) one.</source>
         <translation>O endereço não é http(s).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="619"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="626"/>
         <source>it answered HTTP %1</source>
         <translation>respondeu HTTP %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="621"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="628"/>
         <source>what it sent is not a store&apos;s database</source>
         <translation>o que enviou não é a base de dados de uma loja</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="623"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="630"/>
         <source>its database does not match the MD5 it gives</source>
         <translation>a base de dados não bate certo com o MD5 que indica</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="625"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="632"/>
         <source>its database could not be kept on this PC</source>
         <translation>não foi possível guardar a base de dados neste PC</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="638"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="645"/>
         <source>its database cannot be read: %1</source>
         <translation>não é possível ler a base de dados: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1276"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1283"/>
         <source>Getting %1…</source>
         <translation>A obter %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1288"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1295"/>
         <source>%1: its details could not be read: %2</source>
         <translation>%1: não foi possível ler os detalhes: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1290"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1297"/>
         <source>%1 is not offered as an app folder, which is what the app installs.</source>
         <translation>%1 não está disponível como pasta de app, que é o que a app instala.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1311"/>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1374"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1318"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1381"/>
         <source>Installing %1 was cancelled.</source>
         <translation>A instalação de %1 foi cancelada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1312"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1319"/>
         <source>%1 could not be downloaded: %2</source>
         <translation>Não foi possível descarregar %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1322"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1329"/>
         <source>The download of %1 is not the one the catalog vouches for (its checksum differs): it was not installed.</source>
         <translation>A transferência de %1 não é a que o catálogo garante (o checksum é diferente): não foi instalada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1375"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1382"/>
         <source>%1 could not be installed: %2</source>
         <translation>Não foi possível instalar %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1386"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1393"/>
         <source>%1 is on %2 (%3).</source>
         <translation>%1 está na %2 (%3).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1388"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1395"/>
         <source>ShadowMountPlus puts it on the home screen now.</source>
         <translation>O ShadowMountPlus põe-na já no ecrã inicial.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1389"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1396"/>
         <source>ShadowMountPlus puts it on the home screen at its next scan, within a minute; if it does not, &quot;Not on the home screen?&quot; in its window says why.</source>
         <translation>O ShadowMountPlus põe-na no ecrã inicial na próxima procura, dentro de um minuto; se não aparecer, &quot;Não aparece no ecrã inicial?&quot; na janela dela diz porquê.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1392"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1399"/>
         <source>Your files in its folder (%n) went on into the new version.</source>
         <translation>
             <numerusform>O teu ficheiro na pasta dela (%n) passou para a versão nova.</numerusform>
@@ -18534,72 +18554,72 @@ A instalação fica à espera na fila e continua sozinha quando um deles respond
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1399"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1406"/>
         <source>Some files of the earlier version could not be moved to the new one. They are still on the console: %1</source>
         <translation>Alguns ficheiros da versão anterior não puderam passar para a nova. Continuam na consola: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1403"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1410"/>
         <source>The console&apos;s FTP cannot set permissions: if the app does not start (CE-107750-0), set its folder and everything in it to 777.</source>
         <translation>O FTP da consola não consegue mudar permissões: se a app não arrancar (CE-107750-0), põe a pasta dela e tudo o que tem dentro a 777.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1425"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1432"/>
         <source>Getting %1 from %2…</source>
         <translation>A obter %1 de %2…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1466"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1473"/>
         <source>Getting %1 was cancelled.</source>
         <translation>A obtenção de %1 foi cancelada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1467"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1474"/>
         <source>%1 could not be downloaded from %2: %3</source>
         <translation>Não foi possível descarregar %1 de %2: %3</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1476"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1483"/>
         <source>The download of %1 is not the one %2 lists (its MD5 differs): it was not installed.</source>
         <translation>O download de %1 não é o que a %2 indica (o MD5 é diferente): não foi instalado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1490"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1497"/>
         <source>What %1 sent for %2 is not a package: it was not installed.</source>
         <translation>O que a %1 enviou para %2 não é um pacote: não foi instalado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1496"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1503"/>
         <source>%1 could not be put in %2.</source>
         <translation>Não foi possível pôr %1 em %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1505"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1512"/>
         <source>%1 was downloaded to %2 and is in the queue, to install on %3.</source>
         <translation>%1 foi descarregado para %2 e está na fila, para instalar na %3.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1521"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1528"/>
         <source>The installed version of %1 could not be removed, so the new one cannot go on (the console does not install a package over itself): %2. Delete it on the console, then try again.</source>
         <translation>Não foi possível remover a versão instalada de %1, por isso a nova não pode ser instalada (a consola não instala um pacote por cima de si próprio): %2. Apaga-a na consola e tenta de novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1582"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1589"/>
         <source>%1 is in the list already.</source>
         <translation>A %1 já está na lista.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1619"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1626"/>
         <source>That is a copy of prosperostore.net&apos;s catalog: it is now the catalog&apos;s mirror, checked against its signature as always.</source>
         <translation>Isso é uma cópia do catálogo do prosperostore.net: passa a ser o espelho do catálogo, verificado com a assinatura dele como sempre.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1623"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1630"/>
         <source>No store answers there: %1</source>
         <translation>Nenhuma loja responde aí: %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1629"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1636"/>
         <source>%1 was added, with %n app(s).</source>
         <translation>
             <numerusform>A %1 foi adicionada, com %n app.</numerusform>
@@ -18607,32 +18627,32 @@ A instalação fica à espera na fila e continua sozinha quando um deles respond
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1816"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1823"/>
         <source>%1 cannot be installed: %2</source>
         <translation>%1 não pode ser instalado: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1829"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1843"/>
         <source>Installing %1…</source>
         <translation>A instalar %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1854"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1868"/>
         <source>Removing %1…</source>
         <translation>A remover %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1865"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1879"/>
         <source>%1 could not be removed: %2</source>
         <translation>Não foi possível remover %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1867"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1881"/>
         <source>%1 was removed from %2.</source>
         <translation>%1 foi removida da %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/store_controller.cpp" line="1869"/>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1883"/>
         <source>%1&apos;s folder was removed from %2. Its icon goes when ShadowMountPlus removes missing games; or delete it on the console.</source>
         <translation>A pasta de %1 foi removida da %2. O ícone desaparece quando o ShadowMountPlus remover os jogos em falta; ou apaga-o na consola.</translation>
     </message>

@@ -115,13 +115,14 @@ struct NewFolder
 // What the user put in the app's folder — games, saves, settings: what the
 // new archive does not have — goes on into the new folder, as copying the
 // new version over the old one would keep it. What cannot be moved, or
-// looked at, stays where it is, and is named in `left`.
+// looked at, or is behind a link, stays where it is, and is named in `left`.
 void carryOver(StoreRemote &remote, const std::string &from, const std::string &relative, NewFolder *to,
 	std::vector<std::string> *left)
 {
+	const std::string here = relative.empty() ? from : from + "/" + relative;
 	std::vector<FtpEntry> entries;
 	std::string why;
-	if(!remote.list(relative.empty() ? from : from + "/" + relative, &entries, &why))
+	if(!remote.list(here, &entries, &why) || (!entries.empty() && !remote.isRealFolder(here)))
 	{
 		left->push_back(relative);
 		to->taken.insert(relative);
@@ -135,7 +136,7 @@ void carryOver(StoreRemote &remote, const std::string &from, const std::string &
 		const bool folder = to->folders.count(child) > 0;
 		if(folder && entry.isDirectory)
 			carryOver(remote, from, child, to, left);
-		else if(!folder && !entry.isDirectory && to->files.count(child))
+		else if(!folder && !entry.isDirectory && !entry.isSymlink && to->files.count(child))
 			continue; // the new version's own
 		else if(!folder && !to->files.count(child) && !to->isTaken(child))
 		{
@@ -160,8 +161,11 @@ int numberAfter(const std::string &name, const std::string &prefix)
 
 bool removeRemoteTree(StoreRemote &remote, const std::string &path, std::string *error)
 {
+	bool full = false;
+	if(remote.removeFolderOrLink(path, error, &full))
+		return true;
 	std::vector<FtpEntry> entries;
-	if(!remote.list(path, &entries, error))
+	if(!full || !remote.list(path, &entries, error))
 		return false;
 	for(const FtpEntry &entry : entries)
 	{
@@ -171,7 +175,7 @@ bool removeRemoteTree(StoreRemote &remote, const std::string &path, std::string 
 		if(entry.isDirectory ? !removeRemoteTree(remote, child, error) : !remote.removeFile(child, error))
 			return false;
 	}
-	return remote.removeDirectory(path, error);
+	return remote.removeFolderOrLink(path, error, &full);
 }
 
 StoreInstaller::StoreInstaller(std::string installRoot) : installRoot_(std::move(installRoot)) {}

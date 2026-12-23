@@ -127,6 +127,9 @@ public:
 			FtpEntry item;
 			item.name = entry.path().filename().string();
 			item.path = dir + "/" + item.name;
+			// What a link leads to, as ftpsrv's stat() has it; one that leads nowhere is not listed.
+			if(!entry.exists())
+				continue;
 			item.isDirectory = entry.is_directory();
 			item.size = item.isDirectory ? 0 : static_cast<int64_t>(entry.file_size());
 			const bool open = opened_.count(item.path) > 0;
@@ -195,12 +198,21 @@ public:
 			return false;
 		return fs::remove(at(path), ignored);
 	}
-	bool removeDirectory(const std::string &path, std::string *) override
+	// As FtpClient's with ftpsrv: remove() takes a link or an empty folder.
+	bool removeFolderOrLink(const std::string &path, std::string *error, bool *full) override
 	{
-		std::error_code ignored;
+		*full = false;
 		if(asked("rmdir", path) == Answer::Refused)
 			return false;
-		return fs::remove(at(path), ignored);
+		if(path != mounted && removeFile(path, error))
+			return true;
+		*full = isRealFolder(path);
+		return false;
+	}
+	bool isRealFolder(const std::string &path) override
+	{
+		return asked("rmdir", path) != Answer::Refused && path != mounted
+			&& fs::is_directory(fs::symlink_status(at(path)));
 	}
 	bool chmod(const std::string &path, const std::string &, std::string *) override
 	{
@@ -212,6 +224,7 @@ public:
 	}
 
 	bool chmodWorks = true;
+	std::string mounted; // a folder with something mounted on it
 	int chmods = 0;
 	int uploads = 0;
 
@@ -588,8 +601,11 @@ ORBISLINK_TEST(a_file_is_told_where_it_is_when_the_connection_goes_while_it_move
 		return lost ? Answer::Refused : Answer::Done;
 	};
 	CHECK(on.update());
-	CHECK_EQ(on.report.left.size(), size_t(1));
-	CHECK_EQ(readAll(on.console.at(on.report.left[0])), std::string("user save"));
+	// Listed after it, a folder of the copy may be out of reach, and named too.
+	const auto told = std::find_if(on.report.left.begin(), on.report.left.end(),
+		[](const std::string &name) { return has(name, "save.dat"); });
+	CHECK(told != on.report.left.end());
+	CHECK_EQ(readAll(on.console.at(*told)), std::string("user save"));
 	on.console.answer = nullptr;
 	CHECK(on.update());
 	CHECK_EQ(readAll(on.app / "data/save.dat"), std::string("user save"));
@@ -773,6 +789,90 @@ ORBISLINK_TEST(an_app_goes_into_place_whole_and_open_to_everyone)
 	CHECK(installer.uninstall(console, "PPSA99999", &error));
 	CHECK(!installer.uninstall(console, "../etc", &error));
 	fs::remove_all(dir);
+}
+
+// ftpsrv lists a link to a folder, and a mounted folder, as a plain folder.
+struct LinkedApp
+{
+	fs::path dir = scratch();
+	fs::path root = dir / "console";
+	fs::path app = root / "data/homebrew/PPSA99999";
+	fs::path usb = root / "mnt/usb0";
+	std::string zip = writeBytes(dir / "app.zip", store_fixtures::kAppZip, sizeof(store_fixtures::kAppZip));
+	TestConsole console{root};
+	StoreInstaller installer;
+	std::string error;
+	InstallReport report;
+
+	LinkedApp()
+	{
+		fs::create_directories(root / "data");
+		fs::create_directories(usb / "roms/more");
+		fs::create_directories(usb / "saves");
+		std::ofstream(usb / "roms/more/game.bin") << "game";
+		std::ofstream(usb / "saves/save.dat") << "user save";
+		CHECK(update());
+	}
+	~LinkedApp() { fs::remove_all(dir); }
+	bool update()
+	{
+		report = InstallReport();
+		return installer.install(console, zip, "PPSA99999", (dir / "work").string(), nullptr, &error, &report);
+	}
+	bool usbUntouched() const
+	{
+		return readAll(usb / "roms/more/game.bin") == "game" && readAll(usb / "saves/save.dat") == "user save";
+	}
+};
+
+#ifndef _WIN32 // making a link there takes a privilege
+ORBISLINK_TEST(what_a_link_in_an_app_leads_to_is_never_touched)
+{
+	LinkedApp on;
+	fs::create_directory_symlink(on.usb / "roms", on.app / "roms");
+	// Of a name the new version has a folder of: the link stays in the copy.
+	fs::remove_all(on.app / "data");
+	fs::create_directory_symlink(on.usb / "saves", on.app / "data");
+	for(int i = 0; i < 3; ++i)
+	{
+		CHECK(on.update());
+		CHECK_EQ(on.report.left.size(), size_t(i == 0 ? 1 : 0));
+		CHECK(on.usbUntouched());
+		CHECK(fs::is_symlink(on.app / "roms"));
+		CHECK(fs::exists(on.app / "data/readme.txt"));
+	}
+	CHECK(fs::is_symlink(on.root / "data/orbislink/previous/PPSA99999-1/data"));
+	CHECK(on.installer.uninstall(on.console, "PPSA99999", &on.error));
+	CHECK(!fs::exists(on.app));
+	CHECK(on.usbUntouched());
+}
+
+ORBISLINK_TEST(an_app_folder_that_is_a_link_goes_as_a_link)
+{
+	LinkedApp on;
+	fs::remove_all(on.app);
+	fs::create_directory_symlink(on.usb, on.app);
+	CHECK(on.update());
+	CHECK_EQ(on.report.left.size(), size_t(1)); // the link, which stays whole
+	CHECK(fs::is_symlink(on.console.at(on.report.left[0])));
+	CHECK(on.usbUntouched());
+	CHECK(fs::exists(on.app / "eboot.bin"));
+	fs::remove_all(on.app);
+	fs::create_directory_symlink(on.usb, on.app);
+	CHECK(on.installer.uninstall(on.console, "PPSA99999", &on.error));
+	CHECK(!fs::exists(fs::symlink_status(on.app)));
+	CHECK(on.usbUntouched());
+}
+#endif
+
+ORBISLINK_TEST(a_folder_mounted_in_an_app_stops_its_removal)
+{
+	LinkedApp on;
+	fs::create_directories(on.app / "game");
+	std::ofstream(on.app / "game/eboot.bin") << "mounted";
+	on.console.mounted = "/data/homebrew/PPSA99999/game";
+	CHECK(!on.installer.uninstall(on.console, "PPSA99999", &on.error));
+	CHECK_EQ(readAll(on.app / "game/eboot.bin"), std::string("mounted"));
 }
 
 ORBISLINK_TEST(the_app_folder_is_found_deeper_in_the_archive)

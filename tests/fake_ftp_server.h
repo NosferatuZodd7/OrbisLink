@@ -46,6 +46,14 @@ public:
 		bool brokenRead = false;   // RETR of a file that is there: 451
 		int64_t dropEvery = -1;    // each STOR/APPE: the data connection cut after this many bytes (426)
 		bool busyAfterDrop = false; // the first SIZE after such a cut: 421, and the connection closed
+		bool machine = false;      // offers MLSD, and is then asked it instead of LIST
+		// ftpsrv lists with stat(): a link to a folder is a folder like any
+		// other. With this, as a server that uses lstat() lists it.
+		bool marksLinks = false;
+		bool keepsLinks = false;   // DELE of a link refused
+		bool ownWords = false;     // a refused DELE or RMD does not say why
+		bool later = false;        // a refused DELE or RMD answers 450, not 550
+		bool disks = false;        // no rename from one top folder, or mounted folder, to another
 	};
 
 	FakeFtpServer()
@@ -105,6 +113,24 @@ public:
 			if(slash == std::string::npos)
 				break;
 		}
+	}
+	// A symbolic link to a folder.
+	void putLink(const std::string &path, const std::string &target)
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		links_[path] = target;
+	}
+	bool hasLink(const std::string &path) const
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		return links_.count(path) > 0;
+	}
+	// Something mounted on a folder: no removal takes it, no rename moves it.
+	void mountOn(const std::string &path)
+	{
+		makeFolder(path);
+		std::lock_guard<std::mutex> lock(mutex_);
+		mounts_.insert(path);
 	}
 	bool hasFile(const std::string &path) const
 	{
@@ -224,6 +250,54 @@ private:
 		return path.empty() ? "/" : path;
 	}
 
+	// Where `path` is, through the links on the way to it.
+	std::string throughLinks(std::string path) const
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		for(size_t slash = path.find('/', 1); slash != std::string::npos; slash = path.find('/', slash + 1))
+		{
+			const auto link = links_.find(path.substr(0, slash));
+			if(link == links_.end())
+				continue;
+			path = link->second + path.substr(slash);
+			slash = 0;
+		}
+		return path;
+	}
+
+	// The disk a path is on: its top folder, or the folder mounted there.
+	std::string diskOf(const std::string &path) const
+	{
+		std::string disk = path.substr(0, path.find('/', 1));
+		for(const std::string &mount : mounts_)
+			if(path == mount || path.rfind(mount + "/", 0) == 0)
+				disk = mount;
+		return disk;
+	}
+
+	// Why the system refuses to delete what is there, "" when it does not:
+	// remove() for DELE, which takes a file, a link or an empty folder, and
+	// rmdir() for RMD, as ftpsrv has them.
+	std::string deleted(const std::string &path, bool rmdir)
+	{
+		if(links_.count(path))
+			return rmdir ? "Not a directory" : faults_.keepsLinks ? "Operation not permitted"
+				: links_.erase(path) ? "" : "No such file or directory";
+		if(files_.count(path))
+			return rmdir ? "Not a directory" : files_.erase(path) ? "" : "No such file or directory";
+		if(!folders_.count(path))
+			return "No such file or directory";
+		if(path == "/" || mounts_.count(path))
+			return "Device busy";
+		const auto inside = [&](const std::string &other) { return other.rfind(path + "/", 0) == 0; };
+		if(std::any_of(files_.begin(), files_.end(), [&](const auto &entry) { return inside(entry.first); })
+			|| std::any_of(links_.begin(), links_.end(), [&](const auto &entry) { return inside(entry.first); })
+			|| std::any_of(folders_.begin(), folders_.end(), inside))
+			return "Directory not empty";
+		folders_.erase(path);
+		return "";
+	}
+
 	static std::string parentOf(const std::string &path)
 	{
 		const size_t slash = path.find_last_of('/');
@@ -282,7 +356,13 @@ private:
 			std::string verb = line.substr(0, space);
 			std::transform(verb.begin(), verb.end(), verb.begin(), [](unsigned char c) { return std::toupper(c); });
 			const std::string argument = space == std::string::npos ? std::string() : line.substr(space + 1);
-			const std::string path = normalize(cwd, argument);
+			std::string path = throughLinks(normalize(cwd, argument));
+			// Only these take a link itself, the others what it leads to.
+			if(path != "/" && verb != "DELE" && verb != "RMD" && verb != "RNFR" && verb != "RNTO")
+			{
+				path = throughLinks(path + "/");
+				path.pop_back();
+			}
 			Faults faults;
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
@@ -319,7 +399,8 @@ private:
 			else if(verb == "TYPE" || verb == "MODE" || verb == "STRU" || verb == "OPTS" || verb == "NOOP")
 				reply(client, "200 ok");
 			else if(verb == "FEAT")
-				reply(client, "211-Features:\r\n SIZE\r\n REST STREAM\r\n211 End");
+				reply(client, std::string("211-Features:\r\n SIZE\r\n REST STREAM\r\n")
+					+ (faults.machine ? " MLSD\r\n" : "") + "211 End");
 			else if(verb == "EPSV" || verb == "PASV")
 			{
 				closeSocketHandle(passive);
@@ -447,7 +528,7 @@ private:
 				closeSocketHandle(data);
 				reply(client, "226 done");
 			}
-			else if(verb == "LIST" || verb == "NLST")
+			else if(verb == "LIST" || verb == "NLST" || (verb == "MLSD" && faults.machine))
 			{
 				const std::string folder = argument.empty() || argument[0] == '-' ? cwd : path;
 				reply(client, "150 here it comes");
@@ -458,16 +539,28 @@ private:
 				{
 					std::lock_guard<std::mutex> lock(mutex_);
 					const std::string prefix = folder == "/" ? "/" : folder + "/";
+					const auto add = [&](const std::string &other, char type, size_t size, const std::string &to) {
+						if(other.size() <= prefix.size() || other.rfind(prefix, 0) != 0
+							|| other.find('/', prefix.size()) != std::string::npos)
+							return;
+						const std::string name = other.substr(prefix.size());
+						if(verb == "MLSD")
+							listing += std::string("type=") + (type == 'd' ? "dir" : type == 'l' ? "OS.unix=slink" : "file")
+								+ ";size=" + std::to_string(size) + ";modify=20260101000000;UNIX.mode=0755; " + name;
+						else if(verb == "LIST")
+							listing += type + std::string("rwxr-xr-x 1 owner group ") + std::to_string(size)
+								+ " Jan 01 00:00 " + name + (type == 'l' ? " -> " + to : "");
+						else
+							listing += name;
+						listing += "\r\n";
+					};
 					for(const std::string &other : folders_)
-						if(other.size() > prefix.size() && other.rfind(prefix, 0) == 0
-							&& other.find('/', prefix.size()) == std::string::npos)
-							listing += verb == "NLST" ? other.substr(prefix.size()) + "\r\n"
-								: "drwxr-xr-x 1 owner group 0 Jan 01 00:00 " + other.substr(prefix.size()) + "\r\n";
+						add(other, 'd', 0, "");
+					for(const auto &[other, to] : links_)
+						if(faults.marksLinks || folders_.count(to)) // stat() of one that leads nowhere fails
+							add(other, faults.marksLinks ? 'l' : 'd', 0, to);
 					for(const auto &[other, bytes] : files_)
-						if(other.rfind(prefix, 0) == 0 && other.find('/', prefix.size()) == std::string::npos)
-							listing += verb == "NLST" ? other.substr(prefix.size()) + "\r\n"
-								: "-rw-r--r-- 1 owner group " + std::to_string(bytes.size()) + " Jan 01 00:00 "
-									+ other.substr(prefix.size()) + "\r\n";
+						add(other, '-', bytes.size(), "");
 				}
 				send(data, listing.data(), static_cast<int>(listing.size()), kFtpSendFlags);
 				closeSocketHandle(data);
@@ -486,13 +579,14 @@ private:
 			}
 			else if(verb == "RNFR")
 			{
-				renameFrom = exists(path, false) || exists(path, true) ? path : std::string();
+				renameFrom = exists(path, false) || exists(path, true) || hasLink(path) ? path : std::string();
 				reply(client, renameFrom.empty() ? "550 no such file" : "350 ready");
 			}
 			else if(verb == "RNTO")
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
-				if(renameFrom.empty() || folders_.count(path) || !folders_.count(parentOf(path)))
+				if(renameFrom.empty() || folders_.count(path) || !folders_.count(parentOf(path))
+					|| (faults.disks && diskOf(renameFrom) != diskOf(path)))
 					reply(client, "550 cannot rename");
 				else
 				{
@@ -522,25 +616,11 @@ private:
 				}
 				renameFrom.clear();
 			}
-			else if(verb == "DELE")
+			else if(verb == "DELE" || verb == "RMD")
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
-				reply(client, files_.erase(path) ? "250 deleted" : "550 no such file");
-			}
-			else if(verb == "RMD")
-			{
-				std::lock_guard<std::mutex> lock(mutex_);
-				const bool empty = std::none_of(files_.begin(), files_.end(),
-									   [&](const auto &entry) { return entry.first.rfind(path + "/", 0) == 0; })
-					&& std::none_of(folders_.begin(), folders_.end(),
-						[&](const std::string &other) { return other.rfind(path + "/", 0) == 0; });
-				if(folders_.count(path) && empty && path != "/")
-				{
-					folders_.erase(path);
-					reply(client, "250 removed");
-				}
-				else
-					reply(client, "550 not removed");
+				const std::string why = deleted(path, verb == "RMD");
+				reply(client, why.empty() ? "250 deleted" : (faults.later ? "450 " : "550 ") + (faults.ownWords ? std::string("no") : why));
 			}
 			else if(verb == "QUIT")
 			{
@@ -569,6 +649,8 @@ private:
 	bool sizeBusy_ = false;
 	std::map<std::string, std::string> files_;
 	std::set<std::string> folders_;
+	std::map<std::string, std::string> links_; // to the folder each leads to
+	std::set<std::string> mounts_;             // of folders_, those something is mounted on
 	std::vector<std::string> log_;
 };
 
