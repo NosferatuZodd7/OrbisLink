@@ -150,8 +150,6 @@ ORBISLINK_TEST(a_link_the_console_does_not_delete_stops_it)
 	CHECK(move.server.hasFile("/data/app/sub/deep/two.bin"));
 }
 
-// ps4-ftp's words: "550 Directory is not empty." of a real folder; of a link,
-// "550 Could not delete the directory.", which leaves a doubt.
 // What a PS4 with ftpsrv answered, word for word, when the app deleted this
 // folder (2026-12-23).
 ORBISLINK_TEST(ftpsrv_on_a_ps4_is_understood)
@@ -171,6 +169,8 @@ ORBISLINK_TEST(ftpsrv_on_a_ps4_is_understood)
 	CHECK(rig.server.refusals() == answers);
 }
 
+// ps4-ftp's words: "550 Directory is not empty." of a real folder; of a link,
+// "550 Could not delete the directory.", which leaves a doubt.
 ORBISLINK_TEST(ps4_ftp_is_understood_and_its_doubt_stops_it)
 {
 	Rig rig(false);
@@ -360,10 +360,12 @@ ORBISLINK_TEST(an_answer_with_no_path_or_the_one_asked_is_understood)
 	for(const std::string refusal : { "%w", "%w.", "%a: %w", "%a/: %w", "%w: %a", "%w: %a/", "%w (%a)", "%a: %w (39)",
 			"\"%a\": %w", "'%a/' %w", "RMD %a: %w: %a", "Cannot remove %a: %w", "`%a': %w", "%a - %w", "Can't remove %a, %w",
 			"%a: %w (os error 39)", "%w (os error 39)", "ENOTEMPTY: %w, rmdir '%a'",
-			"Could not delete dir %a: remove %a: %w", "Directory delete failed: remove %a: %w", "[Errno 39] %w: '%a'", "%w: %a.",
+			"Could not delete dir %a: remove %a: %w", "Directory delete failed: remove %a: %w", "[Errno 39] %w: '%a'",
 			"Can't remove directory: %w" })
 		for(const bool ps4 : { false, true })
 		{
+			if(ps4 && refusal != "%w") // it never says the path
+				continue;
 			const auto start = [&](Rig &rig) {
 				rig.refuseWith(refusal);
 				if(ps4)
@@ -443,8 +445,9 @@ ORBISLINK_TEST(a_path_that_only_starts_like_the_one_asked_is_another)
 {
 	for(const std::string real : { "/data/one2", "/data/one 2", "/data/one-old", "/data/one.old", "/data/one/2", "/data/One", "/x/data/one",
 			"/data/one: Two", "/data/one, Two", "/data/one - Two", "/data/one' old", "/data/one: 2", "/data/one (2)", "/data/one directory",
-			"/data/one'", "mnt/usb0/games", "data/one", "mnt\\games", "games", "%2Fmnt%2Fgames" })
-		for(const std::string refusal : { "%r: %w", "%r/: %w", "'%r': %w", "%w: %r", "%w (%r)", "Cannot remove %r: %w", "ENOTEMPTY: %w, rmdir '%r'" })
+			"/data/one.", "/data/one ", "/data/one:", "/data/one: Directory", "/data/one - Directory", "/data/one'",
+			"mnt/usb0/games", "data/one", "mnt\\games", "games", "%2Fmnt%2Fgames" })
+		for(const std::string refusal : { "%r: %w", "%r/: %w", "'%r': %w", "%w: %r", "%w (%r)", "Cannot remove %r: %w", "ENOTEMPTY: %w, rmdir '%r'", "%r is not empty" })
 		{
 			Rig rig(true);
 			rig.server.makeFolder("/data/one");
@@ -461,8 +464,9 @@ ORBISLINK_TEST(a_path_that_only_starts_like_the_one_asked_is_another)
 // A real link, to a folder whose name goes on from the link's own, at a server that goes through it by itself.
 ORBISLINK_TEST(a_link_named_like_the_start_of_where_it_leads_keeps_what_is_there)
 {
-	for(const std::string real : { "/data/Ratchet: Deadlocked", "/data/Ratchet 2", "/data/Ratchet - Gladiator", "/mnt/usb0/Ratchet" })
-		for(const std::string refusal : { "%r: %w", "%w: %r", "'%r': %w", "ENOTEMPTY: %w, rmdir '%r'", "Could not delete dir %r: remove %r: %w" })
+	for(const std::string real : { "/data/Ratchet: Deadlocked", "/data/Ratchet 2", "/data/Ratchet - Gladiator", "/data/Ratchet.", "/data/Ratchet: Directory",
+			"/mnt/usb0/Ratchet" })
+		for(const std::string refusal : { "%r: %w", "%w: %r", "'%r': %w", "ENOTEMPTY: %w, rmdir '%r'", "Could not delete dir %r: remove %r: %w", "%r is not empty" })
 		{
 			Rig rig(true);
 			rig.set(&test::FakeFtpServer::Faults::entersLinks);

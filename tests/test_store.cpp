@@ -176,7 +176,7 @@ public:
 		return fs::remove(at(path), ignored);
 	}
 	// As FtpClient's with ftpsrv: remove() takes a link or an empty folder.
-	bool removeFolderOrLink(const std::string &path, std::string *error, bool *full) override
+	bool removeFolderOrLink(const std::string &path, std::string *error, bool *full, bool) override
 	{
 		*full = false;
 		if(path != mounted && removeFile(path, error))
@@ -554,6 +554,17 @@ ORBISLINK_TEST(an_app_with_a_folder_named_like_an_answer_stops_its_removal)
 		CHECK(!remote.isRealFolder(app + "/links/" + name));
 		if(name == "saves")
 		{
+			// Emptied, and then refused itself: never "nothing in it was touched".
+			faults.keepsFolders = true;
+			server.setFaults(faults);
+			server.makeFolder("/data/homebrew/PPSA00000");
+			server.putFile("/data/homebrew/PPSA00000/eboot.bin", "eboot");
+			CHECK(!StoreInstaller("/data/homebrew").uninstall(remote, "PPSA00000", &error));
+			CHECK(!server.hasFile("/data/homebrew/PPSA00000/eboot.bin"));
+			CHECK_EQ(error, std::string("What was in it was deleted, but the console did not delete the folder itself: "
+				"/data/homebrew/PPSA00000 (550 /data/homebrew/PPSA00000: Operation not permitted)"));
+			faults.keepsFolders = false;
+			server.setFaults(faults);
 			CHECK(StoreInstaller("/data/homebrew").uninstall(remote, "PPSA99999", &error));
 			CHECK(!server.hasFolder(app));
 		}

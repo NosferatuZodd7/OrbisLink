@@ -1258,7 +1258,7 @@ struct Refusal
 
 Refusal readRefusal(const std::string &answer, const std::string &path)
 {
-	std::string said = std::regex_replace(trim(answer), std::regex("^[0-9]{3}[ -]"), "");
+	std::string said = std::regex_replace(answer, std::regex("^[0-9]{3}[ -]"), "");
 	// The very path asked for, which some servers repeat, becomes one sign.
 	const char sign = '\x01';
 	const bool strange = said.find(sign) != std::string::npos;
@@ -1272,11 +1272,11 @@ Refusal readRefusal(const std::string &answer, const std::string &path)
 	// directory not empty, rmdir 'PATH'"... Any other word may be a name or
 	// another path: "PATH: Two: Directory not empty" is about "PATH: Two".
 	static const std::regex known("(?:(?:enotempty|enotdir|error|\\[errno [0-9]+\\]|rmd|rmdir|remove|directory delete failed"
-		"|(?:can't|cannot|could not) (?:remove|delete)(?: (?:the )?(?:directory|dir))?|(?:the )?directory):? )*"
-		"(?:(?:\\x01/?(?::|,| -)|[\"'`(<\\[]\\x01/?[\"')>\\]](?::|,| -)?) (?:remove \\x01: )?(?:(?:the )?directory )?|\\x01/? )?"
-		"(?:is )?(?:not empty|not a directory)"
-		"\\.{0,2}(?: \\((?:os error |errno )?[0-9]+\\))?"
-		"(?:(?::|,)? (?:rmd |rmdir )?(?:\\x01/?|[\"'`(<\\[]\\x01/?[\"')>\\]])\\.?)?");
+		"|(?:can't|cannot|could not) (?:remove|delete)(?: (?:the )?(?:directory|dir))?|(?:the )?directory):? ){0,4}"
+		"(?:(?:\\x01/?(?::|,| -)|[\"'`(<\\[]\\x01/?[\"')>\\]](?::|,| -)?) (?:remove \\x01: )?(?:directory not empty|not a directory)"
+		"|(?:(?:\\x01/?|[\"'`(<\\[]\\x01/?[\"')>\\]]) is |is )?(?:not empty|not a directory))"
+		"\\.?(?: \\((?:os error |errno )?[0-9]+\\))?"
+		"(?: *|(?::|,)? (?:rmd |rmdir )?(?:\\x01/?|[\"'`(<\\[]\\x01/?[\"')>\\]]))");
 	const bool clear = !strange && said.size() < 200 && std::regex_match(said, known);
 	Refusal is;
 	is.full = clear && saysFull;
@@ -1330,7 +1330,7 @@ FtpClient::FolderIs FtpClient::askFolder(const std::string &remotePath, FtpResul
 	return full ? FolderIs::Full : link ? FolderIs::Link : FolderIs::Unsure;
 }
 
-FtpResult FtpClient::removeFolderOrLink(const std::string &remotePath, bool *full)
+FtpResult FtpClient::removeFolderOrLink(const std::string &remotePath, bool *full, bool emptied)
 {
 	*full = false;
 	std::string said;
@@ -1338,7 +1338,7 @@ FtpResult FtpClient::removeFolderOrLink(const std::string &remotePath, bool *ful
 	if(link.ok || !link.final)
 		return link;
 	FtpResult why;
-	*full = askFolder(remotePath, &why) == FolderIs::Full;
+	*full = askFolder(remotePath, &why, emptied) == FolderIs::Full;
 	return why;
 }
 
@@ -1417,7 +1417,9 @@ FtpResult FtpClient::command(const std::string &line, std::string *reply)
 		std::string text;
 		while(std::getline(lines, text))
 		{
-			text = trim(text);
+			// The line's end alone: a space before it may be a name's.
+			if(!text.empty() && text.back() == '\r')
+				text.pop_back();
 			if(text.size() >= 4 && std::isdigit(static_cast<unsigned char>(text[0])))
 				last = text;
 		}
