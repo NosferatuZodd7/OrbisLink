@@ -904,11 +904,7 @@ ORBISLINK_TEST(a_release_whose_bridge_announces_itself_connects_and_pairs)
 		CHECK(setup.paired());
 		const NovaHello hello = probeNovaBridge("127.0.0.1", setup.target.bridgePort, 1500);
 		CHECK(hello.found);
-		// The mock Bridge of NOVA-SDK 574ff14 does not send the field yet: then only the release and version above are tested.
-		if(hello.bridgeRelease.empty())
-			std::printf("  this NOVA-SDK's mock Bridge sends no bridge_release\n");
-		else
-			CHECK(checkNovaRelease(hello.bridgeRelease, result.release.tag).order == NovaReleaseOrder::Same);
+		CHECK(checkNovaRelease(hello.bridgeRelease, result.release.tag).order == NovaReleaseOrder::Same);
 	}
 	std::filesystem::remove_all(fixtures);
 }
