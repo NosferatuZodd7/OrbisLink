@@ -733,17 +733,18 @@ jobs:
             removing a homebrew app no longer touches what a link inside it
             leads to, such as games on a USB drive. Older versions could
             delete those files. A mounted folder is refused, and says so.
-            Tried on a PS4 with ftpsrv: a folder deleted with everything in
-            it. Not yet tried on a console: links, mounted folders, the PS5
-            and GoldHEN.
+            When the console does not say clearly what something is, the app
+            stops with an error and does not delete it. Tested on a PS4 with
+            ftpsrv; not yet on a PS5 or with GoldHEN, nor with real links or
+            mounted folders.
             *(pt) Apagar uma pasta por FTP, movê-la para outro disco, ou
             atualizar ou remover uma app de homebrew já não mexe naquilo
             para onde aponta um atalho que lá esteja, como jogos num disco
             USB. As versões anteriores podiam apagar esses ficheiros. Uma
-            pasta montada é recusada, com aviso. Experimentado numa PS4 com
-            ftpsrv: uma pasta apagada com tudo o que tinha dentro. Ainda não
-            foram experimentados numa consola: os atalhos, as pastas
-            montadas, a PS5 e o GoldHEN.*
+            pasta montada é recusada, com aviso. Se a consola não disser
+            claramente o que é, a app pára com erro e não apaga. Testado numa
+            PS4 com ftpsrv; ainda não numa PS5 nem com o GoldHEN, nem com
+            atalhos ou pastas montadas reais.*
 
             **Fixed in this version, on Windows:** the network search could
             miss a console. *(pt) Em Windows, a procura na rede podia não
