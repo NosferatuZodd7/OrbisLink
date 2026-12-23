@@ -126,7 +126,7 @@ jobs:
     name: Linux — NOVA pairing (NOVA-SDK)
     runs-on: ubuntu-latest
     env:
-      NOVA_SDK_REF: 574ff14d49254c67fde6054442564c562475a676
+      NOVA_SDK_REF: 82939281f92cdafa7326a93819bdceabf67f5f8a
     steps:
       - uses: actions/checkout@v4
         with:
