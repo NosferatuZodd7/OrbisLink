@@ -472,7 +472,7 @@ jobs:
 
   windows:
     name: Windows x64 (mingw-w64 + NSIS)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04 # the versions in scripts/ci-packages.sh are of this one
     needs: [version, windows-gui]
     env:
       ORBISLINK_RELEASE_VERSION: ${{ needs.version.outputs.version }}
@@ -495,16 +495,14 @@ jobs:
         with:
           name: orbislink-gui-windows-x64
           path: gui-payload
+      - name: Cache of the tools
+        uses: actions/cache@v4
+        with:
+          path: ~/ci-packages/mingw
+          key: ci-packages-mingw-${{ hashFiles('scripts/ci-packages.sh') }}
       - name: Install tools
-        run: |
-          # A slow or stuck package mirror once held this step for an hour:
-          # apt gives up on a connection silent for 30 s and tries again.
-          echo 'Acquire::Retries "5"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' \
-            | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
-          sudo apt-get update
-          # Only the 64-bit compilers (the builds are x86_64-w64-mingw32): half
-          # of what mingw-w64 brings, which also has the 32-bit ones.
-          sudo apt-get install -y gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 nsis cmake ninja-build
+        timeout-minutes: 10
+        run: ./scripts/ci-packages.sh mingw ~/ci-packages/mingw
       - name: libcurl cache for mingw
         uses: actions/cache@v4
         with:

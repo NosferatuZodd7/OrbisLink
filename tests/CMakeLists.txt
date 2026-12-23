@@ -422,6 +422,13 @@ if(Python3_Interpreter_FOUND AND ORBISLINK_BUILD_CLI)
 	set_tests_properties(integration_mock_console PROPERTIES TIMEOUT 180)
 endif()
 
+# How the CI gets its packages (pretended apt: nothing is installed).
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
+	add_test(NAME ci_packages
+		COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/ci_packages.sh ${CMAKE_SOURCE_DIR}/scripts/ci-packages.sh)
+	set_tests_properties(ci_packages PROPERTIES TIMEOUT 60)
+endif()
+
 # Pairing with NOVA-HEN's nova-bridge-host (simulated platform), when built.
 set(ORBISLINK_NOVA_BRIDGE_HOST "" CACHE FILEPATH "NOVA-HEN's nova-bridge-host, for the NOVA pairing integration test")
 if(Python3_Interpreter_FOUND AND ORBISLINK_BUILD_CLI AND TARGET orbislink_nova AND ORBISLINK_NOVA_BRIDGE_HOST)
