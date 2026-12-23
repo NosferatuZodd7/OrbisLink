@@ -22,6 +22,7 @@
 namespace orbislink {
 
 class NovaLink;
+enum class NovaNotice;
 struct NovaSetupDeps;
 struct NovaSetupResult;
 struct NovaSetupTarget;
@@ -55,6 +56,24 @@ class NovaController : public QObject
 	// The NOVA provider's ten after that login ({"status": "supported", …}:
 	// PROVIDER.md §6.2); empty before one worked.
 	Q_PROPERTY(QVariantMap providerSupport READ providerSupport NOTIFY changed)
+	// What that login says of free space (storage.space) and of on-screen
+	// notices (console.notify): "missing" (this NOVA has no such function),
+	// "off" (turned off on the console), "refused" (this PC's pairing lacks the
+	// permission), "unavailable" (not now), "ready", or "" before a login.
+	// `…Note` says it in words, "" when ready.
+	Q_PROPERTY(QString spaceState READ spaceState NOTIFY changed)
+	Q_PROPERTY(QString spaceNote READ spaceNote NOTIFY changed)
+	Q_PROPERTY(QString noticeState READ noticeState NOTIFY changed)
+	Q_PROPERTY(QString noticeNote READ noticeNote NOTIFY changed)
+	// The last readDisks(): {disk, state: "space", "absent" or "failed", free,
+	// total} each; empty before one, and when it failed as a whole (disksFailed).
+	Q_PROPERTY(QVariantList disks READ disks NOTIFY changed)
+	Q_PROPERTY(bool disksFailed READ disksFailed NOTIFY changed)
+	Q_PROPERTY(bool readingDisks READ readingDisks NOTIFY changed)
+	// How the test notice went.
+	Q_PROPERTY(bool sendingNotice READ sendingNotice NOTIFY changed)
+	Q_PROPERTY(QString noticeMessage READ noticeMessage NOTIFY changed)
+	Q_PROPERTY(bool noticeMessageIsError READ noticeMessageIsError NOTIFY changed)
 	// NOVA-HEN's releases: whether the user agreed to download one (each new
 	// one asks again), and whether newer ones may come without asking.
 	Q_PROPERTY(bool agreed READ agreed NOTIFY changed)
@@ -84,12 +103,25 @@ public:
 	QStringList grantedScopes() const { return grantedScopes_; }
 	QVariantList capabilities() const { return capabilities_; }
 	QVariantMap providerSupport() const { return providerSupport_; }
+	QString spaceState() const { return functionState(false); }
+	QString spaceNote() const { return functionNote(spaceState(), false); }
+	QString noticeState() const { return functionState(true); }
+	QString noticeNote() const { return functionNote(noticeState(), true); }
+	QVariantList disks() const { return disks_; }
+	bool disksFailed() const { return disksFailed_; }
+	bool readingDisks() const { return readingDisks_; }
+	bool sendingNotice() const { return sendingNotice_; }
+	QString noticeMessage() const { return noticeMessage_; }
+	bool noticeMessageIsError() const { return noticeMessageIsError_; }
 	bool agreed() const;
 	bool autoUpdate() const;
 
 	Q_INVOKABLE bool pairedWith(const QString &consoleId, const QString &address) const;
 	// Asks for a 6-digit code (the NOVA Runtime prints it in its output).
-	Q_INVOKABLE void beginPairing(const QString &consoleId, const QString &address, int port);
+	// `notices`: with the notices permission too, for a PC that may be paired
+	// already. That pairing goes on until the new one is complete and stored,
+	// and only then does setNotices() come on.
+	Q_INVOKABLE void beginPairing(const QString &consoleId, const QString &address, int port, bool notices = false);
 	Q_INVOKABLE void completePairing(const QString &code);
 	// Of a pairing by code only: a running Connect NOVA goes on (cancelSetup()).
 	Q_INVOKABLE void cancelPairing();
@@ -102,6 +134,20 @@ public:
 	// per console and port when it is paired; refresh() asks again.
 	Q_INVOKABLE void noticeBridge(const QString &consoleId, const QString &address, int port);
 
+	// Reads the free space of that console's disks, when the login says it
+	// may. `fresh` drops what was read before at once (it may be old).
+	Q_INVOKABLE void readDisks(const QString &consoleId, const QString &address, int port, bool fresh);
+	// The notices switch, per console, off by default. Off, nothing is sent.
+	// On only where noticeState is "ready".
+	Q_INVOKABLE bool noticesOn(const QString &consoleId, const QString &address) const;
+	Q_INVOKABLE void setNotices(const QString &consoleId, const QString &address, bool on);
+	// Whether its stored pairing has the notices permission (known with no Bridge answering).
+	Q_INVOKABLE bool noticesGranted(const QString &consoleId, const QString &address) const;
+	Q_INVOKABLE void sendTestNotice(const QString &consoleId, const QString &address, int port);
+	// An install or a transfer this app made with that console ended well:
+	// its notice, if the switch is on. A failure is only in the log. `port` 0: NOVA's own.
+	void jobEnded(const QString &address, bool install, int port = 0);
+
 	// Connect NOVA (nova/nova_setup.h, experimental): sends a NOVA ELF through
 	// the jailbreak's ELF loader and pairs through its output. Available in
 	// NOVA builds; the ELF is NOVA-HEN's newest release for that console's
@@ -110,7 +156,7 @@ public:
 	// first (releaseAsked), and connectNova called again once it is.
 	Q_INVOKABLE bool setupAvailable(bool ps5) const;
 	Q_INVOKABLE void connectNova(const QString &consoleId, const QString &address, int ftpPort, bool lanConfirmed,
-		const QString &elfFile = QString());
+		const QString &elfFile = QString(), bool notices = false);
 	// Stops Connect NOVA before it touches the console; later it goes on, and says how it went.
 	Q_INVOKABLE void cancelSetup();
 	// The user agrees to the release just asked about (its exact tag).
@@ -125,6 +171,8 @@ public:
 
 signals:
 	void changed();
+	// Every login that worked: refresh(), Connect NOVA, a new pairing.
+	void loggedIn();
 	void releaseAsked(const QString &tag, const QString &origin, const QString &licence);
 
 private:
@@ -132,10 +180,17 @@ private:
 	// Runs one Connect NOVA step off the GUI thread; `job` gets the stage
 	// reporting and the pairing store filled in.
 	void runSetup(const QString &consoleId, const QString &address,
-		std::function<NovaSetupResult(NovaSetupDeps &)> job, const QString &success, bool login);
+		std::function<NovaSetupResult(NovaSetupDeps &)> job, const QString &success, bool login, bool notices = false);
 	NovaSetupTarget setupTarget(const QString &consoleId, const QString &address) const;
 	QString askedTag_;
+	void sendNotice(const QString &consoleId, const QString &address, int port, NovaNotice notice);
+	// After a pairing that asked for them: on, if the console granted them.
+	void turnNoticesOn(const QString &consoleId, const QString &address);
 #endif
+	const ConsoleEntry *consoleEntry(const QString &consoleId, const QString &address) const;
+	void storeNotices(const QString &consoleId, const QString &address, bool on);
+	QString functionState(bool notices) const;
+	QString functionNote(const QString &state, bool notices) const;
 	void say(const QString &text, bool error);
 	void loadPaired();
 	void clearSession();
@@ -151,7 +206,9 @@ private:
 	QString pairConsoleId_;
 	QString pairAddress_;
 	int pairPort_ = 0;
+	bool pairNotices_ = false;
 	int tries_ = 0; // wrong codes so far
+	qint64 noticesHeldUntil_ = 0; // NOVA asked to wait (ms since the epoch)
 #endif
 	QString message_;
 	bool messageIsError_ = false;
@@ -163,6 +220,13 @@ private:
 	QStringList grantedScopes_;
 	QVariantList capabilities_;
 	QVariantMap providerSupport_;
+	QVariantList disks_;
+	bool disksFailed_ = false;
+	bool readingDisks_ = false;
+	int disksGeneration_ = 0;
+	bool sendingNotice_ = false;
+	QString noticeMessage_;
+	bool noticeMessageIsError_ = false;
 	// Who answered the first login to each console (its id and address) since
 	// the app started; a later login must match it (PROVIDER.md §6.5).
 	QHash<QString, provider::NovaIdentity> identities_;

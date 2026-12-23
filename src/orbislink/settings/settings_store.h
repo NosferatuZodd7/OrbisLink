@@ -66,6 +66,9 @@ struct ConsoleEntry
 	// The console provider its installs go through: a provider's id
 	// (providers/console_provider.h), or empty for Automatic.
 	std::string provider;
+	// Whether the ends of this app's transfers and installs are told on the
+	// console's screen through NOVA (NOVA builds only; off until turned on).
+	bool novaNotices = false;
 };
 
 // A place on the games page's shelf: a folder of this PC (a drive's root

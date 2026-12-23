@@ -4,6 +4,7 @@
 #include "orbislink/common/log.h"
 
 #include <nova/client.hpp>
+#include <nova/protocol/envelope.hpp>
 
 #include <chrono>
 #include <future>
@@ -91,7 +92,7 @@ void NovaLink::close()
 bool NovaLink::pairing() const { return impl_->pairing; }
 
 NovaLinkResult NovaLink::beginPairing(const std::string &host, uint16_t port, const std::string &clientName,
-	int timeoutMs)
+	int timeoutMs, bool notices)
 {
 	close();
 	impl_->client = std::make_unique<nova::Client>();
@@ -104,8 +105,12 @@ NovaLinkResult NovaLink::beginPairing(const std::string &host, uint16_t port, co
 		close();
 		return out;
 	}
+	// Naming scopes replaces the default set (PROTOCOL.md §4.1): all of it goes along.
+	nova::ScopeSet scopes = nova::protocol::default_scopes(nova::ClientKind::Desktop);
+	if(notices)
+		scopes.add(nova::Scope::NotifyConsole);
 	const nova::Result<nova::PairingTicket> ticket =
-		await(impl_->client->pair_begin(clientName, nova::ClientKind::Desktop), timeoutMs);
+		await(impl_->client->pair_begin(clientName, nova::ClientKind::Desktop, scopes), timeoutMs);
 	if(!ticket)
 	{
 		NovaLinkResult out = failure(ticket);
@@ -149,6 +154,14 @@ NovaLinkResult NovaLink::completePairing(const std::string &code, NovaDeviceCred
 }
 
 NovaLinkResult NovaLink::login(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+	NovaSessionInfo *out, int timeoutMs)
+{
+	const NovaLinkResult result = open(host, port, credential, out, timeoutMs);
+	close();
+	return result;
+}
+
+NovaLinkResult NovaLink::open(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 	NovaSessionInfo *out, int timeoutMs)
 {
 	close();
@@ -210,8 +223,83 @@ NovaLinkResult NovaLink::login(const std::string &host, uint16_t port, const Nov
 			out->capabilities.push_back(std::move(row));
 		}
 	}
-	close();
 	return success();
+}
+
+NovaLinkResult NovaLink::openFor(const char *capability, const std::string &host, uint16_t port,
+	const NovaDeviceCredential &credential, const provider::NovaIdentity &known, int timeoutMs)
+{
+	NovaSessionInfo session;
+	NovaLinkResult opened = open(host, port, credential, &session, timeoutMs);
+	if(!opened.ok)
+		return opened;
+	const std::string change = known.helloProvider.empty() ? std::string()
+														   : provider::novaIdentityChange(known, session.identity);
+	if(!change.empty())
+		return failure("PROTOCOL_ERROR", "another provider answers: " + change);
+	for(const NovaCapability &offered : session.capabilities)
+		if(offered.id == capability && offered.usable())
+			return opened;
+	return failure("CAPABILITY_UNSUPPORTED", std::string(capability) + " is not offered to this PC");
+}
+
+NovaLinkResult NovaLink::readDisks(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+	const provider::NovaIdentity &known, std::vector<NovaDisk> *out, int timeoutMs)
+{
+	const NovaLinkResult opened = openFor("storage.space", host, port, credential, known, timeoutMs);
+	if(opened.ok)
+	{
+		// All at once: a drive that hangs costs its own 2 s, not every other disk's.
+		std::vector<nova::Future<nova::DiskSpace>> answers;
+		for(const std::string_view disk : nova::protocol::kDiskNames)
+			answers.push_back(impl_->client->storage().get_space(std::string(disk)));
+		out->clear();
+		for(size_t i = 0; i < answers.size(); ++i)
+		{
+			NovaDisk disk;
+			disk.name = std::string(nova::protocol::kDiskNames[i]);
+			const nova::Result<nova::DiskSpace> space = await(std::move(answers[i]), timeoutMs);
+			if(space && space->available)
+			{
+				disk.state = NovaDisk::State::Space;
+				disk.freeBytes = static_cast<int64_t>(*space->free_bytes);
+				disk.totalBytes = static_cast<int64_t>(*space->total_bytes);
+			}
+			else if(space)
+				disk.state = NovaDisk::State::Absent;
+			else
+				logWarning("NOVA Bridge: free space of " + disk.name + ": " + space.error().message);
+			out->push_back(disk);
+		}
+	}
+	close();
+	return opened;
+}
+
+const char *novaNoticeText(NovaNotice notice, bool portuguese)
+{
+	switch(notice)
+	{
+	case NovaNotice::TransferFinished: return portuguese ? "Transferência terminada." : "Transfer finished.";
+	case NovaNotice::InstallFinished: return portuguese ? "Instalação terminada." : "Install finished.";
+	case NovaNotice::Test: break;
+	}
+	return portuguese ? "Aviso de teste." : "Test notice.";
+}
+
+NovaLinkResult NovaLink::sendNotice(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+	const provider::NovaIdentity &known, NovaNotice notice, bool portuguese, int timeoutMs)
+{
+	NovaLinkResult result = openFor("console.notify", host, port, credential, known, timeoutMs);
+	if(result.ok)
+	{
+		const nova::Result<nlohmann::json> sent = await(
+			impl_->client->call("console.notify", { { "text", novaNoticeText(notice, portuguese) } }), timeoutMs);
+		if(!sent)
+			result = failure(sent);
+	}
+	close();
+	return result;
 }
 
 } // namespace orbislink

@@ -117,6 +117,8 @@ std::string Settings::toJson() const
 			input.set("firmware", Json::fromInt(console.firmware));
 		if(!console.provider.empty())
 			input.set("provider", Json::fromString(console.provider));
+		if(console.novaNotices)
+			input.set("nova_notices", Json::fromBool(true));
 		items.push(input);
 	}
 	root.set("consoles", items);
@@ -357,6 +359,7 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 			if(!chosen.empty() && chosen != "auto" && chosen.size() <= 32
 				&& std::all_of(chosen.begin(), chosen.end(), [](char c) { return c >= 'a' && c <= 'z'; }))
 				entry.provider = chosen;
+			entry.novaNotices = input["nova_notices"].toBool(false);
 			settings.consoles.push_back(entry);
 		}
 	}

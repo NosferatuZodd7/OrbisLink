@@ -20,7 +20,7 @@ Dialog {
     property string address: ""
     property bool ps5: false
     property int ftpPort: 0
-    // "connect" or "remove"
+    // "connect", "remove", or "notices": connect, and pair this PC again with the notices permission
     property string mode: "connect"
     readonly property bool ready: typeof nova !== "undefined" && nova !== null && nova.built
     readonly property bool available: ready && nova.setupAvailable(ps5)
@@ -28,6 +28,7 @@ Dialog {
     property string elfFile: ""
     readonly property string elfName: elfFile.length > 0 ? decodeURIComponent(elfFile.split("/").pop()) : ""
     readonly property bool removing: mode === "remove"
+    readonly property bool notices: mode === "notices"
     // Once it runs, how it goes takes the place of the explanations: both do not fit a small window.
     readonly property bool explains: removing || !started || !ready || nova.message.length === 0
     property bool started: false
@@ -52,7 +53,7 @@ Dialog {
 
     function send() {
         started = true
-        nova.connectNova(consoleId, address, ftpPort, lanBox.checked, elfFile)
+        nova.connectNova(consoleId, address, ftpPort, lanBox.checked, elfFile, notices)
     }
 
     parent: Overlay.overlay
@@ -65,7 +66,8 @@ Dialog {
 
     header: ShelfTile.DialogHead {
         eyebrow: qsTr("NOVA") + "  ·  " + qsTr("Experimental")
-        title: dialog.removing ? qsTr("Remove NOVA and forget devices") : qsTr("Connect NOVA")
+        title: dialog.removing ? qsTr("Remove NOVA and forget devices")
+             : dialog.notices ? qsTr("Pair again for the notices") : qsTr("Connect NOVA")
         dialog: dialog
     }
 
@@ -90,6 +92,17 @@ Dialog {
                   : qsTr("The jailbreak must be running on %1. The app downloads NOVA-HEN's newest release for this "
                          + "console, checks it, sends it to the jailbreak's ELF loader (port 9021), and pairs this "
                          + "PC through that loader's connection.").arg(dialog.address)
+        }
+        Text {
+            Layout.fillWidth: true
+            Layout.leftMargin: Theme.dialogMargin
+            Layout.rightMargin: Theme.dialogMargin
+            visible: dialog.notices && dialog.explains
+            wrapMode: Text.WordWrap
+            color: Theme.textSecondary
+            font.pixelSize: 13
+            text: qsTr("The notices need a permission this PC was paired without (NOTIFY_CONSOLE), so it pairs "
+                       + "again. The current pairing stays until the new one is complete.")
         }
         Text {
             Layout.fillWidth: true

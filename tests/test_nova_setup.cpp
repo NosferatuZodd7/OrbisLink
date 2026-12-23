@@ -19,6 +19,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -910,6 +911,45 @@ ORBISLINK_TEST(reconnect_after_a_restart_sends_the_elf_and_logs_in_without_a_new
 	CHECK_EQ(connectNova(setup.target, "", true, setup.deps()).detail, std::string());
 	CHECK_EQ(loader.connections(), 3);
 	CHECK_EQ(NovaCredentialStore(setup.credentials).load(setup.target.consoleId, "").deviceId, pairing);
+}
+
+ORBISLINK_TEST(pairing_again_for_the_notices_loads_nova_and_never_drops_the_old_pairing_first)
+{
+	Setup setup;
+	FakeLoader loader(setup.target.bridgePort, true);
+	setup.target.loaderPort = loader.port;
+	CHECK(connectNova(setup.target, "", true, setup.deps()).ok());
+	const auto stored = [&setup]() { return NovaCredentialStore(setup.credentials).all(); };
+	const std::string first = stored().at(0).deviceId;
+	const auto has = [&](const char *scope) {
+		const std::vector<std::string> scopes = stored().at(0).grantedScopes;
+		return std::count(scopes.begin(), scopes.end(), scope) > 0;
+	};
+	CHECK(!has("NOTIFY_CONSOLE"));
+
+	// NOVA still runs: it cannot give a code, and nothing is sent.
+	setup.target.notices = true;
+	const int before = loader.connections();
+	CHECK(connectNova(setup.target, "", true, setup.deps()).error == NovaSetupError::StillRunning);
+	CHECK_EQ(loader.connections(), before);
+
+	// Loaded again, but the code never comes (it is given for another name).
+	loader.restart();
+	NovaSetupTarget noCode = setup.target;
+	noCode.clientName = "Orbis\x01Link";
+	noCode.codeWaitMs = 300;
+	CHECK(connectNova(noCode, "", true, setup.deps()).error == NovaSetupError::NoCode);
+	CHECK_EQ(stored().size(), size_t(1));
+	CHECK(stored().at(0).deviceId == first);
+	setup.target.notices = false;
+	CHECK(connectNova(setup.target, "", true, setup.deps()).ok()); // the old pairing logs in
+
+	loader.restart();
+	setup.target.notices = true;
+	CHECK(connectNova(setup.target, "", true, setup.deps()).ok());
+	CHECK_EQ(stored().size(), size_t(1));
+	CHECK(stored().at(0).deviceId != first);
+	CHECK(has("NOTIFY_CONSOLE") && has("READ_TELEMETRY") && has("MANAGE_JOBS"));
 }
 
 ORBISLINK_TEST(reconnect_without_a_pairing_says_so)
