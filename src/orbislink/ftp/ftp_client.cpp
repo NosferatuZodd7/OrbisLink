@@ -1226,15 +1226,20 @@ FtpResult FtpClient::tryRemoval(const std::string &verb, const std::string &path
 	if(!isWriteAllowed(path))
 		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "Protected system area: turn on Advanced "
 			"mode in the settings.")) + " (" + path + ")");
-	FtpResult result = withRetries(verb + " " + path, [&]() -> FtpResult {
+	bool answered = false;
+	// The log gets the answer's form alone, with no path nor name; whoever asked, its words.
+	FtpResult result = withRetries(verb, [&]() -> FtpResult {
 		// "*": a refusal, the usual answer here, does not cost the connection.
 		const FtpResult sent = command("*" + verb + " " + path, said);
+		answered = sent.ok;
 		if(!sent.ok || startsWith(*said, "2"))
 			return sent;
-		FtpResult refused = FtpResult::failure(std::regex_replace(*said, std::regex("\n"), " "));
+		FtpResult refused = FtpResult::failure(answerShape(*said, path));
 		refused.final = startsWith(*said, "5");
 		return refused;
 	});
+	if(!result.ok && answered)
+		result.message = std::regex_replace(*said, std::regex("\n"), " ");
 	if(!result.ok)
 		result.message += " (" + path + ")";
 	return result;
