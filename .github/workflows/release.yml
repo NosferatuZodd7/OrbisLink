@@ -694,11 +694,22 @@ jobs:
             something goes wrong, the **Stable** channel goes back to the
             latest final version once it is newer than this one.
 
-            **New in this build:** Digimon Rumble Arena 2 now gets past the
-            menu. If you already converted it, convert it again without
-            reusing the old package. *(pt) Digimon Rumble Arena 2 já passa
-            do menu. Se já o converteste, converte de novo sem reutilizar
-            o pacote antigo.*
+            **New in this build, PS1/PS2 games:** PS2 games known to need
+            special settings get them on their own, and each game has
+            settings you can change (picture, 16:9, emulator). PS1 games
+            keep their CD music, discs with one file per track convert as
+            they are, and games on several discs go into one package.
+            Digimon Rumble Arena 2 gets past the menu on a PS4: if you
+            already converted it, convert it again without reusing the old
+            package. The rest is not yet tried on a console. *(pt) Os jogos
+            de PS2 que precisam de ajustes próprios passam a recebê-los
+            automaticamente, e cada jogo tem ajustes que podes mudar
+            (imagem, 16:9, emulador). Os jogos de PS1 mantêm a música do
+            CD, os discos com um ficheiro por faixa são convertidos tal como
+            estão, e os jogos de vários discos vão num só pacote. Digimon
+            Rumble Arena 2 já passa do menu numa PS4: se já o converteste,
+            converte de novo sem reutilizar o pacote antigo. O resto ainda
+            não foi experimentado numa consola.*
 
             **Experimental, on in this build:** sending a Remote Play
             registration to OrbisLink TV (console chip menu → *Send the
