@@ -257,6 +257,15 @@ streaming its screen (a video app) is ended from the video itself
 still block screen, and then a different picture comes at full rate). That is
 the permanent answer, not a stand-in for a NOVA event.
 
+## Known limitations
+
+- A Bridge that never stops sending WebSocket pings keeps a request waiting past
+  its time limit: NOVA-SDK's client looks at the limit only while nothing is
+  coming in. It takes a console this PC is paired with that does it on purpose;
+  Connect NOVA, the state check or a notice then stays under way for as long as
+  it goes on. To be fixed in NOVA-SDK (one limit for the whole request, whatever
+  comes in) before NOVA is in a stable release.
+
 ## Pending (later increments)
 
 - The operating system's secret store (Keychain, Credential Manager, Secret
