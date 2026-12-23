@@ -347,17 +347,18 @@ ORBISLINK_TEST(no_file_is_lost_beside_a_long_folder_or_an_empty_file)
 	}
 }
 
-// The package keeps the top sce_sys files as its own entries; a folder of that
-// name further down is the game's, and stays in the image.
-ORBISLINK_TEST(only_the_top_sce_sys_is_left_out_of_the_image)
+// The package keeps some files as its own entries: those are not in the image
+// too. (Which ones they are: test_fpkg_images.cpp.)
+ORBISLINK_TEST(the_packages_own_entries_are_left_out_of_the_image)
 {
-	for(const bool nested : {false, true})
+	for(const bool entry : {false, true})
 	{
 		FsDir root;
-		FsDir *dir = root.makeDirs(nested ? "data/sce_sys" : "sce_sys");
+		FsDir *dir = root.makeDirs("sce_sys");
 		auto file = std::make_unique<FsFile>();
 		file->name = "param.sfo";
 		file->parent = dir;
+		file->entryId = entry ? 0x1000 : 0;
 		file->size = file->compressedSize = 0x10000;
 		file->read = [](uint64_t, uint8_t *out, size_t length) { std::memset(out, 0xA5, length); };
 		dir->files.push_back(std::move(file));
@@ -369,7 +370,7 @@ ORBISLINK_TEST(only_the_top_sce_sys_is_left_out_of_the_image)
 			image.readBlock(b, block.data());
 			found += block[0] == 0xA5 && block[1] == 0xA5;
 		}
-		CHECK_EQ(found, nested ? 1 : 0);
+		CHECK_EQ(found, entry ? 0 : 1);
 	}
 }
 

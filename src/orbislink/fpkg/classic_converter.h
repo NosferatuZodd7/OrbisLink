@@ -12,6 +12,7 @@
 #include "orbislink/fpkg/disc_scanner.h"
 #include "orbislink/fpkg/pkg_builder.h"
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -25,12 +26,18 @@ struct EmulatorInfo
 	std::string luaInclude;   // the shared lua_include
 	std::string titleDatabase; // ps2ids.txt
 	std::string ps1TitleDatabase; // ps1ids.txt
+	std::map<std::string, std::string> ps2Dirs; // every PS2 emulator there: name ("Rogue v1") → folder
+	std::string configsDir;       // ps2-configs (widescreen.dat), or empty
 	bool hasPs2() const { return !ps2Dir.empty(); }
 	bool hasPs1() const { return !ps1Dir.empty(); }
 };
 
 // The emulators in a folder of downloaded files.
 EmulatorInfo findEmulators(const std::string &folder);
+
+// Whether both are there with what a package cannot do without. When not,
+// the files are to be downloaded again.
+bool emulatorsComplete(const EmulatorInfo &emulators);
 
 // The game's name from ps2ids.txt ("SLUS20946;Title") or ps1ids.txt
 // ("SLPS-00965;Title"), or empty.
@@ -43,6 +50,15 @@ struct ClassicOptions
 	Bytes icon;              // icon0.png, 512×512; empty keeps the emulator's
 	Bytes background;        // pic0.png / pic1.png, 1920×1080; may be empty
 	int64_t now = 0;         // seconds since 1970 (the package's dates)
+	// The game's settings; empty or false leaves each to the app, which knows
+	// what some games need (classic_settings.h).
+	bool knownSettings = true; // PS2: the ones the app has for this game
+	std::string emulator;    // PS2: one of EmulatorInfo::ps2Dirs
+	std::string displayMode; // PS2: "full", "4:3" or "16:9"
+	bool widescreen = false; // PS2: the game's 16:9 patch, when there is one
+	std::string pad;         // PS1: "stick" (the left stick as the D-pad) or "analog"
+	std::vector<std::string> configLines; // the user's own lines, over everything else
+	std::string fileName;    // the package's; empty: packageFileName()
 };
 
 struct ClassicResult
@@ -60,6 +76,11 @@ std::string packageFileName(const std::string &title, const std::string &titleId
 bool prepareClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 	const ClassicOptions &options, PkgRequest *request, ClassicResult *result, std::string *error);
 
+// The room a package of these files takes on the disk, a little over: every
+// file fills whole blocks of 64 KB, and the package adds its own tables.
+uint64_t packageSpaceNeeded(const PkgRequest &request);
+
+// Packs the disc, and with it the others of its game (DiscInfo::moreDiscs).
 bool convertClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 	const ClassicOptions &options, const PkgProgress &progress, ClassicResult *result,
 	std::string *error);
