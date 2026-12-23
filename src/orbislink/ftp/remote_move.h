@@ -15,11 +15,11 @@ namespace orbislink {
 // through this PC: each file downloaded into `scratchDir`, sent to its new
 // place and its size checked there; only when all of it is in place is the
 // original deleted — of a link, the link: what it leads to was copied, and
-// stays. A mounted folder is refused before anything is copied. Nothing is
-// overwritten: when `to` is taken, the move is
-// refused. `progress` counts each byte twice (down, then up); returning
-// false cancels, and the original stays as it was. `throughPc` says which
-// way it went.
+// stays. A mounted folder with something in it is refused before anything is
+// copied; an empty one only stops the delete of the original. Nothing is
+// overwritten: when `to` is taken, the move is refused. `progress` counts
+// each byte twice (down, then up); returning false cancels, and the original
+// stays as it was. `throughPc` says which way it went.
 FtpResult moveOnConsole(FtpClient &ftp, const std::string &from, const std::string &to,
 	const std::string &scratchDir, const FtpProgressCallback &progress = nullptr, bool *throughPc = nullptr);
 

@@ -303,6 +303,8 @@ class FtpSession(threading.Thread):
             if os.path.isdir(path):
                 for name in sorted(os.listdir(path)):
                     entry = os.path.join(path, name)
+                    if not os.path.exists(entry):  # a link that leads nowhere
+                        continue
                     line = name if names_only else self.listing_line(entry, name)
                     data.sendall((line + "\r\n").encode("utf-8", "replace"))
             self.send("226 Transfer complete")
@@ -320,6 +322,8 @@ class FtpSession(threading.Thread):
             return
         try:
             for name in sorted(os.listdir(path)):
+                if not os.path.exists(os.path.join(path, name)):  # a link that leads nowhere
+                    continue
                 stats = os.stat(os.path.join(path, name))
                 kind = "dir" if stat.S_ISDIR(stats.st_mode) else "file"
                 stamp = time.strftime("%Y%m%d%H%M%S", time.gmtime(stats.st_mtime))

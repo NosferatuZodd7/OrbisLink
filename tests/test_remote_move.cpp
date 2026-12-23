@@ -126,9 +126,66 @@ ORBISLINK_TEST(a_link_the_console_does_not_delete_stops_it)
 	rig.set(&test::FakeFtpServer::Faults::keepsLinks);
 	const FtpResult result = removeOnConsole(*rig.ftp, "/data/app", true);
 	CHECK(!result.ok);
-	CHECK(result.message.find("It is a link") == 0);
-	CHECK(result.message.find("/data/app/sub/roms") != std::string::npos);
+	const std::string why = "It is a link the console did not delete; what it leads to was not touched: "
+		"/data/app/sub/roms (550 Not a directory)";
+	CHECK_EQ(result.message, why);
 	CHECK(rig.romsAreThere());
+
+	// After a move through this PC: what was copied through it is not deleted through it.
+	Rig move(true);
+	move.set(&test::FakeFtpServer::Faults::keepsLinks);
+	const FtpResult moved = moveOnConsole(*move.ftp, "/data/app", "/usb/app", kScratch);
+	CHECK(!moved.ok);
+	CHECK_EQ(moved.message, "Copied, but the original could not be deleted: " + why);
+	CHECK_EQ(move.server.file("/usb/app/sub/roms/game.bin"), std::string("game"));
+	CHECK(move.romsAreThere());
+	CHECK(move.server.hasFile("/data/app/sub/deep/two.bin"));
+}
+
+// The words of a real folder, but not a final answer.
+ORBISLINK_TEST(a_refusal_that_is_not_final_stops_it)
+{
+	Rig rig(true);
+	rig.set(&test::FakeFtpServer::Faults::later);
+	CHECK(!removeOnConsole(*rig.ftp, "/data/app", true).ok);
+	CHECK_EQ(rig.server.count("RMD"), 0);
+	FtpResult why;
+	CHECK(rig.ftp->askFolder("/data/app", &why) == FtpClient::FolderIs::Unsure);
+	CHECK_EQ(why.message, std::string("450 Directory not empty (/data/app)"));
+	CHECK(!moveOnConsole(*rig.ftp, "/data/app", "/usb/app", kScratch).ok);
+	CHECK(!rig.server.hasFolder("/usb/app"));
+	CHECK(rig.server.hasFile("/data/app/one.bin"));
+	CHECK(rig.server.hasFile("/data/app/sub/deep/two.bin"));
+}
+
+ORBISLINK_TEST(what_cannot_be_asked_is_not_and_says_why)
+{
+	Rig rig(true);
+	bool full = true;
+	const FtpResult result = rig.ftp->removeFolderOrLink("/system/app", &full);
+	CHECK(!result.ok && !full);
+	CHECK(result.message.find("Protected system area") == 0);
+	CHECK(result.message.find("(/system/app)") != std::string::npos);
+	CHECK(rig.ftp->removeFolderOrLink("/data/a\rb", &full).message.find("The path contains a line break") == 0);
+	CHECK_EQ(rig.server.count("DELE") + rig.server.count("RMD"), 0);
+}
+
+// A link that leads nowhere (its drive unplugged) is in no listing.
+ORBISLINK_TEST(a_folder_that_only_looks_empty_says_what_may_be_in_it)
+{
+	const std::string why = "Something the listing does not show is still in it, perhaps a link to a drive that is "
+		"not connected: /data/app/sub (550 Directory not empty)";
+	for(const bool move : { false, true })
+	{
+		Rig rig(true);
+		rig.server.putLink("/data/app/sub/lost", "/mnt/unplugged");
+		const FtpResult result = move ? moveOnConsole(*rig.ftp, "/data/app", "/usb/app", kScratch)
+									  : removeOnConsole(*rig.ftp, "/data/app", true);
+		CHECK(!result.ok);
+		CHECK_EQ(result.message, (move ? "Copied, but the original could not be deleted: " : "") + why);
+		CHECK(rig.server.hasLink("/data/app/sub/lost"));
+		CHECK(rig.romsAreThere());
+	}
 }
 
 ORBISLINK_TEST(an_answer_that_does_not_say_what_it_is_stops_it)
@@ -170,6 +227,14 @@ ORBISLINK_TEST(a_mounted_folder_is_neither_emptied_nor_moved)
 			rig.server.putFile("/data/app/one.bin", "one"); // it may have gone before the stop
 		}
 	}
+	// An empty one is not asked about before the copy: it stops the delete.
+	Rig rig(true);
+	rig.server.mountOn("/data/app/empty");
+	const FtpResult moved = moveOnConsole(*rig.ftp, "/data/app", "/usb/app", kScratch);
+	CHECK(!moved.ok);
+	CHECK_EQ(moved.message, std::string("Copied, but the original could not be deleted: It is in use, or a mounted "
+		"folder (ShadowMountPlus, a USB drive): nothing in it was touched. Unmount it first: /data/app/empty "
+		"(550 Device busy)"));
 }
 
 ORBISLINK_TEST(a_folder_moved_to_another_disk_leaves_what_its_links_lead_to)

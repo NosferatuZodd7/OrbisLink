@@ -172,6 +172,7 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	set_target_properties(test_ftp_model PROPERTIES AUTOMOC ON)
 	target_link_libraries(test_ftp_model PRIVATE orbislink_core Qt6::Core)
 	target_include_directories(test_ftp_model PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	target_compile_definitions(test_ftp_model PRIVATE ORBISLINK_TRANSLATIONS="${CMAKE_SOURCE_DIR}/translations")
 	add_test(NAME test_ftp_model COMMAND test_ftp_model)
 endif()
 

@@ -235,6 +235,13 @@ def main() -> int:
                      "ftp-rm --recursive deletes a folder with everything in it")
         runner.check(os.path.exists(os.path.join(games, "game.bin")),
                      "and never what a link in it leads to")
+        # One that leads nowhere (its drive unplugged) is in no listing.
+        if os.name != "nt":
+            os.makedirs(full)
+            os.symlink(os.path.join(usb, "unplugged"), os.path.join(full, "lost"))
+            hidden = runner.run("ftp-rm", *common, "--recursive", "/data/pkg/full", expect=1)
+            runner.check("perhaps a link to a drive that is not connected: /data/pkg/full" in hidden.stdout + hidden.stderr,
+                         "a folder with a link that leads nowhere says so")
 
         with open(os.path.join(console_root, "data", "pkg", "other.bin"), "w") as handle:
             handle.write("other")

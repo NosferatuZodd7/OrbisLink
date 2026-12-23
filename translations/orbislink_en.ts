@@ -4351,8 +4351,8 @@
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1197"/>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1208"/>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1218"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1271"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1284"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1277"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1290"/>
         <location filename="../src/orbislink/ftp/remote_move.cpp" line="185"/>
         <source>Protected system area: turn on Advanced mode in the settings.</source>
         <translation>Protected system area: turn on Advanced mode in the settings.</translation>
@@ -4378,17 +4378,22 @@
         <translation>The path contains a line break or a null character, which an FTP command cannot carry.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1244"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1247"/>
+        <source>Something the listing does not show is still in it, perhaps a link to a drive that is not connected</source>
+        <translation>Something the listing does not show is still in it, perhaps a link to a drive that is not connected</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1250"/>
         <source>It is a link the console did not delete; what it leads to was not touched</source>
         <translation>It is a link the console did not delete; what it leads to was not touched</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1246"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1252"/>
         <source>It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing in it was touched. Unmount it first</source>
         <translation>It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing in it was touched. Unmount it first</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1248"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1254"/>
         <source>The console did not say whether it is a folder or a link: nothing in it was touched</source>
         <translation>The console did not say whether it is a folder or a link: nothing in it was touched</translation>
     </message>
@@ -4397,7 +4402,7 @@
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="860"/>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="931"/>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1012"/>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="281"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="283"/>
         <location filename="../src/orbislink/saves/save_decrypted.cpp" line="161"/>
         <source>Operation cancelled.</source>
         <translation>Operation cancelled.</translation>
@@ -5273,12 +5278,12 @@
     </message>
     <message>
         <location filename="../src/orbislink/ftp/remote_move.cpp" line="191"/>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="257"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="259"/>
         <source>There is already something with that name there</source>
         <translation>There is already something with that name there</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="255"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="257"/>
         <source>A folder cannot be copied into itself.</source>
         <translation>A folder cannot be copied into itself.</translation>
     </message>

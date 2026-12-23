@@ -49,6 +49,7 @@ public:
 		bool marksLinks = false;
 		bool keepsLinks = false;   // DELE of a link refused
 		bool ownWords = false;     // a refused DELE or RMD does not say why
+		bool later = false;        // a refused DELE or RMD answers 450, not 550
 		bool disks = false;        // no rename from one top folder, or mounted folder, to another
 	};
 
@@ -535,7 +536,8 @@ private:
 					for(const std::string &other : folders_)
 						add(other, 'd', 0, "");
 					for(const auto &[other, to] : links_)
-						add(other, faults.marksLinks ? 'l' : 'd', 0, to);
+						if(faults.marksLinks || folders_.count(to)) // stat() of one that leads nowhere fails
+							add(other, faults.marksLinks ? 'l' : 'd', 0, to);
 					for(const auto &[other, bytes] : files_)
 						add(other, '-', bytes.size(), "");
 				}
@@ -597,7 +599,7 @@ private:
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
 				const std::string why = deleted(path, verb == "RMD");
-				reply(client, why.empty() ? "250 deleted" : "550 " + (faults.ownWords ? std::string("no") : why));
+				reply(client, why.empty() ? "250 deleted" : (faults.later ? "450 " : "550 ") + (faults.ownWords ? std::string("no") : why));
 			}
 			else if(verb == "QUIT")
 			{

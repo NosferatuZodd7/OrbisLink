@@ -118,7 +118,8 @@ public:
 	// goes. Asked with RMD, which takes an empty folder (Gone) and changes
 	// nothing else: "not empty" is a real folder (Full), "not a directory" a
 	// link. A mounted folder is refused as busy; that, and any other answer, is
-	// Unsure, and nothing in it may be touched. `why` says it for the last two.
+	// Unsure, and nothing in it may be touched. `why` says it, and where; of a
+	// Full one, for whoever has already deleted all that is listed in it.
 	enum class FolderIs { Full, Gone, Link, Unsure };
 	FolderIs askFolder(const std::string &remotePath, FtpResult *why);
 	// Deletes what a listing calls a folder, when it is a link (as a link: DELE,

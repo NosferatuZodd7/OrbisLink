@@ -67,7 +67,7 @@ bool walk(FtpClient &ftp, const std::string &root, const std::string &relative, 
 	FtpResult why;
 	if(toMove && !entries.empty() && ftp.askFolder(folder, &why) == FtpClient::FolderIs::Unsure)
 	{
-		*error = why.message + " (" + folder + ")";
+		*error = why.message;
 		return false;
 	}
 	for(const FtpEntry &entry : entries)
@@ -239,7 +239,9 @@ FtpResult moveOnConsole(FtpClient &ftp, const std::string &fromPath, const std::
 	}
 	for(auto it = left.rbegin(); it != left.rend(); ++it)
 	{
-		const FtpResult removed = it->directory ? ftp.removeDirectory(at(*it)) : ftp.removeFile(at(*it));
+		bool full = false;
+		const FtpResult removed = it->directory ? ftp.removeFolderOrLink(at(*it), &full)
+													: ftp.removeFile(at(*it));
 		if(!removed.ok)
 			return failed(removed);
 	}
@@ -304,7 +306,7 @@ FtpResult removeOnConsole(FtpClient &ftp, const std::string &pathIn, bool isDire
 	bool full = false;
 	const FtpResult removed = ftp.removeFolderOrLink(path, &full);
 	if(!full)
-		return named(removed);
+		return removed;
 	std::vector<FtpEntry> entries;
 	const FtpResult listed = ftp.list(path, &entries);
 	if(!listed.ok)
@@ -317,7 +319,7 @@ FtpResult removeOnConsole(FtpClient &ftp, const std::string &pathIn, bool isDire
 		if(!inside.ok)
 			return inside;
 	}
-	return named(ftp.removeDirectory(path));
+	return ftp.removeFolderOrLink(path, &full);
 }
 
 FtpResult listTreeOnConsole(FtpClient &ftp, const std::string &rootIn, std::vector<RemoteTreeFile> *files,
