@@ -86,6 +86,9 @@ std::string stagingFolderFor(const std::string &path);
 // queue's task id) keeps a retry going on from its own bytes only. Empty
 // when `remotePath` is not an image on one of the console's drives.
 std::string imageStagingPath(const std::string &remotePath, const std::string &owner);
+// Whether `path` is one imageStagingPath() could have named; `owner` gets
+// its owner's folder name.
+bool isImageStagingPath(const std::string &path, std::string *owner = nullptr);
 
 // The order a game folder's files are sent in (lower first): everything
 // else, then eboot*.bin, then sce_sys/param.*, so the folder only looks like

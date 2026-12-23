@@ -122,6 +122,8 @@ QVariantMap itemFor(const store::StoreApp &app)
 	item[QStringLiteral("updated")] = QString::fromStdString(app.updated.substr(0, 10));
 	item[QStringLiteral("released")] = QString::fromStdString(app.released.substr(0, 10));
 	item[QStringLiteral("sandbox")] = QString::fromStdString(app.sandbox);
+	item[QStringLiteral("downloads")] = static_cast<qlonglong>(app.downloads);
+	item[QStringLiteral("sharesId")] = app.sharesId;
 	item[QStringLiteral("format")] = QString::fromStdString(app.format);
 	item[QStringLiteral("available")] = app.available();
 	item[QStringLiteral("installable")] = app.installable();
@@ -483,6 +485,8 @@ void StoreController::publish()
 		// The most any of its stores counted; the consoles any of them has it for.
 		card[QStringLiteral("downloads")] = std::max(card.value(QStringLiteral("downloads")).toLongLong(),
 			fields.value(QStringLiteral("downloads"), -1LL).toLongLong());
+		card[QStringLiteral("sharesId")] = card.value(QStringLiteral("sharesId")).toBool()
+			|| fields.value(QStringLiteral("sharesId")).toBool();
 		QStringList platforms = card.value(QStringLiteral("platforms")).toStringList();
 		for(const QString &platform : source.value(QStringLiteral("platforms")).toStringList())
 			if(!platforms.contains(platform))
@@ -1394,8 +1398,8 @@ void StoreController::putOnConsole(const std::string &id, const QString &name, c
 		QStringList left;
 		for(const std::string &name : report.left)
 			left << QString::fromStdString(name);
-		message += QStringLiteral(" ") + tr("Some of your files could not be moved to the new version; they are "
-			"in %1: %2").arg(QString::fromStdString(report.earlierCopy), left.join(QStringLiteral(", ")));
+		message += QStringLiteral(" ") + tr("Some files of the earlier version could not be moved to the new one. "
+			"They are still on the console: %1").arg(left.join(QStringLiteral(", ")));
 	}
 	if(!report.permissionsSet)
 		message += QStringLiteral(" ") + tr("The console's FTP cannot set permissions: if the app does not "
@@ -1593,7 +1597,7 @@ bool StoreController::addStore(const QString &address, const QString &name)
 		bool mirror = false;
 		if(!isStore)
 		{
-			// A copy of homebrew.page's catalog is no store of its own: its mirror.
+			// A copy of prosperostore.net's catalog is no store of its own: its mirror.
 			HttpClient http(15000);
 			HttpClient::FetchOptions options;
 			options.headers.push_back("User-Agent: OrbisLink/" + QCoreApplication::applicationVersion().toStdString());
@@ -1614,7 +1618,7 @@ bool StoreController::addStore(const QString &address, const QString &name)
 			if(mirror)
 			{
 				setCatalogAddress(QString::fromStdString(source.url));
-				emit storeAdded(true, tr("That is a copy of homebrew.page's catalog: it is now the catalog's "
+				emit storeAdded(true, tr("That is a copy of prosperostore.net's catalog: it is now the catalog's "
 										 "mirror, checked against its signature as always."));
 			}
 			else if(!isStore)
@@ -1798,7 +1802,7 @@ void StoreController::scanLocal()
 	});
 }
 
-void StoreController::installLocal(const QString &path)
+void StoreController::installLocal(const QString &path, bool confirmed)
 {
 	// One at a time, as the catalog's.
 	if(!canInstall() || !working_.isEmpty())
@@ -1823,6 +1827,13 @@ void StoreController::installLocal(const QString &path)
 	const std::string cache = cacheDir();
 	const std::string id = app.titleId;
 	const std::string version = app.contentVersion;
+	if(!confirmed && installed_.count(id) > 0 && std::any_of(list_.begin(), list_.end(),
+			[&id](const store::StoreApp &listed) { return listed.titleId == id && listed.sharesId; }))
+	{
+		emit replaceAsked({ { QStringLiteral("titleId"), titleId }, { QStringLiteral("name"), name },
+			{ QStringLiteral("installedAs"), QStringLiteral("folder") }, { QStringLiteral("path"), local } });
+		return;
+	}
 	logInfo("Store: installing " + id + " from " + zip);
 	startWork(titleId, tr("Installing %1…").arg(name), QStringLiteral("install"),
 		[this, id, name, zip, address, console, config, cache, version]() {

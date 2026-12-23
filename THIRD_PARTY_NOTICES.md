@@ -11,7 +11,7 @@ repeated here:
   (AGPL-3.0), Figtree and JetBrains Mono (SIL OFL 1.1), Lucide (ISC), the
   7-Zip command-line program (GNU LGPL with the unRAR restriction),
   LibOrbisPkg (LGPL-3.0), PS4 PKG Tool (GPL-3.0), easy-ps2-fpkg, PS Classics
-  fPKG Builder, the cheat and patch repositories, the homebrew stores, and
+  fPKG Builder, PS2-Configs, the cheat and patch repositories, the homebrew stores, and
   the sources consulted for the protocols;
 - the copyright files kept inside [`third-party/`](third-party);
 - *Settings → About OrbisLink → With thanks to* in the app
@@ -48,6 +48,18 @@ list.
 GPL-3.0 code may be combined with code under the GNU AGPL-3.0 (section 13 of
 each licence); the combined work is distributed under the AGPL-3.0, with the
 GPL-3.0 terms applying to the ported parts.
+
+## Data carried by OrbisLink
+
+### PS2-Configs — Exodius/PS2-Configs, the Unlicense (public domain)
+
+https://github.com/Exodius/PS2-Configs
+
+The emulator settings and Lua scripts some PS2 games need, collected by its
+authors, are in `src/orbislink/fpkg/classic_known_games.h`, written by
+`scripts/make-classic-games.py`. The ones they marked as not tested are left
+out. The 16:9 patches are not part of OrbisLink: they are read from the
+emulator files each user downloads.
 
 ## Linked only in builds with NOVA pairing
 
@@ -122,8 +134,8 @@ facts is its own, and source files cite where each fact came from.
 |---|---|---|
 | [garlic-worker](https://github.com/earthonion/garlic-worker), earthonion | GPL-3.0 | PS5 save image layout (PFS superblock, sealed key at `0x800`, `PS5PARAM` at `0xC00`), `FORMAT` `obs`/`ppr`, how a console unwraps a sealed key (`/dev/pfsmgr`) — also read in GarlicTransfer's copy under `poc/local_worker/src/ps5/` |
 | [HTOS](https://github.com/hzhreal/HTOS) | GPL-3.0 | The 0x60-byte `pfsSKKey` layout (`utils/orbis.py`); relays to a jailbroken console |
-| [HTOS-web](https://github.com/earthonion/HTOS-web) | no licence file | Relays to a jailbroken console through garlic-worker |
-| [PSFSKKey](https://github.com/cfwprpht/PSFSKKey), cfwprpht | no licence file | The sealed-key unwrapping algorithm, which needs console keys that are not published (`Program.cs`); OrbisLink does not implement it |
+| HTOS-web | no licence file | Relays to a jailbroken console through garlic-worker |
+| PSFSKKey, cfwprpht | no licence file | The sealed-key unwrapping algorithm, which needs console keys that are not published (`Program.cs`); OrbisLink does not implement it |
 | [XenoSaves](https://github.com/XENOKING123/XenoSaves) (a fork of GarlicTransfer) | no licence file for its additions | How encrypted images are fetched and decrypted on a server or a local PS5 helper |
 | [PSVIETHOA FPKG Builder](https://github.com/thanhsondev/PSVIETHOA-FPKG-Builder) | no licence file at its root | Relays save work to a PS5 daemon (garlic-savemgr) |
 

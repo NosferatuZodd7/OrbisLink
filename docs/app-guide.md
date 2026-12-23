@@ -17,7 +17,7 @@ Its jobs, around one PlayStation at a time — the **console in use**:
 4. **Save vault** — every save on the console read and backed up on the PC,
    kept as the PS4 keeps saves on a USB drive, and sent to any console of
    the same PSN account (PS4 or PS5).
-5. **Homebrew store** — the apps of several stores at once (homebrew.page's
+5. **Homebrew store** — the apps of several stores at once (prosperostore.net's
    PS5 catalog, PKG-Zone, and any Homebrew Store the user adds), looked at
    and installed on a jailbroken PS4 or PS5 in one click.
 
@@ -954,7 +954,7 @@ A game's buttons:
 | PS1/PS2 disc | **Convert and install**, **Only convert** (the package goes to the output folder), **Send the disc file**, **Show in its folder**. | **Convert and install**, **Only convert** (the package goes back beside the disc), **Delete…**. |
 | PS4 app or game folder (`sce_sys/param.sfo`; what a converter leaves before packing, often with a `.gp4`) | **Pack and install**: made into a `.pkg` in the output folder, then sent and installed like a converted game (its card in the Queue tab: Pack, Send, Install); **Only pack**: the package stays in the output folder; **Show in its folder**. The `.gp4` in the folder (or beside it, named after it) is followed when there is one: its files, where each goes in the package, its content ID; paths of the PC it was made on are found again in the folder by their place in the package, and what it leaves out (the converter's notes) stays out. Without one, the whole folder goes in but for the tools' leftovers (`.gp4`, `.complete`, `desktop.ini`…), under the content ID of its `param.sfo`. | — (on the console, a PS4 folder is not packed: copy it to this PC first). |
 | PS5 image or app folder | A **folder**: **Make an image and mount it**: made by Packwright into one `.ffpkg` image (UFS2, the kind ShadowMountPlus recommends) in the output folder, copied to `/data/homebrew` on the PS5 — one file instead of the folder's thousands, much faster over FTP — and ShadowMountPlus asked to look; nothing is installed. **Only make the image** keeps it in the output folder. An **image** (`.ffpkg`, `.exfat`, `.ffpfs`, `.ffpfsc`): **Send for ShadowMountPlus** copies it to `/data/homebrew` the same way. Either way the card says what ShadowMountPlus did (put it on the home screen now, or did not answer: then **Start ShadowMountPlus again** is offered, never done on its own). And for both: **Make a PS5 package and install**: made into a PS5 fake package (`.pkg`) in the output folder by Packwright, then sent and installed on the PS5 like a converted game (its card in the Queue tab: Pack, Send, Install, then what Titan Core does with it); **Only make the PS5 package**; **Show in its folder** (as it is, it is copied to `/data/homebrew` on the PS5, where ShadowMountPlus finds it). Packwright is not part of OrbisLink: it is found where its installer puts it (or on the PATH), or chosen in the details (**Choose…**); the details say whether it was found and where it comes from. | **Put on the home screen** (PS5): moved into the folder ShadowMountPlus mounts from on the same drive, then ShadowMountPlus is asked to scan (when it does not answer, **Start ShadowMountPlus again** is offered). |
-| Payload | **Run on the console** (sent from this PC to its loader). | **Run**, **Delete…**. |
+| Payload | **Run on the console** (sent from this PC to its loader, once you agree: it runs code on the console, at your own risk). | **Run**, **Delete…**. |
 
 Nothing is installed, sent or run by itself: only these buttons do. Every
 install, conversion and job shows in the transfers' Queue tab.
@@ -1017,8 +1017,8 @@ the library's home, a picture in a row, the large one of a details dialog).
 
 ### Game dialog
 
-Platform, serial, region, file; **Name on the console** (editable); where
-packages are saved (**Change…**).
+Platform, serial, region, file; **Name on the console** (editable); **Game
+settings** (**Change…**, below); where packages are saved (**Change…**).
 
 | Button | Does | Needs |
 |---|---|---|
@@ -1036,6 +1036,24 @@ kept in the settings.
 
 Without a console connected, the dialog says so, the buttons that send are
 off, and **Convert only** still works.
+
+### Game settings
+
+What one game needs of its emulator, everything on *Automatic* until you say
+otherwise. Kept by the game's serial, and used the next time it is converted;
+a package made before keeps what it was made with (choose *Convert again*).
+
+| Setting | Does | For |
+|---|---|---|
+| **Settings known to help this game** | On for the games the app has settings for (below). Turn it off when a game behaves worse with them. | PS2 |
+| **Picture quality** | *Automatic*: PS2 games at twice their resolution, edges smoothed, the most the emulator does. *Sharp pixels*: the same without smoothing. *Highest resolution* (PS1): six times the original. *Original resolution*: for games whose picture shows lines or broken pieces otherwise. | Both |
+| **Picture shape** | *Whole screen* (stretched, what *Automatic* does), *4:3* or *16:9*. | PS2 |
+| **Wider view** | A 16:9 patch made for this very disc: more of the scene instead of a stretched one. Shown only when the emulator files have one (about 3,700 discs). | PS2 |
+| **Emulator** | *Jak v2* (*Automatic*) or *Rogue v1*, older: a few games run only on that one. | PS2 |
+| **Controller** | *Left stick works as the D-pad*, for games older than the DualShock; *Always analog*, for those made for it that do not turn it on by themselves (*Automatic* lets the game choose). | PS1 |
+| **All the discs in one package** | Turned off, each disc of a game on several becomes a package of its own. | Both |
+| **Picture on the console** | An image of yours instead of the cover. | Both |
+| **Lines for the emulator's config** | One option each, over everything else. Those the package depends on (the disc, the serial, the folders) are refused. | Both |
 
 ### What the console takes, and from where
 
@@ -1060,14 +1078,38 @@ or install; 📂 opens the output folder.
 
 ### How a package is made
 
-PS2 discs exactly as easy-ps2-fpkg makes them: the "Jak v2" emulator as it
+PS2 discs as easy-ps2-fpkg makes them: the "Jak v2" emulator as it
 comes, its config with the game's serial, its own `param.sfo` with the game's
 IDs and name, the official cover by serial (else the emulator's art), the disc
 as `image/disc01.iso`. A PS2 game on CD kept as a raw `.bin` (with its
 `.cue`: 2352 bytes a sector) goes in as the ISO inside it — 2048 bytes of
 each sector, taken while the package is built, the `.bin` left as it is: the
-emulator reads only an ISO, and crashes (CE-34878-0) on the raw image. PS1
-discs as PS Classics fPKG Builder does.
+emulator reads only an ISO, and crashes (CE-34878-0) on the raw image.
+
+PS1 discs as PS Classics fPKG Builder does: the image as `data/disc1.bin`, with
+a cue sheet and a table of contents (`disc1.toc`) written for it, which is where
+the emulator learns of the music tracks. A game with one file per track is
+joined while the package is built, nothing copied first.
+
+The discs of one game — same name, *(Disc 1)*, *(Disc 2)*… or a `.m3u` that
+lists them — show as one card and go into one package (up to 4 for a PS1 game,
+5 for a PS2 one). With a gap in the numbers, or any doubt, each stays on its
+own; *All the discs in one package*, in the game's settings, makes one a disc
+when turned off.
+
+A PS1 disc that does not say its serial (some of the first ones) takes it from
+its file's name, `SLUS-12345 Name.bin`.
+
+Some PS2 games need more than that. The app carries the settings known for
+about 180 serials and small scripts for 41 — flickering or wrong textures,
+missing characters, black screens, slowness — from
+[PS2-Configs](https://github.com/Exodius/PS2-Configs) (public domain), without
+those its authors marked as not tested (some need the newer emulator, and are
+left out when *Rogue v1* is chosen), and two of its own: Digimon Rumble
+Arena 2, whose menus turn by themselves without `--fpu-no-clamping=1` (tried on
+a PS4), and Digimon World 4. A game with none of these gets the emulator's own
+config, unchanged. `scripts/make-classic-games.py` writes the table
+(`src/orbislink/fpkg/classic_known_games.h`) from a copy of PS2-Configs.
 
 A PS5 game folder (`sce_sys/param.json`, `eboot.bin`) or image is made into
 a PS5 fake package by [Packwright](https://github.com/itsmemac/Packwright)
@@ -1262,7 +1304,7 @@ The apps of every store turned on, shown together:
 
 | Store | What it has | Checked by | Installs as |
 |---|---|---|---|
-| **homebrew.page** (built in) | PS5 homebrew apps, the catalog ProsperoStore reads | Its signature (Ed25519, either of the two keys the catalog publishes) and the SHA-256 of each of its files; a catalog older than one already seen is refused | The app's folder, on a jailbroken PS5 (etaHEN's FTP on, kstuff and ShadowMountPlus running) |
+| **prosperostore.net** (built in) | PS5 homebrew apps, the catalog ProsperoStore reads | Its signature (Ed25519, either of the two keys the catalog publishes) and the SHA-256 of each of its files; a catalog older than one already seen is refused | The app's folder, on a jailbroken PS5 (etaHEN's FTP on, kstuff and ShadowMountPlus running) |
 | **PKG-Zone** (built in) | PS4 homebrew packages, some for the PS5 too: the store the PS4's Homebrew Store reads | The MD5 the store gives for its database (`api.php?db_check_hash=true`), and a package's MD5 when the store has one; nothing signs them | A package, downloaded to this PC and installed through the queue on the console in use |
 | A store the user adds | Any Homebrew Store laid out as PKG-Zone's (`store.db`, `api.php`, the packages' addresses) | The same | The same |
 
@@ -1284,19 +1326,20 @@ this PC for a week (`downloads.json` beside the store's database). The first
 time, the order forms as they come, and a line under the header says how far
 it got; a store that refuses (PKG-Zone answers an error page when asked too
 often) is left alone for three minutes, and after a third refusal the rest wait
-for the next reading. homebrew.page does not count downloads: its apps (and any
-app no store counted) come after the counted ones, by name.
+for the next reading. prosperostore.net gives its own counts in its list; an app
+no store counted comes after the counted ones, by name.
 
 | Item | Does |
 |---|---|
 | Console chip (header) | The console apps go to: the one in use. With several, a click lists them (with PS4/PS5, "no FTP"); picking another makes it the console in use. |
 | Search · chips | Search by name, author or title ID · **PS4** / **PS5**: only the apps for that console (with how many; a click again shows both), together with the other chips · All (how many, for the console picked), by kind (apps, games, tools, emulators, media, themes, mods…), **Installed**, **Updates**, **On this PC**. |
 | **On this PC** | The app archives (`.zip`) in a folder of this PC (Downloads until another is chosen with **Change…**): each with its name, title ID, version, size and file, whether the PS5 has it (and an older version), and **Install** / **Update** / **Install again**; a ZIP that is not an app says why. **Install a file…** takes any archive. They install the way the catalog's do (staging folder, 777, `/data/homebrew/<TITLE ID>`, ShadowMountPlus), but being the user's own files nothing checks them against the catalog. |
-| Sliders (header) · **Stores** | Every store: its name, address, kind and how many apps it has, why it could not be read; a switch shows or leaves out its apps; the user's own have 🗑. **Mirror…** on homebrew.page's row: a mirror of the catalog of the user's own, tried before homebrew.page and its mirror (**Built-in addresses** goes back to those alone); whatever it serves is checked against the catalog's signature as always, so a mirror cannot change the apps. **Add a store**: an address (and a name, else its host) is looked at first — a Homebrew Store is added with its apps; a copy of homebrew.page's catalog becomes its mirror; anything else is said so. |
-| A card | Icon, name, and beside it **PS4** (blue) / **PS5** (white): the consoles what its stores hand out runs on (homebrew.page's folders: the PS5; a package: where its store says, the PS5 only when the PS5 build is that same package); author, version, size, how many times it was downloaded (⤓ 2.7M; the exact number in its tooltip), **Installed** / **Update** / **Coming soon**, or why it does not go on this console (**For the PS5**, **For the PS4**); the stores it is in, as tags. A click opens it. |
+| Sliders (header) · **Stores** | Every store: its name, address, kind and how many apps it has, why it could not be read; a switch shows or leaves out its apps; the user's own have 🗑. **Mirror…** on prosperostore.net's row: a mirror of the catalog of the user's own, tried before the built-in addresses, prosperostore.net and homebrew.page, where it was before (**Built-in addresses** goes back to those alone); whatever it serves is checked against the catalog's signature as always, so a mirror cannot change the apps. **Add a store**: an address (and a name, else its host) is looked at first — a Homebrew Store is added with its apps; a copy of prosperostore.net's catalog becomes its mirror; anything else is said so. |
+| A card | Icon, name, and beside it **PS4** (blue) / **PS5** (white): the consoles what its stores hand out runs on (prosperostore.net's folders: the PS5; a package: where its store says, the PS5 only when the PS5 build is that same package); author, version, size, how many times it was downloaded (⤓ 2.7M; the exact number in its tooltip), **Installed** / **Update** / **Coming soon**, or why it does not go on this console (**For the PS5**, **For the PS4**); the stores it is in, as tags. A click opens it. |
 | The app's window | What it is (description), version, size, title ID, the consoles it is for (**PS4** / **PS5**) and how many times it was downloaded, date, licence; **In the stores**: each store's copy — an app folder or a package, its version and size, the PS4 firmware it needs, and why it does not go on this console when it does not (a PS4 package the store does not say runs on the PS5; a PS5 build of its own that the store does not hand out at the package's address); for the catalog's, **On the console**: whether it stays in the app sandbox, uses the network, starts helper payloads (as the catalog's scan found), **What's new**, and links to its source code, catalog page and release. |
-| **Install on <console>** · **Update on <console>** · **Install again** | From the store picked (asked when more than one can). An **app folder**: downloads the app's ZIP, checks it against the catalog's SHA-256 (a mismatch is not installed), copies its folder to a staging folder on the PS5 (`/data/orbislink/staging`), sets everything in it to 777 (the console starts an app only then: CE-107750-0 otherwise; a server that cannot is said so), then moves it to `/data/homebrew/<TITLE ID>`. An update keeps the copy it replaces in `/data/orbislink/previous/<TITLE ID>`, and what the user put in the app's folder — games, saves, settings: what the new archive does not have — moves on into the new folder, as copying the new version over the old one would keep it. ShadowMountPlus puts it on the home screen: at once when its API lets the network in, else at its next scan (every 15 seconds). A **package**: downloaded to the store's folder of this PC ("Name_TITLEID_v1.00.pkg"; a download that breaks goes on from where it stopped), checked against the store's MD5 when it has one and to be a package at all, then queued to install on the console in use like any other package; one already downloaded whole is used again. |
+| **Install on <console>** · **Update on <console>** · **Install again** | From the store picked (asked when more than one can). An **app folder**: downloads the app's ZIP, checks it against the catalog's SHA-256 (a mismatch is not installed), copies its folder to a staging folder on the PS5 (`/data/orbislink/staging`), sets everything in it to 777 (the console starts an app only then: CE-107750-0 otherwise; a server that cannot is said so), then moves it to `/data/homebrew/<TITLE ID>`. An update keeps the copy it replaces in `/data/orbislink/previous/<TITLE ID>-replaced` until the next one, and what the user put in the app's folder — games, saves, settings: what the new archive does not have — moves on into the new folder, as copying the new version over the old one would keep it. What cannot be moved is named, and stays in a numbered copy (`/data/orbislink/previous/<TITLE ID>-1`) that no update deletes. An update cut halfway leaves its copy in `<TITLE ID>-moving-1`, and the next install goes on with it. ShadowMountPlus puts it on the home screen: at once when its API lets the network in, else at its next scan (every 15 seconds). A **package**: downloaded to the store's folder of this PC ("Name_TITLEID_v1.00.pkg"; a download that breaks goes on from where it stopped), checked against the store's MD5 when it has one and to be a package at all, then queued to install on the console in use like any other package; one already downloaded whole is used again. |
 | After an install | ShadowMountPlus is asked to look at once (its API). When its API does not answer this PC, nothing is started on its own: the window offers **Start ShadowMountPlus again**, which sends its file on the console (etaHEN's payloads or plugins, the autoloader, PLDMGR) to the ELF loader (9021). With no copy on the console the button becomes **Download and start**, after saying where from: the payload library's entry, downloaded only when it is pinned with a SHA-256 and checked against it. A new ShadowMountPlus asks the one running to stop and scans everything at once. |
+| **Install** / **Update** on an app that shares its title ID with another of the catalog (a few do) | Asked first when an app with that ID is installed: the console keeps only one of them, and both use the same saved data. |
 | **Not on the home screen?** (an installed app folder) | Reads ShadowMountPlus's log on the PS5 (`/data/shadowmount/debug.log`, over FTP) and says what it did with the app: registered it, saw it while it was still changing, could not read its `param.json`, had it refused by the console (with the code), gave up after failed tries, kept another copy with the same title ID, or never saw it (not running, or no log); the log lines about it are shown. It also asks ShadowMountPlus to look again, retrying what it gave up on — when its API lets the network in. Every install asks the same. |
 | **Remove** (an app folder) | Asks ShadowMountPlus to uninstall it (when its API lets the network in), then deletes its folder. Its saves stay. Without the API, its icon goes when ShadowMountPlus removes missing games, or by deleting it on the console. A package's app is uninstalled from the library (Installed on the console). |
 | Installed, updates | App folders: those in `/data/homebrew` of the PS5. Packages: what the console has in `/user/app`, its version from the system's copy of its `param.sfo`; a store's newer version is an **Update**. |
@@ -1309,7 +1352,7 @@ data folder and the licences beside it is common); the shallowest wins, then
 the one named after the title ID, and two that tie are refused. What is
 beside it in the archive is not installed — as ProsperoStore does.
 
-No package is built for homebrew.page's apps: on the PS5 the app folder is the
+No package is built for prosperostore.net's apps: on the PS5 the app folder is the
 install, which is why apps the catalog offers only as disc images are listed
 but not installed. (A PS5 game folder or image of this PC is made into a
 PS5 fake package on the Games page, with Packwright.)
@@ -1333,7 +1376,7 @@ the autoloader's.
 | Item | Does |
 |---|---|
 | Console chip (header) | The console shown; with several, a click lists them (those without FTP say so). |
-| **Send from this PC…** | Runs a payload from this PC on the console now, without copying it: choose the file, the port is filled in for it (PS4: GoldHEN's BinLoader, 9090, on in GoldHEN's settings; PS5: ELF to 9021 — etaHEN's loader or elfldr —, `.bin` to the exploit's 9020, `.lua` 9026, `.jar` 9025, `.js` 50000) and can be changed. |
+| **Send from this PC…** | Runs a payload from this PC on the console now, without copying it: choose the file, the port is filled in for it (PS4: GoldHEN's BinLoader, 9090, on in GoldHEN's settings; PS5: ELF to 9021 — etaHEN's loader or elfldr —, `.bin` to the jailbreak's 9020, `.lua` 9026, `.jar` 9025, `.js` 50000) and can be changed. Any file can be sent, whatever its name; the dialog says that it runs code on the console, at your own risk. |
 | ⟳ | Reads the console again. |
 | **Add…** (each folder) | Copies files from this PC into it; a folder the console does not have yet is made. |
 | Switch (each file) | Whether it starts by itself, as the table above says. |
@@ -1361,22 +1404,22 @@ its SHA-256 and where it comes from. The list is read when the tab first
 opens (⟳ reads it again) and kept: when the site does not answer, the last
 one is shown and said so. A payload is downloaded once to this PC and used
 only if its SHA-256 matches the list. The list is never used for kstuff (in
-any form), Titan Core, firmware-library loaders, exploits, the hypervisor
-exploit, or the Linux and Windows loaders: entries with those names are
-dropped when it is read.
+any form), Titan Core, etaHEN, firmware-library loaders, jailbreaks (the
+hypervisor's too), or the Linux and Windows loaders: entries with those names
+are dropped when it is read.
 
 | Item | Does |
 |---|---|
 | Search · chips | By name or description · All, by category, **Installed**, **Updates**. |
 | A row | Name, version, description, category and date; **Installed**, or **Update: v1.10 → v1.11** when a copy on the console is older (its version from PLDMGR's `.json`, else from its file name). *in …* says which folders have it. |
-| ↗ | Its author's page. |
+| ↗ | Its author's page. Not shown for elfldr, websrv, shsrv and pldmgr, whose own pages link to jailbreaks. |
 | ▶ | Runs it now, without installing it: downloaded (or this PC's copy) and sent to the loader port for it (ELF 9021, `.bin` 9020). What it prints shows above the list. |
 | **Install…** · **Update…** · **Install again…** | Puts it in a folder on the console: etaHEN's payloads, the autoloader or PLDMGR (in PLDMGR, in a folder of its name with the same `.json` PLDMGR writes). An older copy in that folder is replaced, and whether it started by itself carries over (its marker, or its place in `autoload.txt`). Needs FTP. |
 
-#### Titan Core and kstuff-lite (testing builds)
+#### Titan Core, kstuff-lite and etaHEN (testing builds)
 
 Built with `ORBISLINK_WITH_PAYLOAD_FETCH` (the testing builds turn it on; the
-stable ones do not have it). Two tools are added to the library from their
+stable ones do not have it). Three tools are added to the library from their
 authors' own latest GitHub release, never from the list above and never
 shipped with OrbisLink (not in the repository, its releases or the
 installer):
@@ -1385,16 +1428,17 @@ installer):
 |---|---|
 | **Titan Core**: starts installed PS5 fake packages on firmware 12.00–13.60 | `github.com/devchmod/TITAN-CORE`, its latest release's `.elf` (GPL-3.0) |
 | **kstuff-lite**: kernel patches that let PS5 fake packages run | `github.com/EchoStretch/kstuff-lite`, its latest release's `.elf` (its repository states no licence) |
+| **etaHEN**: a PS5 homebrew enabler | `github.com/etaHEN/etaHEN`, its latest release's `.bin` or `.elf` named after it (GPL-3.0) |
 
-Both are checked the same way. The SHA-256 the file must have comes from, in
+All are checked the same way. The SHA-256 the file must have comes from, in
 this order: a checksums file (`SHA256SUMS`) in the same release; else the
 SHA-256 GitHub itself gives for the file in that release (its `digest`, which
 must read `sha256:` and 64 hex digits); else one pinned in OrbisLink for that
 release (none is pinned today, and where the release gives one too, the two
 must agree). When none gives a SHA-256, or GitHub's is not a SHA-256, the tool
-is not offered and a line under the list says why. So kstuff-lite is offered
-whenever its release publishes a checksums file or GitHub gives the file's
-SHA-256.
+is not offered and a line under the list says why. So kstuff-lite and etaHEN
+are offered whenever their release publishes a checksums file or GitHub gives
+the file's SHA-256, and a new version of any of them needs no new OrbisLink.
 
 The file is downloaded only when ▶ or **Install…** is used, kept on this PC,
 and used only if its SHA-256 matches; otherwise nothing is sent and the
@@ -1408,12 +1452,12 @@ changed since it was first downloaded, which a release should never do. Tags
 that read as the same version (`v1.0`, `V1.0`, `1.0`) count as one release
 here. A release that has a checksums file is checked against it only: if
 that file is not at the release's own address, is empty or does not list the
-`.elf`, the tool is not offered (GitHub's SHA-256 is used only for a release
+tool's file, the tool is not offered (GitHub's SHA-256 is used only for a release
 with no checksums file). There
 is no way to accept it from the app. A new release is a new version: it is
 asked about as below, checked, and its own SHA-256 kept.
 
-The first time either is used, a question shows where it comes from (the
+The first time each is used, a question shows where it comes from (the
 repository), which version (the release tag) and its licence; nothing is
 downloaded until **Download** is chosen. The answer is kept for that tool and
 that exact release tag. Any other tag asks again (even one that reads as the
@@ -1421,8 +1465,8 @@ same version, such as `V1.0` or `1.0` after `v1.0`), unless **Update automatical
 on in that tool's card (off by default): then newer versions are downloaded
 without asking, still checked the same way.
 
-OrbisLink does not provide firmware libraries (fakelibs) or exploits, and does
-not download or start them.
+OrbisLink does not provide firmware libraries (fakelibs) or jailbreaks, and
+does not download or link to them.
 
 ## Settings
 
@@ -1463,9 +1507,9 @@ safety** also reads:
   whether its API answers this PC, and warns in red when it does, because
   then it answers the whole network. See [SHADOWMOUNT.md](SHADOWMOUNT.md).
 - **Firmware advice** from the app's own table (`compat/`, public full
-  chains, names as plain text, no links; each chain's primary source,
-  cited as `owner/repo@commit:file` and never linked, stays in the
-  repository, in `compat/sources.json`, which the app does not include). It
+  chains, names as plain text, no links; each chain's primary source, by
+  its name and the day it was checked, stays in the repository, in
+  `compat/sources.json`, which the app does not include). It
   shows at once, without the network. A firmware the table does not cover
   is "not in this app's table", never "no public jailbreak". When the
   console is unlocked now, or its firmware is covered, an amber note says
@@ -1550,7 +1594,7 @@ How moves, uploads and their failures behave is in
 | Everything the QML calls (`app`) | `src/orbislink/qt/app_controller.*` |
 | Games (`games`) | `src/orbislink/qt/games_controller.*` |
 | Save vault (`saves`) | `SavesView.qml`, `src/orbislink/qt/saves_controller.*`, `src/orbislink/saves` |
-| Homebrew store (`store`) | `StoreView.qml`, `src/orbislink/qt/store_controller.*` (the stores together, installing from each), `src/orbislink/store` (homebrew.page's catalog `store_catalog.*`, a Homebrew Store's addresses and checks `hb_store.*`), `src/orbislink/qt/hb_store_db.*` (reading a `store.db`, through Qt Sql) |
+| Homebrew store (`store`) | `StoreView.qml`, `src/orbislink/qt/store_controller.*` (the stores together, installing from each), `src/orbislink/store` (prosperostore.net's catalog `store_catalog.*`, a Homebrew Store's addresses and checks `hb_store.*`), `src/orbislink/qt/hb_store_db.*` (reading a `store.db`, through Qt Sql) |
 | Payloads (`payloads`) | `PayloadsView.qml`, `src/orbislink/qt/payloads_controller.*`, `src/orbislink/payloads/payload_layout.*` (folders, `autoload.txt`, `plugins.ini`), `src/orbislink/net/payload_sender.*` (to a loader port) |
 | Remote Play (`stream`) | `src/orbislink/qt/stream_controller.*` |
 | Queue, FTP, installer | `src/orbislink/queue`, `ftp`, `installer` |

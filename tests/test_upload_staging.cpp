@@ -4,8 +4,10 @@
 // real FtpClient against an FTP server in memory: an image goes up under a
 // staging name and is renamed into place, a game folder is put in place
 // whole, nothing already there is written over (even when the server has no
-// SIZE), a retry goes on from the bytes its own staging file holds, and a
-// cancel leaves nothing behind.
+// SIZE), a retry goes on from the bytes its own staging file holds, a
+// cancel leaves nothing behind, a full disk is an error, not progress, a
+// cut the console cannot answer about at once still counts as headway, and
+// what a stopped upload left in staging is found and deleted alone.
 #include "fake_ftp_server.h"
 #include "orbislink/ftp/ftp_client.h"
 #include "orbislink/queue/install_queue.h"
@@ -16,6 +18,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <set>
 #include <memory>
 #include <thread>
 
@@ -256,6 +259,137 @@ ORBISLINK_TEST(a_game_folder_already_there_is_never_written_over)
 	CHECK(rig.ended(ids[1]).state == TaskState::Error);
 	CHECK_EQ(rig.server.received(), 0);
 	CHECK(rig.server.file("/data/homebrew/Jogo/eboot.bin") == "old");
+}
+
+// What an upload stopped for good leaves in staging is found and deleted,
+// and nothing else is: not a part a queued task keeps for Retry, not
+// another file there, not a game folder's staging, not a file elsewhere.
+ORBISLINK_TEST(leftover_staging_parts_are_found_and_only_they_are_deleted)
+{
+	Rig rig;
+	test::FakeFtpServer::Faults full;
+	full.fullAfter = 1000;
+	rig.server.setFaults(full);
+	const std::string id = rig.send(writeLocal(rig.local / "Jogo.ffpkg", bytesOf(5000, 'k')));
+	CHECK(rig.ended(id).state == TaskState::Error);
+	rig.server.setFaults({});
+	const std::string kept = "/data/orbislink/staging/" + id + "/Jogo.ffpkg.orbislink-part";
+	CHECK(rig.server.hasFile(kept));
+
+	const std::string staging = "/data/orbislink/staging";
+	rig.server.makeFolder(staging + "/aaaa1111");
+	rig.server.putFile(staging + "/aaaa1111/Outro.exfat.orbislink-part", "x");
+	rig.server.putFile(staging + "/aaaa1111/notas.txt", "keep");
+	rig.server.makeFolder(staging + "/bbbb2222");
+	rig.server.putFile(staging + "/bbbb2222/Terceiro.ffpkg.orbislink-part", "y");
+	rig.server.makeFolder(staging + "/cafe0000/Jogo/sce_sys");
+	rig.server.putFile(staging + "/cafe0000/Jogo/eboot.bin", "g");
+	rig.server.putFile(staging + "/cafe0000/Jogo/sce_sys/param.json.orbislink-part", "p");
+	rig.server.putFile("/data/homebrew/Quarto.ffpkg.orbislink-part", "z");
+
+	std::set<std::string> owners;
+	for(const auto &list : { rig.queue->tasks(), rig.queue->history() })
+		for(const QueueTask &task : list)
+			owners.insert(task.id);
+	std::vector<std::string> found;
+	for(const FtpEntry &entry : leftoverImageStaging(*rig.ftp, { "/data/homebrew" }, owners))
+		found.push_back(entry.path);
+	std::sort(found.begin(), found.end());
+	CHECK_EQ(found.size(), size_t(2));
+	CHECK_EQ(found[0], staging + "/aaaa1111/Outro.exfat.orbislink-part");
+	CHECK_EQ(found[1], staging + "/bbbb2222/Terceiro.ffpkg.orbislink-part");
+
+	for(const std::string &path : { kept, staging + "/aaaa1111/notas.txt", staging + "/cafe0000/Jogo/eboot.bin",
+			 staging + "/cafe0000/Jogo/sce_sys/param.json.orbislink-part", std::string("/data/homebrew/Quarto.ffpkg.orbislink-part"),
+			 staging + "/aaaa1111/../bbbb2222/Terceiro.ffpkg.orbislink-part" })
+		CHECK(!removeLeftoverImageStaging(*rig.ftp, path, owners).ok);
+	for(const std::string &path : found)
+		CHECK(removeLeftoverImageStaging(*rig.ftp, path, owners).ok);
+	CHECK(!rig.server.hasFile(found[0]));
+	CHECK(!rig.server.hasFile(found[1]));
+	// Its owner's folder goes once empty, and only then.
+	CHECK(!rig.server.hasFolder(staging + "/bbbb2222"));
+	CHECK(rig.server.hasFolder(staging + "/aaaa1111"));
+	for(const std::string &path : { kept, staging + "/aaaa1111/notas.txt", staging + "/cafe0000/Jogo/eboot.bin",
+			 staging + "/cafe0000/Jogo/sce_sys/param.json.orbislink-part", std::string("/data/homebrew/Quarto.ffpkg.orbislink-part") })
+		CHECK(rig.server.hasFile(path));
+
+	// Taken off the queue, the failed upload's part is a leftover too.
+	CHECK(leftoverImageStaging(*rig.ftp, { "/data/homebrew" }, {}).size() == 1);
+}
+
+// A full disk on the console: the bytes the socket took are not progress.
+ORBISLINK_TEST(a_full_disk_is_an_error_and_not_progress)
+{
+	const std::filesystem::path local = std::filesystem::path(".orbislink-test-full") / "Jogo.ffpkg";
+	struct Case
+	{
+		size_t size;    // fits in the socket buffers (the 552 is read), or not (the data connection drops)
+		bool noSize;
+	};
+	for(const Case &c : { Case { 1500u << 10, false }, Case { 16u << 20, false }, Case { 16u << 20, true } })
+	{
+		test::FakeFtpServer server;
+		server.start();
+		server.makeFolder("/data");
+		test::FakeFtpServer::Faults full;
+		full.fullAfter = 1 << 20;
+		full.noSize = c.noSize;
+		server.setFaults(full);
+		FtpClient::Config config;
+		config.host = "127.0.0.1";
+		config.port = server.port();
+		config.maxRetries = 1; // short waits between tries
+		FtpClient ftp(config);
+		writeLocal(local, bytesOf(c.size, 'h'));
+		int64_t most = 0;
+		int64_t last = -1;
+		const FtpResult result = ftp.upload(local.string(), "/data/Jogo.ffpkg", [&](int64_t done, int64_t) {
+			most = std::max(most, done);
+			last = done;
+			return true;
+		});
+		CHECK(!result.ok);
+		CHECK(most < static_cast<int64_t>(c.size));
+		// Tries stop once the console's file stops growing (it used to go on for
+		// 50 tries, each "making headway" with buffered bytes).
+		CHECK(server.count("STOR") + server.count("APPE") <= 1 + config.maxRetries);
+		if(c.size < (2u << 20))
+		{
+			CHECK(result.message.find("disk is full") != std::string::npos);
+			CHECK_EQ(server.count("STOR") + server.count("APPE"), 1);
+		}
+		if(!c.noSize)
+			CHECK_EQ(last, static_cast<int64_t>(1 << 20));
+	}
+	std::filesystem::remove_all(local.parent_path());
+}
+
+// A data connection cut over and over (flaky Wi-Fi), with the console not
+// answering for a moment right after each cut: every try still made
+// headway, so the upload goes on until it is whole.
+ORBISLINK_TEST(a_cut_the_console_cannot_answer_about_yet_still_counts_as_headway)
+{
+	const std::filesystem::path local = std::filesystem::path(".orbislink-test-cut") / "Jogo.ffpkg";
+	test::FakeFtpServer server;
+	server.start();
+	server.makeFolder("/data");
+	test::FakeFtpServer::Faults cuts;
+	cuts.dropEvery = 1536 << 10;
+	cuts.busyAfterDrop = true;
+	server.setFaults(cuts);
+	FtpClient::Config config;
+	config.host = "127.0.0.1";
+	config.port = server.port();
+	config.maxRetries = 1; // one try without headway ends it
+	FtpClient ftp(config);
+	const std::string image = bytesOf(5u << 20, 'c');
+	writeLocal(local, image);
+	const FtpResult result = ftp.upload(local.string(), "/data/Jogo.ffpkg", nullptr);
+	CHECK(result.ok);
+	CHECK(server.file("/data/Jogo.ffpkg") == image);
+	CHECK_EQ(server.count("APPE"), 3);
+	std::filesystem::remove_all(local.parent_path());
 }
 
 TEST_MAIN()

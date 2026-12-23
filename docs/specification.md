@@ -40,14 +40,15 @@ second) that brings together in one window:
 ### 1.1 Intended use
 
 The app is for the user's own consoles, for homebrew and copies of games the
-user legally owns. The app does **not** include, download, index or suggest
-sources of content.
+user legally owns. The app does **not** host or include any games. Its
+homebrew stores are run by third parties: it shows what they list and does not
+review that content.
 
 ### 1.2 Non-goals
 
-It does not run a jailbreak or load payloads; it does not download pkg files
-from the internet; it does not work around the official Remote Play
-registration.
+It does not run a jailbreak: a payload runs, and a store's package is
+downloaded, only when the user asks. It does not work around the official
+Remote Play registration.
 
 ## 2. Technical feasibility
 

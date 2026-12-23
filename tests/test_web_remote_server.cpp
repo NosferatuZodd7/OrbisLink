@@ -880,6 +880,97 @@ ORBISLINK_TEST(connections_are_capped)
 	CHECK_EQ(rawRequest(fixture.server.port(), fixture.request("GET", "/", "")).status, 200);
 }
 
+// An answer read whole ends the request: its place is free for the next one
+// from the same address at once, even before that connection is closed
+// (a busy machine may close it late; ctest -j8 did, and got 503s).
+ORBISLINK_TEST(an_answered_request_frees_its_place_at_once)
+{
+	Fixture fixture("answered");
+	std::vector<socket_t> answered;
+	for(int i = 0; i < 2 * WebRemoteServer::Config().maxConnectionsPerClient; ++i)
+	{
+		socket_t sock = connectTo(fixture.server.port());
+		sendRaw(sock, fixture.request("GET", "/", ""));
+		std::string raw;
+		char buffer[4096];
+		size_t split = std::string::npos;
+		size_t length = 0;
+		while(split == std::string::npos || raw.size() < split + 4 + length)
+		{
+			const int got = static_cast<int>(recv(sock, buffer, sizeof(buffer), 0));
+			if(got <= 0)
+				break;
+			raw.append(buffer, static_cast<size_t>(got));
+			split = raw.find("\r\n\r\n");
+			const size_t field = toLower(raw).find("content-length:");
+			if(split != std::string::npos && field != std::string::npos && field < split)
+				length = static_cast<size_t>(std::atoi(raw.c_str() + field + 15));
+		}
+		CHECK_EQ(raw.substr(0, 12), std::string("HTTP/1.1 200"));
+		answered.push_back(sock);
+	}
+	for(socket_t sock : answered)
+		closeSocketHandle(sock);
+}
+
+// A client that asks for something big and never reads it: the answer gives
+// up at its deadline, so such clients cannot keep every thread.
+ORBISLINK_TEST(an_answer_nobody_reads_ends_at_its_deadline)
+{
+	WebRemoteServer::Config config;
+	config.maxConnections = 2;
+	config.answerTimeoutMs = 300;
+	Fixture fixture("unread", config);
+	fixture.server.setAssets({ { "/", { "text/html; charset=utf-8", "<!doctype html><title>t</title>" } },
+		{ "/big.bin", { "application/octet-stream", std::string(8 * 1024 * 1024, 'x') } } });
+	std::vector<socket_t> stuck;
+	for(int i = 0; i < config.maxConnections; ++i)
+	{
+		socket_t sock = socket(AF_INET, SOCK_STREAM, 0);
+		const int small = 4096; // set before connecting, so little of the answer fits
+		setsockopt(sock, SOL_SOCKET, SO_RCVBUF, reinterpret_cast<const char *>(&small), sizeof(small));
+		struct sockaddr_in addr {};
+		addr.sin_family = AF_INET;
+		addr.sin_port = htons(fixture.server.port());
+		inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+		CHECK_EQ(connect(sock, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)), 0);
+		CHECK(sendRaw(sock, fixture.request("GET", "/big.bin", "")));
+		stuck.push_back(sock);
+	}
+	int status = 0;
+	for(int i = 0; i < 50 && status != 200; ++i)
+	{
+		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+		status = rawRequest(fixture.server.port(), fixture.request("GET", "/", "")).status;
+	}
+	CHECK_EQ(status, 200);
+	for(socket_t sock : stuck)
+		closeSocketHandle(sock);
+}
+
+// A phone that goes away in the middle of an answer: the app lives on
+// (on Linux, writing to it would otherwise end the process with SIGPIPE).
+ORBISLINK_TEST(a_client_that_hangs_up_mid_answer_does_not_end_the_server)
+{
+	Fixture fixture("hangup");
+	fixture.server.setAssets({ { "/", { "text/html; charset=utf-8", "<!doctype html><title>t</title>" } },
+		{ "/big.bin", { "application/octet-stream", std::string(8 * 1024 * 1024, 'x') } } });
+	socket_t sock = connectTo(fixture.server.port());
+	CHECK(sendRaw(sock, fixture.request("GET", "/big.bin", "")));
+	// Its side closed first, so the reset that follows reads as a broken
+	// pipe on the server's side, not as a reset (which raises no signal).
+#ifdef _WIN32
+	shutdown(sock, SD_SEND);
+#else
+	shutdown(sock, SHUT_WR);
+#endif
+	char buffer[4096];
+	CHECK(recv(sock, buffer, sizeof(buffer), 0) > 0);
+	closeSocketHandle(sock);
+	std::this_thread::sleep_for(std::chrono::milliseconds(300));
+	CHECK_EQ(rawRequest(fixture.server.port(), fixture.request("GET", "/", "")).status, 200);
+}
+
 ORBISLINK_TEST(small_requests_have_a_deadline_for_the_whole_of_them)
 {
 	WebRemoteServer::Config config;

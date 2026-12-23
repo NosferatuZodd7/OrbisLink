@@ -1,6 +1,6 @@
 # OrbisLink (PC): design audit
 
-App 1.4.4 on Qt 6.4.2, branch `claude/pc-design-review`, December 2026. Read section 1 first; the rest is reference.
+App 1.4.4 on Qt 6.4.2, branch `claude/pc-design-orbis`, December 2026. Read section 1 first; the rest is reference.
 
 **Scope.** The whole interface of the desktop app: shell, pages, dialogs, the five themes, English and pt-PT,
 1280x800 and 1920x1080, scale 1 and 1.5. The aim is not a redesign. The glass, the sidebar, the console cards and the

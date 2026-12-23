@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The homebrew store: the apps of every store turned on, together, as a
-// list — homebrew.page's catalog (checked by its signature), whose apps are
+// list — prosperostore.net's catalog (checked by its signature), whose apps are
 // folders for a jailbroken PS5 (they go to /data/homebrew, where
 // ShadowMountPlus puts them on the home screen), and the Homebrew Store
 // databases (PKG-Zone, and those added), whose apps are packages installed
@@ -106,7 +106,7 @@ Item {
         }
         list.sort(function (x, y) {
             // The most downloaded first, whatever is shown; those no store
-            // counts (homebrew.page does not) after them, by name.
+            // counts after them, by name.
             var dx = x.downloads !== undefined ? x.downloads : -1
             var dy = y.downloads !== undefined ? y.downloads : -1
             if (dx !== dy) return dy - dx
@@ -142,7 +142,8 @@ Item {
     function installApp(app) {
         // A package already on the console has to come off before the new one
         // goes on (the console does not install a package over itself): asked first.
-        if (app.installedAs === "pkg")
+        // So is an app with another's title ID: the one there may be the other.
+        if (app.installedAs === "pkg" || (app.installedAs === "folder" && app.sharesId === true))
             replaceDialog.ask(app)
         else
             chooseSource(app)
@@ -256,6 +257,7 @@ Item {
     Connections {
         target: store
         function onFinished(message, error) { toast.show(message, error) }
+        function onReplaceAsked(app) { replaceDialog.ask(app) }
         function onStateChanged() {
             if (store.loading)
                 root.readWithFtp = store.canInstall
@@ -846,7 +848,7 @@ Item {
                 text: root.filter === "local"
                       ? qsTr("An archive of this PC installs the same way, as its folder in /data/homebrew; being "
                              + "your own file, nothing checks it against the catalog. Only install what you trust.")
-                      : qsTr("homebrew.page's apps install as their folder in /data/homebrew on a PS5, checked "
+                      : qsTr("prosperostore.net's apps install as their folder in /data/homebrew on a PS5, checked "
                            + "against the catalog first; ShadowMountPlus (with kstuff) puts them on the home "
                            + "screen. A store's packages are downloaded to this PC (checked against their MD5 when "
                            + "the store has one) and installed through the queue on the console in use. The apps "
@@ -1392,7 +1394,11 @@ Item {
         title: qsTr("Replace %1?").arg(replaceDialog.app.name !== undefined ? replaceDialog.app.name : "")
         contentItem: Text {
             wrapMode: Text.WordWrap
-            text: qsTr("%1 is installed on %2, and the console does not install a package over itself. "
+            text: replaceDialog.app.installedAs === "folder"
+                  ? qsTr("Two apps use the ID %1, and %2 keeps only one of them. If the one installed is the other "
+                         + "app, this one takes its place and uses the same saved data.")
+                      .arg(replaceDialog.app.titleId).arg(store.targetName)
+                  : qsTr("%1 is installed on %2, and the console does not install a package over itself. "
                        + "Once the new version is downloaded and checked, OrbisLink removes the installed one "
                        + "(with its update, if it has one), then installs the new one. If the app keeps "
                        + "saved data, back it up first.")
@@ -1412,7 +1418,10 @@ Item {
                 text: qsTr("Replace")
                 onClicked: {
                     replaceDialog.close()
-                    root.chooseSource(replaceDialog.app)
+                    if (replaceDialog.app.path !== undefined)
+                        store.installLocal(replaceDialog.app.path, true)
+                    else
+                        root.chooseSource(replaceDialog.app)
                 }
             }
         }
@@ -1595,7 +1604,7 @@ Item {
                                             HoverHandler { id: storeErrorHover }
                                         }
                                     }
-                                    // homebrew.page's catalog can come from a mirror.
+                                    // prosperostore.net's catalog can come from a mirror.
                                     StyledButton {
                                         visible: storeRow.modelData.kind === "catalog"
                                         chip: true
@@ -1719,9 +1728,9 @@ Item {
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
                 font: Theme.typeBody
-                text: qsTr("A mirror of the catalog, tried before %1 and its own mirror. Whatever it serves is "
+                text: qsTr("A mirror of the catalog, tried before the built-in addresses. Whatever it serves is "
                            + "checked against the catalog's signature, as always: a mirror cannot change the apps. "
-                           + "Empty, the built-in addresses alone.").arg(store.defaultCatalogAddress())
+                           + "Empty, the built-in addresses alone.")
             }
             StyledField {
                 id: addressField

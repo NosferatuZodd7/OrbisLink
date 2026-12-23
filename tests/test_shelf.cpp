@@ -66,11 +66,15 @@ std::vector<uint8_t> package(const std::string &titleId, const std::string &titl
 DiscProbe fakeProbe()
 {
 	DiscProbe probe;
-	probe.cueTrack = [](const std::string &text) {
-		const size_t open = text.find('"');
-		const size_t close = text.find('"', open + 1);
-		return open == std::string::npos || close == std::string::npos ? std::string()
-																	   : text.substr(open + 1, close - open - 1);
+	probe.cueTracks = [](const std::string &text) {
+		std::vector<std::string> names;
+		for(size_t open = text.find('"'); open != std::string::npos; open = text.find('"', open))
+		{
+			const size_t close = text.find('"', open + 1);
+			names.push_back(text.substr(open + 1, close - open - 1));
+			open = close + 1;
+		}
+		return names;
 	};
 	probe.inspect = [](const std::string &name, int64_t, const std::function<bool(uint64_t, uint8_t *, size_t)> &read) {
 		DiscId id;
@@ -107,7 +111,8 @@ ORBISLINK_TEST(reads_a_folder_of_this_pc_and_tells_everything_apart)
 	folder.file("Pictured.pkg", package("CUSA00002", "Pictured Game", "gd"));
 	folder.file("Pictured.jpg", kPng);
 	folder.file("broken.pkg", std::vector<uint8_t>(4096, 0x11));
-	folder.text("Neon Drift (USA).cue", "FILE \"Neon Drift (USA).bin\" BINARY\n");
+	folder.text("Neon Drift (USA).cue", "FILE \"Neon Drift (USA).bin\" BINARY\nFILE \"Neon Drift (USA) 2.bin\" BINARY\n");
+	folder.file("Neon Drift (USA) 2.bin", std::vector<uint8_t>(1000, 'A'));
 	folder.file("Neon Drift (USA).bin", std::vector<uint8_t>(64ll * 1024 * 1024 / 1024, 'D'));
 	folder.file("Orbis Racing.iso", std::vector<uint8_t>(2048, 'D'));
 	folder.file("Not A Disc.iso", std::vector<uint8_t>(2048, 'X'));
@@ -133,6 +138,7 @@ ORBISLINK_TEST(reads_a_folder_of_this_pc_and_tells_everything_apart)
 	CHECK(!items.count("Pictured.jpg"));
 	CHECK(!items.count(".hidden.pkg"));
 	CHECK(!items.count("Neon Drift (USA).bin"));
+	CHECK(!items.count("Neon Drift (USA) 2.bin"));
 	CHECK_EQ(items.size(), static_cast<size_t>(11));
 
 	const ShelfItem &game = items.at("Demo Game.pkg");
@@ -156,6 +162,7 @@ ORBISLINK_TEST(reads_a_folder_of_this_pc_and_tells_everything_apart)
 	CHECK_EQ(cue.title, std::string("Neon Drift"));
 	CHECK_EQ(cue.serial, std::string("SLUS-20946"));
 	CHECK(cue.trackPath.find("Neon Drift (USA).bin") != std::string::npos);
+	CHECK_EQ(cue.size, int64_t(64 * 1024 + 1000)); // all its tracks
 	CHECK_EQ(cue.group, std::string("games"));
 	CHECK_EQ(items.at("Orbis Racing.iso").group, std::string("games"));
 	CHECK_EQ(items.at("Not A Disc.iso").group, std::string("other"));

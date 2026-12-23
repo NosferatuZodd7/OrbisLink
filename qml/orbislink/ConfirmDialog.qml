@@ -60,7 +60,7 @@ GlassDialog {
         spacing: Theme.space3
         Text {
             Layout.fillWidth: true
-            wrapMode: Text.WordWrap
+            wrapMode: Text.Wrap // a file's name may be one long word
             textFormat: Text.PlainText
             color: Theme.textSecondary
             font: Theme.typeBody

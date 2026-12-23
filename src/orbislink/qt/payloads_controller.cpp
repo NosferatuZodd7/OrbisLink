@@ -786,10 +786,10 @@ void PayloadsController::refreshCatalog()
 			error = tr("The payload list could not be read: %1").arg(reason);
 			logWarning("Payloads: the payload list could not be read: " + reason.toStdString());
 		}
-		// The bypass tools are never taken from the community list: each from
-		// its author's own latest release, offered only with a SHA-256 to
-		// check it against (its release's checksums file, else GitHub's digest
-		// of the file, else one pinned here).
+		// The bypass tools and etaHEN are never taken from the community
+		// list: each from its author's own latest release, offered only with
+		// a SHA-256 to check it against (its release's checksums file, else
+		// GitHub's digest of the file, else one pinned here).
 		QStringList notes;
 #ifdef ORBISLINK_HAS_PAYLOAD_FETCH
 		HttpClient github(15000);
@@ -905,7 +905,7 @@ QString PayloadsController::typeDescription(const QString &fileName, const QStri
 		return tr("An ELF payload: the ELF loader runs it (port %1).").arg(port);
 	if(ext == ".bin")
 		return kind == Kind::Ps4 ? tr("A payload: GoldHEN's loader runs it (port %1).").arg(port)
-								 : tr("A payload for the exploit's loader (port %1).").arg(port);
+								 : tr("A payload for the jailbreak's loader (port %1).").arg(port);
 	if(ext == ".lua" || ext == ".jar" || ext == ".js")
 		return tr("A script for its loader (port %1).").arg(port);
 	return QString();
@@ -976,7 +976,7 @@ void PayloadsController::publishCatalog()
 		item[QStringLiteral("category")] = QString::fromStdString(payload.category);
 		item[QStringLiteral("description")] = QString::fromStdString(payload.description);
 		item[QStringLiteral("lastUpdate")] = QString::fromStdString(payload.lastUpdate);
-		item[QStringLiteral("source")] = QString::fromStdString(payload.source);
+		item[QStringLiteral("source")] = QString::fromStdString(pageOf(payload));
 		item[QStringLiteral("filename")] = QString::fromStdString(payload.filename);
 		item[QStringLiteral("port")] = loaderPort(kind, payload.filename);
 		item[QStringLiteral("sendable")] = sendable(kind, payload.filename);

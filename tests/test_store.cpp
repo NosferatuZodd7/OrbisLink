@@ -15,9 +15,11 @@
 #include "store_fixtures.h"
 #include "test_support.h"
 
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <set>
 
@@ -103,12 +105,22 @@ std::string expectedEboot()
 class TestConsole : public StoreRemote
 {
 public:
+	// What becomes of a request; Unanswered: done, but the answer got lost.
+	enum class Answer { Done, Refused, Unanswered };
+	std::function<Answer(const std::string &what, const std::string &path)> answer;
+	Answer asked(const std::string &what, const std::string &path) const
+	{
+		return answer ? answer(what, path) : Answer::Done;
+	}
+
 	explicit TestConsole(fs::path root) : root_(std::move(root)) {}
 	fs::path at(const std::string &path) const { return root_ / path.substr(1); }
 
 	bool list(const std::string &dir, std::vector<FtpEntry> *entries, std::string *) override
 	{
 		entries->clear();
+		if(asked("list", dir) != Answer::Done || !fs::is_directory(at(dir)))
+			return false;
 		std::error_code error;
 		for(const auto &entry : fs::directory_iterator(at(dir), error))
 		{
@@ -136,6 +148,8 @@ public:
 		const Transfer &progress) override
 	{
 		std::error_code failure;
+		if(asked("upload", remote) == Answer::Refused)
+			return false;
 		fs::copy_file(local, at(remote), fs::copy_options::overwrite_existing, failure);
 		if(failure && error)
 			*error = failure.message();
@@ -155,12 +169,21 @@ public:
 	bool makeDirectory(const std::string &dir) override
 	{
 		std::error_code ignored;
+		if(asked("mkdir", dir) == Answer::Refused)
+			return false;
 		return fs::create_directory(at(dir), ignored);
 	}
 	bool rename(const std::string &from, const std::string &to, std::string *error) override
 	{
 		std::error_code failure;
-		fs::rename(at(from), at(to), failure);
+		const Answer answer = asked("rename", from);
+		if(answer != Answer::Refused)
+			fs::rename(at(from), at(to), failure);
+		if(answer != Answer::Done)
+		{
+			*error = "no answer";
+			return false;
+		}
 		if(failure && error)
 			*error = failure.message();
 		return !failure;
@@ -168,11 +191,15 @@ public:
 	bool removeFile(const std::string &path, std::string *) override
 	{
 		std::error_code ignored;
+		if(asked("remove", path) == Answer::Refused)
+			return false;
 		return fs::remove(at(path), ignored);
 	}
 	bool removeDirectory(const std::string &path, std::string *) override
 	{
 		std::error_code ignored;
+		if(asked("rmdir", path) == Answer::Refused)
+			return false;
 		return fs::remove(at(path), ignored);
 	}
 	bool chmod(const std::string &path, const std::string &, std::string *) override
@@ -287,15 +314,22 @@ ORBISLINK_TEST(catalog_files_are_read_as_documented)
 		{"titleid":"PPSA99002","status":"available","name":"ProsperoLight","kind":"app","author":"Someone",
 		 "version":"01.000.070","content_version":"01.000.070","format":"zip","size":36383357,
 		 "released":"2026-10-01T01:50:46Z","updated":"2026-10-01T04:17:55Z",
-		 "icon_small":"https://homebrew.page/api/v1/icons/PPSA99002-256.png?v=9f2c","icon_hash":"9f2c4d7e1a6b3c58",
-		 "sandbox":"leaves"},
+		 "icon_small":"https://prosperostore.net/api/v1/icons/PPSA99002-256.png?v=9f2c","icon_hash":"9f2c4d7e1a6b3c58",
+		 "sandbox":"leaves","downloads":1974,"conflicts_with":["PPSA99002-other"]},
 		{"titleid":"PPSA99420","status":"coming_soon","name":"Later","kind":"game","author":"Other",
 		 "version":null,"content_version":null,"format":null,"size":null,"icon_small":null,"icon_hash":null},
-		{"titleid":"../../etc","status":"available","name":"Bad"}]})";
+		{"titleid":"../../etc","status":"available","name":"Bad"}],
+		"shared":[{"id":"EXMP00001","titleid":"EXMP00001","status":"available","name":"Own prefix","format":"zip"},
+		{"id":"PPSA99002-other","titleid":"PPSA99002","status":"available","name":"Same title ID","format":"zip"}]})";
 	std::vector<StoreApp> apps;
 	std::string error;
 	CHECK(parseIndex(index, &apps, &error));
-	CHECK_EQ(apps.size(), size_t(2));
+	CHECK_EQ(apps.size(), size_t(3));
+	CHECK_EQ(apps[2].titleId, std::string("EXMP00001"));
+	CHECK_EQ(apps[0].downloads, int64_t(1974));
+	CHECK(apps[0].sharesId);
+	CHECK(!apps[1].sharesId);
+	CHECK_EQ(apps[1].downloads, int64_t(-1));
 	CHECK(apps[0].installable());
 	CHECK_EQ(apps[0].size, int64_t(36383357));
 	CHECK_EQ(apps[0].sandbox, std::string("leaves"));
@@ -311,7 +345,7 @@ ORBISLINK_TEST(catalog_files_are_read_as_documented)
 		"release_notes_truncated":true,"prerelease":false,
 		"safety":{"sandbox":"leaves","routes":["service"],"helpers":1,"helpers_unapproved":0,"network":true,
 		          "build":"developer","build_workflow":null},
-		"page":"https://homebrew.page/app/PPSA99039/"})";
+		"page":"https://prosperostore.net/app/PPSA99039/"})";
 	StoreAppDetail detail;
 	CHECK(parseAppDetail(app, &detail, &error));
 	CHECK_EQ(detail.license, std::string("GPL-3.0"));
@@ -328,6 +362,318 @@ ORBISLINK_TEST(catalog_files_are_read_as_documented)
 	CHECK(compareContentVersions("01.000.070", "01.000.080") < 0);
 	CHECK_EQ(compareContentVersions("0.10.0", "01.000.080"), kNotComparable);
 	CHECK_EQ(compareContentVersions("", "01.000.080"), kNotComparable);
+}
+
+// An app on a console, with a file of the user's in its folder.
+struct UpdatedApp
+{
+	fs::path dir = scratch();
+	fs::path root = dir / "console";
+	std::string zip = writeBytes(dir / "app.zip", store_fixtures::kAppZip, sizeof(store_fixtures::kAppZip));
+	TestConsole console{root};
+	StoreInstaller installer;
+	std::string error;
+	InstallReport report;
+	fs::path app = root / "data/homebrew/PPSA99999";
+	fs::path previous = root / "data/orbislink/previous";
+
+	UpdatedApp()
+	{
+		fs::create_directories(root / "data");
+		CHECK(update());
+		std::ofstream(app / "data/save.dat") << "user save";
+	}
+	~UpdatedApp() { fs::remove_all(dir); }
+	bool update()
+	{
+		report = InstallReport();
+		return installer.install(console, zip, "PPSA99999", (dir / "work").string(), nullptr, &error, &report);
+	}
+	size_t copiesKept() const
+	{
+		return static_cast<size_t>(std::distance(fs::directory_iterator(previous), fs::directory_iterator()));
+	}
+};
+
+using Answer = TestConsole::Answer;
+
+bool has(const std::string &text, const std::string &part)
+{
+	return text.find(part) != std::string::npos;
+}
+
+ORBISLINK_TEST(a_user_file_an_update_cannot_move_is_named_and_outlives_the_next_updates)
+{
+	UpdatedApp on;
+	on.console.answer = [](const std::string &what, const std::string &path) {
+		return what == "rename" && has(path, "save.dat") ? Answer::Refused : Answer::Done;
+	};
+	CHECK(on.update());
+	CHECK_EQ(on.report.left.size(), size_t(1));
+	const std::string left = "/data/orbislink/previous/PPSA99999-1/data/save.dat";
+	CHECK_EQ(on.report.left[0], left);
+	// The app writes a new one, and is updated again, twice.
+	on.console.answer = nullptr;
+	std::ofstream(on.app / "data/save.dat") << "a newer save";
+	for(int i = 0; i < 2; ++i)
+	{
+		CHECK(on.update());
+		CHECK(on.report.left.empty()); // said once
+	}
+	CHECK_EQ(readAll(on.console.at(left)), std::string("user save"));
+	CHECK_EQ(readAll(on.app / "data/save.dat"), std::string("a newer save"));
+}
+
+ORBISLINK_TEST(a_folder_that_cannot_be_listed_is_named_and_its_copy_stays)
+{
+	UpdatedApp on;
+	on.console.answer = [](const std::string &what, const std::string &path) {
+		return what == "list" && has(path, "-moving-1/data") ? Answer::Refused : Answer::Done;
+	};
+	CHECK(on.update());
+	CHECK_EQ(on.report.left.size(), size_t(1));
+	CHECK_EQ(on.report.left[0], std::string("/data/orbislink/previous/PPSA99999-1/data"));
+	on.console.answer = nullptr;
+	CHECK(on.update());
+	CHECK_EQ(readAll(on.previous / "PPSA99999-1/data/save.dat"), std::string("user save"));
+}
+
+// The connection goes between the two renames: the app's folder is not there,
+// and the next install still finds the user's files.
+ORBISLINK_TEST(an_update_cut_between_its_two_renames_says_where_the_files_are_and_the_next_one_goes_on)
+{
+	UpdatedApp on;
+	on.console.answer = [](const std::string &what, const std::string &path) {
+		return what == "rename" && !has(path, "/homebrew/") ? Answer::Refused : Answer::Done;
+	};
+	CHECK(!on.update());
+	CHECK(!fs::exists(on.app));
+	CHECK(has(on.error, "/data/orbislink/previous/PPSA99999-moving-1"));
+	on.console.answer = nullptr;
+	CHECK(on.update());
+	CHECK_EQ(on.report.carried.size(), size_t(1));
+	CHECK_EQ(readAll(on.app / "data/save.dat"), std::string("user save"));
+	CHECK(readAll(on.app / "eboot.bin") == expectedEboot());
+}
+
+ORBISLINK_TEST(a_rename_done_without_an_answer_is_not_a_refusal)
+{
+	UpdatedApp on;
+	on.console.answer = [](const std::string &what, const std::string &) {
+		return what == "rename" ? Answer::Unanswered : Answer::Done;
+	};
+	CHECK(on.update());
+	CHECK(on.report.left.empty());
+	CHECK_EQ(readAll(on.app / "data/save.dat"), std::string("user save"));
+}
+
+// Up to 1.4.4 the copy had no more than the title ID, and the next update
+// deleted it with what was left behind.
+ORBISLINK_TEST(what_an_earlier_orbislink_left_behind_is_brought_back_or_set_aside)
+{
+	UpdatedApp on;
+	fs::create_directories(on.previous / "PPSA99999/data");
+	std::ofstream(on.previous / "PPSA99999/data/old.sav") << "left behind";
+	std::ofstream(on.previous / "PPSA99999/data/save.dat") << "first save";
+	std::ofstream(on.previous / "PPSA99999/eboot.bin") << "old version";
+	CHECK(on.update());
+	CHECK_EQ(readAll(on.app / "data/old.sav"), std::string("left behind"));
+	CHECK_EQ(readAll(on.app / "data/save.dat"), std::string("user save"));
+	CHECK(readAll(on.app / "eboot.bin") == expectedEboot());
+	CHECK_EQ(on.report.left.size(), size_t(1));
+	CHECK_EQ(readAll(on.console.at(on.report.left[0])), std::string("first save"));
+	CHECK(!fs::exists(on.previous / "PPSA99999"));
+
+	// Cut in half by it: the app is only there.
+	UpdatedApp cut;
+	fs::rename(cut.app, cut.previous / "PPSA99999");
+	CHECK(cut.update());
+	CHECK_EQ(readAll(cut.app / "data/save.dat"), std::string("user save"));
+	CHECK(cut.report.left.empty());
+}
+
+ORBISLINK_TEST(a_file_named_as_a_folder_of_the_new_version_is_named)
+{
+	UpdatedApp on;
+	fs::remove_all(on.app / "data");
+	std::ofstream(on.app / "data") << "a file of the user's";
+	CHECK(on.update());
+	CHECK_EQ(on.report.left.size(), size_t(1));
+	CHECK_EQ(readAll(on.console.at(on.report.left[0])), std::string("a file of the user's"));
+}
+
+ORBISLINK_TEST(updates_that_move_everything_keep_one_earlier_copy_and_say_nothing)
+{
+	UpdatedApp on;
+	fs::create_directories(on.previous / "PPSA99999-2 my backup"); // not one of ours
+	for(int i = 0; i < 4; ++i)
+	{
+		if(i == 2)
+			CHECK(on.installer.uninstall(on.console, "PPSA99999", &on.error));
+		CHECK(on.update());
+		CHECK(on.report.left.empty());
+		CHECK_EQ(on.copiesKept(), size_t(2)); // that one, and the copy just replaced
+	}
+	CHECK(fs::exists(on.previous / "PPSA99999-replaced/eboot.bin"));
+}
+
+// The next update cannot delete what an earlier OrbisLink left, or put it in
+// place of the newer file it could not move.
+ORBISLINK_TEST(an_older_file_never_takes_the_place_of_a_newer_one)
+{
+	for(const std::string refused : { "-moving-1", "-moving-1/data", "-moving-1/data/save.dat" })
+	{
+		UpdatedApp on;
+		fs::create_directories(on.previous / "PPSA99999/data");
+		std::ofstream(on.previous / "PPSA99999/data/save.dat") << "first save";
+		on.console.answer = [&](const std::string &what, const std::string &path) {
+			return (what == "list" || has(refused, "save.dat")) && path == "/data/orbislink/previous/PPSA99999" + refused
+				? Answer::Refused : Answer::Done;
+		};
+		CHECK(on.update());
+		CHECK(!fs::exists(on.app / "data/save.dat"));
+		CHECK_EQ(on.report.left.size(), size_t(2));
+		CHECK_EQ(readAll(on.previous / "PPSA99999-1/data/save.dat"), std::string("first save"));
+		CHECK_EQ(readAll(on.previous / "PPSA99999-2/data/save.dat"), std::string("user save"));
+	}
+}
+
+ORBISLINK_TEST(permissions_that_could_not_be_looked_at_are_not_said_to_be_set)
+{
+	UpdatedApp on;
+	on.console.answer = [](const std::string &what, const std::string &path) {
+		return what == "list" && path == "/data/orbislink/staging/PPSA99999" ? Answer::Refused : Answer::Done;
+	};
+	CHECK(on.update());
+	CHECK(!on.report.permissionsSet);
+}
+
+struct Killed
+{
+};
+
+ORBISLINK_TEST(a_copy_that_stays_is_told_even_when_the_app_was_closed_before_it_could)
+{
+	UpdatedApp on;
+	fs::remove_all(on.app / "data");
+	std::ofstream(on.app / "data") << "a file of the user's";
+	fs::create_directories(on.previous / "PPSA99999");
+	on.console.answer = [](const std::string &what, const std::string &path) {
+		if(what == "list" && path == "/data/orbislink/previous/PPSA99999")
+			throw Killed();
+		return Answer::Done;
+	};
+	bool killed = false;
+	try
+	{
+		on.update();
+	}
+	catch(const Killed &)
+	{
+		killed = true;
+	}
+	CHECK(killed);
+	on.console.answer = nullptr;
+	CHECK(on.update());
+	CHECK_EQ(on.report.left.size(), size_t(1));
+	CHECK_EQ(readAll(on.console.at(on.report.left[0])), std::string("a file of the user's"));
+}
+
+ORBISLINK_TEST(a_file_is_told_where_it_is_when_the_connection_goes_while_it_moves)
+{
+	UpdatedApp on;
+	bool lost = false;
+	on.console.answer = [&](const std::string &what, const std::string &path) {
+		lost = lost || (what == "rename" && has(path, "save.dat"));
+		return lost ? Answer::Refused : Answer::Done;
+	};
+	CHECK(on.update());
+	CHECK_EQ(on.report.left.size(), size_t(1));
+	CHECK_EQ(readAll(on.console.at(on.report.left[0])), std::string("user save"));
+	on.console.answer = nullptr;
+	CHECK(on.update());
+	CHECK_EQ(readAll(on.app / "data/save.dat"), std::string("user save"));
+}
+
+ORBISLINK_TEST(an_app_whose_folder_went_aside_without_an_answer_is_said)
+{
+	UpdatedApp on;
+	bool lost = false;
+	on.console.answer = [&](const std::string &what, const std::string &path) {
+		if(lost)
+			return Answer::Refused;
+		lost = what == "rename" && path == "/data/homebrew/PPSA99999";
+		return lost ? Answer::Unanswered : Answer::Done;
+	};
+	CHECK(!on.update());
+	CHECK(has(on.error, "/data/orbislink/previous/PPSA99999-moving-1"));
+}
+
+// An update whose request number `at` goes wrong (0: refused, 1: so are all
+// after it, 2: done, but the answer got lost, 3: and so did the connection,
+// 4: the app is closed), then two good ones. Whatever happened, the save is in
+// the app or where the user was told, never an older one in its place. False
+// when the update had no such request.
+bool survives(int start, int mode, int at)
+{
+	UpdatedApp on;
+	if(start == 1) // a copy already replaced
+		CHECK(on.update());
+	if(start == 2) // cut in half by an OrbisLink up to 1.4.4
+		fs::rename(on.app, on.previous / "PPSA99999");
+	if(start == 3) // a file left behind by it, which the app has a newer one of
+	{
+		fs::create_directories(on.previous / "PPSA99999/data");
+		std::ofstream(on.previous / "PPSA99999/data/save.dat") << "first save";
+	}
+	int asked = 0;
+	on.console.answer = [&](const std::string &, const std::string &) {
+		const int n = asked++;
+		if(n == at && mode == 4)
+			throw Killed();
+		if(n == at)
+			return mode >= 2 ? Answer::Unanswered : Answer::Refused;
+		return n > at && (mode == 1 || mode == 3) ? Answer::Refused : Answer::Done;
+	};
+	try
+	{
+		on.update();
+	}
+	catch(const Killed &)
+	{
+		on.report = InstallReport(); // nobody saw it
+	}
+	if(asked <= at)
+		return false;
+	on.console.answer = nullptr;
+	std::vector<std::string> told = on.report.left;
+	for(int i = 0; i < 2; ++i)
+	{
+		CHECK(on.update());
+		told.insert(told.end(), on.report.left.begin(), on.report.left.end());
+	}
+	const std::string inUse = readAll(on.app / "data/save.dat");
+	CHECK(inUse != "first save");
+	bool found = inUse == "user save";
+	for(const std::string &path : told)
+		for(const char *inside : { "", "/save.dat", "/data/save.dat" })
+			found = found || (fs::is_regular_file(on.console.at(path + inside))
+				&& readAll(on.console.at(path + inside)) == "user save");
+	if(!found)
+		std::printf("        start %d, mode %d, request %d\n", start, mode, at);
+	CHECK(found);
+	CHECK(readAll(on.app / "eboot.bin") == expectedEboot());
+	return true;
+}
+
+ORBISLINK_TEST(no_failure_during_an_update_loses_or_hides_a_user_file)
+{
+	int runs = 0;
+	for(int start = 0; start < 4; ++start)
+		for(int mode = 0; mode < 5; ++mode)
+			for(int at = 0; survives(start, mode, at); ++at)
+				++runs;
+	CHECK(runs > 500);
 }
 
 ORBISLINK_TEST(an_app_goes_into_place_whole_and_open_to_everyone)
@@ -410,8 +756,8 @@ ORBISLINK_TEST(an_app_goes_into_place_whole_and_open_to_everyone)
 	CHECK(fs::exists(app / "data/settings.ini"));
 	CHECK(readAll(app / "data/readme.txt") != "changed by the user");
 	CHECK(fs::exists(app / "eboot.bin"));
-	CHECK(fs::exists(consoleRoot / "data/orbislink/previous/PPSA99999/eboot.bin"));
-	CHECK(!fs::exists(consoleRoot / "data/orbislink/previous/PPSA99999/mine.txt"));
+	CHECK(fs::exists(consoleRoot / "data/orbislink/previous/PPSA99999-replaced/eboot.bin"));
+	CHECK(!fs::exists(consoleRoot / "data/orbislink/previous/PPSA99999-replaced/mine.txt"));
 
 	// A server that cannot set permissions: installed, with a word on it.
 	console.chmodWorks = false;
@@ -531,6 +877,9 @@ ORBISLINK_TEST(reads_why_shadowmount_left_an_app_out)
 
 	CHECK(readShadowMountLog("  [SCAN] missing/invalid param.json: /data/homebrew/PPSA99003\n", "PPSA99003").verdict
 		== ShadowMountReport::Verdict::BadMetadata);
+	// Another app's line is not this one's, whatever its ID starts with.
+	CHECK(readShadowMountLog("[SCAN] trying PPSA99764 in /data/homebrew/PPSA99764\n  [REG] Installed: Other (EXMP00001)\n",
+		"PPSA99764").verdict == ShadowMountReport::Verdict::NotSeen);
 	CHECK(readShadowMountLog("Duplicate titleId PPSA99004 ignored\r\n", "PPSA99004").verdict
 		== ShadowMountReport::Verdict::Duplicate);
 }

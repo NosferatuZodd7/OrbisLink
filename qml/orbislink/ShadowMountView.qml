@@ -120,6 +120,12 @@ Item {
         onConfirmed: function (payload) { shadowMount.mount(payload.titleId, true) }
     }
     ConfirmDialog {
+        id: leftoversConfirm
+        objectName: "smpLeftoversConfirm"
+        confirmText: qsTr("Delete")
+        onConfirmed: function (payload) { shadowMount.removeLeftovers(true) }
+    }
+    ConfirmDialog {
         id: internalConfirm
         objectName: "smpInternalConfirm"
         heading: qsTr("Send to the internal drive?")
@@ -690,6 +696,53 @@ Item {
                                 Layout.minimumHeight: implicitHeight
                                 tone: "error"
                                 text: root.check.problem
+                            }
+                            EngravedRule { Layout.fillWidth: true }
+                            // What uploads stopped for good left in staging: listed, deleted when asked.
+                            Eyebrow { text: qsTr("Unfinished uploads") }
+                            Text {
+                                readonly property bool listed: shadowMount.leftoversLooked && shadowMount.leftovers.length > 0
+                                Layout.fillWidth: true
+                                wrapMode: listed ? Text.WrapAnywhere : Text.WordWrap
+                                textFormat: Text.PlainText
+                                color: listed ? Theme.textPrimary : Theme.textSecondary
+                                font: listed ? Theme.typeMonoSmall : Theme.typeCaption
+                                text: !shadowMount.leftoversLooked
+                                      ? qsTr("An image whose upload stopped and was taken off the transfers panel leaves its "
+                                             + "piece (.orbislink-part) in orbislink/staging on its drive.")
+                                      : shadowMount.leftovers.length === 0 ? qsTr("None found.")
+                                      : shadowMount.leftovers.map(function (item) {
+                                            return item.path + "  ·  " + app.queue.bytesText(item.size) }).join("\n")
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: Theme.space2
+                                StyledButton {
+                                    objectName: "smpLeftoversFind"
+                                    chip: true
+                                    iconName: "search"
+                                    text: qsTr("Look for them")
+                                    maximumWidth: uploadCard.width
+                                    enabled: !shadowMount.busy && app.canUseFtp
+                                    onClicked: shadowMount.findLeftovers()
+                                }
+                                StyledButton {
+                                    objectName: "smpLeftoversDelete"
+                                    visible: shadowMount.leftovers.length > 0
+                                    chip: true
+                                    danger: true
+                                    text: qsTr("Delete…")
+                                    maximumWidth: uploadCard.width
+                                    enabled: !shadowMount.busy
+                                    onClicked: {
+                                        leftoversConfirm.heading = qsTr("Delete %n unfinished upload(s)?", "",
+                                                                        shadowMount.leftovers.length)
+                                        leftoversConfirm.body = qsTr("Only the pieces listed are deleted. An upload from "
+                                                                     + "another PC still under way to this console is listed "
+                                                                     + "too: delete only while nothing is being sent to it.")
+                                        leftoversConfirm.open()
+                                    }
+                                }
                             }
                         }
                     }

@@ -94,13 +94,32 @@ int receiveUnlessStopping(socket_t sock, char *buffer, size_t size, int64_t dead
 	}
 }
 
-bool sendAll(socket_t sock, const char *data, size_t size)
+// Gives up at the deadline: a client that never reads must not hold the
+// thread (its address's place is already free while the answer goes out).
+bool sendAll(socket_t sock, const char *data, size_t size, int timeoutMs)
 {
+	const int64_t deadline = monotonicMillis() + timeoutMs;
 	size_t sent = 0;
 	while(sent < size)
 	{
+		const int64_t left = deadline - monotonicMillis();
+		if(left <= 0)
+			return false;
+#ifdef _WIN32
+		const DWORD wait = static_cast<DWORD>(left);
+#else
+		struct timeval wait {};
+		wait.tv_sec = static_cast<long>(left / 1000);
+		wait.tv_usec = static_cast<long>((left % 1000) * 1000);
+#endif
+		setsockopt(sock, SOL_SOCKET, SO_SNDTIMEO, reinterpret_cast<const char *>(&wait), sizeof(wait));
 		const int chunk = static_cast<int>(std::min<size_t>(size - sent, 64 * 1024));
-		const int written = static_cast<int>(send(sock, data + sent, chunk, 0));
+#ifdef MSG_NOSIGNAL
+		const int flags = MSG_NOSIGNAL; // a client that hangs up must not take the app with it
+#else
+		const int flags = 0;
+#endif
+		const int written = static_cast<int>(send(sock, data + sent, chunk, flags));
 		if(written <= 0)
 			return false;
 		sent += static_cast<size_t>(written);
@@ -359,9 +378,8 @@ void sendResponse(socket_t sock, const WebRemoteServer::Config &config, int stat
 		body = value.dump();
 		type = "application/json; charset=utf-8";
 	}
-	(void)config;
 	const std::string text = renderResponse(status, type, body, {}, false);
-	sendAll(sock, text.data(), text.size());
+	sendAll(sock, text.data(), text.size(), config.answerTimeoutMs);
 }
 
 enum class HeadResult { Ok, Closed, Timeout, TooLarge, Malformed };
@@ -907,7 +925,9 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 			continue;
 		}
 		std::thread([this, client, peerAddress]() {
-			handleConnection(client, peerAddress);
+			bool placeHeld = true;
+			handleConnection(client, peerAddress, &placeHeld);
+			releaseClientPlace(peerAddress, &placeHeld);
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
 				clients_.erase(client);
@@ -927,16 +947,27 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 			}
 			closeSocketHandle(client);
 			std::lock_guard<std::mutex> lock(mutex_);
-			auto counted = connectionsByClient_.find(peerAddress);
-			if(counted != connectionsByClient_.end() && --counted->second <= 0)
-				connectionsByClient_.erase(counted);
 			if(--activeWorkers_ == 0)
 				workersDone_.notify_all();
 		}).detach();
 	}
 }
 
-void WebRemoteServer::handleConnection(socket_t client, const std::string &peerAddress)
+// A client that has its answer may ask again at once: its address's place is
+// free before the answer goes out. The thread still counts in the total cap
+// while it sends and drains.
+void WebRemoteServer::releaseClientPlace(const std::string &peerAddress, bool *placeHeld)
+{
+	if(!*placeHeld)
+		return;
+	*placeHeld = false;
+	std::lock_guard<std::mutex> lock(mutex_);
+	auto counted = connectionsByClient_.find(peerAddress);
+	if(counted != connectionsByClient_.end() && --counted->second <= 0)
+		connectionsByClient_.erase(counted);
+}
+
+void WebRemoteServer::handleConnection(socket_t client, const std::string &peerAddress, bool *placeHeld)
 {
 	// Nobody outside the local network, whatever they ask for.
 	if(!isLanClient(peerAddress))
@@ -984,7 +1015,8 @@ void WebRemoteServer::handleConnection(socket_t client, const std::string &peerA
 		return; // the other side went away; nothing to answer
 	const std::string text =
 		renderResponse(response.status, response.contentType, response.body, response.headers, response.headOnly);
-	sendAll(client, text.data(), text.size());
+	releaseClientPlace(peerAddress, placeHeld);
+	sendAll(client, text.data(), text.size(), config_.answerTimeoutMs);
 }
 
 bool WebRemoteServer::sessionFor(const Request &request, Session *out)

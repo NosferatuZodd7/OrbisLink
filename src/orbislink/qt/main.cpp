@@ -803,9 +803,12 @@ int main(int argc, char **argv)
 #else
 			fputs("ShadowMountPlus page: not in this build\n", stdout);
 #endif
-			// Titan Core and kstuff-lite from their authors' releases (ORBISLINK_WITH_PAYLOAD_FETCH).
+			// Titan Core, kstuff-lite and etaHEN from their authors' releases (ORBISLINK_WITH_PAYLOAD_FETCH).
 #ifdef ORBISLINK_HAS_PAYLOAD_FETCH
-			fputs("Payloads from their authors' releases: offered\n", stdout);
+			QStringList tools;
+			for(const payloads::OfficialTool *tool : payloads::kOfficialTools)
+				tools << QString::fromLatin1(tool->name);
+			fprintf(stdout, "Payloads from their authors' releases: offered (%s)\n", qUtf8Printable(tools.join(QStringLiteral(", "))));
 #else
 			fputs("Payloads from their authors' releases: not in this build\n", stdout);
 #endif

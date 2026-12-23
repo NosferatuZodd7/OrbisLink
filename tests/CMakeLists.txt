@@ -82,6 +82,20 @@ if(TARGET orbislink_fpkg)
 	target_include_directories(test_fpkg PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	target_compile_definitions(test_fpkg PRIVATE EXPECTED_SHA="aa809a8c16a99d553f5891efcd50dc3d9ff36adf82a69b4827c439266905ead4")
 	add_test(NAME test_fpkg COMMAND test_fpkg)
+	add_executable(test_discs test_discs.cpp)
+	target_link_libraries(test_discs PRIVATE orbislink_fpkg orbislink_core)
+	target_include_directories(test_discs PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_discs COMMAND test_discs)
+
+	add_executable(test_classic_settings test_classic_settings.cpp)
+	target_link_libraries(test_classic_settings PRIVATE orbislink_fpkg orbislink_core)
+	target_include_directories(test_classic_settings PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_classic_settings COMMAND test_classic_settings)
+
+	add_executable(test_fpkg_images test_fpkg_images.cpp)
+	target_link_libraries(test_fpkg_images PRIVATE orbislink_fpkg orbislink_core)
+	target_include_directories(test_fpkg_images PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_fpkg_images COMMAND test_fpkg_images)
 
 	add_executable(test_targz test_targz.cpp)
 	target_link_libraries(test_targz PRIVATE orbislink_fpkg orbislink_core)
@@ -271,10 +285,10 @@ if(TARGET orbislink-gui)
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-smp;XDG_CONFIG_HOME=${gui_home}-smp/config"
 		PASS_REGULAR_EXPRESSION "ShadowMountPlus page: ${shadowmount_page}\n"
 		TIMEOUT 60)
-	# Titan Core and kstuff-lite from their authors' releases likewise: exactly
+	# Titan Core, kstuff-lite and etaHEN from their authors' releases likewise: exactly
 	# when ORBISLINK_WITH_PAYLOAD_FETCH is on; a stable build has none of it.
 	if(ORBISLINK_WITH_PAYLOAD_FETCH)
-		set(payload_fetch "offered")
+		set(payload_fetch "offered \\(TITAN-CORE, kstuff-lite, etaHEN\\)")
 	else()
 		set(payload_fetch "not in this build")
 	endif()
@@ -293,10 +307,12 @@ if(TARGET orbislink-gui)
 	# nothing; the drive box shows no drive it has not chosen; no action is
 	# sent without its C++ `confirmed`; the first Mount and a move to the
 	# internal drive warn first; Esc sends nothing and gives the keyboard
-	# back with its focus ring; and a move followed across a change of
-	# console ends as moved.
+	# back with its focus ring; a move followed across a change of console
+	# ends as moved; a piece left in staging is listed and, once confirmed,
+	# deleted alone, and a refusal is translated; and Settings' way to the page saves what was typed
+	# (the services then restart and log in between).
 	if(ORBISLINK_WITH_SHADOWMOUNT)
-		set(smp_steps "ShadowMountPlus page: found, 1 game\\(s\\), 2 drive\\(s\\)\nShadowMountPlus network warning: shown\nShadowMountPlus game name and version: plain text, 0 picture request\\(s\\)\nShadowMountPlus drive box: nothing chosen\nShadowMountPlus actions without confirmed: 0 sent\nShadowMountPlus first mount: asked first, with the warning, 0 sent\nShadowMountPlus mount after Confirm: 1 sent\nShadowMountPlus uninstall question: open, focus on Cancel\nShadowMountPlus uninstall after Esc: 0 sent, focus back on Uninstall\nShadowMountPlus Move menu: 1 drive\\(s\\)\nShadowMountPlus move question after Esc: 0 sent, focus back on Move\nShadowMountPlus move to the internal drive: warning shown, backup switch required\nShadowMountPlus move across a console switch: followed to the end, 1 move request\\(s\\)\nShadowMountPlus notice: plain text\nShadowMountPlus uninstall after Confirm: 1 sent, [{]\"title_id\":\"PPSA00000\"[}]\nShared text pieces given markup: shown\nShadowMountPlus pictures fetched: 0\n")
+		set(smp_steps "ShadowMountPlus page: found, 1 game\\(s\\), 2 drive\\(s\\)\nShadowMountPlus network warning: shown\nShadowMountPlus game name and version: plain text, 0 picture request\\(s\\)\nShadowMountPlus drive box: nothing chosen\nShadowMountPlus actions without confirmed: 0 sent\nShadowMountPlus first mount: asked first, with the warning, 0 sent\nShadowMountPlus mount after Confirm: 1 sent\nShadowMountPlus uninstall question: open, focus on Cancel\nShadowMountPlus uninstall after Esc: 0 sent, focus back on Uninstall\nShadowMountPlus Move menu: 1 drive\\(s\\)\nShadowMountPlus move question after Esc: 0 sent, focus back on Move\nShadowMountPlus move to the internal drive: warning shown, backup switch required\nShadowMountPlus move across a console switch: followed to the end, 1 move request\\(s\\)\nShadowMountPlus notice: plain text\nShadowMountPlus uninstall after Confirm: 1 sent, [{]\"title_id\":\"PPSA00000\"[}]\nShared text pieces given markup: shown\nShadowMountPlus pictures fetched: 0\nShadowMountPlus leftovers: 1 found, asked first, kept after Esc, 0 left after Delete, other files kept\nShadowMountPlus leftovers refusal: translated\n.*ShadowMountPlus from Settings: changes saved, Settings closed, page shadowmount\n")
 		foreach(smp_case en pt)
 			set(smp_home "${gui_home}-smp-${smp_case}")
 			if(smp_case STREQUAL "pt")
@@ -334,6 +350,8 @@ if(TARGET orbislink-gui)
 	# side refuses a removal without `confirmed`; in both languages.
 	if(TARGET orbislink_store)
 		set(confirm_steps "Confirm dialog: open, focus on Cancel\nConfirm dialog after Esc: closed, 0 confirmed\nConfirm dialog after Enter on Cancel: closed, 0 confirmed\nConfirm dialog after Confirm: closed, 1 confirmed\nConfirm dialog consent: off until ticked\nStore removal without confirmed: refused\n")
+		set(payload_warning_en "This runs code on the console, at your own risk\\.")
+		set(payload_warning_pt "Isto corre código na consola, por tua conta e risco\\.")
 		foreach(theme ${gui_themes})
 		foreach(confirm_case en pt)
 			set(confirm_home "${gui_home}-confirm-${confirm_case}-${theme}")
@@ -342,10 +360,18 @@ if(TARGET orbislink-gui)
 			else()
 				file(WRITE "${confirm_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\"}\n")
 			endif()
+			# A payload of this PC: the warning whatever the file's name, Send never off for one.
+			set(warned "${payload_warning_${confirm_case}}")
+			set(payload_steps "Payload from this PC \"\": ${warned}, Send off\n")
+			foreach(file Relapse.js y2jb.lua byepervisor.elf umtx.jar payload.bin)
+				string(APPEND payload_steps "Payload from this PC \"${file}\": ${warned}, Send on\n")
+			endforeach()
+			string(APPEND payload_steps "Payload from the library: ${warned}, Run on\n"
+				"First download of etaHEN: asked, its origin, version and licence said\n")
 			add_test(NAME gui_confirm_${confirm_case}_${theme} COMMAND orbislink-gui --software --selftest-confirm)
 			set_tests_properties(gui_confirm_${confirm_case}_${theme} PROPERTIES
 				ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${confirm_home};XDG_CONFIG_HOME=${confirm_home}/config"
-				PASS_REGULAR_EXPRESSION "${confirm_steps}"
+				PASS_REGULAR_EXPRESSION "${confirm_steps}${payload_steps}"
 				FAIL_REGULAR_EXPRESSION "${qml_warnings}"
 				TIMEOUT 60)
 		endforeach()
@@ -409,7 +435,7 @@ if(TARGET orbislink-gui)
 	endforeach()
 	# The built-in stores off (Settings puts back one that is missing), so
 	# nothing leaves this machine and the Store is always in the same state.
-	set(layout_stores "\"stores\": [{\"name\": \"homebrew.page\", \"url\": \"https://homebrew.page/api/v1/\", \"kind\": \"catalog\", \"enabled\": false}, {\"name\": \"PKG-Zone\", \"url\": \"https://api.pkg-zone.com\", \"kind\": \"hb-store\", \"enabled\": false}]")
+	set(layout_stores "\"stores\": [{\"name\": \"prosperostore.net\", \"url\": \"https://prosperostore.net/api/v1/\", \"kind\": \"catalog\", \"enabled\": false}, {\"name\": \"PKG-Zone\", \"url\": \"https://api.pkg-zone.com\", \"kind\": \"hb-store\", \"enabled\": false}]")
 	set(layout_console "${layout_stores}, \"first_run_done\": true, \"console_name\": \"Sala PS4\", \"console_address\": \"192.0.2.10\", \"consoles\": [{\"name\": \"Sala PS4\", \"address\": \"192.0.2.10\", \"type\": \"ps4\"}, {\"name\": \"Quarto PS5\", \"address\": \"192.0.2.24\", \"type\": \"ps5\"}]")
 	# The longest resolution (1080p) chosen and the console's technical
 	# details unfolded, so both are measured too.
@@ -647,4 +673,31 @@ if(Python3_Interpreter_FOUND AND ORBISLINK_BUILD_CLI AND TARGET orbislink_nova A
 			--cli $<TARGET_FILE:orbislink-cli>
 			--bridge ${ORBISLINK_NOVA_BRIDGE_HOST})
 	set_tests_properties(integration_nova_bridge PROPERTIES TIMEOUT 120)
+endif()
+
+# The testing-only options are refused in a stable release by the configure
+# itself (CMakeLists.txt): one by one, and none of them in a testing build
+# ("-dev.N") or a local one (no version given), which may have them all. On
+# Linux and macOS only: a Windows configure needs the toolchain this one got.
+if(UNIX)
+	set(stable_refuses_options CONSOLE_ENV SHADOWMOUNT TRANSFER PAYLOAD_FETCH)
+	if(ORBISLINK_NOVA_SDK_SOURCE)
+		# NOVA on needs its SDK: only where this build has it, never fetched for a test.
+		list(APPEND stable_refuses_options NOVA)
+	endif()
+	string(REPLACE ";" "," stable_refuses_all "${stable_refuses_options}")
+	set(stable_refuses_run ${CMAKE_COMMAND} -DSOURCE=${CMAKE_SOURCE_DIR} -DNOVA_SDK_DIR=${ORBISLINK_NOVA_SDK_SOURCE})
+	foreach(option CONSOLE_ENV SHADOWMOUNT TRANSFER PAYLOAD_FETCH NOVA)
+		string(TOLOWER "stable_refuses_${option}" name)
+		add_test(NAME ${name} COMMAND ${stable_refuses_run} -DWORK=${CMAKE_CURRENT_BINARY_DIR}/${name}
+			-DOPTIONS=${option} -DVERSION=v9.8.7 -DREFUSED=ON -P ${CMAKE_CURRENT_SOURCE_DIR}/stable_refuses.cmake)
+	endforeach()
+	add_test(NAME stable_refuses_nothing_in_dev COMMAND ${stable_refuses_run}
+		-DWORK=${CMAKE_CURRENT_BINARY_DIR}/stable_refuses_nothing_in_dev -DOPTIONS=${stable_refuses_all}
+		-DVERSION=v9.8.7-dev.6 -DREFUSED=OFF -P ${CMAKE_CURRENT_SOURCE_DIR}/stable_refuses.cmake)
+	add_test(NAME stable_refuses_nothing_in_local COMMAND ${stable_refuses_run}
+		-DWORK=${CMAKE_CURRENT_BINARY_DIR}/stable_refuses_nothing_in_local -DOPTIONS=${stable_refuses_all}
+		-DVERSION= -DREFUSED=OFF -P ${CMAKE_CURRENT_SOURCE_DIR}/stable_refuses.cmake)
+	add_test(NAME stable_refuses_scripts COMMAND ${CMAKE_COMMAND} -DSOURCE=${CMAKE_SOURCE_DIR}
+		-DWORK=${CMAKE_CURRENT_BINARY_DIR}/stable_refuses_scripts -P ${CMAKE_CURRENT_SOURCE_DIR}/stable_refuses_scripts.cmake)
 endif()

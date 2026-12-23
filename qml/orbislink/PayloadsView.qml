@@ -148,7 +148,7 @@ Item {
         case "etahen-plugins":
             return qsTr("Switched on: it starts every time etaHEN loads.")
         case "autoloader":
-            return qsTr("Switched on: it is in autoload.txt and starts after the exploit, in that order.")
+            return qsTr("Switched on: it is in autoload.txt and starts after the jailbreak, in that order.")
         case "pldmgr":
             return qsTr("PLK's Payload Manager. Switched on: it is in its autoload list and starts when the "
                         + "Payload Manager loads, in that order.")
@@ -1225,7 +1225,8 @@ Item {
             folderId = folder
             payload = { name: p.name, tag: p.tag }
             heading = qsTr("Download %1 %2?").arg(p.name).arg(p.version)
-            body = qsTr("OrbisLink downloads it now from its author's own release on GitHub and uses it only if its "
+            // By its id: "body" alone is the page's own Flickable.
+            fetchConsent.body = qsTr("OrbisLink downloads it now from its author's own release on GitHub and uses it only if its "
                         + "SHA-256 matches the one the release gives. It is not part of OrbisLink.") + "\n\n"
                    + qsTr("Origin: %1").arg(p.origin) + "\n"
                    + qsTr("Version: %1").arg(p.tag) + "\n"
@@ -1417,8 +1418,28 @@ Item {
                     font: Theme.typeCaption
                     text: root.ps5
                           ? qsTr("ELF payloads go to the ELF loader (port 9021, etaHEN's or elfldr); .bin to the "
-                                 + "exploit's loader (9020); .lua to 9026, .jar to 9025, .js to 50000.")
+                                 + "jailbreak's loader (9020); .lua to 9026, .jar to 9025, .js to 50000.")
                           : qsTr("Payloads go to GoldHEN's BinLoader, port 9090: turn it on in GoldHEN's settings.")
+                }
+            }
+            // For any file, whatever its name; it never keeps Send off.
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.space2
+                Icon {
+                    name: "warning"
+                    size: Theme.iconInline
+                    color: Theme.warn
+                }
+                Text {
+                    objectName: "pcPayloadWarning"
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    color: Theme.warnText
+                    font: Theme.typeBody
+                    text: qsTr("This runs code on the console, at your own risk.")
+                    Accessible.role: Accessible.AlertMessage
+                    Accessible.name: text
                 }
             }
         }
@@ -1428,6 +1449,7 @@ Item {
                 onClicked: pcPayloadDialog.close()
             }
             StyledButton {
+                objectName: "pcPayloadSend"
                 text: qsTr("Send")
                 iconName: "upload"
                 primary: true

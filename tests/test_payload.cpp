@@ -8,6 +8,7 @@
 #include "orbislink/payloads/payload_catalog.h"
 #include "orbislink/payloads/payload_layout.h"
 #include "orbislink/net/socket_compat.h"
+#include "orbislink/settings/settings_store.h"
 #include "orbislink/update/sha256.h"
 #include "test_support.h"
 
@@ -107,11 +108,65 @@ const char *kPayloadSays =
 	"version 1.0\n"
 	"done\n";
 
+// The tests' own entries, so the rule is tested in builds without the app's
+// (ORBISLINK_WITH_PAYLOAD_FETCH off) too.
+constexpr payloads::OfficialTool kTitanCore { "TITAN-CORE", "https://github.com/devchmod/TITAN-CORE", "", "", "GPL-3.0",
+	"", "", "" };
+constexpr payloads::OfficialTool kKstuffLite { "kstuff-lite", "https://github.com/EchoStretch/kstuff-lite", "", "", "",
+	"", "", "" };
+constexpr payloads::OfficialTool kEtaHen { "etaHEN", "https://github.com/etaHEN/etaHEN", "", "", "GPL-3.0", "", "", "" };
+
+// Each tool with how its releases are named: a file of it, a tag, a newer
+// one, and other tags that read as the first one's version.
+struct ToolCase
+{
+	const payloads::OfficialTool *tool;
+	std::string file;
+	std::string tag;
+	std::string next;
+	std::vector<std::string> sameVersion;
+};
+
+// The app's own entries in a build that has them, else the tests'.
+std::vector<ToolCase> toolCases()
+{
+	std::vector<ToolCase> cases = {
+		{ &kTitanCore, "TITAN-CORE-v1.0.elf", "v1.0.0", "v1.0.1", { "V1.0.0", "1.0.0" } },
+		{ &kKstuffLite, "kstuff.elf", "v1.11", "v1.12", { "V1.11", "1.11" } },
+		{ &kEtaHen, "etaHEN-2.5B.bin", "2.5B", "2.6B", { "2.5b", "v2.5B" } },
+	};
+#ifdef ORBISLINK_HAS_PAYLOAD_FETCH
+	CHECK_EQ(std::size(payloads::kOfficialTools), cases.size());
+	for(size_t i = 0; i < cases.size(); ++i)
+	{
+		const payloads::OfficialTool &offered = *payloads::kOfficialTools[i];
+		CHECK_EQ(std::string(offered.name), std::string(cases[i].tool->name));
+		CHECK_EQ(std::string(offered.repository), std::string(cases[i].tool->repository));
+		CHECK_EQ(std::string(offered.licence), std::string(cases[i].tool->licence));
+		cases[i].tool = &offered;
+	}
+#endif
+	return cases;
+}
+
 } // namespace
+
+#ifdef ORBISLINK_HAS_PAYLOAD_FETCH
+ORBISLINK_TEST(each_tool_offered_is_read_from_its_own_releases_with_no_hash_of_ours)
+{
+	for(const ToolCase &tool : toolCases())
+	{
+		const std::string api = "https://api.github.com/repos/" + std::string(tool.tool->repository).substr(std::string("https://github.com/").size());
+		CHECK_EQ(std::string(tool.tool->latest), api + "/releases/latest");
+		CHECK_EQ(std::string(tool.tool->newest), api + "/releases?per_page=1");
+		CHECK(std::string(tool.tool->pinnedTag).empty());
+		CHECK(std::string(tool.tool->pinnedSums).empty());
+	}
+}
+#endif
 
 ORBISLINK_TEST(titan_core_comes_from_its_release_with_its_checksum)
 {
-	using payloads::kTitanCore;
 	const std::string release = R"({"tag_name":"v1.0.0","published_at":"2026-11-16T10:00:00Z",)"
 		R"("html_url":"https://github.com/devchmod/TITAN-CORE/releases/tag/v1.0.0","assets":[)"
 		R"({"name":"TITAN-CORE-v1.0.elf","browser_download_url":"https://github.com/devchmod/TITAN-CORE/releases/download/v1.0.0/TITAN-CORE-v1.0.elf"},)"
@@ -139,7 +194,6 @@ ORBISLINK_TEST(titan_core_comes_from_its_release_with_its_checksum)
 
 ORBISLINK_TEST(kstuff_lite_comes_only_from_its_own_release_with_a_known_checksum)
 {
-	using payloads::kKstuffLite;
 	const std::string base = "https://github.com/EchoStretch/kstuff-lite/releases/download/v1.11/";
 	const std::string release = R"({"tag_name":"v1.11","published_at":"2026-09-20T16:36:39Z",)"
 		R"("html_url":"https://github.com/EchoStretch/kstuff-lite/releases/tag/v1.11","assets":[)"
@@ -297,89 +351,148 @@ ORBISLINK_TEST(kstuff_lite_comes_only_from_its_own_release_with_a_known_checksum
 	CHECK(!payloads::fromRelease(pinned, bare, "", &kstuff, &why));
 }
 
-// Trust on first use, per release: the SHA-256 first verified for a tag is
-// kept, and that tag is never taken with another one; a new tag asks first
-// (unless its automatic updates are on) and gets its own.
+// etaHEN's releases hold a .bin (2.5B, December 2025), taken by the same rule.
+ORBISLINK_TEST(etahen_comes_from_its_own_release_as_a_bin)
+{
+	const std::string base = "https://github.com/etaHEN/etaHEN/releases/download/2.5B/";
+	const std::string digest(64, 'd');
+	const auto asset = [&](const std::string &name) {
+		return R"({"name":")" + name + R"(","digest":"sha256:)" + digest + R"(","browser_download_url":")" + base + name
+			+ R"("})";
+	};
+	const auto release = [](const std::string &assets) {
+		return R"({"tag_name":"2.5B","published_at":"2025-12-25T10:00:00Z","assets":[)" + assets + "]}";
+	};
+	payloads::CatalogPayload etahen;
+	std::string why;
+	CHECK(payloads::fromRelease(kEtaHen, release(asset("plugins.zip") + "," + asset("etaHEN-2.5B.bin")), "", &etahen, &why));
+	CHECK_EQ(etahen.name, std::string("etaHEN"));
+	CHECK_EQ(etahen.filename, std::string("etaHEN-2.5B.bin"));
+	CHECK_EQ(etahen.url, base + "etaHEN-2.5B.bin");
+	CHECK_EQ(etahen.version, std::string("2.5B"));
+	CHECK_EQ(etahen.tag, std::string("2.5B"));
+	CHECK_EQ(etahen.checksum, digest);
+	CHECK_EQ(etahen.origin, std::string("https://github.com/etaHEN/etaHEN"));
+	CHECK_EQ(etahen.licence, std::string("GPL-3.0"));
+	CHECK(payloads::isFileOf(etahen, "etaHEN.bin"));
+	CHECK(payloads::sendable(payloads::Kind::Ps5, etahen.filename));
+	// Its own file, not another payload beside it; its .elf first, should a
+	// release have both.
+	CHECK(payloads::fromRelease(kEtaHen, release(asset("kstuff.elf") + "," + asset("other.bin") + "," + asset("etaHEN-2.5B.bin")),
+		"", &etahen, &why));
+	CHECK_EQ(etahen.filename, std::string("etaHEN-2.5B.bin"));
+	CHECK(payloads::fromRelease(kEtaHen, release(asset("etaHEN-2.5B.bin") + "," + asset("etaHEN-2.5B.elf")), "", &etahen, &why));
+	CHECK_EQ(etahen.filename, std::string("etaHEN-2.5B.elf"));
+	// A .bin that is not named after the tool is none of it.
+	CHECK(!payloads::fromRelease(kEtaHen, release(asset("other.bin")), "", &etahen, &why));
+	CHECK_EQ(why, std::string("the release has no payload (.elf or .bin)"));
+	CHECK(!payloads::fromRelease(kKstuffLite, release(asset("etaHEN-2.5B.bin")), "", &etahen, &why));
+	// A mirror's file is not at its repository.
+	CHECK(!payloads::fromRelease(kEtaHen,
+		R"({"tag_name":"2.5B","assets":[{"name":"etaHEN_2.5B.bin","digest":"sha256:)" + digest
+			+ R"(","browser_download_url":"https://github.com/itsPLK/ps5-payloads-mirror/releases/download/payloads-mirror/etaHEN_2.5B.bin"}]})",
+		"", &etahen, &why));
+	CHECK(why.find(" is not at https://github.com/etaHEN/etaHEN/releases/download/2.5B/") != std::string::npos);
+}
+
+// Trust on first use, per release, the same for each tool: the SHA-256 first
+// verified for a tag is kept (in the settings, so past a restart too), and
+// that tag is never taken with another one; a new tag asks first (unless its
+// automatic updates are on), is taken with no update of the app, and gets
+// its own.
 ORBISLINK_TEST(a_release_whose_file_changed_since_first_use_is_refused)
 {
-	using payloads::kKstuffLite;
-	const auto releaseOf = [](const std::string &tag, const std::string &bytes) {
-		const std::string at = "https://github.com/EchoStretch/kstuff-lite/releases/download/" + tag + "/kstuff.elf";
-		payloads::CatalogPayload payload;
-		std::string why;
-		CHECK(payloads::fromRelease(kKstuffLite,
-			R"({"tag_name":")" + tag + R"(","assets":[{"name":"kstuff.elf","digest":"sha256:)" + sha256Hex(bytes)
-				+ R"(","browser_download_url":")" + at + R"("}]})",
-			"", &payload, &why));
-		return payload;
-	};
-	std::map<std::string, std::map<std::string, std::string>> pins;
-	std::string why;
-
-	// The right file: taken, and its SHA-256 kept for that tag.
-	const payloads::CatalogPayload first = releaseOf("v1.11", "kstuff v1.11");
-	CHECK(payloads::keepsItsPin(pins, first, &why));
-	CHECK(payloads::matchesChecksum(first, "kstuff v1.11", &why));
-	payloads::pinOnFirstUse(&pins, first);
-	CHECK_EQ(pins["kstuff-lite"]["v1.11"], sha256Hex("kstuff v1.11"));
-	CHECK(payloads::keepsItsPin(pins, first, &why));
-	// The wrong bytes: refused, saying so.
-	CHECK(!payloads::matchesChecksum(first, "something else", &why));
-	CHECK(why.find("kstuff.elf's SHA-256 is " + sha256Hex("something else")) == 0);
-
-	// The same tag published again with another file: refused before any
-	// download, whatever was agreed, and the pin stays.
-	const payloads::CatalogPayload changed = releaseOf("v1.11", "kstuff v1.11, replaced");
-	CHECK(payloads::fetchAgreed("v1.11", true, changed.tag));
-	CHECK(!payloads::keepsItsPin(pins, changed, &why));
-	CHECK_EQ(why, "kstuff-lite v1.11: its release now gives kstuff.elf the SHA-256 " + sha256Hex("kstuff v1.11, replaced")
-		+ "; " + sha256Hex("kstuff v1.11") + " was verified when v1.11 was first downloaded");
-	payloads::pinOnFirstUse(&pins, changed);
-	CHECK_EQ(pins["kstuff-lite"]["v1.11"], sha256Hex("kstuff v1.11"));
-
-	// A new tag: asked first unless its automatic updates are on, then its own pin.
-	const payloads::CatalogPayload next = releaseOf("v1.12", "kstuff v1.12");
-	CHECK(!payloads::fetchAgreed("v1.11", false, next.tag));
-	CHECK(payloads::fetchAgreed("v1.11", true, next.tag));
-	CHECK(payloads::keepsItsPin(pins, next, &why));
-	payloads::pinOnFirstUse(&pins, next);
-	CHECK_EQ(pins["kstuff-lite"].size(), size_t(2));
-	CHECK_EQ(pins["kstuff-lite"]["v1.12"], sha256Hex("kstuff v1.12"));
-	CHECK_EQ(pins["kstuff-lite"]["v1.11"], sha256Hex("kstuff v1.11"));
-
-	// The same version under another tag ("V1.11", "1.11", " v1.11 "): a new
-	// tag, so asked again; the same file is taken, another one refused.
-	for(const std::string &tag : { "V1.11", "1.11" })
+	for(const ToolCase &tool : toolCases())
 	{
-		const payloads::CatalogPayload same = releaseOf(tag, "kstuff v1.11");
-		CHECK_EQ(same.version, std::string("1.11"));
-		CHECK(!payloads::fetchAgreed("v1.11", false, same.tag));
-		CHECK(payloads::keepsItsPin(pins, same, &why));
-		const payloads::CatalogPayload other = releaseOf(tag, "kstuff 1.11, another file");
-		CHECK(!payloads::keepsItsPin(pins, other, &why));
-		CHECK(why.find("kstuff-lite " + tag + ": its release now gives") == 0);
-		CHECK(why.find("was verified when v1.11 was first downloaded") != std::string::npos);
-	}
-	payloads::CatalogPayload spaced = releaseOf("v1.11", "kstuff 1.11, another file");
-	spaced.tag = " v1.11 ";
-	CHECK(!payloads::keepsItsPin(pins, spaced, &why));
-	// And the other way round: kept under "V1.12", "v1.12" with another file is refused.
-	std::map<std::string, std::map<std::string, std::string>> upper;
-	payloads::pinOnFirstUse(&upper, releaseOf("V1.12", "kstuff V1.12"));
-	CHECK(!payloads::keepsItsPin(upper, releaseOf("v1.12", "kstuff v1.12"), &why));
-	CHECK(payloads::keepsItsPin(upper, releaseOf("v1.13", "kstuff v1.13"), &why));
+		const std::string name = tool.tool->name;
+		const auto releaseOf = [&tool](const std::string &tag, const std::string &bytes) {
+			const std::string at = std::string(tool.tool->repository) + "/releases/download/" + tag + "/" + tool.file;
+			payloads::CatalogPayload payload;
+			std::string why;
+			CHECK(payloads::fromRelease(*tool.tool,
+				R"({"tag_name":")" + tag + R"(","assets":[{"name":")" + tool.file + R"(","digest":"sha256:)"
+					+ sha256Hex(bytes) + R"(","browser_download_url":")" + at + R"("}]})",
+				"", &payload, &why));
+			return payload;
+		};
+		// The app closed and opened again: what the settings file keeps.
+		const auto restarted = [](const Settings &settings) {
+			bool ok = false;
+			const Settings read = Settings::fromJson(settings.toJson(), &ok);
+			CHECK(ok);
+			return read;
+		};
+		Settings settings;
+		std::string why;
 
-	// Pins are per tool, and entries of the community list have none.
-	payloads::CatalogPayload titan = first;
-	titan.name = "TITAN-CORE";
-	CHECK(payloads::keepsItsPin(pins, titan, &why));
-	payloads::CatalogPayload listed;
-	listed.name = "kstuff-lite";
-	listed.tag = "v1.11";
-	listed.checksum = std::string(64, 'e');
-	CHECK(payloads::keepsItsPin(pins, listed, &why));
-	payloads::pinOnFirstUse(&pins, listed);
-	CHECK_EQ(pins["kstuff-lite"]["v1.11"], sha256Hex("kstuff v1.11"));
+		// The right file: taken, and its SHA-256 kept for that tag.
+		const payloads::CatalogPayload first = releaseOf(tool.tag, "first file");
+		CHECK_EQ(first.checksum, sha256Hex("first file"));
+		CHECK(payloads::keepsItsPin(settings.payloadPins, first, &why));
+		CHECK(payloads::matchesChecksum(first, "first file", &why));
+		payloads::pinOnFirstUse(&settings.payloadPins, first);
+		settings = restarted(settings);
+		CHECK_EQ(settings.payloadPins[name][tool.tag], sha256Hex("first file"));
+		CHECK(payloads::keepsItsPin(settings.payloadPins, first, &why));
+		// The wrong bytes: refused, saying so.
+		CHECK(!payloads::matchesChecksum(first, "something else", &why));
+		CHECK(why.find(tool.file + "'s SHA-256 is " + sha256Hex("something else")) == 0);
+
+		// The same tag published again with another file: refused before any
+		// download, whatever was agreed, and the pin stays.
+		const payloads::CatalogPayload changed = releaseOf(tool.tag, "first file, replaced");
+		CHECK(payloads::fetchAgreed(tool.tag, true, changed.tag));
+		CHECK(!payloads::keepsItsPin(settings.payloadPins, changed, &why));
+		CHECK_EQ(why, name + " " + tool.tag + ": its release now gives " + tool.file + " the SHA-256 "
+			+ sha256Hex("first file, replaced") + "; " + sha256Hex("first file") + " was verified when " + tool.tag
+			+ " was first downloaded");
+		payloads::pinOnFirstUse(&settings.payloadPins, changed);
+		CHECK_EQ(settings.payloadPins[name][tool.tag], sha256Hex("first file"));
+
+		// A new tag: asked first unless its automatic updates are on, then its own pin.
+		const payloads::CatalogPayload next = releaseOf(tool.next, "next file");
+		CHECK(!payloads::fetchAgreed(tool.tag, false, next.tag));
+		CHECK(payloads::fetchAgreed(tool.tag, true, next.tag));
+		CHECK(payloads::keepsItsPin(settings.payloadPins, next, &why));
+		payloads::pinOnFirstUse(&settings.payloadPins, next);
+		settings = restarted(settings);
+		CHECK_EQ(settings.payloadPins[name].size(), size_t(2));
+		CHECK_EQ(settings.payloadPins[name][tool.next], sha256Hex("next file"));
+		CHECK_EQ(settings.payloadPins[name][tool.tag], sha256Hex("first file"));
+
+		// The same version under another tag ("V1.11", "1.11", " v1.11 "): a new
+		// tag, so asked again; the same file is taken, another one refused.
+		for(const std::string &tag : tool.sameVersion)
+		{
+			const payloads::CatalogPayload same = releaseOf(tag, "first file");
+			CHECK(!payloads::fetchAgreed(tool.tag, false, same.tag));
+			CHECK(payloads::keepsItsPin(settings.payloadPins, same, &why));
+			const payloads::CatalogPayload other = releaseOf(tag, "another file");
+			CHECK(!payloads::keepsItsPin(settings.payloadPins, other, &why));
+			CHECK(why.find(name + " " + tag + ": its release now gives") == 0);
+			CHECK(why.find("was verified when " + tool.tag + " was first downloaded") != std::string::npos);
+			// And the other way round: kept under this tag.
+			std::map<std::string, std::map<std::string, std::string>> reversed;
+			payloads::pinOnFirstUse(&reversed, same);
+			CHECK(!payloads::keepsItsPin(reversed, changed, &why));
+			CHECK(payloads::keepsItsPin(reversed, next, &why));
+		}
+		payloads::CatalogPayload spaced = releaseOf(tool.tag, "another file");
+		spaced.tag = " " + tool.tag + " ";
+		CHECK(!payloads::keepsItsPin(settings.payloadPins, spaced, &why));
+
+		// Pins are per tool, and entries of the community list have none.
+		payloads::CatalogPayload another = changed;
+		another.name = "another tool";
+		CHECK(payloads::keepsItsPin(settings.payloadPins, another, &why));
+		payloads::CatalogPayload listed;
+		listed.name = name;
+		listed.tag = tool.tag;
+		listed.checksum = std::string(64, 'e');
+		CHECK(payloads::keepsItsPin(settings.payloadPins, listed, &why));
+		payloads::pinOnFirstUse(&settings.payloadPins, listed);
+		CHECK_EQ(settings.payloadPins[name][tool.tag], sha256Hex("first file"));
+	}
 }
 
 ORBISLINK_TEST(a_download_whose_checksum_differs_is_refused_and_says_why)
@@ -423,7 +536,7 @@ ORBISLINK_TEST(a_tool_from_its_release_is_downloaded_only_once_agreed)
 	CHECK(payloads::fetchAgreed("v1.11", true, "v1.12"));
 }
 
-ORBISLINK_TEST(the_community_list_never_serves_bypass_tools_exploits_or_loaders)
+ORBISLINK_TEST(the_community_list_never_serves_bypass_tools_etahen_exploits_or_loaders)
 {
 	using namespace payloads;
 	// As the mirror lists them, names and addresses as published.
@@ -459,6 +572,14 @@ ORBISLINK_TEST(the_community_list_never_serves_bypass_tools_exploits_or_loaders)
 		{"name":"HyperHEN","filename":"HyperHEN_v0.9.5.elf","url":"https://example.org/k.elf"},
 		{"name":"tool","filename":"Lapse.elf","url":"https://example.org/l.elf"},
 		{"name":"fakelib-loader","filename":"m.elf","url":"https://example.org/m.elf"},
+		{"name":"etaHEN","filename":"etaHEN_2.5B.bin",
+		 "url":"https://github.com/itsPLK/ps5-payloads-mirror/releases/download/payloads-mirror/etaHEN_2.5B.bin",
+		 "source":"https://github.com/etaHEN/etaHEN/releases"},
+		{"name":"Eta-HEN","filename":"n.bin","url":"https://example.org/n.bin"},
+		{"name":"homebrew enabler","filename":"o.bin","url":"https://example.org/o.bin",
+		 "source_direct":"https://github.com/etaHEN/etaHEN/releases/download/2.5B/etaHEN-2.5B.bin"},
+		{"name":"OnionHEN","filename":"OnionHEN.elf","url":"https://example.org/OnionHEN.elf",
+		 "description":"A homebrew enabler built on etaHEN"},
 		{"name":"ftpsrv","filename":"ftpsrv_v0.23.elf","url":"https://example.org/ftpsrv_v0.23.elf"},
 		{"name":"ShadowMountPlus","filename":"ShadowMountPlus_1.7.elf","url":"https://example.org/smp.elf"},
 		{"name":"Lapy-JB-Daemon","filename":"Lapy-JB-Daemon_v1.2.elf","url":"https://example.org/lapy.elf"},
@@ -470,7 +591,7 @@ ORBISLINK_TEST(the_community_list_never_serves_bypass_tools_exploits_or_loaders)
 	for(const CatalogPayload &payload : list)
 		names.push_back(payload.name);
 	// Only what is none of those; a word inside another word is not one.
-	CHECK(names == std::vector<std::string>({ "ftpsrv", "ShadowMountPlus", "Lapy-JB-Daemon", "collapse-tool" }));
+	CHECK(names == std::vector<std::string>({ "OnionHEN", "ftpsrv", "ShadowMountPlus", "Lapy-JB-Daemon", "collapse-tool" }));
 }
 
 ORBISLINK_TEST(sends_the_whole_payload_and_reads_what_it_prints)
@@ -561,6 +682,8 @@ ORBISLINK_TEST(knows_where_each_console_keeps_its_payloads)
 	CHECK_EQ(loaderPort(Kind::Ps5, "kstuff.ELF"), 9021);
 	CHECK_EQ(loaderPort(Kind::Ps5, "etaHEN.bin"), 9020);
 	CHECK_EQ(loaderPort(Kind::Ps5, "loader.lua"), 9026);
+	CHECK_EQ(loaderPort(Kind::Ps5, "loader.jar"), 9025);
+	CHECK_EQ(loaderPort(Kind::Ps5, "loader.js"), 50000);
 	CHECK(sendable(Kind::Ps5, "ftpsrv.elf"));
 	CHECK(!sendable(Kind::Ps4, "game_patch.prx"));
 	CHECK(!sendable(Kind::Ps5, "config.ini"));
@@ -732,8 +855,33 @@ ORBISLINK_TEST(knows_the_common_payloads_by_their_whole_name)
 		CHECK(url.rfind("https://github.com/", 0) == 0);
 		CHECK(url.find("/download/") == std::string::npos);
 	}
-	// An exploit is named only: no page at all.
-	CHECK(source("relapse.elf").empty());
+	// A jailbreak is named only: no page at all.
+	for(const char *file : { "relapse.elf", "byepervisor.elf" })
+	{
+		CHECK(source(file).empty());
+		const std::string text = knownPayload(file)->text;
+		CHECK(text.find(" jailbreak. OrbisLink does not provide or link to jailbreaks.") != std::string::npos);
+	}
+}
+
+// Its page stays off the few whose own page links to exploits; they are
+// still listed.
+ORBISLINK_TEST(four_payloads_are_listed_without_their_page)
+{
+	using namespace payloads;
+	const auto entry = [](const std::string &name, const std::string &repository) {
+		return R"({"name":")" + name + R"(","filename":")" + name + R"(_v1.elf","url":"https://example.org/)" + name
+			+ R"(_v1.elf","source":"https://github.com/)" + repository + R"(/releases"})";
+	};
+	const std::vector<CatalogPayload> list = parseCatalog("[" + entry("elfldr", "ps5-payload-dev/elfldr") + ","
+		+ entry("websrv", "ps5-payload-dev/websrv") + "," + entry("shsrv", "ps5-payload-dev/shsrv") + ","
+		+ entry("pldmgr", "itsPLK/pldmgr") + "," + entry("ELF loader", "ps5-payload-dev/ElfLdr") + ","
+		+ entry("ftpsrv", "ps5-payload-dev/ftpsrv") + "," + entry("klogsrv", "ps5-payload-dev/klogsrv") + ","
+		+ entry("onionHEN", "aydencharles/onionHEN") + "," + entry("GoldHEN", "GoldHEN/GoldHEN") + ","
+		+ entry("nexHEN", "nexHEN/nexHEN") + "]", nullptr);
+	CHECK_EQ(list.size(), size_t(10));
+	for(size_t i = 0; i < list.size(); ++i)
+		CHECK_EQ(pageOf(list[i]), i < 5 ? std::string() : list[i].source);
 }
 
 TEST_MAIN()

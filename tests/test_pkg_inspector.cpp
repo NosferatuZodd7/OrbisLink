@@ -3,6 +3,7 @@
 #include "test_fixtures.h"
 #include "test_support.h"
 
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 
@@ -29,6 +30,20 @@ ORBISLINK_TEST(reads_metadata_of_a_valid_pkg)
 	CHECK_EQ(info.declaredSize, static_cast<uint64_t>(info.fileSize));
 
 	removeTempFile(path);
+}
+
+// On Windows the plain calls read the path in the system's code page.
+ORBISLINK_TEST(reads_a_package_in_a_folder_with_accents)
+{
+	const std::filesystem::path dir = std::filesystem::temp_directory_path() / std::filesystem::u8path("orbislink-test-João");
+	std::filesystem::create_directories(dir);
+	const std::vector<uint8_t> data = buildPkg(PkgOptions());
+	std::ofstream(dir / "game.pkg", std::ios::binary).write(reinterpret_cast<const char *>(data.data()),
+		static_cast<std::streamsize>(data.size()));
+	const std::string path = (dir / "game.pkg").u8string();
+	CHECK(PkgInspector::hasPkgMagic(path));
+	CHECK(PkgInspector().inspect(path).valid);
+	std::filesystem::remove_all(dir);
 }
 
 ORBISLINK_TEST(tells_patch_apart_by_header_flags)

@@ -70,6 +70,10 @@ Item {
         walk(from || window)
         return found
     }
+    function discSettings(platform) {
+        first(function (o) { return driver.isA(o, "GameCard") && o.game.platform === platform }).open()
+        first("ClassicSettings").openSettings()
+    }
     function first(test, from) {
         var found = all(test, from)
         if (found.length === 0)
@@ -163,6 +167,18 @@ Item {
 
         // The games.
         "game-details": [2500, function () { first("GameCard").open() }],
+        // A disc's own settings, over its details: a PS2's, and a PS1's.
+        "game-settings": [2500, function () { discSettings("ps2") }],
+        "game-settings-ps1": [2500, function () { discSettings("ps1") }],
+        // A long paste with a line that is refused: Done stays clear of it, with why.
+        "game-settings-lines": [2500, function () {
+            discSettings("ps2")
+            var lines = first(function (o) { return o.placeholderText === "--option=value" })
+            lines.forceActiveFocus()
+            lines.text = new Array(30).fill("--example=1").join("\n") + "\n" + new Array(200).fill("not an option").join(" ")
+            lines.cursorPosition = lines.text.length
+            press(function (o) { return o.text === "Done" || o.text === "Concluído" }, first("ClassicSettings"))
+        }],
         "captures": [2500, function () { first("TabBar", first("GamesView")).currentIndex = 2 }],
         "library-place": [4000, function () { openPlace("console-library") }],
         "library-details": [4000, function () { openPlace("console-library") },
@@ -185,6 +201,10 @@ Item {
         "places": [4000, function () { library().managePlaces() }],
 
         // The store's and the payloads' dialogs and the menu of a file's row.
+        "store-shared-id": [2500, function () {
+            store.replaceAsked({ titleId: "PPSA99001", name: "Aplicação de Exemplo", installedAs: "folder",
+                                 path: "/nothing.zip" })
+        }],
         "store-stores": [3000, function () { named("storesDialog", first("StoreView")).open() }],
         // An app picked by hand: beside the list, or in a dialog on a narrow page.
         "store-details": [12000, function () { first("StoreView").pick(store.apps[store.apps.length - 1].titleId) }],

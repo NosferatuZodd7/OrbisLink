@@ -95,13 +95,24 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
           cmake --build build
       # Built as the stables are (ORBISLINK_WITH_PAYLOAD_FETCH off): the app
-      # says so and holds no address of Titan Core's or kstuff-lite's releases.
+      # says so and holds no address of Titan Core's, kstuff-lite's or etaHEN's
+      # releases.
       # Both tests must run and pass: none found, or one missing, fails.
       - name: A stable build has no download of the bypass tools
         run: |
           ctest --test-dir build -R '^gui_payload_fetch(_compiled_out)?$' --no-tests=error --output-on-failure \
             | tee payload-fetch.log
           grep -Eq '100% tests passed(, 0 tests failed)? out of 2$' payload-fetch.log
+      # The same in a Debug build, where no optimiser drops an unused address:
+      # only the window is built, without Remote Play.
+      - name: A Debug build without the option has none of it either
+        run: |
+          cmake -S . -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DORBISLINK_WITH_PAYLOAD_FETCH=OFF \
+            -DORBISLINK_ENABLE_STREAM=OFF
+          cmake --build build-debug --target orbislink-gui
+          ctest --test-dir build-debug -R '^gui_payload_fetch(_compiled_out)?$' --no-tests=error --output-on-failure \
+            | tee payload-fetch-debug.log
+          grep -Eq '100% tests passed(, 0 tests failed)? out of 2$' payload-fetch-debug.log
       # With a layout report beside each capture: the step fails on any
       # fault (a control covered, cut or past its card, cut text...) that
       # tests/layout-known-faults.txt does not list (check-layout-reports.py).
@@ -121,8 +132,8 @@ jobs:
   # Pairing with a NOVA Bridge and Connect NOVA (ORBISLINK_WITH_NOVA), and
   # sending a registration to a TV (ORBISLINK_WITH_TRANSFER), the console's
   # environment (ORBISLINK_WITH_CONSOLE_ENV), ShadowMountPlus's page
-  # (ORBISLINK_WITH_SHADOWMOUNT) and Titan Core and kstuff-lite from their
-  # authors' releases (ORBISLINK_WITH_PAYLOAD_FETCH): off in the other jobs
+  # (ORBISLINK_WITH_SHADOWMOUNT) and Titan Core, kstuff-lite and etaHEN from
+  # their authors' releases (ORBISLINK_WITH_PAYLOAD_FETCH): off in the other jobs
   # (but the last three in windows-gui, so they build on Windows too) and
   # the stables, on in the testing builds, so their interface still builds.
   # NOVA-SDK is checked out beside this repository, at the commit
@@ -265,7 +276,7 @@ jobs:
           # LGPL and not GPL: that is what can be distributed with the rest
           # without dragging extra obligations onto whoever uses the package.
           $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl-shared.zip"
-          Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip
+          Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip -MaximumRetryCount 5 -RetryIntervalSec 20
           Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-dist
           $ffmpegRoot = (Get-ChildItem ffmpeg-dist -Directory | Select-Object -First 1).FullName
           "FFMPEG_ROOT=$ffmpegRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
@@ -605,9 +616,11 @@ jobs:
       - uses: actions/checkout@v4
       # ${env:VAR}/... and not $env:VAR/... — in PowerShell the second form
       # swallows the slash into the variable name and results in an empty path.
-      - name: Install libcurl (vcpkg)
+      # OpenSSL by name: the package builder and its tests are left out without
+      # a word when it is missing, and the runner's own copy may go any day.
+      - name: Install libcurl and OpenSSL (vcpkg)
         run: |
-          & "${env:VCPKG_INSTALLATION_ROOT}\vcpkg.exe" install curl:x64-windows
+          & "${env:VCPKG_INSTALLATION_ROOT}\vcpkg.exe" install curl:x64-windows openssl:x64-windows
       - name: Configure
         run: |
           cmake -S . -B build -A x64 `
@@ -615,5 +628,13 @@ jobs:
             -DVCPKG_TARGET_TRIPLET=x64-windows
       - name: Build
         run: cmake --build build --config RelWithDebInfo
+      - name: The package builder's tests must be there
+        run: |
+          $tests = ctest --test-dir build -C RelWithDebInfo -N | Out-String
+          foreach ($name in @('test_fpkg', 'test_fpkg_images')) {
+            if ($tests -notmatch "(?m): $name\s*$") {
+              throw "$name was not built in this job: was OpenSSL not found?"
+            }
+          }
       - name: Test
         run: ctest --test-dir build -C RelWithDebInfo --output-on-failure --timeout 120

@@ -614,7 +614,8 @@ struct Walk
 
 	// Whether a popup is over what is under it on purpose: a menu, a tooltip,
 	// a modal one (it dims the window), or one whose parent is the control
-	// that opens it (a combo's list, a swatch's colour picker).
+	// that opens it (a combo's list, a swatch's colour picker). Under a modal
+	// one nothing can be reached, so what covers what there is no fault.
 	bool meantToCover(const QQuickItem *popupItem) const
 	{
 		const QObject *popup = popupItem->parent();
@@ -623,7 +624,11 @@ struct Walk
 		if(inherits(popup, "QQuickMenu") || inherits(popup, "QQuickToolTip") || popup->property("modal").toBool())
 			return true;
 		const auto *opener = popup->property("parent").value<QQuickItem *>();
-		return opener && !controlType(opener).isEmpty();
+		return (opener && !controlType(opener).isEmpty())
+			|| std::any_of(surfaces.cbegin(), surfaces.cend(), [popupItem](const QQuickItem *over) {
+				   return inherits(over, "QQuickPopupItem") && over->parent() && over->parent()->property("modal").toBool()
+					   && drawnOver(over, popupItem);
+			   });
 	}
 
 	// A shown control with anything drawn over it that is not its own part:
@@ -1145,6 +1150,13 @@ const RuleCase kRuleCases[] = {
 		Menu { x: 210; y: 10; visible: true; MenuItem { text: "Example" } }
 		StyledButton { x: 20; y: 250; text: "Example" }
 		Popup { x: 10; y: 240; width: 200; height: 70; modal: true; visible: true })"},
+	{"cover:", 1, "a popup that is not modal over a page's button, a modal one under it (over it, nothing there can be reached)",
+		R"(StyledButton { x: 20; y: 20; text: "Example" }
+		Popup { x: 10; y: 200; width: 200; height: 80; modal: true; visible: true }
+		Popup { x: 10; y: 10; z: 1; width: 200; height: 80; modal: false; visible: true })",
+		R"(StyledButton { x: 20; y: 20; text: "Example" }
+		Popup { x: 10; y: 10; width: 200; height: 80; modal: false; visible: true }
+		Popup { x: 10; y: 200; z: 1; width: 200; height: 80; modal: true; visible: true })"},
 	{"cover:", 1, "a sheet over a button, and the drop overlay (a faint scrim, as in a light theme) over it",
 		R"(StyledButton { x: 20; y: 20; text: "Example" }
 		Plate { x: 10; y: 10; width: 200; height: 80 })",

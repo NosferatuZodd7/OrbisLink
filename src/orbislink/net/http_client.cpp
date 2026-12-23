@@ -7,6 +7,7 @@
 #include <curl/curl.h>
 
 #include <cstdio>
+#include <filesystem>
 
 namespace orbislink {
 
@@ -124,12 +125,20 @@ std::FILE *openFile(const std::string &path, const char *mode)
 {
 	std::FILE *file = nullptr;
 #ifdef _WIN32
-	if(fopen_s(&file, path.c_str(), mode) != 0)
+	// Wide: fopen_s reads the path in the system's code page, not as UTF-8.
+	if(_wfopen_s(&file, std::filesystem::u8path(path).c_str(), std::filesystem::path(mode).c_str()) != 0)
 		file = nullptr;
 #else
 	file = std::fopen(path.c_str(), mode);
 #endif
 	return file;
+}
+
+// Wide on Windows too, or what openFile wrote in a folder with accents stays there.
+void removeFile(const std::string &path)
+{
+	std::error_code ec;
+	std::filesystem::remove(std::filesystem::u8path(path), ec);
 }
 
 struct DownloadState
@@ -334,7 +343,7 @@ HttpClient::DownloadResult HttpClient::download(const std::string &url, const st
 		result.error = "cancelled";
 		// Kept when it can go on from there next time.
 		if(!options.resume)
-			std::remove(destinationPath.c_str());
+			removeFile(destinationPath);
 		return result;
 	}
 	// What was there already is the whole file or more than the server has
@@ -342,7 +351,7 @@ HttpClient::DownloadResult HttpClient::download(const std::string &url, const st
 	// the start.
 	if(state.from > 0 && (result.status == 416 || code == CURLE_RANGE_ERROR))
 	{
-		std::remove(destinationPath.c_str());
+		removeFile(destinationPath);
 		DownloadOptions again = options;
 		again.resume = false;
 		return download(url, destinationPath, progress, again);
@@ -352,13 +361,13 @@ HttpClient::DownloadResult HttpClient::download(const std::string &url, const st
 		result.error = state.writeFailed ? "could not write to " + destinationPath : curl_easy_strerror(code);
 		// What came is kept to go on from, unless it is not the file at all.
 		if(!options.resume || result.status >= 400 || state.writeFailed)
-			std::remove(destinationPath.c_str());
+			removeFile(destinationPath);
 		return result;
 	}
 	if(result.status >= 400)
 	{
 		result.error = "the server answered " + std::to_string(result.status);
-		std::remove(destinationPath.c_str());
+		removeFile(destinationPath);
 		return result;
 	}
 	result.ok = true;

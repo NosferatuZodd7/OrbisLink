@@ -4,7 +4,8 @@
 # is left unfinished, and none is a leftover the sources no longer use. The
 # Portuguese one speaks to the person as "tu", never the formal "você": none
 # of the formal imperatives, and no "seu"/"sua" (a thing's own is "dele",
-# "dela" or "respetivo", so the formal "your" never slips back in).
+# "dela" or "respetivo", so the formal "your" never slips back in). What the
+# app says of a console is "jailbreak", never "exploit".
 #   cmake -DROOT=<source dir> -P translations_complete.cmake
 file(GLOB catalogues "${ROOT}/translations/*.ts")
 set(failures "")
@@ -15,6 +16,10 @@ foreach(catalogue ${catalogues})
 		get_filename_component(name "${catalogue}" NAME)
 		list(APPEND failures "${name}: ${count}")
 	endif()
+	file(STRINGS "${catalogue}" texts ENCODING UTF-8 REGEX "[Ee]xploit")
+	foreach(text IN LISTS texts)
+		list(APPEND failures "\"exploit\", not \"jailbreak\", in: ${text}")
+	endforeach()
 	if(catalogue MATCHES "_pt_PT\\.ts$")
 		# Lower case only where a third person's "que a consola ligue" cannot be meant.
 		set(formal "Tente|tente|Introduza|introduza|Prima|prima|Confirme|confirme|Ligue|Verifique|verifique|Aguarde|aguarde|Clique|clique|Reinicie|reinicie|Adicione|adicione|Selecione|selecione|Instale|Descarregue|descarregue|Execute|Envie|Use|use|Carregue|carregue|Abra|Volte|Escreva|Experimente|experimente|Desligue|Pressione|pressione|seu|sua|seus|suas|por si|você|Você")
@@ -28,7 +33,7 @@ foreach(catalogue ${catalogues})
 endforeach()
 if(failures)
 	list(JOIN failures ", " report)
-	message(FATAL_ERROR "Untranslated, vanished or formal strings (${report}). Run lupdate and translate them, as \"tu\" in pt-PT.")
+	message(FATAL_ERROR "Untranslated, vanished, formal or misworded strings (${report}). Run lupdate and translate them, as \"tu\" in pt-PT.")
 endif()
 list(LENGTH catalogues count)
 message(STATUS "${count} translation catalogues complete.")

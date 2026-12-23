@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/store/shadowmount_log.h"
 
+#include "orbislink/store/store_catalog.h"
+
 #include <algorithm>
 #include <cctype>
 
@@ -18,13 +20,21 @@ std::string lower(std::string text)
 	return text;
 }
 
+// Homebrew has title IDs of any prefix (ANDL00000), not only PPSA and CUSA.
+bool namesATitle(const std::string &line)
+{
+	for(size_t i = 0; i + 9 <= line.size(); ++i)
+		if(plainTitleId(line.substr(i, 9)))
+			return true;
+	return false;
+}
+
 // A detail line of the event before it ("  [REG] FAIL: 0x…"): indented,
 // tagged, and naming no title of its own.
 bool detailLine(const std::string &line)
 {
 	const size_t start = line.find_first_not_of(" \t");
-	return start != std::string::npos && start > 0 && line[start] == '[' && !has(line, "PPSA")
-		&& !has(line, "CUSA");
+	return start != std::string::npos && start > 0 && line[start] == '[' && !namesATitle(line);
 }
 
 } // namespace

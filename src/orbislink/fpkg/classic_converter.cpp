@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/fpkg/classic_converter.h"
 
+#include "orbislink/common/tr.h"
+#include "orbislink/fpkg/classic_settings.h"
+#include "orbislink/fpkg/cue_sheet.h"
 #include "orbislink/fpkg/param_sfo.h"
 
 #include <algorithm>
@@ -9,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <set>
 #include <sstream>
 
 namespace orbislink::fpkg {
@@ -104,12 +108,39 @@ void addMemory(PkgRequest &request, const std::string &target, Bytes data)
 	request.files.push_back(std::move(s));
 }
 
-void addDisk(PkgRequest &request, const std::string &target, const std::string &path)
+// The disc's image. PS2: the emulator reads an ISO, so a game on CD held as
+// a raw .bin gives the one inside it. PS1: the whole sectors, but not the
+// subchannel some images have after each.
+void addImage(PkgRequest &request, const std::string &target, const DiscInfo &disc)
 {
 	PkgSource s;
 	s.targetPath = target;
-	s.sourcePath = path;
+	if(disc.parts.empty())
+		s.sourcePath = disc.path;
+	for(const DiscPart &part : disc.parts)
+		s.parts.push_back({part.path, part.offset, part.size});
+	if(disc.platform == "ps2" && disc.sectorSize != 2048)
+	{
+		s.rawSectorSize = disc.sectorSize;
+		s.rawDataOffset = disc.dataOffset;
+	}
+	else if(disc.platform == "ps1" && disc.sectorSize == kRawSubSector)
+	{
+		s.rawSectorSize = disc.sectorSize;
+		s.rawDataSize = kRawSector;
+	}
 	request.files.push_back(std::move(s));
+}
+
+void addPs1Disc(PkgRequest &request, const std::string &name, const DiscInfo &disc)
+{
+	std::vector<DiscTrack> tracks = disc.tracks;
+	if(tracks.empty())
+		tracks = {{1, trackMode(disc.sectorSize, disc.dataOffset), {{1, 0}}}};
+	const std::string cue = writeCue(tracks, name + ".bin");
+	addMemory(request, "data/" + name + ".cue", Bytes(cue.begin(), cue.end()));
+	addMemory(request, "data/" + name + ".toc", writeToc(tracks, disc.size / disc.sectorSize));
+	addImage(request, "data/" + name + ".bin", disc);
 }
 
 } // namespace
@@ -125,6 +156,8 @@ EmulatorInfo findEmulators(const std::string &folder)
 	std::error_code ec;
 	if(fs::is_directory(root / "lua_include", ec))
 		info.luaInclude = (root / "lua_include").u8string();
+	if(fs::is_directory(root / "ps2-configs", ec))
+		info.configsDir = (root / "ps2-configs").u8string();
 	if(fileExists(root / "ps2ids.txt"))
 		info.titleDatabase = (root / "ps2ids.txt").u8string();
 	if(fileExists(root / "ps1ids.txt"))
@@ -139,6 +172,7 @@ EmulatorInfo findEmulators(const std::string &folder)
 		const std::string name = lower(d.filename().u8string());
 		if(fileExists(d / "ps2-emu-compiler.self"))
 		{
+			info.ps2Dirs[d.filename().u8string()] = d.u8string();
 			// "Jak v2" is easy-ps2-fpkg's default: most games are happy with it.
 			if(info.ps2Dir.empty() || name == "jak v2")
 			{
@@ -146,10 +180,18 @@ EmulatorInfo findEmulators(const std::string &folder)
 				info.ps2Name = d.filename().u8string();
 			}
 		}
-		else if(name.find("psp") == std::string::npos && info.ps1Dir.empty())
+		// Without its compiler a PS2 emulator is not a PS1 one, only broken.
+		else if(name == "ps1hd" || (info.ps1Dir.empty() && name.find("psp") == std::string::npos
+				&& !fileExists(d / "config-emu-ps4.txt")))
 			info.ps1Dir = d.u8string();
 	}
 	return info;
+}
+
+bool emulatorsComplete(const EmulatorInfo &emulators)
+{
+	return lower(emulators.ps2Name) == "jak v2" && emulators.hasPs1()
+		&& fileExists(fs::u8path(emulators.ps2Dir) / "sce_sys" / "param.sfo");
 }
 
 std::string lookupTitle(const std::string &databasePath, const std::string &titleId)
@@ -219,21 +261,43 @@ bool prepareClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 	};
 	const bool ps2 = disc.platform == "ps2";
 	if(disc.platform != "ps1" && disc.platform != "ps2")
-		return fail("this is not a PS1 or PS2 disc");
+		return fail(QT_TRANSLATE_NOOP("Messages", "this is not a PS1 or PS2 disc"));
+	if(!disc.problem.empty())
+		return fail(disc.problem);
+	if(disc.titleId.size() != 9 && !ps2)
+		return fail(QT_TRANSLATE_NOOP("Messages",
+			"this disc does not say its serial; put it in front of the file's name, like SLUS-12345 Name.bin"));
 	if(disc.titleId.size() != 9 && !disc.bootFile.empty())
-		return fail("the disc starts " + disc.bootFile + ", not a game: it is a disc of software or a tool (such as "
-			"PS2 Linux, which needs the PS2's hard disk and network adapter), not one the PS4's emulator can start");
+		return fail(std::string(QT_TRANSLATE_NOOP("Messages", "this is a disc of software or a tool, not a game (such as "
+			"PS2 Linux, which needs the PS2's hard disk and network adapter); it starts")) + ": " + disc.bootFile);
 	if(disc.titleId.size() != 9)
-		return fail("the disc's serial could not be read");
-	const std::string emuDir = ps2 ? emulators.ps2Dir : emulators.ps1Dir;
+		return fail(QT_TRANSLATE_NOOP("Messages", "the disc's serial could not be read"));
+	std::vector<const DiscInfo *> discs = {&disc};
+	for(const DiscInfo &next : disc.moreDiscs)
+	{
+		if(!next.problem.empty())
+			return fail(next.fileName + ": " + next.problem);
+		if(next.platform != disc.platform)
+			return fail(QT_TRANSLATE_NOOP("Messages", "the discs of a game must all be PS1 or all PS2"));
+		discs.push_back(&next);
+	}
+	if(discs.size() > maxDiscs(disc.platform))
+		return fail(std::string(QT_TRANSLATE_NOOP("Messages", "this game has more discs than a package holds")) + " ("
+			+ std::to_string(maxDiscs(disc.platform)) + ")");
+	const std::string emuDir = ps2 ? ps2EmulatorFor(disc, emulators, options) : emulators.ps1Dir;
 	if(emuDir.empty())
-		return fail(ps2 ? "the PS2 emulator files are not there" : "the PS1 emulator files are not there");
+		return fail(ps2 ? QT_TRANSLATE_NOOP("Messages", "the PS2 emulator files are not there")
+			: QT_TRANSLATE_NOOP("Messages", "the PS1 emulator files are not there"));
 
 	// The name: the one given, else the emulator's title list, else the
 	// file's name.
 	std::string title = options.title;
 	if(title.empty())
+	{
 		title = lookupTitle(ps2 ? emulators.titleDatabase : emulators.ps1TitleDatabase, disc.titleId);
+		if(discs.size() > 1)
+			title = titleWithoutDisc(title);
+	}
 	if(title.empty())
 		title = disc.title;
 
@@ -288,12 +352,28 @@ bool prepareClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 			config = {"--path-vmc=\"/tmp/vmc\"", "--host-audio=1", "--host-display-mode=full",
 				"--rom=\"PS20220WD20050620.crack\""};
 		setOrAdd(config, "--ps2-title-id=", disc.serial);
-		if(std::none_of(config.begin(), config.end(),
+		if(discs.size() > 1)
+			setOrAdd(config, "--max-disc-num=", std::to_string(discs.size()));
+		else if(std::none_of(config.begin(), config.end(),
 			   [](const std::string &l) { return l.rfind("--max-disc-num=", 0) == 0; }))
 			config.push_back("--max-disc-num=1");
 	}
 	else
-		config = {"--ps4-trophies=0", "--ps5-uds=0", "--trophies=0", "--image=\"data/disc1.bin\""};
+	{
+		config = {"--ps4-trophies=0", "--ps5-uds=0", "--trophies=0"};
+		config.push_back("--image=\"data/disc1.bin\"");
+		// The emulator's own list of discs to change to counts from 0.
+		for(size_t i = 0; discs.size() > 1 && i < discs.size(); ++i)
+		{
+			const std::string id = std::to_string(i), number = std::to_string(i + 1);
+			config.push_back("--image" + id + "=\"data/disc" + number + ".bin\"");
+			config.push_back("--imageName" + id + "=\"Disc " + number + "\"");
+		}
+	}
+	const bool settled = ps2 ? applyPs2Settings(disc, emulators, options, &config, &req, error)
+							 : applyPs1Settings(disc, options, &config, error);
+	if(!settled)
+		return false;
 	addMemory(req, configName, joinLines(config));
 
 	ParamSfo sfo;
@@ -301,7 +381,7 @@ bool prepareClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 	{
 		std::string why;
 		if(templateSfo.empty() || !sfo.parse(templateSfo, &why))
-			return fail("the emulator has no usable sce_sys/param.sfo");
+			return fail(QT_TRANSLATE_NOOP("Messages", "the emulator has no usable sce_sys/param.sfo"));
 		sfo.setString("CONTENT_ID", contentId, 48);
 		sfo.setString("TITLE", title, 128);
 		sfo.setString("TITLE_ID", disc.titleId, 12);
@@ -338,57 +418,61 @@ bool prepareClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 		replace("sce_sys/pic0.png", options.background);
 	}
 
-	// The disc last: it is most of the package.
-	if(ps2)
+	// The discs last: they are most of the package.
+	for(size_t i = 0; i < discs.size(); ++i)
 	{
-		addDisk(req, "image/disc01.iso", disc.path);
-		// A PS2 game on CD, as a raw .bin (2352 bytes a sector): the
-		// emulator reads an ISO, so the package gets the one inside it.
-		if(disc.sectorSize != 2048)
-		{
-			req.files.back().rawSectorSize = disc.sectorSize;
-			req.files.back().rawDataOffset = disc.dataOffset;
-		}
-	}
-	else
-	{
-		std::string cue;
-		if(lower(fs::u8path(disc.listedPath).extension().u8string()) == ".cue")
-		{
-			int files = 0;
-			for(std::string line : readLines(fs::u8path(disc.listedPath)))
-			{
-				std::string t = line;
-				t.erase(0, t.find_first_not_of(" \t"));
-				if(lower(t.substr(0, 5)) == "file ")
-				{
-					if(++files > 1)
-						return fail("this disc has one file per track; join them into a single .bin first");
-					line = "FILE \"disc1.bin\" BINARY";
-				}
-				cue += line + "\n";
-			}
-		}
+		const std::string number = std::to_string(i + 1);
+		if(ps2)
+			addImage(req, "image/disc0" + number + ".iso", *discs[i]);
 		else
-		{
-			const bool raw = disc.size % 2352 == 0;
-			cue = std::string("FILE \"disc1.bin\" BINARY\n  TRACK 01 ")
-				+ (raw ? "MODE2/2352" : "MODE1/2048") + "\n    INDEX 01 00:00:00\n";
-		}
-		addMemory(req, "data/disc1.cue", Bytes(cue.begin(), cue.end()));
-		addDisk(req, "data/disc1.bin", disc.path);
+			addPs1Disc(req, "disc" + number, *discs[i]);
 	}
 
 	ClassicResult res;
 	res.contentId = contentId;
 	res.titleId = disc.titleId;
 	res.title = title;
-	res.pkgPath = (fs::u8path(options.outputDir) / fs::u8path(packageFileName(title, disc.titleId))).u8string();
+	const std::string fileName = options.fileName.empty() ? packageFileName(title, disc.titleId) : options.fileName;
+	res.pkgPath = (fs::u8path(options.outputDir) / fs::u8path(fileName)).u8string();
 	if(request)
 		*request = std::move(req);
 	if(result)
 		*result = res;
 	return true;
+}
+
+uint64_t packageSpaceNeeded(const PkgRequest &request)
+{
+	constexpr uint64_t block = 0x10000;
+	uint64_t needed = 0;
+	std::set<std::string> folders;
+	for(const PkgSource &s : request.files)
+	{
+		uint64_t size = s.data.size();
+		if(!s.parts.empty())
+		{
+			size = 0;
+			for(const PkgSource::Part &part : s.parts)
+				size += part.size;
+		}
+		else if(!s.sourcePath.empty())
+		{
+			// A size that cannot be read counts nothing (it is -1 then).
+			std::error_code ec;
+			size = fs::file_size(fs::u8path(s.sourcePath), ec);
+			if(ec)
+				size = 0;
+		}
+		if(s.rawSectorSize > 0)
+			size = size / s.rawSectorSize * s.rawDataSize;
+		needed += (size + block - 1) / block * block;
+		for(size_t slash = s.targetPath.rfind('/'); slash != std::string::npos && slash > 0;
+			slash = s.targetPath.rfind('/', slash - 1))
+			folders.insert(s.targetPath.substr(0, slash));
+	}
+	// A block per folder, about a thousandth for the block tables and
+	// digests, 256 bytes to list each file, and what every package has.
+	return needed + folders.size() * block + needed / 1000 + request.files.size() * 256 + (32ull << 20);
 }
 
 bool convertClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
@@ -402,22 +486,8 @@ bool convertClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 
 	std::error_code ec;
 	fs::create_directories(fs::u8path(options.outputDir), ec);
-	// Room for the disc, the emulator and some slack, checked before
-	// spending minutes on it.
-	uint64_t needed = 32ull << 20;
-	for(const PkgSource &s : request.files)
-	{
-		if(s.sourcePath.empty())
-		{
-			needed += s.data.size();
-			continue;
-		}
-		// A size that cannot be read counts nothing (it is -1 then).
-		std::error_code sizeError;
-		const uintmax_t size = fs::file_size(fs::u8path(s.sourcePath), sizeError);
-		if(!sizeError)
-			needed += size;
-	}
+	// Room for it, checked before spending minutes on it.
+	const uint64_t needed = packageSpaceNeeded(request);
 	const fs::space_info space = fs::space(fs::u8path(options.outputDir), ec);
 	if(!ec && space.available < needed)
 	{

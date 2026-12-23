@@ -123,7 +123,7 @@ jobs:
       # page (experimental), likewise: testing builds only.
       ORBISLINK_WITH_CONSOLE_ENV: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
       ORBISLINK_WITH_SHADOWMOUNT: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
-      # Titan Core and kstuff-lite from their authors' releases likewise:
+      # Titan Core, kstuff-lite and etaHEN from their authors' releases likewise:
       # testing builds only.
       ORBISLINK_WITH_PAYLOAD_FETCH: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
       # The vcpkg libraries, the same in ci.yml and release.yml: the cache
@@ -188,7 +188,7 @@ jobs:
           # LGPL and not GPL: that is what can be distributed with the rest
           # without dragging extra obligations onto whoever uses the package.
           $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl-shared.zip"
-          Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip
+          Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip -MaximumRetryCount 5 -RetryIntervalSec 20
           Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-dist
           $ffmpegRoot = (Get-ChildItem ffmpeg-dist -Directory | Select-Object -First 1).FullName
           "FFMPEG_ROOT=$ffmpegRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
@@ -485,7 +485,7 @@ jobs:
       # page (experimental), likewise: testing builds only.
       ORBISLINK_WITH_CONSOLE_ENV: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
       ORBISLINK_WITH_SHADOWMOUNT: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
-      # Titan Core and kstuff-lite from their authors' releases likewise:
+      # Titan Core, kstuff-lite and etaHEN from their authors' releases likewise:
       # testing builds only.
       ORBISLINK_WITH_PAYLOAD_FETCH: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
     steps:
@@ -550,7 +550,7 @@ jobs:
       # page (experimental), likewise: testing builds only.
       ORBISLINK_WITH_CONSOLE_ENV: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
       ORBISLINK_WITH_SHADOWMOUNT: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
-      # Titan Core and kstuff-lite from their authors' releases likewise:
+      # Titan Core, kstuff-lite and etaHEN from their authors' releases likewise:
       # testing builds only.
       ORBISLINK_WITH_PAYLOAD_FETCH: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
     steps:
@@ -595,7 +595,7 @@ jobs:
       # page (experimental), likewise: testing builds only.
       ORBISLINK_WITH_CONSOLE_ENV: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
       ORBISLINK_WITH_SHADOWMOUNT: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
-      # Titan Core and kstuff-lite from their authors' releases likewise:
+      # Titan Core, kstuff-lite and etaHEN from their authors' releases likewise:
       # testing builds only.
       ORBISLINK_WITH_PAYLOAD_FETCH: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
     steps:
@@ -693,6 +693,42 @@ jobs:
             (Settings → Updates). Nobody else has tried it yet — if
             something goes wrong, the **Stable** channel goes back to the
             latest final version once it is newer than this one.
+
+            **New in this build, the look:** every page is redrawn, with the
+            same five themes. The FTP and transfers pane now moves the page
+            aside instead of covering it. *(pt) Todas as páginas foram
+            redesenhadas, com os mesmos cinco temas. O painel do FTP e das
+            transferências passa a afastar a página em vez de a tapar.*
+
+            **New in this build, the homebrew store:** the catalog moved to
+            prosperostore.net and shows more apps. Updating an app keeps the
+            files you added to its folder on the console. When two apps of
+            the catalog use the same ID, the app asks before one takes the
+            other's place. If you turned the catalog off and go back to an
+            older version of OrbisLink, that version turns it on again.
+            *(pt) O catálogo passou para prosperostore.net e mostra mais
+            apps. Ao atualizar uma app, os ficheiros que acrescentaste à
+            pasta dela na consola são mantidos. Quando duas apps do catálogo
+            usam o mesmo ID, é-te perguntado antes de uma ocupar o lugar da
+            outra. Se desligaste o catálogo e voltares a uma versão anterior
+            do OrbisLink, essa versão volta a ligá-lo.*
+
+            **New in this build, PS1/PS2 games:** PS2 games known to need
+            special settings get them on their own, and each game has
+            settings you can change (picture, 16:9, emulator). PS1 games
+            keep their CD music, discs with one file per track convert as
+            they are, and games on several discs go into one package.
+            Digimon Rumble Arena 2 gets past the menu on a PS4: if you
+            already converted it, convert it again without reusing the old
+            package. The rest is not yet tried on a console. *(pt) Os jogos
+            de PS2 que precisam de ajustes próprios passam a recebê-los
+            automaticamente, e cada jogo tem ajustes que podes mudar
+            (imagem, 16:9, emulador). Os jogos de PS1 mantêm a música do
+            CD, os discos com um ficheiro por faixa são convertidos tal como
+            estão, e os jogos de vários discos vão num só pacote. Digimon
+            Rumble Arena 2 já passa do menu numa PS4: se já o converteste,
+            converte de novo sem reutilizar o pacote antigo. O resto ainda
+            não foi experimentado numa consola.*
 
             **Experimental, on in this build:** sending a Remote Play
             registration to OrbisLink TV (console chip menu → *Send the

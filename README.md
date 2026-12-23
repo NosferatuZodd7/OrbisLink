@@ -72,7 +72,7 @@ Two versions: the **stable** one (v1.4.3, on `main`) and the **beta** (testing b
 | Games: **cheats** for an installed game (GoldHEN's cheat repository, and etaHEN's on a PS5) sent to the console's cheat folder or taken off it | 🧪 | 🧪 |
 | Games: **game patches** (illusion0001's: 60 FPS, no motion blur, skipped intros…), each with a switch for GoldHEN's game_patch plugin | 🧪 | — |
 | PS5 games as folders or images (`.ffpkg`, `.exfat`) put on the home screen through ShadowMountPlus | — | 🧪 |
-| **Homebrew store**: the apps of several stores together — homebrew.page's signed catalog (PS5 app folders), PKG-Zone's packages (PS4, and PS5 where the store says so) and any Homebrew Store you add; an app in more than one shows each store's tag, and installing it asks which to take it from; the most downloaded first, with **PS4** / **PS5** on each app and a filter for each console; install, update, remove; app archives (`.zip`) from this PC | 🧪 | 🧪 |
+| **Homebrew store**: the apps of several stores together — prosperostore.net's signed catalog (PS5 app folders), PKG-Zone's packages (PS4, and PS5 where the store says so) and any Homebrew Store you add; an app in more than one shows each store's tag, and installing it asks which to take it from; the most downloaded first, with **PS4** / **PS5** on each app and a filter for each console; install, update, remove; app archives (`.zip`) from this PC | 🧪 | 🧪 |
 | **Save vault**: every save backed up to this PC, sent back when the console loses it, or taken to another console of the same PSN account (PS4 ↔ PS5); saves the PS4 copied to a USB drive (on the console or plugged into the PC) are found too; all of a game's saves, or all shown, picked in one click | ✅ | 🧪 |
 | **Trophy vault**: a PS4 user's trophies read from the console (its own list, as Apollo Save Tool reads it), each game with its icon, progress and trophies; the trophy files copied to this PC — only read, nothing unlocked | 🧪 | — |
 | **Payloads**: what the console keeps in its payload and plugin folders, each with what it does — add, rename, delete, start at boot, run now, edit the settings files; the community's PS5 payload list | ✅ | 🧪 |
@@ -107,8 +107,8 @@ In the testing builds (`v1.4.4-dev.N`, from the `beta` branch), not yet in a sta
 | ShadowMountPlus is never started on its own: **Start ShadowMountPlus again** is a button, and a download for it says where from first and needs a pinned SHA-256; all builds | — | 🧪 |
 | Text from the console (FTP greeting, game names, drives, notifications) is always shown as plain text; replies from the console's services are capped in size; all builds | 🧪 | 🧪 |
 | Removing an app from the store, uninstalling or moving a game ask first, with Cancel as the default | 🧪 | 🧪 |
-| Payload library: Titan Core and kstuff-lite downloaded when used, only from their authors' own GitHub releases and only if the SHA-256 matches the one the release gives (its checksums file, else GitHub's SHA-256 of the file); each release's SHA-256 kept at its first download, and the same release with another file refused; origin, version and licence shown and agreed to first; **Update automatically** per tool, off by default; testing builds only ([details](docs/app-guide.md#titan-core-and-kstuff-lite-testing-builds)) | — | 🧪 |
-| The community payload list is never used for kstuff, Titan Core, firmware-library loaders, exploits or the Linux and Windows loaders; all builds | — | 🧪 |
+| Payload library: Titan Core, kstuff-lite and etaHEN downloaded when used, only from their authors' own GitHub releases and only if the SHA-256 matches the one the release gives (its checksums file, else GitHub's SHA-256 of the file); each release's SHA-256 kept at its first download, and the same release with another file refused; origin, version and licence shown and agreed to first; **Update automatically** per tool, off by default; testing builds only ([details](docs/app-guide.md#titan-core-kstuff-lite-and-etahen-testing-builds)) | — | 🧪 |
+| The community payload list is never used for kstuff, Titan Core, etaHEN, firmware-library loaders, jailbreaks or the Linux and Windows loaders; all builds | — | 🧪 |
 
 ### In development
 
@@ -226,6 +226,17 @@ There are two kinds of release:
   to the `beta` branch, as pre-releases (or by hand, with **Run workflow** and
   an empty version). Only the three most recent are kept; of the stables, only the latest.
 
+What is still being tried is only in the test builds: the options
+`ORBISLINK_WITH_NOVA`, `ORBISLINK_WITH_TRANSFER`, `ORBISLINK_WITH_CONSOLE_ENV`,
+`ORBISLINK_WITH_SHADOWMOUNT` and `ORBISLINK_WITH_PAYLOAD_FETCH`. The build
+itself holds to that: CMake stops when any of them is on and the version it is
+given (`ORBISLINK_VERSION_NAME`) is a stable release's tag, whatever the
+workflow asks for. A release is told by its tag's `v`: `vX.Y.Z-dev.N` is a
+test build and any other `v…` a stable one, which is how the workflow and
+`scripts/build-*.sh` pass it (`ORBISLINK_VERSION`, with or without the `v`). A
+version with no `v` (none given, so `project()`'s, or CI's
+`0.0.0-ci-<commit>`) is a local build, never a release: it may turn them on.
+
 There are two branches: `main` is the official one, and stable releases come
 from it; `beta` is where changes land first, and they move to `main` once
 tested.
@@ -318,10 +329,12 @@ conversion downloads the emulator files once (about 109 MB, from the
 [PS Classics fPKG Builder](https://github.com/SvenGDK/PS-Classics-fPKG-Builder)
 release) and keeps them; the package gets the "Jak v2" emulator, its config
 with the game's serial, its param.sfo with the game's IDs and name (from the
-emulator's title list), and the game's official cover when there is one. PS1
+emulator's title list), the settings known for that game, and its official
+cover when there is one. Each game's dialog can change them: the picture's
+quality and shape, a real 16:9 view, the emulator, the controller. PS1
 discs use the PS1 emulator from the same download, as PS Classics fPKG
-Builder does; they need a single .bin (games with one file per track have to
-be joined first).
+Builder does, with their music: a game with one file per track is joined as it
+is packed. The discs of one game go into one package.
 
 The rest of **Games** is a library of every place games can be, on the
 console and on this PC; a disc found there converts the same way.
@@ -329,10 +342,11 @@ console and on this PC; a disc found there converts the same way.
 ## Safety and privacy
 
 For the user's own consoles, for homebrew and copies of games the user
-legally owns. **The app does not include, download, index or suggest sources
-of games**, and it does not run a jailbreak: the console must already be
+legally owns. **The app does not host or include any games. Its homebrew
+stores are run by third parties: it shows what they list and does not review
+that content.** It does not run a jailbreak: the console must already be
 running GoldHEN (PS4) or a jailbreak such as etaHEN (PS5). The homebrew store
-comes with two homebrew stores — homebrew.page's signed catalog and PKG-Zone,
+comes with two homebrew stores — prosperostore.net's signed catalog and PKG-Zone,
 the store the PS4's Homebrew Store reads; a store the user adds is the user's
 own choice. The Payloads page starts or installs a payload only when the user
 asks.
@@ -439,6 +453,10 @@ hundred euros a year, which is not justified for a project that is not sold.
 - [x] Remote Play registration and connection on a PS4 that does not answer discovery
 - [x] Microphone in a PS5 party
 - [x] PS2 disc converted, sent and installed on a PS4 (Remote Package Installer)
+- [x] PS2 game with settings of its own: the menus of Digimon Rumble Arena 2 on a PS4
+- [ ] PS2 game with a script or a 16:9 patch, and one on the "Rogue v1" emulator
+- [ ] PS1 game with CD music, and one whose controller setting was changed
+- [ ] PS1 or PS2 game on several discs: changing the disc
 - [x] FTP on a jailbroken PS5: browse, upload, move folders
 - [ ] Waking a PS5 from rest mode with one click
 - [ ] Stable stream during a 10 GB+ FTP upload
@@ -565,7 +583,10 @@ under the GNU LGPL 3 (see [`third-party/liborbispkg`](third-party/liborbispkg)).
 PS2 packages are made as [easy-ps2-fpkg](https://github.com/spiral009/easy-ps2-fpkg)
 (MIT) makes them, PS1 packages as
 [PS Classics fPKG Builder](https://github.com/SvenGDK/PS-Classics-fPKG-Builder)
-does; covers come from [xlenore/ps2-covers](https://github.com/xlenore/ps2-covers).
+does; covers come from [xlenore/ps2-covers](https://github.com/xlenore/ps2-covers)
+and [xlenore/psx-covers](https://github.com/xlenore/psx-covers). The settings
+some PS2 games need are those of [PS2-Configs](https://github.com/Exodius/PS2-Configs)
+(Unlicense).
 No Sony emulator, firmware or game is part of OrbisLink: like easy-ps2-fpkg,
 it downloads the emulator files at run time from PS Classics fPKG Builder's
 release.
@@ -595,7 +616,7 @@ The cheats come from the
 and [etaHEN's PS5 cheats](https://github.com/etaHEN/PS5_Cheats), its game
 patches from [illusion0001's PS4-PS5-Game-Patch](https://github.com/illusion0001/PS4-PS5-Game-Patch),
 all downloaded at run time (none is part of OrbisLink).
-The homebrew store reads [homebrew.page's catalog](https://github.com/blackbearreloaded/ps5-homebrew-catalog)
+The homebrew store reads [prosperostore.net's catalog](https://prosperostore.net/)
 by its documented API, and Homebrew Store databases (PKG-Zone's and the
 like) as LightningMods' [PS4 Homebrew Store](https://github.com/LightningMods/PS4-Store)
 reads them; the GoldHEN plugins' descriptions follow the

@@ -78,6 +78,7 @@ public:
 		// from the moment the connection is taken.
 		int smallRequestTimeoutMs = 5 * 1000;
 		int bodyIdleTimeoutMs = 30 * 1000;  // silence while a body comes in
+		int answerTimeoutMs = 30 * 1000;    // sending one answer, first byte to last
 		// An upload slower than this on average (over the last window, once
 		// the grace time is over) is cut off: it would hold a connection for
 		// days with a few bytes now and then.
@@ -185,7 +186,10 @@ private:
 	};
 
 	void acceptLoop(socket_t listener);
-	void handleConnection(socket_t client, const std::string &peerAddress);
+	// `placeHeld`: the address's place, given back (releaseClientPlace) once
+	// the answer is ready, before it is sent.
+	void handleConnection(socket_t client, const std::string &peerAddress, bool *placeHeld);
+	void releaseClientPlace(const std::string &peerAddress, bool *placeHeld);
 	void route(socket_t client, Request &request, Response *response);
 	void handleLogin(const Request &request, const std::string &body, Response *response);
 	void handleUpload(socket_t client, Request &request, Response *response);

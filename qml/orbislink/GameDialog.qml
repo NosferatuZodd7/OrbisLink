@@ -21,6 +21,8 @@ import QtQuick.Layouts
 
 GlassDialog {
     id: dialog
+    // With two modal windows open, Qt 6.4 gives the wheel to neither.
+    modal: !classic.editing
 
     property var items: []
     readonly property bool single: items.length === 1
@@ -102,7 +104,15 @@ GlassDialog {
         contentWidth: width
         contentHeight: body.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+        // In the window's padding, never over a field, and in sight when
+        // there is more than shows.
+        ScrollBar.vertical: ScrollBar {
+            parent: flick.parent
+            x: flick.x + flick.width + (Theme.dialogPadding - width) / 2
+            y: flick.y
+            height: flick.height
+            policy: flick.contentHeight > flick.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
+        }
 
         ColumnLayout {
             id: body
@@ -140,7 +150,8 @@ GlassDialog {
                              dialog.game.serial.length > 0],
                             [qsTr("Region"), dialog.game.region.length > 0 ? dialog.game.region : "—", false],
                             [qsTr("File"), dialog.game.fileName, true],
-                            [qsTr("Size"), dialog.game.sizeText + " · ." + dialog.game.format, true],
+                            [qsTr("Size"), dialog.game.sizeText + " · ." + dialog.game.format
+                             + (dialog.game.discs > 1 ? " · " + qsTr("%n discs", "", dialog.game.discs) : ""), true],
                             [qsTr("Folder"), dialog.game.folder, true]
                         ] : []
                         delegate: ShelfTile.FactRow {
@@ -179,6 +190,15 @@ GlassDialog {
                     Layout.fillWidth: true
                     maximumLength: 120
                 }
+            }
+
+            // ── what the game needs of its emulator
+            ClassicSettings {
+                id: classic
+                path: dialog.single && dialog.allConvertible ? dialog.game.path : ""
+                name: titleInput.text
+                onEdited: dialog.reuse = false
+                Layout.fillWidth: true
             }
 
             // ── where the packages go
@@ -231,13 +251,14 @@ GlassDialog {
                 }
             }
 
-            // ── a disc whose serial could not be read
+            // ── a disc that cannot be converted, and why
             Banner {
                 visible: !dialog.allConvertible
                 Layout.fillWidth: true
                 tone: "warn"
-                text: qsTr("The serial of this disc could not be read, so it cannot be converted. "
-                           + "The disc file can still be sent as it is.")
+                text: (dialog.single && (dialog.game.problem || "").length > 0 ? dialog.game.problem
+                       : qsTr("The serial of this disc could not be read, so it cannot be converted.")) + " "
+                      + qsTr("The disc file can still be sent as it is.")
             }
 
             // ── where it goes: the console in use, or why nothing can be sent
@@ -333,7 +354,7 @@ GlassDialog {
                                ? qsTr("Send and install: the package already in the folder goes to %1 on the "
                                       + "console and is installed, without converting the disc again.")
                                : qsTr("Convert and install: the package is made here, sent to %1 on the console "
-                                      + "and installed. Your package stays in the folder above."))
+                                      + "and installed."))
                               .arg(games.storageFolder)
                               + " " + (app.installsFromConsole
                                        ? qsTr("The PS5 installs it from there; the copy stays until you delete it.")

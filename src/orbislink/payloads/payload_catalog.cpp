@@ -3,6 +3,7 @@
 
 #include "orbislink/common/json.h"
 #include "orbislink/common/util.h"
+#include "orbislink/payloads/payload_layout.h"
 #include "orbislink/update/sha256.h"
 
 #include <algorithm>
@@ -51,7 +52,7 @@ bool barredFromList(const CatalogPayload &payload)
 	// ("PS5Relapse", "kstuff2"): an entry renamed past them is still
 	// checked by its file and addresses.
 	static const char *const barred[] = {
-		"kstuff", "titancore", "byepervisor", "fakelib", "backpork", "hyperhen",
+		"kstuff", "titancore", "etahen", "byepervisor", "fakelib", "backpork", "hyperhen",
 		"relapse", "y2jb", "pppwn", "psfree", "umtx", "bdjb", "webkitautoloader",
 		"ps5linuxloader", "pswloader",
 	};
@@ -101,6 +102,15 @@ std::vector<CatalogPayload> parseCatalog(const std::string &json, std::string *e
 			list.push_back(p);
 	}
 	return list;
+}
+
+std::string pageOf(const CatalogPayload &payload)
+{
+	static const char *const unlinked[] = { "elfldr", "websrv", "shsrv", "pldmgr" };
+	for(const char *name : unlinked)
+		if(hasWord(toLower(payload.name), name) || hasWord(toLower(payload.source), name))
+			return std::string();
+	return payload.source;
 }
 
 std::string detailsJson(const CatalogPayload &p, const std::string &downloadedAt)
@@ -219,14 +229,33 @@ Json releaseOf(const std::string &json)
 	return parsed;
 }
 
-const Json *releaseAsset(const Json &release, bool elf)
+// The payload in a release: the .elf named after the tool, else the .bin
+// ("etaHEN-2.5B.bin"), else its first .elf ("kstuff.elf").
+const Json *payloadAsset(const OfficialTool &tool, const Json &release)
 {
+	const Json *best = nullptr;
+	int bestRank = 3;
 	for(const Json &asset : release["assets"].items())
 	{
 		const std::string name = asset["name"].toString();
-		const std::string lowered = toLower(name);
-		if(elf ? (lowered.size() > 4 && lowered.compare(lowered.size() - 4, 4, ".elf") == 0)
-			   : lowered == "sha256sums" || lowered == "sha256sums.txt")
+		const std::string ext = lowerExtension(name);
+		const bool named = toLower(name).rfind(toLower(tool.name), 0) == 0;
+		const int rank = ext == ".elf" ? (named ? 0 : 2) : ext == ".bin" && named ? 1 : 3;
+		if(rank < bestRank)
+		{
+			best = &asset;
+			bestRank = rank;
+		}
+	}
+	return best;
+}
+
+const Json *checksumsAsset(const Json &release)
+{
+	for(const Json &asset : release["assets"].items())
+	{
+		const std::string name = toLower(asset["name"].toString());
+		if(name == "sha256sums" || name == "sha256sums.txt")
 			return &asset;
 	}
 	return nullptr;
@@ -295,7 +324,7 @@ std::string versionOfTag(const std::string &tag)
 std::string checksumsUrl(const OfficialTool &tool, const std::string &releaseJson)
 {
 	const Json release = releaseOf(releaseJson);
-	const Json *sums = release.isObject() ? releaseAsset(release, false) : nullptr;
+	const Json *sums = release.isObject() ? checksumsAsset(release) : nullptr;
 	if(!sums)
 		return std::string();
 	const std::string url = (*sums)["browser_download_url"].toString();
@@ -307,15 +336,15 @@ bool fromRelease(const OfficialTool &tool, const std::string &releaseJson, const
 	CatalogPayload *out, std::string *error)
 {
 	const Json release = releaseOf(releaseJson);
-	const Json *elf = release.isObject() ? releaseAsset(release, true) : nullptr;
-	if(!elf)
+	const Json *asset = release.isObject() ? payloadAsset(tool, release) : nullptr;
+	if(!asset)
 	{
 		if(error)
-			*error = "the release has no .elf";
+			*error = "the release has no payload (.elf or .bin)";
 		return false;
 	}
-	const std::string file = (*elf)["name"].toString();
-	const std::string url = (*elf)["browser_download_url"].toString();
+	const std::string file = (*asset)["name"].toString();
+	const std::string url = (*asset)["browser_download_url"].toString();
 	const std::string tag = release["tag_name"].toString();
 	if(!fromItsRepository(tool, tag, file, url))
 	{
@@ -327,8 +356,8 @@ bool fromRelease(const OfficialTool &tool, const std::string &releaseJson, const
 	// has one, else GitHub's digest of the asset, else a hash pinned here.
 	std::string checksum;
 	std::string why;
-	const Json &digest = (*elf)["digest"];
-	const Json *sumsAsset = releaseAsset(release, false);
+	const Json &digest = (*asset)["digest"];
+	const Json *sumsAsset = checksumsAsset(release);
 	if(sumsAsset)
 	{
 		// A release with a checksums file is checked against it, never

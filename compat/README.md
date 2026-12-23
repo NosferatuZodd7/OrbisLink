@@ -18,16 +18,16 @@ with `ORBISLINK_WITH_CONSOLE_ENV`.
 - `from` and `to` are both required and inclusive. No open ends: a range
   never claims firmware nobody documented.
 - `names` are the chain's public names, shown as plain text. No links, no
-  instructions, no personal names.
+  instructions, no personal names. The app says "jailbreak", never "exploit".
 - Each row has one source in `sources.json`, under the platform and the
-  row's first name: one primary document (a README or changelog) cited at
-  a commit, as a citation and never a link:
-  `<owner>/<repo>@<40-hex commit>:<path/file>` (no scheme, no host, no line
-  anchor). `tests/test_compat_table.cpp` checks that form for every entry,
-  accepts only the owners of the projects that were read for this table,
-  and fails on a row without a source, a source without a row, or any
-  `source` or `http` in an embedded file. Release pages, mirrors, forks and
-  community ports are not sources, and are not rows.
+  row's first name: the project whose own document (a README or changelog)
+  was read, by its name, and the day it was checked, the row's `date`:
+  `<project>, checked YYYY-MM-DD`. Never where it is: no owner, repository,
+  commit or address. `tests/test_compat_table.cpp` checks that form for every
+  entry, accepts only the projects that were read for this table, and fails
+  on a row without a source, a source without a row, or any `source` or
+  `http` in an embedded file. Release pages, mirrors, forks and community
+  ports are not sources, and are not rows.
 - No link to an exploit, anywhere in the repository outside `third-party/`
   (`tests/no_exploit_links.cmake`).
 - Every row has the `date` it was checked. A firmware the table does not
@@ -47,8 +47,8 @@ with `ORBISLINK_WITH_CONSOLE_ENV`.
 `sources.json` (repository only):
 
 ```json
-{ "ps4": { "<first name of a row>": "<owner>/<repo>@<40-hex commit>:<path/file>",
-           "latest": "<owner>/<repo>@<40-hex commit>:<path/file>" },
+{ "ps4": { "<first name of a row>": "<project>, checked YYYY-MM-DD",
+           "latest": "<project>, checked YYYY-MM-DD" },
   "ps5": { … } }
 ```
 
@@ -57,7 +57,7 @@ time the panel then says its data could not be read instead of guessing.
 
 ## Updating
 
-Change a row only from a primary source read at a commit (confirm the commit
-is in the project's own history, e.g. `git ls-remote` or a clone of that
-repository), update its `date`, the file's `updated` and its citation in
-`sources.json`, and run the tests.
+Change a row only from a primary source: the project's own document, in its
+own repository's history (not a fork's or a mirror's). Update the row's
+`date`, the file's `updated` and the source's day in `sources.json`, and run
+the tests.
