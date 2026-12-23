@@ -44,6 +44,7 @@ public:
 		int blockDelayMs = 0;      // a pause after each block received
 		bool brokenRead = false;   // RETR of a file that is there: 451
 		bool machine = false;      // offers MLSD, and is then asked it instead of LIST
+		bool strangeMachine = false; // its MLSD answer has a line that is not one
 		// ftpsrv lists with stat(): a link to a folder is a folder like any
 		// other. With this, as a server that uses lstat() lists it.
 		bool marksLinks = false;
@@ -552,6 +553,8 @@ private:
 							listing += name;
 						listing += "\r\n";
 					};
+					if(verb == "MLSD") // as ftpsrv: always these two
+						listing += faults.strangeMachine ? "nothing here\r\n" : "type=cdir;UNIX.mode=0755; .\r\ntype=pdir;UNIX.mode=0755; ..\r\n";
 					for(const std::string &other : folders_)
 						add(other, 'd', 0, "");
 					for(const auto &[other, to] : links_)

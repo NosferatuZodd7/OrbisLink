@@ -458,8 +458,9 @@ std::vector<FtpEntry> FtpClient::parseListing(const std::string &listing, const 
 }
 
 std::vector<FtpEntry> FtpClient::parseMachineListing(const std::string &listing, const std::string &baseDir,
-	int64_t nowUnix)
+	int64_t nowUnix, bool *unread)
 {
+	bool other = false;
 	std::vector<FtpEntry> entries;
 	std::istringstream stream(listing);
 	std::string line;
@@ -468,13 +469,16 @@ std::vector<FtpEntry> FtpClient::parseMachineListing(const std::string &listing,
 	{
 		if(!line.empty() && line.back() == '\r')
 			line.pop_back();
+		if(line.empty())
+			continue;
 		// "fact=value;fact=value; name": the facts, one space, the name.
 		const size_t space = line.find(' ');
 		if(space == std::string::npos || space == 0 || space + 1 >= line.size())
+		{
+			other = true;
 			continue;
+		}
 		const std::string name = line.substr(space + 1);
-		if(name == "." || name == "..")
-			continue;
 		FtpEntry entry;
 		std::string type;
 		std::string mode;
@@ -507,8 +511,11 @@ std::vector<FtpEntry> FtpClient::parseMachineListing(const std::string &listing,
 		}
 		// Without a type it is not an MLSD line.
 		if(!typed)
+		{
+			other = true;
 			continue;
-		if(type == "cdir" || type == "pdir")
+		}
+		if(type == "cdir" || type == "pdir" || name == "." || name == "..")
 			continue;
 		entry.isDirectory = type == "dir";
 		entry.isSymlink = type.find("slink") != std::string::npos || type.find("symlink") != std::string::npos;
@@ -520,6 +527,8 @@ std::vector<FtpEntry> FtpClient::parseMachineListing(const std::string &listing,
 		entry.path = normalizeRemotePath(base + "/" + name);
 		entries.push_back(entry);
 	}
+	if(unread)
+		*unread = other;
 	sortEntries(entries);
 	return entries;
 }
@@ -641,11 +650,12 @@ FtpResult FtpClient::list(const std::string &remoteDir, std::vector<FtpEntry> *e
 			}
 			return readFailure(code, errorBuffer);
 		}
-		std::vector<FtpEntry> parsed = machine ? parseMachineListing(listing, dir, nowUnixSeconds())
+		bool unread = false;
+		std::vector<FtpEntry> parsed = machine ? parseMachineListing(listing, dir, nowUnixSeconds(), &unread)
 											   : parseListing(listing, dir);
-		// Something came, and none of it read as MLSD: this server's MLSD is
-		// not what it says. LIST from now on.
-		if(machine && parsed.empty() && !trim(listing).empty())
+		// Nothing in it, and not because the folder is empty: this server's MLSD
+		// is not what it says. LIST from now on.
+		if(machine && parsed.empty() && unread)
 		{
 			mlsdBroken_.store(true);
 			logInfo("FTP: the server's MLSD reply could not be read; listing with LIST.");
