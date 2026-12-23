@@ -18,6 +18,8 @@ jobs:
         run: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: The machine
         run: |
           Get-CimInstance Win32_OperatingSystem | Format-List Caption, Version, BuildNumber
@@ -36,6 +38,28 @@ jobs:
             -DORBISLINK_BUILD_CLI=OFF -DORBISLINK_BUILD_TESTS=OFF
       - name: Build
         run: cmake --build build --config RelWithDebInfo --parallel
+      # The servers' own tests as they were at 8edb949, and that old page with
+      # the test of ad2f2ca, which gives the answer time to fill the buffers.
+      - name: The tests of 8edb949 on Windows
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          git worktree add old 8edb949
+          cmake -S old -B old-build -A x64 `
+            -DCMAKE_TOOLCHAIN_FILE="${env:VCPKG_INSTALLATION_ROOT}/scripts/buildsystems/vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=x64-windows `
+            -DORBISLINK_ENABLE_STREAM=OFF -DORBISLINK_BUILD_GUI=OFF -DORBISLINK_BUILD_CLI=OFF
+          cmake --build old-build --config RelWithDebInfo --parallel --target test_web_remote_server test_local_http_server
+          foreach ($i in 1..5) {
+            ctest --test-dir old-build -C RelWithDebInfo --timeout 60 -R 'test_(web_remote|local_http)_server'
+          }
+          Write-Host "--- the page of 8edb949 with the test of ad2f2ca"
+          Copy-Item tests/test_web_remote_server.cpp old/tests/
+          cmake --build old-build --config RelWithDebInfo --target test_web_remote_server
+          foreach ($i in 1..2) {
+            ctest --test-dir old-build -C RelWithDebInfo --timeout 60 -R test_web_remote_server
+          }
+          exit 0
       - name: Measure
         run: python -u bench/run.py build/bench/RelWithDebInfo bench-work windows
       - name: Table in the summary

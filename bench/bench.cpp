@@ -215,6 +215,7 @@ void startServer(Served &served, const std::string &answer)
 		config.bindAddress = address;
 		config.port = 0;
 		config.autoSelectPort = false;
+		config.chunkSize = static_cast<size_t>(number("chunk", static_cast<int64_t>(config.chunkSize)));
 		served.install = std::make_unique<LocalHttpServer>();
 		if(!served.install->start(config, &error))
 			die("install server");
@@ -286,7 +287,22 @@ int stopCase()
 	const Clock::time_point filling = Clock::now();
 	auto last = counter();
 	Clock::time_point changed = Clock::now();
-	while(secondsSince(changed) < 3 && secondsSince(filling) < 20)
+	// Or stopped after a set time, full or not, or while the clients go on
+	// reading at about 1 MB/s.
+	const int64_t settle = number("settle-ms", -1);
+	const bool reading = option("client", "still") == "reading";
+	std::vector<std::thread> readers;
+	if(reading)
+		for(const socket_t sock : socks)
+			readers.emplace_back([sock]() {
+				std::vector<char> part(64 * 1024);
+				while(recv(sock, part.data(), static_cast<int>(part.size()), 0) > 0)
+					sleepMs(60);
+			});
+	if(settle >= 0)
+		sleepMs(static_cast<int>(settle));
+	last = counter();
+	while(settle < 0 && secondsSince(changed) < 3 && secondsSince(filling) < 20)
 	{
 		sleepMs(100);
 		const auto now = counter();
@@ -321,7 +337,10 @@ int stopCase()
 	// What had reached the client: less than the answer, or nothing was waiting.
 	int64_t delivered = read;
 	double freed = -1;
-	if(ended && !vanish)
+	if(ended && reading)
+		for(std::thread &reader : readers)
+			reader.join();
+	else if(ended && !vanish)
 	{
 		for(const socket_t sock : socks)
 		{

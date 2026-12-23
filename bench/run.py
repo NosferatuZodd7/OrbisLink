@@ -14,7 +14,7 @@ import threading
 import time
 
 programs, work, system = os.path.abspath(sys.argv[1]), sys.argv[2], sys.argv[3]
-parts = sys.argv[4].split(",") if len(sys.argv) > 4 else ["probe", "stop", "slow", "speed"]
+parts = sys.argv[4].split(",") if len(sys.argv) > 4 else ["probe", "stop", "settle", "slow", "speed"]
 assets = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src", "orbislink", "http", "web"))
 ROUNDS = int(os.environ.get("BENCH_ROUNDS", "6"))
 REPEATS = int(os.environ.get("BENCH_REPEATS", "2"))
@@ -118,6 +118,17 @@ if "stop" in parts:
             stop(program, "1 MiB", clients=1, answer=MIB, **common)
             stop(program, "256 KiB", clients=1, answer=256 * 1024, **common)
             stop(program, "app.js, 4 clients", clients=4, asset=os.path.join(assets, "app.js"), **common)
+
+if "settle" in parts:
+    for _ in range(REPEATS):
+        for wait in (0, 1, 10, 100, 300, 1500):
+            stop("phone_old", f"8 MiB, stopped {wait} ms after the first byte", server="phone", answer=8 * MIB, read_first=1, settle_ms=wait)
+            stop("base", f"stopped {wait} ms after the first bytes", server="install", file="big.bin", read_first=64, settle_ms=wait)
+        stop("base", "16-byte pieces, stopped after 1500 ms", server="install", file="big.bin", read_first=64, settle_ms=1500, chunk=16)
+        for program in ("base", "nonblocking", "wake"):
+            for clients in (1, 4):
+                stop(program, f"{clients} still reading at about 1 MB/s", server="install", file="big.bin", client="reading",
+                     clients=clients, settle_ms=3000)
 
 if "slow" in parts:
     make("pause.bin", 512 * MIB)
