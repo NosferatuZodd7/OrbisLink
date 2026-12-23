@@ -1850,38 +1850,38 @@
         <translation>Save a report to share</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="554"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="555"/>
         <source>Connect NOVA…</source>
         <translation>Connect NOVA…</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleStatus.qml" line="489"/>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="554"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="555"/>
         <source>Experimental</source>
         <translation>Experimental</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="561"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="562"/>
         <source>Reconnect NOVA</source>
         <translation>Reconnect NOVA</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="570"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="571"/>
         <source>Pair with NOVA…</source>
         <translation>Pair with NOVA…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="577"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="578"/>
         <source>Check again</source>
         <translation>Check again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="584"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="585"/>
         <source>Forget the pairing</source>
         <translation>Forget the pairing</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="591"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="592"/>
         <source>Remove NOVA and forget devices…</source>
         <translation>Remove NOVA and forget devices…</translation>
     </message>
@@ -6434,7 +6434,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/NovaConnectDialog.qml" line="68"/>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="196"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="198"/>
         <source>Connect NOVA</source>
         <translation>Connect NOVA</translation>
     </message>
@@ -6449,22 +6449,22 @@
         <translation>The jailbreak must be running on %1. The app sends the NOVA file you choose to the jailbreak&apos;s ELF loader (port 9021), and pairs this PC through that loader&apos;s connection.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="243"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="245"/>
         <source>The NOVA file to send</source>
         <translation>The NOVA file to send</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="245"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="247"/>
         <source>NOVA (*.elf)</source>
         <translation>NOVA (*.elf)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="245"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="247"/>
         <source>All files (*)</source>
         <translation>All files (*)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="144"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="146"/>
         <source>To reach NOVA from this PC, the app turns on its LAN access on the console. NOVA&apos;s traffic is not encrypted: anyone on the same network can watch it. Use it only on your home network.</source>
         <translation>To reach NOVA from this PC, the app turns on its LAN access on the console. NOVA&apos;s traffic is not encrypted: anyone on the same network can watch it. Use it only on your home network.</translation>
     </message>
@@ -6479,67 +6479,67 @@
         <translation>There is no checksum this app knows for a file you choose: it is sent as it is. Use only a NOVA ELF you built or trust.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="118"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="120"/>
         <source>NOVA-HEN&apos;s newest release</source>
         <translation>NOVA-HEN&apos;s newest release</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="121"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="123"/>
         <source>Choose a file from this PC…</source>
         <translation>Choose a file from this PC…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="132"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="134"/>
         <source>Download newer versions without asking again</source>
         <translation>Download newer versions without asking again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="153"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="155"/>
         <source>I understand: the traffic is not encrypted, home network only</source>
         <translation>I understand: the traffic is not encrypted, home network only</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="190"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="192"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="190"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="192"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="204"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="206"/>
         <source>Remove</source>
         <translation>Remove</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="223"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="225"/>
         <source>Download NOVA-HEN %1?</source>
         <translation>Download NOVA-HEN %1?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="224"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="226"/>
         <source>OrbisLink downloads it now from its author&apos;s own release on GitHub and uses it only if its SHA-256 matches the one the release gives. It is not part of OrbisLink.</source>
         <translation>OrbisLink downloads it now from its author&apos;s own release on GitHub and uses it only if its SHA-256 matches the one the release gives. It is not part of OrbisLink.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="226"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="228"/>
         <source>Origin: %1</source>
         <translation>Origin: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="226"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="228"/>
         <source>Licence: %1</source>
         <translation>Licence: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="227"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="229"/>
         <source>Click Download to agree. Later versions ask again, unless you turn on &quot;Download newer versions without asking again&quot;.</source>
         <translation>Click Download to agree. Later versions ask again, unless you turn on &quot;Download newer versions without asking again&quot;.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="234"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="236"/>
         <source>Download</source>
         <translation>Download</translation>
     </message>
@@ -6567,32 +6567,32 @@
         <translation>6-digit code</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaPairDialog.qml" line="113"/>
+        <location filename="../qml/orbislink/NovaPairDialog.qml" line="115"/>
         <source>The console granted: %1</source>
         <translation>The console granted: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaPairDialog.qml" line="123"/>
+        <location filename="../qml/orbislink/NovaPairDialog.qml" line="125"/>
         <source>The pairing is kept on this PC, readable by your user only, and never written to the log. Remove the device on the console to end it there too.</source>
         <translation>The pairing is kept on this PC, readable by your user only, and never written to the log. Remove the device on the console to end it there too.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaPairDialog.qml" line="147"/>
+        <location filename="../qml/orbislink/NovaPairDialog.qml" line="149"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaPairDialog.qml" line="147"/>
+        <location filename="../qml/orbislink/NovaPairDialog.qml" line="149"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaPairDialog.qml" line="153"/>
+        <location filename="../qml/orbislink/NovaPairDialog.qml" line="155"/>
         <source>Ask for a new code</source>
         <translation>Ask for a new code</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaPairDialog.qml" line="158"/>
+        <location filename="../qml/orbislink/NovaPairDialog.qml" line="160"/>
         <source>Pair</source>
         <translation>Pair</translation>
     </message>
@@ -15403,17 +15403,17 @@ The install waits in the queue and goes on by itself once one of them answers. T
 <context>
     <name>orbislink::NovaController</name>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="32"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="33"/>
         <source>That is not the code the NOVA Runtime printed. Type it again.</source>
         <translation>That is not the code the NOVA Runtime printed. Type it again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="33"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="34"/>
         <source>The console no longer knows this PC: pair it again.</source>
         <translation>The console no longer knows this PC: pair it again.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="38"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="39"/>
         <source>Too many wrong tries: the console asks to wait %n second(s) before the next.</source>
         <translation>
             <numerusform>Too many wrong tries: the console asks to wait %n second before the next.</numerusform>
@@ -15421,260 +15421,260 @@ The install waits in the queue and goes on by itself once one of them answers. T
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="40"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="41"/>
         <source>Too many wrong tries: the console asks to wait before the next.</source>
         <translation>Too many wrong tries: the console asks to wait before the next.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="43"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="44"/>
         <source>The pairing expired on the console. Ask for a new code.</source>
         <translation>The pairing expired on the console. Ask for a new code.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="45"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="46"/>
         <source>The NOVA Bridge did not answer: %1</source>
         <translation>The NOVA Bridge did not answer: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="46"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="47"/>
         <source>The NOVA Bridge refused it (%1): %2</source>
         <translation>The NOVA Bridge refused it (%1): %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="57"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="58"/>
         <source>This app does not know yet whether the console is a PS4 or a PS5, so nothing was sent. Turn the console on, on the same network as this PC, and wait until it shows as on, or choose a file from this PC.</source>
         <translation>This app does not know yet whether the console is a PS4 or a PS5, so nothing was sent. Turn the console on, on the same network as this PC, and wait until it shows as on, or choose a file from this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="61"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="62"/>
         <source>GitHub could not be reached, and this PC keeps no NOVA file for this console yet. Check this PC&apos;s internet connection, or choose a file from this PC.</source>
         <translation>GitHub could not be reached, and this PC keeps no NOVA file for this console yet. Check this PC&apos;s internet connection, or choose a file from this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="64"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="65"/>
         <source>GitHub asked to wait before the next download (its rate limit). Nothing was sent. Try again later, or choose a file from this PC.</source>
         <translation>GitHub asked to wait before the next download (its rate limit). Nothing was sent. Try again later, or choose a file from this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="67"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="68"/>
         <source>NOVA-HEN has not published a test version for this console yet. Try again later, or choose a file from this PC.</source>
         <translation>NOVA-HEN has not published a test version for this console yet. Try again later, or choose a file from this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="70"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="71"/>
         <source>GitHub answered, but NOVA could not be downloaded from NOVA-HEN&apos;s releases. Nothing was sent. Try again.</source>
         <translation>GitHub answered, but NOVA could not be downloaded from NOVA-HEN&apos;s releases. Nothing was sent. Try again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="73"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="74"/>
         <source>NOVA-HEN&apos;s newest release is not as it should be (its files and its manifest do not agree), so nothing was sent. Wait for the next one, or choose a file from this PC.</source>
         <translation>NOVA-HEN&apos;s newest release is not as it should be (its files and its manifest do not agree), so nothing was sent. Wait for the next one, or choose a file from this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="77"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="78"/>
         <source>NOVA-HEN&apos;s newest release needs a newer OrbisLink. Nothing was downloaded or sent: update OrbisLink, then connect NOVA again.</source>
         <translation>NOVA-HEN&apos;s newest release needs a newer OrbisLink. Nothing was downloaded or sent: update OrbisLink, then connect NOVA again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="80"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="81"/>
         <source>NOVA-HEN&apos;s newest release is too old for this OrbisLink. Nothing was downloaded or sent: it is NOVA-HEN that has to be updated, so wait for its next release.</source>
         <translation>NOVA-HEN&apos;s newest release is too old for this OrbisLink. Nothing was downloaded or sent: it is NOVA-HEN that has to be updated, so wait for its next release.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="83"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="84"/>
         <source>The NOVA file on GitHub is not the one its release describes (its checksum or its size differs), so nothing was sent.</source>
         <translation>The NOVA file on GitHub is not the one its release describes (its checksum or its size differs), so nothing was sent.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="86"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="87"/>
         <source>The file published for this version of NOVA changed since you first downloaded it, which a release should never do. Nothing was sent. Wait for the next version.</source>
         <translation>The file published for this version of NOVA changed since you first downloaded it, which a release should never do. Nothing was sent. Wait for the next version.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="89"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="90"/>
         <source>NOVA-HEN %1 is downloaded only once you agree to it.</source>
         <translation>NOVA-HEN %1 is downloaded only once you agree to it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="92"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="93"/>
         <source>This PC keeps no good NOVA file for this console (none yet, or it was damaged), so nothing was sent. Connect NOVA again to download it.</source>
         <translation>This PC keeps no good NOVA file for this console (none yet, or it was damaged), so nothing was sent. Connect NOVA again to download it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="98"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="99"/>
         <source>First confirm that NOVA&apos;s traffic is not encrypted and that you will use it only on your home network.</source>
         <translation>First confirm that NOVA&apos;s traffic is not encrypted and that you will use it only on your home network.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="101"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="102"/>
         <source>The console does not answer over FTP: the jailbreak is not active. Run it on the console (nexHEN, GoldHEN, etaHEN…) and try again.</source>
         <translation>The console does not answer over FTP: the jailbreak is not active. Run it on the console (nexHEN, GoldHEN, etaHEN…) and try again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="104"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="105"/>
         <source>NOVA&apos;s settings file on the console could not be changed safely, so it was left as it is.</source>
         <translation>NOVA&apos;s settings file on the console could not be changed safely, so it was left as it is.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="107"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="108"/>
         <source>NOVA&apos;s files on the console could not be changed over FTP. Try again.</source>
         <translation>NOVA&apos;s files on the console could not be changed over FTP. Try again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="109"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="110"/>
         <source>Port %1 is closed or the console is not answering. Check that the jailbreak&apos;s ELF loader is running (nexHEN: port 9021).</source>
         <translation>Port %1 is closed or the console is not answering. Check that the jailbreak&apos;s ELF loader is running (nexHEN: port 9021).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="112"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="113"/>
         <source>The console took the file but NOVA did not start. What listens on port %1 may not be an ELF loader: use your jailbreak&apos;s ELF loader (nexHEN: port 9021).</source>
         <translation>The console took the file but NOVA did not start. What listens on port %1 may not be an ELF loader: use your jailbreak&apos;s ELF loader (nexHEN: port 9021).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="116"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="117"/>
         <source>NOVA is already running on the console, but it was not started by this app, so it cannot pair here. Restart the console, run the jailbreak again, then connect NOVA from this app.</source>
         <translation>NOVA is already running on the console, but it was not started by this app, so it cannot pair here. Restart the console, run the jailbreak again, then connect NOVA from this app.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="120"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="121"/>
         <source>The NOVA running on the console is older than this app&apos;s. Restart the console, then connect NOVA again so the app sends the current version.</source>
         <translation>The NOVA running on the console is older than this app&apos;s. Restart the console, then connect NOVA again so the app sends the current version.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="123"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="124"/>
         <source>NOVA started but did not hand this app a pairing code. Restart the console and try again.</source>
         <translation>NOVA started but did not hand this app a pairing code. Restart the console and try again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="126"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="127"/>
         <source>NOVA did not accept this PC. If it was removed on the console, use &quot;Remove NOVA and forget devices&quot;, then connect again.</source>
         <translation>NOVA did not accept this PC. If it was removed on the console, use &quot;Remove NOVA and forget devices&quot;, then connect again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="129"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="130"/>
         <source>First confirm that NOVA&apos;s devices should be removed from the console.</source>
         <translation>First confirm that NOVA&apos;s devices should be removed from the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="138"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="139"/>
         <source>Checking what runs on the console…</source>
         <translation>Checking what runs on the console…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="139"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="140"/>
         <source>Downloading NOVA and checking it…</source>
         <translation>Downloading NOVA and checking it…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="140"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="141"/>
         <source>Turning on NOVA&apos;s LAN access…</source>
         <translation>Turning on NOVA&apos;s LAN access…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="141"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="142"/>
         <source>Sending NOVA to the console&apos;s ELF loader…</source>
         <translation>Sending NOVA to the console&apos;s ELF loader…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="142"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="143"/>
         <source>Waiting for NOVA to start…</source>
         <translation>Waiting for NOVA to start…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="143"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="144"/>
         <source>Pairing this PC with NOVA…</source>
         <translation>Pairing this PC with NOVA…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="144"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="145"/>
         <source>Logging in to NOVA…</source>
         <translation>Logging in to NOVA…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="145"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="146"/>
         <source>Removing NOVA&apos;s devices from the console…</source>
         <translation>Removing NOVA&apos;s devices from the console…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="230"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="231"/>
         <source>Asking the console for a code…</source>
         <translation>Asking the console for a code…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="241"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="242"/>
         <source>Enter the 6-digit code printed by the NOVA Runtime (in the output of the tool you used to load it).</source>
         <translation>Enter the 6-digit code printed by the NOVA Runtime (in the output of the tool you used to load it).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="465"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="466"/>
         <source>It goes on even if you close this window: keep OrbisLink open until it ends.</source>
         <translation>It goes on even if you close this window: keep OrbisLink open until it ends.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="490"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="491"/>
         <source>GitHub could not be reached, so NOVA was connected with the version kept on this PC: %1.</source>
         <translation>GitHub could not be reached, so NOVA was connected with the version kept on this PC: %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="513"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="514"/>
         <source>NOVA is connected. After the console restarts, use &quot;Reconnect NOVA&quot;.</source>
         <translation>NOVA is connected. After the console restarts, use &quot;Reconnect NOVA&quot;.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="529"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="530"/>
         <source>NOVA is connected again.</source>
         <translation>NOVA is connected again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="545"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="546"/>
         <source>NOVA&apos;s devices were removed from the console and its LAN access is off. Restart the console to finish.</source>
         <translation>NOVA&apos;s devices were removed from the console and its LAN access is off. Restart the console to finish.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="609"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="610"/>
         <source>What answers on the NOVA port of %1 is no longer what this PC logged in to (%2). Check again to detect it anew.</source>
         <translation>What answers on the NOVA port of %1 is no longer what this PC logged in to (%2). Check again to detect it anew.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="251"/>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="520"/>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="533"/>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="552"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="252"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="521"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="534"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="553"/>
         <source>This build of OrbisLink has no NOVA support.</source>
         <translation>This build of OrbisLink has no NOVA support.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="95"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="96"/>
         <source>The chosen file could not be read or is not an ELF, so nothing was sent to the console.</source>
         <translation>The chosen file could not be read or is not an ELF, so nothing was sent to the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="263"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="264"/>
         <source>The code has 6 digits.</source>
         <translation>The code has 6 digits.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="268"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="269"/>
         <source>Checking the code…</source>
         <translation>Checking the code…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="286"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="287"/>
         <source>Paired, but the pairing could not be stored on this PC.</source>
         <translation>Paired, but the pairing could not be stored on this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="289"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="290"/>
         <source>Paired.</source>
         <translation>Paired.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="304"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="305"/>
         <source>The console cancelled the pairing after three wrong codes. Ask for a new code.</source>
         <translation>The console cancelled the pairing after three wrong codes. Ask for a new code.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="344"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="345"/>
         <source>This PC no longer uses the pairing with %1. Remove the device on the console too.</source>
         <translation>This PC no longer uses the pairing with %1. Remove the device on the console too.</translation>
     </message>

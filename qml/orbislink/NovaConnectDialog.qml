@@ -111,7 +111,9 @@ Dialog {
             spacing: 8
             Text {
                 Layout.fillWidth: true
-                elide: Text.ElideMiddle
+                // Only a chosen file's name is cut.
+                elide: dialog.elfFile.length > 0 ? Text.ElideMiddle : Text.ElideNone
+                wrapMode: dialog.elfFile.length > 0 ? Text.NoWrap : Text.WordWrap
                 textFormat: Text.PlainText
                 color: dialog.elfFile.length > 0 ? Theme.text : Theme.textSecondary
                 font.pixelSize: 13
@@ -158,7 +160,7 @@ Dialog {
             Layout.rightMargin: Theme.dialogMargin
             Layout.bottomMargin: Theme.dialogInner
             visible: dialog.started && text.length > 0
-            wrapMode: Text.WordWrap
+            wrapMode: Text.Wrap
             textFormat: Text.PlainText
             font.pixelSize: 13
             color: dialog.ready && nova.messageIsError ? Theme.error : Theme.text

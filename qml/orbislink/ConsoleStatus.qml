@@ -541,8 +541,9 @@ Plate {
             }
         }
 
-        // NOVA pairing: plain positioners, as above.
-        Row {
+        // NOVA pairing: plain positioners, as above. Its four buttons do not fit one line.
+        Flow {
+            width: body.width
             visible: panel.hasNova && nova.built
             spacing: 8
             topPadding: 4

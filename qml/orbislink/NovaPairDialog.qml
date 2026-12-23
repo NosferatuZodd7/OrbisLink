@@ -97,7 +97,9 @@ Dialog {
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
             visible: text.length > 0
-            wrapMode: Text.WordWrap
+            wrapMode: Text.Wrap
+            // Can carry the Bridge's own words.
+            textFormat: Text.PlainText
             font.pixelSize: 13
             color: dialog.ready && nova.messageIsError ? Theme.error : Theme.text
             text: dialog.ready ? nova.message : ""
