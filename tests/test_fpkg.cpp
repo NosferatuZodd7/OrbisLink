@@ -257,17 +257,22 @@ ORBISLINK_TEST(cancelling_leaves_no_file)
 {
 	const fs::path dir = makeProject();
 	const fs::path out = dir / "out.pkg";
-	std::string error;
-	const bool ok = buildFakePkg(makeRequest(dir), out.u8string(),
-		[](const std::string &stage, uint64_t, uint64_t) { return stage != "image"; }, &error);
-	CHECK(!ok);
-	CHECK_EQ(error, std::string("cancelled"));
+	const auto cancelled = [&]() {
+		std::string error;
+		CHECK(!buildFakePkg(makeRequest(dir), out.u8string(),
+			[](const std::string &stage, uint64_t, uint64_t) { return stage != "image"; }, &error));
+		CHECK_EQ(error, std::string("cancelled"));
+		CHECK(!fs::exists(dir / "out.pkg.part"));
+	};
+	cancelled();
 	CHECK(!fs::exists(out));
+	// One already there stays as it was.
+	writeFile(out, pattern(1000, 3));
+	cancelled();
+	CHECK_EQ(fs::file_size(out), uintmax_t(1000));
 	cleanUp(dir);
 }
 
-// A dumped game is thousands of files: more than a process may keep open at
-// once (on Windows about 500). They are opened as they are read.
 ORBISLINK_TEST(a_failed_build_keeps_the_package_already_there)
 {
 	const fs::path dir = fs::temp_directory_path() / "orbislink-test-keep";
@@ -282,6 +287,21 @@ ORBISLINK_TEST(a_failed_build_keeps_the_package_already_there)
 	CHECK_EQ(fs::file_size(out), uintmax_t(1000));
 	CHECK_EQ(std::distance(fs::directory_iterator(dir), fs::directory_iterator()), 1);
 	fs::remove_all(dir);
+}
+
+// Something else has its name (here a folder; on Windows, a program with the
+// old one open): said, and nothing half done stays.
+ORBISLINK_TEST(a_package_that_cannot_take_its_name_leaves_no_part)
+{
+	const fs::path dir = makeProject();
+	const fs::path out = dir / "out.pkg";
+	writeFile(out / "keep.txt", pattern(10, 3));
+	std::string error;
+	CHECK(!buildFakePkg(makeRequest(dir), out.u8string(), {}, &error));
+	CHECK(error.find("could not take its name") != std::string::npos);
+	CHECK(fs::exists(out / "keep.txt"));
+	CHECK(!fs::exists(dir / "out.pkg.part"));
+	cleanUp(dir);
 }
 
 // Every file is one block that repeats its number: each must be in the image
@@ -327,6 +347,34 @@ ORBISLINK_TEST(no_file_is_lost_beside_a_long_folder_or_an_empty_file)
 	}
 }
 
+// The package keeps the top sce_sys files as its own entries; a folder of that
+// name further down is the game's, and stays in the image.
+ORBISLINK_TEST(only_the_top_sce_sys_is_left_out_of_the_image)
+{
+	for(const bool nested : {false, true})
+	{
+		FsDir root;
+		FsDir *dir = root.makeDirs(nested ? "data/sce_sys" : "sce_sys");
+		auto file = std::make_unique<FsFile>();
+		file->name = "param.sfo";
+		file->parent = dir;
+		file->size = file->compressedSize = 0x10000;
+		file->read = [](uint64_t, uint8_t *out, size_t length) { std::memset(out, 0xA5, length); };
+		dir->files.push_back(std::move(file));
+		PfsImage image(root, PfsOptions());
+		Bytes block(image.blockSize());
+		int found = 0;
+		for(uint64_t b = 0; b < image.blockCount(); ++b)
+		{
+			image.readBlock(b, block.data());
+			found += block[0] == 0xA5 && block[1] == 0xA5;
+		}
+		CHECK_EQ(found, nested ? 1 : 0);
+	}
+}
+
+// A dumped game is thousands of files: more than a process may keep open at
+// once (on Windows about 500). They are opened as they are read.
 ORBISLINK_TEST(a_folder_of_many_files_packs_whatever_the_open_file_limit)
 {
 	const fs::path dir = makeProject();
@@ -410,8 +458,6 @@ ORBISLINK_TEST(scans_ps1_and_ps2_discs)
 	fs::remove_all(dir);
 }
 
-// A disc that starts a program, not a game (PS2 Linux's, a demo disc's):
-// it is listed, says what it starts, and is not converted.
 ORBISLINK_TEST(a_cue_whose_name_cannot_be_used_takes_the_bin_beside_it)
 {
 	const fs::path dir = fs::temp_directory_path() / fs::u8path("orbislink-test-cue-ação");
@@ -426,6 +472,8 @@ ORBISLINK_TEST(a_cue_whose_name_cannot_be_used_takes_the_bin_beside_it)
 	fs::remove_all(dir);
 }
 
+// A disc that starts a program, not a game (PS2 Linux's, a demo disc's):
+// it is listed, says what it starts, and is not converted.
 ORBISLINK_TEST(a_disc_that_starts_no_game_says_so)
 {
 	const fs::path dir = fs::temp_directory_path() / "orbislink-test-tool-disc";
