@@ -264,11 +264,17 @@ std::string listedSha256(const std::string &sums, const std::string &file)
 	return checksum;
 }
 
-// Whether a release file's address is exactly
-// <repository>/releases/download/<tag>/<name>, with nothing in the tag or
-// name that a URL reads as another place ("..", "%", "?", "#", slashes).
-// Scheme, host, owner and repository in any case (as GitHub reads them);
-// the tag and the name exactly.
+// A tag as a version: no surrounding space, no leading "v", any case.
+std::string versionOfTag(const std::string &tag)
+{
+	std::string version = toLower(trim(tag));
+	if(!version.empty() && version.front() == 'v')
+		version.erase(0, 1);
+	return version;
+}
+
+} // namespace
+
 bool fromItsRepository(const OfficialTool &tool, const std::string &tag, const std::string &name,
 	const std::string &url)
 {
@@ -280,17 +286,6 @@ bool fromItsRepository(const OfficialTool &tool, const std::string &tag, const s
 	return plain(tag) && plain(name) && url.size() > base.size() && toLower(url.substr(0, base.size())) == toLower(base)
 		&& url.substr(base.size()) == tag + "/" + name;
 }
-
-// A tag as a version: no surrounding space, no leading "v", any case.
-std::string versionOfTag(const std::string &tag)
-{
-	std::string version = toLower(trim(tag));
-	if(!version.empty() && version.front() == 'v')
-		version.erase(0, 1);
-	return version;
-}
-
-} // namespace
 
 std::string checksumsUrl(const OfficialTool &tool, const std::string &releaseJson)
 {

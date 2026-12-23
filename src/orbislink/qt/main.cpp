@@ -386,7 +386,10 @@ int main(int argc, char **argv)
 	// The phone page (off until turned on in Settings): the queue from a
 	// phone on the same network.
 	auto webRemote = std::make_unique<WebRemoteController>(controller.get());
-	auto nova = std::make_unique<NovaController>();
+	auto nova = std::make_unique<NovaController>(NovaController::Host {
+		[app = controller.get()]() -> const Settings & { return app->settings(); },
+		[app = controller.get()](const std::function<void(Settings &)> &change) { app->updateSettings(change); },
+		nullptr });
 #ifdef ORBISLINK_HAS_TRANSFER
 	// Sending a Remote Play registration to OrbisLinkTV (orbislink-transfer/1).
 	auto transfer = std::make_unique<TransferController>(controller.get());

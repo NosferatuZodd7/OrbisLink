@@ -90,6 +90,13 @@ constexpr const OfficialTool *kOfficialTools[] = { &kTitanCore, &kKstuffLite };
 // own repository: a payload whose checksum is not known is never offered.
 bool fromRelease(const OfficialTool &tool, const std::string &releaseJson, const std::string &sha256sums,
 	CatalogPayload *out, std::string *error);
+// Whether a release file's address is exactly
+// <repository>/releases/download/<tag>/<name>, with nothing in the tag or
+// name that a URL reads as another place ("..", "%", "?", "#", slashes).
+// Scheme, host, owner and repository in any case (as GitHub reads them);
+// the tag and the name exactly.
+bool fromItsRepository(const OfficialTool &tool, const std::string &tag, const std::string &name,
+	const std::string &url);
 // The address of the release's checksums file ("" when it has none, or it
 // is not at the tool's own repository).
 std::string checksumsUrl(const OfficialTool &tool, const std::string &releaseJson);

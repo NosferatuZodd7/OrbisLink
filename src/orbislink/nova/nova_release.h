@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#pragma once
+
+#include "orbislink/net/http_client.h"
+#include "orbislink/payloads/payload_catalog.h"
+
+#include <functional>
+#include <map>
+#include <string>
+
+namespace orbislink {
+
+// The NOVA ELF Connect NOVA sends: NOVA-HEN's newest pre-release for the
+// console in use, or the last good one kept on this PC (docs/NOVA_INTEGRATION.md,
+// "Connect NOVA"). Only in builds with ORBISLINK_WITH_NOVA. The rules are
+// those of the tools taken from their authors' releases (payload_catalog.h):
+// the official repository only, HTTPS all the way, the SHA-256 checked and
+// kept per release, and the user's agreement to that exact release first.
+// A failed check sends nothing and never falls back to another file.
+
+// Every way Connect NOVA (this and nova_setup.h) can end.
+enum class NovaSetupError
+{
+	None,
+	UnknownConsole,   // the console never said whether it is a PS4 or a PS5
+	Unreachable,      // GitHub could not be reached, and no good file is kept on this PC
+	RateLimited,      // GitHub asks to wait
+	NotPublished,     // no NOVA-HEN pre-release with the file for this console
+	Download,         // GitHub answered, but the list, manifest or ELF could not be downloaded
+	BadRelease,       // the release, its manifest and its files do not agree
+	AppTooOld,        // its manifest or protocol is newer than this app knows
+	NovaTooOld,       // its protocol is older than this app speaks
+	HashMismatch,     // size or SHA-256: not the file the manifest, or GitHub's digest, gives
+	ReleaseChanged,   // that release was first downloaded with another SHA-256
+	NotAgreed,        // the user has not agreed to download this release yet
+	NoKeptFile,       // Reconnect: no good file for this console on this PC (any more)
+	LocalFile,        // the picked file could not be read or is not an ELF: not sent
+	LanNotConfirmed,  // the unencrypted-traffic warning was not accepted
+	JailbreakInactive,// the console's FTP server does not answer
+	ConfigRefused,    // /data/nova/config.json is not one the app may merge into
+	Files,            // FTP read, backup or upload failed
+	PortClosed,       // the ELF loader's port is closed or the console does not answer
+	WrongLoader,      // the loader took the file but NOVA did not start
+	StartedElsewhere, // a Bridge answers that this PC is not paired with (L3)
+	OldElf,           // the Bridge running is older than the release sent
+	NoCode,           // NOVA did not print a pairing code on the loader connection
+	Pairing,          // the Bridge refused the pairing or the login
+	NotConfirmed,     // removing NOVA needs the user's confirmation
+};
+
+struct NovaSetupResult
+{
+	NovaSetupError error = NovaSetupError::None;
+	std::string detail;        // for the log (English); never a secret or the code
+	std::string bridgeVersion; // the hello's, when a Bridge answered
+	// NOVA-HEN's release found or sent (its tag empty: none, or a picked file).
+	payloads::CatalogPayload release;
+	bool kept = false; // `release` is the one kept on this PC: GitHub could not be reached
+	bool ok() const { return error == NovaSetupError::None; }
+};
+// That failure, said in the log too.
+NovaSetupResult novaSetupFail(NovaSetupError error, const std::string &detail);
+
+// Its name in the settings' agreements (Settings::payloadFetchAgreed and
+// payloadAutoUpdate); its pins (payloadPins) are per console, under
+// "nova-hen-ps4" and "nova-hen-ps5".
+constexpr const char *kNovaHen = "NOVA-HEN";
+
+struct NovaReleaseDeps
+{
+	// Downloads `url`, at most `maxBytes`; every redirect stays on HTTPS.
+	std::function<HttpResponse(const std::string &url, size_t maxBytes)> download;
+	// What the settings hold (above), and how a release's hash gets there.
+	std::string agreedTag;
+	bool autoUpdate = false;
+	std::map<std::string, std::map<std::string, std::string>> pins;
+	std::function<void(const payloads::CatalogPayload &)> keepPin;
+	std::string keptFolder; // where the last good file of each console type is kept
+};
+
+// The real download (HttpClient).
+HttpResponse novaDownload(const std::string &url, size_t maxBytes);
+std::string defaultNovaKeptFolder();
+
+// `console` is "ps4" or "ps5", the console's own type; anything else is
+// UnknownConsole. The newest release: found, checked against its manifest
+// (nova-hen-manifest.json, schema 1) and GitHub's digest, downloaded once
+// agreed to, checked again, pinned and kept. Blocks: off the GUI thread.
+NovaSetupResult newestNovaElf(const std::string &console, const NovaReleaseDeps &deps, std::string *elf);
+
+// Whether a file this app can use is kept for that console type, without
+// reading the file itself.
+bool novaElfKept(const std::string &console, const std::string &folder);
+// That file, its size and SHA-256 checked again. A damaged one is forgotten.
+NovaSetupResult keptNovaElf(const std::string &console, const std::string &folder, std::string *elf);
+
+} // namespace orbislink

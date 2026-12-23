@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "orbislink/net/http_client.h"
 #include "orbislink/nova/nova_credentials.h"
 #include "orbislink/providers/nova_rules.h"
 #include "orbislink/qt/lifeline.h"
+#include "orbislink/settings/settings_store.h"
 
 #include <QHash>
 #include <QObject>
@@ -21,6 +23,7 @@ namespace orbislink {
 class NovaLink;
 struct NovaSetupDeps;
 struct NovaSetupResult;
+struct NovaSetupTarget;
 
 // Pairing this PC with a console's NOVA Bridge and reading what it grants
 // (docs/NOVA_INTEGRATION.md). The pairing is kept in nova-devices.json, next
@@ -49,9 +52,21 @@ class NovaController : public QObject
 	// The NOVA provider's ten after that login ({"status": "supported", …}:
 	// PROVIDER.md §6.2); empty before one worked.
 	Q_PROPERTY(QVariantMap providerSupport READ providerSupport NOTIFY changed)
+	// NOVA-HEN's releases: whether the user agreed to download one (each new
+	// one asks again), and whether newer ones may come without asking.
+	Q_PROPERTY(bool agreed READ agreed NOTIFY changed)
+	Q_PROPERTY(bool autoUpdate READ autoUpdate NOTIFY changed)
 
 public:
-	explicit NovaController(QObject *parent = nullptr);
+	// What it needs of the app (AppController), on the GUI thread.
+	struct Host
+	{
+		std::function<const Settings &()> settings;
+		std::function<void(const std::function<void(Settings &)> &)> updateSettings;
+		// Instead of the real download, for the tests.
+		std::function<HttpResponse(const std::string &url, size_t maxBytes)> download;
+	};
+	explicit NovaController(Host host, QObject *parent = nullptr);
 	~NovaController() override;
 
 	static bool built();
@@ -65,6 +80,8 @@ public:
 	QStringList grantedScopes() const { return grantedScopes_; }
 	QVariantList capabilities() const { return capabilities_; }
 	QVariantMap providerSupport() const { return providerSupport_; }
+	bool agreed() const;
+	bool autoUpdate() const;
 
 	Q_INVOKABLE bool pairedWith(const QString &consoleId, const QString &address) const;
 	// Asks for a 6-digit code (the NOVA Runtime prints it in its output).
@@ -82,21 +99,26 @@ public:
 
 	// Connect NOVA (nova/nova_setup.h, experimental): sends a NOVA ELF through
 	// the jailbreak's ELF loader and pairs through its output. Available in
-	// NOVA builds; the ELF is NOVA-HEN's release pinned in this build, or,
-	// while none is (releasePinned() false), a file the user picks (elfFile:
-	// a path or a file: URL).
+	// NOVA builds; the ELF is NOVA-HEN's newest release for that console's
+	// type (as the console list knows it), or a file the user picks (elfFile:
+	// a path or a file: URL). A release not agreed to yet is asked about
+	// first (releaseAsked), and connectNova called again once it is.
 	Q_INVOKABLE bool setupAvailable(bool ps5) const;
-	Q_INVOKABLE bool releasePinned(bool ps5) const;
-	Q_INVOKABLE void connectNova(const QString &consoleId, const QString &address, bool ps5, int ftpPort,
-		bool lanConfirmed, const QString &elfFile = QString());
-	// After the console restarted: the pinned ELF again, and a login with the
-	// pairing. Without a pinned release, Connect NOVA with the file does it.
-	Q_INVOKABLE void reconnectNova(const QString &consoleId, const QString &address, bool ps5);
+	Q_INVOKABLE void connectNova(const QString &consoleId, const QString &address, int ftpPort, bool lanConfirmed,
+		const QString &elfFile = QString());
+	// The user agrees to the release just asked about (its exact tag).
+	Q_INVOKABLE void agreeToFetch(const QString &tag);
+	Q_INVOKABLE void setAutoUpdate(bool on);
+	// Whether the last good file for that console is on this PC, and, after
+	// the console restarted, that file again and a login with the pairing.
+	Q_INVOKABLE bool canReconnect(const QString &address) const;
+	Q_INVOKABLE void reconnectNova(const QString &consoleId, const QString &address);
 	// Deletes the console's devices.json, turns LAN access off, forgets here.
 	Q_INVOKABLE void removeNova(const QString &consoleId, const QString &address, int ftpPort, bool confirmed);
 
 signals:
 	void changed();
+	void releaseAsked(const QString &tag, const QString &origin, const QString &licence);
 
 private:
 #ifdef ORBISLINK_HAS_NOVA
@@ -104,11 +126,14 @@ private:
 	// reporting and the pairing store filled in.
 	void runSetup(const QString &consoleId, const QString &address,
 		std::function<NovaSetupResult(NovaSetupDeps &)> job, const QString &success, bool login);
+	NovaSetupTarget setupTarget(const QString &consoleId, const QString &address) const;
+	QString askedTag_;
 #endif
 	void say(const QString &text, bool error);
 	void loadPaired();
 	void clearSession();
 
+	Host host_;
 	LifelinePtr lifeline_ = std::make_shared<Lifeline>(this);
 	bool busy_ = false;
 	int generation_ = 0;

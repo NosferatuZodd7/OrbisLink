@@ -3,7 +3,6 @@
 
 #include "orbislink/common/log.h"
 #include "orbislink/ftp/ftp_client.h"
-#include "orbislink/net/http_client.h"
 #include "orbislink/net/payload_sender.h"
 #include "orbislink/nova/nova_link.h"
 #include "orbislink/providers/nova_probe.h"
@@ -25,26 +24,7 @@ namespace orbislink {
 
 namespace {
 
-constexpr const char *kReleasePrefix = "https://github.com/NosferatuZodd7/NOVA-HEN/releases/download/";
-
-bool isLowerHex64(const std::string &text)
-{
-	if(text.size() != 64)
-		return false;
-	for(char c : text)
-		if(!std::isdigit(static_cast<unsigned char>(c)) && (c < 'a' || c > 'f'))
-			return false;
-	return true;
-}
-
-NovaSetupResult fail(NovaSetupError error, const std::string &detail)
-{
-	NovaSetupResult result;
-	result.error = error;
-	result.detail = detail;
-	logWarning("Connect NOVA: " + detail);
-	return result;
-}
+constexpr auto fail = novaSetupFail;
 
 void stage(const NovaSetupDeps &deps, NovaSetupStage which)
 {
@@ -85,27 +65,24 @@ NovaSetupResult readLocalElf(const std::string &path, std::vector<uint8_t> *elf)
 	return NovaSetupResult();
 }
 
-// The ELF to send: the picked file, or the pinned release downloaded and
-// checked; the bytes only leave here checked.
-NovaSetupResult fetchElf(const NovaElfRelease &release, const NovaSetupDeps &deps, std::vector<uint8_t> *elf)
+// The ELF to send: the picked file, else the newest release, else (only when
+// GitHub cannot be reached) the one kept on this PC. Checked before it leaves here.
+NovaSetupResult fetchElf(const NovaSetupTarget &target, const std::string &pickedFile, const NovaSetupDeps &deps,
+	std::vector<uint8_t> *elf)
 {
-	if(!release.localFile.empty())
-		return readLocalElf(release.localFile, elf);
-	if(!release.pinned())
-		return fail(NovaSetupError::NotPublished, "no NOVA-HEN release is pinned in this build");
+	if(!pickedFile.empty())
+		return readLocalElf(pickedFile, elf);
 	stage(deps, NovaSetupStage::Downloading);
-	std::string why;
-	if(!deps.download || !deps.download(release.url, elf, &why))
-		return fail(NovaSetupError::Download, "download failed: " + why);
-	Sha256 hash;
-	hash.update(elf->data(), elf->size());
-	const std::string got = hash.hex();
-	if(got != release.sha256)
+	std::string bytes;
+	NovaSetupResult result = newestNovaElf(target.console, deps.release, &bytes);
+	if(result.error == NovaSetupError::Unreachable)
 	{
-		elf->clear();
-		return fail(NovaSetupError::HashMismatch, "SHA-256 " + got + " is not the pinned " + release.sha256);
+		const NovaSetupResult kept = keptNovaElf(target.console, deps.release.keptFolder, &bytes);
+		if(kept.ok())
+			result = kept;
 	}
-	return NovaSetupResult();
+	elf->assign(bytes.begin(), bytes.end());
+	return result;
 }
 
 NovaSetupResult setLan(const NovaSetupDeps &deps, bool enabled)
@@ -206,7 +183,7 @@ private:
 };
 
 // Waits for the Bridge's hello after the ELF went out.
-NovaSetupResult waitForBridge(const NovaSetupTarget &target, const NovaElfRelease &release, LoaderSession &loader,
+NovaSetupResult waitForBridge(const NovaSetupTarget &target, const std::string &version, LoaderSession &loader,
 	const NovaSetupDeps &deps, NovaHello *hello)
 {
 	stage(deps, NovaSetupStage::Starting);
@@ -223,8 +200,8 @@ NovaSetupResult waitForBridge(const NovaSetupTarget &target, const NovaElfReleas
 		*hello = probeNovaBridge(target.host, target.bridgePort, 1500);
 		if(hello->found)
 		{
-			if(!release.version.empty() && compareNovaVersions(hello->bridgeVersion, release.version) < 0)
-				return fail(NovaSetupError::OldElf, "Bridge " + hello->bridgeVersion + " is older than " + release.version);
+			if(!version.empty() && compareNovaVersions(hello->bridgeVersion, version) < 0)
+				return fail(NovaSetupError::OldElf, "Bridge " + hello->bridgeVersion + " is older than " + version);
 			return NovaSetupResult();
 		}
 		std::this_thread::sleep_for(std::chrono::milliseconds(300));
@@ -251,8 +228,8 @@ NovaSetupResult loginWith(const NovaSetupTarget &target, const NovaDeviceCredent
 }
 
 // What is running there now, before anything is sent.
-NovaSetupResult checkRunning(const NovaSetupTarget &target, const NovaElfRelease &release,
-	const NovaDeviceCredential &saved, const NovaSetupDeps &deps, bool *answered)
+NovaSetupResult checkRunning(const NovaSetupTarget &target, const NovaDeviceCredential &saved,
+	const NovaSetupDeps &deps, bool *answered)
 {
 	stage(deps, NovaSetupStage::Checking);
 	const NovaHello hello = probeNovaBridge(target.host, target.bridgePort, 1500);
@@ -262,42 +239,10 @@ NovaSetupResult checkRunning(const NovaSetupTarget &target, const NovaElfRelease
 	if(!saved.valid())
 		return fail(NovaSetupError::StartedElsewhere, "a NOVA Bridge " + hello.bridgeVersion
 			+ " already runs and this PC is not paired with it");
-	if(!release.version.empty() && compareNovaVersions(hello.bridgeVersion, release.version) < 0)
-		return fail(NovaSetupError::OldElf, "Bridge " + hello.bridgeVersion + " is older than " + release.version);
 	return loginWith(target, saved, deps, hello.bridgeVersion);
 }
 
 } // namespace
-
-bool NovaElfRelease::pinned() const
-{
-	return url.rfind(kReleasePrefix, 0) == 0 && url.size() > std::string(kReleasePrefix).size()
-		&& isLowerHex64(sha256);
-}
-
-bool NovaElfRelease::usable() const
-{
-	return pinned() || !localFile.empty();
-}
-
-NovaElfRelease pinnedNovaElf(bool ps5)
-{
-	// NOVA-HEN has published no release yet, so these are empty and disabled:
-	// Connect NOVA asks for a file picked on this PC instead. When it does,
-	// put here each asset's URL (kReleasePrefix + "<tag>/<file>.elf"), the
-	// SHA-256 of that exact file and the Bridge version it reports; from then
-	// on the app downloads it and sends it only if the hash matches.
-	static constexpr const char *kPs4Url = "";
-	static constexpr const char *kPs4Sha256 = "";
-	static constexpr const char *kPs5Url = "";
-	static constexpr const char *kPs5Sha256 = "";
-	static constexpr const char *kBridgeVersion = "";
-	NovaElfRelease release;
-	release.url = ps5 ? kPs5Url : kPs4Url;
-	release.sha256 = ps5 ? kPs5Sha256 : kPs4Sha256;
-	release.version = kBridgeVersion;
-	return release;
-}
 
 bool mergeNovaLanSetting(const std::string &current, bool lanEnabled, std::string *merged, std::string *why)
 {
@@ -468,38 +413,21 @@ NovaConsoleFiles novaFtpFiles(const std::string &host, uint16_t ftpPort)
 	return files;
 }
 
-bool novaDownload(const std::string &url, std::vector<uint8_t> *bytes, std::string *why)
-{
-	HttpClient client(60000);
-	HttpClient::FetchOptions options;
-	const HttpResponse response = client.fetch(url, options);
-	if(!response.transportOk || response.status != 200)
-	{
-		if(why)
-			*why = response.transportOk ? "HTTP " + std::to_string(response.status) : response.error;
-		return false;
-	}
-	bytes->assign(response.body.begin(), response.body.end());
-	return true;
-}
-
-NovaSetupResult connectNova(const NovaSetupTarget &target, const NovaElfRelease &release, bool lanConfirmed,
+NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pickedFile, bool lanConfirmed,
 	const NovaSetupDeps &deps)
 {
-	if(!release.usable())
-		return fail(NovaSetupError::NotPublished, "no NOVA-HEN release is pinned in this build and no file was chosen");
 	if(!lanConfirmed)
 		return fail(NovaSetupError::LanNotConfirmed, "the unencrypted-traffic warning was not accepted");
 
 	const NovaCredentialStore store(deps.credentialsPath);
 	const NovaDeviceCredential saved = store.load(target.consoleId, target.host);
 	bool answered = false;
-	NovaSetupResult running = checkRunning(target, release, saved, deps, &answered);
+	NovaSetupResult running = checkRunning(target, saved, deps, &answered);
 	if(answered)
 		return running;
 
 	std::vector<uint8_t> elf;
-	NovaSetupResult fetched = fetchElf(release, deps, &elf);
+	NovaSetupResult fetched = fetchElf(target, pickedFile, deps, &elf);
 	if(!fetched.ok())
 		return fetched;
 	stage(deps, NovaSetupStage::EnablingLan);
@@ -510,7 +438,7 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const NovaElfRelease 
 	stage(deps, NovaSetupStage::Sending);
 	LoaderSession loader(target, std::move(elf));
 	NovaHello hello;
-	NovaSetupResult up = waitForBridge(target, release, loader, deps, &hello);
+	NovaSetupResult up = waitForBridge(target, fetched.release.version, loader, deps, &hello);
 	if(!up.ok())
 		return up;
 
@@ -521,6 +449,8 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const NovaElfRelease 
 		// "Remove NOVA and forget devices" then Connect NOVA does that.
 		NovaSetupResult logged = loginWith(target, saved, deps, hello.bridgeVersion);
 		loader.close();
+		logged.release = fetched.release;
+		logged.kept = fetched.kept;
 		return logged;
 	}
 
@@ -542,33 +472,32 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const NovaElfRelease 
 	if(!NovaCredentialStore(deps.credentialsPath).save(credential))
 		return fail(NovaSetupError::Files, "could not save the pairing on this PC");
 	logInfo("Connect NOVA: paired with the NOVA Bridge " + hello.bridgeVersion + " through the loader's output.");
-	NovaSetupResult result;
-	result.bridgeVersion = hello.bridgeVersion;
-	return result;
+	fetched.bridgeVersion = hello.bridgeVersion;
+	return fetched;
 }
 
-NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaElfRelease &release,
-	const NovaSetupDeps &deps)
+NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaSetupDeps &deps)
 {
 	const NovaDeviceCredential saved = NovaCredentialStore(deps.credentialsPath).load(target.consoleId, target.host);
 	if(!saved.valid())
 		return fail(NovaSetupError::Pairing, "this PC is not paired with NOVA on that console");
 	bool answered = false;
-	NovaSetupResult running = checkRunning(target, release, saved, deps, &answered);
+	NovaSetupResult running = checkRunning(target, saved, deps, &answered);
 	if(answered)
 		return running;
-	std::vector<uint8_t> elf;
-	NovaSetupResult fetched = fetchElf(release, deps, &elf);
+	std::string elf;
+	NovaSetupResult fetched = keptNovaElf(target.console, deps.release.keptFolder, &elf);
 	if(!fetched.ok())
 		return fetched;
 	stage(deps, NovaSetupStage::Sending);
-	LoaderSession loader(target, std::move(elf));
+	LoaderSession loader(target, std::vector<uint8_t>(elf.begin(), elf.end()));
 	NovaHello hello;
-	NovaSetupResult up = waitForBridge(target, release, loader, deps, &hello);
+	NovaSetupResult up = waitForBridge(target, fetched.release.version, loader, deps, &hello);
 	if(!up.ok())
 		return up;
 	NovaSetupResult logged = loginWith(target, saved, deps, hello.bridgeVersion);
 	loader.close();
+	logged.release = fetched.release;
 	return logged;
 }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/qt/nova_controller.h"
 
+#include "orbislink/common/log.h"
 #include "orbislink/nova/nova_credentials.h"
 
 #ifdef ORBISLINK_HAS_NOVA
@@ -51,18 +52,47 @@ QString explainSetup(const NovaSetupResult &result, int loaderPort)
 	switch(result.error)
 	{
 	case NovaSetupError::None: return QString();
+	case NovaSetupError::UnknownConsole:
+		return NovaController::tr("This app does not know yet whether the console is a PS4 or a PS5, so nothing was "
+								  "sent. Turn the console on, on the same network as this PC, and wait until it "
+								  "shows as on, or choose a file from this PC.");
+	case NovaSetupError::Unreachable:
+		return NovaController::tr("GitHub could not be reached, and this PC keeps no NOVA file for this console yet. "
+								  "Check this PC's internet connection, or choose a file from this PC.");
+	case NovaSetupError::RateLimited:
+		return NovaController::tr("GitHub asked to wait before the next download (its rate limit). Nothing was sent. "
+								  "Try again later, or choose a file from this PC.");
 	case NovaSetupError::NotPublished:
-		return NovaController::tr("Choose a NOVA file first: NOVA-HEN has not published a release that this app can "
-								  "check.");
+		return NovaController::tr("NOVA-HEN has not published a test version for this console yet. Try again later, "
+								  "or choose a file from this PC.");
+	case NovaSetupError::Download:
+		return NovaController::tr("GitHub answered, but NOVA could not be downloaded from NOVA-HEN's releases. "
+								  "Nothing was sent. Try again.");
+	case NovaSetupError::BadRelease:
+		return NovaController::tr("NOVA-HEN's newest release is not as it should be (its files and its manifest do "
+								  "not agree), so nothing was sent. Wait for the next one, or choose a file from "
+								  "this PC.");
+	case NovaSetupError::AppTooOld:
+		return NovaController::tr("NOVA-HEN's newest release needs a newer OrbisLink. Nothing was downloaded or sent: "
+								  "update OrbisLink, then connect NOVA again.");
+	case NovaSetupError::NovaTooOld:
+		return NovaController::tr("NOVA-HEN's newest release is too old for this OrbisLink. Nothing was downloaded or "
+								  "sent: it is NOVA-HEN that has to be updated, so wait for its next release.");
+	case NovaSetupError::HashMismatch:
+		return NovaController::tr("The NOVA file on GitHub is not the one its release describes (its checksum or its "
+								  "size differs), so nothing was sent.");
+	case NovaSetupError::ReleaseChanged:
+		return NovaController::tr("The file published for this version of NOVA changed since you first downloaded it, "
+								  "which a release should never do. Nothing was sent. Wait for the next version.");
+	case NovaSetupError::NotAgreed:
+		return NovaController::tr("NOVA-HEN %1 is downloaded only once you agree to it.")
+			.arg(QString::fromStdString(result.release.tag));
+	case NovaSetupError::NoKeptFile:
+		return NovaController::tr("This PC keeps no good NOVA file for this console (none yet, or it was damaged), so "
+								  "nothing was sent. Connect NOVA again to download it.");
 	case NovaSetupError::LocalFile:
 		return NovaController::tr("The chosen file could not be read or is not an ELF, so nothing was sent to the "
 								  "console.");
-	case NovaSetupError::Download:
-		return NovaController::tr("NOVA could not be downloaded from NOVA-HEN's releases. Check this PC's internet "
-								  "connection and try again.");
-	case NovaSetupError::HashMismatch:
-		return NovaController::tr("The downloaded NOVA file is not the one this app expects (its checksum differs), "
-								  "so it was not sent to the console.");
 	case NovaSetupError::LanNotConfirmed:
 		return NovaController::tr("First confirm that NOVA's traffic is not encrypted and that you will use it only "
 								  "on your home network.");
@@ -115,14 +145,6 @@ QString stageText(NovaSetupStage stage)
 	}
 	return QString();
 }
-
-NovaSetupTarget setupTarget(const QString &consoleId, const QString &address)
-{
-	NovaSetupTarget target;
-	target.consoleId = consoleId.toStdString();
-	target.host = address.toStdString();
-	return target;
-}
 #endif
 
 NovaCredentialStore store()
@@ -132,7 +154,7 @@ NovaCredentialStore store()
 
 } // namespace
 
-NovaController::NovaController(QObject *parent) : QObject(parent)
+NovaController::NovaController(Host host, QObject *parent) : QObject(parent), host_(std::move(host))
 {
 	loadPaired();
 }
@@ -319,17 +341,74 @@ bool NovaController::setupAvailable(bool ps5) const
 	return built();
 }
 
-bool NovaController::releasePinned(bool ps5) const
+bool NovaController::agreed() const
 {
 #ifdef ORBISLINK_HAS_NOVA
-	return pinnedNovaElf(ps5).pinned();
+	return host_.settings().payloadFetchAgreed.count(kNovaHen) > 0;
 #else
-	Q_UNUSED(ps5)
+	return false;
+#endif
+}
+
+bool NovaController::autoUpdate() const
+{
+#ifdef ORBISLINK_HAS_NOVA
+	return host_.settings().payloadAutoUpdate.count(kNovaHen) > 0;
+#else
+	return false;
+#endif
+}
+
+void NovaController::agreeToFetch(const QString &tag)
+{
+#ifdef ORBISLINK_HAS_NOVA
+	if(tag.isEmpty() || tag != askedTag_)
+		return;
+	host_.updateSettings([this](Settings &s) { s.payloadFetchAgreed[kNovaHen] = askedTag_.toStdString(); });
+	logInfo("Connect NOVA: the user agreed to download " + std::string(kNovaHen) + " " + askedTag_.toStdString() + ".");
+	emit changed();
+#else
+	Q_UNUSED(tag)
+#endif
+}
+
+void NovaController::setAutoUpdate(bool on)
+{
+#ifdef ORBISLINK_HAS_NOVA
+	host_.updateSettings([on](Settings &s) {
+		if(on)
+			s.payloadAutoUpdate[kNovaHen] = true;
+		else
+			s.payloadAutoUpdate.erase(kNovaHen);
+	});
+	emit changed();
+#else
+	Q_UNUSED(on)
+#endif
+}
+
+bool NovaController::canReconnect(const QString &address) const
+{
+#ifdef ORBISLINK_HAS_NOVA
+	return novaElfKept(setupTarget(QString(), address).console, defaultNovaKeptFolder());
+#else
+	Q_UNUSED(address)
 	return false;
 #endif
 }
 
 #ifdef ORBISLINK_HAS_NOVA
+NovaSetupTarget NovaController::setupTarget(const QString &consoleId, const QString &address) const
+{
+	NovaSetupTarget target;
+	target.consoleId = consoleId.toStdString();
+	target.host = address.toStdString();
+	for(const ConsoleEntry &console : host_.settings().consoles)
+		if(console.address == target.host)
+			target.console = console.type;
+	return target;
+}
+
 void NovaController::runSetup(const QString &consoleId, const QString &address,
 	std::function<NovaSetupResult(NovaSetupDeps &)> job, const QString &success, bool login)
 {
@@ -339,8 +418,23 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 	busy_ = true;
 	const int generation = ++generation_;
 	say(stageText(NovaSetupStage::Checking), false);
-	std::thread([this, life = lifeline_, generation, job = std::move(job), success, login, consoleId, address]() {
+	NovaReleaseDeps release;
+	release.download = host_.download ? host_.download : novaDownload;
+	const Settings &settings = host_.settings();
+	if(const auto tag = settings.payloadFetchAgreed.find(kNovaHen); tag != settings.payloadFetchAgreed.end())
+		release.agreedTag = tag->second;
+	release.autoUpdate = autoUpdate();
+	release.pins = settings.payloadPins;
+	release.keptFolder = defaultNovaKeptFolder();
+	release.keepPin = [this, life = lifeline_](const payloads::CatalogPayload &payload) {
+		life->post([this, payload]() {
+			host_.updateSettings([&payload](Settings &s) { payloads::pinOnFirstUse(&s.payloadPins, payload); });
+		});
+	};
+	std::thread([this, life = lifeline_, generation, job = std::move(job), success, login, consoleId, address,
+					release = std::move(release)]() {
 		NovaSetupDeps deps;
+		deps.release = release;
 		deps.credentialsPath = NovaCredentialStore::defaultPath();
 		deps.stage = [this, life, generation](NovaSetupStage stage) {
 			life->post([this, generation, stage]() {
@@ -357,7 +451,20 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 			noticed_.clear();
 			if(sessionAddress_ == address)
 				clearSession();
-			say(result.ok() ? success : explainSetup(result, NovaSetupTarget().loaderPort), !result.ok());
+			if(result.error == NovaSetupError::NotAgreed)
+			{
+				// Not a failure: a question.
+				askedTag_ = QString::fromStdString(result.release.tag);
+				say(explainSetup(result, 0), false);
+				emit releaseAsked(askedTag_, QString::fromStdString(result.release.origin),
+					QString::fromStdString(result.release.licence));
+				return;
+			}
+			say(!result.ok() ? explainSetup(result, NovaSetupTarget().loaderPort)
+					: result.kept ? tr("GitHub could not be reached, so NOVA was connected with the version kept on this "
+									   "PC: %1.").arg(QString::fromStdString(result.release.tag))
+								  : success,
+				!result.ok());
 			if(result.ok() && login)
 				refresh(consoleId, address, kNovaBridgePort);
 		});
@@ -365,28 +472,22 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 }
 #endif
 
-void NovaController::connectNova(const QString &consoleId, const QString &address, bool ps5, int ftpPort,
-	bool lanConfirmed, const QString &elfFile)
+void NovaController::connectNova(const QString &consoleId, const QString &address, int ftpPort, bool lanConfirmed,
+	const QString &elfFile)
 {
 #ifdef ORBISLINK_HAS_NOVA
 	if(ftpPort <= 0 || ftpPort > 65535)
 		return;
-	NovaElfRelease release = pinnedNovaElf(ps5);
-	if(!elfFile.isEmpty())
-	{
-		const QUrl url(elfFile);
-		release.localFile = (url.isLocalFile() ? url.toLocalFile() : elfFile).toStdString();
-	}
-	runSetup(consoleId, address, [target = setupTarget(consoleId, address), release, ftpPort, lanConfirmed](
+	const QUrl url(elfFile);
+	const std::string picked = (url.isLocalFile() ? url.toLocalFile() : elfFile).toStdString();
+	runSetup(consoleId, address, [target = setupTarget(consoleId, address), picked, ftpPort, lanConfirmed](
 										 NovaSetupDeps &deps) {
 		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort));
-		deps.download = novaDownload;
-		return orbislink::connectNova(target, release, lanConfirmed, deps);
+		return orbislink::connectNova(target, picked, lanConfirmed, deps);
 	}, tr("NOVA is connected. After the console restarts, use \"Reconnect NOVA\"."), true);
 #else
 	Q_UNUSED(consoleId)
 	Q_UNUSED(address)
-	Q_UNUSED(ps5)
 	Q_UNUSED(ftpPort)
 	Q_UNUSED(lanConfirmed)
 	Q_UNUSED(elfFile)
@@ -394,17 +495,15 @@ void NovaController::connectNova(const QString &consoleId, const QString &addres
 #endif
 }
 
-void NovaController::reconnectNova(const QString &consoleId, const QString &address, bool ps5)
+void NovaController::reconnectNova(const QString &consoleId, const QString &address)
 {
 #ifdef ORBISLINK_HAS_NOVA
-	runSetup(consoleId, address, [target = setupTarget(consoleId, address), ps5](NovaSetupDeps &deps) {
-		deps.download = novaDownload;
-		return orbislink::reconnectNova(target, pinnedNovaElf(ps5), deps);
+	runSetup(consoleId, address, [target = setupTarget(consoleId, address)](NovaSetupDeps &deps) {
+		return orbislink::reconnectNova(target, deps);
 	}, tr("NOVA is connected again."), true);
 #else
 	Q_UNUSED(consoleId)
 	Q_UNUSED(address)
-	Q_UNUSED(ps5)
 	say(tr("This build of OrbisLink has no NOVA support."), true);
 #endif
 }

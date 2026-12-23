@@ -21,6 +21,9 @@
 #include <thread>
 
 #ifdef ORBISLINK_HAS_NOVA
+#include "fake_http_server.h"
+#include "nova_github.h"
+
 #include <nova/mock_bridge.hpp>
 #endif
 
@@ -38,10 +41,21 @@ bool waitFor(const std::function<bool()> &done)
 	return done();
 }
 
+// The app's settings, in memory; no test reaches the network.
+Settings settings;
+
+NovaController::Host host()
+{
+	return { []() -> const Settings & { return settings; },
+		[](const std::function<void(Settings &)> &change) { change(settings); },
+		[](const std::string &, size_t) { return HttpResponse(); } };
+}
+
 // Each test starts with no pairing stored.
 void freshStore()
 {
 	std::remove(NovaCredentialStore::defaultPath().c_str());
+	settings = Settings();
 }
 
 } // namespace
@@ -60,7 +74,7 @@ ORBISLINK_TEST(pairs_logs_in_and_forgets)
 	CHECK(bound.ok());
 	const int port = bound.value();
 
-	NovaController nova;
+	NovaController nova(host());
 	CHECK(NovaController::built());
 	CHECK(nova.pairedConsoles().isEmpty());
 
@@ -135,7 +149,7 @@ ORBISLINK_TEST(three_wrong_codes_end_the_pairing)
 	const nova::Result<std::uint16_t> bound = bridge.listen("127.0.0.1", 0);
 	CHECK(bound.ok());
 
-	NovaController nova;
+	NovaController nova(host());
 	nova.beginPairing("", "127.0.0.1", bound.value());
 	CHECK(waitFor([&]() { return nova.waitingForCode(); }));
 	for(int i = 0; i < 3; ++i)
@@ -161,7 +175,7 @@ ORBISLINK_TEST(an_expired_pairing_asks_for_a_new_code)
 	const nova::Result<std::uint16_t> bound = bridge.listen("127.0.0.1", 0);
 	CHECK(bound.ok());
 
-	NovaController nova;
+	NovaController nova(host());
 	nova.beginPairing("", "127.0.0.1", bound.value());
 	CHECK(waitFor([&]() { return nova.waitingForCode(); }));
 	std::this_thread::sleep_for(std::chrono::milliseconds(400)); // past the console's time
@@ -183,7 +197,7 @@ ORBISLINK_TEST(too_many_tries_show_the_wait)
 	const nova::Result<std::uint16_t> bound = bridge.listen("127.0.0.1", 0);
 	CHECK(bound.ok());
 
-	NovaController nova;
+	NovaController nova(host());
 	for(int pairing = 0; pairing < 2; ++pairing)
 	{
 		nova.beginPairing("", "127.0.0.1", bound.value());
@@ -206,7 +220,7 @@ ORBISLINK_TEST(too_many_tries_show_the_wait)
 ORBISLINK_TEST(no_bridge_is_an_error_not_a_pairing)
 {
 	freshStore();
-	NovaController nova;
+	NovaController nova(host());
 	nova.beginPairing("", "127.0.0.1", 1);
 	CHECK(waitFor([&]() { return !nova.busy(); }));
 	CHECK(!nova.waitingForCode());
@@ -214,35 +228,104 @@ ORBISLINK_TEST(no_bridge_is_an_error_not_a_pairing)
 	CHECK(nova.pairedConsoles().isEmpty());
 }
 
-ORBISLINK_TEST(connect_nova_asks_for_a_file_until_a_release_is_pinned)
+ORBISLINK_TEST(connect_nova_asks_once_downloads_and_keeps_the_release)
 {
-	// No NOVA-HEN release yet: offered (experimental), but without a file
-	// nothing is downloaded or sent, and it says why.
 	freshStore();
-	NovaController nova;
+	ConsoleEntry console;
+	console.address = "127.0.0.1";
+	console.type = "ps4";
+	settings.consoles = { console };
+	test::FakeGitHub github;
+	const std::string ps4 = "\x7f" "ELF" "ps4";
+	const std::string tag = github.publish("0.1.0", 1, ps4, "\x7f" "ELF" "ps5");
+	NovaController::Host app = host();
+	app.download = [&github](const std::string &url, size_t maxBytes) { return github.answer(url, maxBytes); };
+	NovaController nova(app);
+	QStringList asked;
+	QObject::connect(&nova, &NovaController::releaseAsked,
+		[&asked](const QString &which, const QString &origin, const QString &licence) {
+			asked << which << origin << licence;
+		});
+	const int noFtp = test::closedPort();
+	const auto connect = [&](const QString &file = QString()) {
+		nova.connectNova("", "127.0.0.1", noFtp, true, file);
+		CHECK(waitFor([&]() { return !nova.busy(); }));
+		return nova.message();
+	};
 	CHECK(nova.setupAvailable(false));
-	CHECK(nova.setupAvailable(true));
-	CHECK(!nova.releasePinned(false));
-	CHECK(!nova.releasePinned(true));
-	nova.connectNova("", "127.0.0.1", true, 2121, true);
-	CHECK(waitFor([&]() { return !nova.busy(); }));
+	CHECK(!nova.agreed() && !nova.canReconnect("127.0.0.1"));
+
+	// Asked first, about the exact release; nothing downloaded yet.
+	CHECK(connect().contains("only once you agree"));
+	CHECK(!nova.messageIsError());
+	CHECK(asked == QStringList({ "v0.1.0-dev.1", "https://github.com/NosferatuZodd7/NOVA-HEN", "GPL-3.0-or-later" }));
+	CHECK_EQ(github.elvesAsked(), 0);
+	// Only that one can be agreed to.
+	nova.agreeToFetch("v0.1.0-dev.2");
+	CHECK(!nova.agreed());
+	nova.agreeToFetch("v0.1.0-dev.1");
+	CHECK(nova.agreed());
+	CHECK_EQ(settings.payloadFetchAgreed["NOVA-HEN"], tag);
+
+	// Then one click: the PS4's file, by the console's own type, its hash
+	// pinned and the file kept; here the made-up console has no FTP server.
+	CHECK(connect().contains("the jailbreak is not active"));
+	CHECK_EQ(asked.size(), qsizetype(3));
+	CHECK_EQ(github.elvesAsked(), 1);
+	CHECK_EQ(settings.payloadPins["nova-hen-ps4"][tag], sha256Hex(ps4));
+	CHECK_EQ(settings.payloadPins.count("nova-hen-ps5"), size_t(0));
+	CHECK(nova.canReconnect("127.0.0.1"));
+	CHECK(!nova.canReconnect("192.0.2.10")); // not a console it knows
+
+	// A newer one asks again, unless they may come by themselves.
+	github.publish("0.1.0", 2, ps4 + "2", ps4 + "2");
+	CHECK(connect().contains("v0.1.0-dev.2"));
+	CHECK_EQ(asked.size(), qsizetype(6));
+	nova.setAutoUpdate(true);
+	CHECK(nova.autoUpdate());
+	CHECK(connect().contains("the jailbreak is not active"));
+	CHECK_EQ(github.elvesAsked(), 2);
+	nova.setAutoUpdate(false);
+	CHECK(!nova.autoUpdate() && settings.payloadAutoUpdate.empty());
+
+	// Every way it can stop has its own words.
+	nova.setAutoUpdate(true);
+	github.publish("0.1.0", 3, ps4 + "3", ps4 + "3", "2.0");
+	CHECK(connect().contains("needs a newer OrbisLink"));
+	github.manifests["v0.1.0-dev.3"]["nova_sdk"]["protocol"] = "0.1";
+	CHECK(connect().contains("NOVA-HEN that has to be updated"));
+	github.manifests["v0.1.0-dev.3"]["nova_sdk"] = nullptr;
+	CHECK(connect().contains("not as it should be"));
+	github.manifests["v0.1.0-dev.3"]["nova_sdk"]["protocol"] = "1.0";
+	github.files[github.address("v0.1.0-dev.3", "nova-hen-ps4.elf")] = ps4 + "x";
+	CHECK(connect().contains("not the one its release describes"));
+	github.releases.clear();
+	github.publish("0.1.0", 2, ps4 + "again", ps4 + "again");
+	CHECK(connect().contains("changed since you first downloaded it"));
+	github.releases.clear();
+	CHECK(connect().contains("has not published"));
+	github.listStatus = 403;
+	CHECK(connect().contains("rate limit"));
+	github.listStatus = 500;
+	CHECK(connect().contains("could not be downloaded"));
 	CHECK(nova.messageIsError());
-	CHECK(nova.message().contains("Choose a NOVA file first"));
+	settings.consoles[0].type = "ps5"; // nothing kept for one
+	github.offline = true;
+	CHECK(connect().contains("GitHub could not be reached"));
+	settings.consoles[0].type.clear();
+	CHECK(connect().contains("a PS4 or a PS5"));
 	CHECK(nova.pairedConsoles().isEmpty());
-	// A picked file that is not an ELF is refused before anything is sent.
+
+	// A picked file needs none of that, and is refused when it is not an ELF.
 	QTemporaryDir folder;
 	const QString notElf = folder.filePath("nova.elf");
 	QFile file(notElf);
 	CHECK(file.open(QIODevice::WriteOnly));
 	file.write("not an elf at all");
 	file.close();
-	nova.connectNova("", "127.0.0.1", true, 2121, true, QUrl::fromLocalFile(notElf).toString());
-	CHECK(waitFor([&]() { return !nova.busy(); }));
-	CHECK(nova.messageIsError());
-	CHECK(nova.message().contains("not an ELF"));
-	CHECK(nova.pairedConsoles().isEmpty());
+	CHECK(connect(QUrl::fromLocalFile(notElf).toString()).contains("not an ELF"));
 	// Removing needs its confirmation first.
-	nova.removeNova("", "127.0.0.1", 2121, false);
+	nova.removeNova("", "127.0.0.1", noFtp, false);
 	CHECK(waitFor([&]() { return !nova.busy(); }));
 	CHECK(nova.messageIsError());
 	CHECK(nova.message().contains("First confirm"));
@@ -253,7 +336,7 @@ ORBISLINK_TEST(connect_nova_asks_for_a_file_until_a_release_is_pinned)
 ORBISLINK_TEST(a_build_without_nova_says_so)
 {
 	freshStore();
-	NovaController nova;
+	NovaController nova(host());
 	CHECK(!NovaController::built());
 	nova.beginPairing("", "192.0.2.10", 7710);
 	CHECK(!nova.busy());
@@ -265,8 +348,8 @@ ORBISLINK_TEST(a_build_without_nova_says_so)
 	CHECK(nova.sessionAddress().isEmpty());
 	// Connect NOVA is not there at all.
 	CHECK(!nova.setupAvailable(true));
-	CHECK(!nova.releasePinned(true));
-	nova.connectNova("", "192.0.2.10", true, 2121, true);
+	CHECK(!nova.canReconnect("192.0.2.10"));
+	nova.connectNova("", "192.0.2.10", 2121, true);
 	CHECK(!nova.busy());
 	CHECK(nova.message().contains("no NOVA support"));
 }
