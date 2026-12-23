@@ -560,7 +560,7 @@ Plate {
                 enabled: !nova.busy && nova.setupAvailable(panel.ps5)
                 text: qsTr("Reconnect NOVA")
                 // The last good file on this PC; with none, the dialog gets one.
-                onClicked: nova.canReconnect(panel.address)
+                onClicked: nova.canReconnect(panel.consoleId, panel.address)
                            ? nova.reconnectNova(panel.consoleId, panel.address)
                            : connectDialog.start("connect", panel.consoleId, panel.address, panel.ps5, panel.ftpPort)
             }

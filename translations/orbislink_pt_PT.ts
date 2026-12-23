@@ -15606,40 +15606,40 @@ A instalação fica à espera na fila e continua sozinha quando um deles respond
         <translation>Introduz o código de 6 dígitos impresso pelo NOVA Runtime (na saída da ferramenta que usaste para o carregar).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="456"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="462"/>
         <source>It goes on even if you close this window.</source>
         <translation>Continua mesmo que feches esta janela.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="481"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="487"/>
         <source>GitHub could not be reached, so NOVA was connected with the version kept on this PC: %1.</source>
         <translation>Não foi possível chegar ao GitHub, por isso o NOVA foi ligado com a versão guardada neste PC: %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="504"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="510"/>
         <source>NOVA is connected. After the console restarts, use &quot;Reconnect NOVA&quot;.</source>
         <translation>O NOVA está ligado. Depois de reiniciar a consola, usa «Voltar a ligar o NOVA».</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="520"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="526"/>
         <source>NOVA is connected again.</source>
         <translation>O NOVA está ligado de novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="536"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="542"/>
         <source>NOVA&apos;s devices were removed from the console and its LAN access is off. Restart the console to finish.</source>
         <translation>Os dispositivos do NOVA foram removidos da consola e o acesso pela rede local está desligado. Reinicia a consola para terminar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="600"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="606"/>
         <source>What answers on the NOVA port of %1 is no longer what this PC logged in to (%2). Check again to detect it anew.</source>
         <translation>O que responde na porta NOVA de %1 já não é aquilo em que este PC iniciou sessão (%2). Verifica de novo para o detetar outra vez.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="248"/>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="511"/>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="524"/>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="543"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="517"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="530"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="549"/>
         <source>This build of OrbisLink has no NOVA support.</source>
         <translation>Esta versão do OrbisLink não tem suporte NOVA.</translation>
     </message>

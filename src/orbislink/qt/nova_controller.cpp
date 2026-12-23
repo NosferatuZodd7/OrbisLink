@@ -394,11 +394,12 @@ void NovaController::setAutoUpdate(bool on)
 #endif
 }
 
-bool NovaController::canReconnect(const QString &address) const
+bool NovaController::canReconnect(const QString &consoleId, const QString &address) const
 {
 #ifdef ORBISLINK_HAS_NOVA
-	return novaElfKept(setupTarget(QString(), address).console, defaultNovaKeptFolder());
+	return novaElfKept(setupTarget(consoleId, address).console, defaultNovaKeptFolder());
 #else
+	Q_UNUSED(consoleId)
 	Q_UNUSED(address)
 	return false;
 #endif
@@ -410,9 +411,14 @@ NovaSetupTarget NovaController::setupTarget(const QString &consoleId, const QStr
 	NovaSetupTarget target;
 	target.consoleId = consoleId.toStdString();
 	target.host = address.toStdString();
+	// The entry at that address with that host-id; else the first there, as the panel shows.
+	const ConsoleEntry *found = nullptr;
 	for(const ConsoleEntry &console : host_.settings().consoles)
-		if(console.address == target.host)
-			target.console = console.type;
+		if(console.address == target.host
+			&& (!found || (found->hostId != target.consoleId && console.hostId == target.consoleId)))
+			found = &console;
+	if(found)
+		target.console = found->type;
 	return target;
 }
 

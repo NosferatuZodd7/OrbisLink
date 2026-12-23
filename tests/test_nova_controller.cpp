@@ -257,7 +257,7 @@ ORBISLINK_TEST(connect_nova_asks_once_downloads_and_keeps_the_release)
 		return nova.message();
 	};
 	CHECK(nova.setupAvailable(false));
-	CHECK(!nova.agreed() && !nova.canReconnect("127.0.0.1"));
+	CHECK(!nova.agreed() && !nova.canReconnect("", "127.0.0.1"));
 
 	// Asked first, about the exact release; nothing downloaded yet.
 	CHECK(connect().contains("only once you agree"));
@@ -278,8 +278,17 @@ ORBISLINK_TEST(connect_nova_asks_once_downloads_and_keeps_the_release)
 	CHECK_EQ(github.elvesAsked(), 1);
 	CHECK_EQ(settings.payloadPins["nova-hen-ps4"][tag], sha256Hex(ps4));
 	CHECK_EQ(settings.payloadPins.count("nova-hen-ps5"), size_t(0));
-	CHECK(nova.canReconnect("127.0.0.1"));
-	CHECK(!nova.canReconnect("192.0.2.10")); // not a console it knows
+	CHECK(nova.canReconnect("", "127.0.0.1"));
+	CHECK(!nova.canReconnect("", "192.0.2.10")); // not a console it knows
+	// Two entries at one address (settings edited by hand): the one of that host-id, else the first.
+	ConsoleEntry ps5 = console;
+	ps5.type = "ps5";
+	ps5.hostId = "host-id-5";
+	settings.consoles[0].hostId = "host-id-4";
+	settings.consoles.push_back(ps5);
+	CHECK(nova.canReconnect("host-id-4", "127.0.0.1") && nova.canReconnect("", "127.0.0.1"));
+	CHECK(!nova.canReconnect("host-id-5", "127.0.0.1")); // only the PS4's file is kept
+	settings.consoles = { console };
 
 	// A newer one asks again, unless they may come by themselves.
 	github.publish("0.1.0", 2, ps4 + "2", ps4 + "2");
@@ -413,7 +422,7 @@ ORBISLINK_TEST(a_build_without_nova_says_so)
 	CHECK(nova.sessionAddress().isEmpty());
 	// Connect NOVA is not there at all.
 	CHECK(!nova.setupAvailable(true));
-	CHECK(!nova.canReconnect("192.0.2.10"));
+	CHECK(!nova.canReconnect("", "192.0.2.10"));
 	nova.connectNova("", "192.0.2.10", 2121, true);
 	CHECK(!nova.busy());
 	CHECK(nova.message().contains("no NOVA support"));
