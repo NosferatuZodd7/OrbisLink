@@ -392,6 +392,8 @@ add_test(NAME no_private_data COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR
 add_test(NAME no_exploit_links COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/no_exploit_links.cmake)
 # Only NovaNotice's fixed sentences are ever shown on a console's screen.
 add_test(NAME nova_notice_text COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/nova_notice_text.cmake)
+# The release a NOVA Bridge announces only informs: nothing decides by it.
+add_test(NAME nova_release_only_informs COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/nova_release_only_informs.cmake)
 # Every string has its translation in every language.
 add_test(NAME translations_complete COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/translations_complete.cmake)
 

@@ -47,6 +47,24 @@ The other providers are told apart by their own adapters
 ([PROVIDERS.md](PROVIDERS.md)); an `ftpsrv` greeting alone does not say which
 enabler runs it, and then only Generic (FTP and install by hand) is there.
 
+## Which NOVA runs
+
+`bridge_version` is `0.1.0` in every NOVA of that version, so the hello also has the optional `bridge_release`
+(nova-sdk's PROTOCOL.md §4.3), read into `NovaHello::bridgeRelease`: a release (`X.Y.Z` or `X.Y.Z-dev.N`) or a local
+build (`X.Y.Z-local`). Any other value, or one over 32 characters, counts as absent. It is the console's word and only
+informs: permissions, compatibility and security never depend on it (`tests/nova_release_only_informs.cmake`), and the
+check after loading still compares `bridge_version` with the manifest's `version`.
+
+`checkNovaRelease(bridgeRelease, tag)` compares it with a release's tag, for the NOVA panel to come. No screen uses it
+yet. What the panel may say:
+
+| `kind` | `order` | The panel |
+|---|---|---|
+| `Release` | `Older` | that release, and that there is an update |
+| `Release` | `Same`, `Newer`, `Unknown` | that release; no update |
+| `Local` | `Unknown` | a local build: never out of date, never official |
+| `Absent` | `Unknown` | with `bridge_version` 0.1.0, "dev.2 or earlier" (v0.1.0-dev.1 and dev.2 do not send it), else an unknown release; it offers to install the newest after the console restarts, and does not say that there is an update |
+
 ## Where it shows
 
 - Settings → Consoles → *Status of the console in use*: a **Provider** line

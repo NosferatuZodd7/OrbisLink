@@ -17,6 +17,8 @@ struct NovaHello
 {
 	bool found = false;
 	std::string bridgeVersion; // payload.bridge_version
+	// payload.bridge_release, the build that runs ("0.1.0-dev.3", "0.1.0-local"); "" when it is absent or has another form.
+	std::string bridgeRelease;
 	std::string provider;      // payload.provider, when it is a string
 	std::string version;       // the envelope's protocol version ("1.0")
 	std::string detail;        // what happened, for the log and the status panel
@@ -26,6 +28,25 @@ struct NovaHello
 // True when `json` is the Bridge's `hello` event: protocol "nova.bridge",
 // a 1.x version, type "event", event "hello". Fills `out` with what it says.
 bool parseNovaHello(const std::string &json, NovaHello *out);
+
+// What a Bridge's bridge_release says (nova-sdk's docs/PROTOCOL.md, §4.3).
+enum class NovaReleaseKind
+{
+	Absent,  // not sent, or not one: with bridge_version 0.1.0, NOVA v0.1.0-dev.2 or earlier
+	Local,   // "X.Y.Z-local": a build that is not a release
+	Release, // "X.Y.Z" or "X.Y.Z-dev.N"
+};
+enum class NovaReleaseOrder { Older, Same, Newer, Unknown };
+struct NovaReleaseCheck
+{
+	NovaReleaseKind kind = NovaReleaseKind::Absent;
+	NovaReleaseOrder order = NovaReleaseOrder::Unknown; // known only between two releases
+};
+
+// The NOVA that runs (its hello's bridgeRelease) against a release's tag ("v0.1.0-dev.3"). To show to the user only: the
+// Bridge can say anything there, so permissions, compatibility and security never depend on it (the
+// nova_release_only_informs test).
+NovaReleaseCheck checkNovaRelease(const std::string &bridgeRelease, const std::string &tag);
 
 // Connects to `host:port`, asks for the WebSocket upgrade to /nova/v1 and
 // reads the first frame, which must be the `hello` event. Everything,

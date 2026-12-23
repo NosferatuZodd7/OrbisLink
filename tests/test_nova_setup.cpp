@@ -9,6 +9,7 @@
 #include "orbislink/nova/nova_setup.h"
 #include "fake_http_server.h"
 #include "nova_github.h"
+#include "orbislink/providers/nova_probe.h"
 #include "test_support.h"
 
 #include <nova/mock_bridge.hpp>
@@ -61,9 +62,11 @@ uint16_t freePort()
 class FakeLoader
 {
 public:
-	FakeLoader(uint16_t bridgePort, bool startsNova) : bridgePort_(bridgePort), startsNova_(startsNova)
+	FakeLoader(uint16_t bridgePort, bool startsNova, const std::string &fixtures = NOVA_SDK_FIXTURES)
+		: bridgePort_(bridgePort), startsNova_(startsNova)
 	{
 		nova::mock::MockBridgeConfig config = bridgeConfig();
+		config.fixtures_dir = fixtures;
 		config.on_pairing_code = [this](const std::string &code, const std::string &client) {
 			const std::string line = "NOVA pairing code for '" + client + "': " + code + "\n";
 			std::lock_guard<std::mutex> lock(mutex_);
@@ -877,6 +880,37 @@ ORBISLINK_TEST(an_older_bridge_than_the_release_is_an_old_elf)
 	setup.target.loaderPort = loader.port;
 	CHECK(connectNova(setup.target, "", true, setup.deps()).error == NovaSetupError::OldElf);
 	CHECK(!setup.paired());
+}
+
+ORBISLINK_TEST(a_release_whose_bridge_announces_itself_connects_and_pairs)
+{
+	Setup setup;
+	setup.agreed = setup.github.publish("0.1.0", 3, kPs4, kPs5);
+	// NOVA v0.1.0-dev.3's hello: bridge_version as in dev.1 and dev.2, and bridge_release.
+	const std::string fixtures = setup.credentials + ".fixtures";
+	std::filesystem::copy(NOVA_SDK_FIXTURES, fixtures);
+	std::ifstream in(fixtures + "/system.json");
+	nlohmann::json system = nlohmann::json::parse(in);
+	system["bridge_version"] = "0.1.0";
+	system["bridge_release"] = "0.1.0-dev.3";
+	std::ofstream(fixtures + "/system.json") << system.dump();
+	{
+		FakeLoader loader(setup.target.bridgePort, true, fixtures);
+		setup.target.loaderPort = loader.port;
+		const NovaSetupResult result = connectNova(setup.target, "", true, setup.deps());
+		CHECK_EQ(result.detail, std::string());
+		CHECK_EQ(result.bridgeVersion, std::string("0.1.0"));
+		CHECK_EQ(result.release.tag, std::string("v0.1.0-dev.3"));
+		CHECK(setup.paired());
+		const NovaHello hello = probeNovaBridge("127.0.0.1", setup.target.bridgePort, 1500);
+		CHECK(hello.found);
+		// The mock Bridge of NOVA-SDK 574ff14 does not send the field yet: then only the release and version above are tested.
+		if(hello.bridgeRelease.empty())
+			std::printf("  this NOVA-SDK's mock Bridge sends no bridge_release\n");
+		else
+			CHECK(checkNovaRelease(hello.bridgeRelease, result.release.tag).order == NovaReleaseOrder::Same);
+	}
+	std::filesystem::remove_all(fixtures);
 }
 
 ORBISLINK_TEST(reconnect_after_a_restart_sends_the_elf_and_logs_in_without_a_new_code)
