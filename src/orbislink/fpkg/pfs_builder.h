@@ -29,6 +29,8 @@ struct FsFile
 	// Only differs from size for the PFSC-wrapped inner image.
 	uint64_t compressedSize = 0;
 	bool compressed = false;
+	// Not 0: an entry of the PKG with this id, so left out of the image.
+	uint32_t entryId = 0;
 	// Fills `length` bytes from `offset` of the file; throws on failure.
 	std::function<void(uint64_t offset, uint8_t *out, size_t length)> read;
 
@@ -62,8 +64,13 @@ struct PfsOptions
 };
 
 // Is this sce_sys file one the PKG keeps as an entry of its own (and so
-// outside the filesystem)? Returns its entry id, or 0.
-uint32_t pkgEntryIdForName(const std::string &name);
+// outside the filesystem)? Its path is from sce_sys, "icon0.png" or
+// "trophy/trophy00.trp". Returns its entry id, or 0.
+uint32_t pkgEntryIdForName(const std::string &path);
+
+// Every folder below `dir`, in the order LibOrbisPkg walks a tree: a
+// folder's children first, then each child's own descendants.
+void allChildrenDirs(FsDir &dir, std::vector<FsDir *> &out);
 
 struct PfsLayout;
 

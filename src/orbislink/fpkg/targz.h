@@ -21,8 +21,9 @@ using TarDestination = std::function<std::string(const std::string &path, uint64
 // Progress in bytes of the archive read so far; returning false cancels.
 using TarProgress = std::function<bool(uint64_t read, uint64_t total)>;
 
+// An archive that would unpack to more than `maxUnpacked` bytes is refused.
 bool extractTarGz(const std::string &archivePath, const TarDestination &destination,
-	const TarProgress &progress, std::string *error);
+	const TarProgress &progress, std::string *error, uint64_t maxUnpacked = 2ull << 30);
 
 // The plain inflater, exposed for the tests: decompresses a gzip stream held
 // in memory, handing the output to `sink` as it comes.

@@ -144,6 +144,7 @@ ShelfTile {
         ToolTip.text: (card.game.bootFile || "").length > 0
                       ? qsTr("This disc starts %1, not a game: a disc of software or a tool (PS2 Linux, a demo "
                              + "disc…). There is no game in it to convert.").arg(card.game.bootFile)
+                      : (card.game.problem || "").length > 0 ? card.game.problem
                       : qsTr("No emulator for this game yet: it can be sent as it is, not converted")
     }
 

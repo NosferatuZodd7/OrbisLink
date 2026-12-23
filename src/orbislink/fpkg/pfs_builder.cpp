@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 #include "orbislink/fpkg/pfs_builder.h"
 
+#include "orbislink/common/tr.h"
+
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -76,7 +78,7 @@ FsDir *FsDir::makeDirs(const std::string &path)
 	return d;
 }
 
-uint32_t pkgEntryIdForName(const std::string &name)
+uint32_t pkgEntryIdForName(const std::string &path)
 {
 	static const std::map<std::string, uint32_t> names = [] {
 		std::map<std::string, uint32_t> m = {
@@ -91,8 +93,12 @@ uint32_t pkgEntryIdForName(const std::string &name)
 			{"shareprivacyguardimage.png", 0x100E}, {"icon0.png", 0x1200}, {"pic0.png", 0x1220},
 			{"snd0.at9", 0x1240}, {"icon0.dds", 0x1280}, {"pic0.dds", 0x12A0},
 			{"pic1.dds", 0x12C0},
+			// Those in folders of sce_sys: OpenOrbis' LibOrbisPkg, commit
+			// 8b183bd (PKG/Enums.cs, PkgBuilder.cs, LGPL-3.0).
+			{"app/playgo-chunk.dat", 0x1008}, {"app/playgo-chunk.sha", 0x1009},
+			{"app/playgo-manifest.xml", 0x100A}, {"changeinfo/changeinfo.xml", 0x1260},
 		};
-		char buffer[32];
+		char buffer[40];
 		for(int i = 0; i < 31; ++i)
 		{
 			std::snprintf(buffer, sizeof buffer, "icon0_%02d.png", i);
@@ -103,11 +109,36 @@ uint32_t pkgEntryIdForName(const std::string &name)
 			m[buffer] = 0x1241 + i;
 			std::snprintf(buffer, sizeof buffer, "pic1_%02d.dds", i);
 			m[buffer] = 0x12C1 + i;
+			std::snprintf(buffer, sizeof buffer, "changeinfo/changeinfo_%02d.xml", i);
+			m[buffer] = 0x1261 + i;
+			for(int k = 0; k < 10; ++k)
+			{
+				std::snprintf(buffer, sizeof buffer, "keymap_rp/%02d/0%02d.png", i, k + 1);
+				m[buffer] = 0x1610 + 16 * i + k;
+			}
+		}
+		for(int i = 0; i < 10; ++i)
+		{
+			std::snprintf(buffer, sizeof buffer, "keymap_rp/0%02d.png", i + 1);
+			m[buffer] = 0x1600 + i;
+		}
+		for(int i = 0; i < 100; ++i)
+		{
+			std::snprintf(buffer, sizeof buffer, "trophy/trophy%02d.trp", i);
+			m[buffer] = 0x1400 + i;
 		}
 		return m;
 	}();
-	const auto it = names.find(name);
+	const auto it = names.find(path);
 	return it == names.end() ? 0 : it->second;
+}
+
+void allChildrenDirs(FsDir &dir, std::vector<FsDir *> &out)
+{
+	for(auto &d : dir.dirs)
+		out.push_back(d.get());
+	for(auto &d : dir.dirs)
+		allChildrenDirs(*d, out);
 }
 
 // ───────────────────────────────── layout
@@ -299,16 +330,6 @@ struct PfsLayout
 
 namespace {
 
-// The order LibOrbisPkg walks a tree in: a directory's children first, then
-// each child's own descendants.
-void allChildrenDirs(FsDir &dir, std::vector<FsDir *> &out)
-{
-	for(auto &d : dir.dirs)
-		out.push_back(d.get());
-	for(auto &d : dir.dirs)
-		allChildrenDirs(*d, out);
-}
-
 // Where a dirent goes that follows one ending at `pos`: a block keeps its last
 // 280 bytes free, so no entry crosses into the next.
 uint64_t direntPos(uint64_t pos, uint64_t bs)
@@ -344,7 +365,7 @@ PfsImage::PfsImage(FsDir &root, PfsOptions options)
 		allFiles.push_back(f.get());
 	for(FsDir *d : allDirs)
 		for(auto &f : d->files)
-			if(d->name != "sce_sys" || d->parent != &root_ || pkgEntryIdForName(f->name) == 0)
+			if(f->entryId == 0)
 				allFiles.push_back(f.get());
 
 	std::vector<FsDir *> dirsSorted = allDirs;
@@ -472,6 +493,14 @@ PfsImage::PfsImage(FsDir &root, PfsOptions options)
 		}
 	}
 	const uint64_t fptSize = l.fptMap.size() * 8;
+	// 12 blocks are set aside for each. How a console reads a longer table is
+	// not known, and the block after them is another file's.
+	// Above one block (8,192 paths) the inode lists each block, as LibOrbisPkg
+	// writes it. Its pull request 29 says that retail packages have the first
+	// block and then -1; left as it is until a console shows it matters.
+	if(fptSize > 12 * bs || l.collisionSize > 12 * bs)
+		throw std::runtime_error(QT_TRANSLATE_NOOP("Messages",
+			"There are too many files and folders for one package. Pack fewer of them."));
 
 	l.nodes.push_back({&root_, nullptr, l.uroot});
 	for(const Node &n : pathNodes)

@@ -29,6 +29,19 @@ struct PkgSource
 	// `rawDataOffset`. 0 for a file taken as it is.
 	uint32_t rawSectorSize = 0;
 	uint32_t rawDataOffset = 0;
+	// Or more or less than those 2048: 2352 of a 2448-byte sector leaves its
+	// subchannel out.
+	uint32_t rawDataSize = 2048;
+	// Or several stretches of files, one after the other: used instead of
+	// sourcePath when not empty. An empty path is that many zeros. The raw
+	// sector sizes above then count in the whole of them.
+	struct Part
+	{
+		std::string path;
+		uint64_t offset = 0;
+		uint64_t size = 0;
+	};
+	std::vector<Part> parts;
 };
 
 struct PkgRequest
@@ -40,6 +53,11 @@ struct PkgRequest
 	// "c_date=" of PUBTOOLINFO, as yyyyMMdd; an optional HHmmss adds c_time.
 	std::string creationDate;
 	std::string creationTime;
+	// The files in folders of sce_sys that a package can hold as entries of
+	// its own (trophy/, changeinfo/, keymap_rp/, app/) become entries. Off,
+	// they are plain files of the image. The PS1 emulator has such a file, and
+	// its packages work as they are: leave it off for converted discs.
+	bool systemFolders = false;
 	// Must include sce_sys/param.sfo.
 	std::vector<PkgSource> files;
 };

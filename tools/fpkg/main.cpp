@@ -24,6 +24,7 @@ int main(int argc, char **argv)
 	request.contentId = argv[2];
 	request.volumeTime = std::strtoll(argv[3], nullptr, 10);
 	request.creationDate = argv[4];
+	request.systemFolders = true;
 	for(int i = 5; i < argc; ++i)
 	{
 		const std::string arg = argv[i];

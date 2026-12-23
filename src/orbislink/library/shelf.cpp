@@ -369,10 +369,10 @@ ShelfItem quickItem(const ShelfEntry &entry)
 }
 
 std::set<std::string> cueTracks(FileSource &source, const std::vector<ShelfEntry> &entries, const DiscProbe &probe,
-	std::map<std::string, std::string> *trackOf)
+	std::map<std::string, std::vector<std::string>> *tracksOf)
 {
 	std::set<std::string> tracks;
-	if(!probe.cueTrack)
+	if(!probe.cueTracks)
 		return tracks;
 	for(const ShelfEntry &entry : entries)
 	{
@@ -381,18 +381,17 @@ std::set<std::string> cueTracks(FileSource &source, const std::vector<ShelfEntry
 		std::vector<uint8_t> text;
 		if(!source.read(entry.path, 0, 64 * 1024, &text))
 			continue;
-		const std::string track = probe.cueTrack(std::string(text.begin(), text.end()));
-		if(track.empty())
-			continue;
-		tracks.insert(toLower(track));
-		if(trackOf)
-			(*trackOf)[entry.name] = track;
+		const std::vector<std::string> named = probe.cueTracks(std::string(text.begin(), text.end()));
+		for(const std::string &track : named)
+			tracks.insert(toLower(track));
+		if(tracksOf)
+			(*tracksOf)[entry.name] = named;
 	}
 	return tracks;
 }
 
 ShelfItem identify(FileSource &source, const ShelfEntry &entry, const FolderIndex &folder, const DiscProbe &probe,
-	const std::string &cueTrack)
+	const std::vector<std::string> &cueTracks)
 {
 	ShelfItem item = quickItem(entry);
 	switch(item.kind)
@@ -479,7 +478,8 @@ ShelfItem identify(FileSource &source, const ShelfEntry &entry, const FolderInde
 			const ShelfEntry *image = &entry;
 			if(item.ext == ".cue")
 			{
-				image = cueTrack.empty() ? nullptr : folder.find(toLower(cueTrack));
+				// The data track is the first one.
+				image = cueTracks.empty() ? nullptr : folder.find(toLower(cueTracks[0]));
 				if(!image)
 				{
 					item.readable = false;
@@ -487,7 +487,10 @@ ShelfItem identify(FileSource &source, const ShelfEntry &entry, const FolderInde
 					break;
 				}
 				item.trackPath = image->path;
-				item.size = image->size;
+				item.size = 0;
+				for(const std::string &track : cueTracks)
+					if(const ShelfEntry *file = folder.find(toLower(track)))
+						item.size += file->size;
 			}
 			BlockReader reader = readerFor(source, image->path, image->size);
 			const DiscId disc = probe.inspect(image->name, image->size,
@@ -652,11 +655,10 @@ ShelfItem identify(FileSource &source, const ShelfEntry &entry, const std::vecto
 	const DiscProbe &probe)
 {
 	const FolderIndex folder(siblings);
-	std::map<std::string, std::string> trackOf;
+	std::map<std::string, std::vector<std::string>> tracksOf;
 	if(extensionOf(entry.name) == ".cue")
-		cueTracks(source, { entry }, probe, &trackOf);
-	const auto track = trackOf.find(entry.name);
-	return identify(source, entry, folder, probe, track == trackOf.end() ? std::string() : track->second);
+		cueTracks(source, { entry }, probe, &tracksOf);
+	return identify(source, entry, folder, probe, tracksOf[entry.name]);
 }
 
 std::vector<ShelfItem> readShelf(FileSource &source, const std::vector<ShelfEntry> &entries, const DiscProbe &probe,
@@ -664,8 +666,8 @@ std::vector<ShelfItem> readShelf(FileSource &source, const std::vector<ShelfEntr
 {
 	std::vector<ShelfItem> items;
 	const FolderIndex folder(entries);
-	std::map<std::string, std::string> trackOf;
-	const std::set<std::string> tracks = cueTracks(source, entries, probe, &trackOf);
+	std::map<std::string, std::vector<std::string>> tracksOf;
+	const std::set<std::string> tracks = cueTracks(source, entries, probe, &tracksOf);
 	for(const ShelfEntry &entry : entries)
 	{
 		if(cancel && *cancel)
@@ -673,8 +675,7 @@ std::vector<ShelfItem> readShelf(FileSource &source, const std::vector<ShelfEntr
 		if(!shownOnShelf(entry) || (!entry.directory && tracks.count(toLower(entry.name)))
 			|| isLaterPkgPart(entry, folder) || isLaterArchiveVolume(entry, folder))
 			continue;
-		const auto track = trackOf.find(entry.name);
-		items.push_back(identify(source, entry, folder, probe, track == trackOf.end() ? std::string() : track->second));
+		items.push_back(identify(source, entry, folder, probe, tracksOf[entry.name]));
 	}
 	return items;
 }
@@ -687,8 +688,8 @@ FolderPreview previewFolder(FileSource &source, const std::string &dir, const Di
 	if(!source.list(dir, &entries, nullptr))
 		return preview;
 	const FolderIndex folder(entries);
-	std::map<std::string, std::string> trackOf;
-	const std::set<std::string> tracks = cueTracks(source, entries, probe, &trackOf);
+	std::map<std::string, std::vector<std::string>> tracksOf;
+	const std::set<std::string> tracks = cueTracks(source, entries, probe, &tracksOf);
 	std::vector<const ShelfEntry *> shown;
 	std::vector<const ShelfEntry *> pictures;
 	for(const ShelfEntry &entry : entries)
@@ -724,8 +725,7 @@ FolderPreview previewFolder(FileSource &source, const std::string &dir, const Di
 		if(kind == Kind::Payload || kind == Kind::Archive || (kind != Kind::Folder && games.size() >= max))
 			continue;
 		++looked;
-		const auto track = trackOf.find(entry->name);
-		ShelfItem item = identify(source, *entry, folder, probe, track == trackOf.end() ? std::string() : track->second);
+		ShelfItem item = identify(source, *entry, folder, probe, tracksOf[entry->name]);
 		if(item.directory && !item.appFolder)
 		{
 			if(!hasFolder)
