@@ -163,6 +163,10 @@ already has a jailbreak and pairs this PC with it in one go
   and closes that connection. If a Bridge already answers that this PC is not
   paired with, it was started some other way: the app says to restart the
   console and connect NOVA from the app.
+- A Bridge that already answers and that this PC is paired with is only logged
+  in to, whatever its version: nothing is downloaded or sent, so an older NOVA
+  is not updated. To update it, restart the console, run the jailbreak and
+  connect NOVA again.
 - LAN access (`bridge.lan_enabled`) is merged into `/data/nova/config.json`
   over the jailbreak's FTP server: the old file is copied to
   `config.json.orbislink-backup` first, the merge keeps every other key, the
