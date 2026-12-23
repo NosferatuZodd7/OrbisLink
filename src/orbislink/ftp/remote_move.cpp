@@ -259,7 +259,7 @@ FtpResult moveOnConsole(FtpClient &ftp, const std::string &fromPath, const std::
 	{
 		FtpResult removed;
 		if(it->directory)
-			ftp.askFolder(at(*it), &removed);
+			ftp.askFolder(at(*it), &removed, true);
 		else
 			removed = ftp.removeFile(at(*it));
 		if(!removed.ok)
@@ -347,7 +347,7 @@ FtpResult removeOnConsole(FtpClient &ftp, const std::string &pathIn, bool isDire
 			return inside;
 	}
 	FtpResult emptied;
-	ftp.askFolder(path, &emptied);
+	ftp.askFolder(path, &emptied, true);
 	return emptied;
 }
 

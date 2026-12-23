@@ -1253,57 +1253,45 @@ struct Refusal
 	bool full = false;  // "not empty", and nothing else
 	bool link = false;  // "not a directory", and nothing else
 	bool busy = false;
-	bool other = false; // about another path, as far as can be seen
+	bool other = false; // perhaps about another path
 };
 
 Refusal readRefusal(const std::string &answer, const std::string &path)
 {
 	std::string said = std::regex_replace(trim(answer), std::regex("^[0-9]{3}[ -]"), "");
-	const auto has = [&said](const char *words) { return said.find(words) != std::string::npos; };
 	// The very path asked for, which some servers repeat, becomes one sign.
 	const char sign = '\x01';
 	const bool strange = said.find(sign) != std::string::npos;
 	for(size_t at = 0; (at = said.find(path, at)) != std::string::npos; ++at)
 		said.replace(at, path.size(), 1, sign);
 	said = toLower(said);
-	const bool repeats = has("\x01");
-	bool slash = false; // one that is not the end of that path, nor in "I/O error"
-	for(size_t at = 0; (at = said.find_first_of("/\\", at)) != std::string::npos; ++at)
-		slash = slash || at == 0 || (said[at - 1] != sign && !std::isalnum(static_cast<unsigned char>(said[at - 1])));
+	const auto has = [&said](const char *words) { return said.find(words) != std::string::npos; };
 	const bool saysFull = has("not empty"), saysLink = has("not a directory");
+	// Only the forms servers are known to use count, the whole answer to the
+	// letter: "Directory not empty", "PATH: Directory not empty", "ENOTEMPTY:
+	// directory not empty, rmdir 'PATH'"... Any other word may be a name or
+	// another path: "PATH: Two: Directory not empty" is about "PATH: Two".
+	static const std::regex known("(?:(?:enotempty|enotdir|error|\\[errno [0-9]+\\]|rmd|rmdir|remove|directory delete failed"
+		"|(?:can't|cannot|could not) (?:remove|delete)(?: (?:the )?(?:directory|dir))?|(?:the )?directory):? )*"
+		"(?:(?:\\x01/?(?::|,| -)|[\"'`(<\\[]\\x01/?[\"')>\\]](?::|,| -)?) (?:remove \\x01: )?(?:(?:the )?directory )?|\\x01/? )?"
+		"(?:is )?(?:not empty|not a directory)"
+		"\\.{0,2}(?: \\((?:os error |errno )?[0-9]+\\))?"
+		"(?:(?::|,)? (?:rmd |rmdir )?(?:\\x01/?|[\"'`(<\\[]\\x01/?[\"')>\\]])\\.?)?");
+	const bool clear = !strange && said.size() < 200 && std::regex_match(said, known);
 	Refusal is;
+	is.full = clear && saysFull;
+	is.link = clear && saysLink;
 	is.busy = has("busy");
-	bool clear = false;
-	if(repeats || slash)
-	{
-		// With a path, only the forms servers are known to use, to the letter:
-		// "PATH: Directory not empty", "ENOTEMPTY: directory not empty, rmdir
-		// 'PATH'"... "PATH: Two: Directory not empty" is about "PATH: Two".
-		static const std::regex known("(?:(?:enotempty|enotdir|error|rmd|rmdir|(?:the )?directory"
-			"|(?:can't|cannot|could not) (?:remove|delete)(?: directory)?):? )*"
-			"(?:\\x01/?(?:(?::|,| -) (?:directory )?| )|[\"'`(<\\[]\\x01/?[\"')>\\]](?::|,| -)? (?:directory )?)?"
-			"(?:is )?(?:not empty|not a directory)"
-			"\\.?(?: \\((?:os error |errno )?[0-9]+\\))?"
-			"(?:(?::|,)? (?:rmd |rmdir )?[\"'`(<\\[]?\\x01/?[\"')>\\]]?)?");
-		clear = said.size() < 200 && std::regex_match(said, known);
-	}
-	else if(saysFull != saysLink && !is.busy)
-	{
-		// With none, the last thing said: before another reason, it is a name.
-		const size_t end = saysFull ? said.rfind("not empty") + 9 : said.rfind("not a directory") + 15;
-		clear = std::none_of(said.begin() + static_cast<std::ptrdiff_t>(end), said.end(),
-			[](unsigned char c) { return std::isalpha(c) || c >= 0x80; })
-			|| std::regex_match(said.substr(end), std::regex("\\.? \\((?:os error|errno) [0-9]+\\)"));
-	}
-	is.full = clear && !strange && saysFull;
-	is.link = clear && !strange && saysLink;
-	is.other = slash || (repeats && !clear && (saysFull || saysLink));
+	// For the message alone: a slash that starts a path ("Input/output error" has none), or the words in no known form.
+	for(size_t at = 0; (at = said.find_first_of("/\\", at)) != std::string::npos; ++at)
+		is.other = is.other || at == 0 || (said[at - 1] != sign && !std::isalnum(static_cast<unsigned char>(said[at - 1])));
+	is.other = is.other || (!clear && saysFull != saysLink);
 	return is;
 }
 
 } // namespace
 
-FtpClient::FolderIs FtpClient::askFolder(const std::string &remotePath, FtpResult *why)
+FtpClient::FolderIs FtpClient::askFolder(const std::string &remotePath, FtpResult *why, bool emptied)
 {
 	const std::string path = normalizeRemotePath(remotePath);
 	std::string said;
@@ -1321,12 +1309,14 @@ FtpClient::FolderIs FtpClient::askFolder(const std::string &remotePath, FtpResul
 	const std::string text = full
 		? QT_TRANSLATE_NOOP("Messages", "Something the listing does not show is still in it, perhaps a link to a "
 			"drive that is not connected")
+		: emptied
+		? QT_TRANSLATE_NOOP("Messages", "What was in it was deleted, but the console did not delete the folder itself")
 		: link
 		? QT_TRANSLATE_NOOP("Messages", "It is a link the console did not delete; what it leads to was not touched")
 		: is.other
-		? QT_TRANSLATE_NOOP("Messages", "The console's answer seems to be about another path, perhaps the real one of a "
-			"folder reached through a link: nothing in it was touched. Open the folder by its real path and delete, "
-			"move or change it there")
+		? QT_TRANSLATE_NOOP("Messages", "The console's answer may be about another path, perhaps the real one of a "
+			"folder reached through a link: nothing in it was touched. If so, open the folder by its real path and "
+			"delete, move or change it there")
 		: is.busy
 		? QT_TRANSLATE_NOOP("Messages", "It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing "
 			"in it was touched. Unmount it first")
