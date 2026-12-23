@@ -227,11 +227,18 @@ ORBISLINK_TEST(words_from_outside_do_not_forge_a_line_of_the_log)
 	Logger::instance().setLevel(LogLevel::Info);
 	Logger::instance().setConsoleOutput(false);
 	logInfo("a NOVA Bridge 0.1.0\r\n2026-12-23 [INFO] forged");
+	const std::string line = Logger::instance().recent(1).at(0);
+	// What else some viewers break a line at (\v, \f, U+0085, U+2028, U+2029), and a terminal's ESC.
+	logInfo("one\v \f \xC2\x85 \xE2\x80\xA8 \xE2\x80\xA9 \x1B[2Jtwo\t\xC3\x85 \xE2\x80\xA6");
+	const std::string marks = Logger::instance().recent(1).at(0);
+	logInfo("pass\rword=hunter2");
+	const std::string split = Logger::instance().recent(1).at(0);
 	Logger::instance().setConsoleOutput(true);
 	Logger::instance().setLevel(LogLevel::Off);
-	const std::string line = Logger::instance().recent(1).at(0);
 	CHECK(line.find("a NOVA Bridge 0.1.0\n    2026-12-23 [INFO] forged") != std::string::npos);
 	CHECK(line.find('\r') == std::string::npos);
+	CHECK(marks.find("] one     [2Jtwo\t\xC3\x85 \xE2\x80\xA6") != std::string::npos);
+	CHECK(split.find("hunter2") == std::string::npos);
 }
 
 ORBISLINK_TEST(wizard_only_appears_the_first_time)

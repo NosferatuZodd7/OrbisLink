@@ -111,10 +111,20 @@ void Logger::log(LogLevel level, const std::string &message)
 
 	// Only a new message starts at the margin, with its time: words from a
 	// console or a server cannot pass for a line of this log.
+	// What else some viewers break a line at, and ESC, is left out before the
+	// redaction, so that it splits no name either (U+0085, U+2028, U+2029 last).
+	static const std::string dropped[] = { "\r", "\v", "\f", "\x1B", "\xC2\x85", "\xE2\x80\xA8", "\xE2\x80\xA9" };
+	std::string plain;
+	for(const char c : message)
+	{
+		plain += c;
+		for(const std::string &mark : dropped)
+			if(endsWith(plain, mark))
+				plain.resize(plain.size() - mark.size());
+	}
 	std::string safe;
-	for(const char c : redactSensitive(message))
-		if(c != '\r')
-			safe += c == '\n' ? std::string("\n    ") : std::string(1, c);
+	for(const char c : redactSensitive(plain))
+		safe += c == '\n' ? std::string("\n    ") : std::string(1, c);
 	const std::string line = std::string(stamp) + " [" + logLevelName(level) + "] " + safe + "\n";
 
 	if(console_)
