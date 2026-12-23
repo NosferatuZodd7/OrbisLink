@@ -755,8 +755,8 @@ ORBISLINK_TEST(the_kept_file_is_checked_again_and_replaced_whole)
 	CHECK(elf.empty());
 	CHECK(!novaElfKept("ps5", setup.kept));
 	// Another file and its note, both rewritten: not the hash pinned for that release.
-	const auto note = [](const std::string &protocol, const std::string &bytes) {
-		return nlohmann::json { { "name", "nova-hen-ps5" }, { "tag", "v0.1.0-dev.2" }, { "version", "0.1.0-dev.2" },
+	const auto note = [](const std::string &protocol, const std::string &bytes, const std::string &tag = "v0.1.0-dev.2") {
+		return nlohmann::json { { "name", "nova-hen-ps5" }, { "tag", tag }, { "version", "0.1.0-dev.2" },
 			{ "protocol", protocol }, { "size", bytes.size() }, { "sha256", sha256Hex(bytes) } }.dump();
 	};
 	CHECK(setup.newest(&elf) == NovaSetupError::None);
@@ -764,6 +764,13 @@ ORBISLINK_TEST(the_kept_file_is_checked_again_and_replaced_whole)
 	write(setup.kept + "/nova-hen-ps5.json", note("1.0", kPs5 + "3"));
 	CHECK(keptNovaElf("ps5", setup.deps().release, &elf).error == NovaSetupError::NoKeptFile);
 	CHECK(!novaElfKept("ps5", setup.kept));
+	// The right file under a tag this PC never downloaded.
+	for(const std::string tag : { "v0.1.0-dev.7", "v0.1.0-dev.2\n2026-12-23 [INFO] forged", "" })
+	{
+		CHECK(setup.newest(&elf) == NovaSetupError::None);
+		write(setup.kept + "/nova-hen-ps5.json", note("1.0", kPs5 + "2", tag));
+		CHECK(keptNovaElf("ps5", setup.deps().release, &elf).error == NovaSetupError::NoKeptFile);
+	}
 	// Kept by a version of the app that spoke another protocol: not used.
 	CHECK(setup.newest(&elf) == NovaSetupError::None);
 	write(setup.kept + "/nova-hen-ps5.json", note("2.0", kPs5 + "2"));

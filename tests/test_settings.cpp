@@ -222,6 +222,18 @@ ORBISLINK_TEST(logs_carry_no_sensitive_data)
 	CHECK(plain.find("secret") == std::string::npos);
 }
 
+ORBISLINK_TEST(words_from_outside_do_not_forge_a_line_of_the_log)
+{
+	Logger::instance().setLevel(LogLevel::Info);
+	Logger::instance().setConsoleOutput(false);
+	logInfo("a NOVA Bridge 0.1.0\r\n2026-12-23 [INFO] forged");
+	Logger::instance().setConsoleOutput(true);
+	Logger::instance().setLevel(LogLevel::Off);
+	const std::string line = Logger::instance().recent(1).at(0);
+	CHECK(line.find("a NOVA Bridge 0.1.0\n    2026-12-23 [INFO] forged") != std::string::npos);
+	CHECK(line.find('\r') == std::string::npos);
+}
+
 ORBISLINK_TEST(wizard_only_appears_the_first_time)
 {
 	// By default the wizard must appear; after running once, never

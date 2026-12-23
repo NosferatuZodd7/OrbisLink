@@ -12,6 +12,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QUrl>
 #include <QVariantMap>
 
@@ -384,6 +385,17 @@ ORBISLINK_TEST(cancel_stops_the_download_and_the_console_is_never_touched)
 	CHECK(nova.message().isEmpty() && !nova.messageIsError() && !nova.cancellable());
 	CHECK_EQ(ftp.count("USER"), 0);
 	CHECK(settings.payloadPins.empty() && nova.pairedConsoles().isEmpty());
+
+	// Quitting the app is a Cancel too.
+	downloading = false;
+	nova.connectNova("", "127.0.0.1", ftp.port(), true);
+	CHECK(waitFor([&]() { return downloading.load(); }));
+	timer.restart();
+	QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+	QCoreApplication::exec();
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	CHECK(timer.elapsed() < 3000);
+	CHECK_EQ(ftp.count("USER"), 0);
 
 	// Once the console is being changed it says that it goes on, and then how it went.
 	ftp.makeFolder("/data/nova");

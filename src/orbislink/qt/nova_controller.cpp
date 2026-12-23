@@ -10,6 +10,7 @@
 #include "orbislink/providers/nova_probe.h"
 #endif
 
+#include <QCoreApplication>
 #include <QUrl>
 #include <QVariantMap>
 
@@ -158,6 +159,8 @@ NovaCredentialStore store()
 NovaController::NovaController(Host host, QObject *parent) : QObject(parent), host_(std::move(host))
 {
 	loadPaired();
+	// Quitting while it still says "Cancel" cancels: what runs could otherwise change the console on the way out.
+	connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, &NovaController::cancelSetup);
 }
 
 NovaController::~NovaController()
@@ -460,7 +463,7 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 					return;
 				cancellable_ = stage == NovaSetupStage::Checking || stage == NovaSetupStage::Downloading;
 				say(cancellable_ ? stageText(stage)
-								 : stageText(stage) + QLatin1Char(' ') + tr("It goes on even if you close this window."),
+								 : stageText(stage) + QLatin1Char(' ') + tr("It goes on even if you close this window: keep OrbisLink open until it ends."),
 					false);
 			});
 		};

@@ -318,10 +318,13 @@ NovaSetupResult keptNovaElf(const std::string &console, const NovaReleaseDeps &d
 		return fail(NovaSetupError::NoKeptFile, "no NOVA file is kept on this PC for this console");
 	const std::string path = elfPath(console, folder, result.release.checksum);
 	std::string bytes = readFile(path);
-	std::string why = "its size changed";
-	if(static_cast<int64_t>(bytes.size()) != size || !isElf(bytes)
-		|| !payloads::matchesChecksum(result.release, bytes, &why)
-		|| !payloads::keepsItsPin(deps.pins, result.release, &why))
+	std::string why = "its size or its release changed";
+	// The hash pinned for that very tag when it was downloaded: the note beside the file is only a note.
+	const auto pins = deps.pins.find(result.release.name);
+	const bool pinned = pins != deps.pins.end() && pins->second.count(result.release.tag)
+		&& pins->second.at(result.release.tag) == result.release.checksum;
+	if(!pinned || static_cast<int64_t>(bytes.size()) != size || !isElf(bytes)
+		|| !payloads::matchesChecksum(result.release, bytes, &why))
 	{
 		// Nothing to go back to: the next Reconnect downloads it again.
 		std::error_code ignored;

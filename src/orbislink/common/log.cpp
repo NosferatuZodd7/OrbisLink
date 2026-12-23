@@ -109,7 +109,12 @@ void Logger::log(LogLevel level, const std::string &message)
 	std::snprintf(stamp, sizeof(stamp), "%04d-%02d-%02d %02d:%02d:%02d.%03d", tm.tm_year + 1900,
 		tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec, static_cast<int>(millis));
 
-	const std::string safe = redactSensitive(message);
+	// Only a new message starts at the margin, with its time: words from a
+	// console or a server cannot pass for a line of this log.
+	std::string safe;
+	for(const char c : redactSensitive(message))
+		if(c != '\r')
+			safe += c == '\n' ? std::string("\n    ") : std::string(1, c);
 	const std::string line = std::string(stamp) + " [" + logLevelName(level) + "] " + safe + "\n";
 
 	if(console_)

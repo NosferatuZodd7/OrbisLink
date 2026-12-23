@@ -60,7 +60,7 @@ NovaSetupResult readLocalElf(const std::string &path, std::vector<uint8_t> *elf)
 	}
 	Sha256 hash;
 	hash.update(elf->data(), elf->size());
-	logInfo("Connect NOVA: sending a NOVA ELF picked on this PC, SHA-256 " + hash.hex() + ", "
+	logInfo("Connect NOVA: the NOVA ELF picked on this PC has the SHA-256 " + hash.hex() + ", "
 		+ std::to_string(elf->size()) + " bytes.");
 	return NovaSetupResult();
 }
