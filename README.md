@@ -7,7 +7,7 @@ A desktop app that brings together, in one window, **Remote Play** for a PS4
 or PS5, **installing .pkg files by drag and drop**, and an **FTP client** for
 the console.
 
-> **Status:** stable **v1.4.3**. Remote Play works on real PS4 and PS5
+> **Status:** stable **v1.4.4**. Remote Play works on real PS4 and PS5
 > consoles (discovery, registration, 1080p/60 video, sound, microphone,
 > controller and keyboard). Installing pkg files and FTP need a PS4 with
 > GoldHEN, or a PS5 with a jailbreak that provides them (etaHEN). Besides
@@ -25,7 +25,7 @@ How they fit together: [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md).
 
 ## Status
 
-There are two versions: the **stable** one (v1.4.3, on `main`) and the
+There are two versions: the **stable** one (v1.4.4, on `main`) and the
 **beta** (test builds from the `beta` branch, `vX.Y.Z-dev.N`), where new work
 lands first. The app is made for the PS4 and the PS5 alike. To try the beta:
 **Settings → Updates → Testing (branch builds)**, or a pre-release from the
@@ -38,7 +38,7 @@ Releases page.
 | 🚧 | In development |
 | — | Does not apply |
 
-### Stable (v1.4.3)
+### Stable (v1.4.4)
 
 | Feature | PS4 | PS5 |
 |---|---|---|
@@ -91,8 +91,8 @@ Releases page.
 
 ### New in the beta
 
-Nothing yet: what was in the beta is the stable v1.4.3 above. New work
-lands in the beta first, and shows here.
+New work lands in the beta first. What it has that v1.4.4 does not is in the
+[beta's own README](https://github.com/NosferatuZodd7/OrbisLink/blob/beta/README.md#new-in-the-beta).
 
 Everything still missing, and why, is in
 [What is missing, and why](#limitations).
