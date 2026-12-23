@@ -296,6 +296,9 @@ public:
 	// How to reach the console's FTP right now, for whoever needs a
 	// connection of its own (the save vault).
 	FtpClient::Config ftpClientConfig() const;
+	// The ids of the transfers panel's tasks, waiting or done: an image's
+	// staging part under one of them is kept (for Retry).
+	std::set<std::string> queueTaskIds() const;
 	// The same for any saved console (its address): the one in use as
 	// above, another on its own address and its kind's FTP port.
 	FtpClient::Config ftpClientConfigFor(const std::string &address) const;
