@@ -507,7 +507,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build-windows/curl-install
-          key: curl-mingw-8_11_1-${{ runner.os }}
+          key: curl-mingw-8_11_1-${{ hashFiles('scripts/ci-packages.sh') }} # the compiler that builds it
       - name: Build and package (CLI + interface + installer)
         run: ORBISLINK_GUI_DIR="$PWD/gui-payload" ./scripts/build-windows.sh
         env:

@@ -236,7 +236,8 @@ def main() -> None:
     code, took = run(environment)
     check(f"with only a slow mirror the step fails, after three tries ({took:.1f} s)",
           code != 0 and not installed() and 3 * LIMIT <= took < 6 * LIMIT)
-    left = subprocess.run(["pgrep", "-f", MIRRORS], capture_output=True, text=True).stdout
+    # Whatever the script starts has this folder in its environment.
+    left = subprocess.run(f"grep -ls '{ROOT}' /proc/[0-9]*/environ", shell=True, capture_output=True, text=True).stdout
     check("no apt is left behind", not left)
 
 
