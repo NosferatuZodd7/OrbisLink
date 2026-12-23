@@ -239,6 +239,10 @@ if(TARGET orbislink-gui)
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-nova;XDG_CONFIG_HOME=${gui_home}-nova/config"
 		PASS_REGULAR_EXPRESSION "Connect NOVA: ${connect_nova}\n"
 		TIMEOUT 60)
+	if(NOT TARGET orbislink_nova)
+		add_test(NAME gui_connect_nova_compiled_out COMMAND ${CMAKE_COMMAND} -DBINARY=$<TARGET_FILE:orbislink-gui>
+			-DREPOSITORIES=NosferatuZodd7/NOVA-HEN -P ${CMAKE_CURRENT_SOURCE_DIR}/no_payload_fetch.cmake)
+	endif()
 	# The console's environment likewise: exactly when ORBISLINK_WITH_CONSOLE_ENV is on.
 	if(ORBISLINK_WITH_CONSOLE_ENV)
 		set(console_env "offered")

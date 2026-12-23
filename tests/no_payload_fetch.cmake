@@ -2,8 +2,12 @@
 #
 # A build without ORBISLINK_WITH_PAYLOAD_FETCH (the stable releases) has none
 # of it: the app holds no address of Titan Core's or kstuff-lite's releases.
-#   cmake -DBINARY=<orbislink-gui> -P no_payload_fetch.cmake
-file(STRINGS "${BINARY}" found REGEX "api\\.github\\.com/repos/(EchoStretch/kstuff-lite|devchmod/TITAN-CORE)")
+# Nor of NOVA-HEN's (REPOSITORIES), without ORBISLINK_WITH_NOVA.
+#   cmake -DBINARY=<orbislink-gui> [-DREPOSITORIES=<regex>] -P no_payload_fetch.cmake
+if(NOT REPOSITORIES)
+	set(REPOSITORIES "EchoStretch/kstuff-lite|devchmod/TITAN-CORE")
+endif()
+file(STRINGS "${BINARY}" found REGEX "api\\.github\\.com/repos/(${REPOSITORIES})")
 if(found)
 	message(FATAL_ERROR "The app holds the bypass tools' release addresses, so it was built with them: ${found}")
 endif()
