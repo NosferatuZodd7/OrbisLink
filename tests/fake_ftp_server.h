@@ -178,6 +178,12 @@ public:
 		const auto it = modes_.find(path);
 		return it == modes_.end() ? std::string() : it->second;
 	}
+	// Each DELE and RMD refused, with what was answered: "RMD /x: 550 ...".
+	std::vector<std::string> refusals() const
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		return refusals_;
+	}
 	// Bytes received by STOR and APPE, all files together.
 	int64_t received() const { return received_.load(); }
 
@@ -287,7 +293,8 @@ private:
 
 	// Why the system refuses to delete what is there, "" when it does not:
 	// remove() for DELE, which takes a file, a link or an empty folder, and
-	// rmdir() for RMD, as ftpsrv has them.
+	// rmdir() for RMD, as ftpsrv has them; the words for a folder with
+	// something in it are those of ftpsrv on a PS4.
 	std::string deleted(const std::string &path, bool rmdir)
 	{
 		if(links_.count(path))
@@ -303,7 +310,7 @@ private:
 		if(std::any_of(files_.begin(), files_.end(), [&](const auto &entry) { return inside(entry.first); })
 			|| std::any_of(links_.begin(), links_.end(), [&](const auto &entry) { return inside(entry.first); })
 			|| std::any_of(folders_.begin(), folders_.end(), inside))
-			return "Directory not empty";
+			return rmdir ? "Directory not empty" : "Operation not permitted";
 		if(faults_.ps4 && !rmdir)
 			return "Operation not permitted";
 		folders_.erase(path);
@@ -635,7 +642,10 @@ private:
 				if(faults.ps4 && !why.empty())
 					why = verb == "DELE" ? "Could not delete the file." : why == "Directory not empty"
 						? "Directory is not empty." : "Could not delete the directory.";
-				reply(client, why.empty() ? "250 deleted" : (faults.later ? "450 " : "550 ") + (faults.ownWords ? std::string("no") : why));
+				const std::string answer = why.empty() ? "250 deleted" : (faults.later ? "450 " : "550 ") + (faults.ownWords ? std::string("no") : why);
+				if(!why.empty())
+					refusals_.push_back(verb + " " + path + ": " + answer);
+				reply(client, answer);
 			}
 			else if(verb == "SITE" && argument.rfind("CHMOD ", 0) == 0)
 			{
@@ -677,6 +687,7 @@ private:
 	std::set<std::string> mounts_;             // of folders_, those something is mounted on
 	std::map<std::string, std::string> modes_; // what SITE CHMOD set, of what a link leads to
 	std::vector<std::string> log_;
+	std::vector<std::string> refusals_;
 };
 
 } // namespace orbislink::test
