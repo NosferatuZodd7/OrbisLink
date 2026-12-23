@@ -235,8 +235,8 @@ class FtpSession(threading.Thread):
             try:
                 os.remove(path)
                 self.send("250 File deleted")
-            except OSError:
-                self.send("550 Could not delete")
+            except OSError as error:
+                self.send(f"550 {os.strerror(error.errno)}")
         elif command == "MKD":
             try:
                 os.makedirs(self.local_path(argument), exist_ok=False)
@@ -247,8 +247,10 @@ class FtpSession(threading.Thread):
             try:
                 os.rmdir(self.local_path(argument))
                 self.send("250 Folder deleted")
-            except OSError:
-                self.send("550 Could not delete")
+            except OSError as error:
+                # ftpsrv's words: "Directory not empty" for a folder, "Not a
+                # directory" for a link, which its listing shows as a folder.
+                self.send(f"550 {os.strerror(error.errno)}")
         elif command == "RNFR":
             self.rename_from = self.local_path(argument)
             self.send("350 Please specify the new name")

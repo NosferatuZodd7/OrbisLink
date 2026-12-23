@@ -35,7 +35,11 @@ public:
 	virtual bool makeDirectory(const std::string &dir) = 0;
 	virtual bool rename(const std::string &from, const std::string &to, std::string *error) = 0;
 	virtual bool removeFile(const std::string &path, std::string *error) = 0;
-	virtual bool removeDirectory(const std::string &path, std::string *error) = 0;
+	// FtpClient's: only when `full` may what is in a listed folder be deleted.
+	virtual bool removeFolderOrLink(const std::string &path, std::string *error, bool *full) = 0;
+	// Whether a listed folder with something in it is a real one, not a link
+	// or a mounted folder: only then may what is in it be moved.
+	virtual bool isRealFolder(const std::string &path) = 0;
 	// False when the server does not do SITE CHMOD.
 	virtual bool chmod(const std::string &path, const std::string &mode, std::string *error) = 0;
 };

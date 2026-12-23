@@ -10,6 +10,7 @@ set(ORBISLINK_TESTS
 	test_install_queue
 	test_upload_staging
 	test_ftp_listing
+	test_remote_move
 	test_providers
 	test_settings
 	test_console_probe

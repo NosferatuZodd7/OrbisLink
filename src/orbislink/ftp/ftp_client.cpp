@@ -1212,6 +1212,57 @@ FtpResult FtpClient::removeDirectory(const std::string &remotePath)
 	});
 }
 
+FtpResult FtpClient::tryRemoval(const std::string &verb, const std::string &path, std::string *said)
+{
+	if(!isWriteAllowed(path))
+		return FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "Protected system area: turn on Advanced "
+			"mode in the settings."));
+	return withRetries(verb + " " + path, [&]() -> FtpResult {
+		// "*": a refusal, the usual answer here, does not cost the connection.
+		const FtpResult sent = command("*" + verb + " " + path, said);
+		if(!sent.ok || startsWith(*said, "2"))
+			return sent;
+		FtpResult refused = FtpResult::failure(*said);
+		refused.final = startsWith(*said, "5");
+		return refused;
+	});
+}
+
+FtpClient::FolderIs FtpClient::askFolder(const std::string &remotePath, FtpResult *why)
+{
+	std::string said;
+	*why = tryRemoval("RMD", normalizeRemotePath(remotePath), &said);
+	if(why->ok)
+		return FolderIs::Gone;
+	if(!why->final)
+		return FolderIs::Unsure;
+	const std::string words = toLower(said);
+	if(words.find("not empty") != std::string::npos)
+		return FolderIs::Full;
+	const bool link = words.find("not a directory") != std::string::npos;
+	const std::string text = link
+		? QT_TRANSLATE_NOOP("Messages", "It is a link the console did not delete; what it leads to was not touched")
+		: words.find("busy") != std::string::npos
+		? QT_TRANSLATE_NOOP("Messages", "It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing "
+			"in it was touched. Unmount it first")
+		: QT_TRANSLATE_NOOP("Messages", "The console did not say whether it is a folder or a link: nothing in it "
+			"was touched");
+	why->message = text + " (" + said + ")";
+	return link ? FolderIs::Link : FolderIs::Unsure;
+}
+
+FtpResult FtpClient::removeFolderOrLink(const std::string &remotePath, bool *full)
+{
+	*full = false;
+	std::string said;
+	const FtpResult link = tryRemoval("DELE", normalizeRemotePath(remotePath), &said);
+	if(link.ok || !link.final)
+		return link;
+	FtpResult why;
+	*full = askFolder(remotePath, &why) == FolderIs::Full;
+	return why;
+}
+
 FtpResult FtpClient::rename(const std::string &fromPath, const std::string &toPath)
 {
 	const std::string from = normalizeRemotePath(fromPath);

@@ -14,7 +14,9 @@ namespace orbislink {
 // server answers 550 — and none has a copy command either. Then it is copied
 // through this PC: each file downloaded into `scratchDir`, sent to its new
 // place and its size checked there; only when all of it is in place is the
-// original deleted. Nothing is overwritten: when `to` is taken, the move is
+// original deleted — of a link, the link: what it leads to was copied, and
+// stays. A mounted folder is refused before anything is copied. Nothing is
+// overwritten: when `to` is taken, the move is
 // refused. `progress` counts each byte twice (down, then up); returning
 // false cancels, and the original stays as it was. `throughPc` says which
 // way it went.
@@ -34,10 +36,10 @@ FtpResult chmodOnConsole(FtpClient &ftp, const std::string &path, bool isDirecto
 
 // A file or folder of the console with everything in it: what is in a
 // folder goes first (a console's server refuses RMD for a folder that is not
-// empty), then the folder. `progress` gets the entries deleted and how many
-// there are; returning false stops, and what is left stays.
-FtpResult removeOnConsole(FtpClient &ftp, const std::string &path, bool isDirectory,
-	const std::function<bool(int done, int total)> &progress = nullptr);
+// empty), then the folder. A link goes as a link, and what it leads to stays; at
+// a mounted folder, or one the console says nothing clear of, it stops with an
+// error (FtpClient::askFolder).
+FtpResult removeOnConsole(FtpClient &ftp, const std::string &path, bool isDirectory);
 
 // Everything under a folder of the console: its files (path and size, and
 // where each goes under `localRoot` on this PC) and its folders, the top
