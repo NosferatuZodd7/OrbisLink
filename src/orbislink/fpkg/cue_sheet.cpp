@@ -182,7 +182,7 @@ std::string timeText(uint32_t sectors)
 std::string lastComponent(const std::string &name)
 {
 	std::string last = name.substr(name.find_last_of("/\\") + 1);
-	if(last.size() > 2 && last[1] == ':') // "C:Game.bin"
+	while(last.size() > 2 && last[1] == ':') // "C:Game.bin", or "C:C:Game.bin"
 		last.erase(0, 2);
 	return last == "." || last == ".." ? std::string() : last;
 }
@@ -338,6 +338,13 @@ std::vector<std::string> cueFileNames(const std::string &cueText)
 			names.push_back(name);
 	}
 	return names;
+}
+
+std::string writtenPath(const std::string &listPath, const std::string &written)
+{
+	std::string name = toUtf8(written);
+	std::replace(name.begin(), name.end(), '\\', '/');
+	return (fs::u8path(listPath).parent_path() / fs::u8path(name)).lexically_normal().u8string();
 }
 
 std::string resolveCueFile(const std::string &cuePath, const std::string &written)

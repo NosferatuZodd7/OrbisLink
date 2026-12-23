@@ -532,6 +532,13 @@ void makeSet(std::vector<DiscInfo> &found, const std::vector<size_t> &order, con
 // A playlist beside the discs says which they are, and in what order.
 void groupByPlaylist(std::vector<DiscInfo> &found, const std::string &playlist)
 {
+	const auto indexOf = [&found](const std::string &path) {
+		size_t i = 0;
+		while(i < found.size() && !sameFile(found[i].path, path)
+			&& !sameFile(fs::u8path(found[i].listedPath).lexically_normal().u8string(), path))
+			++i;
+		return i;
+	};
 	std::vector<size_t> order;
 	const std::string text = readCueText(playlist);
 	for(size_t pos = 0; pos < text.size();)
@@ -543,12 +550,10 @@ void groupByPlaylist(std::vector<DiscInfo> &found, const std::string &playlist)
 			line.erase(0, 3);
 		if(line.empty() || line[0] == '#')
 			continue;
-		const std::string path = resolveCueFile(playlist, line);
-		size_t i = 0;
-		while(i < found.size() && !sameFile(found[i].path, path)
-			&& !sameFile(fs::u8path(found[i].listedPath).lexically_normal().u8string(), path))
-			++i;
-		if(path.empty() || i == found.size() || !isGroupable(found[i]) || std::count(order.begin(), order.end(), i) > 0)
+		size_t i = indexOf(writtenPath(playlist, line));
+		if(i == found.size())
+			i = indexOf(resolveCueFile(playlist, line));
+		if(i == found.size() || !isGroupable(found[i]) || std::count(order.begin(), order.end(), i) > 0)
 			return;
 		order.push_back(i);
 	}
