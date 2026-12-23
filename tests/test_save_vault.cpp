@@ -46,6 +46,8 @@ public:
 		// Like a console: what is written gets the time it was written.
 		written_[remote] = "Oct 04 0" + std::to_string(++writes_ % 10) + ":00";
 		std::error_code failure;
+		// Removed first: mingw's copy_file refuses to replace a file that is there.
+		fs::remove(at(remote), failure);
 		fs::copy_file(local, at(remote), fs::copy_options::overwrite_existing, failure);
 		if(failure && error)
 			*error = failure.message();

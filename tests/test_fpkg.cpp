@@ -494,8 +494,9 @@ ORBISLINK_TEST(a_ps2_disc_becomes_a_ps2_classic)
 	for(const char *f : {"eboot.bin", "ps2-emu-compiler.self", "docs/revision.h", "lua_include/own.lua",
 			"sce_sys/icon0.png", "sce_sys/pic1.png", "config-emu-ps4.txt"})
 		CHECK(std::find(t.begin(), t.end(), f) != t.end());
-	CHECK_EQ(source(request, "lua_include/common.lua")->sourcePath, (emuDir / "lua_include/common.lua").u8string());
-	CHECK_EQ(source(request, "sce_sys/icon0.png")->sourcePath, (emuDir / "emus/Jak v2/sce_sys/icon0.png").u8string());
+	// As paths, not strings: on Windows the source path has native separators.
+	CHECK_EQ(fs::u8path(source(request, "lua_include/common.lua")->sourcePath), emuDir / "lua_include/common.lua");
+	CHECK_EQ(fs::u8path(source(request, "sce_sys/icon0.png")->sourcePath), emuDir / "emus/Jak v2/sce_sys/icon0.png");
 	CHECK_EQ(t.back(), std::string("image/disc01.iso"));
 	CHECK_EQ(std::count(t.begin(), t.end(), "sce_sys/param.sfo"), 1);
 

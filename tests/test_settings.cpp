@@ -228,7 +228,10 @@ ORBISLINK_TEST(console_list)
 	// unknown.
 	Settings withType;
 	withType.consoles = { { "Bedroom", "10.0.0.9", "ps5" } };
-	CHECK_EQ(Settings::fromJson(withType.toJson()).consoles[0].type, std::string("ps5"));
+	// Each read kept in a local: CHECK_EQ binds a reference, and one into a
+	// temporary's vector would dangle.
+	const Settings typed = Settings::fromJson(withType.toJson());
+	CHECK_EQ(typed.consoles[0].type, std::string("ps5"));
 	const Settings odd = Settings::fromJson(
 		R"({"consoles":[{"name":"X","address":"10.0.0.7","type":"xbox"}]})");
 	CHECK(odd.consoles[0].type.empty());
@@ -252,7 +255,8 @@ ORBISLINK_TEST(console_list)
 	entry.address = "10.0.0.3";
 	entry.hostId = "AABBCCDDEEFF";
 	withHost.consoles = { entry };
-	CHECK_EQ(Settings::fromJson(withHost.toJson()).consoles[0].hostId, std::string("AABBCCDDEEFF"));
+	const Settings hosted = Settings::fromJson(withHost.toJson());
+	CHECK_EQ(hosted.consoles[0].hostId, std::string("AABBCCDDEEFF"));
 	CHECK(Settings::fromJson(withType.toJson()).consoles[0].hostId.empty());
 
 	// The preferred start: FTP is kept; Remote Play is the default and
@@ -263,7 +267,8 @@ ORBISLINK_TEST(console_list)
 	ftpOnly.address = "10.0.0.3";
 	ftpOnly.startMode = "ftp";
 	withStart.consoles = { ftpOnly };
-	CHECK_EQ(Settings::fromJson(withStart.toJson()).consoles[0].startMode, std::string("ftp"));
+	const Settings started = Settings::fromJson(withStart.toJson());
+	CHECK_EQ(started.consoles[0].startMode, std::string("ftp"));
 	CHECK(Settings::fromJson(withType.toJson()).consoles[0].startMode.empty());
 }
 
