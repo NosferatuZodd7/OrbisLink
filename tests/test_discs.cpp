@@ -218,7 +218,7 @@ ORBISLINK_TEST(reads_cue_sheets_however_they_are_written)
 
 	// All the names, without the folders written before them.
 	const std::vector<std::string> names = cueFileNames("FILE \"..\\..\\a b.bin\" BINARY\nFILE /x/c.bin BINARY\n"
-		"FILE \"..\" BINARY\nFILE \"D:d.bin\" BINARY\n");
+		"FILE \"..\" BINARY\nFILE \"D:D:d.bin\" BINARY\n");
 	CHECK_EQ(names.size(), size_t(3));
 	CHECK_EQ(names[0] + "|" + names[1] + "|" + names[2], std::string("a b.bin|c.bin|d.bin"));
 	CHECK_EQ(cueImageName("FILE \"..\\..\\a b.bin\" BINARY\n"), std::string("a b.bin"));
@@ -687,6 +687,23 @@ ORBISLINK_TEST(groups_the_discs_of_a_game)
 		std::string("Game=Game (Disc 1) (Leon).iso+game (disc 2) (Claire).iso;"));
 	CHECK_EQ(scan({"SLUS_209.46.Game (CD1).iso", "SLUS_209.47.Game (CD2).iso"}),
 		std::string("Game=SLUS_209.46.Game (CD1).iso+SLUS_209.47.Game (CD2).iso;"));
+	// A playlist only puts in order what was found, so it may name it anywhere:
+	// from another folder, or by its full path.
+	{
+		const Folder folder("playlists");
+		const std::string red = folder.file("a/Red.iso", disc(kPs2Cnf, 2048, 0));
+		const std::string blue = folder.file("b/Blue.iso", disc(kPs2Cnf, 2048, 0));
+		for(const auto &list : std::vector<std::pair<std::string, std::string>>{
+				{"List.m3u", "a/Red.iso\nb\\Blue.iso\n"}, {"List.m3u", red + "\n" + blue + "\n"},
+				{"lists/List.m3u", "../a/Red.iso\n..\\b\\Blue.iso\n"}, {"a/List.m3u", "Red.iso\n../b/Blue.iso\n"}})
+		{
+			const std::string playlist = folder.text(list.first, list.second);
+			const auto found = scanFolder(folder.path.u8string());
+			CHECK_EQ(found.size(), size_t(1));
+			CHECK_EQ(found[0].fileName, std::string("Red.iso"));
+			fs::remove(fs::u8path(playlist));
+		}
+	}
 	// Numbered titles, not one game.
 	CHECK(scan({"Magazine Demo Disc 1.iso", "Magazine Demo Disc 2.iso"}).find('+') == std::string::npos);
 	// Any doubt leaves them apart: a gap, a total not reached, a repeat, no
