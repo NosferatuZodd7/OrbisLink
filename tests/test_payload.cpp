@@ -421,6 +421,10 @@ ORBISLINK_TEST(a_tool_from_its_release_is_downloaded_only_once_agreed)
 	CHECK(!payloads::fetchAgreed("v1.11", false, "1.11"));
 	CHECK(!payloads::fetchAgreed("1.11", false, "v1.11"));
 	CHECK(payloads::fetchAgreed("v1.11", true, "v1.12"));
+	// Automatic updates never go back to an older one.
+	CHECK(!payloads::fetchAgreed("v1.11", true, "v1.10"));
+	CHECK(!payloads::fetchAgreed("v0.1.0-dev.10", true, "v0.1.0-dev.9"));
+	CHECK(payloads::fetchAgreed("v0.1.0-dev.10", true, "v0.2.0-dev.1"));
 }
 
 ORBISLINK_TEST(the_community_list_never_serves_bypass_tools_exploits_or_loaders)

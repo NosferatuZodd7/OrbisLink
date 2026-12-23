@@ -118,7 +118,8 @@ bool keepsItsPin(const std::map<std::string, std::map<std::string, std::string>>
 void pinOnFirstUse(std::map<std::string, std::map<std::string, std::string>> *pins, const CatalogPayload &payload);
 
 // Whether a tool's release may be downloaded without asking first: the user
-// agreed to that exact tag, or to an earlier one and let it update by itself.
+// agreed to that exact tag, or to an earlier one and let it update by itself
+// (an older one, as when the one agreed to was taken down, asks).
 bool fetchAgreed(const std::string &agreedTag, bool autoUpdate, const std::string &tag);
 
 // What PLK's Payload Manager keeps beside each payload it installs

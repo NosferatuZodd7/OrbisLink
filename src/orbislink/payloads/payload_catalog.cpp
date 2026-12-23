@@ -4,6 +4,7 @@
 #include "orbislink/common/json.h"
 #include "orbislink/common/util.h"
 #include "orbislink/update/sha256.h"
+#include "orbislink/update/version.h"
 
 #include <algorithm>
 #include <cctype>
@@ -421,7 +422,7 @@ void pinOnFirstUse(std::map<std::string, std::map<std::string, std::string>> *pi
 
 bool fetchAgreed(const std::string &agreedTag, bool autoUpdate, const std::string &tag)
 {
-	return !agreedTag.empty() && (agreedTag == tag || autoUpdate);
+	return !agreedTag.empty() && (agreedTag == tag || (autoUpdate && compareVersions(tag, agreedTag) >= 0));
 }
 
 } // namespace payloads

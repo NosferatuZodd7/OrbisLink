@@ -605,6 +605,10 @@ ORBISLINK_TEST(only_the_release_agreed_to_is_downloaded)
 	setup.autoUpdate = true;
 	CHECK(setup.newest(&elf) == NovaSetupError::None);
 	CHECK_EQ(elf, kPs5 + "2");
+	// The one agreed to was taken down: the older one left asks.
+	setup.agreed = "v0.1.0-dev.2";
+	setup.github.releases.erase(0);
+	CHECK(setup.newest(&elf) == NovaSetupError::NotAgreed);
 	// That choice alone, with nothing ever agreed to, is no agreement.
 	setup.agreed.clear();
 	CHECK(setup.newest(&elf) == NovaSetupError::NotAgreed);
