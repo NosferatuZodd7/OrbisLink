@@ -115,18 +115,25 @@ void removeOption(std::vector<std::string> *config, const std::string &name)
 		config->end());
 }
 
+// The start of a long line, cut between two characters: enough to find it.
+std::string shortened(const std::string &text)
+{
+	if(text.size() <= 80)
+		return text;
+	size_t shown = 60;
+	while(shown > 0 && (text[shown] & 0xC0) == 0x80)
+		--shown;
+	return text.substr(0, shown) + "…";
+}
+
 // The line as the config wants it ("--name=value"), or empty with why.
 std::string checkedLine(const std::string &text, std::string *error)
 {
 	const auto notOne = [&] {
-		// The start of a long one, cut between two characters, is enough to find it.
-		size_t shown = text.size() <= 80 ? text.size() : 60;
-		while(shown < text.size() && shown > 0 && (text[shown] & 0xC0) == 0x80)
-			--shown;
 		if(error)
 			*error = std::string(QT_TRANSLATE_NOOP("Messages",
 				"Write one setting of the emulator on each line, such as --gs-uprender=2x2. This is not one")) + ": "
-				+ text.substr(0, shown) + (shown < text.size() ? "…" : "");
+				+ shortened(text);
 		return std::string();
 	};
 	const size_t equals = text.find('=');
@@ -153,7 +160,7 @@ std::string checkedLine(const std::string &text, std::string *error)
 	{
 		if(error)
 			*error = std::string(QT_TRANSLATE_NOOP("Messages",
-				"The game would not start without the value OrbisLink gives this setting. Remove its line")) + ": " + name;
+				"The game would not start without the value OrbisLink gives this setting. Remove its line")) + ": " + shortened(name);
 		return {};
 	}
 	return line;
