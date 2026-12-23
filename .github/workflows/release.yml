@@ -694,6 +694,25 @@ jobs:
             something goes wrong, the **Stable** channel goes back to the
             latest final version once it is newer than this one.
 
+            **New in this build, the look:** every page is redrawn, with the
+            same five themes. The FTP and transfers pane now moves the page
+            aside instead of covering it. *(pt) Todas as páginas foram
+            redesenhadas, com os mesmos cinco temas. O painel do FTP e das
+            transferências passa a afastar a página em vez de a tapar.*
+
+            **New in this build, the homebrew store:** the catalog moved to
+            prosperostore.net and shows more apps. Updating an app keeps the
+            files you added to its folder on the console. When two apps of
+            the catalog use the same ID, the app asks before one takes the
+            other's place. If you turned the catalog off and go back to an
+            older version of OrbisLink, that version turns it on again.
+            *(pt) O catálogo passou para prosperostore.net e mostra mais
+            apps. Ao atualizar uma app, os ficheiros que acrescentaste à
+            pasta dela na consola são mantidos. Quando duas apps do catálogo
+            usam o mesmo ID, é-te perguntado antes de uma ocupar o lugar da
+            outra. Se desligaste o catálogo e voltares a uma versão anterior
+            do OrbisLink, essa versão volta a ligá-lo.*
+
             **New in this build, PS1/PS2 games:** PS2 games known to need
             special settings get them on their own, and each game has
             settings you can change (picture, 16:9, emulator). PS1 games
