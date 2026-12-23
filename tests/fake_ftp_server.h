@@ -53,6 +53,9 @@ public:
 		bool keepsLinks = false;   // DELE of a link refused
 		bool ownWords = false;     // a refused DELE or RMD does not say why
 		bool later = false;        // a refused DELE or RMD answers 450, not 550
+		// As ps4-ftp: DELE is unlink(), which takes no folder, not even an empty
+		// one; RMD says it is not empty, or only that it could not.
+		bool ps4 = false;
 		bool disks = false;        // no rename from one top folder, or mounted folder, to another
 	};
 
@@ -294,6 +297,8 @@ private:
 			|| std::any_of(links_.begin(), links_.end(), [&](const auto &entry) { return inside(entry.first); })
 			|| std::any_of(folders_.begin(), folders_.end(), inside))
 			return "Directory not empty";
+		if(faults_.ps4 && !rmdir)
+			return "Operation not permitted";
 		folders_.erase(path);
 		return "";
 	}
@@ -619,7 +624,10 @@ private:
 			else if(verb == "DELE" || verb == "RMD")
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
-				const std::string why = deleted(path, verb == "RMD");
+				std::string why = deleted(path, verb == "RMD");
+				if(faults.ps4 && !why.empty())
+					why = verb == "DELE" ? "Could not delete the file." : why == "Directory not empty"
+						? "Directory is not empty." : "Could not delete the directory.";
 				reply(client, why.empty() ? "250 deleted" : (faults.later ? "450 " : "550 ") + (faults.ownWords ? std::string("no") : why));
 			}
 			else if(verb == "QUIT")
