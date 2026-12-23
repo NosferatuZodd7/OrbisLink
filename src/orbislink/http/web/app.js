@@ -158,7 +158,7 @@
 		}
 		$('pause').textContent = app.queuePaused ? 'Resume' : 'Pause';
 		$('pause-reason').hidden = !app.queuePaused && !app.waitingForInstaller;
-		$('pause-reason').textContent = app.pauseReason || '';
+		$('pause-reason').textContent = [app.pauseReason, app.waitingForInstaller && (services.installer || {}).hint].filter(Boolean).join(' ');
 		fillList($('queue'), $('queue-empty'), app.queue || [], (t) => taskItem(t, false));
 		fillList($('history'), $('history-empty'), app.history || [], (t) => taskItem(t, true));
 

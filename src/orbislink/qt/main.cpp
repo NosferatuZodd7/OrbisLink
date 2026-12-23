@@ -791,7 +791,7 @@ int main(int argc, char **argv)
 	// time it changes, until it is ended (tests/integration/run_jailbreak.py).
 	if(selfTestJailbreak)
 	{
-		const auto print = [&controller]() {
+		const auto print = [&controller, &engine]() {
 			QJsonObject klog;
 			const QVariantMap details = controller->consoleStatusDetails();
 			for(const QVariant &entry : details.value(QStringLiteral("providers")).toList())
@@ -803,6 +803,11 @@ int main(int argc, char **argv)
 						klog[provider.value(QStringLiteral("id")).toString()]
 							= item.toMap().value(QStringLiteral("support")).toString();
 			}
+			const auto shown = [&engine](const QString &name) {
+				const QObject *text = engine.rootObjects().isEmpty() ? nullptr
+					: engine.rootObjects().constFirst()->findChild<QObject *>(name);
+				return text ? text->property("text").toString() : QString();
+			};
 			const QJsonObject line { { QStringLiteral("ftp"), QJsonObject::fromVariantMap(controller->ftpReachable()) },
 				{ QStringLiteral("jailbreaks"), QJsonObject::fromVariantMap(controller->jailbreaks()) },
 				{ QStringLiteral("versions"), QJsonObject::fromVariantMap(controller->henVersions()) },
@@ -810,6 +815,8 @@ int main(int argc, char **argv)
 				{ QStringLiteral("installer"), details.value(QStringLiteral("installVia")).toMap().value(QStringLiteral("id")).toString() },
 				{ QStringLiteral("ways"), controller->installerWays() },
 				{ QStringLiteral("hint"), controller->installerHint() },
+				{ QStringLiteral("queue"), shown(QStringLiteral("queueNotice")) },
+				{ QStringLiteral("probe"), shown(QStringLiteral("probeText")) },
 				{ QStringLiteral("klog"), klog } };
 			puts(QJsonDocument(line).toJson(QJsonDocument::Compact).constData());
 			fflush(stdout);

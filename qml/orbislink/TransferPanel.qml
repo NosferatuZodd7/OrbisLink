@@ -538,6 +538,9 @@ Item {
 
             RowLayout {
                 id: pauseRow
+                // A low window: the list keeps its room, and how to turn an
+                // installer on is behind a button. The default window has room.
+                readonly property bool brief: root.height < 480
                 anchors.fill: parent
                 anchors.margins: 12
                 anchors.leftMargin: 14
@@ -551,23 +554,33 @@ Item {
                     color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
                 }
                 Text {
+                    objectName: "queueNotice"
                     Layout.fillWidth: true
-                    // Low window: the list keeps its room, and the window that
-                    // opened as the wait began says how.
                     text: !app.waitingForInstaller
                           ? (app.pauseReason.length > 0 ? app.pauseReason : qsTr("Queue paused."))
                           : qsTr("Waiting for the console's installer: the install starts by itself once it answers.")
-                            + (root.height < 560 ? "" : "\n" + app.installerWays)
+                            + (pauseRow.brief ? "" : "\n" + app.installerWays)
                     color: Theme.text
                     wrapMode: Text.WordWrap
                     font.pixelSize: Theme.fontSmall
                     lineHeight: 1.15
                 }
-                StyledButton {
+                ColumnLayout {
                     Layout.alignment: Qt.AlignVCenter
-                    chip: true
-                    text: app.waitingForInstaller ? qsTr("Try now") : qsTr("Resume")
-                    onClicked: app.resumeQueue()
+                    spacing: 6
+                    StyledButton {
+                        Layout.alignment: Qt.AlignRight
+                        chip: true
+                        text: app.waitingForInstaller ? qsTr("Try now") : qsTr("Resume")
+                        onClicked: app.resumeQueue()
+                    }
+                    StyledButton {
+                        Layout.alignment: Qt.AlignRight
+                        visible: pauseRow.brief && app.waitingForInstaller
+                        chip: true
+                        text: qsTr("How to turn it on")
+                        onClicked: app.showInstallerHelp()
+                    }
                 }
             }
         }

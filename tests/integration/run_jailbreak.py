@@ -23,7 +23,7 @@ import tempfile
 import threading
 import time
 
-from run_integration import child_env, free_port
+from run_integration import child_env, free_port, make_test_pkg
 
 ADDRESS = "127.0.0.1"
 OTHER = "127.0.0.2"  # the console not in use
@@ -32,10 +32,10 @@ GOLDHEN = "220 GoldHEN v2.4b18 FTP Server ready."
 
 
 class Window:
-    def __init__(self, gui: str, home: str) -> None:
+    def __init__(self, gui: str, home: str, *options: str) -> None:
         environment = child_env() | {"QT_QPA_PLATFORM": "offscreen", "HOME": home,
                                      "XDG_CONFIG_HOME": os.path.join(home, "config")}
-        self.process = subprocess.Popen([gui, "--software", "--selftest-jailbreak"], stdout=subprocess.PIPE,
+        self.process = subprocess.Popen([gui, "--software", "--selftest-jailbreak", *options], stdout=subprocess.PIPE,
                                         stderr=subprocess.DEVNULL, text=True, encoding="utf-8", env=environment)
         self.lines: queue.Queue[dict] = queue.Queue()
         self.seen: dict = {}
@@ -173,10 +173,21 @@ def main() -> int:
             settings({"name": "Quarto PS5", "address": ADDRESS, "type": "ps5"})
             mock("ftp", "--ftp-port", ftp, "--no-api", "--root", os.path.join(home, "ps5"),
                  "--ftp-greeting", FTPSRV)
-            window = Window(arguments.gui, home)
+            package = os.path.join(home, "exemplo.pkg")
+            with open(package, "wb") as out:
+                out.write(make_test_pkg.build_pkg("UP0001-CUSA99999_00-ORBISLINKTEST001",
+                                                  "Jogo de Exemplo", "gd", "01.00", 64 * 1024))
+            with open(os.path.join(home, "config", "orbislink", "queue.json"), "w", encoding="utf-8") as out:
+                json.dump({"tasks": [{"id": "q1", "local_path": package, "mode": "direct", "state": "pending",
+                                      "title": "Jogo de Exemplo", "title_id": "CUSA99999", "category": "gd",
+                                      "total_bytes": os.path.getsize(package)}]}, out)
+            window = Window(arguments.gui, home, "--demo-settings-section", "2")
             window.wait("a PS5 where nothing answers: each jailbreak's way to an installer",
                         lambda seen: seen["jailbreaks"].get(ADDRESS) == "HEN" and "DPI v2" in seen["hint"]
                         and "nexHEN" in seen["hint"], 40)
+            window.wait("the queue, in a window of the default size, and Settings give the same ways",
+                        lambda seen: seen["ways"] and seen["queue"].endswith("\n" + seen["ways"])
+                        and seen["probe"].endswith("\n" + seen["ways"]), 40)
         finally:
             window.process.kill()
             window.process.wait()

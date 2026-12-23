@@ -425,8 +425,8 @@ Dialog {
                     text: (games.assetsState === "ready" || dialog.reusing ? ""
                            : qsTr("The first conversion also downloads the emulator files (about 109 MB, "
                                   + "only once). ")) + (!dialog.ftpUp
-                        ? qsTr("The console has no FTP right now (it needs a jailbreak: GoldHEN or "
-                               + "etaHEN). Convert only, and install the package later.")
+                        ? qsTr("The console has no FTP right now (it needs a jailbreak: GoldHEN, "
+                               + "etaHEN or nexHEN). Convert only, and install the package later.")
                         : (dialog.reusing
                            ? qsTr("Send and install: the package already in the folder goes to %1 on the "
                                   + "console and is installed, without converting the disc again.")

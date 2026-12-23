@@ -528,7 +528,8 @@ still arriving is listed with "arriving…").
 When the console's installer stops answering, the queue pauses, says how to
 turn one on for the jailbreak that runs (or for each, when it is not known
 which), and checks every few seconds: it goes on by itself when the installer
-is back (**Try now** forces it).
+is back (**Try now** forces it). In a low window the lines are behind **How to
+turn it on**.
 
 A converted PS1/PS2 game shows as **one** card with a bar for each step
 asked for — Convert (or Pack), Send, Install; only Convert for *Convert
