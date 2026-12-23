@@ -23,6 +23,7 @@ struct FakeGitHub
 	std::map<std::string, nlohmann::json> manifests; // by tag
 	std::map<std::string, std::string> files;        // by address
 	std::vector<std::string> asked;
+	std::vector<size_t> limits; // each one's size limit
 	long listStatus = 200;
 	bool offline = false;
 
@@ -71,6 +72,7 @@ struct FakeGitHub
 	HttpResponse answer(const std::string &url, size_t maxBytes)
 	{
 		asked.push_back(url);
+		limits.push_back(maxBytes);
 		HttpResponse reply;
 		if(offline)
 		{

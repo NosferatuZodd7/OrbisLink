@@ -553,6 +553,11 @@ ORBISLINK_TEST(the_download_stays_on_https_and_within_its_size)
 	const HttpResponse moved = novaDownload(base + "/moved", 8);
 	CHECK(!moved.transportOk && !moved.unreachable);
 	CHECK_EQ(server.hits("/file"), 2);
+	// The list, the manifest, then the ELF at the size its manifest gives.
+	Setup setup;
+	std::string elf;
+	CHECK(setup.newest(&elf) == NovaSetupError::None);
+	CHECK(setup.github.limits == std::vector<size_t>({ size_t(4) << 20, size_t(64) << 10, kPs5.size() }));
 }
 
 ORBISLINK_TEST(a_release_whose_file_changed_is_refused_for_good)
