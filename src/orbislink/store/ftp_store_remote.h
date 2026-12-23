@@ -41,9 +41,9 @@ public:
 	{
 		return answer(ftp_.removeFile(path), error);
 	}
-	bool removeFolderOrLink(const std::string &path, std::string *error, bool *full) override
+	bool removeFolderOrLink(const std::string &path, std::string *error, bool *full, bool emptied) override
 	{
-		return answer(ftp_.removeFolderOrLink(path, full), error);
+		return answer(ftp_.removeFolderOrLink(path, full, emptied), error);
 	}
 	bool isRealFolder(const std::string &path) override
 	{

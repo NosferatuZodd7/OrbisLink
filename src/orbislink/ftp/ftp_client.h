@@ -127,8 +127,8 @@ public:
 	// Deletes what a listing calls a folder, when it is a link (as a link: DELE,
 	// which never takes a folder with something in it) or an empty folder.
 	// Refused with `full`, it is a real folder: only then may the caller delete
-	// what is in it, and ask again.
-	FtpResult removeFolderOrLink(const std::string &remotePath, bool *full);
+	// what is in it, and ask again, with `emptied`.
+	FtpResult removeFolderOrLink(const std::string &remotePath, bool *full, bool emptied = false);
 	FtpResult rename(const std::string &fromPath, const std::string &toPath);
 	// SITE CHMOD, once: a server without it says so at the first try. `mode`
 	// is octal, "777".
