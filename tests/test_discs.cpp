@@ -472,6 +472,25 @@ ORBISLINK_TEST(refuses_tracks_it_cannot_join)
 	CHECK(inspectDisc((folder.path / "Game (Track 01).bin").u8string()).problem.find("other tracks") != std::string::npos);
 }
 
+// A sheet that came with a game names files of the game: never one of the PC's
+// own, which would go into the package.
+ORBISLINK_TEST(a_cue_sheet_never_names_a_file_outside_its_folder)
+{
+	const Folder folder("outside");
+	const std::string secret = folder.file("secret.txt", noise(3 * 2352, 2));
+	folder.file("game/g.bin", disc(kPs1Cnf));
+	folder.file("game/tracks/2.bin", noise(3 * 2352, 2));
+	for(const std::string &name : {secret, std::string("../secret.txt"), std::string("..\\secret.txt"),
+		std::string("tracks/../../secret.txt"), std::string("tracks\\2.bin")})
+	{
+		const std::string cue = folder.text("game/g.cue", "FILE \"g.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n"
+			"FILE \"" + name + "\" BINARY\n  TRACK 02 AUDIO\n    INDEX 01 00:00:00\n");
+		const bool inside = name == "tracks\\2.bin";
+		CHECK_EQ(inspectDisc(cue).problem.empty(), inside);
+		CHECK_EQ(cueFilePaths(cue).size(), size_t(inside ? 2 : 1));
+	}
+}
+
 ORBISLINK_TEST(wav_tracks_give_their_sound)
 {
 	const Folder folder("wav");

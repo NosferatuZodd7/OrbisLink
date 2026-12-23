@@ -352,7 +352,12 @@ std::string resolveCueFile(const std::string &cuePath, const std::string &writte
 	std::error_code ec;
 	for(const std::string &way : {name, slashes, last})
 	{
-		const fs::path file = folder / fs::u8path(way);
+		// Never a file of the PC's outside the folder: what is named here goes
+		// into a package, or to a console.
+		const fs::path given = fs::u8path(way);
+		if(given.has_root_path() || std::find(given.begin(), given.end(), fs::path("..")) != given.end())
+			continue;
+		const fs::path file = folder / given;
 		if(fs::is_regular_file(file, ec))
 			return file.lexically_normal().u8string();
 	}
