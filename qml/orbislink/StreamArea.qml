@@ -545,6 +545,7 @@ Item {
                         current: modelData.active
                         ftpAvailable: root.ftpOk(modelData)
                         jailbreak: app.jailbreaks[modelData.address] || ""
+                        jailbreakNote: app.jailbreakNotes[modelData.address] || ""
                         startMode: modelData.startMode
                         available: root.built
                         address: modelData.address
@@ -1228,7 +1229,8 @@ Item {
     }
 
     HoverHandler { id: streamHover }
-    MouseArea { id: streamBar; anchors.fill: videoStage; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+    // Only over a picture: it would keep the cards under it from being hovered.
+    MouseArea { id: streamBar; anchors.fill: videoStage; enabled: root.streaming; hoverEnabled: true; acceptedButtons: Qt.NoButton }
 
     // Keyboard map, because nobody guesses that V is the triangle.
     //

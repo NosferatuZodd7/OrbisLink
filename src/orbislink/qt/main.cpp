@@ -50,6 +50,8 @@
 #include <QLocale>
 #include <QTranslator>
 #include <QIcon>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
@@ -215,6 +217,7 @@ int main(int argc, char **argv)
 	bool selfTestSiblingTip = false;
 	bool selfTestConfirm = false;
 	bool selfTestShadowMount = false;
+	bool selfTestJailbreak = false;
 	QStringList enqueuePaths;
 	QStringList uploadPaths;
 	QString ftpFolder;
@@ -273,6 +276,8 @@ int main(int argc, char **argv)
 			selfTestConfirm = true;
 		else if(argument == QStringLiteral("--selftest-shadowmount"))
 			selfTestShadowMount = true;
+		else if(argument == QStringLiteral("--selftest-jailbreak"))
+			selfTestJailbreak = true;
 		else if(argument == QStringLiteral("--enqueue") && i + 1 < arguments.size())
 			enqueuePaths << arguments[++i];
 		else if(argument == QStringLiteral("--enqueue-ftp") && i + 1 < arguments.size())
@@ -777,6 +782,33 @@ int main(int argc, char **argv)
 		return 1;
 	}
 #endif
+
+	// What the pages read about the consoles' jailbreaks, a JSON line each
+	// time it changes, until it is ended (tests/integration/run_jailbreak.py).
+	if(selfTestJailbreak)
+	{
+		const auto print = [&controller]() {
+			QJsonObject klog;
+			for(const QVariant &entry : controller->consoleStatusDetails().value(QStringLiteral("providers")).toList())
+			{
+				const QVariantMap provider = entry.toMap();
+				for(const QVariant &item : provider.value(QStringLiteral("capabilities")).toList())
+					if(provider.value(QStringLiteral("present")).toBool()
+						&& item.toMap().value(QStringLiteral("id")) == QLatin1String("klog"))
+						klog[provider.value(QStringLiteral("id")).toString()]
+							= item.toMap().value(QStringLiteral("support")).toString();
+			}
+			const QJsonObject line { { QStringLiteral("ftp"), QJsonObject::fromVariantMap(controller->ftpReachable()) },
+				{ QStringLiteral("jailbreaks"), QJsonObject::fromVariantMap(controller->jailbreaks()) },
+				{ QStringLiteral("versions"), QJsonObject::fromVariantMap(controller->henVersions()) },
+				{ QStringLiteral("notes"), QJsonObject::fromVariantMap(controller->jailbreakNotes()) },
+				{ QStringLiteral("klog"), klog } };
+			puts(QJsonDocument(line).toJson(QJsonDocument::Compact).constData());
+			fflush(stdout);
+		};
+		QObject::connect(controller.get(), &AppController::ftpReachableChanged, &app, print);
+		QObject::connect(controller.get(), &AppController::statusChanged, &app, print);
+	}
 
 	// The card about OrbisLink TV, clicked through (sibling_tip_selftest.h).
 	if(selfTestSiblingTip)

@@ -389,4 +389,46 @@ ORBISLINK_TEST(reads_the_counters_of_the_interface_towards_an_address)
 	CHECK(!linkCountersForConsole("203.0.113.7").ok);
 }
 
+ORBISLINK_TEST(what_answers_decides_the_jailbreak_not_a_folder_left_behind)
+{
+	const std::string ftpsrv = "220-Welcome to ftpsrv.elf running on pid 77";
+	const std::string goldHen = "220 GoldHEN v2.4b18 FTP Server ready.";
+	const std::vector<std::string> both { "GoldHEN", "nexHEN" };
+	struct Case
+	{
+		bool nexHen, etaHen;
+		std::string greeting;
+		std::vector<std::string> folders;
+		std::string name, version;
+		bool answered;
+	};
+	const std::vector<Case> cases {
+		// Both folders: whichever answers.
+		{ true, false, ftpsrv, both, "nexHEN", "", true },
+		{ false, false, goldHen, both, "GoldHEN", "2.4b18", true },
+		{ true, false, ftpsrv, { "GoldHEN" }, "nexHEN", "", true },
+		{ false, false, goldHen, { "nexHEN" }, "GoldHEN", "2.4b18", true },
+		// Both answer: nexHEN's API, without GoldHEN's version.
+		{ true, false, goldHen, both, "nexHEN", "", true },
+		// A PS5 with etaHEN, by its installer or by its greeting.
+		{ false, true, ftpsrv, { "etaHEN", "nexHEN" }, "etaHEN", "", true },
+		{ false, true, "220 etaHEN 2.5B FTP", { "nexHEN" }, "etaHEN", "2.5B", true },
+		{ false, false, "220 etaHEN 2.5B FTP", { "etaHEN", "nexHEN" }, "etaHEN", "2.5B", true },
+		// Nothing answers: one folder counts, several or none do not.
+		{ false, false, ftpsrv, { "nexHEN" }, "nexHEN", "", false },
+		{ false, false, "", { "GoldHEN" }, "GoldHEN", "", false },
+		{ false, false, ftpsrv, both, "", "", false },
+		{ false, false, "220 FTP ready", { "GoldHEN", "etaHEN", "nexHEN" }, "", "", false },
+		{ false, false, ftpsrv, {}, "", "", false },
+	};
+	for(const Case &one : cases)
+	{
+		const provider::Jailbreak found = tellJailbreak(one.nexHen, one.etaHen, one.greeting, one.folders);
+		CHECK_EQ(found.name, one.name);
+		CHECK_EQ(found.version, one.version);
+		CHECK_EQ(found.answered, one.answered);
+		CHECK(found.answered ? found.folders.empty() : found.folders == one.folders);
+	}
+}
+
 TEST_MAIN()

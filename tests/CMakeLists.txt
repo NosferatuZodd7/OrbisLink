@@ -409,6 +409,16 @@ if(Python3_Interpreter_FOUND AND ORBISLINK_BUILD_CLI)
 	set_tests_properties(integration_mock_console PROPERTIES TIMEOUT 180)
 endif()
 
+# The window as built against the fake console: which jailbreak it shows as
+# nexHEN's API comes up, and after a restart into GoldHEN.
+if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
+	add_test(NAME integration_jailbreak
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_jailbreak.py
+			--gui $<TARGET_FILE:orbislink-gui>
+			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
+	set_tests_properties(integration_jailbreak PROPERTIES TIMEOUT 240)
+endif()
+
 # Pairing with NOVA-HEN's nova-bridge-host (simulated platform), when built.
 set(ORBISLINK_NOVA_BRIDGE_HOST "" CACHE FILEPATH "NOVA-HEN's nova-bridge-host, for the NOVA pairing integration test")
 if(Python3_Interpreter_FOUND AND ORBISLINK_BUILD_CLI AND TARGET orbislink_nova AND ORBISLINK_NOVA_BRIDGE_HOST)

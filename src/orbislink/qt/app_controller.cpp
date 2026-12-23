@@ -91,6 +91,8 @@ QString stateName(ServiceState state)
 	return QStringLiteral("unknown");
 }
 
+constexpr qint64 kJailbreakKeptMs = 60000;
+
 } // namespace
 
 AppController::AppController(QObject *parent)
@@ -209,7 +211,7 @@ void AppController::rebuildBackends()
 	Settings effective = settings_;
 	effective.ftpPort = activeFtpPort();
 	console_ = std::make_shared<ConsoleManager>(effective);
-	console_->setHenFolder(jailbreaks_.value(QString::fromStdString(settings_.consoleAddress)).toString().toStdString());
+	console_->setJailbreak(activeJailbreak());
 	// The new manager is born knowing nothing about Remote Play; give it
 	// what was already known, otherwise the indicator goes blank mid-session.
 	if(!lastRemotePlayState_.isEmpty())
@@ -248,7 +250,10 @@ void AppController::rebuildBackends()
 			// It stopped answering (the console turned off or went to rest):
 			// the list does not keep showing what is no longer reachable.
 			else if(ftpWas && !status.canUseFtp())
+			{
+				jailbreakKeptUntil_.remove(QString::fromStdString(settings_.consoleAddress));
 				refreshFtpListing(false);
+			}
 		});
 	});
 
@@ -762,33 +767,86 @@ bool AppController::setConsolePin(const QString &address, const QString &pin)
 	return false;
 }
 
-// GoldHEN keeps /data/GoldHEN, etaHEN /data/etaHEN and nexHEN /data/nexHEN;
-// anything else with an FTP server is some other HEN.
-std::string AppController::detectJailbreak(const std::string &address, uint16_t port,
-	const std::string &greeting, std::string *version)
+// GoldHEN keeps /data/GoldHEN, etaHEN /data/etaHEN and nexHEN /data/nexHEN,
+// listed only when nothing answers.
+provider::Jailbreak AppController::detectJailbreak(const provider::ProviderTarget &target, uint16_t ftpPort,
+	const std::string &greeting)
 {
-	version->clear();
+	const bool nexHen = provider::readNexHenQueue(target, nullptr).ok;
+	const bool etaHen = !nexHen && target.ps5 && provider::makeEtaHenProvider(target)->installer()->probe(nullptr);
+	provider::Jailbreak found = tellJailbreak(nexHen, etaHen, greeting, {});
+	if(found.answered)
+		return found;
 	FtpClient::Config config;
-	config.host = address;
-	config.port = port;
+	config.host = target.host;
+	config.port = ftpPort;
 	config.connectTimeoutSeconds = 3;
 	config.idleTimeoutSeconds = 5;
 	config.maxRetries = 0;
 	FtpClient client(config);
 	std::vector<FtpEntry> entries;
-	if(!client.list("/data/", &entries).ok)
-		return "HEN";
-	for(const FtpEntry &entry : entries)
+	client.list("/data/", &entries);
+	std::vector<std::string> folders;
+	for(const char *hen : { "GoldHEN", "etaHEN", "nexHEN" })
+		if(std::any_of(entries.begin(), entries.end(),
+			   [hen](const FtpEntry &entry) { return toLower(entry.name) == toLower(hen); }))
+			folders.push_back(hen);
+	return tellJailbreak(false, false, greeting, folders);
+}
+
+QVariantMap AppController::jailbreaks() const
+{
+	QVariantMap names;
+	for(auto it = jailbreaks_.cbegin(); it != jailbreaks_.cend(); ++it)
+		names[it.key()] = it->name.empty() ? QStringLiteral("HEN") : QString::fromStdString(it->name);
+	return names;
+}
+
+QVariantMap AppController::henVersions() const
+{
+	QVariantMap versions;
+	for(auto it = jailbreaks_.cbegin(); it != jailbreaks_.cend(); ++it)
+		versions[it.key()] = QString::fromStdString(it->version);
+	return versions;
+}
+
+QVariantMap AppController::jailbreakNotes() const
+{
+	QVariantMap notes;
+	for(auto it = jailbreaks_.cbegin(); it != jailbreaks_.cend(); ++it)
 	{
-		const std::string name = toLower(entry.name);
-		for(const char *hen : { "GoldHEN", "etaHEN", "nexHEN" })
-			if(name == toLower(hen))
-			{
-				*version = henVersionInGreeting(greeting, hen);
-				return hen;
-			}
+		QString note;
+		if(!it->name.empty())
+			note = it->answered ? QString()
+								: tr("Only its folder in /data says so: %1 itself did not answer this PC.")
+									  .arg(QString::fromStdString(it->name));
+		else if(it->folders.empty())
+			note = tr("A jailbreak is active, but it is not known which: GoldHEN, etaHEN and nexHEN did not answer "
+					  "this PC, and none of their folders was found in /data.");
+		else
+		{
+			QStringList folders;
+			for(const std::string &folder : it->folders)
+				folders << QString::fromStdString(folder);
+			note = tr("A jailbreak is active, but it is not known which: /data has the folders of %1, and none of them "
+					  "answered this PC.").arg(folders.join(QStringLiteral(", ")));
+			if(folders.contains(QStringLiteral("nexHEN")))
+				note += QLatin1Char(' ')
+					+ tr("If it is nexHEN, set the installer port to 12800 on a PS4 or 9090 on a PS5.");
+		}
+		notes[it.key()] = note;
 	}
-	return "HEN";
+	return notes;
+}
+
+QString AppController::kindFromJailbreak(const QString &address) const
+{
+	const auto found = jailbreaks_.constFind(address);
+	if(found == jailbreaks_.cend())
+		return QString();
+	const std::vector<std::string> &folders = found->folders;
+	return found->name == "etaHEN" || std::find(folders.begin(), folders.end(), "etaHEN") != folders.end()
+		? QStringLiteral("ps5") : QStringLiteral("ps4");
 }
 
 void AppController::probeFtp(const QStringList &addresses)
@@ -796,58 +854,74 @@ void AppController::probeFtp(const QStringList &addresses)
 	if(probingFtp_ || addresses.isEmpty())
 		return;
 	probingFtp_ = true;
-	std::vector<std::pair<std::string, uint16_t>> targets;
+	struct Target
+	{
+		provider::ProviderTarget console;
+		uint16_t ftpPort;
+		bool known, ask;
+	};
+	std::vector<Target> targets;
+	const qint64 now = QDateTime::currentMSecsSinceEpoch();
 	for(const QString &address : addresses)
 	{
-		const std::string trimmedAddress = address.trimmed().toStdString();
-		uint16_t port = settings_.ftpPort;
+		Target target { {}, settings_.ftpPort, jailbreaks_.contains(address),
+			now >= jailbreakKeptUntil_.value(address) };
+		target.console.host = address.trimmed().toStdString();
+		target.console.installerPort = settings_.installerPort;
+		target.console.timeoutMs = target.console.probeTimeoutMs = 3000;
 		for(const ConsoleEntry &console : settings_.consoles)
-			if(console.address == trimmedAddress && console.type == "ps5")
-				port = settings_.ftpPortPs5;
-		targets.emplace_back(trimmedAddress, port);
-	}
-	const QVariantMap known = jailbreaks_;
-	std::thread([this, life = lifeline_, targets, known]() {
-		QVariantMap answers;
-		QVariantMap found;
-		QVariantMap versions;
-		for(const auto &target : targets)
-		{
-			const QString address = QString::fromStdString(target.first);
-			// Once per console: which enabler it runs, from the folder each
-			// one leaves in /data, and its version if its greeting says it.
-			const bool ask = !known.contains(address);
-			std::string greeting;
-			const bool reachable = tcpProbe(target.first, target.second, 1200, ask ? &greeting : nullptr);
-			answers[address] = reachable;
-			if(reachable && ask)
+			if(console.address == target.console.host && console.type == "ps5")
 			{
-				std::string version;
-				found[address] = QString::fromStdString(
-					detectJailbreak(target.first, target.second, greeting, &version));
-				versions[address] = QString::fromStdString(version);
+				target.console.ps5 = true;
+				target.ftpPort = settings_.ftpPortPs5;
 			}
+		// The setting may be a PS5's: a PS4's 9090 is a payload loader, never asked.
+		if(!target.console.ps5 && target.console.installerPort == 9090)
+			target.console.installerPort = 12800;
+		targets.push_back(target);
+	}
+	std::thread([this, life = lifeline_, targets]() {
+		QVariantMap answers;
+		QStringList kept;
+		QHash<QString, provider::Jailbreak> found;
+		for(const Target &target : targets)
+		{
+			const QString address = QString::fromStdString(target.console.host);
+			std::string greeting;
+			const bool reachable = tcpProbe(target.console.host, target.ftpPort, 1200, target.ask ? &greeting : nullptr);
+			answers[address] = reachable;
+			if(reachable && !target.ask)
+				kept << address;
+			// No greeting (rest mode, or a server busy with a transfer): what
+			// was known stays, and it is asked at the next look.
+			else if(reachable && (!target.known || greeting.compare(0, 3, "220") == 0))
+				found[address] = detectJailbreak(target.console, target.ftpPort, greeting);
 		}
 		life->post(
-			[this, answers, found, versions]() {
+			[this, answers, kept, found]() {
 				probingFtp_ = false;
 				QVariantMap merged = ftpReachable_;
+				QHash<QString, provider::Jailbreak> jailbreaks = jailbreaks_;
+				// One that answered is kept while its FTP goes on answering:
+				// after a restart, or a while not looked at, another may run.
+				// A folder, or none known, is looked at again after a minute.
+				const qint64 until = QDateTime::currentMSecsSinceEpoch() + kJailbreakKeptMs;
 				for(auto it = answers.begin(); it != answers.end(); ++it)
+				{
 					merged[it.key()] = it.value();
-				QVariantMap jailbreaks = jailbreaks_;
+					if(!it.value().toBool())
+						jailbreakKeptUntil_.remove(it.key());
+					else if(found.contains(it.key()) || (kept.contains(it.key()) && jailbreaks.value(it.key()).answered))
+						jailbreakKeptUntil_[it.key()] = until;
+				}
 				for(auto it = found.begin(); it != found.end(); ++it)
 					jailbreaks[it.key()] = it.value();
-				QVariantMap henVersions = henVersions_;
-				for(auto it = versions.begin(); it != versions.end(); ++it)
-					henVersions[it.key()] = it.value();
-				if(merged != ftpReachable_ || jailbreaks != jailbreaks_ || henVersions != henVersions_)
+				if(merged != ftpReachable_ || jailbreaks != jailbreaks_)
 				{
 					ftpReachable_ = merged;
 					jailbreaks_ = jailbreaks;
-					henVersions_ = henVersions;
 					if(console_)
-						console_->setHenFolder(
-							jailbreaks_.value(QString::fromStdString(settings_.consoleAddress)).toString().toStdString());
+						console_->setJailbreak(activeJailbreak());
 					emit ftpReachableChanged();
 				}
 			});
@@ -1807,7 +1881,7 @@ provider::ProviderFacts AppController::providerFacts() const
 	facts.ftpOk = status_.canUseFtp();
 	facts.ftpPort = facts.ftpOk ? status_.ftpPort : 0;
 	facts.ftpGreeting = facts.ftpOk ? status_.ftp.detail : std::string();
-	facts.henFolder = jailbreaks_.value(QString::fromStdString(settings_.consoleAddress)).toString().toStdString();
+	facts.jailbreak = activeJailbreak();
 	facts.nova = status_.nova;
 	facts.klogPort = settings_.klogPort;
 	return facts;
@@ -2952,9 +3026,10 @@ void AppController::relocateConsole(const std::string &from, const std::string &
 	// What was learned about the console goes with it.
 	const QString oldKey = QString::fromStdString(from);
 	const QString newKey = QString::fromStdString(to);
-	for(QVariantMap *map : { &ftpReachable_, &jailbreaks_, &henVersions_ })
-		if(map->contains(oldKey))
-			map->insert(newKey, map->take(oldKey));
+	if(ftpReachable_.contains(oldKey))
+		ftpReachable_.insert(newKey, ftpReachable_.take(oldKey));
+	if(jailbreaks_.contains(oldKey))
+		jailbreaks_.insert(newKey, jailbreaks_.take(oldKey));
 	store_.save(settings_);
 	logInfo(entry->name + " moved on the network: " + from + " → " + to + ". Address updated.");
 	if(active)
@@ -4164,7 +4239,7 @@ QVariantMap AppController::firmwareAdvice() const
 		return out;
 	}
 	const QString address = QString::fromStdString(settings_.consoleAddress);
-	bool unlocked = !jailbreaks_.value(address).toString().isEmpty();
+	bool unlocked = jailbreaks_.contains(address);
 	for(const provider::ProviderReport &report : status_.providers)
 		unlocked = unlocked || report.present;
 	const FirmwareAdvice advice = adviseFirmware(table, consoleFirmware_, unlocked,
@@ -4236,10 +4311,12 @@ void AppController::checkConsoleSafety()
 	if(consoleSafety_.value(QStringLiteral("state")).toString() == QLatin1String("reading"))
 		return;
 	const QString address = QString::fromStdString(settings_.consoleAddress);
-	QString activator = jailbreaks_.value(address).toString();
-	QString version = henVersions_.value(address).toString();
+	const std::string named = activeJailbreak().name;
+	QString activator = jailbreaks().value(address).toString();
+	QString version = henVersions().value(address).toString();
 	for(const provider::ProviderReport &report : status_.providers)
-		if((report.id == "nexhen" || report.id == "etahen") && report.present)
+		if((report.id == "nexhen" || report.id == "etahen") && report.present
+			&& (named.empty() || report.id == toLower(named)))
 		{
 			activator = report.id == "nexhen" ? QStringLiteral("nexHEN") : QStringLiteral("etaHEN");
 			version = QString::fromStdString(report.version);

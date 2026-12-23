@@ -265,8 +265,7 @@ Kind PayloadsController::consoleKind() const
 				return Kind::Ps4;
 		}
 	// Never answered Remote Play: the jailbreak it runs says which it is.
-	const QString jailbreak = app_->jailbreaks().value(address).toString();
-	return jailbreak.contains(QLatin1String("etaHEN"), Qt::CaseInsensitive) ? Kind::Ps5 : Kind::Ps4;
+	return app_->kindFromJailbreak(address) == QLatin1String("ps5") ? Kind::Ps5 : Kind::Ps4;
 }
 
 QString PayloadsController::kind() const

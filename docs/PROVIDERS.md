@@ -101,6 +101,36 @@ router and the NOVA rules; `tests/test_nova_probe.cpp` the Bridge's hello;
 the integration test drives `orbislink-cli` against the fake console as
 GoldHEN and as nexHEN. Nothing here was run on a real PS4 or PS5.
 
+## Which jailbreak runs
+
+One function decides (`tellJailbreak`, `console_manager.cpp`), and the pages,
+the providers' facts, the store and the payloads page all use its answer:
+
+1. What answers: nexHEN's package server (its queue, on the installer port),
+   then etaHEN's DPI v2 (PS5), then GoldHEN or etaHEN by name in the FTP
+   greeting. nexHEN's queue comes first because only its daemon serves it; a
+   greeting is a text any FTP server can send. An `ftpsrv` greeting does not
+   say which jailbreak it is.
+2. Only when nothing answers, the folders in `/data` (`GoldHEN`, `etaHEN`,
+   `nexHEN`), which outlive a restart and a change of jailbreak. One folder
+   names it, and the interface says it is only by its folder.
+3. Several folders, or none: not known which. The app shows **HEN**, and the
+   reason in the tooltips and the status panel.
+
+A provider seen only by its folder offers neither `klog` nor `files`, and with
+several folders none is there by its folder. FTP itself, and the Logs page's
+port, stay with Generic.
+
+The answer is kept while the console's FTP goes on answering. It is asked
+again when FTP comes back, after a minute without looking, and once a minute
+while only a folder, or nothing, says it. nexHEN's package server on a port
+other than the installer port does not answer there: then only its folder
+counts. A PS4 is never asked on 9090, where a payload loader may listen.
+
+Tested with fixtures and the fake console (`tests/test_console_probe.cpp`,
+`tests/test_providers.cpp`, `tests/integration/run_jailbreak.py`), not on a
+real console.
+
 ## Supported versions
 
 "Checked" means the replies OrbisLink relies on were read in that version's
@@ -193,8 +223,9 @@ own log files at boot (`[Boot] nexHEN PS4 v1.10 build 75 starting`, `[Daemon] v1
 package server does not report it; OrbisLink reads the last such line in `/data/nexHEN/logs/` over FTP, read
 only, and shows nothing when there is none.
 
-Found without its port: its folder `/data/nexHEN` over FTP marks nexHEN as there; when its package server
-does not answer on the installer port, the panel says to set it to 12800 (PS4) or 9090 (PS5).
+Found without its port: when nothing answers and `/data/nexHEN` is the only jailbreak folder there, nexHEN is
+marked as there by its folder only ([Which jailbreak runs](#which-jailbreak-runs)); the panel says to set the
+installer port to 12800 (PS4) or 9090 (PS5).
 
 ## GoldHEN and flatz's Remote Package Installer (PS4)
 

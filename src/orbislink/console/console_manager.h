@@ -81,6 +81,14 @@ struct FtpServerInfo
 };
 FtpServerInfo ftpServerFromGreeting(const std::string &greeting);
 
+// Which jailbreak runs, from what the console said. What answers decides:
+// nexHEN's API, etaHEN's DPI v2, then the name in FTP's greeting. nexHEN's
+// comes first because only its daemon serves that queue, while a greeting is
+// a text any FTP server can send. The folders in /data outlive a restart:
+// they count only when nothing answered, and only when there is just one.
+provider::Jailbreak tellJailbreak(bool nexHenAnswered, bool etaHenAnswered, const std::string &greeting,
+	const std::vector<std::string> &folders);
+
 struct ConsoleStatus
 {
 	ServiceStatus remotePlay;
@@ -123,7 +131,7 @@ struct ProbeResult
 
 // Connects to the console and returns what answered: probeFtp, then
 // detectProviders. `timeoutMs` is the FTP limit. `known`: what the other
-// checks found (NOVA's hello, the enabler's folder, the Logs page's port).
+// checks found (NOVA's hello, the jailbreak, the Logs page's port).
 ProbeResult probeConsoleServices(const std::string &address, uint16_t ftpPort,
 	uint16_t installerPort, int timeoutMs = 2000, const std::vector<uint16_t> &otherFtpPorts = {},
 	bool ps5 = false, const provider::ProviderFacts &known = {});
@@ -183,12 +191,11 @@ public:
 		novaPort_ = port;
 	}
 
-	// The enabler's folder found in /data over FTP ("GoldHEN", "etaHEN"),
-	// for the providers' detection.
-	void setHenFolder(const std::string &folder)
+	// Which jailbreak the console runs, for the providers' detection.
+	void setJailbreak(const provider::Jailbreak &jailbreak)
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
-		henFolder_ = folder;
+		jailbreak_ = jailbreak;
 	}
 
 	void setFtpAnsweredAt(std::function<int64_t()> answeredAt)
@@ -214,7 +221,7 @@ private:
 	int64_t lastFtpGreetingMs_ = -1;
 	std::function<int64_t()> ftpAnsweredAt_;
 	uint16_t novaPort_ = kNovaBridgePort;
-	std::string henFolder_;
+	provider::Jailbreak jailbreak_;
 	// The NOVA Bridge is asked at most once a minute, and again when the
 	// address changes.
 	int64_t lastNovaProbeMs_ = -1;

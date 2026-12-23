@@ -8,6 +8,7 @@
 
 #include "fake_http_server.h"
 #include "orbislink/common/json.h"
+#include "orbislink/console/console_manager.h"
 #include "orbislink/installer/error_codes.h"
 #include "orbislink/providers/nexhen_queue.h"
 #include "orbislink/providers/nova_rules.h"
@@ -427,13 +428,13 @@ ORBISLINK_TEST(goldhen_is_detected_by_its_api_or_by_what_ftp_says)
 
 	// Its folder in /data says it when the greeting does not.
 	facts.ftpGreeting = "220 FTP ready";
-	facts.henFolder = "GoldHEN";
+	facts.jailbreak.name = "GoldHEN";
 	report = makeGoldHenRpiProvider(targetAt(closedPort()))->detect(facts);
 	CHECK(report.present);
 	CHECK(contains(report.detectedBy, "folder"));
 
 	// Nothing: not there.
-	facts.henFolder.clear();
+	facts.jailbreak = Jailbreak();
 	CHECK(!makeGoldHenRpiProvider(targetAt(closedPort()))->detect(facts).present);
 }
 
@@ -691,7 +692,7 @@ ORBISLINK_TEST(nexhen_found_by_its_folder_says_which_port)
 	// folder in /data says nexHEN runs, and the panel says where to look.
 	auto provider = makeNexHenProvider(targetAt(closedPort(), true));
 	ProviderFacts facts;
-	facts.henFolder = "nexHEN";
+	facts.jailbreak.name = "nexHEN";
 	const ProviderReport report = provider->detect(facts);
 	CHECK(report.present);
 	CHECK(report.info(Capability::Install).reach == Reach::Silent);
@@ -877,6 +878,63 @@ ORBISLINK_TEST(generic_is_always_there)
 	CHECK(makeGenericProvider(targetAt(12800))->installer() == nullptr);
 	facts.ftpOk = false;
 	CHECK(!makeGenericProvider(targetAt(12800))->detect(facts).offers(Capability::Files));
+}
+
+// ── a folder in /data against an answer ──────────────────────────────────
+
+ORBISLINK_TEST(a_provider_seen_only_by_its_folder_offers_no_kernel_log_nor_files)
+{
+	ProviderFacts facts;
+	facts.ftpOk = true;
+	facts.ftpPort = closedPort();
+	const auto check = [&facts](std::unique_ptr<ConsoleProvider> provider, const char *name) {
+		facts.jailbreak = Jailbreak();
+		facts.jailbreak.name = name;
+		ProviderReport report = provider->detect(facts);
+		CHECK(report.present);
+		CHECK(contains(report.detectedBy, "folder"));
+		CHECK(report.info(Capability::Klog).support == Support::Unsupported);
+		CHECK(report.info(Capability::Files).support == Support::Unsupported);
+		// It answered, and is only silent now (its FTP busy, say): both stay.
+		facts.jailbreak.answered = true;
+		report = provider->detect(facts);
+		CHECK(report.present);
+		CHECK(!contains(report.detectedBy, "folder"));
+		CHECK(report.info(Capability::Klog).support == Support::Supported);
+		CHECK(report.info(Capability::Files).support == Support::Supported);
+		// Several folders and no answer: not known which, so not there.
+		facts.jailbreak = tellJailbreak(false, false, "220 FTP ready", { "GoldHEN", "etaHEN", "nexHEN" });
+		CHECK(!provider->detect(facts).present);
+	};
+	check(makeGoldHenRpiProvider(targetAt(closedPort())), "GoldHEN");
+	check(makeNexHenProvider(targetAt(closedPort())), "nexHEN");
+	check(makeEtaHenProvider(targetAt(closedPort(), true)), "etaHEN");
+	// The files stay reachable over plain FTP, and the Logs page's port too.
+	const ProviderReport generic = makeGenericProvider(targetAt(closedPort()))->detect(facts);
+	CHECK(generic.offers(Capability::Files));
+	CHECK(generic.offers(Capability::Klog));
+}
+
+ORBISLINK_TEST(a_folder_left_behind_does_not_hide_the_jailbreak_that_answers)
+{
+	FakeHttpServer server;
+	CHECK(server.serveFixture(fixture("nexhen.json")));
+	CHECK(server.start());
+	const ProviderTarget target = targetAt(server.port());
+	ProviderFacts facts;
+	facts.ftpOk = true;
+	facts.ftpPort = closedPort();
+	facts.ftpGreeting = "220-Welcome to ftpsrv.elf running on pid 77";
+	// nexHEN runs, GoldHEN's folder left.
+	facts.jailbreak = tellJailbreak(readNexHenQueue(target, nullptr).ok, false, facts.ftpGreeting, { "GoldHEN", "nexHEN" });
+	CHECK(makeNexHenProvider(target)->detect(facts).offers(Capability::Klog));
+	CHECK(!makeGoldHenRpiProvider(target)->detect(facts).present);
+	// GoldHEN runs, nexHEN's folder left.
+	const ProviderTarget closed = targetAt(closedPort());
+	facts.ftpGreeting = "220 GoldHEN v2.4b18 FTP Server ready.";
+	facts.jailbreak = tellJailbreak(readNexHenQueue(closed, nullptr).ok, false, facts.ftpGreeting, { "GoldHEN", "nexHEN" });
+	CHECK(!makeNexHenProvider(closed)->detect(facts).present);
+	CHECK(makeGoldHenRpiProvider(closed)->detect(facts).offers(Capability::Klog));
 }
 
 // ── the router ───────────────────────────────────────────────────────────

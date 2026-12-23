@@ -265,7 +265,7 @@ public:
 		const bool api = !target_.host.empty() && installer_.probe(&detail);
 		const FtpServerInfo server = ftpServerFromGreeting(facts.ftpGreeting);
 		const bool byGreeting = server.name == "GoldHEN";
-		const bool goldHen = byGreeting || facts.henFolder == "GoldHEN";
+		const bool goldHen = byGreeting || facts.jailbreak.name == "GoldHEN";
 		report.present = api || goldHen;
 		if(!report.present)
 			return report;
@@ -273,8 +273,8 @@ public:
 			report.name = "Remote Package Installer";
 		report.version = byGreeting ? server.version : std::string();
 		report.detectedBy = api ? QT_TRANSLATE_NOOP("Messages", "Its installer's API answered.")
-			: byGreeting ? QT_TRANSLATE_NOOP("Messages", "Its FTP server's greeting.")
-						 : QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.");
+			: byGreeting || facts.jailbreak.answered ? QT_TRANSLATE_NOOP("Messages", "Its FTP server's greeting.")
+													 : QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.");
 
 		// No version to check: the API answering with its own JSON is what
 		// was checked (tests/fixtures/providers/goldhen_rpi.json).
@@ -289,7 +289,8 @@ public:
 			item.reach = api ? Reach::Answered : Reach::Silent;
 			item.note = api ? std::string() : silent;
 		}
-		if(goldHen)
+		// A folder may be left from before: it does not say what runs now.
+		if(byGreeting || (goldHen && facts.jailbreak.answered))
 		{
 			CapabilityInfo &klog = report.capabilities[Capability::Klog];
 			klog.support = Support::Supported;

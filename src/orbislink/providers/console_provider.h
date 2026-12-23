@@ -28,13 +28,30 @@ struct ProviderTarget
 	int backoffBaseMs = 1000;
 };
 
+// Which jailbreak a console runs, and what says so (tellJailbreak decides).
+struct Jailbreak
+{
+	std::string name;    // "GoldHEN", "etaHEN", "nexHEN"; "" when it is not known which
+	std::string version; // its own, from its greeting; "" when it does not say it
+	// It answered (its API or its FTP greeting); otherwise `name` is only the
+	// folder it once left in /data.
+	bool answered = false;
+	std::vector<std::string> folders; // the known ones in /data, looked for when nothing answered
+
+	bool operator==(const Jailbreak &other) const
+	{
+		return name == other.name && version == other.version && answered == other.answered && folders == other.folders;
+	}
+	bool operator!=(const Jailbreak &other) const { return !(*this == other); }
+};
+
 // What the app's other checks found; no provider asks for it again.
 struct ProviderFacts
 {
 	bool ftpOk = false;
 	uint16_t ftpPort = 0;
 	std::string ftpGreeting;
-	std::string henFolder; // the enabler's folder in /data, over FTP ("GoldHEN", "etaHEN"), or ""
+	Jailbreak jailbreak;
 	NovaHello nova;
 	uint16_t klogPort = 3232;      // the Logs page's port
 };

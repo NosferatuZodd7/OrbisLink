@@ -163,6 +163,29 @@ FtpServerInfo ftpServerFromGreeting(const std::string &greeting)
 	return info;
 }
 
+provider::Jailbreak tellJailbreak(bool nexHenAnswered, bool etaHenAnswered, const std::string &greeting,
+	const std::vector<std::string> &folders)
+{
+	const FtpServerInfo server = ftpServerFromGreeting(greeting);
+	provider::Jailbreak found;
+	if(nexHenAnswered)
+		found.name = "nexHEN";
+	else if(etaHenAnswered)
+		found.name = "etaHEN";
+	else if(server.name != "ftpsrv") // several jailbreaks run ftpsrv
+		found.name = server.name;
+	found.answered = !found.name.empty();
+	if(found.answered)
+	{
+		found.version = server.name == found.name ? server.version : std::string();
+		return found;
+	}
+	found.folders = folders;
+	if(folders.size() == 1)
+		found.name = folders.front();
+	return found;
+}
+
 ProbeResult probeConsoleServices(const std::string &address, uint16_t ftpPort,
 	uint16_t installerPort, int timeoutMs, const std::vector<uint16_t> &otherFtpPorts, bool ps5,
 	const provider::ProviderFacts &known)
@@ -428,7 +451,7 @@ ConsoleStatus ConsoleManager::checkNow()
 		known.klogPort = cfg.klogPort;
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
-			known.henFolder = henFolder_;
+			known.jailbreak = jailbreak_;
 		}
 		detectProviders(probe, cfg.consoleAddress, cfg.installerPort, 2000, activeConsoleIsPs5(cfg), known,
 			activeProviderChoice(cfg));

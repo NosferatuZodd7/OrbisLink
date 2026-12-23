@@ -276,11 +276,13 @@ public:
 		// version is only shown: the package server's API is the same in
 		// the versions checked, so another one is not held back.
 		const bool answered = !target_.host.empty() && installer_.queue(target_.probeTimeoutMs, nullptr).ok;
-		report.present = answered || facts.henFolder == "nexHEN";
+		const bool named = facts.jailbreak.name == "nexHEN";
+		const bool told = answered || (named && facts.jailbreak.answered);
+		report.present = told || named;
 		if(!report.present)
 			return report;
-		report.detectedBy = answered ? QT_TRANSLATE_NOOP("Messages", "Its package server answered.")
-									 : QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.");
+		report.detectedBy = told ? QT_TRANSLATE_NOOP("Messages", "Its package server answered.")
+								 : QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.");
 		if(facts.ftpOk)
 			report.version = versionOverFtp(target_.host, facts.ftpPort);
 		for(Capability capability : { Capability::Install, Capability::InstallQueue })
@@ -295,6 +297,9 @@ public:
 					"port: set it to 12800 on a PS4 or 9090 on a PS5.");
 		}
 		report.capabilities[Capability::Uninstall].note = kNotOffered;
+		// A folder may be left from before: it does not say what runs now.
+		if(!told)
+			return report;
 		CapabilityInfo &klog = report.capabilities[Capability::Klog];
 		klog.support = Support::Supported;
 		klog.port = kNexHenKlogPort;

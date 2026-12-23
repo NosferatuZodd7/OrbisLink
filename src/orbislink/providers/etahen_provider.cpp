@@ -124,13 +124,15 @@ public:
 		const bool dpi = target_.ps5 && !target_.host.empty() && installer_.probe(nullptr);
 		const FtpServerInfo server = ftpServerFromGreeting(facts.ftpGreeting);
 		const bool byGreeting = server.name == "etaHEN";
-		report.present = dpi || byGreeting || facts.henFolder == "etaHEN";
+		const bool named = facts.jailbreak.name == "etaHEN";
+		const bool told = dpi || byGreeting || (named && facts.jailbreak.answered);
+		report.present = told || named;
 		if(!report.present)
 			return report;
 		report.version = byGreeting ? server.version : std::string();
 		report.detectedBy = byGreeting ? QT_TRANSLATE_NOOP("Messages", "Its FTP server's greeting.")
-			: facts.henFolder == "etaHEN" ? QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.")
-										  : QT_TRANSLATE_NOOP("Messages", "Its DPI v2 installer answered.");
+			: told ? QT_TRANSLATE_NOOP("Messages", "Its DPI v2 installer answered.")
+				   : QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.");
 		// No version over the network: DPI v2's page is what was checked.
 		CapabilityInfo &install = report.capabilities[Capability::Install];
 		install.support = Support::Supported;
@@ -141,6 +143,9 @@ public:
 											   "(DPI_v2=1 in config.ini).");
 		report.capabilities[Capability::Uninstall].note = kNotOffered;
 		report.capabilities[Capability::InstallQueue].note = kNotOffered;
+		// A folder may be left from before: it does not say what runs now.
+		if(!told)
+			return report;
 		CapabilityInfo &klog = report.capabilities[Capability::Klog];
 		klog.support = Support::Supported;
 		klog.port = kKlogEtaHenPort;
