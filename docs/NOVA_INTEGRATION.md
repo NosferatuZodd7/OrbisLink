@@ -193,8 +193,36 @@ fake ELF loader, with the console's files in memory and NOVA-HEN's releases
 from a made-up GitHub (`tests/nova_github.h`); of the FTP code path only the
 reading of `config.json` runs in a test (`tests/test_nova_controller.cpp`, a
 fake server on this machine). Both files of NOVA-HEN's `v0.1.0-dev.1` were
-downloaded from GitHub and accepted by this code on a PC (2026-12-23, by hand:
-no test asks the internet). Nothing of it has run on a console.
+downloaded from GitHub and accepted by this code on a PC
+(`ORBISLINK_LIVE_NOVA=1 test_nova_setup`; a normal run does not go out to the
+internet). Nothing of it has run on a console.
+
+### Five-minute test: PS4 with nexHEN 1.10
+
+Have the testing build open, the PS4 on with nexHEN 1.10 running, both on the
+home network. The five minutes count from there.
+
+1. **Connect.** Settings → Consoles, the PS4 in use, card *NOVA*: *Connect
+   NOVA… · Experimental*. It says *NOVA-HEN's newest release*. Tick *I
+   understand…*, then *Connect NOVA*, then *Download* on the question that names
+   the version. Expected: the steps go by and end in "NOVA is connected".
+2. **Paired.** No code is typed. *Status of the console in use* shows *NOVA:
+   paired · Bridge 0.1.0*. The code may also show for a moment on the console's
+   screen.
+3. **State.** The line under it lists what is granted and usable; `system.status`
+   and `system.health` are among the usable ones. *Check again* keeps it there.
+4. **Restart.** Restart the PS4 (not rest mode) and run nexHEN again. The app says
+   *paired · the Bridge does not answer*, and *Reconnect NOVA* appears.
+5. **Reconnect.** *Reconnect NOVA*. Expected: "NOVA is connected again", with no
+   new download, no question and no code.
+6. **Without internet** (optional). Unplug the router's internet, not the network,
+   restart the PS4, run nexHEN, *Reconnect NOVA*: the same as 5.
+
+Passed: 1 to 5 as written, and FTP, installs and Remote Play still work. Write
+down the PS4's firmware, nexHEN's version and build, OrbisLink's version, and
+the first message that differs. Stop if the console freezes or restarts by
+itself. If it fails, *Log and diagnostics* (Ctrl+L) has the detail; the
+lines start with "Connect NOVA". It counts for that console and firmware only.
 
 After every login, the hello's `provider`, and `system.getInfo`'s
 `provider.id` and protocol major when the pairing may call it, must be those

@@ -21,6 +21,7 @@
 
 #include <atomic>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -667,6 +668,35 @@ ORBISLINK_TEST(no_release_no_internet_and_the_rate_limit_are_told_apart)
 	CHECK(none.newest(&elf) == NovaSetupError::Download);
 	none.github.offline = true;
 	CHECK(connectNova(none.target, "", true, none.deps()).error == NovaSetupError::Unreachable);
+}
+
+// Against GitHub itself, so not in a normal run: ORBISLINK_LIVE_NOVA=1 test_nova_setup.
+ORBISLINK_TEST(nova_hens_real_release_passes_the_same_checks)
+{
+	if(!std::getenv("ORBISLINK_LIVE_NOVA"))
+	{
+		std::printf("  not run: ORBISLINK_LIVE_NOVA is not set\n");
+		return;
+	}
+	for(const std::string console : { "ps4", "ps5" })
+	{
+		Setup setup;
+		NovaReleaseDeps deps = setup.deps().release;
+		deps.download = [](const std::string &url, size_t most) { return novaDownload(url, most); };
+		deps.agreedTag.clear();
+		std::string elf;
+		const NovaSetupResult asked = newestNovaElf(console, deps, &elf);
+		CHECK(asked.error == NovaSetupError::NotAgreed && elf.empty());
+		deps.agreedTag = asked.release.tag;
+		CHECK_EQ(newestNovaElf(console, deps, &elf).detail, std::string());
+		std::printf("  %s %s: %zu bytes, SHA-256 %s\n", console.c_str(), deps.agreedTag.c_str(), elf.size(), sha256Hex(elf).c_str());
+		std::string kept;
+		CHECK(keptNovaElf(console, deps, &kept).ok() && kept == elf);
+		// That tag, first seen with another file.
+		deps.pins["nova-hen-" + console][deps.agreedTag] = std::string(64, 'a');
+		elf.clear();
+		CHECK(newestNovaElf(console, deps, &elf).error == NovaSetupError::ReleaseChanged && elf.empty());
+	}
 }
 
 ORBISLINK_TEST(with_no_internet_connect_uses_the_last_good_file_and_says_so)
