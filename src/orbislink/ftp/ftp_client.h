@@ -41,6 +41,12 @@ struct FtpResult
 	}
 };
 
+// For the log, so that a new form of answer can be added: `answer`, about
+// `path`, with no path, name or number in it.
+std::string answerShape(const std::string &answer, const std::string &path);
+// What a deletion that stopped inside a folder says before the reason.
+std::string deletedSoFar(bool some);
+
 // Return false to cancel the operation.
 using FtpProgressCallback = std::function<bool(int64_t done, int64_t total)>;
 

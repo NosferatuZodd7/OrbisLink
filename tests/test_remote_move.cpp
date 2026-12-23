@@ -136,7 +136,7 @@ ORBISLINK_TEST(a_link_the_console_does_not_delete_stops_it)
 	CHECK(!result.ok);
 	const std::string why = "It is a link the console did not delete; what it leads to was not touched: "
 		"/data/app/sub/roms (550 Not a directory)";
-	CHECK_EQ(result.message, why);
+	CHECK_EQ(result.message, "Part of it was already deleted: " + why);
 	CHECK(rig.romsAreThere());
 
 	// After a move through this PC: what was copied through it is not deleted through it.
@@ -144,14 +144,14 @@ ORBISLINK_TEST(a_link_the_console_does_not_delete_stops_it)
 	move.set(&test::FakeFtpServer::Faults::keepsLinks);
 	const FtpResult moved = moveOnConsole(*move.ftp, "/data/app", "/usb/app", kScratch);
 	CHECK(!moved.ok);
-	CHECK_EQ(moved.message, "Copied, but the original could not be deleted: " + why);
+	CHECK_EQ(moved.message, "Copied, but the original could not be deleted: Part of it was already deleted: " + why);
 	CHECK_EQ(move.server.file("/usb/app/sub/roms/game.bin"), std::string("game"));
 	CHECK(move.romsAreThere());
 	CHECK(move.server.hasFile("/data/app/sub/deep/two.bin"));
 }
 
-// What a PS4 with ftpsrv answered, word for word, when the app deleted this
-// folder (2026-12-23).
+// The real answers of a PS4 with nexHEN 1.10 (ftpsrv), word for word, when the
+// app deleted this folder (2026-12-23).
 ORBISLINK_TEST(ftpsrv_on_a_ps4_is_understood)
 {
 	Rig rig(true);
@@ -187,8 +187,9 @@ ORBISLINK_TEST(ps4_ftp_is_understood_and_its_doubt_stops_it)
 	{
 		const FtpResult result = removeOnConsole(*kept.ftp, path, true);
 		CHECK(!result.ok);
-		CHECK_EQ(result.message, std::string("The console did not say whether it is a folder or a link: nothing in it "
-			"was touched: /data/app/sub/roms (550 Could not delete the directory.)"));
+		CHECK_EQ(result.message, std::string(path == std::string("/data/app") ? "Part of it was already deleted: " : "")
+			+ "Stopped for safety: the console did not say whether it is a folder or a link: nothing in it was touched: "
+			"/data/app/sub/roms (550 Could not delete the directory.)");
 		CHECK(kept.server.hasLink("/data/app/sub/roms"));
 		CHECK(kept.romsAreThere());
 	}
@@ -240,7 +241,6 @@ ORBISLINK_TEST(an_empty_folder_is_listed_with_mlsd_and_a_strange_answer_with_lis
 	CHECK_EQ(strange.server.count("MLSD"), 1);
 }
 
-// A link that leads nowhere (its drive unplugged) is in no listing.
 ORBISLINK_TEST(a_folder_whose_name_ends_in_a_space_is_not_the_one_without_it)
 {
 	for(const bool machine : { false, true })
@@ -262,10 +262,11 @@ ORBISLINK_TEST(a_folder_whose_name_ends_in_a_space_is_not_the_one_without_it)
 		}
 }
 
+// A link that leads nowhere (its drive unplugged) is in no listing.
 ORBISLINK_TEST(a_folder_that_only_looks_empty_says_what_may_be_in_it)
 {
-	const std::string why = "Something the listing does not show is still in it, perhaps a link to a drive that is "
-		"not connected: /data/app/sub (550 Directory not empty)";
+	const std::string why = "Part of it was already deleted: Something the listing does not show is still in it, "
+		"perhaps a link to a drive that is not connected: /data/app/sub (550 Directory not empty)";
 	for(const bool move : { false, true })
 	{
 		Rig rig(true);
@@ -277,6 +278,41 @@ ORBISLINK_TEST(a_folder_that_only_looks_empty_says_what_may_be_in_it)
 		CHECK(rig.server.hasLink("/data/app/sub/lost"));
 		CHECK(rig.romsAreThere());
 	}
+}
+
+ORBISLINK_TEST(a_stop_inside_a_folder_says_whether_anything_went)
+{
+	for(const bool some : { false, true })
+		for(const bool move : { false, true })
+		{
+			Rig rig(true);
+			for(const std::string name : { "a", "b" })
+			{
+				rig.server.makeFolder("/data/two/" + name);
+				rig.server.putFile("/data/two/" + name + "/save.bin", "save");
+			}
+			rig.server.mountOn(some ? "/data/two/b" : "/data/two/a");
+			const FtpResult result = removeOnConsole(*rig.ftp, "/data/two", true);
+			CHECK(!result.ok && result.message.find(some ? "Part of it was already deleted: It is in use"
+														 : "Nothing was deleted: It is in use") == 0);
+			CHECK_EQ(rig.server.hasFile("/data/two/a/save.bin"), !some);
+			CHECK(rig.server.hasFile("/data/two/b/save.bin"));
+		}
+}
+
+// The log of an answer in no known form: enough to add it, and no path nor name.
+ORBISLINK_TEST(the_log_of_an_answer_has_no_path_nor_name)
+{
+	const std::string path = "/data/Jogo de Exemplo";
+	for(const auto &[answer, shape] : std::vector<std::pair<std::string, std::string>> {
+			{ "550 Directory not empty", "550 Directory not empty" },
+			{ "550 /data/Jogo de Exemplo: Folder still has 3 files", "550 <path>: Folder still has <number> files" },
+			{ "550 Can't remove '/mnt/usb0/Jogo de Exemplo': Directory not empty", "550 Can't remove '<path> <name> <name>': Directory not empty" },
+			{ "550 PPSA99999 on 192.0.2.10 is not empty", "550 <name> on <number>.<number>.<number>.<number> is not empty" },
+			{ "550 PlayerOne@example.com caf\xc3\xa9_1\nnot empty", "550 <name>@<name>.<name> <name> not empty" },
+			{ "550 mnt\\usb0\\x not empty", "550 <path> not empty" } })
+		CHECK_EQ(answerShape(answer, path), shape);
+	CHECK(answerShape("550 " + std::string(5000, '.'), path).size() <= 200);
 }
 
 // Emptied, and then refused itself: the message does not say that nothing was touched.
@@ -305,7 +341,7 @@ ORBISLINK_TEST(an_answer_that_does_not_say_what_it_is_stops_it)
 	rig.set(&test::FakeFtpServer::Faults::ownWords);
 	const FtpResult result = removeOnConsole(*rig.ftp, "/data/app", true);
 	CHECK(!result.ok);
-	CHECK(result.message.find("The console did not say") == 0);
+	CHECK(result.message.find("Stopped for safety: the console did not say") == 0);
 	CHECK(rig.server.hasFile("/data/app/one.bin"));
 	// Nor is it moved: refused before anything is copied.
 	CHECK(!moveOnConsole(*rig.ftp, "/data/app", "/usb/app", kScratch).ok);
@@ -423,7 +459,7 @@ ORBISLINK_TEST(an_answer_with_no_path_or_the_one_asked_is_understood)
 ORBISLINK_TEST(an_answer_about_another_path_is_none_and_says_what_to_do)
 {
 	const auto elsewhere = [](const FtpResult &result) {
-		return !result.ok && result.message.find("The console's answer may be about another path") == 0
+		return !result.ok && result.message.find("Stopped for safety: this app is not sure what the console's answer means") == 0
 			&& result.message.find("open the folder by its real path and delete, move or change it there") != std::string::npos;
 	};
 	for(const std::string drive : { "/mnt/not empty", "/mnt/not a directory", "/mnt/usual", "/data/drive2", "/data/drive 2" })
@@ -476,7 +512,7 @@ ORBISLINK_TEST(a_path_that_only_starts_like_the_one_asked_is_another)
 			rig.server.putFile("/data/one/one.bin", "one");
 			rig.refuseWith(refusal, real);
 			const FtpResult result = removeOnConsole(*rig.ftp, "/data/one", true);
-			CHECK(!result.ok && result.message.find("The console's answer may be about another path") == 0);
+			CHECK(!result.ok && result.message.find("Stopped for safety: this app is not sure what the console's answer means") == 0);
 			CHECK(!moveOnConsole(*rig.ftp, "/data/one", "/usb/one", kScratch).ok);
 			CHECK(rig.server.hasFile("/data/one/one.bin"));
 			CHECK(!rig.server.hasFolder("/usb/one"));
@@ -499,7 +535,7 @@ ORBISLINK_TEST(a_link_named_like_the_start_of_where_it_leads_keeps_what_is_there
 			rig.server.putLink("/data/Ratchet", real);
 			for(const FtpResult &result : { removeOnConsole(*rig.ftp, "/data/Ratchet", true),
 					moveOnConsole(*rig.ftp, "/data", "/usb/data", kScratch) })
-				CHECK(!result.ok && result.message.find("The console's answer may be about another path") != std::string::npos);
+				CHECK(!result.ok && result.message.find("Stopped for safety: this app is not sure what the console's answer means") != std::string::npos);
 			CHECK_EQ(rig.server.file(real + "/save.bin"), std::string("save"));
 			CHECK(!rig.server.hasFolder("/usb/data"));
 			CHECK(rig.server.hasLink("/data/Ratchet"));
@@ -568,7 +604,8 @@ ORBISLINK_TEST(a_mounted_folder_is_neither_emptied_nor_moved)
 			CHECK(rig.server.hasFile("/data/app/one.bin"));
 			const FtpResult removed = removeOnConsole(*rig.ftp, from, true);
 			CHECK(!removed.ok);
-			CHECK(removed.message.find("It is in use, or a mounted folder") == 0);
+			CHECK(removed.message.find(from == std::string("/data/app") ? "Part of it was already deleted: It is in use"
+																		 : "It is in use, or a mounted folder") == 0);
 			CHECK(removed.message.find("/data/app/sub/game") != std::string::npos);
 			CHECK_EQ(rig.server.file("/data/app/sub/game/eboot.bin"), std::string("eboot"));
 			rig.server.putFile("/data/app/one.bin", "one"); // it may have gone before the stop
@@ -579,7 +616,7 @@ ORBISLINK_TEST(a_mounted_folder_is_neither_emptied_nor_moved)
 	rig.server.mountOn("/data/app/empty");
 	const FtpResult moved = moveOnConsole(*rig.ftp, "/data/app", "/usb/app", kScratch);
 	CHECK(!moved.ok);
-	CHECK_EQ(moved.message, std::string("Copied, but the original could not be deleted: It is in use, or a mounted "
+	CHECK_EQ(moved.message, std::string("Copied, but the original could not be deleted: Nothing was deleted: It is in use, or a mounted "
 		"folder (ShadowMountPlus, a USB drive): nothing in it was touched. Unmount it first: /data/app/empty "
 		"(550 Device busy)"));
 }

@@ -1322,6 +1322,43 @@ Refusal readRefusal(const std::string &answer, const std::string &path)
 
 } // namespace
 
+std::string answerShape(const std::string &answer, const std::string &path)
+{
+	// Only these words are written; any other may be part of a name.
+	static const std::string known = " a action already an and are at be been busy but by can cannot can't contains could "
+		"couldn't delete deleted denied device dir directory does doesn't ebusy empty enoent enotdir enotempty eperm errno "
+		"error exist exists fail failed failure file files folder for found has have in input is it link mounted no not of on "
+		"only operation or os output permission permitted refused remove removed requested resource rmd rmdir still such taken "
+		"that the there this to unable unavailable unknown unlink unlinkat use was with ";
+	std::string text = answer, shape, word;
+	for(size_t at = 0; (at = text.find(path, at)) != std::string::npos; ++at)
+		text.replace(at, path.size(), "/");
+	const auto letter = [](char c) { return static_cast<unsigned char>(c) >= 0x80 || std::isalpha(static_cast<unsigned char>(c)); };
+	for(size_t at = 0; at <= text.size() && shape.size() < 200; ++at)
+	{
+		const char c = at < text.size() ? text[at] : ' ';
+		if(letter(c) || std::isdigit(static_cast<unsigned char>(c)) || c == '/' || c == '\\' || c == '_'
+			|| (c == '\'' && !word.empty() && at + 1 < text.size() && letter(text[at + 1])))
+		{
+			word += c;
+			continue;
+		}
+		if(!word.empty())
+			shape += word.find_first_of("/\\") != std::string::npos ? "<path>"
+				: at == 3 || known.find(" " + toLower(word) + " ") != std::string::npos ? word // at 3: the code
+				: word.find_first_not_of("0123456789") == std::string::npos ? "<number>" : "<name>";
+		word.clear();
+		shape += static_cast<unsigned char>(c) < 0x20 ? ' ' : c;
+	}
+	return trim(shape);
+}
+
+std::string deletedSoFar(bool some)
+{
+	return std::string(some ? QT_TRANSLATE_NOOP("Messages", "Part of it was already deleted")
+							: QT_TRANSLATE_NOOP("Messages", "Nothing was deleted")) + ": ";
+}
+
 FtpClient::FolderIs FtpClient::askFolder(const std::string &remotePath, FtpResult *why, bool emptied)
 {
 	const std::string path = normalizeRemotePath(remotePath);
@@ -1345,9 +1382,9 @@ FtpClient::FolderIs FtpClient::askFolder(const std::string &remotePath, FtpResul
 		: link
 		? QT_TRANSLATE_NOOP("Messages", "It is a link the console did not delete; what it leads to was not touched")
 		: is.other
-		? QT_TRANSLATE_NOOP("Messages", "The console's answer may be about another path, perhaps the real one of a "
-			"folder reached through a link: nothing in it was touched. If so, open the folder by its real path and "
-			"delete, move or change it there")
+		? QT_TRANSLATE_NOOP("Messages", "Stopped for safety: this app is not sure what the console's answer means. "
+			"It may be about another path, perhaps the real one of a folder reached through a link: nothing in it was "
+			"touched. If so, open the folder by its real path and delete, move or change it there")
 		: is.busy
 		? QT_TRANSLATE_NOOP("Messages", "It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing "
 			"in it was touched. Unmount it first")
@@ -1355,8 +1392,10 @@ FtpClient::FolderIs FtpClient::askFolder(const std::string &remotePath, FtpResul
 		? QT_TRANSLATE_NOOP("Messages", "Its name, or that of a folder it is in, has the words the console answers "
 			"with (\"not empty\", \"not a directory\"), so the answer cannot be trusted: nothing in it was touched. "
 			"Rename that folder first")
-		: QT_TRANSLATE_NOOP("Messages", "The console did not say whether it is a folder or a link: nothing in it "
-			"was touched");
+		: QT_TRANSLATE_NOOP("Messages", "Stopped for safety: the console did not say whether it is a folder or a "
+			"link: nothing in it was touched");
+	if(!full && !link)
+		logWarning("FTP: a folder was left as it was, for safety; the console's answer to RMD: " + answerShape(said, path));
 	why->message = text + ": " + path + " (" + said + ")";
 	return full ? FolderIs::Full : link ? FolderIs::Link : FolderIs::Unsure;
 }
