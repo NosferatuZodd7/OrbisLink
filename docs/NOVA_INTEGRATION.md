@@ -261,9 +261,10 @@ the permanent answer, not a stand-in for a NOVA event.
 
 - A Bridge that never stops sending WebSocket pings keeps a request waiting past
   its time limit: NOVA-SDK's client looks at the limit only while nothing is
-  coming in. It takes a console this PC is paired with that does it on purpose;
-  Connect NOVA, the state check or a notice then stays under way for as long as
-  it goes on. To be fixed in NOVA-SDK (one limit for the whole request, whatever
+  coming in. Whatever answers at the console's address can do it, paired or not,
+  because it happens before the login; a normal Bridge does not. Connect NOVA,
+  the state check or a notice then stays under way for as long as it goes on.
+  To be fixed in NOVA-SDK (one limit for the whole request, whatever
   comes in) before NOVA is in a stable release.
 
 ## Pending (later increments)
