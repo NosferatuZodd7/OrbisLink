@@ -1008,6 +1008,39 @@ ORBISLINK_TEST(an_answered_connection_never_keeps_its_device_out)
 		closeSocketHandle(sock);
 }
 
+ORBISLINK_TEST(an_upload_under_way_never_gives_its_place)
+{
+	WebRemoteServer::Config config;
+	config.maxConnectionsPerClient = 2;
+	Fixture fixture("underway", config);
+	fixture.pair();
+	// Half of a file sent; the other place goes from one request to the next.
+	const std::string data(300000, 'u');
+	socket_t upload = connectTo(fixture.server.port());
+	sendRaw(upload, "POST /api/upload?path=big.bin HTTP/1.1\r\nHost: " + fixture.host() + "\r\n" + fixture.authHeaders()
+			+ "Content-Type: application/octet-stream\r\nContent-Length: " + std::to_string(data.size()) + "\r\n\r\n"
+			+ data.substr(0, data.size() / 2));
+	std::vector<socket_t> done;
+	for(int i = 0; i < 10; ++i)
+	{
+		done.push_back(connectTo(fixture.server.port()));
+		sendRaw(done.back(), fixture.request("GET", "/", ""));
+		CHECK_EQ(readResponse(done.back()).status, 200);
+	}
+	// With another connection still waiting, nothing is left to give: the
+	// next is refused and the upload goes on.
+	socket_t waiting = connectTo(fixture.server.port());
+	CHECK_EQ(rawRequest(fixture.server.port(), fixture.request("GET", "/", "")).status, 503);
+	sendRaw(upload, data.substr(data.size() / 2));
+	CHECK_EQ(readResponse(upload).status, 201);
+	CHECK_EQ(readFile(fixture.incoming + "/big.bin"), data);
+	CHECK_EQ(fixture.filesOnDisk().size(), size_t(1));
+	for(socket_t sock : done)
+		closeSocketHandle(sock);
+	closeSocketHandle(waiting);
+	closeSocketHandle(upload);
+}
+
 ORBISLINK_TEST(a_lockout_is_for_one_address)
 {
 	WebRemoteServer::Config config;
