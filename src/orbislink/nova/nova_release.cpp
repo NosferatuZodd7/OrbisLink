@@ -111,16 +111,19 @@ NovaSetupResult readManifest(const std::string &text, const std::string &tag, co
 	if(manifest["name"].toString() != "nova-hen" || manifest["tag"].toString() != tag
 		|| !startsWith(tag, "v" + manifest["version"].toString() + "-dev."))
 		return fail(NovaSetupError::BadRelease, tag + "'s manifest is another release's");
+	// What it says goes to the log only once its shape is known.
 	file->protocol = manifest["nova_sdk"]["protocol"].toString();
-	if(const NovaSetupError error = protocolError(file->protocol); error != NovaSetupError::None)
+	const NovaSetupError error = protocolError(file->protocol);
+	if(error == NovaSetupError::BadRelease)
+		return fail(error, tag + "'s manifest gives no NOVA-SDK protocol version");
+	if(error != NovaSetupError::None)
 		return fail(error, tag + " speaks protocol \"" + file->protocol + "\"; this app "
 			+ std::string(nova::protocol::kProtocolVersion));
 	const Json &entry = manifest["files"][console];
 	file->sha256 = entry["sha256"].toString();
 	file->size = entry["size"].toInt();
 	if(entry["name"].toString() != nameFor(console) + ".elf")
-		return fail(NovaSetupError::BadRelease, tag + "'s manifest gives the " + console + " another file: \""
-			+ entry["name"].toString() + "\"");
+		return fail(NovaSetupError::BadRelease, tag + "'s manifest gives the " + console + " another file");
 	if(file->sha256.size() != 64 || file->sha256.find_first_not_of("0123456789abcdef") != std::string::npos
 		|| file->size < 4 || file->size > kMaxElf)
 		return fail(NovaSetupError::BadRelease, tag + "'s manifest gives no size and SHA-256 to check");

@@ -622,7 +622,10 @@ ORBISLINK_TEST(a_manifest_this_app_cannot_go_by_stops_before_the_download)
 		Setup setup;
 		change(setup.github.manifests[tag]);
 		std::string elf;
-		const NovaSetupError error = setup.newest(&elf);
+		const NovaSetupResult result = newestNovaElf("ps5", setup.deps().release, &elf);
+		const NovaSetupError error = result.error;
+		// Nothing of its own words in the log.
+		CHECK(result.detail.size() < 200 && result.detail.find('\n') == std::string::npos);
 		CHECK_EQ(setup.github.elvesAsked(), error == NovaSetupError::None ? 1 : 0);
 		return error;
 	};
@@ -632,6 +635,8 @@ ORBISLINK_TEST(a_manifest_this_app_cannot_go_by_stops_before_the_download)
 	CHECK(with([](json &m) { m["nova_sdk"]["protocol"] = "0.9"; }) == NovaSetupError::NovaTooOld);
 	CHECK(with([](json &m) { m["nova_sdk"]["protocol"] = "1"; }) == NovaSetupError::BadRelease);
 	CHECK(with([](json &m) { m.erase("nova_sdk"); }) == NovaSetupError::BadRelease);
+	CHECK(with([](json &m) { m["nova_sdk"]["protocol"] = "1.0\nforged line"; }) == NovaSetupError::BadRelease);
+	CHECK(with([](json &m) { m["files"]["ps5"]["name"] = std::string(50000, 'x'); }) == NovaSetupError::BadRelease);
 	// A schema this app does not know; keys it does not know are left alone.
 	CHECK(with([](json &m) { m["schema"] = 2; }) == NovaSetupError::AppTooOld);
 	CHECK(with([](json &m) { m["schema"] = "1"; }) == NovaSetupError::BadRelease);
