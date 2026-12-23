@@ -919,8 +919,10 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 		QQuickItem *root = nullptr;
 		bool dialog = false;
 		// "toast": one of the app's own notices over the page before it, kept
-		// up (no timeout) while the page under it is measured.
-		const bool notice = page == QLatin1String("toast");
+		// up (no timeout) while the page under it is measured; "toast:long" one
+		// as wide as they get.
+		const bool longNotice = page == QLatin1String("toast:long");
+		const bool notice = longNotice || page == QLatin1String("toast");
 		const QVariant timeout = toast ? toast->property("timeout") : QVariant();
 		if(notice)
 		{
@@ -933,7 +935,9 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 			QMetaObject::invokeMethod(toast, "hide"); // and its running timer
 			toast->setProperty("timeout", 0);
 			QMetaObject::invokeMethod(toast, "show",
-				Q_ARG(QVariant, QCoreApplication::translate("Main", "Nothing was sent: drop the files on “Install directly” or “Send over FTP”.")),
+				Q_ARG(QVariant, longNotice
+						? QCoreApplication::translate("SavesView", "%n of them are older than the copy on the PC and were left out: send the PC's copy to the console instead.", nullptr, 3)
+						: QCoreApplication::translate("Main", "Nothing was sent: drop the files on “Install directly” or “Send over FTP”.")),
 				Q_ARG(QVariant, QStringLiteral("warn")));
 		}
 		// "settings" is its first section; "settings:N" another (0-6).
@@ -976,7 +980,7 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 		}
 		window->setProperty("panelVisible", pane);
 		settle(notice ? 800 : dialog ? 1500 : 2500);
-		const QString label = (notice ? open + QStringLiteral("+toast") : page) + (pane ? QStringLiteral("+pane") : QString());
+		const QString label = (notice ? open + QLatin1Char('+') + page : page) + (pane ? QStringLiteral("+pane") : QString());
 		if(pane && !window->property("panelShown").toBool())
 		{
 			say(QStringLiteral("Layout %1 %2: pane missing (no FTP or installer answered)").arg(label, size));
@@ -1000,6 +1004,13 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 				say(QStringLiteral("Layout %1 %2: toast missing").arg(label, size));
 				++faults;
 			}
+			// Over the transfers pane at all, be it only over its texts, which
+			// check() does not count. Its own wording, so that no known cover matches it.
+			const auto *plate = qobject_cast<QQuickItem *>(toast);
+			const auto *transfers = window->findChild<QQuickItem *>(QStringLiteral("transfersPane"));
+			if(plate && transfers && transfers->isVisible() && sceneRect(plate).intersects(sceneRect(transfers)))
+				lines << QStringLiteral("cover: the notice at %1 is over the transfers pane at %2")
+							 .arg(rectText(sceneRect(plate)), rectText(sceneRect(transfers)));
 			QMetaObject::invokeMethod(toast, "hide");
 			toast->setProperty("timeout", timeout);
 			settle(400);

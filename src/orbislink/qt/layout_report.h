@@ -57,7 +57,8 @@ bool write(QQuickWindow *window, const QString &path);
 // "size=910x560" resizes the window for the pages after it, "pane=on" and
 // "pane=off" open and close the transfers pane for them; "toast" shows one
 // of the app's notices over the page before it, named "<page>+toast", and
-// says only what that adds) and prints
+// says only what that adds, and whether it is over the transfers pane;
+// "toast:long" the same with a long notice) and prints
 // "Layout <page> <WxH>: clean" or "...: N fault(s)" and the lines, then
 // "Layout: every page measured". A fault listed in the file named by
 // ORBISLINK_LAYOUT_KNOWN_FAULTS (tests/layout-known-faults.txt) is printed

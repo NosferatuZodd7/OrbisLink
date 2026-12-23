@@ -372,7 +372,8 @@ if(TARGET orbislink-gui)
 	#                                     ask the internet for nothing
 	#   gui_layout_rules                  each rule fires on a broken fixture and
 	#                                     stays quiet on a correct one
-	# "toast" in the pages: the app's own notice shown over the page before it.
+	# "toast" in the pages: the app's own notice shown over the page before it;
+	# "toast:long": a long one, which must stay clear of the transfers pane.
 	# ORBISLINK_LAYOUT_MATRIX: "full" (the default; CI on beta and by hand):
 	# the five themes at 900x480 (the window's minimum), 1280x800, 1440x900
 	# and 1920x1080, and the 150 % runs; "subset" (CI's other pushes): dark and
@@ -399,7 +400,7 @@ if(TARGET orbislink-gui)
 		FAIL_REGULAR_EXPRESSION "FAILED"
 		TIMEOUT 120)
 	set(layout_pages "home,toast,games,toast,store,toast,payloads,toast,saves,toast,trophies,toast,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,diagnostics,confirm")
-	set(layout_live_pages "home,toast,games,toast,payloads,toast,saves,toast,trophies,toast,store,toast,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,pane=on,home,toast,games,toast,payloads,toast,saves,toast,trophies,toast,pane=off")
+	set(layout_live_pages "home,toast,games,toast,payloads,toast,saves,toast,trophies,toast,store,toast,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,pane=on,home,toast,toast:long,games,toast,payloads,toast,saves,toast,trophies,toast,pane=off")
 	set(layout_run "")
 	set(layout_live_run "")
 	foreach(layout_size ${layout_sizes})

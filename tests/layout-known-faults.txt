@@ -238,6 +238,7 @@ surfaces-1 | layout payloads+toast 900x480: cover: * is covered by Plate "toast"
 surfaces-1 | layout saves+toast 900x480: cover: * is covered by Plate "toast" at *
 surfaces-1 | layout store+toast 900x480: cover: * is covered by Plate "toast" at *
 surfaces-1 | layout home+toast+pane 900x480: cover: * is covered by Plate "toast" at *
+surfaces-1 | layout home+toast:long+pane 900x480: cover: * is covered by Plate "toast" at *
 surfaces-1 | layout games+toast+pane 900x480: cover: * is covered by Plate "toast" at *
 surfaces-1 | layout payloads+toast+pane 900x480: cover: * is covered by Plate "toast" at *
 surfaces-1 | layout payloads+toast 1280x800: cover: * is covered by Plate "toast" at *
@@ -246,7 +247,6 @@ surfaces-1 | layout payloads+toast 1440x900: cover: * is covered by Plate "toast
 surfaces-1 | layout payloads+toast+pane 1440x900: cover: * is covered by Plate "toast" at *
 surfaces-1 | layout payloads+toast+pane 1920x1080: cover: * is covered by Plate "toast" at *
 surfaces-1 | layout saves+toast+pane 1440x900: cover: * is covered by Plate "toast" at *
-surfaces-1 | layout saves+toast+pane 1920x1080: cover: * is covered by Plate "toast" at *
 
 # Settings at 900x480: the rail is taller than the dialog. Its last item
 # ("About OrbisLink") runs past the dialog's and the window's bottom, and

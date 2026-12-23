@@ -21,7 +21,7 @@ handler). Every list or page that scrolls is measured to its end, down and
 sideways. A notice (Toast) that comes up by timing is left out of the
 measure, in the ctests and beside the captures (whether the picture caught it
 or not); `toast` in the list of pages shows one on purpose and measures the
-page under it.
+page under it, and `toast:long` a long one; neither may reach the transfers pane.
 
 | Test | What |
 |---|---|
