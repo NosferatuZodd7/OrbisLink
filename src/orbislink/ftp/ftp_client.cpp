@@ -1274,6 +1274,29 @@ FtpResult FtpClient::tryRemoval(const std::string &verb, const std::string &path
 	return result;
 }
 
+namespace {
+
+// A refusal without the path it is about, which some servers repeat as asked,
+// with a '/' at its end or not. Another path stays in it, one that only starts
+// the same too ("/data/games 2" when "/data/games" was asked).
+std::string withoutPath(std::string said, const std::string &path)
+{
+	for(size_t at; (at = said.find(path)) != std::string::npos;)
+	{
+		size_t end = at + path.size();
+		if(end < said.size() && said[end] == '/')
+			++end;
+		const bool starts = at == 0 || std::strchr(" \"'([<", said[at - 1]) != nullptr;
+		const bool ends = end == said.size() || std::strchr(":\"')]>", said[end]) != nullptr || said.substr(end) == ".";
+		if(!starts || !ends)
+			break;
+		said.erase(at, end - at);
+	}
+	return said;
+}
+
+} // namespace
+
 FtpClient::FolderIs FtpClient::askFolder(const std::string &remotePath, FtpResult *why)
 {
 	const std::string path = normalizeRemotePath(remotePath);
@@ -1285,16 +1308,22 @@ FtpClient::FolderIs FtpClient::askFolder(const std::string &remotePath, FtpResul
 		return FolderIs::Unsure;
 	// Only one of the two answers counts, and never when the path has the same
 	// words: some servers repeat it, and they would be the folder's own name.
-	// Nor when there is another path in it: the one a link on the way leads to,
+	// Nor when it is about another path: the one a link on the way leads to,
 	// with names of its own.
 	const std::string name = toLower(path);
-	std::string words = toLower(said);
-	for(size_t at; (at = words.find(name)) != std::string::npos;)
-		words.erase(at, name.size());
+	const std::string words = toLower(withoutPath(trim(said), path));
+	const size_t slash = words.find_first_of("/\\");
+	const bool busy = words.find("busy") != std::string::npos;
 	const bool saysFull = words.find("not empty") != std::string::npos;
 	const bool saysLink = words.find("not a directory") != std::string::npos;
 	const bool named = name.find("not empty") != std::string::npos || name.find("not a directory") != std::string::npos;
-	const bool clear = saysFull != saysLink && !named && words.find('/') == std::string::npos;
+	// It is the reason only as the last thing said: before another reason, it is
+	// part of a name.
+	const size_t reason = words.rfind(saysFull ? "not empty" : "not a directory");
+	const bool last = reason != std::string::npos
+		&& std::none_of(words.begin() + static_cast<std::ptrdiff_t>(reason + (saysFull ? 9 : 15)), words.end(),
+			[](unsigned char c) { return std::isalpha(c) || c >= 0x80; });
+	const bool clear = saysFull != saysLink && last && !busy && !named && slash == std::string::npos;
 	const bool full = clear && saysFull;
 	const bool link = clear && saysLink;
 	const std::string text = full
@@ -1302,7 +1331,11 @@ FtpClient::FolderIs FtpClient::askFolder(const std::string &remotePath, FtpResul
 			"drive that is not connected")
 		: link
 		? QT_TRANSLATE_NOOP("Messages", "It is a link the console did not delete; what it leads to was not touched")
-		: words.find("busy") != std::string::npos
+		: slash != std::string::npos && (slash == 0 || !std::isalnum(static_cast<unsigned char>(words[slash - 1])))
+		? QT_TRANSLATE_NOOP("Messages", "The console answered about another path, the real one of a folder reached "
+			"through a link: nothing in it was touched. Open the folder by its real path and delete, move or change "
+			"it there")
+		: busy
 		? QT_TRANSLATE_NOOP("Messages", "It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing "
 			"in it was touched. Unmount it first")
 		: named

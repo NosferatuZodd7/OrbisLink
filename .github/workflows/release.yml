@@ -736,7 +736,8 @@ jobs:
             such as games on a USB drive. Older versions could delete those
             files. A mounted folder is refused, and says so. So is a folder
             with something in it and "not empty" or "not a directory" in its
-            name or path: rename it first. Tried on a
+            name or path: rename it first. When the console answers about
+            another path, open the folder by its real path. Tried on a
             PS4 with ftpsrv: a folder deleted with everything in it. Not yet
             tried on a console: links, mounted folders, the PS5 and GoldHEN.
             *(pt) Apagar uma pasta por FTP, movê-la para outro
@@ -745,7 +746,8 @@ jobs:
             disco USB. As versões anteriores podiam apagar esses ficheiros.
             Uma pasta montada é recusada, com aviso. Também o é uma pasta com
             alguma coisa dentro e "not empty" ou "not a directory" no nome ou
-            no caminho: muda-lhe primeiro o nome. Experimentado
+            no caminho: muda-lhe primeiro o nome. Se a consola responder
+            sobre outro caminho, abre a pasta pelo caminho real. Experimentado
             numa PS4 com ftpsrv: uma pasta apagada com tudo o que tinha
             dentro. Ainda não foram experimentados numa consola: os atalhos,
             as pastas montadas, a PS5 e o GoldHEN.*

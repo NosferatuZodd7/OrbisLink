@@ -4724,7 +4724,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/Main.qml" line="918"/>
-        <location filename="../src/orbislink/qt/layout_report.cpp" line="941"/>
+        <location filename="../src/orbislink/qt/layout_report.cpp" line="945"/>
         <source>Nothing was sent: drop the files on “Install directly” or “Send over FTP”.</source>
         <translation>Nada foi enviado: larga os ficheiros em “Instalar diretamente” ou “Enviar por FTP”.</translation>
     </message>
@@ -4774,8 +4774,8 @@
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1240"/>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1251"/>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1261"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1335"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1348"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1368"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1381"/>
         <location filename="../src/orbislink/ftp/remote_move.cpp" line="203"/>
         <source>Protected system area: turn on Advanced mode in the settings.</source>
         <translation>Zona protegida do sistema: ativa o Modo avançado nas definições.</translation>
@@ -4806,27 +4806,32 @@
         <translation>O caminho tem uma quebra de linha ou um carácter nulo, que um comando FTP não consegue levar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1309"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1335"/>
+        <source>The console answered about another path, the real one of a folder reached through a link: nothing in it was touched. Open the folder by its real path and delete, move or change it there</source>
+        <translation>A consola respondeu sobre outro caminho, o caminho real de uma pasta a que se chega por um atalho: não se tocou em nada do que lá está. Abre a pasta pelo caminho real e apaga, move ou muda-a por lá</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1342"/>
         <source>Its name, or that of a folder it is in, has the words the console answers with (&quot;not empty&quot;, &quot;not a directory&quot;), so the answer cannot be trusted: nothing in it was touched. Rename that folder first</source>
         <translation>O nome dela, ou o de uma pasta onde está, tem as palavras com que a consola responde (&quot;not empty&quot;, &quot;not a directory&quot;), por isso a resposta não é de confiança: não se mexeu em nada lá dentro. Muda primeiro o nome dessa pasta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1301"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1330"/>
         <source>Something the listing does not show is still in it, perhaps a link to a drive that is not connected</source>
         <translation>Ainda lá está algo que a listagem não mostra, talvez um atalho para um disco que não está ligado</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1304"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1333"/>
         <source>It is a link the console did not delete; what it leads to was not touched</source>
         <translation>É um atalho que a consola não apagou; não se tocou naquilo para onde aponta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1306"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1339"/>
         <source>It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing in it was touched. Unmount it first</source>
         <translation>Está em uso, ou é uma pasta montada (ShadowMountPlus, um disco USB): não se tocou em nada do que lá está. Desmonta-a primeiro</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1312"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1345"/>
         <source>The console did not say whether it is a folder or a link: nothing in it was touched</source>
         <translation>A consola não disse se é uma pasta ou um atalho: não se tocou em nada do que lá está</translation>
     </message>
@@ -8654,6 +8659,7 @@
     </message>
     <message numerus="yes">
         <location filename="../qml/orbislink/SavesView.qml" line="293"/>
+        <location filename="../src/orbislink/qt/layout_report.cpp" line="944"/>
         <source>%n of them are older than the copy on the PC and were left out: send the PC&apos;s copy to the console instead.</source>
         <translation>
             <numerusform>%n deles é mais antigo do que a cópia do PC e ficou de fora: em vez disso, envia a cópia do PC para a consola.</numerusform>
