@@ -24,8 +24,14 @@ folder="$(mkdir -p "$2" && cd "$2" && pwd)"
 mirrors="${ORBISLINK_APT_MIRRORS:-/etc/apt/apt-mirrors.txt}"
 limit="${ORBISLINK_APT_LIMIT:-120}"
 
+# The runner's home is closed to apt's own user, so apt reads and writes as root.
+as_root="APT::Sandbox::User=root"
+
+# From the folder alone. The proxy that is not there keeps apt off the network
+# when something is missing: its --no-download refuses local files too.
 install_downloaded() {
-	compgen -G "$folder/*.deb" >/dev/null && sudo apt-get install -y --no-download "$folder"/*.deb
+	compgen -G "$folder/*.deb" >/dev/null && sudo apt-get install -y -o "$as_root" -o Acquire::Retries=0 \
+		-o Acquire::http::Proxy=http://127.0.0.1:9 -o Acquire::https::Proxy=http://127.0.0.1:9 "$folder"/*.deb
 }
 
 if install_downloaded; then
@@ -42,7 +48,7 @@ for attempt in 1 2 3; do
 	fi
 	if sudo timeout -k 10 "$limit" apt-get update \
 		&& sudo timeout -k 10 "$limit" apt-get install -y --download-only \
-			-o "Dir::Cache::archives=$folder" "${packages[@]}"; then
+			-o "$as_root" -o "Dir::Cache::archives=$folder" "${packages[@]}"; then
 		install_downloaded
 		# apt's own subfolder is not readable by the step that saves the cache.
 		sudo rm -rf "$folder/partial" "$folder/lock"

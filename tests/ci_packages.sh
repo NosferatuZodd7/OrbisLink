@@ -19,7 +19,9 @@ case "$*" in
 	*--download-only*)
 		if grep -q azure "$WORK/mirrors" || [ -e "$WORK/all-slow" ]; then sleep 30; fi
 		touch "$WORK/cache/good.deb" ;;
-	*--no-download*) [ ! -e "$WORK/cache/old.deb" ] ;;
+	*--no-download*) exit 100 ;; # as apt does with files of its own folder
+	*127.0.0.1*.deb) [ ! -e "$WORK/cache/old.deb" ] ;;
+	*) exit 100 ;;
 esac
 APT
 chmod +x "$work"/bin/*
