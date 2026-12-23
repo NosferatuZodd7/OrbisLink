@@ -8,6 +8,7 @@
 	let timer = 0;
 	let lastState = null;
 	let ftpDirTouched = false;
+	let noticeTimer = 0;
 	const chosen = new Set();
 	const $ = (id) => document.getElementById(id);
 
@@ -25,6 +26,15 @@
 		return (i ? n.toFixed(1) : n) + ' ' + units[i];
 	}
 
+	// The PC takes only a few connections at once. When that is why it said no:
+	// what to do about it, in the phone's language. Otherwise empty.
+	function busy(status, data) {
+		if (status !== 503 || data.error !== 'too many connections') return '';
+		return /^pt/i.test(navigator.language)
+			? 'Há outros envios a decorrer. Tenta de novo quando acabarem.'
+			: 'Other uploads are under way. Try again when they are done.';
+	}
+
 	async function api(path, body) {
 		const options = { credentials: 'same-origin', headers: {} };
 		if (body !== undefined) {
@@ -40,12 +50,29 @@
 		return { status: response.status, data };
 	}
 
+	// A line over the page for a few seconds, wherever it is scrolled to.
+	function tell(message) {
+		clearTimeout(noticeTimer);
+		$('notice').textContent = message;
+		$('notice').hidden = !message;
+		if (message) noticeTimer = setTimeout(() => tell(''), 6000);
+	}
+
+	// A tap that the PC refused never passes in silence.
+	async function act(path, body) {
+		const { status, data } = await api(path, body).catch(() => ({ status: 0, data: {} }));
+		const done = status >= 200 && status < 300;
+		tell(done || status === 401 ? '' : busy(status, data) || data.error || 'The PC did not answer.');
+		return done;
+	}
+
 	function showLogin(message) {
 		clearInterval(timer);
 		timer = 0;
 		csrf = '';
 		$('app').hidden = true;
 		$('login').hidden = false;
+		tell('');
 		$('login-error').textContent = message || '';
 		$('code').focus();
 	}
@@ -63,7 +90,7 @@
 			csrf = data.csrf;
 			showApp();
 		} else {
-			showLogin();
+			showLogin(busy(status, data));
 		}
 	}
 
@@ -86,18 +113,18 @@
 		} else if (response.status === 401) {
 			$('login-error').textContent = 'Wrong code' + (data.attemptsLeft ? ' (' + data.attemptsLeft + ' tries left before a pause).' : '.');
 		} else {
-			$('login-error').textContent = data.error || 'Pairing failed.';
+			$('login-error').textContent = busy(response.status, data) || data.error || 'Pairing failed.';
 		}
 	});
 
 	$('logout').addEventListener('click', async () => {
-		await api('/api/logout', {});
-		showLogin();
+		// Refused, this device is still paired: the page stays.
+		if (await act('/api/logout', {})) showLogin();
 	});
 
 	$('pause').addEventListener('click', async () => {
 		const paused = lastState && lastState.app && lastState.app.queuePaused;
-		await api('/api/queue', { action: paused ? 'resume' : 'pause' });
+		await act('/api/queue', { action: paused ? 'resume' : 'pause' });
 		refresh();
 	});
 
@@ -120,11 +147,11 @@
 		actions.appendChild(el('span', 'tag', task.install ? 'install' : 'FTP'));
 		if (!finished) {
 			const cancel = el('button', 'ghost small', 'Cancel');
-			cancel.addEventListener('click', () => api('/api/queue', { action: 'cancel', id: task.id }).then(refresh));
+			cancel.addEventListener('click', () => act('/api/queue', { action: 'cancel', id: task.id }).then(refresh));
 			actions.appendChild(cancel);
 		} else if (task.state === 'error' || task.state === 'cancelled') {
 			const retry = el('button', 'ghost small', 'Retry');
-			retry.addEventListener('click', () => api('/api/queue', { action: 'retry', id: task.id }).then(refresh));
+			retry.addEventListener('click', () => act('/api/queue', { action: 'retry', id: task.id }).then(refresh));
 			actions.appendChild(retry);
 		}
 		head.appendChild(actions);
@@ -208,7 +235,7 @@
 		const { status, data } = await api('/api/send', body);
 		$('send-result').textContent = status === 202
 			? data.queued + ' sent to the queue on the PC.'
-			: (data.error || 'Could not send.');
+			: (busy(status, data) || data.error || 'Could not send.');
 		if (status === 202) chosen.clear();
 		refresh();
 	}
@@ -233,7 +260,7 @@
 				const ok = xhr.status === 201;
 				row.meta.textContent = ok
 					? 'On the PC' + (data.renamed ? ' as ' + data.name : '') + ' · ' + bytes(data.bytes)
-					: 'Failed: ' + (data.error || xhr.status);
+					: busy(xhr.status, data) || 'Failed: ' + (data.error || xhr.status);
 				if (!ok) row.li.classList.add('failed');
 				row.fill.style.width = ok ? '100%' : row.fill.style.width;
 				if (xhr.status === 401) showLogin();

@@ -485,34 +485,44 @@ ORBISLINK_TEST(wrong_codes_lock_the_pairing)
 	Fixture fixture("lockout");
 	const std::string code = fixture.server.pairingCode();
 	const std::string wrong = code == "000000" ? "111111" : "000000";
+	// Refused for `ms` from the wrong code that locked it, sent after `since`;
+	// a machine too busy to ask within that time proves nothing.
+	auto since = std::chrono::steady_clock::now();
+	const auto refusedFor = [&](int ms) {
+		const int status = fixture.login(code).status;
+		CHECK(status == 429 || (status == 200 && millisSince(since) >= ms));
+	};
 	for(int i = 0; i < 4; ++i)
 	{
 		const RawResponse response = fixture.login(wrong);
 		CHECK_EQ(response.status, 401);
 		CHECK_EQ(response.json()["attemptsLeft"].toInt(), int64_t(4 - i));
 	}
+	since = std::chrono::steady_clock::now();
 	RawResponse locked = fixture.login(wrong);
 	CHECK_EQ(locked.status, 429);
 	CHECK(!locked.header("Retry-After").empty());
 	// While locked, even the right code is refused.
-	CHECK_EQ(fixture.login(code).status, 429);
+	refusedFor(200);
 	std::this_thread::sleep_for(std::chrono::milliseconds(250));
 	CHECK_EQ(fixture.login(code).status, 200);
 
 	// A success resets it; a second run of wrong codes locks again.
+	since = std::chrono::steady_clock::now();
 	for(int i = 0; i < 5; ++i)
 		fixture.login(wrong);
-	CHECK_EQ(fixture.login(code).status, 429);
+	refusedFor(200);
 	std::this_thread::sleep_for(std::chrono::milliseconds(250));
 	CHECK_EQ(fixture.login(code).status, 200);
 	// Without a success in between, each lockout lasts twice as long.
 	for(int i = 0; i < 5; ++i)
 		fixture.login(wrong);
 	std::this_thread::sleep_for(std::chrono::milliseconds(250));
+	since = std::chrono::steady_clock::now();
 	for(int i = 0; i < 5; ++i)
 		fixture.login(wrong);
 	std::this_thread::sleep_for(std::chrono::milliseconds(250));
-	CHECK_EQ(fixture.login(code).status, 429); // 400 ms this time
+	refusedFor(400); // twice as long this time
 	std::this_thread::sleep_for(std::chrono::milliseconds(250));
 	CHECK_EQ(fixture.login(code).status, 200);
 }
@@ -960,6 +970,118 @@ ORBISLINK_TEST(connections_are_capped_for_each_address)
 	CHECK_EQ(rawRequest(fixture.server.port(), fixture.request("GET", "/", "")).status, 200);
 }
 
+ORBISLINK_TEST(an_answered_connection_never_keeps_its_device_out)
+{
+	WebRemoteServer::Config config;
+	config.maxConnections = 8;
+	config.maxConnectionsPerClient = 2;
+	Fixture fixture("answered", config);
+	const std::string page = fixture.request("GET", "/", "");
+	// One thing after the other, as the page asks, each connection still open
+	// on this side: the server has not had the time to see it is done with.
+	std::vector<socket_t> done;
+	for(int i = 0; i < 10; ++i)
+	{
+		done.push_back(connectTo(fixture.server.port()));
+		sendRaw(done.back(), page);
+		CHECK_EQ(readResponse(done.back()).status, 200);
+	}
+	// They hold no more than this address's two places: another still gets in.
+	socket_t other = connectFrom(fixture.server.port(), "127.0.0.2");
+	if(other != ORBISLINK_INVALID_SOCKET)
+	{
+		sendRaw(other, page);
+		CHECK_EQ(readResponse(other).status, 200);
+		closeSocketHandle(other);
+	}
+	// One that is still waiting for its answer never gives its place.
+	socket_t a = connectTo(fixture.server.port());
+	socket_t b = connectTo(fixture.server.port());
+	CHECK_EQ(rawRequest(fixture.server.port(), page).status, 503);
+	for(socket_t waiting : { a, b })
+	{
+		sendRaw(waiting, page);
+		CHECK_EQ(readResponse(waiting).status, 200);
+		closeSocketHandle(waiting);
+	}
+	for(socket_t sock : done)
+		closeSocketHandle(sock);
+}
+
+ORBISLINK_TEST(a_refused_connection_reads_why_even_when_it_asks_late)
+{
+	// Closed at once with the request unread, the answer could be lost: the
+	// phone then showed a network error instead of what to do.
+	WebRemoteServer::Config config;
+	config.maxConnectionsPerClient = 1;
+	Fixture fixture("late", config);
+	socket_t held = connectTo(fixture.server.port());
+	for(int i = 0; i < 5; ++i)
+	{
+		socket_t refused = connectTo(fixture.server.port());
+		std::this_thread::sleep_for(std::chrono::milliseconds(20));
+		sendRaw(refused, fixture.request("GET", "/", ""));
+		std::this_thread::sleep_for(std::chrono::milliseconds(20));
+		CHECK_EQ(readResponse(refused).status, 503);
+		closeSocketHandle(refused);
+	}
+	closeSocketHandle(held);
+}
+
+ORBISLINK_TEST(refused_connections_that_say_nothing_keep_nobody_waiting)
+{
+	WebRemoteServer::Config config;
+	config.maxConnectionsPerClient = 1;
+	Fixture fixture("silent", config);
+	std::vector<socket_t> silent;
+	for(int i = 0; i < 11; ++i)
+		silent.push_back(connectTo(fixture.server.port()));
+	const auto before = std::chrono::steady_clock::now();
+	socket_t other = connectFrom(fixture.server.port(), "127.0.0.2");
+	if(other != ORBISLINK_INVALID_SOCKET)
+	{
+		sendRaw(other, fixture.request("GET", "/", ""));
+		CHECK_EQ(readResponse(other).status, 200);
+		CHECK(std::chrono::steady_clock::now() - before < std::chrono::milliseconds(500));
+		closeSocketHandle(other);
+	}
+	for(socket_t sock : silent)
+		closeSocketHandle(sock);
+}
+
+ORBISLINK_TEST(an_upload_under_way_never_gives_its_place)
+{
+	WebRemoteServer::Config config;
+	config.maxConnectionsPerClient = 2;
+	Fixture fixture("underway", config);
+	fixture.pair();
+	// Half of a file sent; the other place goes from one request to the next.
+	const std::string data(300000, 'u');
+	socket_t upload = connectTo(fixture.server.port());
+	sendRaw(upload, "POST /api/upload?path=big.bin HTTP/1.1\r\nHost: " + fixture.host() + "\r\n" + fixture.authHeaders()
+			+ "Content-Type: application/octet-stream\r\nContent-Length: " + std::to_string(data.size()) + "\r\n\r\n"
+			+ data.substr(0, data.size() / 2));
+	std::vector<socket_t> done;
+	for(int i = 0; i < 10; ++i)
+	{
+		done.push_back(connectTo(fixture.server.port()));
+		sendRaw(done.back(), fixture.request("GET", "/", ""));
+		CHECK_EQ(readResponse(done.back()).status, 200);
+	}
+	// With another connection still waiting, nothing is left to give: the
+	// next is refused and the upload goes on.
+	socket_t waiting = connectTo(fixture.server.port());
+	CHECK_EQ(rawRequest(fixture.server.port(), fixture.request("GET", "/", "")).status, 503);
+	sendRaw(upload, data.substr(data.size() / 2));
+	CHECK_EQ(readResponse(upload).status, 201);
+	CHECK_EQ(readFile(fixture.incoming + "/big.bin"), data);
+	CHECK_EQ(fixture.filesOnDisk().size(), size_t(1));
+	for(socket_t sock : done)
+		closeSocketHandle(sock);
+	closeSocketHandle(waiting);
+	closeSocketHandle(upload);
+}
+
 ORBISLINK_TEST(a_lockout_is_for_one_address)
 {
 	WebRemoteServer::Config config;
@@ -1169,6 +1291,25 @@ ORBISLINK_TEST(the_upload_limit_setting_is_clamped)
 		int64_t(1024) * 1024);
 	CHECK_EQ(Settings::fromJson(R"({"web_max_upload_mib":-5})", &ok).webMaxUploadMiB, int64_t(1));
 	CHECK_EQ(Settings::fromJson(R"({"web_max_upload_mib":2048})", &ok).webMaxUploadMiB, int64_t(2048));
+}
+
+ORBISLINK_TEST(stopping_during_an_answer_does_not_end_the_app)
+{
+	// The page turned off, or the app closed, while a phone is being
+	// answered. Without protection the next send ends the whole process.
+	Fixture fixture("stop-answer");
+	fixture.server.setAssets({ { "/", { "text/html; charset=utf-8", std::string(8 * 1024 * 1024, 'x') } } });
+	socket_t slow = connectTo(fixture.server.port());
+	sendRaw(slow, fixture.request("GET", "/", ""));
+	char first = 0;
+	CHECK(recv(slow, &first, 1, 0) > 0);
+	// Time for the answer to fill what the phone does not read.
+	std::this_thread::sleep_for(std::chrono::milliseconds(300));
+	const auto started = std::chrono::steady_clock::now();
+	fixture.server.stop();
+	CHECK(millisSince(started) < 2000);
+	CHECK(!fixture.server.running());
+	closeSocketHandle(slow);
 }
 
 ORBISLINK_TEST(stop_is_prompt_and_can_repeat)

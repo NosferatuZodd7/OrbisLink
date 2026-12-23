@@ -163,6 +163,10 @@ already has a jailbreak and pairs this PC with it in one go
   and closes that connection. If a Bridge already answers that this PC is not
   paired with, it was started some other way: the app says to restart the
   console and connect NOVA from the app.
+- A Bridge that already answers and that this PC is paired with is only logged
+  in to, whatever its version: nothing is downloaded or sent, so an older NOVA
+  is not updated. To update it, restart the console, run the jailbreak and
+  connect NOVA again.
 - LAN access (`bridge.lan_enabled`) is merged into `/data/nova/config.json`
   over the jailbreak's FTP server: the old file is copied to
   `config.json.orbislink-backup` first, the merge keeps every other key, the
@@ -283,9 +287,10 @@ hand.
    others as they are. If there is no such file, make one with just this:
    `{"schema_version": 2, "features": {"disk_space": true, "notify": true}}`.
    Upload it to the same folder, replacing the old one.
-3. Settings → Consoles, card *NOVA*: *Connect NOVA…*, then *Download* on the
-   question that names v0.1.0-dev.2 or newer. Expected: "NOVA is connected", and
-   lines *Internal disk* and *External disk* on the card.
+3. Settings → Consoles, card *NOVA*: *Connect NOVA…*. Tick *I understand…*, then
+   *Connect NOVA*, then *Download* on the question that names v0.1.0-dev.2 or
+   newer. Expected: "NOVA is connected", and lines *Internal disk* and *External
+   disk* on the card.
 4. Compare the internal disk with the PS4's Settings → Storage. Expected: about
    the same (the app counts 1 GB as 1024 MB). *not available* on *External disk*
    is right when there is none.
@@ -337,6 +342,16 @@ streaming its screen (a video app) is ended from the video itself
 (`stream/display_block.h`: the picture goes quiet, or the console streams a
 still block screen, and then a different picture comes at full rate). That is
 the permanent answer, not a stand-in for a NOVA event.
+
+## Known limitations
+
+- A Bridge that never stops sending WebSocket pings keeps a request waiting past
+  its time limit: NOVA-SDK's client looks at the limit only while nothing is
+  coming in. Whatever answers at the console's address can do it, paired or not,
+  because it happens before the login; a normal Bridge does not. Connect NOVA,
+  the state check or a notice then stays under way for as long as it goes on.
+  To be fixed in NOVA-SDK (one limit for the whole request, whatever
+  comes in) before NOVA is in a stable release.
 
 ## Pending (later increments)
 
