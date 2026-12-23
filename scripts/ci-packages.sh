@@ -24,22 +24,20 @@ folder="$(mkdir -p "$2" && cd "$2" && pwd)"
 mirrors="${ORBISLINK_APT_MIRRORS:-/etc/apt/apt-mirrors.txt}"
 limit="${ORBISLINK_APT_LIMIT:-120}"
 
-# The runner's home is closed to apt's own user, so apt reads and writes as root.
-as_root="APT::Sandbox::User=root"
+# The folder is apt's own cache: what it has is not fetched again. The runner's
+# home is closed to apt's user, so apt reads and writes there as root.
+install=(apt-get install -y -o APT::Sandbox::User=root -o "Dir::Cache::archives=$folder")
 
-# From the folder alone. The proxy that is not there keeps apt off the network
-# when something is missing: its --no-download refuses local files too.
-install_downloaded() {
-	compgen -G "$folder/*.deb" >/dev/null && sudo apt-get install -y -o "$as_root" -o Acquire::Retries=0 \
-		-o Acquire::http::Proxy=http://127.0.0.1:9 -o Acquire::https::Proxy=http://127.0.0.1:9 "$folder"/*.deb
+finish() {
+	# apt's own files are not readable by the step that saves the cache.
+	sudo rm -rf "$folder/partial" "$folder/lock"
+	echo "$1"
+	exit 0
 }
 
-if install_downloaded; then
-	echo "Installed from the cache."
-	exit 0
+if sudo "${install[@]}" --no-download "${packages[@]}"; then
+	finish "Installed from the cache."
 fi
-# None, or they no longer fit this runner: never two versions side by side.
-rm -f "$folder"/*.deb
 
 for attempt in 1 2 3; do
 	if [ "$attempt" -eq 2 ] && [ -f "$mirrors" ]; then
@@ -47,12 +45,9 @@ for attempt in 1 2 3; do
 		sudo sed -i '/azure/d' "$mirrors"
 	fi
 	if sudo timeout -k 10 "$limit" apt-get update \
-		&& sudo timeout -k 10 "$limit" apt-get install -y --download-only \
-			-o "$as_root" -o "Dir::Cache::archives=$folder" "${packages[@]}"; then
-		install_downloaded
-		# apt's own subfolder is not readable by the step that saves the cache.
-		sudo rm -rf "$folder/partial" "$folder/lock"
-		exit 0
+		&& sudo timeout -k 10 "$limit" "${install[@]}" --download-only "${packages[@]}"; then
+		sudo "${install[@]}" --no-download "${packages[@]}"
+		finish "Installed from the mirror."
 	fi
 done
 echo "::error::The packages could not be downloaded in $attempt attempts." >&2

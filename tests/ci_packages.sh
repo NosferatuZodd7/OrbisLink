@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # scripts/ci-packages.sh with an apt that only pretends: a mirror that never
-# ends is left for another one, the cache needs no network, and a cache that
-# no longer fits is thrown away.
+# ends is left for another one, and the cache needs no network.
 set -euo pipefail
 
 script="$1"
@@ -19,9 +18,8 @@ case "$*" in
 	*--download-only*)
 		if grep -q azure "$WORK/mirrors" || [ -e "$WORK/all-slow" ]; then sleep 30; fi
 		touch "$WORK/cache/good.deb" ;;
-	*--no-download*) exit 100 ;; # as apt does with files of its own folder
-	*127.0.0.1*.deb) [ ! -e "$WORK/cache/old.deb" ] ;;
-	*) exit 100 ;;
+	*--no-download*) [ -e "$WORK/cache/good.deb" ] ;;
+	*) exit 100 ;; # would fetch without a limit
 esac
 APT
 chmod +x "$work"/bin/*
@@ -40,10 +38,6 @@ check "the versions are fixed" grep -q 'nsis=[0-9]' "$work/calls"
 rm "$work/calls"
 check "the cache is enough" run
 check "no network with the cache" test "$(wc -l < "$work/calls")" = 1
-
-fresh; mkdir "$work/cache"; touch "$work/cache/old.deb"
-check "a cache that does not fit is replaced" run
-check "nothing old stays" test ! -e "$work/cache/old.deb"
 
 fresh; touch "$work/all-slow"
 if run; then echo "FAILED: every mirror slow must fail the step" >&2; exit 1; fi
