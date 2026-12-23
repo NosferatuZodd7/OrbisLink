@@ -16,7 +16,7 @@ import time
 programs, work, system = os.path.abspath(sys.argv[1]), sys.argv[2], sys.argv[3]
 parts = sys.argv[4].split(",") if len(sys.argv) > 4 else ["probe", "stop", "settle", "slow", "speed"]
 assets = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src", "orbislink", "http", "web"))
-ROUNDS = int(os.environ.get("BENCH_ROUNDS", "6"))
+ROUNDS = int(os.environ.get("BENCH_ROUNDS", "10"))
 REPEATS = int(os.environ.get("BENCH_REPEATS", "2"))
 SPEED_FILE = int(os.environ.get("BENCH_SPEED_MIB", "2048"))
 MIB = 1024 * 1024
@@ -102,30 +102,18 @@ if "probe" in parts:
 
 if "stop" in parts:
     for _ in range(REPEATS):
-        for program in ("base", "nonblocking", "wake"):
+        for program in ("base", "new"):
             common = dict(server="install", file="big.bin")
             stop(program, "1 client reads nothing more", clients=1, **common)
             stop(program, "4 clients read nothing more", clients=4, **common)
             stop(program, "1 client, from the destructor", clients=1, how="destructor", **common)
             stop(program, "1 client vanished", clients=1, client="vanish", **common)
-        for program in ("phone_old", "base"):
-            common = dict(server="phone", read_first=1)
-            stop(program, "64 MiB, 1 client reads nothing more", clients=1, answer=64 * MIB, **common)
-            stop(program, "64 MiB, 4 clients read nothing more", clients=4, answer=64 * MIB, **common)
-            stop(program, "64 MiB, from the destructor", clients=1, how="destructor", answer=64 * MIB, **common)
-            stop(program, "64 MiB, 1 client vanished", clients=1, client="vanish", answer=64 * MIB, **common)
-            stop(program, "8 MiB (the test's answer)", clients=1, answer=8 * MIB, **common)
-            stop(program, "1 MiB", clients=1, answer=MIB, **common)
-            stop(program, "256 KiB", clients=1, answer=256 * 1024, **common)
-            stop(program, "app.js, 4 clients", clients=4, asset=os.path.join(assets, "app.js"), **common)
 
 if "settle" in parts:
     for _ in range(REPEATS):
         for wait in (0, 1, 10, 100, 300, 1500):
-            stop("phone_old", f"8 MiB, stopped {wait} ms after the first byte", server="phone", answer=8 * MIB, read_first=1, settle_ms=wait)
-            stop("base", f"stopped {wait} ms after the first bytes", server="install", file="big.bin", read_first=64, settle_ms=wait)
-        stop("base", "16-byte pieces, stopped after 1500 ms", server="install", file="big.bin", read_first=64, settle_ms=1500, chunk=16)
-        for program in ("base", "nonblocking", "wake"):
+            stop("new", f"stopped {wait} ms after the first bytes", server="install", file="big.bin", read_first=64, settle_ms=wait)
+        for program in ("base", "new"):
             for clients in (1, 4):
                 stop(program, f"{clients} still reading at about 1 MB/s", server="install", file="big.bin", client="reading",
                      clients=clients, settle_ms=3000)
@@ -134,22 +122,18 @@ if "slow" in parts:
     make("pause.bin", 512 * MIB)
     make("rate.bin", 64 * MIB)
     with concurrent.futures.ThreadPoolExecutor(5) as pool:
-        for program in ("base", "nonblocking", "wake"):
+        for program in ("base", "new"):
             pool.submit(run, program, "slow", server="install", pause_file="pause.bin", rate_file="rate.bin")
-        for program in ("phone_old", "base"):
-            pool.submit(run, program, "slow", server="phone")
     os.remove("pause.bin")
     os.remove("rate.bin")
 
 if "speed" in parts:
-    variants = ["base", "nonblocking", "wake"]
+    variants = ["base", "new"]
     combinations = [(1, 0), (4, 0), (1, 16 * MIB), (4, 16 * MIB)]
     run("base", "speed", file="big.bin", clients=1, part=0)  # the file into memory
     rows.pop()
     for turn in range(ROUNDS):
-        order = variants[turn % 3:] + variants[:turn % 3]
-        if turn >= 3:
-            order.reverse()
+        order = variants[turn % 2:] + variants[:turn % 2]
         for clients, part in combinations:
             for program in order:
                 run(program, "speed", file="big.bin", clients=clients, part=part)
@@ -191,7 +175,7 @@ if speed:
             "| connections | asked | code | each run | median | min - max | server CPU s, median (min - max) | all whole |",
             "|---|---|---|---|---|---|---|---|"]
     for clients, part in combinations:
-        for variant in ("ad2f2ca", "nonblocking", "wake"):
+        for variant in ("old", "new"):
             same = [r for r in speed if (r["clients"], r["part"], r["variant"]) == (clients, part, variant)]
             if not same:
                 continue

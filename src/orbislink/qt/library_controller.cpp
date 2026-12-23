@@ -1328,8 +1328,9 @@ void LibraryController::runCopy(const CopyJob &recipe)
 		}, Qt::QueuedConnection);
 		return;
 	}
-	QMetaObject::invokeMethod(this, [this, title = job.title]() {
+	QMetaObject::invokeMethod(this, [this, title = job.title, source = job.source]() {
 		emit app_->jobFinished(tr("Copy to this PC"), tr("%1 is on this PC.").arg(title), false);
+		emit app_->consoleJobEnded(source, false);
 	}, Qt::QueuedConnection);
 }
 

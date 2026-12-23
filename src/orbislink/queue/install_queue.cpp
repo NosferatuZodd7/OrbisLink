@@ -29,6 +29,11 @@ const char *taskStateName(TaskState state)
 	return "pending";
 }
 
+bool QueueTask::installed() const
+{
+	return state == TaskState::Completed && startsWith(message, "Installation complete.");
+}
+
 const char *taskStateLabel(TaskState state)
 {
 	switch(state)

@@ -13,6 +13,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <mutex>
 #include <random>
 #include <sstream>
@@ -1008,6 +1009,47 @@ ORBISLINK_TEST(an_answered_connection_never_keeps_its_device_out)
 		closeSocketHandle(sock);
 }
 
+ORBISLINK_TEST(a_refused_connection_reads_why_even_when_it_asks_late)
+{
+	// Closed at once with the request unread, the answer could be lost: the
+	// phone then showed a network error instead of what to do.
+	WebRemoteServer::Config config;
+	config.maxConnectionsPerClient = 1;
+	Fixture fixture("late", config);
+	socket_t held = connectTo(fixture.server.port());
+	for(int i = 0; i < 5; ++i)
+	{
+		socket_t refused = connectTo(fixture.server.port());
+		std::this_thread::sleep_for(std::chrono::milliseconds(20));
+		sendRaw(refused, fixture.request("GET", "/", ""));
+		std::this_thread::sleep_for(std::chrono::milliseconds(20));
+		CHECK_EQ(readResponse(refused).status, 503);
+		closeSocketHandle(refused);
+	}
+	closeSocketHandle(held);
+}
+
+ORBISLINK_TEST(refused_connections_that_say_nothing_keep_nobody_waiting)
+{
+	WebRemoteServer::Config config;
+	config.maxConnectionsPerClient = 1;
+	Fixture fixture("silent", config);
+	std::vector<socket_t> silent;
+	for(int i = 0; i < 11; ++i)
+		silent.push_back(connectTo(fixture.server.port()));
+	const auto before = std::chrono::steady_clock::now();
+	socket_t other = connectFrom(fixture.server.port(), "127.0.0.2");
+	if(other != ORBISLINK_INVALID_SOCKET)
+	{
+		sendRaw(other, fixture.request("GET", "/", ""));
+		CHECK_EQ(readResponse(other).status, 200);
+		CHECK(std::chrono::steady_clock::now() - before < std::chrono::milliseconds(500));
+		closeSocketHandle(other);
+	}
+	for(socket_t sock : silent)
+		closeSocketHandle(sock);
+}
+
 ORBISLINK_TEST(an_upload_under_way_never_gives_its_place)
 {
 	WebRemoteServer::Config config;
@@ -1262,13 +1304,25 @@ ORBISLINK_TEST(stopping_during_an_answer_does_not_end_the_app)
 	sendRaw(slow, fixture.request("GET", "/", ""));
 	char first = 0;
 	CHECK(recv(slow, &first, 1, 0) > 0);
-	// Time for the answer to fill what the phone does not read.
-	std::this_thread::sleep_for(std::chrono::milliseconds(300));
-	const auto started = std::chrono::steady_clock::now();
-	fixture.server.stop();
-	CHECK(millisSince(started) < 2000);
+	// Until what the phone does not read has stood still for 3 s: before that,
+	// a waiting send on Windows may still end by itself and hide the fault.
+	std::string waiting(8 * 1024 * 1024, 0);
+	int before = -1;
+	for(int still = 0; still < 30; ++still)
+	{
+		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+		const int now = static_cast<int>(recv(slow, &waiting[0], static_cast<int>(waiting.size()), MSG_PEEK));
+		CHECK(now > 0);
+		if(now != before)
+			still = 0;
+		before = now;
+	}
+	auto stopping = std::async(std::launch::async, [&]() { fixture.server.stop(); });
+	const bool prompt = stopping.wait_for(std::chrono::seconds(2)) == std::future_status::ready;
+	closeSocketHandle(slow); // lets go a stop that does wait
+	stopping.wait();
+	CHECK(prompt);
 	CHECK(!fixture.server.running());
-	closeSocketHandle(slow);
 }
 
 ORBISLINK_TEST(stop_is_prompt_and_can_repeat)

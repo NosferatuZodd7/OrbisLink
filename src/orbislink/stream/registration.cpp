@@ -209,6 +209,7 @@ bool StreamRegistration::start(const Request &request, Finished finished, std::s
 
 	impl_->running.store(true);
 	takeApplicationReason(); // an old reason does not apply to this registration
+	surviveDroppedConnections();
 	const ChiakiErrorCode result =
 		chiaki_regist_start(&impl_->regist, chiakiLog(), &info, registCallback, impl_.get());
 	if(result != CHIAKI_ERR_SUCCESS)

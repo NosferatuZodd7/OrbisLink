@@ -36,12 +36,14 @@ if [ ${#executables[@]} -eq 0 ]; then
 fi
 
 failures=0
+errors="$(mktemp)"
+trap 'rm -f "$errors"' EXIT
 for executable in "${executables[@]}"; do
 	name="$(basename "$executable")"
 	printf '%-30s ' "$name"
 	# A hung test fails alone after ORBISLINK_TEST_TIMEOUT seconds instead of holding the job for hours.
 	status=0
-	output="$(timeout -k 10 "$TEST_TIMEOUT" "$WINE" "$executable" 2>/dev/null)" || status=$?
+	output="$(timeout -k 10 "$TEST_TIMEOUT" "$WINE" "$executable" 2>"$errors")" || status=$?
 	if [ "$status" -eq 0 ]; then
 		echo "${output##*$'\n'}"
 	elif [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
@@ -49,8 +51,10 @@ for executable in "${executables[@]}"; do
 		echo "$output"
 		failures=$((failures + 1))
 	else
-		echo "FAILED"
+		# With no output of the test's, Wine may not have started it: its own words tell.
+		echo "FAILED (exit $status)"
 		echo "$output"
+		tail -n 20 "$errors"
 		failures=$((failures + 1))
 	fi
 done

@@ -239,6 +239,8 @@ NovaSetupResult checkRunning(const NovaSetupTarget &target, const NovaDeviceCred
 	if(!saved.valid())
 		return fail(NovaSetupError::StartedElsewhere, "a NOVA Bridge " + hello.bridgeVersion
 			+ " already runs and this PC is not paired with it");
+	if(target.notices)
+		return fail(NovaSetupError::StillRunning, "NOVA has to be loaded again to pair again");
 	return loginWith(target, saved, deps, hello.bridgeVersion);
 }
 
@@ -444,7 +446,7 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 	if(!up.ok())
 		return up;
 
-	if(saved.valid())
+	if(saved.valid() && !target.notices)
 	{
 		// Paired before (a restart): the saved pairing logs in, no new code.
 		// A refusal is not a reason to pair again by itself (PROTOCOL.md L2):
@@ -459,7 +461,8 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 	stage(deps, NovaSetupStage::Pairing);
 	NovaLink link;
 	loader.forgetCode();
-	const NovaLinkResult begun = link.beginPairing(target.host, target.bridgePort, target.clientName);
+	const NovaLinkResult begun = link.beginPairing(target.host, target.bridgePort, target.clientName, 5000,
+		target.notices);
 	if(!begun.ok)
 		return fail(NovaSetupError::Pairing, "pair.begin: " + begun.code + " " + begun.message);
 	const std::string code = loader.waitForCode(target.codeWaitMs);

@@ -44,6 +44,10 @@ set(ORBISLINK_TESTS
 if(ORBISLINK_ENABLE_STREAM AND TARGET orbislink_stream)
 	list(APPEND ORBISLINK_STREAM_TESTS test_stream_discovery test_stream_credentials
 		test_account_id test_dualsense)
+	# A console that hangs up: a signal ends a program only outside Windows.
+	if(NOT WIN32)
+		list(APPEND ORBISLINK_STREAM_TESTS test_stream_dropped)
+	endif()
 	foreach(test_name ${ORBISLINK_STREAM_TESTS})
 		add_executable(${test_name} ${test_name}.cpp)
 		target_link_libraries(${test_name} PRIVATE orbislink_stream)
@@ -206,6 +210,17 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	target_include_directories(test_nova_dialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	target_compile_definitions(test_nova_dialog PRIVATE NOVA_QML_DIR="${CMAKE_SOURCE_DIR}/qml/orbislink")
 	add_test(NAME test_nova_dialog COMMAND test_nova_dialog)
+	if(TARGET orbislink_nova AND TARGET nova::mock_bridge AND UNIX)
+		# The whole window: NOVA's own port on 127.0.0.1, so one at a time.
+		add_executable(test_nova_gui test_nova_gui.cpp)
+		add_dependencies(test_nova_gui orbislink-gui)
+		target_link_libraries(test_nova_gui PRIVATE orbislink_nova nova::mock_bridge Qt6::Core)
+		target_include_directories(test_nova_gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+		target_compile_definitions(test_nova_gui PRIVATE ORBISLINK_GUI="$<TARGET_FILE:orbislink-gui>"
+			NOVA_SDK_FIXTURES="${ORBISLINK_NOVA_SDK_SOURCE}/fixtures")
+		add_test(NAME test_nova_gui COMMAND test_nova_gui)
+		set_tests_properties(test_nova_gui PROPERTIES TIMEOUT 300 RESOURCE_LOCK nova_port)
+	endif()
 endif()
 
 # Keyboard as controller: the key swap rules live on the Qt side
@@ -246,7 +261,7 @@ if(TARGET orbislink-gui)
 		TIMEOUT 60)
 	if(NOT TARGET orbislink_nova)
 		add_test(NAME gui_connect_nova_compiled_out COMMAND ${CMAKE_COMMAND} -DBINARY=$<TARGET_FILE:orbislink-gui>
-			-DREPOSITORIES=NosferatuZodd7/NOVA-HEN -P ${CMAKE_CURRENT_SOURCE_DIR}/no_payload_fetch.cmake)
+			-DREPOSITORIES=NosferatuZodd7/NOVA-HEN -DNOVA_FUNCTIONS=ON -P ${CMAKE_CURRENT_SOURCE_DIR}/no_payload_fetch.cmake)
 	endif()
 	# The console's environment likewise: exactly when ORBISLINK_WITH_CONSOLE_ENV is on.
 	if(ORBISLINK_WITH_CONSOLE_ENV)
@@ -379,6 +394,8 @@ add_test(NAME no_old_logo COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P
 add_test(NAME no_private_data COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/no_private_data.cmake)
 # Exploits are named at most: no link to one anywhere outside third-party/.
 add_test(NAME no_exploit_links COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/no_exploit_links.cmake)
+# Only NovaNotice's fixed sentences are ever shown on a console's screen.
+add_test(NAME nova_notice_text COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/nova_notice_text.cmake)
 # Every string has its translation in every language.
 add_test(NAME translations_complete COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/translations_complete.cmake)
 

@@ -40,6 +40,15 @@ constexpr size_t kMaxRememberedBatches = 1000;
 // Addresses whose wrong codes are remembered at once.
 constexpr size_t kMaxLoginGuards = 4096;
 
+bool wouldBlock(int error)
+{
+#ifdef _WIN32
+	return error == WSAEWOULDBLOCK;
+#else
+	return error == EWOULDBLOCK || error == EAGAIN;
+#endif
+}
+
 // Waits until `sock` has something to read (or room to write) or `deadlineMs`
 // (monotonic) passes. 1 ready (or the other side closed), 0 time is up, -1 error.
 int waitReady(socket_t sock, int64_t deadlineMs, bool toWrite = false)
@@ -75,7 +84,26 @@ int receiveBefore(socket_t sock, char *buffer, size_t size, int64_t deadlineMs)
 	if(ready < 0)
 		return -1;
 	const int received = static_cast<int>(recv(sock, buffer, static_cast<int>(size), 0));
-	return received < 0 ? -1 : received;
+	if(received < 0)
+		return wouldBlock(lastSocketError()) ? -2 : -1;
+	return received;
+}
+
+// Called with everything said: what the other side still sends (a request or a
+// body that was refused) is read and dropped for a moment, so that closing
+// does not reset the connection before the answer is read.
+void drainBeforeClose(socket_t sock, int forMs)
+{
+#ifdef _WIN32
+	shutdown(sock, SD_SEND);
+#else
+	shutdown(sock, SHUT_WR);
+#endif
+	const int64_t until = monotonicMillis() + forMs;
+	char sink[16 * 1024];
+	for(int i = 0; i < 64 && receiveBefore(sock, sink, sizeof(sink), until) > 0; ++i)
+	{
+	}
 }
 
 // receiveBefore in slices of 250 ms, so that stop() is not held up: on
@@ -101,15 +129,6 @@ void shutdownSocket(socket_t sock)
 	shutdown(sock, SD_BOTH);
 #else
 	shutdown(sock, SHUT_RDWR);
-#endif
-}
-
-bool wouldBlock(int error)
-{
-#ifdef _WIN32
-	return error == WSAEWOULDBLOCK;
-#else
-	return error == EWOULDBLOCK || error == EAGAIN;
 #endif
 }
 
@@ -935,9 +954,27 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 		}
 		if(full)
 		{
-			// Too many at once: answered at once and closed, never queued.
-			sendResponse(client, config_, 503, "too many connections");
-			closeSocketHandle(client);
+			// Too many at once: answered at once and closed, never queued. On
+			// its own thread, so that nobody else waits for it to be read;
+			// with too many of those too, it is closed without waiting.
+			{
+				std::lock_guard<std::mutex> lock(mutex_);
+				if(workers_ >= 2 * config_.maxConnections)
+				{
+					sendResponse(client, config_, 503, "too many connections");
+					closeSocketHandle(client);
+					continue;
+				}
+				++workers_;
+			}
+			std::thread([this, client]() {
+				sendResponse(client, config_, 503, "too many connections");
+				drainBeforeClose(client, 250);
+				closeSocketHandle(client);
+				std::lock_guard<std::mutex> lock(mutex_);
+				if(--workers_ == 0)
+					workersDone_.notify_all();
+			}).detach();
 			continue;
 		}
 		std::thread([this, client, peerAddress]() {
@@ -947,19 +984,7 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 				clients_.erase(client);
 				connectionsByClient_[peerAddress].answered.push_back(client);
 			}
-			// Said all it had to say; what the other side still sends (a body
-			// that was refused) is read and dropped for a moment, so closing
-			// does not reset the connection before the answer is read.
-#ifdef _WIN32
-			shutdown(client, SD_SEND);
-#else
-			shutdown(client, SHUT_WR);
-#endif
-			const int64_t drainUntil = monotonicMillis() + 250;
-			char sink[16 * 1024];
-			for(int i = 0; i < 64 && receiveBefore(client, sink, sizeof(sink), drainUntil) > 0; ++i)
-			{
-			}
+			drainBeforeClose(client, 250);
 			{
 				// Its place is given back, unless another connection has it.
 				std::lock_guard<std::mutex> lock(mutex_);

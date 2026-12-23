@@ -3,6 +3,8 @@
 // NOVA in the window, with a made-up controller. Connect NOVA's dialog
 // (NovaConnectDialog.qml): its button says Cancel only while cancelling is
 // possible, and closing the dialog, by that button or by Esc, asks for it.
+// NovaFunctions.qml and NovaPairDialog.qml: the notices switch shows what is
+// saved, and pairing again is explained before anything is asked of the console.
 // Nothing is cut in either language, the console panel's buttons (ConsoleStatus.qml)
 // stay inside it, and a Bridge's words are never read as rich text.
 #include "test_support.h"
@@ -36,12 +38,37 @@ QtObject {
 	signal changed()
 	signal releaseAsked(string tag, string origin, string licence)
 	function setupAvailable(ps5) { return true }
-	function connectNova(id, address, port, lan, file) { busy = true; cancellable = true }
+	function connectNova(id, address, port, lan, file, notices) { busy = true; cancellable = true; loadedForNotices = notices }
 	function cancelSetup() { ++cancels }
+
+	property bool loadedForNotices: false
+	property bool on: false
+	property bool granted: false
+	property string spaceState: "ready"
+	property string spaceNote: ""
+	property string noticeState: "refused"
+	property string noticeNote: "refused note"
+	property string bridgeVersion: "0.1.0"
+	property var disks: []
+	property bool disksFailed: false
+	property bool readingDisks: false
+	property bool sendingNotice: false
+	property string noticeMessage: ""
+	property bool noticeMessageIsError: false
+	property int reads: 0
+	property int pairings: 0
+	property int pairingsForNotices: 0
+	property int pairingsCancelled: 0
+	signal loggedIn()
+	function readDisks(id, address, port, fresh) { ++reads }
+	function noticesOn(id, address) { return on }
+	function noticesGranted(id, address) { return granted }
+	function setNotices(id, address, wanted) { on = wanted; pairedConsoles = pairedConsoles.slice() }
+	function sendTestNotice(id, address, port) { }
 	function pairedWith(id, address) { return pairedConsoles.indexOf(address) >= 0 }
 	function noticeBridge(id, address, port) {}
-	function beginPairing(id, address, port) {}
-	function cancelPairing() {}
+	function beginPairing(id, address, port, notices) { ++pairings; if (notices) ++pairingsForNotices; waitingForCode = true }
+	function cancelPairing() { ++pairingsCancelled; waitingForCode = false }
 })";
 
 // A paired PS4 that does not answer.
@@ -75,9 +102,20 @@ ApplicationWindow {
 	height: 560
 	property alias dialog: connectDialog
 	property alias panel: status
+	property alias pairDialog: pairDialog
+	property alias functions: functions
 	ConsoleStatus { id: status; width: 560 }
 	NovaConnectDialog { id: connectDialog }
 	NovaPairDialog { id: pairDialog }
+	NovaFunctions {
+		id: functions
+		width: 600
+		visible: false
+		address: "192.0.2.10"
+		port: 7710
+		onPairAgain: pairDialog.startForNotices(consoleId, address, port)
+		onLoadAgain: connectDialog.start("notices", consoleId, address, false, 2121)
+	}
 	function start() { connectDialog.start("connect", "", "192.0.2.10", false, 2121) }
 	function send() { connectDialog.send() }
 	function choose() { connectDialog.elfFile = "file:///" + "nova-hen-".repeat(20) + ".elf" }
@@ -188,6 +226,83 @@ ORBISLINK_TEST(cancel_is_said_while_it_works_and_closing_asks_for_it)
 	CHECK_EQ(nova->property("cancels").toInt(), 2);
 }
 
+ORBISLINK_TEST(the_card_reads_while_seen_and_pairing_again_is_explained_first)
+{
+	Window made;
+	QObject *nova = made.nova.data(), *window = made.window.data(), *dialog = window->property("dialog").value<QObject *>();
+	// The panel has a card of its own, out of the count.
+	window->property("panel").value<QObject *>()->setProperty("visible", false);
+	nova->setProperty("sessionAddress", "192.0.2.10");
+	settle();
+
+	// The NOVA card. Hidden, it asks for nothing; shown, once, and after a login.
+	QObject *card = window->property("functions").value<QObject *>();
+	nova->setProperty("busy", false);
+	nova->setProperty("cancellable", false);
+	CHECK_EQ(nova->property("reads").toInt(), 0);
+	card->setProperty("visible", true);
+	settle();
+	CHECK_EQ(nova->property("reads").toInt(), 1);
+	call(nova, "loggedIn");
+	CHECK_EQ(nova->property("reads").toInt(), 2);
+	const auto disk = [](const char *name, const char *state, double free = 0, double total = 0) {
+		return QVariant(QVariantMap { { "disk", name }, { "state", state }, { "free", free }, { "total", total } });
+	};
+	nova->setProperty("disks", QVariantList { disk("internal", "space", 123456789012., 987654321098.),
+		disk("external", "absent"), disk("usb0", "failed"), disk("usb1", "absent") });
+	settle();
+	QStringList lines;
+	for(QQuickItem *line : qobject_cast<QQuickItem *>(card)->childItems())
+		if(line->objectName() == "novaDisk")
+			lines << line->property("label").toString() + ": " + line->property("value").toString();
+	CHECK(lines == QStringList({ "Internal disk: 115.0 GB free of 919.8 GB", "External disk: not available",
+		"USB drive (usb0): could not be read" }));
+
+	// The switch, without the permission: back to off, and why before anything is asked.
+	QObject *notices = card->findChild<QObject *>(QStringLiteral("novaNotices"));
+	QObject *pairDialog = window->property("pairDialog").value<QObject *>();
+	QObject *pairAgain = pairDialog->findChild<QObject *>(QStringLiteral("novaPairAgain"));
+	CHECK(notices && pairAgain);
+	const auto toggle = [&]() {
+		notices->setProperty("checked", !notices->property("checked").toBool());
+		call(notices, "toggled");
+	};
+	toggle();
+	CHECK(!notices->property("checked").toBool() && !nova->property("on").toBool());
+	CHECK(pairDialog->property("visible").toBool() && pairDialog->property("explaining").toBool());
+	CHECK_EQ(nova->property("pairings").toInt(), 0);
+	call(pairDialog, "close");
+	CHECK_EQ(nova->property("pairings").toInt() + nova->property("pairingsCancelled").toInt(), 0);
+	toggle();
+	call(pairAgain, "clicked");
+	CHECK_EQ(nova->property("pairingsForNotices").toInt(), 1);
+	CHECK(!pairDialog->property("explaining").toBool() && !pairDialog->property("paired").toBool());
+	call(pairDialog, "close");
+	CHECK_EQ(nova->property("pairingsCancelled").toInt(), 1);
+	CHECK(!notices->property("checked").toBool());
+
+	// No NOVA running: it is loaded again, asking for them.
+	card->setProperty("port", 0);
+	nova->setProperty("sessionAddress", "");
+	settle();
+	toggle();
+	CHECK(dialog->property("visible").toBool() && !notices->property("checked").toBool());
+	call(window, "send");
+	CHECK(nova->property("loadedForNotices").toBool());
+	nova->setProperty("busy", false);
+	call(dialog, "close");
+
+	// With it, the switch is a switch.
+	card->setProperty("port", 7710);
+	nova->setProperty("sessionAddress", "192.0.2.10");
+	nova->setProperty("noticeState", "ready");
+	settle();
+	toggle();
+	CHECK(notices->property("checked").toBool() && nova->property("on").toBool());
+	toggle();
+	CHECK(!notices->property("checked").toBool() && !nova->property("on").toBool());
+}
+
 ORBISLINK_TEST(nothing_is_cut_in_either_language)
 {
 	for(const bool portuguese : { false, true })
@@ -205,6 +320,22 @@ ORBISLINK_TEST(nothing_is_cut_in_either_language)
 		CHECK_EQ(buttons.size(), qsizetype(6));
 		for(const QQuickItem *button : buttons)
 			CHECK(button->mapToItem(panel, QPointF(button->width(), 0)).x() <= panel->width());
+
+		// Logged in, with a disk, the notices on and a long answer to the test one.
+		made.nova->setProperty("disks", QVariantList { QVariantMap { { "disk", "internal" }, { "state", "space" },
+			{ "free", 9.9e14 }, { "total", 9.9e14 } }, QVariantMap { { "disk", "usb0" }, { "state", "failed" } } });
+		made.nova->setProperty("sessionAddress", "192.0.2.10");
+		made.nova->setProperty("on", true);
+		made.nova->setProperty("noticeState", "ready");
+		made.nova->setProperty("noticeMessage", QStringLiteral("answer ").repeated(30));
+		settle();
+		CHECK_EQ(made.cutText().toStdString(), "");
+		const QList<QQuickItem *> all = made.shown("chip");
+		CHECK(all.size() > buttons.size());
+		for(const QQuickItem *button : all)
+			CHECK(button->mapToItem(panel, QPointF(button->width(), 0)).x() <= panel->width());
+		made.nova->setProperty("sessionAddress", "");
+		settle();
 
 		made.call("start");
 		CHECK_EQ(made.cutText().toStdString(), "");

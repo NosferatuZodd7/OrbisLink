@@ -4,9 +4,12 @@
 #include "orbislink/net/socket_compat.h"
 #include "test_support.h"
 
+#include <atomic>
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <future>
 #include <stdexcept>
 #include <sstream>
 #include <thread>
@@ -38,8 +41,9 @@ struct RawResponse
 	}
 };
 
-// Raw HTTP client: Range headers need to be controlled by hand.
-RawResponse rawRequest(uint16_t port, const std::string &request)
+// Raw HTTP client: Range headers need to be controlled by hand. After the
+// first bytes of the answer it reads nothing for `pauseMs`.
+RawResponse rawRequest(uint16_t port, const std::string &request, int pauseMs = 0)
 {
 	initSocketsOnce();
 	RawResponse response;
@@ -65,6 +69,8 @@ RawResponse rawRequest(uint16_t port, const std::string &request)
 		const int received = static_cast<int>(recv(sock, buffer, sizeof(buffer), 0));
 		if(received <= 0)
 			break;
+		if(raw.empty())
+			std::this_thread::sleep_for(std::chrono::milliseconds(pauseMs));
 		raw.append(buffer, static_cast<size_t>(received));
 	}
 	closeSocketHandle(sock);
@@ -95,7 +101,7 @@ struct ServerFixture
 	std::string content;
 
 	ServerFixture(const std::string &payload, bool allowLoopback = true,
-		const std::string &allowedClient = std::string())
+		const std::string &allowedClient = std::string(), size_t chunkSize = 16) // forces several chunks
 		: content(payload)
 	{
 		path = writePayload(".orbislink-test-http.bin", payload);
@@ -105,7 +111,7 @@ struct ServerFixture
 		config.autoSelectPort = false;
 		config.allowLoopback = allowLoopback;
 		config.allowedClient = allowedClient;
-		config.chunkSize = 16; // forces several chunks
+		config.chunkSize = chunkSize;
 		std::string error;
 		if(!server.start(config, &error))
 			throw std::runtime_error("server did not start: " + error);
@@ -127,6 +133,15 @@ struct ServerFixture
 };
 
 const std::string kPayload = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+// Megabytes in which no two places look the same.
+std::string bigPayload(size_t size)
+{
+	std::string text;
+	for(int i = 0; text.size() < size; ++i)
+		text += std::to_string(i) + ' ';
+	return text;
+}
 
 } // namespace
 
@@ -322,6 +337,103 @@ ORBISLINK_TEST(several_simultaneous_connections)
 		thread.join();
 	for(int status : statuses)
 		CHECK_EQ(status, 200);
+}
+
+ORBISLINK_TEST(a_console_that_pauses_still_gets_the_whole_file)
+{
+	// More than the system holds for it: the send has to wait, not give up.
+	ServerFixture fixture(bigPayload(16 * 1024 * 1024), true, "", 1024 * 1024);
+	const RawResponse response = rawRequest(fixture.server.port(),
+		fixture.get("/f/" + fixture.token + "/x.pkg"), 1000);
+	CHECK_EQ(response.status, 200);
+	CHECK(response.body == fixture.content);
+}
+
+ORBISLINK_TEST(stop_does_not_wait_for_a_console_that_stopped_reading)
+{
+	ServerFixture fixture(bigPayload(64 * 1024 * 1024), true, "", 1024 * 1024);
+	struct sockaddr_in addr {};
+	addr.sin_family = AF_INET;
+	addr.sin_port = htons(fixture.server.port());
+	inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+	socket_t silent = socket(AF_INET, SOCK_STREAM, 0); // never asks for anything
+	CHECK_EQ(connect(silent, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)), 0);
+	socket_t stuck = socket(AF_INET, SOCK_STREAM, 0);
+	CHECK_EQ(connect(stuck, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)), 0);
+	const std::string request = fixture.get("/f/" + fixture.token + "/x.pkg");
+	send(stuck, request.data(), static_cast<int>(request.size()), 0);
+
+	// Until nothing has moved for 3 s: before that, a waiting send on Windows
+	// may still end by itself and hide the fault.
+	ServedFileStats stats;
+	int64_t before = -1;
+	for(int still = 0; still < 30; ++still)
+	{
+		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+		CHECK(fixture.server.statsForToken(fixture.token, &stats));
+		if(stats.bytesSent != before)
+			still = 0;
+		before = stats.bytesSent;
+	}
+	CHECK(before < stats.size); // it did not all fit in the buffers
+
+	auto stopping = std::async(std::launch::async, [&]() { fixture.server.stop(); });
+	const bool prompt = stopping.wait_for(std::chrono::seconds(2)) == std::future_status::ready;
+	closeSocketHandle(stuck); // lets go a stop that does wait
+	closeSocketHandle(silent);
+	stopping.wait();
+	CHECK(prompt);
+}
+
+ORBISLINK_TEST(starts_and_stops_while_others_use_it)
+{
+	// Two stops at once, others asking for its state and consoles that knock
+	// and leave: nothing is closed under who still uses it, and it starts
+	// again afterwards. ThreadSanitizer sees what this test does not.
+	LocalHttpServer server;
+	std::atomic<bool> done { false };
+	std::thread watcher([&]() {
+		while(!done.load())
+		{
+			server.running();
+			server.port();
+			server.urlForToken("none");
+			std::this_thread::yield();
+		}
+	});
+	std::thread knocker([&]() {
+		initSocketsOnce();
+		while(!done.load())
+		{
+			socket_t sock = socket(AF_INET, SOCK_STREAM, 0);
+			struct sockaddr_in addr {};
+			addr.sin_family = AF_INET;
+			addr.sin_port = htons(server.port());
+			inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+			connect(sock, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr));
+			closeSocketHandle(sock);
+			std::this_thread::sleep_for(std::chrono::milliseconds(1));
+		}
+	});
+	bool started = true;
+	bool stopped = true;
+	for(int i = 0; i < 10; ++i)
+	{
+		LocalHttpServer::Config config;
+		config.port = 0;
+		config.autoSelectPort = false;
+		started = server.start(config) && started;
+		std::this_thread::sleep_for(std::chrono::milliseconds(20));
+		std::thread other([&]() { server.stop(); });
+		server.stop();
+		stopped = !server.running() && stopped;
+		other.join();
+	}
+	done.store(true);
+	watcher.join();
+	knocker.join();
+	CHECK(started);
+	CHECK(stopped);
 }
 
 TEST_MAIN()

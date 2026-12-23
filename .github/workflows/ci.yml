@@ -38,29 +38,29 @@ jobs:
             -DORBISLINK_BUILD_CLI=OFF -DORBISLINK_BUILD_TESTS=OFF
       - name: Build
         run: cmake --build build --config RelWithDebInfo --parallel
-      # The servers' own tests as they were at 8edb949, and that old page with
-      # the test of ad2f2ca, which gives the answer time to fill the buffers.
-      - name: The tests of 8edb949 on Windows
-        continue-on-error: true
+      # The new code passes every time; the old code of each server fails.
+      - name: The servers' own tests, new code and old
         timeout-minutes: 25
         run: |
-          git worktree add old 8edb949
-          cmake -S old -B old-build -A x64 `
-            -DCMAKE_TOOLCHAIN_FILE="${env:VCPKG_INSTALLATION_ROOT}/scripts/buildsystems/vcpkg.cmake" `
-            -DVCPKG_TARGET_TRIPLET=x64-windows `
-            -DORBISLINK_ENABLE_STREAM=OFF -DORBISLINK_BUILD_GUI=OFF -DORBISLINK_BUILD_CLI=OFF
-          cmake --build old-build --config RelWithDebInfo --parallel --target test_web_remote_server test_local_http_server
+          mkdir tests-work | Out-Null; cd tests-work
+          $bin = "$PWD/../build/bench/RelWithDebInfo"
+          $bad = @()
           foreach ($i in 1..5) {
-            ctest --test-dir old-build -C RelWithDebInfo --timeout 60 -R 'test_(web_remote|local_http)_server'
+            foreach ($test in 'test_install_new', 'test_page_new') {
+              & "$bin/$test.exe"
+              Write-Host "--- $test, run ${i}: exit $LASTEXITCODE"
+              if ($LASTEXITCODE -ne 0) { $bad += "$test failed" }
+            }
           }
-          Write-Host "--- the page of 8edb949 with the test of ad2f2ca"
-          Copy-Item tests/test_web_remote_server.cpp old/tests/
-          cmake --build old-build --config RelWithDebInfo --target test_web_remote_server
-          foreach ($i in 1..2) {
-            ctest --test-dir old-build -C RelWithDebInfo --timeout 60 -R test_web_remote_server
+          foreach ($test in 'test_install_old', 'test_page_old') {
+            & "$bin/$test.exe" | Tee-Object old.txt
+            Write-Host "--- ${test}: exit $LASTEXITCODE"
+            if (-not (Select-String -Quiet -Path old.txt -Pattern '^\[FAIL\] (stop_does_not_wait_for_a_console|stopping_during_an_answer)')) { $bad += "$test did not show the fault" }
           }
+          if ($bad) { throw ($bad -join ', ') }
           exit 0
       - name: Measure
+        if: always()
         run: python -u bench/run.py build/bench/RelWithDebInfo bench-work windows
       - name: Table in the summary
         if: always()
@@ -72,3 +72,38 @@ jobs:
           path: |
             bench-work/results.md
             bench-work/results.jsonl
+
+  # The job that goes into the product's ci.yml, on the code before and after.
+  linux-threads:
+    name: Linux — HTTP servers with ThreadSanitizer, before and after
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          echo 'Acquire::Retries "5"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' \
+            | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build libcurl4-openssl-dev
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_FLAGS=-fsanitize=thread \
+            -DORBISLINK_BUILD_GUI=OFF -DORBISLINK_BUILD_CLI=OFF -DORBISLINK_ENABLE_STREAM=OFF
+      - name: Before, with the tests it had - must end with an error
+        run: |
+          git fetch --depth 1 origin 0e9333780163bd7e887d1022db59f1d88a9b43f0
+          mkdir keep && cp tests/test_local_http_server.cpp tests/test_web_remote_server.cpp keep/
+          git checkout 0e9333780163bd7e887d1022db59f1d88a9b43f0 -- tests/test_local_http_server.cpp tests/test_web_remote_server.cpp
+          cmake --build build --target test_local_http_server test_web_remote_server
+          if ctest --test-dir build -R '^test_(local_http|web_remote)_server$' --no-tests=error --output-on-failure --timeout 300; then
+            echo "The race went unseen"; exit 1
+          fi
+      - name: After
+        run: |
+          cp keep/* tests/
+          cp bench/new/orbislink/http/* src/orbislink/http/
+          cmake --build build --target test_local_http_server test_web_remote_server
+          for i in 1 2 3; do
+            ctest --test-dir build -R '^test_(local_http|web_remote)_server$' --no-tests=error --output-on-failure --timeout 300
+          done

@@ -28,6 +28,11 @@
 #include "nova_github.h"
 
 #include <nova/mock_bridge.hpp>
+
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <mutex>
 #endif
 
 using namespace orbislink;
@@ -417,6 +422,310 @@ ORBISLINK_TEST(cancel_stops_the_download_and_the_console_is_never_touched)
 	CHECK(nova.message().contains("left as it is") && nova.messageIsError());
 }
 
+namespace {
+
+const char *kConsole = "127.0.0.1";
+const char *kHostId = "test-host-a";
+
+// A console with NOVA that this PC is paired with the way it always was: the
+// default permissions, so without the notices'.
+struct PairedConsole
+{
+	std::mutex mutex;
+	std::vector<std::string> shown;
+	std::atomic<int> lines { 0 }; // each login, pairing and notice writes one
+	std::unique_ptr<nova::mock::MockBridge> bridge;
+	int port = 0;
+
+	explicit PairedConsole(const std::string &fixtures = NOVA_SDK_FIXTURES, bool limits = false)
+	{
+		freshStore();
+		ConsoleEntry console;
+		console.name = "Living room";
+		console.address = kConsole;
+		console.hostId = kHostId;
+		settings.consoles = { console };
+		nova::mock::MockBridgeConfig config;
+		config.fixtures_dir = fixtures;
+		config.pairing_code = "246810";
+		config.rate_limits = limits;
+		config.log = [this](const std::string &) { ++lines; };
+		config.on_notice = [this](const std::string &text) {
+			std::lock_guard<std::mutex> lock(mutex);
+			shown.push_back(text);
+		};
+		bridge = std::make_unique<nova::mock::MockBridge>(config);
+		port = bridge->listen(kConsole, 0).value();
+		pair(nova::protocol::default_scopes(nova::ClientKind::Desktop));
+	}
+	void pair(nova::ScopeSet scopes)
+	{
+		const nova::DeviceCredentials made = bridge->add_device("OrbisLink", nova::ClientKind::Desktop, scopes);
+		NovaDeviceCredential credential;
+		credential.consoleId = kHostId;
+		credential.address = kConsole;
+		credential.deviceId = made.device_id;
+		credential.deviceSecret = made.device_secret;
+		credential.clientName = "OrbisLink";
+		credential.grantedScopes = scopes.to_strings();
+		CHECK(NovaCredentialStore(NovaCredentialStore::defaultPath()).save(credential));
+	}
+	void pairWithNotices()
+	{
+		nova::ScopeSet scopes = nova::protocol::default_scopes(nova::ClientKind::Desktop);
+		scopes.add(nova::Scope::NotifyConsole);
+		pair(scopes);
+	}
+	void login(NovaController &nova)
+	{
+		nova.refresh(kHostId, kConsole, port);
+		CHECK(waitFor([&]() { return !nova.busy(); }));
+		CHECK(nova.sessionAddress() == kConsole);
+	}
+	void turnOff(const char *id)
+	{
+		nova::Capability capability;
+		capability.id = id;
+		bridge->set_capability(capability);
+	}
+	std::vector<std::string> notices()
+	{
+		std::lock_guard<std::mutex> lock(mutex);
+		return shown;
+	}
+	static std::string device()
+	{
+		return NovaCredentialStore(NovaCredentialStore::defaultPath()).load(kHostId, kConsole).deviceId;
+	}
+};
+
+} // namespace
+
+ORBISLINK_TEST(free_space_is_shown_as_read_and_never_as_an_old_number)
+{
+	PairedConsole console;
+	NovaController nova(host());
+	int logins = 0;
+	QObject::connect(&nova, &NovaController::loggedIn, [&logins]() { ++logins; });
+	// Not logged in: not asked.
+	nova.readDisks(kHostId, kConsole, console.port, true);
+	CHECK(!nova.readingDisks() && nova.spaceState().isEmpty() && nova.spaceNote().isEmpty());
+
+	console.login(nova);
+	CHECK_EQ(logins, 1);
+	CHECK(nova.spaceState() == "ready" && nova.spaceNote().isEmpty());
+	const auto read = [&](bool fresh) {
+		nova.readDisks(kHostId, kConsole, console.port, fresh);
+		CHECK(nova.readingDisks());
+		CHECK(!fresh || nova.disks().isEmpty());
+		CHECK(waitFor([&]() { return !nova.readingDisks(); }));
+	};
+	read(true);
+	CHECK(!nova.disksFailed());
+	QStringList seen;
+	for(const QVariant &entry : nova.disks())
+	{
+		const QVariantMap disk = entry.toMap();
+		seen << disk.value("disk").toString() + ":" + disk.value("state").toString() + ":"
+				+ (disk.contains("free") ? QString::number(disk.value("free").toLongLong()) : QString("-"));
+	}
+	CHECK(seen.mid(0, 5) == QStringList({ "internal:space:123456789012", "external:space:0", "usb0:space:1048576",
+		"usb1:failed:-", "usb2:absent:-" }));
+
+	// The console goes away: no number is left standing.
+	console.bridge->stop();
+	read(false);
+	CHECK(nova.disksFailed() && nova.disks().isEmpty());
+	// The Bridge went away while it was read: that answer is dropped with the session.
+	nova.readDisks(kHostId, kConsole, console.port, true);
+	nova.noticeBridge(kHostId, kConsole, 0);
+	CHECK(!nova.readingDisks() && !nova.disksFailed() && nova.spaceState().isEmpty());
+}
+
+ORBISLINK_TEST(not_there_turned_off_and_not_allowed_are_told_apart)
+{
+	{
+		// An older NOVA: neither is in its manifest.
+		QTemporaryDir fixtures;
+		const std::filesystem::path folder = fixtures.path().toStdString();
+		std::filesystem::copy(NOVA_SDK_FIXTURES, folder,
+			std::filesystem::copy_options::recursive | std::filesystem::copy_options::overwrite_existing);
+		std::ifstream in(folder / "capabilities.json");
+		nlohmann::json manifest = nlohmann::json::parse(in);
+		in.close();
+		nlohmann::json kept = nlohmann::json::array();
+		for(const nlohmann::json &capability : manifest["capabilities"])
+			if(capability["id"] != "storage.space" && capability["id"] != "console.notify")
+				kept.push_back(capability);
+		CHECK_EQ(kept.size() + 2, manifest["capabilities"].size());
+		manifest["capabilities"] = kept;
+		std::ofstream(folder / "capabilities.json") << manifest.dump();
+		PairedConsole console(folder.string());
+		console.pairWithNotices();
+		NovaController nova(host());
+		console.login(nova);
+		CHECK(!nova.messageIsError());
+		CHECK(nova.spaceState() == "missing" && nova.noticeState() == "missing");
+		CHECK(nova.spaceNote().contains("does not have this function"));
+		CHECK(nova.noticeNote().contains("does not have this function"));
+		// Nothing is asked of it, and the switch stays off.
+		const int before = console.lines;
+		nova.readDisks(kHostId, kConsole, console.port, true);
+		CHECK(!nova.readingDisks());
+		nova.setNotices(kHostId, kConsole, true);
+		CHECK(!nova.noticesOn(kHostId, kConsole));
+		nova.sendTestNotice(kHostId, kConsole, console.port);
+		CHECK(!nova.sendingNotice());
+		CHECK_EQ(console.lines.load(), before);
+	}
+	{
+		PairedConsole console;
+		console.turnOff("storage.space");
+		console.turnOff("console.notify");
+		NovaController nova(host());
+		console.login(nova);
+		CHECK(nova.spaceState() == "off" && nova.noticeState() == "off");
+		CHECK(nova.spaceNote().contains("\"disk_space\"") && nova.spaceNote().contains("/data/nova/config.json"));
+		CHECK(nova.noticeNote().contains("\"notify\"") && nova.noticeNote().contains("turned off on the console"));
+	}
+	{
+		PairedConsole console;
+		console.pair(nova::ScopeSet({ nova::Scope::ReadSystem }));
+		NovaController nova(host());
+		console.login(nova);
+		CHECK(nova.spaceState() == "refused" && nova.noticeState() == "refused");
+		CHECK(nova.spaceNote().contains("READ_TELEMETRY"));
+		CHECK(nova.noticeNote().contains("NOTIFY_CONSOLE") && nova.noticeNote().contains("pair again"));
+	}
+}
+
+ORBISLINK_TEST(giving_up_the_new_pairing_leaves_the_one_there_is_and_the_switch_off)
+{
+	PairedConsole console;
+	const std::string first = PairedConsole::device();
+	NovaController nova(host());
+	console.login(nova);
+	nova.setNotices(kHostId, kConsole, true); // not granted: only a new pairing turns it on
+	CHECK(!nova.noticesOn(kHostId, kConsole));
+
+	const auto ask = [&]() {
+		nova.beginPairing(kHostId, kConsole, console.port, true);
+		CHECK(waitFor([&]() { return nova.waitingForCode(); }));
+	};
+	const auto code = [&](const char *digits) {
+		nova.completePairing(digits);
+		CHECK(waitFor([&]() { return !nova.busy(); }));
+	};
+	const auto untouched = [&]() {
+		CHECK(!nova.noticesOn(kHostId, kConsole));
+		CHECK_EQ(PairedConsole::device(), first);
+		CHECK(nova.sessionAddress() == kConsole && nova.noticeState() == "refused");
+		console.login(nova);
+		nova.readDisks(kHostId, kConsole, console.port, true);
+		CHECK(waitFor([&]() { return !nova.readingDisks(); }));
+		CHECK(!nova.disksFailed());
+	};
+	// Cancelled or closed.
+	ask();
+	nova.cancelPairing();
+	untouched();
+	// Three wrong codes.
+	waitFor([&]() { return console.bridge->pending_pairing_code() == std::nullopt; });
+	ask();
+	for(int i = 0; i < 3; ++i)
+		code("000000");
+	CHECK(nova.messageIsError() && !nova.waitingForCode());
+	untouched();
+	// The network goes.
+	ask();
+	console.bridge->drop_connections();
+	code("246810");
+	CHECK(nova.messageIsError());
+	untouched();
+
+	// Carried through: the default permissions and this one, kept instead of the old pairing.
+	ask();
+	code("246810");
+	CHECK(waitFor([&]() { return nova.noticeState() == "ready"; }));
+	CHECK(nova.noticesOn(kHostId, kConsole) && nova.noticesGranted(kHostId, kConsole));
+	CHECK(PairedConsole::device() != first);
+	CHECK_EQ(NovaCredentialStore(NovaCredentialStore::defaultPath()).all().size(), size_t(1));
+	CHECK(nova.grantedScopes().contains("MANAGE_JOBS") && nova.grantedScopes().contains("READ_TELEMETRY"));
+	// Forgotten with the pairing.
+	nova.forget(kHostId, kConsole);
+	CHECK(!nova.noticesOn(kHostId, kConsole));
+}
+
+ORBISLINK_TEST(notices_go_out_only_while_the_switch_is_on)
+{
+	PairedConsole console;
+	console.pairWithNotices();
+	NovaController nova(host());
+	console.login(nova);
+	CHECK(nova.noticeState() == "ready");
+	const int before = console.lines;
+	const auto everything = [&]() {
+		nova.jobEnded(kConsole, false, console.port);
+		waitFor([&]() { return !nova.sendingNotice(); });
+		nova.jobEnded(kConsole, true, console.port);
+		waitFor([&]() { return !nova.sendingNotice(); });
+		nova.sendTestNotice(kHostId, kConsole, console.port);
+		waitFor([&]() { return !nova.sendingNotice(); });
+	};
+	// Off, as it starts: NOVA is not even logged in to.
+	everything();
+	CHECK_EQ(console.lines.load(), before);
+	CHECK(console.notices().empty() && nova.noticeMessage().isEmpty());
+
+	nova.setNotices(kHostId, kConsole, true);
+	CHECK(nova.noticesOn(kHostId, kConsole) && settings.consoles[0].novaNotices);
+	everything();
+	const std::vector<std::string> english = { "NOVA (OrbisLink): Transfer finished.",
+		"NOVA (OrbisLink): Install finished.", "NOVA (OrbisLink): Test notice." };
+	CHECK(console.notices() == english);
+	CHECK(!nova.noticeMessageIsError());
+	CHECK(nova.noticeMessage().startsWith("Sent.") && !nova.noticeMessage().contains("seen"));
+	// Another console's transfer is not this one's.
+	nova.jobEnded("192.0.2.50", false, console.port);
+	CHECK(!nova.sendingNotice());
+
+	// In the interface's language.
+	settings.language = "pt_PT";
+	nova.jobEnded(kConsole, true, console.port);
+	CHECK(waitFor([&]() { return !nova.sendingNotice(); }));
+	CHECK_EQ(console.notices().back(), std::string("NOVA (OrbisLink): Instalação terminada."));
+
+	nova.setNotices(kHostId, kConsole, false);
+	everything();
+	CHECK_EQ(console.notices().size(), size_t(4));
+}
+
+ORBISLINK_TEST(too_many_notices_are_said_on_the_button_and_nowhere_else)
+{
+	PairedConsole console(NOVA_SDK_FIXTURES, true);
+	console.pairWithNotices();
+	NovaController nova(host());
+	console.login(nova);
+	nova.setNotices(kHostId, kConsole, true);
+	const auto job = [&]() {
+		nova.jobEnded(kConsole, false, console.port);
+		CHECK(waitFor([&]() { return !nova.sendingNotice(); }));
+	};
+	for(int i = 0; i < 4; ++i)
+		job();
+	CHECK_EQ(console.notices().size(), size_t(3));
+	CHECK(nova.noticeMessage().isEmpty() && nova.message().isEmpty() && !nova.messageIsError());
+	// Told to wait: the next ones do not even ask.
+	const int before = console.lines;
+	job();
+	CHECK_EQ(console.lines.load(), before);
+	nova.sendTestNotice(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { return !nova.sendingNotice(); }));
+	CHECK(nova.noticeMessageIsError());
+	CHECK(nova.noticeMessage().contains("only a few notices a minute") && nova.noticeMessage().contains("second(s)"));
+	CHECK_EQ(console.notices().size(), size_t(3));
+}
+
 #else
 
 ORBISLINK_TEST(a_build_without_nova_says_so)
@@ -438,6 +747,17 @@ ORBISLINK_TEST(a_build_without_nova_says_so)
 	nova.connectNova("", "192.0.2.10", 2121, true);
 	CHECK(!nova.busy());
 	CHECK(nova.message().contains("no NOVA support"));
+	// Nor the free space and the notices, whatever a testing build saved.
+	ConsoleEntry console;
+	console.address = "192.0.2.10";
+	console.novaNotices = true;
+	settings.consoles = { console };
+	CHECK(!nova.noticesOn("", "192.0.2.10"));
+	nova.jobEnded("192.0.2.10", true);
+	nova.sendTestNotice("", "192.0.2.10", 7710);
+	nova.readDisks("", "192.0.2.10", 7710, true);
+	CHECK(!nova.sendingNotice() && !nova.readingDisks());
+	CHECK(nova.spaceState().isEmpty() && nova.noticeNote().isEmpty());
 }
 
 #endif
