@@ -366,8 +366,13 @@ if(TARGET orbislink-gui)
 	#                                     1440 px, docked from it); the Store
 	#                                     with a catalog (mock_store.py)
 	#   gui_layout_scaled_<lang>_<theme>  1280x800 at a real 150 % (QT_SCALE_FACTOR)
+	#   gui_layout_store_error_<lang>     the Store when its catalog cannot be read
+	#                                     (a proxy that refuses, on this machine)
+	#   gui_layout_no_outbound            the settings of the first and the third
+	#                                     ask the internet for nothing
 	#   gui_layout_rules                  each rule fires on a broken fixture and
 	#                                     stays quiet on a correct one
+	# "toast" in the pages: the app's own notice shown over the page before it.
 	# ORBISLINK_LAYOUT_MATRIX: "full" (the default; CI on beta and by hand):
 	# the five themes at 900x480 (the window's minimum), 1280x800, 1440x900
 	# and 1920x1080, and the 150 % runs; "subset" (CI's other pushes): dark and
@@ -401,7 +406,10 @@ if(TARGET orbislink-gui)
 		string(APPEND layout_run "${layout_size},${layout_pages},")
 		string(APPEND layout_live_run "${layout_size},${layout_live_pages},")
 	endforeach()
-	set(layout_console "\"first_run_done\": true, \"console_name\": \"Sala PS4\", \"console_address\": \"192.0.2.10\", \"consoles\": [{\"name\": \"Sala PS4\", \"address\": \"192.0.2.10\", \"type\": \"ps4\"}, {\"name\": \"Quarto PS5\", \"address\": \"192.0.2.24\", \"type\": \"ps5\"}]")
+	# The built-in stores off (Settings puts back one that is missing), so
+	# nothing leaves this machine and the Store is always in the same state.
+	set(layout_stores "\"stores\": [{\"name\": \"homebrew.page\", \"url\": \"https://homebrew.page/api/v1/\", \"kind\": \"catalog\", \"enabled\": false}, {\"name\": \"PKG-Zone\", \"url\": \"https://api.pkg-zone.com\", \"kind\": \"hb-store\", \"enabled\": false}]")
+	set(layout_console "${layout_stores}, \"first_run_done\": true, \"console_name\": \"Sala PS4\", \"console_address\": \"192.0.2.10\", \"consoles\": [{\"name\": \"Sala PS4\", \"address\": \"192.0.2.10\", \"type\": \"ps4\"}, {\"name\": \"Quarto PS5\", \"address\": \"192.0.2.24\", \"type\": \"ps5\"}]")
 	# The longest resolution (1080p) chosen and the console's technical
 	# details unfolded, so both are measured too.
 	set(layout_looks "\"stream_resolution\": 1080, \"show_technical_details\": true")
@@ -416,6 +424,30 @@ if(TARGET orbislink-gui)
 			set(layout_language "")
 		endif()
 		file(WRITE "${layout_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\", ${layout_language}${layout_looks}, ${layout_console}}\n")
+		if(theme STREQUAL "dark")
+			set(error_home "${gui_home}-layout-store-error-${layout_case}")
+			file(READ "${layout_home}/config/orbislink/settings.json" error_settings)
+			string(REPLACE "\"enabled\": false" "\"enabled\": true" error_settings "${error_settings}")
+			file(WRITE "${error_home}/config/orbislink/settings.json" "${error_settings}")
+			add_test(NAME gui_layout_store_error_${layout_case} COMMAND orbislink-gui --software
+				--selftest-layout "size=900x480,store,toast,size=1280x800,store,toast")
+			set_tests_properties(gui_layout_store_error_${layout_case} PROPERTIES
+				ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${error_home};XDG_CONFIG_HOME=${error_home}/config;https_proxy=http://127.0.0.1:9;no_proxy=;${layout_known}"
+				PASS_REGULAR_EXPRESSION "Layout: every page measured\n"
+				FAIL_REGULAR_EXPRESSION "${layout_fail}"
+				TIMEOUT 120)
+			if(layout_case STREQUAL "en" AND Python3_Interpreter_FOUND)
+				set(outbound_home "${gui_home}-layout-outbound")
+				file(READ "${layout_home}/config/orbislink/settings.json" outbound_settings)
+				file(WRITE "${outbound_home}/config/orbislink/settings.json" "${outbound_settings}")
+				add_test(NAME gui_layout_no_outbound COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/no-outbound.py
+					-- $<TARGET_FILE:orbislink-gui> --software --selftest-layout "size=1280x800,${layout_pages}")
+				set_tests_properties(gui_layout_no_outbound PROPERTIES
+					ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${outbound_home};XDG_CONFIG_HOME=${outbound_home}/config;${layout_known}"
+					PASS_REGULAR_EXPRESSION "Layout: every page measured\nOutbound: none\n"
+					TIMEOUT 300)
+			endif()
+		endif()
 		if(theme IN_LIST layout_themes)
 			add_test(NAME gui_layout_${layout_case}_${theme} COMMAND orbislink-gui --software
 				--selftest-layout "${layout_run}")
