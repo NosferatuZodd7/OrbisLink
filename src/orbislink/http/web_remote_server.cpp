@@ -40,9 +40,9 @@ constexpr size_t kMaxRememberedBatches = 1000;
 // Addresses whose wrong codes are remembered at once.
 constexpr size_t kMaxLoginGuards = 4096;
 
-// Waits until `sock` has something to read or `deadlineMs` (monotonic) passes.
-// 1 ready (data or the other side closed), 0 time is up, -1 error.
-int waitReadable(socket_t sock, int64_t deadlineMs)
+// Waits until `sock` has something to read (or room to write) or `deadlineMs`
+// (monotonic) passes. 1 ready (or the other side closed), 0 time is up, -1 error.
+int waitReady(socket_t sock, int64_t deadlineMs, bool toWrite = false)
 {
 	const int64_t left = deadlineMs - monotonicMillis();
 	if(left <= 0)
@@ -51,25 +51,25 @@ int waitReadable(socket_t sock, int64_t deadlineMs)
 #ifdef _WIN32
 	WSAPOLLFD entry {};
 	entry.fd = sock;
-	entry.events = POLLRDNORM;
+	entry.events = toWrite ? POLLWRNORM : POLLRDNORM;
 	const int result = WSAPoll(&entry, 1, timeout);
 #else
 	struct pollfd entry {};
 	entry.fd = sock;
-	entry.events = POLLIN;
+	entry.events = toWrite ? POLLOUT : POLLIN;
 	const int result = poll(&entry, 1, timeout);
 #endif
 	if(result < 0)
 		return -1;
 	if(result == 0)
-		return monotonicMillis() >= deadlineMs ? 0 : waitReadable(sock, deadlineMs);
+		return monotonicMillis() >= deadlineMs ? 0 : waitReady(sock, deadlineMs, toWrite);
 	return 1;
 }
 
 // One read that gives up at the deadline. >0 bytes, 0 closed, -1 error, -2 timeout.
 int receiveBefore(socket_t sock, char *buffer, size_t size, int64_t deadlineMs)
 {
-	const int ready = waitReadable(sock, deadlineMs);
+	const int ready = waitReady(sock, deadlineMs);
 	if(ready == 0)
 		return -2;
 	if(ready < 0)
@@ -104,6 +104,18 @@ void shutdownSocket(socket_t sock)
 #endif
 }
 
+bool wouldBlock(int error)
+{
+#ifdef _WIN32
+	return error == WSAEWOULDBLOCK;
+#else
+	return error == EWOULDBLOCK || error == EAGAIN;
+#endif
+}
+
+// `sock` does not block. What it does not take yet is offered again at least
+// every 250 ms, so that stop() is not held up by a phone that reads nothing:
+// on Windows a shutdown does not wake a waiting send, only fails the next one.
 bool sendAll(socket_t sock, const char *data, size_t size)
 {
 #ifdef MSG_NOSIGNAL
@@ -117,9 +129,12 @@ bool sendAll(socket_t sock, const char *data, size_t size)
 	{
 		const int chunk = static_cast<int>(std::min<size_t>(size - sent, 64 * 1024));
 		const int written = static_cast<int>(send(sock, data + sent, chunk, flags));
-		if(written <= 0)
+		if(written > 0)
+			sent += static_cast<size_t>(written);
+		else if(written == 0 || !wouldBlock(lastSocketError()))
 			return false;
-		sent += static_cast<size_t>(written);
+		else
+			waitReady(sock, monotonicMillis() + 250, true);
 	}
 	return true;
 }
@@ -863,7 +878,7 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 	{
 		// Waits a short while at a time, so a stop is seen even where shutting
 		// the socket down does not wake accept().
-		const int ready = waitReadable(listener, monotonicMillis() + 250);
+		const int ready = waitReady(listener, monotonicMillis() + 250);
 		if(ready <= 0)
 		{
 			if(ready < 0 && !stopping_.load())
@@ -883,6 +898,7 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 				break;
 			continue;
 		}
+		setSocketNonBlocking(client, true);
 		char addressText[INET_ADDRSTRLEN] = { 0 };
 		inet_ntop(AF_INET, &peer.sin_addr, addressText, sizeof(addressText));
 		const std::string peerAddress = addressText;

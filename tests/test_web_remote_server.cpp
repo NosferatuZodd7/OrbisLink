@@ -1262,7 +1262,11 @@ ORBISLINK_TEST(stopping_during_an_answer_does_not_end_the_app)
 	sendRaw(slow, fixture.request("GET", "/", ""));
 	char first = 0;
 	CHECK(recv(slow, &first, 1, 0) > 0);
+	// Time for the answer to fill what the phone does not read.
+	std::this_thread::sleep_for(std::chrono::milliseconds(300));
+	const auto started = std::chrono::steady_clock::now();
 	fixture.server.stop();
+	CHECK(millisSince(started) < 2000);
 	CHECK(!fixture.server.running());
 	closeSocketHandle(slow);
 }
