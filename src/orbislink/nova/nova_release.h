@@ -93,7 +93,8 @@ NovaSetupResult newestNovaElf(const std::string &console, const NovaReleaseDeps 
 // Whether a file this app can use is kept for that console type, without
 // reading the file itself.
 bool novaElfKept(const std::string &console, const std::string &folder);
-// That file, its size and SHA-256 checked again. A damaged one is forgotten.
-NovaSetupResult keptNovaElf(const std::string &console, const std::string &folder, std::string *elf);
+// That file, its size and SHA-256 checked again, and that SHA-256 against the one
+// pinned for its release (`deps.pins`). One that fails is forgotten.
+NovaSetupResult keptNovaElf(const std::string &console, const NovaReleaseDeps &deps, std::string *elf);
 
 } // namespace orbislink

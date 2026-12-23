@@ -77,7 +77,7 @@ NovaSetupResult fetchElf(const NovaSetupTarget &target, const std::string &picke
 	NovaSetupResult result = newestNovaElf(target.console, deps.release, &bytes);
 	if(result.error == NovaSetupError::Unreachable)
 	{
-		const NovaSetupResult kept = keptNovaElf(target.console, deps.release.keptFolder, &bytes);
+		const NovaSetupResult kept = keptNovaElf(target.console, deps.release, &bytes);
 		if(kept.ok())
 			result = kept;
 	}
@@ -488,7 +488,7 @@ NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaSetupDeps
 	if(answered)
 		return running;
 	std::string elf;
-	NovaSetupResult fetched = keptNovaElf(target.console, deps.release.keptFolder, &elf);
+	NovaSetupResult fetched = keptNovaElf(target.console, deps.release, &elf);
 	if(cancelled(deps))
 		return fail(NovaSetupError::Cancelled, "cancelled before anything was sent to the console");
 	if(!fetched.ok())

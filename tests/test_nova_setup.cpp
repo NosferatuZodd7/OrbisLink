@@ -694,36 +694,44 @@ ORBISLINK_TEST(the_kept_file_is_checked_again_and_replaced_whole)
 	const auto write = [](const std::string &path, const std::string &bytes) {
 		std::ofstream(path, std::ios::binary) << bytes;
 	};
-	CHECK(keptNovaElf("ps5", setup.kept, &elf).error == NovaSetupError::NoKeptFile);
+	CHECK(keptNovaElf("ps5", setup.deps().release, &elf).error == NovaSetupError::NoKeptFile);
 	CHECK(setup.newest(&elf) == NovaSetupError::None);
 	// A crash while the next one was being written: the new file is there (or
 	// half of it), the note beside it still names the old one.
 	write(fileOf(kPs5 + "2"), kPs5);
-	CHECK(keptNovaElf("ps5", setup.kept, &elf).ok());
+	CHECK(keptNovaElf("ps5", setup.deps().release, &elf).ok());
 	CHECK_EQ(elf, kPs5);
 	// The next one, whole: the old one goes.
 	setup.agreed = setup.github.publish("0.1.0", 2, kPs4 + "2", kPs5 + "2");
 	CHECK(setup.newest(&elf) == NovaSetupError::None);
-	const NovaSetupResult second = keptNovaElf("ps5", setup.kept, &elf);
+	const NovaSetupResult second = keptNovaElf("ps5", setup.deps().release, &elf);
 	CHECK(second.ok() && second.kept);
 	CHECK_EQ(elf, kPs5 + "2");
 	CHECK_EQ(second.release.tag, std::string("v0.1.0-dev.2"));
 	CHECK(!std::filesystem::exists(fileOf(kPs5)));
 	// Never the other console's, even under its name.
 	std::filesystem::copy_file(setup.kept + "/nova-hen-ps5.json", setup.kept + "/nova-hen-ps4.json");
-	CHECK(keptNovaElf("ps4", setup.kept, &elf).error == NovaSetupError::NoKeptFile);
+	CHECK(keptNovaElf("ps4", setup.deps().release, &elf).error == NovaSetupError::NoKeptFile);
 	// One byte changed, same size: refused, and forgotten.
 	write(fileOf(kPs5 + "2"), kPs5 + "3");
 	elf.clear();
 	CHECK(novaElfKept("ps5", setup.kept));
-	CHECK(keptNovaElf("ps5", setup.kept, &elf).error == NovaSetupError::NoKeptFile);
+	CHECK(keptNovaElf("ps5", setup.deps().release, &elf).error == NovaSetupError::NoKeptFile);
 	CHECK(elf.empty());
+	CHECK(!novaElfKept("ps5", setup.kept));
+	// Another file and its note, both rewritten: not the hash pinned for that release.
+	const auto note = [](const std::string &protocol, const std::string &bytes) {
+		return nlohmann::json { { "name", "nova-hen-ps5" }, { "tag", "v0.1.0-dev.2" }, { "version", "0.1.0-dev.2" },
+			{ "protocol", protocol }, { "size", bytes.size() }, { "sha256", sha256Hex(bytes) } }.dump();
+	};
+	CHECK(setup.newest(&elf) == NovaSetupError::None);
+	write(fileOf(kPs5 + "3"), kPs5 + "3");
+	write(setup.kept + "/nova-hen-ps5.json", note("1.0", kPs5 + "3"));
+	CHECK(keptNovaElf("ps5", setup.deps().release, &elf).error == NovaSetupError::NoKeptFile);
 	CHECK(!novaElfKept("ps5", setup.kept));
 	// Kept by a version of the app that spoke another protocol: not used.
 	CHECK(setup.newest(&elf) == NovaSetupError::None);
-	write(setup.kept + "/nova-hen-ps5.json",
-		nlohmann::json { { "name", "nova-hen-ps5" }, { "tag", "v0.1.0-dev.2" }, { "version", "0.1.0-dev.2" },
-			{ "protocol", "2.0" }, { "size", kPs5.size() + 1 }, { "sha256", sha256Hex(kPs5 + "2") } }.dump());
+	write(setup.kept + "/nova-hen-ps5.json", note("2.0", kPs5 + "2"));
 	CHECK(!novaElfKept("ps5", setup.kept));
 }
 

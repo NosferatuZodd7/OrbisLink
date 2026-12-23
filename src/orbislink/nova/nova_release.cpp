@@ -306,8 +306,9 @@ bool novaElfKept(const std::string &console, const std::string &folder)
 	return readRecord(console, folder, &release, &size);
 }
 
-NovaSetupResult keptNovaElf(const std::string &console, const std::string &folder, std::string *elf)
+NovaSetupResult keptNovaElf(const std::string &console, const NovaReleaseDeps &deps, std::string *elf)
 {
+	const std::string &folder = deps.keptFolder;
 	NovaSetupResult result;
 	int64_t size = 0;
 	if(!readRecord(console, folder, &result.release, &size))
@@ -316,13 +317,14 @@ NovaSetupResult keptNovaElf(const std::string &console, const std::string &folde
 	std::string bytes = readFile(path);
 	std::string why = "its size changed";
 	if(static_cast<int64_t>(bytes.size()) != size || !isElf(bytes)
-		|| !payloads::matchesChecksum(result.release, bytes, &why))
+		|| !payloads::matchesChecksum(result.release, bytes, &why)
+		|| !payloads::keepsItsPin(deps.pins, result.release, &why))
 	{
 		// Nothing to go back to: the next Reconnect downloads it again.
 		std::error_code ignored;
 		std::filesystem::remove(recordPath(console, folder), ignored);
 		std::filesystem::remove(path, ignored);
-		return fail(NovaSetupError::NoKeptFile, "the NOVA file kept on this PC is damaged: " + why);
+		return fail(NovaSetupError::NoKeptFile, "the NOVA file kept on this PC is not the one downloaded: " + why);
 	}
 	logInfo("Connect NOVA: " + result.release.filename + " " + result.release.tag + " kept on this PC, SHA-256 "
 		+ result.release.checksum + ".");
