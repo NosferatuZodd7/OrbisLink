@@ -142,6 +142,31 @@ ORBISLINK_TEST(a_link_the_console_does_not_delete_stops_it)
 	CHECK(move.server.hasFile("/data/app/sub/deep/two.bin"));
 }
 
+// ps4-ftp's words: "550 Directory is not empty." of a real folder; of a link,
+// "550 Could not delete the directory.", which leaves a doubt.
+ORBISLINK_TEST(ps4_ftp_is_understood_and_its_doubt_stops_it)
+{
+	Rig rig(false);
+	rig.set(&test::FakeFtpServer::Faults::ps4);
+	CHECK(removeOnConsole(*rig.ftp, "/data/app", true).ok);
+	CHECK(!rig.server.hasFolder("/data/app"));
+	CHECK(!rig.server.hasLink("/data/app/sub/roms"));
+	CHECK(rig.romsAreThere());
+
+	Rig kept(false);
+	kept.set(&test::FakeFtpServer::Faults::ps4);
+	kept.set(&test::FakeFtpServer::Faults::keepsLinks);
+	for(const char *path : { "/data/app/sub/roms", "/data/app" })
+	{
+		const FtpResult result = removeOnConsole(*kept.ftp, path, true);
+		CHECK(!result.ok);
+		CHECK_EQ(result.message, std::string("The console did not say whether it is a folder or a link: nothing in it "
+			"was touched: /data/app/sub/roms (550 Could not delete the directory.)"));
+		CHECK(kept.server.hasLink("/data/app/sub/roms"));
+		CHECK(kept.romsAreThere());
+	}
+}
+
 // The words of a real folder, but not a final answer.
 ORBISLINK_TEST(a_refusal_that_is_not_final_stops_it)
 {

@@ -239,9 +239,11 @@ FtpResult moveOnConsole(FtpClient &ftp, const std::string &fromPath, const std::
 	}
 	for(auto it = left.rbegin(); it != left.rend(); ++it)
 	{
-		bool full = false;
-		const FtpResult removed = it->directory ? ftp.removeFolderOrLink(at(*it), &full)
-													: ftp.removeFile(at(*it));
+		FtpResult removed;
+		if(it->directory)
+			ftp.askFolder(at(*it), &removed);
+		else
+			removed = ftp.removeFile(at(*it));
 		if(!removed.ok)
 			return failed(removed);
 	}
@@ -319,7 +321,9 @@ FtpResult removeOnConsole(FtpClient &ftp, const std::string &pathIn, bool isDire
 		if(!inside.ok)
 			return inside;
 	}
-	return ftp.removeFolderOrLink(path, &full);
+	FtpResult emptied;
+	ftp.askFolder(path, &emptied);
+	return emptied;
 }
 
 FtpResult listTreeOnConsole(FtpClient &ftp, const std::string &rootIn, std::vector<RemoteTreeFile> *files,
