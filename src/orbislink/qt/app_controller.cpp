@@ -3567,23 +3567,27 @@ void AppController::ftpChmod(const QVariantList &items, const QString &mode, boo
 	std::thread([this, life = lifeline_, ftp = ftp_, targets, octal, everythingInside]() {
 		int changed = 0;
 		QString failure;
+		bool refused = false;
 		for(const auto &[path, isDirectory] : targets)
 		{
 			const FtpResult result = chmodOnConsole(*ftp, path, isDirectory, octal, everythingInside);
 			if(result.ok)
 				++changed;
 			else if(failure.isEmpty())
+			{
 				failure = tr("%1: %2").arg(QString::fromStdString(baseName(path)), translateMessage(result.message));
+				refused = result.final;
+			}
 		}
 		const QString shownMode = QString::fromStdString(octal);
-		life->post([this, changed, failure, shownMode]() {
+		life->post([this, changed, failure, refused, shownMode]() {
 			setFtpBusy(false);
 			if(!failure.isEmpty())
 			{
 				setStatusMessage(tr("FTP: %1").arg(failure));
 				emit notify(tr("Permissions"),
-					tr("The console did not change the permissions: %1. Its FTP server may not have SITE CHMOD.")
-						.arg(failure),
+					(refused ? tr("The console did not change the permissions: %1. Its FTP server may not have SITE CHMOD.")
+							 : tr("FTP: %1")).arg(failure),
 					true);
 			}
 			else

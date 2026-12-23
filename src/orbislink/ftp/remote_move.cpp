@@ -50,10 +50,19 @@ struct Item
 	int64_t size = 0;
 };
 
-// Everything under a folder, folders before what is in them. `toMove`: false
-// at a folder that is not the console's to move (FtpClient::askFolder).
+// What a walk does at a listed folder that may be a link, or a mounted folder
+// (FtpClient::askFolder). In doubt, and at a mounted one, all but the first stop.
+enum class Links
+{
+	AsFolders, // goes through them all: nothing in them is changed
+	Asked,     // goes through links, and only links
+	LeftOut,   // leaves links, and what they lead to, out of `items`
+};
+
+// Everything under a folder, folders before what is in them; `items` ends with
+// the folder itself.
 bool walk(FtpClient &ftp, const std::string &root, const std::string &relative, std::vector<Item> *items,
-	std::string *error, bool toMove = false)
+	std::string *error, Links links = Links::AsFolders)
 {
 	const std::string folder = relative.empty() ? root : root + "/" + relative;
 	std::vector<FtpEntry> entries;
@@ -64,11 +73,20 @@ bool walk(FtpClient &ftp, const std::string &root, const std::string &relative, 
 		return false;
 	}
 	// Not of an empty one: the question would delete it.
-	FtpResult why;
-	if(toMove && !entries.empty() && ftp.askFolder(folder, &why) == FtpClient::FolderIs::Unsure)
+	if(links != Links::AsFolders && !entries.empty())
 	{
-		*error = why.message;
-		return false;
+		FtpResult why;
+		const FtpClient::FolderIs is = ftp.askFolder(folder, &why);
+		if(is == FtpClient::FolderIs::Unsure)
+		{
+			*error = why.message;
+			return false;
+		}
+		if(is == FtpClient::FolderIs::Link && links == Links::LeftOut)
+		{
+			items->pop_back();
+			return true;
+		}
 	}
 	for(const FtpEntry &entry : entries)
 	{
@@ -76,7 +94,7 @@ bool walk(FtpClient &ftp, const std::string &root, const std::string &relative, 
 			continue;
 		const std::string child = relative.empty() ? entry.name : relative + "/" + entry.name;
 		items->push_back({ child, entry.isDirectory, entry.isDirectory ? 0 : entry.size });
-		if(entry.isDirectory && !walk(ftp, root, child, items, error, toMove))
+		if(entry.isDirectory && !walk(ftp, root, child, items, error, links))
 			return false;
 	}
 	return true;
@@ -155,7 +173,7 @@ FtpResult copyThroughPc(FtpClient &ftp, const std::string &from, const std::stri
 }
 
 // What `from` is and holds, top first.
-FtpResult itemsOf(FtpClient &ftp, const std::string &from, std::vector<Item> *items, bool toMove)
+FtpResult itemsOf(FtpClient &ftp, const std::string &from, std::vector<Item> *items, Links links)
 {
 	FtpEntry top;
 	if(!lookUp(ftp, from, &top))
@@ -163,7 +181,7 @@ FtpResult itemsOf(FtpClient &ftp, const std::string &from, std::vector<Item> *it
 			+ ": " + from);
 	items->assign({ { std::string(), top.isDirectory, top.isDirectory ? 0 : top.size } });
 	std::string why;
-	if(top.isDirectory && !walk(ftp, from, std::string(), items, &why, toMove))
+	if(top.isDirectory && !walk(ftp, from, std::string(), items, &why, links))
 		return FtpResult::failure(why);
 	return FtpResult::success();
 }
@@ -200,7 +218,7 @@ FtpResult moveOnConsole(FtpClient &ftp, const std::string &fromPath, const std::
 	std::vector<Item> items;
 	if(!lookUp(ftp, from, nullptr))
 		return renamed;
-	const FtpResult listed = itemsOf(ftp, from, &items, true);
+	const FtpResult listed = itemsOf(ftp, from, &items, Links::Asked);
 	if(!listed.ok)
 		return listed;
 
@@ -261,7 +279,7 @@ FtpResult copyOnConsole(FtpClient &ftp, const std::string &fromPath, const std::
 		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages",
 			"There is already something with that name there")) + ": " + to);
 	std::vector<Item> items;
-	const FtpResult listed = itemsOf(ftp, from, &items, false);
+	const FtpResult listed = itemsOf(ftp, from, &items, Links::AsFolders);
 	if(!listed.ok)
 		return listed;
 	// The consoles' servers have no copy command: it goes through this PC.
@@ -274,8 +292,11 @@ FtpResult chmodOnConsole(FtpClient &ftp, const std::string &pathIn, bool isDirec
 	const std::string path = normalizeRemotePath(pathIn);
 	std::vector<Item> items { { std::string(), isDirectory, 0 } };
 	std::string why;
-	if(isDirectory && everythingInside && !walk(ftp, path, std::string(), &items, &why))
+	if(isDirectory && everythingInside && !walk(ftp, path, std::string(), &items, &why, Links::LeftOut))
 		return FtpResult::failure(why);
+	if(items.empty())
+		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "It is a link to another folder: change "
+			"the permissions there")) + " (" + path + ")");
 	const int total = static_cast<int>(items.size());
 	int done = 0;
 	for(const Item &item : items)
@@ -289,7 +310,11 @@ FtpResult chmodOnConsole(FtpClient &ftp, const std::string &pathIn, bool isDirec
 		const std::string target = item.relative.empty() ? path : path + "/" + item.relative;
 		const FtpResult changed = ftp.setPermissions(target, mode);
 		if(!changed.ok)
-			return FtpResult::failure(changed.message + " (" + target + ")");
+		{
+			FtpResult refused = FtpResult::failure(changed.message + " (" + target + ")");
+			refused.final = true;
+			return refused;
+		}
 		++done;
 	}
 	if(progress)

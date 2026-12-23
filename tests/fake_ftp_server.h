@@ -174,6 +174,13 @@ public:
 		std::lock_guard<std::mutex> lock(mutex_);
 		return refusals_;
 	}
+	// What SITE CHMOD set, "" when nothing did.
+	std::string mode(const std::string &path) const
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		const auto it = modes_.find(path);
+		return it == modes_.end() ? std::string() : it->second;
+	}
 	// Bytes received by STOR and APPE, all files together.
 	int64_t received() const { return received_.load(); }
 
@@ -619,6 +626,15 @@ private:
 					refusals_.push_back(verb + " " + path + ": " + answer);
 				reply(client, answer);
 			}
+			else if(verb == "SITE" && argument.rfind("CHMOD ", 0) == 0)
+			{
+				const size_t space = argument.find(' ', 6);
+				std::string on = throughLinks(argument.substr(space + 1) + "/");
+				on.pop_back();
+				std::lock_guard<std::mutex> lock(mutex_);
+				modes_[on] = argument.substr(6, space - 6);
+				reply(client, "200 mode changed");
+			}
 			else if(verb == "QUIT")
 			{
 				reply(client, "221 bye");
@@ -647,6 +663,7 @@ private:
 	std::set<std::string> folders_;
 	std::map<std::string, std::string> links_; // to the folder each leads to
 	std::set<std::string> mounts_;             // of folders_, those something is mounted on
+	std::map<std::string, std::string> modes_; // what SITE CHMOD set, of what a link leads to
 	std::vector<std::string> log_;
 	std::vector<std::string> refusals_;
 };
