@@ -51,7 +51,9 @@ public:
 		bool keepsLinks = false;   // DELE of a link refused
 		bool ownWords = false;     // a refused DELE or RMD does not say why
 		bool bothWords = false;    // or says two reasons at once
-		bool namesPath = false;    // a refused DELE or RMD repeats the path
+		// How a refused DELE or RMD says it: "%w" is the reason, "%a" the path as
+		// asked, "%r" the real one, through the links on the way.
+		std::string refusal = "%w";
 		bool later = false;        // a refused DELE or RMD answers 450, not 550
 		// As ps4-ftp: DELE is unlink(), which takes no folder, not even an empty
 		// one; RMD says it is not empty, or only that it could not.
@@ -335,6 +337,9 @@ private:
 				closeSocketHandle(client);
 				break;
 			}
+			// Each answer goes at once: held for the one before, every listing took 40 ms.
+			const int now = 1;
+			setsockopt(client, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char *>(&now), sizeof(now));
 			std::lock_guard<std::mutex> lock(mutex_);
 			clients_.insert(client);
 			sessions_.emplace_back(&FakeFtpServer::session, this, client);
@@ -623,12 +628,20 @@ private:
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
 				std::string why = deleted(path, verb == "RMD");
+				const bool refused = !why.empty();
 				if(faults.ps4 && !why.empty())
 					why = verb == "DELE" ? "Could not delete the file." : why == "Directory not empty"
 						? "Directory is not empty." : "Could not delete the directory.";
-				const std::string answer = why.empty() ? "250 deleted" : (faults.later ? "450 " : "550 ")
-					+ (faults.namesPath ? path + ": " : std::string()) + (faults.ownWords ? "no" : faults.bothWords ? "Not a directory, or not empty" : why);
-				if(!why.empty())
+				why = faults.ownWords ? "no" : faults.bothWords ? "Not a directory, or not empty" : why;
+				std::string answer = "250 deleted";
+				if(refused)
+				{
+					answer = (faults.later ? "450 " : "550 ") + faults.refusal;
+					for(const auto &[what, with] : { std::pair("%w", why), std::pair("%a", argument), std::pair("%r", path) })
+						for(size_t at = 0; (at = answer.find(what, at)) != std::string::npos; at += with.size())
+							answer.replace(at, 2, with);
+				}
+				if(refused)
 					refusals_.push_back(verb + " " + path + ": " + answer);
 				reply(client, answer);
 			}

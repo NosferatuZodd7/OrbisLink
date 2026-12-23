@@ -534,7 +534,7 @@ ORBISLINK_TEST(an_app_with_a_folder_named_like_an_answer_stops_its_removal)
 		test::FakeFtpServer server;
 		CHECK(server.start());
 		test::FakeFtpServer::Faults faults;
-		faults.namesPath = true;
+		faults.refusal = "%a: %w";
 		faults.keepsLinks = name != "saves";
 		server.setFaults(faults);
 		server.makeFolder(app + "/links");
