@@ -8,6 +8,7 @@
 #include "orbislink/fpkg/classics_assets.h"
 #include "orbislink/fpkg/disc_scanner.h"
 #include "orbislink/fpkg/param_sfo.h"
+#include "orbislink/fpkg/pfs_builder.h"
 #include "orbislink/fpkg/pkg_builder.h"
 #include "orbislink/pkg/pkg_inspector.h"
 #include "test_support.h"
@@ -267,6 +268,65 @@ ORBISLINK_TEST(cancelling_leaves_no_file)
 
 // A dumped game is thousands of files: more than a process may keep open at
 // once (on Windows about 500). They are opened as they are read.
+ORBISLINK_TEST(a_failed_build_keeps_the_package_already_there)
+{
+	const fs::path dir = fs::temp_directory_path() / "orbislink-test-keep";
+	fs::remove_all(dir);
+	const fs::path out = dir / "game.pkg";
+	writeFile(out, pattern(1000, 3));
+	std::string error;
+	CHECK(!buildFakePkg(PkgRequest(), out.u8string(), {}, &error));
+	PkgRequest request;
+	request.contentId = kContentId;
+	CHECK(!buildFakePkg(request, out.u8string(), {}, &error));
+	CHECK_EQ(fs::file_size(out), uintmax_t(1000));
+	CHECK_EQ(std::distance(fs::directory_iterator(dir), fs::directory_iterator()), 1);
+	fs::remove_all(dir);
+}
+
+// Every file is one block that repeats its number: each must be in the image
+// exactly once, wherever the folder's list ends and whatever is empty.
+ORBISLINK_TEST(no_file_is_lost_beside_a_long_folder_or_an_empty_file)
+{
+	for(const int count : {40, 2036, 2037, 2038, 2039, 2040, 2041, 2042, 2043, 2044, 2045, 2046, 2047})
+	{
+		FsDir root;
+		FsDir *dir = root.makeDirs("data");
+		std::vector<int> seen(static_cast<size_t>(count), 0);
+		for(int i = 0; i < count; ++i)
+		{
+			auto file = std::make_unique<FsFile>();
+			char name[32];
+			std::snprintf(name, sizeof name, "file%04d.bin", i);
+			file->name = name;
+			file->parent = dir;
+			file->size = file->compressedSize = i % 7 == 3 ? 0 : 0x10000;
+			file->read = [i](uint64_t, uint8_t *out, size_t length) {
+				for(size_t k = 0; k < length; ++k)
+					out[k] = static_cast<uint8_t>(k % 4 < 2 ? 0xA5 : (k % 4 == 2 ? i >> 8 : i));
+			};
+			seen[static_cast<size_t>(i)] = file->size == 0;
+			dir->files.push_back(std::move(file));
+		}
+		PfsImage image(root, PfsOptions());
+		Bytes block(image.blockSize());
+		std::string lists;
+		for(uint64_t b = 0; b < image.blockCount(); ++b)
+		{
+			image.readBlock(b, block.data());
+			if(block[0] == 0xA5 && block[1] == 0xA5)
+				++seen[static_cast<size_t>(block[2] << 8 | block[3])];
+			else
+				lists.append(block.begin(), block.end());
+		}
+		CHECK(std::all_of(seen.begin(), seen.end(), [](int n) { return n == 1; }));
+		size_t listed = 0;
+		for(size_t at = lists.find(".bin"); at != std::string::npos; at = lists.find(".bin", at + 1))
+			++listed;
+		CHECK_EQ(listed, static_cast<size_t>(count));
+	}
+}
+
 ORBISLINK_TEST(a_folder_of_many_files_packs_whatever_the_open_file_limit)
 {
 	const fs::path dir = makeProject();
@@ -352,6 +412,20 @@ ORBISLINK_TEST(scans_ps1_and_ps2_discs)
 
 // A disc that starts a program, not a game (PS2 Linux's, a demo disc's):
 // it is listed, says what it starts, and is not converted.
+ORBISLINK_TEST(a_cue_whose_name_cannot_be_used_takes_the_bin_beside_it)
+{
+	const fs::path dir = fs::temp_directory_path() / fs::u8path("orbislink-test-cue-ação");
+	fs::remove_all(dir);
+	writeFile(dir / "Game.bin", makeDisc("BOOT = cdrom:\\SCES_014.20;1\r\n", true));
+	const std::string cue = "FILE \"Ast\xE9rix.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n";
+	writeFile(dir / "Game.cue", Bytes(cue.begin(), cue.end()));
+	const auto discs = scanFolder(dir.u8string());
+	CHECK_EQ(discs.size(), size_t(1));
+	CHECK_EQ(discs[0].serial, std::string("SCES-01420"));
+	CHECK_EQ(fs::u8path(discs[0].listedPath), dir / "Game.cue");
+	fs::remove_all(dir);
+}
+
 ORBISLINK_TEST(a_disc_that_starts_no_game_says_so)
 {
 	const fs::path dir = fs::temp_directory_path() / "orbislink-test-tool-disc";
@@ -503,6 +577,14 @@ ORBISLINK_TEST(a_ps2_disc_becomes_a_ps2_classic)
 	// The emulator's config, with the serial and one disc.
 	CHECK_EQ(text(source(request, "config-emu-ps4.txt")),
 		std::string("--host-audio=1\n--ps2-title-id=SLUS-20946\n--gs-uprender=2x2\n--max-disc-num=1\n"));
+
+	// Digimon Rumble Arena 2 needs an option of its own; other games do not get it.
+	DiscInfo digimon = disc;
+	digimon.serial = "SLES-52631";
+	digimon.titleId = "SLES52631";
+	PkgRequest digimonRequest;
+	CHECK(prepareClassic(digimon, findEmulators(emuDir.u8string()), options, &digimonRequest, nullptr, &error));
+	CHECK_EQ(text(source(digimonRequest, "config-emu-ps4.txt")).find("--fpu-no-clamping=1\n"), size_t(0));
 
 	// The emulator's param.sfo, with only the game's IDs and name changed.
 	ParamSfo sfo;

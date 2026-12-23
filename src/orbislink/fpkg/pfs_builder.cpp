@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstring>
 #include <deque>
+#include <future>
 #include <set>
 #include <stdexcept>
 #include <thread>
@@ -308,14 +309,21 @@ void allChildrenDirs(FsDir &dir, std::vector<FsDir *> &out)
 		allChildrenDirs(*d, out);
 }
 
-uint64_t nodeSize(const PfsLayout &l, const Node &n)
+// Where a dirent goes that follows one ending at `pos`: a block keeps its last
+// 280 bytes free, so no entry crosses into the next.
+uint64_t direntPos(uint64_t pos, uint64_t bs)
+{
+	return pos % bs > bs - kDirentMaxSize ? (pos / bs + 1) * bs : pos;
+}
+
+uint64_t nodeSize(const PfsLayout &l, const Node &n, uint64_t bs)
 {
 	if(n.file)
 		return n.file->size;
-	uint64_t s = 0;
+	uint64_t pos = 0;
 	for(const Dirent &d : l.dirents.at(n.dir))
-		s += static_cast<uint64_t>(d.entSize());
-	return s;
+		pos = direntPos(pos, bs) + static_cast<uint64_t>(d.entSize());
+	return pos;
 }
 
 } // namespace
@@ -336,7 +344,7 @@ PfsImage::PfsImage(FsDir &root, PfsOptions options)
 		allFiles.push_back(f.get());
 	for(FsDir *d : allDirs)
 		for(auto &f : d->files)
-			if(d->name != "sce_sys" || pkgEntryIdForName(f->name) == 0)
+			if(d->name != "sce_sys" || d->parent != &root_ || pkgEntryIdForName(f->name) == 0)
 				allFiles.push_back(f.get());
 
 	std::vector<FsDir *> dirsSorted = allDirs;
@@ -525,20 +533,20 @@ PfsImage::PfsImage(FsDir &root, PfsOptions options)
 		};
 		int64_t ibStart = l.ndblock;
 		for(const Node &n : l.nodes)
-			l.ndblock += static_cast<int64_t>(indirectBlocks(nodeSize(l, n)));
+			l.ndblock += static_cast<int64_t>(indirectBlocks(nodeSize(l, n, bs)));
 		for(int64_t b = ibStart; b < l.ndblock; ++b)
 			l.meta[static_cast<uint64_t>(b)].assign(bs, 0);
 
 		for(const Node &n : l.nodes)
 		{
-			const uint64_t size = nodeSize(l, n);
+			const uint64_t size = nodeSize(l, n, bs);
 			const uint64_t blocks = ceilDiv(size, bs);
 			n.ino->db[0] = static_cast<int32_t>(l.ndblock);
 			n.ino->blocks = static_cast<uint32_t>(blocks);
 			n.ino->size = static_cast<int64_t>(n.dir ? blocks * bs : size);
 			if(n.ino->sizeCompressed == 0)
 				n.ino->sizeCompressed = n.ino->size;
-			if(n.file)
+			if(n.file && blocks > 0)
 				l.extents.push_back({static_cast<uint64_t>(l.ndblock), blocks, n.file});
 			for(uint64_t i = 0; i < blocks && i < 12; ++i)
 				l.dataSigs.push_back({static_cast<uint64_t>(l.ndblock++), inoOffset(n.ino->number, static_cast<int>(i)), 0x10000});
@@ -603,7 +611,7 @@ PfsImage::PfsImage(FsDir &root, PfsOptions options)
 		}
 		for(const Node &n : l.nodes)
 		{
-			const uint64_t size = nodeSize(l, n);
+			const uint64_t size = nodeSize(l, n, bs);
 			const uint64_t blocks = ceilDiv(size, bs);
 			n.ino->db[0] = static_cast<int32_t>(l.ndblock);
 			n.ino->blocks = static_cast<uint32_t>(blocks);
@@ -612,14 +620,12 @@ PfsImage::PfsImage(FsDir &root, PfsOptions options)
 				n.ino->sizeCompressed = n.ino->size;
 			for(uint64_t i = 1; i < blocks && i < 12; ++i)
 				n.ino->db[i] = -1;
-			if(n.file)
+			if(n.file && blocks > 0)
 				l.extents.push_back({static_cast<uint64_t>(l.ndblock), blocks, n.file});
 			l.ndblock += static_cast<int64_t>(blocks);
 		}
 	}
 	l.ndblock = std::max<int64_t>(l.ndblock, static_cast<int64_t>(o.minBlocks));
-	std::sort(l.extents.begin(), l.extents.end(),
-		[](const Extent &a, const Extent &b) { return a.start < b.start; });
 
 	// ── render everything that is not file data
 	BlockWriter w(l.meta, o.blockSize);
@@ -748,17 +754,11 @@ PfsImage::PfsImage(FsDir &root, PfsOptions options)
 	{
 		if(!n.dir)
 			continue;
-		uint64_t block = static_cast<uint64_t>(n.ino->db[0]);
-		w.pos = block * bs;
-		w.touch(block);
+		w.pos = static_cast<uint64_t>(n.ino->db[0]) * bs;
 		for(const Dirent &d : l.dirents.at(n.dir))
 		{
+			w.pos = direntPos(w.pos, bs);
 			writeDirent(d);
-			if(w.pos % bs > bs - kDirentMaxSize)
-			{
-				w.pos = ++block * bs;
-				w.touch(block);
-			}
 		}
 	}
 	// Blocks a write merely reached are not content of their own.
@@ -867,10 +867,10 @@ void PfsImage::writeFinal(const BlockSink &sink, const std::function<bool(uint64
 				if(n < bs)
 					std::memset(slot + n, 0, bs - n);
 			}
-			std::vector<std::thread> threads;
+			std::vector<std::future<void>> threads; // each joins when it goes
 			for(unsigned t = 0; t < workers; ++t)
 			{
-				threads.emplace_back([&, t]() {
+				threads.push_back(std::async(std::launch::async, [&, t]() {
 					XtsEncryptor xts(dataKey, tweakKey);
 					Sha256 sha;
 					for(uint64_t i = t; i < count; i += workers)
@@ -879,10 +879,10 @@ void PfsImage::writeFinal(const BlockSink &sink, const std::function<bool(uint64
 						sigs[i] = hmacSha256(signKey.data(), signKey.size(), slot, bs);
 						shas[i] = finish(e.start + first + i, slot, xts, sha);
 					}
-				});
+				}));
 			}
 			for(auto &th : threads)
-				th.join();
+				th.get();
 			for(uint64_t i = 0; i < count; ++i)
 			{
 				const uint64_t block = e.start + first + i;
