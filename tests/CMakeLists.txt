@@ -271,10 +271,10 @@ if(TARGET orbislink-gui)
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-smp;XDG_CONFIG_HOME=${gui_home}-smp/config"
 		PASS_REGULAR_EXPRESSION "ShadowMountPlus page: ${shadowmount_page}\n"
 		TIMEOUT 60)
-	# Titan Core and kstuff-lite from their authors' releases likewise: exactly
+	# Titan Core, kstuff-lite and etaHEN from their authors' releases likewise: exactly
 	# when ORBISLINK_WITH_PAYLOAD_FETCH is on; a stable build has none of it.
 	if(ORBISLINK_WITH_PAYLOAD_FETCH)
-		set(payload_fetch "offered")
+		set(payload_fetch "offered \\(TITAN-CORE, kstuff-lite, etaHEN\\)")
 	else()
 		set(payload_fetch "not in this build")
 	endif()

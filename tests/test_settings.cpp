@@ -646,6 +646,7 @@ ORBISLINK_TEST(payload_release_pins_are_kept)
 	settings.payloadPins["kstuff-lite"]["v1.11"] = std::string(64, 'a');
 	settings.payloadPins["kstuff-lite"]["v1.12"] = std::string(64, 'b');
 	settings.payloadPins["TITAN-CORE"]["v1.0.0"] = std::string(64, 'c');
+	settings.payloadPins["etaHEN"]["2.5B"] = std::string(64, 'd');
 	bool ok = false;
 	CHECK(Settings::fromJson(settings.toJson(), &ok).payloadPins == settings.payloadPins);
 	CHECK(ok);

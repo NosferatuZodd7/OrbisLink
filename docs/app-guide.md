@@ -1361,7 +1361,7 @@ its SHA-256 and where it comes from. The list is read when the tab first
 opens (⟳ reads it again) and kept: when the site does not answer, the last
 one is shown and said so. A payload is downloaded once to this PC and used
 only if its SHA-256 matches the list. The list is never used for kstuff (in
-any form), Titan Core, firmware-library loaders, exploits, the hypervisor
+any form), Titan Core, etaHEN, firmware-library loaders, exploits, the hypervisor
 exploit, or the Linux and Windows loaders: entries with those names are
 dropped when it is read.
 
@@ -1373,10 +1373,10 @@ dropped when it is read.
 | ▶ | Runs it now, without installing it: downloaded (or this PC's copy) and sent to the loader port for it (ELF 9021, `.bin` 9020). What it prints shows above the list. |
 | **Install…** · **Update…** · **Install again…** | Puts it in a folder on the console: etaHEN's payloads, the autoloader or PLDMGR (in PLDMGR, in a folder of its name with the same `.json` PLDMGR writes). An older copy in that folder is replaced, and whether it started by itself carries over (its marker, or its place in `autoload.txt`). Needs FTP. |
 
-#### Titan Core and kstuff-lite (testing builds)
+#### Titan Core, kstuff-lite and etaHEN (testing builds)
 
 Built with `ORBISLINK_WITH_PAYLOAD_FETCH` (the testing builds turn it on; the
-stable ones do not have it). Two tools are added to the library from their
+stable ones do not have it). Three tools are added to the library from their
 authors' own latest GitHub release, never from the list above and never
 shipped with OrbisLink (not in the repository, its releases or the
 installer):
@@ -1385,16 +1385,17 @@ installer):
 |---|---|
 | **Titan Core**: starts installed PS5 fake packages on firmware 12.00–13.60 | `github.com/devchmod/TITAN-CORE`, its latest release's `.elf` (GPL-3.0) |
 | **kstuff-lite**: kernel patches that let PS5 fake packages run | `github.com/EchoStretch/kstuff-lite`, its latest release's `.elf` (its repository states no licence) |
+| **etaHEN**: a PS5 homebrew enabler | `github.com/etaHEN/etaHEN`, its latest release's `.bin` or `.elf` named after it (GPL-3.0) |
 
-Both are checked the same way. The SHA-256 the file must have comes from, in
+All are checked the same way. The SHA-256 the file must have comes from, in
 this order: a checksums file (`SHA256SUMS`) in the same release; else the
 SHA-256 GitHub itself gives for the file in that release (its `digest`, which
 must read `sha256:` and 64 hex digits); else one pinned in OrbisLink for that
 release (none is pinned today, and where the release gives one too, the two
 must agree). When none gives a SHA-256, or GitHub's is not a SHA-256, the tool
-is not offered and a line under the list says why. So kstuff-lite is offered
-whenever its release publishes a checksums file or GitHub gives the file's
-SHA-256.
+is not offered and a line under the list says why. So kstuff-lite and etaHEN
+are offered whenever their release publishes a checksums file or GitHub gives
+the file's SHA-256, and a new version of any of them needs no new OrbisLink.
 
 The file is downloaded only when ▶ or **Install…** is used, kept on this PC,
 and used only if its SHA-256 matches; otherwise nothing is sent and the
@@ -1408,12 +1409,12 @@ changed since it was first downloaded, which a release should never do. Tags
 that read as the same version (`v1.0`, `V1.0`, `1.0`) count as one release
 here. A release that has a checksums file is checked against it only: if
 that file is not at the release's own address, is empty or does not list the
-`.elf`, the tool is not offered (GitHub's SHA-256 is used only for a release
+tool's file, the tool is not offered (GitHub's SHA-256 is used only for a release
 with no checksums file). There
 is no way to accept it from the app. A new release is a new version: it is
 asked about as below, checked, and its own SHA-256 kept.
 
-The first time either is used, a question shows where it comes from (the
+The first time each is used, a question shows where it comes from (the
 repository), which version (the release tag) and its licence; nothing is
 downloaded until **Download** is chosen. The answer is kept for that tool and
 that exact release tag. Any other tag asks again (even one that reads as the

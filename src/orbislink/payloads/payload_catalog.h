@@ -38,9 +38,9 @@ struct CatalogPayload
 std::vector<CatalogPayload> parseCatalog(const std::string &json, std::string *error);
 
 // What the community list is never used for, whatever it lists: the bypass
-// tools (kstuff in every form, Titan Core: only from their authors' own
-// releases, below), the firmware-library sideloaders (fakelibs, BackPork),
-// HyperHEN (it carries them and a hypervisor exploit), the exploits, and the
+// tools (kstuff in every form, Titan Core) and etaHEN (each only from its
+// author's own releases, below), the firmware-library sideloaders (fakelibs,
+// BackPork), HyperHEN (it carries them and a hypervisor exploit), the exploits, and the
 // hypervisor exploit and the Linux and Windows loaders. Found anywhere in the
 // entry's name, file and addresses, whatever the case and separators; only
 // "lapse" must stand as a word of its own.
@@ -83,11 +83,19 @@ constexpr OfficialTool kKstuffLite { "kstuff-lite", "https://github.com/EchoStre
 	"https://api.github.com/repos/EchoStretch/kstuff-lite/releases?per_page=1", "",
 	"Kernel patches that let PS5 fake packages (fPKG) run. Experimental.",
 	"", "" };
-constexpr const OfficialTool *kOfficialTools[] = { &kTitanCore, &kKstuffLite };
+// etaHEN (etaHEN/etaHEN, GPL-3.0 as its README says): its releases hold a
+// .bin ("etaHEN-2.5B.bin", tag "2.5B").
+constexpr OfficialTool kEtaHen { "etaHEN", "https://github.com/etaHEN/etaHEN",
+	"https://api.github.com/repos/etaHEN/etaHEN/releases/latest",
+	"https://api.github.com/repos/etaHEN/etaHEN/releases?per_page=1", "GPL-3.0",
+	"etaHEN: a PS5 homebrew enabler.",
+	"", "" };
+constexpr const OfficialTool *kOfficialTools[] = { &kTitanCore, &kKstuffLite, &kEtaHen };
 #endif
 
 // The release as GitHub describes it, and its checksums file ("" when it
-// has none): the entry for its .elf, checksum included — from the checksums
+// has none): the entry for its payload (the .elf or .bin named after the
+// tool, else its .elf), checksum included — from the checksums
 // file when the release has one (refused if it is not at the release's own
 // address, empty or does not list the file), else from GitHub's digest of
 // the asset ("sha256:<hex>"), else from a hash pinned for that release. False (with why) when none gives one, the

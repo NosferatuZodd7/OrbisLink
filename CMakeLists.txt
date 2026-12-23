@@ -50,12 +50,12 @@ option(ORBISLINK_WITH_CONSOLE_ENV "Show the console's environment (activator set
 # tried on a real PS5; the testing builds (release.yml, beta) turn it on,
 # marked experimental.
 option(ORBISLINK_WITH_SHADOWMOUNT "Offer ShadowMountPlus's page (games, moves, uploads)" OFF)
-# Titan Core and kstuff-lite in the payload library: downloaded when used,
+# Titan Core, kstuff-lite and etaHEN in the payload library: downloaded when used,
 # only from their authors' own GitHub releases, checked by SHA-256, after the
 # user agrees to each. Off by default and in the stable releases; the testing
 # builds (release.yml, beta) turn it on. The community list never offers them,
 # whatever this says.
-option(ORBISLINK_WITH_PAYLOAD_FETCH "Offer Titan Core and kstuff-lite from their authors' releases" OFF)
+option(ORBISLINK_WITH_PAYLOAD_FETCH "Offer Titan Core, kstuff-lite and etaHEN from their authors' releases" OFF)
 
 # The five options above are for testing builds only: a stable release with
 # any of them on is refused here, whatever the workflow or a script asks for.

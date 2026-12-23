@@ -786,10 +786,10 @@ void PayloadsController::refreshCatalog()
 			error = tr("The payload list could not be read: %1").arg(reason);
 			logWarning("Payloads: the payload list could not be read: " + reason.toStdString());
 		}
-		// The bypass tools are never taken from the community list: each from
-		// its author's own latest release, offered only with a SHA-256 to
-		// check it against (its release's checksums file, else GitHub's digest
-		// of the file, else one pinned here).
+		// The bypass tools and etaHEN are never taken from the community
+		// list: each from its author's own latest release, offered only with
+		// a SHA-256 to check it against (its release's checksums file, else
+		// GitHub's digest of the file, else one pinned here).
 		QStringList notes;
 #ifdef ORBISLINK_HAS_PAYLOAD_FETCH
 		HttpClient github(15000);
