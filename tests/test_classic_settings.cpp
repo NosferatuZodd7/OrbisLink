@@ -279,6 +279,14 @@ ORBISLINK_TEST(lines_that_would_break_the_package_are_refused)
 		CHECK(!a.ok);
 		CHECK(a.error.find("This is not one: ") != std::string::npos);
 	}
+	// A long one is quoted by its start, whole characters only.
+	std::string longLine = "x";
+	while(longLine.size() < 3000)
+		longLine += "é";
+	ClassicOptions options;
+	options.configLines = {longLine};
+	const std::string error = apply(ps2("SLUS-20946"), options).error;
+	CHECK_EQ(error.substr(error.find(": ") + 2), longLine.substr(0, 59) + "…");
 }
 
 ORBISLINK_TEST(a_game_that_needs_a_script_gets_it)
