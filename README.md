@@ -107,8 +107,8 @@ In the testing builds (`v1.4.4-dev.N`, from the `beta` branch), not yet in a sta
 | ShadowMountPlus is never started on its own: **Start ShadowMountPlus again** is a button, and a download for it says where from first and needs a pinned SHA-256; all builds | — | 🧪 |
 | Text from the console (FTP greeting, game names, drives, notifications) is always shown as plain text; replies from the console's services are capped in size; all builds | 🧪 | 🧪 |
 | Removing an app from the store, uninstalling or moving a game ask first, with Cancel as the default | 🧪 | 🧪 |
-| Payload library: Titan Core and kstuff-lite downloaded when used, only from their authors' own GitHub releases and only if the SHA-256 matches the one the release gives (its checksums file, else GitHub's SHA-256 of the file); each release's SHA-256 kept at its first download, and the same release with another file refused; origin, version and licence shown and agreed to first; **Update automatically** per tool, off by default; testing builds only ([details](docs/app-guide.md#titan-core-and-kstuff-lite-testing-builds)) | — | 🧪 |
-| The community payload list is never used for kstuff, Titan Core, firmware-library loaders, exploits or the Linux and Windows loaders; all builds | — | 🧪 |
+| Payload library: Titan Core, kstuff-lite and etaHEN downloaded when used, only from their authors' own GitHub releases and only if the SHA-256 matches the one the release gives (its checksums file, else GitHub's SHA-256 of the file); each release's SHA-256 kept at its first download, and the same release with another file refused; origin, version and licence shown and agreed to first; **Update automatically** per tool, off by default; testing builds only ([details](docs/app-guide.md#titan-core-kstuff-lite-and-etahen-testing-builds)) | — | 🧪 |
+| The community payload list is never used for kstuff, Titan Core, etaHEN, firmware-library loaders, jailbreaks or the Linux and Windows loaders; all builds | — | 🧪 |
 
 ### In development
 
@@ -225,6 +225,17 @@ There are two kinds of release:
 * **Test builds** — `vX.Y.Z-dev.N`, published automatically on **every push**
   to the `beta` branch, as pre-releases (or by hand, with **Run workflow** and
   an empty version). Only the three most recent are kept; of the stables, only the latest.
+
+What is still being tried is only in the test builds: the options
+`ORBISLINK_WITH_NOVA`, `ORBISLINK_WITH_TRANSFER`, `ORBISLINK_WITH_CONSOLE_ENV`,
+`ORBISLINK_WITH_SHADOWMOUNT` and `ORBISLINK_WITH_PAYLOAD_FETCH`. The build
+itself holds to that: CMake stops when any of them is on and the version it is
+given (`ORBISLINK_VERSION_NAME`) is a stable release's tag, whatever the
+workflow asks for. A release is told by its tag's `v`: `vX.Y.Z-dev.N` is a
+test build and any other `v…` a stable one, which is how the workflow and
+`scripts/build-*.sh` pass it (`ORBISLINK_VERSION`, with or without the `v`). A
+version with no `v` (none given, so `project()`'s, or CI's
+`0.0.0-ci-<commit>`) is a local build, never a release: it may turn them on.
 
 There are two branches: `main` is the official one, and stable releases come
 from it; `beta` is where changes land first, and they move to `main` once

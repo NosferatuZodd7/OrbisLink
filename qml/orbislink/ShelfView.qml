@@ -138,7 +138,8 @@ FocusScope {
         }
         return out
     }
-    // A button's action: the copy asks first; the rest go at once.
+    // A button's action: the copy, a payload and a removal ask first; the
+    // rest go at once.
     function run(action, index) {
         if (action === "copyToPc") {
             copyDialog.ask([shelf.card(index).key])
@@ -146,6 +147,10 @@ FocusScope {
         }
         if (action === "uninstall" || action === "uninstallUpdate") {
             uninstallDialog.ask(index, shelf.card(index), action)
+            return
+        }
+        if (action === "runPayload") {
+            runPayloadDialog.ask(shelf.card(index))
             return
         }
         if (action === "cheats") {
@@ -1554,6 +1559,34 @@ FocusScope {
         onConfirmed: {
             shelf.act(removal.index, "delete")
             details.close()
+        }
+    }
+
+    // ── a payload of this PC, run on the console: any file, after the warning
+    ConfirmDialog {
+        id: runPayloadDialog
+        objectName: "runPayloadDialog"
+        property string name: ""
+        function ask(card) {
+            payload = card.key
+            name = card.name || ""
+            open()
+        }
+        eyebrow: qsTr("Library")
+        heading: qsTr("Run this payload on the console?")
+        // The name here, where it wraps whole whatever its length.
+        body: runPayloadDialog.name + "\n\n" + qsTr("It goes from this PC to the console's loader now.")
+        warning: qsTr("This runs code on the console, at your own risk.")
+        confirmText: qsTr("Run")
+        confirmIcon: "play"
+        // By its key: the list may have changed while the question was open.
+        onConfirmed: (key) => {
+            for (var i = 0; i < shelf.count; ++i) {
+                if (shelf.card(i).key === key) {
+                    shelf.act(i, "runPayload")
+                    return
+                }
+            }
         }
     }
 

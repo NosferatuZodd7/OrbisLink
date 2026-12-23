@@ -1,10 +1,10 @@
 {
   "ps4": {
-    "PPPwn": "TheOfficialFloW/PPPwn@fb4ab5ffa97e083775ccad3a95e2348fc6b53e1c:README.md",
-    "PSFree": "Al-Azif/psfree-lapse@08ecf038c94aa99b56e46c9f32e2e486f83656b6:README.md"
+    "PPPwn": "PPPwn, checked 2026-12-18",
+    "PSFree": "psfree-lapse, checked 2026-12-18"
   },
   "ps5": {
-    "IPV6 kernel exploit": "Cryptogenic/PS5-IPV6-Kernel-Exploit@4d4c5b25eb74ba47ca136b7827a8cffabc522736:README.md",
-    "Y2JB": "Gezine/Y2JB@79c1be475ef89d437ea52c6afd6dcb5e700d2875:README.md"
+    "IPV6 kernel jailbreak": "PS5-IPV6-Kernel-Exploit, checked 2026-12-18",
+    "Y2JB": "Y2JB, checked 2026-12-18"
   }
 }

@@ -271,10 +271,10 @@ if(TARGET orbislink-gui)
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-smp;XDG_CONFIG_HOME=${gui_home}-smp/config"
 		PASS_REGULAR_EXPRESSION "ShadowMountPlus page: ${shadowmount_page}\n"
 		TIMEOUT 60)
-	# Titan Core and kstuff-lite from their authors' releases likewise: exactly
+	# Titan Core, kstuff-lite and etaHEN from their authors' releases likewise: exactly
 	# when ORBISLINK_WITH_PAYLOAD_FETCH is on; a stable build has none of it.
 	if(ORBISLINK_WITH_PAYLOAD_FETCH)
-		set(payload_fetch "offered")
+		set(payload_fetch "offered \\(TITAN-CORE, kstuff-lite, etaHEN\\)")
 	else()
 		set(payload_fetch "not in this build")
 	endif()
@@ -336,6 +336,8 @@ if(TARGET orbislink-gui)
 	# side refuses a removal without `confirmed`; in both languages.
 	if(TARGET orbislink_store)
 		set(confirm_steps "Confirm dialog: open, focus on Cancel\nConfirm dialog after Esc: closed, 0 confirmed\nConfirm dialog after Enter on Cancel: closed, 0 confirmed\nConfirm dialog after Confirm: closed, 1 confirmed\nConfirm dialog consent: off until ticked\nStore removal without confirmed: refused\n")
+		set(payload_warning_en "This runs code on the console, at your own risk\\.")
+		set(payload_warning_pt "Isto corre código na consola, por tua conta e risco\\.")
 		foreach(theme ${gui_themes})
 		foreach(confirm_case en pt)
 			set(confirm_home "${gui_home}-confirm-${confirm_case}-${theme}")
@@ -344,10 +346,18 @@ if(TARGET orbislink-gui)
 			else()
 				file(WRITE "${confirm_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\"}\n")
 			endif()
+			# A payload of this PC: the warning whatever the file's name, Send never off for one.
+			set(warned "${payload_warning_${confirm_case}}")
+			set(payload_steps "Payload from this PC \"\": ${warned}, Send off\n")
+			foreach(file Relapse.js y2jb.lua byepervisor.elf umtx.jar payload.bin)
+				string(APPEND payload_steps "Payload from this PC \"${file}\": ${warned}, Send on\n")
+			endforeach()
+			string(APPEND payload_steps "Payload from the library: ${warned}, Run on\n"
+				"First download of etaHEN: asked, its origin, version and licence said\n")
 			add_test(NAME gui_confirm_${confirm_case}_${theme} COMMAND orbislink-gui --software --selftest-confirm)
 			set_tests_properties(gui_confirm_${confirm_case}_${theme} PROPERTIES
 				ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${confirm_home};XDG_CONFIG_HOME=${confirm_home}/config"
-				PASS_REGULAR_EXPRESSION "${confirm_steps}"
+				PASS_REGULAR_EXPRESSION "${confirm_steps}${payload_steps}"
 				FAIL_REGULAR_EXPRESSION "${qml_warnings}"
 				TIMEOUT 60)
 		endforeach()
@@ -648,4 +658,31 @@ if(Python3_Interpreter_FOUND AND ORBISLINK_BUILD_CLI AND TARGET orbislink_nova A
 			--cli $<TARGET_FILE:orbislink-cli>
 			--bridge ${ORBISLINK_NOVA_BRIDGE_HOST})
 	set_tests_properties(integration_nova_bridge PROPERTIES TIMEOUT 120)
+endif()
+
+# The testing-only options are refused in a stable release by the configure
+# itself (CMakeLists.txt): one by one, and none of them in a testing build
+# ("-dev.N") or a local one (no version given), which may have them all. On
+# Linux and macOS only: a Windows configure needs the toolchain this one got.
+if(UNIX)
+	set(stable_refuses_options CONSOLE_ENV SHADOWMOUNT TRANSFER PAYLOAD_FETCH)
+	if(ORBISLINK_NOVA_SDK_SOURCE)
+		# NOVA on needs its SDK: only where this build has it, never fetched for a test.
+		list(APPEND stable_refuses_options NOVA)
+	endif()
+	string(REPLACE ";" "," stable_refuses_all "${stable_refuses_options}")
+	set(stable_refuses_run ${CMAKE_COMMAND} -DSOURCE=${CMAKE_SOURCE_DIR} -DNOVA_SDK_DIR=${ORBISLINK_NOVA_SDK_SOURCE})
+	foreach(option CONSOLE_ENV SHADOWMOUNT TRANSFER PAYLOAD_FETCH NOVA)
+		string(TOLOWER "stable_refuses_${option}" name)
+		add_test(NAME ${name} COMMAND ${stable_refuses_run} -DWORK=${CMAKE_CURRENT_BINARY_DIR}/${name}
+			-DOPTIONS=${option} -DVERSION=v9.8.7 -DREFUSED=ON -P ${CMAKE_CURRENT_SOURCE_DIR}/stable_refuses.cmake)
+	endforeach()
+	add_test(NAME stable_refuses_nothing_in_dev COMMAND ${stable_refuses_run}
+		-DWORK=${CMAKE_CURRENT_BINARY_DIR}/stable_refuses_nothing_in_dev -DOPTIONS=${stable_refuses_all}
+		-DVERSION=v9.8.7-dev.6 -DREFUSED=OFF -P ${CMAKE_CURRENT_SOURCE_DIR}/stable_refuses.cmake)
+	add_test(NAME stable_refuses_nothing_in_local COMMAND ${stable_refuses_run}
+		-DWORK=${CMAKE_CURRENT_BINARY_DIR}/stable_refuses_nothing_in_local -DOPTIONS=${stable_refuses_all}
+		-DVERSION= -DREFUSED=OFF -P ${CMAKE_CURRENT_SOURCE_DIR}/stable_refuses.cmake)
+	add_test(NAME stable_refuses_scripts COMMAND ${CMAKE_COMMAND} -DSOURCE=${CMAKE_SOURCE_DIR}
+		-DWORK=${CMAKE_CURRENT_BINARY_DIR}/stable_refuses_scripts -P ${CMAKE_CURRENT_SOURCE_DIR}/stable_refuses_scripts.cmake)
 endif()

@@ -123,7 +123,7 @@ jobs:
       # page (experimental), likewise: testing builds only.
       ORBISLINK_WITH_CONSOLE_ENV: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
       ORBISLINK_WITH_SHADOWMOUNT: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
-      # Titan Core and kstuff-lite from their authors' releases likewise:
+      # Titan Core, kstuff-lite and etaHEN from their authors' releases likewise:
       # testing builds only.
       ORBISLINK_WITH_PAYLOAD_FETCH: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
       # The vcpkg libraries, the same in ci.yml and release.yml: the cache
@@ -485,7 +485,7 @@ jobs:
       # page (experimental), likewise: testing builds only.
       ORBISLINK_WITH_CONSOLE_ENV: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
       ORBISLINK_WITH_SHADOWMOUNT: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
-      # Titan Core and kstuff-lite from their authors' releases likewise:
+      # Titan Core, kstuff-lite and etaHEN from their authors' releases likewise:
       # testing builds only.
       ORBISLINK_WITH_PAYLOAD_FETCH: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
     steps:
@@ -550,7 +550,7 @@ jobs:
       # page (experimental), likewise: testing builds only.
       ORBISLINK_WITH_CONSOLE_ENV: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
       ORBISLINK_WITH_SHADOWMOUNT: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
-      # Titan Core and kstuff-lite from their authors' releases likewise:
+      # Titan Core, kstuff-lite and etaHEN from their authors' releases likewise:
       # testing builds only.
       ORBISLINK_WITH_PAYLOAD_FETCH: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
     steps:
@@ -595,7 +595,7 @@ jobs:
       # page (experimental), likewise: testing builds only.
       ORBISLINK_WITH_CONSOLE_ENV: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
       ORBISLINK_WITH_SHADOWMOUNT: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
-      # Titan Core and kstuff-lite from their authors' releases likewise:
+      # Titan Core, kstuff-lite and etaHEN from their authors' releases likewise:
       # testing builds only.
       ORBISLINK_WITH_PAYLOAD_FETCH: ${{ needs.version.outputs.testing == 'true' && 'ON' || 'OFF' }}
     steps:

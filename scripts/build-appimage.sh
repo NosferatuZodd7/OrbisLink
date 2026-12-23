@@ -17,6 +17,9 @@ set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERSION="${ORBISLINK_VERSION:-0.1.0}"
 VERSION="${VERSION#v}"
+# CMake gets a release by its tag ("v1.2.3"), which is how it refuses the
+# testing-only options in a stable one; with no version given, a local build.
+VERSION_NAME="${ORBISLINK_VERSION:+v}$VERSION"
 BUILD="${ORBISLINK_BUILD_DIR:-$REPO/build-appimage}"
 # Whole paths: the last step runs from inside dist/.
 mkdir -p "$BUILD"
@@ -33,7 +36,7 @@ else
 	GENERATOR=(-G "Unix Makefiles")
 	if command -v ninja >/dev/null; then GENERATOR=(-G Ninja); fi
 	cmake -S "$REPO" -B "$BUILD" "${GENERATOR[@]}" -DCMAKE_BUILD_TYPE=Release \
-		-DORBISLINK_VERSION_NAME="$VERSION" \
+		-DORBISLINK_VERSION_NAME="$VERSION_NAME" \
 		-DORBISLINK_REPOSITORY="${ORBISLINK_REPOSITORY:-}" \
 		-DORBISLINK_WITH_TRANSFER="${ORBISLINK_WITH_TRANSFER:-OFF}" \
 		-DORBISLINK_WITH_NOVA="${ORBISLINK_WITH_NOVA:-OFF}" \

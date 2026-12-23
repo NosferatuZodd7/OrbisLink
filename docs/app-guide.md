@@ -954,7 +954,7 @@ A game's buttons:
 | PS1/PS2 disc | **Convert and install**, **Only convert** (the package goes to the output folder), **Send the disc file**, **Show in its folder**. | **Convert and install**, **Only convert** (the package goes back beside the disc), **Delete…**. |
 | PS4 app or game folder (`sce_sys/param.sfo`; what a converter leaves before packing, often with a `.gp4`) | **Pack and install**: made into a `.pkg` in the output folder, then sent and installed like a converted game (its card in the Queue tab: Pack, Send, Install); **Only pack**: the package stays in the output folder; **Show in its folder**. The `.gp4` in the folder (or beside it, named after it) is followed when there is one: its files, where each goes in the package, its content ID; paths of the PC it was made on are found again in the folder by their place in the package, and what it leaves out (the converter's notes) stays out. Without one, the whole folder goes in but for the tools' leftovers (`.gp4`, `.complete`, `desktop.ini`…), under the content ID of its `param.sfo`. | — (on the console, a PS4 folder is not packed: copy it to this PC first). |
 | PS5 image or app folder | A **folder**: **Make an image and mount it**: made by Packwright into one `.ffpkg` image (UFS2, the kind ShadowMountPlus recommends) in the output folder, copied to `/data/homebrew` on the PS5 — one file instead of the folder's thousands, much faster over FTP — and ShadowMountPlus asked to look; nothing is installed. **Only make the image** keeps it in the output folder. An **image** (`.ffpkg`, `.exfat`, `.ffpfs`, `.ffpfsc`): **Send for ShadowMountPlus** copies it to `/data/homebrew` the same way. Either way the card says what ShadowMountPlus did (put it on the home screen now, or did not answer: then **Start ShadowMountPlus again** is offered, never done on its own). And for both: **Make a PS5 package and install**: made into a PS5 fake package (`.pkg`) in the output folder by Packwright, then sent and installed on the PS5 like a converted game (its card in the Queue tab: Pack, Send, Install, then what Titan Core does with it); **Only make the PS5 package**; **Show in its folder** (as it is, it is copied to `/data/homebrew` on the PS5, where ShadowMountPlus finds it). Packwright is not part of OrbisLink: it is found where its installer puts it (or on the PATH), or chosen in the details (**Choose…**); the details say whether it was found and where it comes from. | **Put on the home screen** (PS5): moved into the folder ShadowMountPlus mounts from on the same drive, then ShadowMountPlus is asked to scan (when it does not answer, **Start ShadowMountPlus again** is offered). |
-| Payload | **Run on the console** (sent from this PC to its loader). | **Run**, **Delete…**. |
+| Payload | **Run on the console** (sent from this PC to its loader, once you agree: it runs code on the console, at your own risk). | **Run**, **Delete…**. |
 
 Nothing is installed, sent or run by itself: only these buttons do. Every
 install, conversion and job shows in the transfers' Queue tab.
@@ -1333,7 +1333,7 @@ the autoloader's.
 | Item | Does |
 |---|---|
 | Console chip (header) | The console shown; with several, a click lists them (those without FTP say so). |
-| **Send from this PC…** | Runs a payload from this PC on the console now, without copying it: choose the file, the port is filled in for it (PS4: GoldHEN's BinLoader, 9090, on in GoldHEN's settings; PS5: ELF to 9021 — etaHEN's loader or elfldr —, `.bin` to the exploit's 9020, `.lua` 9026, `.jar` 9025, `.js` 50000) and can be changed. |
+| **Send from this PC…** | Runs a payload from this PC on the console now, without copying it: choose the file, the port is filled in for it (PS4: GoldHEN's BinLoader, 9090, on in GoldHEN's settings; PS5: ELF to 9021 — etaHEN's loader or elfldr —, `.bin` to the jailbreak's 9020, `.lua` 9026, `.jar` 9025, `.js` 50000) and can be changed. Any file can be sent, whatever its name; the dialog says that it runs code on the console, at your own risk. |
 | ⟳ | Reads the console again. |
 | **Add…** (each folder) | Copies files from this PC into it; a folder the console does not have yet is made. |
 | Switch (each file) | Whether it starts by itself, as the table above says. |
@@ -1361,22 +1361,22 @@ its SHA-256 and where it comes from. The list is read when the tab first
 opens (⟳ reads it again) and kept: when the site does not answer, the last
 one is shown and said so. A payload is downloaded once to this PC and used
 only if its SHA-256 matches the list. The list is never used for kstuff (in
-any form), Titan Core, firmware-library loaders, exploits, the hypervisor
-exploit, or the Linux and Windows loaders: entries with those names are
-dropped when it is read.
+any form), Titan Core, etaHEN, firmware-library loaders, jailbreaks (the
+hypervisor's too), or the Linux and Windows loaders: entries with those names
+are dropped when it is read.
 
 | Item | Does |
 |---|---|
 | Search · chips | By name or description · All, by category, **Installed**, **Updates**. |
 | A row | Name, version, description, category and date; **Installed**, or **Update: v1.10 → v1.11** when a copy on the console is older (its version from PLDMGR's `.json`, else from its file name). *in …* says which folders have it. |
-| ↗ | Its author's page. |
+| ↗ | Its author's page. Not shown for elfldr, websrv, shsrv and pldmgr, whose own pages link to jailbreaks. |
 | ▶ | Runs it now, without installing it: downloaded (or this PC's copy) and sent to the loader port for it (ELF 9021, `.bin` 9020). What it prints shows above the list. |
 | **Install…** · **Update…** · **Install again…** | Puts it in a folder on the console: etaHEN's payloads, the autoloader or PLDMGR (in PLDMGR, in a folder of its name with the same `.json` PLDMGR writes). An older copy in that folder is replaced, and whether it started by itself carries over (its marker, or its place in `autoload.txt`). Needs FTP. |
 
-#### Titan Core and kstuff-lite (testing builds)
+#### Titan Core, kstuff-lite and etaHEN (testing builds)
 
 Built with `ORBISLINK_WITH_PAYLOAD_FETCH` (the testing builds turn it on; the
-stable ones do not have it). Two tools are added to the library from their
+stable ones do not have it). Three tools are added to the library from their
 authors' own latest GitHub release, never from the list above and never
 shipped with OrbisLink (not in the repository, its releases or the
 installer):
@@ -1385,16 +1385,17 @@ installer):
 |---|---|
 | **Titan Core**: starts installed PS5 fake packages on firmware 12.00–13.60 | `github.com/devchmod/TITAN-CORE`, its latest release's `.elf` (GPL-3.0) |
 | **kstuff-lite**: kernel patches that let PS5 fake packages run | `github.com/EchoStretch/kstuff-lite`, its latest release's `.elf` (its repository states no licence) |
+| **etaHEN**: a PS5 homebrew enabler | `github.com/etaHEN/etaHEN`, its latest release's `.bin` or `.elf` named after it (GPL-3.0) |
 
-Both are checked the same way. The SHA-256 the file must have comes from, in
+All are checked the same way. The SHA-256 the file must have comes from, in
 this order: a checksums file (`SHA256SUMS`) in the same release; else the
 SHA-256 GitHub itself gives for the file in that release (its `digest`, which
 must read `sha256:` and 64 hex digits); else one pinned in OrbisLink for that
 release (none is pinned today, and where the release gives one too, the two
 must agree). When none gives a SHA-256, or GitHub's is not a SHA-256, the tool
-is not offered and a line under the list says why. So kstuff-lite is offered
-whenever its release publishes a checksums file or GitHub gives the file's
-SHA-256.
+is not offered and a line under the list says why. So kstuff-lite and etaHEN
+are offered whenever their release publishes a checksums file or GitHub gives
+the file's SHA-256, and a new version of any of them needs no new OrbisLink.
 
 The file is downloaded only when ▶ or **Install…** is used, kept on this PC,
 and used only if its SHA-256 matches; otherwise nothing is sent and the
@@ -1408,12 +1409,12 @@ changed since it was first downloaded, which a release should never do. Tags
 that read as the same version (`v1.0`, `V1.0`, `1.0`) count as one release
 here. A release that has a checksums file is checked against it only: if
 that file is not at the release's own address, is empty or does not list the
-`.elf`, the tool is not offered (GitHub's SHA-256 is used only for a release
+tool's file, the tool is not offered (GitHub's SHA-256 is used only for a release
 with no checksums file). There
 is no way to accept it from the app. A new release is a new version: it is
 asked about as below, checked, and its own SHA-256 kept.
 
-The first time either is used, a question shows where it comes from (the
+The first time each is used, a question shows where it comes from (the
 repository), which version (the release tag) and its licence; nothing is
 downloaded until **Download** is chosen. The answer is kept for that tool and
 that exact release tag. Any other tag asks again (even one that reads as the
@@ -1421,8 +1422,8 @@ same version, such as `V1.0` or `1.0` after `v1.0`), unless **Update automatical
 on in that tool's card (off by default): then newer versions are downloaded
 without asking, still checked the same way.
 
-OrbisLink does not provide firmware libraries (fakelibs) or exploits, and does
-not download or start them.
+OrbisLink does not provide firmware libraries (fakelibs) or jailbreaks, and
+does not download or link to them.
 
 ## Settings
 
@@ -1463,9 +1464,9 @@ safety** also reads:
   whether its API answers this PC, and warns in red when it does, because
   then it answers the whole network. See [SHADOWMOUNT.md](SHADOWMOUNT.md).
 - **Firmware advice** from the app's own table (`compat/`, public full
-  chains, names as plain text, no links; each chain's primary source,
-  cited as `owner/repo@commit:file` and never linked, stays in the
-  repository, in `compat/sources.json`, which the app does not include). It
+  chains, names as plain text, no links; each chain's primary source, by
+  its name and the day it was checked, stays in the repository, in
+  `compat/sources.json`, which the app does not include). It
   shows at once, without the network. A firmware the table does not cover
   is "not in this app's table", never "no public jailbreak". When the
   console is unlocked now, or its firmware is covered, an amber note says
