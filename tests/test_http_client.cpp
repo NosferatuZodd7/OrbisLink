@@ -10,6 +10,7 @@
 #include "orbislink/net/http_client.h"
 
 #include <chrono>
+#include <filesystem>
 #include <thread>
 
 using namespace orbislink;
@@ -37,6 +38,29 @@ ORBISLINK_TEST(reply_over_the_cap_is_cut_off)
 		"http://127.0.0.1:" + std::to_string(server.port()) + "/api", "{}", "application/json", options);
 	CHECK(whole.transportOk);
 	CHECK_EQ(whole.body.size(), static_cast<size_t>(64 * 1024));
+}
+
+// On Windows such a folder needs the wide calls, to write and to delete.
+ORBISLINK_TEST(a_refused_download_leaves_nothing_in_a_folder_with_accents)
+{
+	const std::filesystem::path dir = std::filesystem::temp_directory_path() / std::filesystem::u8path("orbislink-test-ação");
+	std::filesystem::remove_all(dir);
+	std::filesystem::create_directories(dir);
+	FakeHttpServer server;
+	server.setHandler([](const std::string &, const std::string &path, const std::string &) {
+		FakeHttpServer::Answer answer;
+		answer.status = path == "/there" ? 200 : 404;
+		answer.body = "some bytes";
+		return answer;
+	});
+	CHECK(server.start());
+	const std::string base = "http://127.0.0.1:" + std::to_string(server.port());
+	const std::filesystem::path file = dir / "file.bin";
+	CHECK(HttpClient(5000).download(base + "/there", file.u8string(), {}).ok);
+	CHECK_EQ(std::filesystem::file_size(file), uintmax_t(10));
+	CHECK(!HttpClient(5000).download(base + "/gone", file.u8string(), {}).ok);
+	CHECK(!std::filesystem::exists(file));
+	std::filesystem::remove_all(dir);
 }
 
 ORBISLINK_TEST(cancel_stops_a_slow_reply)
