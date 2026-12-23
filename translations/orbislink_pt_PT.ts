@@ -1600,6 +1600,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleStatus.qml" line="184"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="549"/>
         <source>NOVA</source>
         <translation>NOVA</translation>
     </message>
@@ -1850,38 +1851,38 @@
         <translation>Guardar um relatório para partilhar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="568"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="575"/>
         <source>Connect NOVA…</source>
         <translation>Ligar o NOVA…</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleStatus.qml" line="489"/>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="568"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="575"/>
         <source>Experimental</source>
         <translation>Experimental</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="575"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="582"/>
         <source>Reconnect NOVA</source>
         <translation>Voltar a ligar o NOVA</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="584"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="591"/>
         <source>Pair with NOVA…</source>
         <translation>Emparelhar com a NOVA…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="591"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="598"/>
         <source>Check again</source>
         <translation>Verificar de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="598"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="605"/>
         <source>Forget the pairing</source>
         <translation>Esquecer o emparelhamento</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="605"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="612"/>
         <source>Remove NOVA and forget devices…</source>
         <translation>Remover o NOVA e esquecer dispositivos…</translation>
     </message>

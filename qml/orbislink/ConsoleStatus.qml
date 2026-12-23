@@ -542,7 +542,14 @@ Plate {
         }
 
         // NOVA's free space and notices, once paired.
+        Eyebrow {
+            width: body.width
+            topPadding: 8
+            visible: novaFunctions.active
+            text: qsTr("NOVA")
+        }
         Loader {
+            id: novaFunctions
             active: panel.hasNova && nova.built && panel.novaPaired
             visible: active
             width: body.width
