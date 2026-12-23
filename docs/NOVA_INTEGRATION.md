@@ -287,9 +287,10 @@ hand.
    others as they are. If there is no such file, make one with just this:
    `{"schema_version": 2, "features": {"disk_space": true, "notify": true}}`.
    Upload it to the same folder, replacing the old one.
-3. Settings → Consoles, card *NOVA*: *Connect NOVA…*, then *Download* on the
-   question that names v0.1.0-dev.2 or newer. Expected: "NOVA is connected", and
-   lines *Internal disk* and *External disk* on the card.
+3. Settings → Consoles, card *NOVA*: *Connect NOVA…*. Tick *I understand…*, then
+   *Connect NOVA*, then *Download* on the question that names v0.1.0-dev.2 or
+   newer. Expected: "NOVA is connected", and lines *Internal disk* and *External
+   disk* on the card.
 4. Compare the internal disk with the PS4's Settings → Storage. Expected: about
    the same (the app counts 1 GB as 1024 MB). *not available* on *External disk*
    is right when there is none.
