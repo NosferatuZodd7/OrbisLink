@@ -373,6 +373,8 @@ ORBISLINK_TEST(random_trees_are_whole)
 		state = state * 1664525u + 1013904223u;
 		return (state >> 8) % below;
 	};
+	// Each number is drawn in a statement of its own: the order inside one is
+	// the compiler's choice, and the trees must be the same everywhere.
 	Sha256 all;
 	for(int tree = 0; tree < 12; ++tree)
 	{
@@ -380,14 +382,20 @@ ORBISLINK_TEST(random_trees_are_whole)
 		std::map<std::string, bool> used;
 		std::vector<std::string> folders = {""};
 		for(int i = static_cast<int>(random(8)); i > 0; --i)
-			folders.push_back(folders[random(static_cast<uint32_t>(folders.size()))] + "d" + std::to_string(i)
-				+ std::string(random(4) ? 3 : 200, 'n') + "/");
+		{
+			const std::string in = folders[random(static_cast<uint32_t>(folders.size()))];
+			const size_t more = random(4) ? 3 : 200;
+			folders.push_back(in + "d" + std::to_string(i) + std::string(more, 'n') + "/");
+		}
 		for(int i = static_cast<int>(random(60)); i > 0; --i)
 		{
-			const std::string name = folders[random(static_cast<uint32_t>(folders.size()))] + "f" + std::to_string(i)
-				+ std::string(random(random(5) ? 12 : 250), 'x');
+			const std::string in = folders[random(static_cast<uint32_t>(folders.size()))];
+			const uint32_t longest = random(5) ? 12 : 250;
+			const std::string name = in + "f" + std::to_string(i) + std::string(random(longest), 'x');
 			const uint32_t kind = random(4);
-			const size_t size = kind == 0 ? 0 : kind == 1 ? random(3000) : random(4) * 65536 + random(3);
+			size_t size = kind == 0 ? 0 : kind == 1 ? random(3000) : random(4) * 65536;
+			if(kind > 1)
+				size += random(3);
 			add(request, name, made(state, size));
 		}
 		// In the order they were found on the disk, which may be any.
@@ -396,7 +404,7 @@ ORBISLINK_TEST(random_trees_are_whole)
 		const Built b = good(request, dir.path, nullptr);
 		all.update(b.sha.data(), b.sha.size());
 	}
-	CHECK_EQ(hex(all.finish()), std::string("8d0f655c40612e7ef793a9ad30a08ee0a5338949ec0febb4c3836e5c7ed3dc85"));
+	CHECK_EQ(hex(all.finish()), std::string("1437fa8333e406f02948fc3de44fbdaab79322d5205b1ca733c6ade4a0d007bd"));
 }
 
 // What a converted PS1 disc brings from the emulator's folder.
