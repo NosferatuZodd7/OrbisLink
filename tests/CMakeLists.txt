@@ -619,26 +619,27 @@ endif()
 
 # The testing-only options are refused in a stable release by the configure
 # itself (CMakeLists.txt): one by one, and none of them in a testing build
-# ("-dev.N") or a local one (no version given), which may have them all.
-set(stable_refuses_options CONSOLE_ENV SHADOWMOUNT TRANSFER PAYLOAD_FETCH)
-if(ORBISLINK_NOVA_SDK_SOURCE)
-	# NOVA on needs its SDK: only where this build has it, never fetched for a test.
-	list(APPEND stable_refuses_options NOVA)
-endif()
-string(REPLACE ";" "," stable_refuses_all "${stable_refuses_options}")
-set(stable_refuses_run ${CMAKE_COMMAND} -DSOURCE=${CMAKE_SOURCE_DIR} -DNOVA_SDK_DIR=${ORBISLINK_NOVA_SDK_SOURCE})
-foreach(option CONSOLE_ENV SHADOWMOUNT TRANSFER PAYLOAD_FETCH NOVA)
-	string(TOLOWER "stable_refuses_${option}" name)
-	add_test(NAME ${name} COMMAND ${stable_refuses_run} -DWORK=${CMAKE_CURRENT_BINARY_DIR}/${name}
-		-DOPTIONS=${option} -DVERSION=v9.8.7 -DREFUSED=ON -P ${CMAKE_CURRENT_SOURCE_DIR}/stable_refuses.cmake)
-endforeach()
-add_test(NAME stable_refuses_nothing_in_dev COMMAND ${stable_refuses_run}
-	-DWORK=${CMAKE_CURRENT_BINARY_DIR}/stable_refuses_nothing_in_dev -DOPTIONS=${stable_refuses_all}
-	-DVERSION=v9.8.7-dev.6 -DREFUSED=OFF -P ${CMAKE_CURRENT_SOURCE_DIR}/stable_refuses.cmake)
-add_test(NAME stable_refuses_nothing_in_local COMMAND ${stable_refuses_run}
-	-DWORK=${CMAKE_CURRENT_BINARY_DIR}/stable_refuses_nothing_in_local -DOPTIONS=${stable_refuses_all}
-	-DVERSION= -DREFUSED=OFF -P ${CMAKE_CURRENT_SOURCE_DIR}/stable_refuses.cmake)
+# ("-dev.N") or a local one (no version given), which may have them all. On
+# Linux and macOS only: a Windows configure needs the toolchain this one got.
 if(UNIX)
+	set(stable_refuses_options CONSOLE_ENV SHADOWMOUNT TRANSFER PAYLOAD_FETCH)
+	if(ORBISLINK_NOVA_SDK_SOURCE)
+		# NOVA on needs its SDK: only where this build has it, never fetched for a test.
+		list(APPEND stable_refuses_options NOVA)
+	endif()
+	string(REPLACE ";" "," stable_refuses_all "${stable_refuses_options}")
+	set(stable_refuses_run ${CMAKE_COMMAND} -DSOURCE=${CMAKE_SOURCE_DIR} -DNOVA_SDK_DIR=${ORBISLINK_NOVA_SDK_SOURCE})
+	foreach(option CONSOLE_ENV SHADOWMOUNT TRANSFER PAYLOAD_FETCH NOVA)
+		string(TOLOWER "stable_refuses_${option}" name)
+		add_test(NAME ${name} COMMAND ${stable_refuses_run} -DWORK=${CMAKE_CURRENT_BINARY_DIR}/${name}
+			-DOPTIONS=${option} -DVERSION=v9.8.7 -DREFUSED=ON -P ${CMAKE_CURRENT_SOURCE_DIR}/stable_refuses.cmake)
+	endforeach()
+	add_test(NAME stable_refuses_nothing_in_dev COMMAND ${stable_refuses_run}
+		-DWORK=${CMAKE_CURRENT_BINARY_DIR}/stable_refuses_nothing_in_dev -DOPTIONS=${stable_refuses_all}
+		-DVERSION=v9.8.7-dev.6 -DREFUSED=OFF -P ${CMAKE_CURRENT_SOURCE_DIR}/stable_refuses.cmake)
+	add_test(NAME stable_refuses_nothing_in_local COMMAND ${stable_refuses_run}
+		-DWORK=${CMAKE_CURRENT_BINARY_DIR}/stable_refuses_nothing_in_local -DOPTIONS=${stable_refuses_all}
+		-DVERSION= -DREFUSED=OFF -P ${CMAKE_CURRENT_SOURCE_DIR}/stable_refuses.cmake)
 	add_test(NAME stable_refuses_scripts COMMAND ${CMAKE_COMMAND} -DSOURCE=${CMAKE_SOURCE_DIR}
 		-DWORK=${CMAKE_CURRENT_BINARY_DIR}/stable_refuses_scripts -P ${CMAKE_CURRENT_SOURCE_DIR}/stable_refuses_scripts.cmake)
 endif()

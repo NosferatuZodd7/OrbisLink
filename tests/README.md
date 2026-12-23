@@ -3,7 +3,9 @@
 `ctest --test-dir build` runs everything: the unit tests (`test_*`), the
 integration test against the fake console (`tools/mock-console`), and, in a
 build with the window (`orbislink-gui`), the window's self-tests offscreen
-(`gui_*`, `design_*`, `qml_checks`, `translations_complete`).
+(`gui_*`, `design_*`, `qml_checks`, `translations_complete`), and
+configures of the project with a stable release's version, which must refuse
+the testing-only options (`stable_refuses_*`).
 
 ## Layout
 
