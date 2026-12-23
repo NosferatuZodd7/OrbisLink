@@ -477,6 +477,15 @@ struct Walk
 			box && !sceneRect(box).adjusted(-0.5, -0.5, 0.5, 0.5).contains(painted))
 			add(QStringLiteral("cut: text \"%1\" at %2 runs past %3 at %4")
 					.arg(shortText, rectText(painted), boxName(box), rectText(sceneRect(box))));
+		// ... or past the button (or other control) it is the label of.
+		for(const QQuickItem *at = item->parentItem(); at && at != top; at = at->parentItem())
+			if(const QString type = controlType(at); !type.isEmpty())
+			{
+				if(!sceneRect(at).adjusted(-0.5, -0.5, 0.5, 0.5).contains(painted))
+					add(QStringLiteral("cut: text \"%1\" at %2 runs past its own %3 at %4")
+							.arg(shortText, rectText(painted), describe(at, type), rectText(sceneRect(at))));
+				break;
+			}
 		if(!QRectF(0, 0, window->width(), window->height()).adjusted(-0.5, -0.5, 0.5, 0.5).contains(painted))
 			add(QStringLiteral("cut: text \"%1\" at %2 runs past the window's edge").arg(shortText, rectText(painted)));
 
@@ -602,14 +611,30 @@ struct Walk
 			visit(child);
 	}
 
+	// Whether a popup is over what is under it on purpose: a menu, a tooltip,
+	// a modal one (it dims the window), or one whose parent is the control
+	// that opens it (a combo's list, a swatch's colour picker).
+	bool meantToCover(const QQuickItem *popupItem) const
+	{
+		const QObject *popup = popupItem->parent();
+		if(!popup)
+			return false;
+		if(inherits(popup, "QQuickMenu") || inherits(popup, "QQuickToolTip") || popup->property("modal").toBool())
+			return true;
+		const auto *opener = popup->property("parent").value<QQuickItem *>();
+		return opener && !controlType(opener).isEmpty();
+	}
+
 	// A shown control with anything drawn over it that is not its own part:
 	// a floating pane over a page's buttons, a card over a card's button, a
 	// picture over a button. (Sibling controls are the overlap rule's.)
 	// A text's letters on a control are a fault whichever is drawn first.
-	// Popups, dialogs and their dimming are over the window, and a menu over
-	// a dialog, on purpose (each popup is measured on its own); so is a
-	// see-through scrim or the drop overlay over the whole window. An opaque
-	// cover of the whole window hides its controls: a fault.
+	// Menus, tooltips, modal dialogs and their dimming, and a popup hung from
+	// the control that opens it, are over the window on purpose (each is
+	// measured on its own); any other popup is a pane like the rest. So is a
+	// see-through scrim (under 60 %; the app's own are 55 % at most) or the
+	// drop overlay over the whole window. A more solid cover of the whole
+	// window hides its controls: a fault.
 	void covers()
 	{
 		const QRectF whole = sceneRect(top).adjusted(1, 1, -1, -1);
@@ -625,15 +650,19 @@ struct Walk
 			qreal opacity = over->property("color").value<QColor>().alphaF();
 			for(const QQuickItem *at = over; at; at = at->parentItem())
 				opacity *= at->opacity();
-			return opacity < 0.99;
+			return opacity < 0.6;
 		};
 		for(const auto &[item, type] : std::as_const(controls))
 		{
 			const QRectF rect = sceneRect(item);
 			const QQuickItem *popup = popupOf(item);
 			auto counts = [&](const QQuickItem *over) {
-				return over != item && !isAncestor(over, item) && !isAncestor(item, over)
-					&& (!inOverlay(over) || (popup && popupOf(over) == popup));
+				if(over == item || isAncestor(over, item) || isAncestor(item, over))
+					return false;
+				const QQuickItem *its = popupOf(over);
+				if(!its)
+					return !inOverlay(over);
+				return its == popup || !meantToCover(its);
 			};
 			// Under a scrim (a drop zone over the window): out of use for now.
 			if(std::any_of(surfaces.cbegin(), surfaces.cend(), [&](const QQuickItem *over) {
@@ -737,38 +766,46 @@ QStringList check(QQuickWindow *window, QQuickItem *root)
 	};
 	pass();
 
-	// Below the fold: each list or page taller than its view, scrolled down
-	// a view at a time (at most 12) and measured again, then put back.
+	// Out of view: each list or page larger than its view, scrolled down (then
+	// sideways) a view at a time (at most 12) and measured again, then put back.
+	// shortcut: a list inside another, below its fold, is swept without being
+	// brought into view first; bring it there when the app nests such lists.
 	QList<QPointer<QQuickItem>> views;
 	std::function<void(QQuickItem *)> find = [&](QQuickItem *item) {
 		if(!shown(item))
 			return;
-		if(inherits(item, "QQuickFlickable") && real(item, "contentHeight") > item->height() + 1)
+		if(inherits(item, "QQuickFlickable")
+			&& (real(item, "contentHeight") > item->height() + 1 || real(item, "contentWidth") > item->width() + 1))
 			views << item;
 		for(QQuickItem *child : item->childItems())
 			find(child);
 	};
 	find(walk.top);
-	for(const QPointer<QQuickItem> &view : std::as_const(views))
+	struct Axis
 	{
-		if(!view || !shown(view))
-			continue;
-		const qreal was = real(view, "contentY");
-		const qreal origin = real(view, "originY");
-		const qreal step = std::max<qreal>(40, std::floor(view->height() * 0.75));
-		for(int n = 0; n < 12 && view; ++n)
+		const char *position, *origin, *extent, *room;
+	};
+	for(const Axis &axis : {Axis{"contentY", "originY", "contentHeight", "height"}, Axis{"contentX", "originX", "contentWidth", "width"}})
+		for(const QPointer<QQuickItem> &view : std::as_const(views))
 		{
-			const qreal end = origin + real(view, "contentHeight") - view->height();
-			const qreal y = std::min(origin + n * step, end);
-			view->setProperty("contentY", std::round(y));
-			settle(120);
-			pass();
-			if(!view || y >= end)
-				break;
+			if(!view || !shown(view) || real(view, axis.extent) <= real(view, axis.room) + 1)
+				continue;
+			const qreal was = real(view, axis.position);
+			const qreal origin = real(view, axis.origin);
+			const qreal step = std::max<qreal>(40, std::floor(real(view, axis.room) * 0.75));
+			for(int n = 0; n < 12 && view; ++n)
+			{
+				const qreal end = origin + real(view, axis.extent) - real(view, axis.room);
+				const qreal at = std::min(origin + n * step, end);
+				view->setProperty(axis.position, std::round(at));
+				settle(120);
+				pass();
+				if(!view || at >= end)
+					break;
+			}
+			if(view)
+				view->setProperty(axis.position, was);
 		}
-		if(view)
-			view->setProperty("contentY", was);
-	}
 	if(!views.isEmpty())
 		settle(120);
 	return walk.lines;
@@ -1009,6 +1046,18 @@ const RuleCase kRuleCases[] = {
 		R"(Flickable { x: 20; y: 20; width: 300; height: 100; clip: true; contentHeight: 500
 			Plate { x: 0; y: 380; width: 280; height: 80
 				StyledButton { x: 20; y: 20; text: "Example" } } })"},
+	{"contain:", 1, "a button past its plate's edge, in a list that scrolls sideways (found by scrolling)",
+		R"(Flickable { x: 20; y: 20; width: 300; height: 100; clip: true; contentWidth: 900
+			Plate { x: 600; y: 10; width: 120; height: 80
+				StyledButton { x: 60; y: 20; text: "Example" } } })",
+		R"(Flickable { x: 20; y: 20; width: 300; height: 100; clip: true; contentWidth: 900
+			Plate { x: 600; y: 10; width: 280; height: 80
+				StyledButton { x: 60; y: 20; text: "Example" } } })"},
+	{"cut:", 1, "a button's label running past its own button (no ellipsis, no clip)",
+		R"(Plate { x: 10; y: 10; width: 400; height: 100
+			StyledButton { x: 20; y: 20; width: 60; elide: Text.ElideNone; text: "A long example label" } })",
+		R"(Plate { x: 10; y: 10; width: 400; height: 100
+			StyledButton { x: 20; y: 20; text: "A long example label" } })"},
 	{"cover:", 2, "a text's letters on a clickable item and on a button drawn after it",
 		R"(Item { x: 20; y: 20; width: 200; height: 36
 			Accessible.role: Accessible.Button; Accessible.name: "Example" }
@@ -1035,6 +1084,21 @@ const RuleCase kRuleCases[] = {
 		Rectangle { anchors.fill: parent; color: "#333333" })",
 		R"(StyledButton { x: 20; y: 20; text: "Example" }
 		Rectangle { anchors.fill: parent; color: "#80000000" })"},
+	{"cover:", 1, "a 95 % fill over the whole window hides a button (the darkest of the app's scrims, 55 %, does not)",
+		R"(StyledButton { x: 20; y: 20; text: "Example" }
+		Rectangle { anchors.fill: parent; color: "#F2333333" })",
+		R"(StyledButton { x: 20; y: 20; text: "Example" }
+		Rectangle { anchors.fill: parent; color: "#8C000000" })"},
+	{"cover:", 1, "a popup that is no menu, not modal and hung from no control, over a page's button",
+		R"(StyledButton { x: 20; y: 20; text: "Example" }
+		Popup { x: 10; y: 10; width: 200; height: 80; modal: false; visible: true })",
+		// Over it on purpose: a combo's list, a menu, a modal popup with its dimming.
+		R"(StyledCombo { x: 20; y: 20; model: ["Sala PS4", "Quarto PS5"]; Component.onCompleted: popup.open() }
+		StyledButton { x: 20; y: 70; text: "Example" }
+		StyledButton { x: 220; y: 20; text: "Example" }
+		Menu { x: 210; y: 10; visible: true; MenuItem { text: "Example" } }
+		StyledButton { x: 20; y: 250; text: "Example" }
+		Popup { x: 10; y: 240; width: 200; height: 70; modal: true; visible: true })"},
 	{"cover:", 1, "a sheet over a button, and the drop overlay (a faint scrim, as in a light theme) over it",
 		R"(StyledButton { x: 20; y: 20; text: "Example" }
 		Plate { x: 10; y: 10; width: 200; height: 80 })",
@@ -1077,7 +1141,7 @@ const RuleCase kRuleCases[] = {
 QStringList checkFixture(QQmlEngine &engine, const char *body, QString *error)
 {
 	QQmlComponent component(&engine);
-	component.setData(QByteArray("import QtQuick\nimport QtQuick.Layouts\nimport QtQuick.Window\nimport \"qrc:/qml\"\n"
+	component.setData(QByteArray("import QtQuick\nimport QtQuick.Controls.Basic\nimport QtQuick.Layouts\nimport QtQuick.Window\nimport \"qrc:/qml\"\n"
 								 "Window { width: 480; height: 320; visible: true; color: \"white\"\n")
 			+ body + "\n}\n",
 		QUrl(QStringLiteral("qrc:/layout-fixture.qml")));

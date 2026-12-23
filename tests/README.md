@@ -9,10 +9,11 @@ build with the window (`orbislink-gui`), the window's self-tests offscreen
 
 The layout check (`src/orbislink/qt/layout_report.h`) walks the window and
 fails on a control past its card or the window, covered by anything that is
-not part of it (a floating pane, another card, a picture, an opaque fill
-over the whole window, a text's letters), cut by a page or list it cannot
+not part of it (a floating pane, a popup that is no menu, modal dialog or
+list of the control that opened it, another card, a picture, a fill of 60 %
+or more over the whole window, a text's letters), cut by a page or list it cannot
 be scrolled into, on text cut short, elided to under three letters or cut
-by its box, card or the window, on an odd control height, on cards of
+by its box, card, button or the window, on an odd control height, on cards of
 unequal height in a row and on edges between pixels. A control is one of
 the Styled controls or any item a user clicks (accessible role Button,
 CheckBox, RadioButton, PageTab or ListItem, or Tab focus with a click

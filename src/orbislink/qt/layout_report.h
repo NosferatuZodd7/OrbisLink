@@ -25,21 +25,23 @@ namespace orbislink::layoutreport {
 //   cover    anything else drawn over a control: another control, a card,
 //            a plate (a floating pane), a popup, a filled rectangle, a
 //            picture or a fill over the whole window that is not part of
-//            it (a see-through scrim and the drop overlay are fine); or a
-//            text's letters on a control, either drawn first
+//            it; or a text's letters on a control, either drawn first. Fine
+//            over it: a scrim under 60 %, the drop overlay, a menu, a
+//            tooltip, a modal dialog with its dimming, and a popup whose
+//            parent is the control that opens it (a combo's list)
 //   clip     a control or a text cut by a clipping container (a page, a
 //            list's side) that cannot be scrolled to show it whole
 //   cut      a visible text cut with "…" that has no tooltip (ElideText
 //            and texts with their own tooltip are fine), elided to under
 //            three letters (tooltip or not), or whose letters run past its
-//            own clip, its card or the window
+//            own clip, its card, its own button or the window
 //   size     a control at a height its size does not have (28/36/44,
 //            fields 28/36, tags 20/24, tabs 36)
 //   row      cards side by side (same top) with different heights
 //   snap     at scale 1, a control or card not on a whole pixel (blurred edges)
 // An item out of a list or page's view that scrolling there would show is
-// not a fault: each view taller than its content's window is scrolled down
-// a view at a time and measured again, then put back. Inside a container
+// not a fault: each view smaller than its content is scrolled down, then
+// sideways, a view at a time and measured again, then put back. Inside a container
 // folded to nothing it is hidden on purpose. Empty: clean.
 QStringList check(QQuickWindow *window, QQuickItem *root = nullptr);
 
