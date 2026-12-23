@@ -510,10 +510,87 @@ ORBISLINK_TEST(updates_that_move_everything_keep_one_earlier_copy_and_say_nothin
 	CHECK(fs::exists(on.previous / "PPSA99999-replaced/eboot.bin"));
 }
 
+// The next update cannot delete what an earlier OrbisLink left, or put it in
+// place of the newer file it could not move.
+ORBISLINK_TEST(an_older_file_never_takes_the_place_of_a_newer_one)
+{
+	for(const std::string refused : { "-moving-1", "-moving-1/data", "-moving-1/data/save.dat" })
+	{
+		UpdatedApp on;
+		fs::create_directories(on.previous / "PPSA99999/data");
+		std::ofstream(on.previous / "PPSA99999/data/save.dat") << "first save";
+		on.console.answer = [&](const std::string &what, const std::string &path) {
+			return (what == "list" || has(refused, "save.dat")) && path == "/data/orbislink/previous/PPSA99999" + refused
+				? Answer::Refused : Answer::Done;
+		};
+		CHECK(on.update());
+		CHECK(!fs::exists(on.app / "data/save.dat"));
+		CHECK_EQ(on.report.left.size(), size_t(2));
+		CHECK_EQ(readAll(on.previous / "PPSA99999-1/data/save.dat"), std::string("user save"));
+		CHECK_EQ(readAll(on.previous / "PPSA99999-2/data/save.dat"), std::string("first save"));
+	}
+}
+
+ORBISLINK_TEST(permissions_that_could_not_be_looked_at_are_not_said_to_be_set)
+{
+	UpdatedApp on;
+	on.console.answer = [](const std::string &what, const std::string &path) {
+		return what == "list" && path == "/data/orbislink/staging/PPSA99999" ? Answer::Refused : Answer::Done;
+	};
+	CHECK(on.update());
+	CHECK(!on.report.permissionsSet);
+}
+
+struct Killed
+{
+};
+
+ORBISLINK_TEST(a_copy_that_stays_is_told_even_when_the_app_was_closed_before_it_could)
+{
+	UpdatedApp on;
+	fs::remove_all(on.app / "data");
+	std::ofstream(on.app / "data") << "a file of the user's";
+	fs::create_directories(on.previous / "PPSA99999");
+	on.console.answer = [](const std::string &what, const std::string &path) {
+		if(what == "list" && path == "/data/orbislink/previous/PPSA99999")
+			throw Killed();
+		return Answer::Done;
+	};
+	bool killed = false;
+	try
+	{
+		on.update();
+	}
+	catch(const Killed &)
+	{
+		killed = true;
+	}
+	CHECK(killed);
+	on.console.answer = nullptr;
+	CHECK(on.update());
+	CHECK_EQ(on.report.left.size(), size_t(1));
+	CHECK_EQ(readAll(on.console.at(on.report.left[0])), std::string("a file of the user's"));
+}
+
+ORBISLINK_TEST(an_app_whose_folder_went_aside_without_an_answer_is_said)
+{
+	UpdatedApp on;
+	bool lost = false;
+	on.console.answer = [&](const std::string &what, const std::string &path) {
+		if(lost)
+			return Answer::Refused;
+		lost = what == "rename" && path == "/data/homebrew/PPSA99999";
+		return lost ? Answer::Unanswered : Answer::Done;
+	};
+	CHECK(!on.update());
+	CHECK(has(on.error, "/data/orbislink/previous/PPSA99999-moving-1"));
+}
+
 // An update whose request number `at` goes wrong (0: refused, 1: so are all
-// after it, 2: done, but the answer got lost), then two good ones. Whatever
-// happened, the save is in the app or where the user was told. False when the
-// update had no such request.
+// after it, 2: done, but the answer got lost, 3: and so did the connection,
+// 4: the app is closed), then two good ones. Whatever happened, the save is in
+// the app or where the user was told, never an older one in its place. False
+// when the update had no such request.
 bool survives(int start, int mode, int at)
 {
 	UpdatedApp on;
@@ -521,14 +598,28 @@ bool survives(int start, int mode, int at)
 		CHECK(on.update());
 	if(start == 2) // cut in half by an OrbisLink up to 1.4.4
 		fs::rename(on.app, on.previous / "PPSA99999");
+	if(start == 3) // a file left behind by it, which the app has a newer one of
+	{
+		fs::create_directories(on.previous / "PPSA99999/data");
+		std::ofstream(on.previous / "PPSA99999/data/save.dat") << "first save";
+	}
 	int asked = 0;
 	on.console.answer = [&](const std::string &, const std::string &) {
 		const int n = asked++;
-		if(n == at || (mode == 1 && n > at))
-			return mode == 2 ? Answer::Unanswered : Answer::Refused;
-		return Answer::Done;
+		if(n == at && mode == 4)
+			throw Killed();
+		if(n == at)
+			return mode >= 2 ? Answer::Unanswered : Answer::Refused;
+		return n > at && (mode == 1 || mode == 3) ? Answer::Refused : Answer::Done;
 	};
-	on.update();
+	try
+	{
+		on.update();
+	}
+	catch(const Killed &)
+	{
+		on.report = InstallReport(); // nobody saw it
+	}
 	if(asked <= at)
 		return false;
 	on.console.answer = nullptr;
@@ -538,7 +629,9 @@ bool survives(int start, int mode, int at)
 		CHECK(on.update());
 		told.insert(told.end(), on.report.left.begin(), on.report.left.end());
 	}
-	bool found = readAll(on.app / "data/save.dat") == "user save";
+	const std::string inUse = readAll(on.app / "data/save.dat");
+	CHECK(inUse != "first save");
+	bool found = inUse == "user save";
 	for(const std::string &path : told)
 		for(const char *inside : { "", "/save.dat", "/data/save.dat" })
 			found = found || (fs::is_regular_file(on.console.at(path + inside))
@@ -553,11 +646,11 @@ bool survives(int start, int mode, int at)
 ORBISLINK_TEST(no_failure_during_an_update_loses_or_hides_a_user_file)
 {
 	int runs = 0;
-	for(int start = 0; start < 3; ++start)
-		for(int mode = 0; mode < 3; ++mode)
+	for(int start = 0; start < 4; ++start)
+		for(int mode = 0; mode < 5; ++mode)
 			for(int at = 0; survives(start, mode, at); ++at)
 				++runs;
-	CHECK(runs > 200);
+	CHECK(runs > 500);
 }
 
 ORBISLINK_TEST(an_app_goes_into_place_whole_and_open_to_everyone)

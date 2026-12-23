@@ -15,6 +15,7 @@
 #include <iterator>
 #include <optional>
 #include <set>
+#include <utility>
 
 namespace fs = std::filesystem;
 
@@ -87,13 +88,28 @@ bool readJsonFile(const std::string &path, Json *out)
 	return out->isObject();
 }
 
-// What the new version has, and what an earlier copy already put beside it.
+// What the new version has, and what the earlier copies put beside it.
 struct NewFolder
 {
 	std::string path;
 	std::set<std::string> folders;
 	std::set<std::string> files;
 	std::vector<std::string> carried;
+	// Names a newer copy has, moved on or not, and folders of it that could
+	// not be looked into: an older copy never takes their place.
+	std::set<std::string> taken;
+
+	bool isTaken(std::string name) const
+	{
+		while(!taken.count(name))
+		{
+			if(name.empty())
+				return false;
+			const size_t slash = name.find_last_of('/');
+			name.resize(slash == std::string::npos ? 0 : slash);
+		}
+		return true;
+	}
 };
 
 // What the user put in the app's folder — games, saves, settings: what the
@@ -108,6 +124,7 @@ void carryOver(StoreRemote &remote, const std::string &from, const std::string &
 	if(!remote.list(relative.empty() ? from : from + "/" + relative, &entries, &why))
 	{
 		left->push_back(relative);
+		to->taken.insert(relative);
 		return;
 	}
 	for(const FtpEntry &entry : entries)
@@ -120,10 +137,11 @@ void carryOver(StoreRemote &remote, const std::string &from, const std::string &
 			carryOver(remote, from, child, to, left);
 		else if(!folder && !entry.isDirectory && to->files.count(child))
 			continue; // the new version's own
-		else if(!folder && !to->files.count(child)
-			&& std::find(to->carried.begin(), to->carried.end(), child) == to->carried.end()
-			&& moved(remote, from + "/" + child, to->path + "/" + child, &why))
-			to->carried.push_back(child);
+		else if(!folder && !to->files.count(child) && !to->isTaken(child))
+		{
+			to->taken.insert(child);
+			(moved(remote, from + "/" + child, to->path + "/" + child, &why) ? to->carried : *left).push_back(child);
+		}
 		else
 			left->push_back(child);
 	}
@@ -133,7 +151,7 @@ void carryOver(StoreRemote &remote, const std::string &from, const std::string &
 int numberAfter(const std::string &name, const std::string &prefix)
 {
 	const std::string digits = startsWith(name, prefix) ? name.substr(prefix.size()) : std::string();
-	const bool number = !digits.empty() && digits.size() < 7
+	const bool number = !digits.empty() && digits.size() < 7 && digits[0] != '0'
 		&& std::all_of(digits.begin(), digits.end(), [](unsigned char c) { return std::isdigit(c); });
 	return number ? std::stoi(digits) : 0;
 }
@@ -394,7 +412,10 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 		pending.pop_back();
 		std::vector<FtpEntry> listing;
 		if(!remote.list(dir, &listing, &why))
+		{
+			chmodWorks = false;
 			break;
+		}
 		for(const FtpEntry &entry : listing)
 		{
 			if(entry.name == "." || entry.name == "..")
@@ -441,20 +462,24 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 	if(!replacing)
 		return false;
 	auto movingName = [&](int n) { return kept + "-moving-" + std::to_string(n); };
+	auto cut = [&](int n) {
+		if(error && there(remote, target.path) != true)
+			*error += "; if the app is gone, what was in its folder is in " + movingName(n)
+				+ ", and installing it again brings your files back";
+		return false;
+	};
 	if(*replacing)
 	{
 		const int next = moving.empty() ? 1 : *moving.rbegin() + 1;
 		if(!moved(remote, target.path, movingName(next), error))
-			return false;
+			return cut(next);
 		moving.insert(next);
 	}
 	if(!moved(remote, staging, target.path, error))
 	{
-		std::string back;
-		if(*replacing && !moved(remote, movingName(*moving.rbegin()), target.path, &back) && error)
-			*error += "; what was in the app's folder is in " + movingName(*moving.rbegin())
-				+ ", and installing it again brings your files back";
-		return false;
+		if(*replacing && moved(remote, movingName(*moving.rbegin()), target.path, &why))
+			return false;
+		return moving.empty() ? false : cut(*moving.rbegin());
 	}
 	report->replaced = *replacing;
 
@@ -465,18 +490,14 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 	if(old)
 		copies.push_back(kept);
 	const std::string replaced = kept + "-replaced";
+	std::vector<std::pair<std::string, std::vector<std::string>>> staying;
 	bool newest = true;
 	for(const std::string &copy : copies)
 	{
 		std::vector<std::string> left;
 		carryOver(remote, copy, std::string(), &target, &left);
 		if(!left.empty())
-		{
-			const std::string own = kept + "-" + std::to_string(++number);
-			const std::string now = moved(remote, copy, own, &why) ? own : copy;
-			for(const std::string &name : left)
-				report->left.push_back(name.empty() ? now : now + "/" + name);
-		}
+			staying.emplace_back(copy, left);
 		else if(newest)
 		{
 			if(!exists(remote, replaced) || removeRemoteTree(remote, replaced, &why))
@@ -485,6 +506,15 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 		}
 		else
 			removeRemoteTree(remote, copy, &why);
+	}
+	// Last of all, as the number means the user was told. Without an answer
+	// it is told by it: a copy that kept its name is told again next time.
+	for(const auto &[copy, left] : staying)
+	{
+		const std::string own = kept + "-" + std::to_string(++number);
+		const std::string now = !moved(remote, copy, own, &why) && exists(remote, copy) ? copy : own;
+		for(const std::string &name : left)
+			report->left.push_back(name.empty() ? now : now + "/" + name);
 	}
 	report->carried = target.carried;
 	if(progress)
