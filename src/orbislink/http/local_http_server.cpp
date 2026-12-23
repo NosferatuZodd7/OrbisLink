@@ -348,10 +348,21 @@ void LocalHttpServer::stop()
 	listenSocket_ = ORBISLINK_INVALID_SOCKET;
 
 	{
+		// On Windows the shutdown only fails the next send: one that already
+		// waits for a console that stopped reading is cancelled. Repeated for
+		// a send that began in between. A socket in clients_ is still open.
 		std::unique_lock<std::mutex> lock(mutex_);
-		for(socket_t client : clients_)
-			shutdownSocket(client);
-		workersDone_.wait(lock, [this]() { return activeWorkers_ == 0; });
+		do
+		{
+			for(socket_t client : clients_)
+			{
+				shutdownSocket(client);
+#ifdef _WIN32
+				CancelIoEx(reinterpret_cast<HANDLE>(client), nullptr);
+#endif
+			}
+		} while(!workersDone_.wait_for(lock, std::chrono::milliseconds(50),
+			[this]() { return activeWorkers_ == 0; }));
 	}
 	logInfo("Local HTTP server stopped.");
 }

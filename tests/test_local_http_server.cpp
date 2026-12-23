@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <future>
 #include <stdexcept>
 #include <sstream>
 #include <thread>
@@ -346,6 +347,42 @@ ORBISLINK_TEST(a_console_that_pauses_still_gets_the_whole_file)
 		fixture.get("/f/" + fixture.token + "/x.pkg"), 1000);
 	CHECK_EQ(response.status, 200);
 	CHECK(response.body == fixture.content);
+}
+
+ORBISLINK_TEST(stop_does_not_wait_for_a_console_that_stopped_reading)
+{
+	ServerFixture fixture(bigPayload(64 * 1024 * 1024), true, "", 1024 * 1024);
+	struct sockaddr_in addr {};
+	addr.sin_family = AF_INET;
+	addr.sin_port = htons(fixture.server.port());
+	inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+	socket_t silent = socket(AF_INET, SOCK_STREAM, 0); // never asks for anything
+	CHECK_EQ(connect(silent, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)), 0);
+	socket_t stuck = socket(AF_INET, SOCK_STREAM, 0);
+	CHECK_EQ(connect(stuck, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)), 0);
+	const std::string request = fixture.get("/f/" + fixture.token + "/x.pkg");
+	send(stuck, request.data(), static_cast<int>(request.size()), 0);
+
+	// Until nothing has moved for 3 s: before that, a waiting send on Windows
+	// may still end by itself and hide the fault.
+	ServedFileStats stats;
+	int64_t before = -1;
+	for(int still = 0; still < 30; ++still)
+	{
+		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+		CHECK(fixture.server.statsForToken(fixture.token, &stats));
+		if(stats.bytesSent != before)
+			still = 0;
+		before = stats.bytesSent;
+	}
+	CHECK(before < stats.size); // it did not all fit in the buffers
+
+	auto stopping = std::async(std::launch::async, [&]() { fixture.server.stop(); });
+	const bool prompt = stopping.wait_for(std::chrono::seconds(2)) == std::future_status::ready;
+	closeSocketHandle(stuck); // lets go a stop that does wait
+	closeSocketHandle(silent);
+	stopping.wait();
+	CHECK(prompt);
 }
 
 ORBISLINK_TEST(starts_and_stops_while_others_use_it)
