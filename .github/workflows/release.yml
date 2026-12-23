@@ -733,11 +733,17 @@ jobs:
             removing a homebrew app no longer touches what a link inside it
             leads to, such as games on a USB drive. Older versions could
             delete those files. A mounted folder is refused, and says so.
+            Not yet tried on a console.
             *(pt) Apagar uma pasta por FTP, movê-la para outro disco, ou
             atualizar ou remover uma app de homebrew já não mexe naquilo
             para onde aponta um atalho que lá esteja, como jogos num disco
             USB. As versões anteriores podiam apagar esses ficheiros. Uma
-            pasta montada é recusada, com aviso.*
+            pasta montada é recusada, com aviso. Ainda não foi experimentado
+            numa consola.*
+
+            **Fixed in this version, on Windows:** the network search could
+            miss a console. *(pt) Em Windows, a procura na rede podia não
+            encontrar uma consola.*
 
             The installer creates the firewall rule that lets the console
             download the pkg files from the PC — without it the install stays
