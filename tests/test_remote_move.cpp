@@ -267,6 +267,66 @@ ORBISLINK_TEST(an_answer_that_does_not_say_what_it_is_stops_it)
 	CHECK(rig.romsAreThere());
 }
 
+// Some servers repeat the path, and a folder can be called anything: with the
+// words of an answer in it, nothing the console says is taken for one.
+ORBISLINK_TEST(a_folders_own_name_is_no_answer)
+{
+	const auto refused = [](const FtpResult &result) {
+		return !result.ok && result.message.find("Its name, or that of a folder it is in, has the words") == 0
+			&& result.message.find("Rename that folder first") != std::string::npos;
+	};
+	for(const std::string name : { "box not empty", "NOT Empty", "Not a Directory", "not empty/game" })
+		for(const bool repeats : { true, false })
+		{
+			const std::string game = "/data/app/" + name;
+			// A folder like any other, one with something mounted on it, and a link the console does not delete.
+			for(const std::string kind : { "folder", "mounted", "link" })
+			{
+				Rig rig(true);
+				if(repeats)
+					rig.set(&test::FakeFtpServer::Faults::namesPath);
+				if(kind == "link")
+				{
+					rig.set(&test::FakeFtpServer::Faults::keepsLinks);
+					rig.server.makeFolder(game.substr(0, game.rfind('/')));
+					rig.server.putLink(game, "/mnt/roms");
+				}
+				else
+				{
+					rig.server.makeFolder(game);
+					rig.server.putFile(game + "/eboot.bin", "eboot");
+					if(kind == "mounted")
+						rig.server.mountOn(game);
+				}
+				CHECK(refused(removeOnConsole(*rig.ftp, game, true)));
+				CHECK(refused(moveOnConsole(*rig.ftp, game, "/usb/moved", kScratch)));
+				CHECK(!rig.server.hasFolder("/usb/moved"));
+				CHECK(refused(chmodOnConsole(*rig.ftp, game, true, "777", true)));
+				CHECK_EQ(rig.server.mode(game + "/eboot.bin"), std::string());
+				CHECK_EQ(rig.server.mode("/mnt/roms/game.bin"), std::string());
+				CHECK(rig.romsAreThere());
+				if(kind != "link")
+					CHECK_EQ(rig.server.file(game + "/eboot.bin"), std::string("eboot"));
+			}
+			// Empty, it goes: RMD alone takes it.
+			Rig rig(true);
+			rig.server.makeFolder(game);
+			CHECK(removeOnConsole(*rig.ftp, game, true).ok);
+			CHECK(!rig.server.hasFolder(game));
+		}
+	// Both answers in one is none either.
+	Rig both(true);
+	both.set(&test::FakeFtpServer::Faults::bothWords);
+	CHECK(!removeOnConsole(*both.ftp, "/data/app", true).ok);
+	CHECK(both.server.hasFile("/data/app/one.bin"));
+	// Repeated or not, any other folder goes, and what its links lead to stays.
+	Rig rig(true);
+	rig.set(&test::FakeFtpServer::Faults::namesPath);
+	CHECK(removeOnConsole(*rig.ftp, "/data/app", true).ok);
+	CHECK(!rig.server.hasFolder("/data/app"));
+	CHECK(rig.romsAreThere());
+}
+
 ORBISLINK_TEST(a_mounted_folder_is_neither_emptied_nor_moved)
 {
 	for(const bool machine : { false, true })

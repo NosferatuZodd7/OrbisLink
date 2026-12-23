@@ -1250,10 +1250,19 @@ FtpClient::FolderIs FtpClient::askFolder(const std::string &remotePath, FtpResul
 		return FolderIs::Gone;
 	if(!why->final || said.empty()) // empty: never asked, a line break in the name
 		return FolderIs::Unsure;
-	const std::string words = toLower(said);
-	const bool full = words.find("not empty") != std::string::npos;
-	const bool link = words.find("not a directory") != std::string::npos;
-	const std::string text = full
+	// Only one of the two answers counts, and never when the path has the same
+	// words: some servers repeat it, and they would be the folder's own name.
+	const std::string words = toLower(said), name = toLower(path);
+	const bool saysFull = words.find("not empty") != std::string::npos;
+	const bool saysLink = words.find("not a directory") != std::string::npos;
+	const bool named = name.find("not empty") != std::string::npos || name.find("not a directory") != std::string::npos;
+	const bool full = saysFull && !saysLink && !named;
+	const bool link = saysLink && !saysFull && !named;
+	const std::string text = named
+		? QT_TRANSLATE_NOOP("Messages", "Its name, or that of a folder it is in, has the words the console answers "
+			"with (\"not empty\", \"not a directory\"), so the answer cannot be trusted: nothing in it was touched. "
+			"Rename that folder first")
+		: full
 		? QT_TRANSLATE_NOOP("Messages", "Something the listing does not show is still in it, perhaps a link to a "
 			"drive that is not connected")
 		: link
