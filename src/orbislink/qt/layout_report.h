@@ -53,7 +53,9 @@ bool write(QQuickWindow *window, const QString &path);
 // payloads, saves, trophies, settings, settings:N for its section N (0-6),
 // diagnostics, confirm (the Store's removal question); comma separated;
 // "size=910x560" resizes the window for the pages after it, "pane=on" and
-// "pane=off" open and close the transfers pane for them) and prints
+// "pane=off" open and close the transfers pane for them; "toast" shows one
+// of the app's notices over the page before it, named "<page>+toast", and
+// says only what that adds) and prints
 // "Layout <page> <WxH>: clean" or "...: N fault(s)" and the lines, then
 // "Layout: every page measured". A fault listed in the file named by
 // ORBISLINK_LAYOUT_KNOWN_FAULTS (tests/layout-known-faults.txt) is printed

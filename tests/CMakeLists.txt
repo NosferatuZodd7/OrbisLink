@@ -393,7 +393,7 @@ if(TARGET orbislink-gui)
 		PASS_REGULAR_EXPRESSION "Layout rules: all hold\n"
 		FAIL_REGULAR_EXPRESSION "FAILED"
 		TIMEOUT 120)
-	set(layout_pages "home,games,store,payloads,saves,trophies,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,diagnostics,confirm")
+	set(layout_pages "home,toast,games,toast,store,toast,payloads,toast,saves,toast,trophies,toast,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,diagnostics,confirm")
 	set(layout_live_pages "home,games,payloads,saves,trophies,store,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,pane=on,home,games,payloads,saves,trophies,pane=off")
 	set(layout_run "")
 	set(layout_live_run "")

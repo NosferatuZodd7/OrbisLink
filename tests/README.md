@@ -17,9 +17,10 @@ by its box, card, button or the window, on an odd control height, on cards of
 unequal height in a row and on edges between pixels. A control is one of
 the Styled controls or any item a user clicks (accessible role Button,
 CheckBox, RadioButton, PageTab or ListItem, or Tab focus with a click
-handler). Every list or page that scrolls is measured down to its end. A
-notice (Toast) that comes up by timing is waited out before a page is
-measured.
+handler). Every list or page that scrolls is measured to its end, down and
+sideways. A notice (Toast) that comes up by timing is waited out before a
+page is measured; `toast` in the list of pages shows one on purpose and
+measures the page under it.
 
 | Test | What |
 |---|---|

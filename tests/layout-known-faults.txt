@@ -180,22 +180,33 @@ surfaces-2 | layout saves+pane 900x480: cut: text "New game" at * is cut by List
 # x 918 in a 900 px window), and the list, 51 px tall, cuts its first row.
 # Seen only in a capture at 900x480, which CI does not take; the ctests do
 # not reach this state.
-saves | shot 15-saves: clip: StyledButton "Back up all to PC" at * is cut by Item in Plate at *
-saves | shot 15-saves: clip: StyledButton "Cópia de segurança de tudo para o PC" at * is cut by Item in Plate at *
-saves | shot 15-saves: clip: StyledField at * is cut by Item in Plate at *
-saves | shot 15-saves: clip: StyledButton "Select 1" at * is cut by Item in Plate at *
-saves | shot 15-saves: clip: StyledButton "Select 2" at * is cut by Item in Plate at *
-saves | shot 15-saves: clip: StyledButton "Selecionar 1" at * is cut by Item in Plate at *
-saves | shot 15-saves: clip: StyledButton "Selecionar 2" at * is cut by Item in Plate at *
-saves | shot 15-saves: clip: StyledToolButton "icon info" at * is cut by Item in Plate at *
-saves | shot 15-saves: clip: StyledToolButton "icon settings" at * is cut by Item in Plate at *
-saves | shot 15-saves: clip: Tag "Jogo de Exemplo is open: its saves wait until i…" at * is cut by Item in Plate at *
-saves | shot 15-saves: clip: Tag "Jogo de Exemplo está aberto: os saves dele espe…" at * is cut by Item in Plate at *
-saves | shot 15-saves: cut: text "Back up all to PC" at * is cut by Item in Plate at *
-saves | shot 15-saves: cut: text "Select 1" at * is cut by Item in Plate at *
-saves | shot 15-saves: cut: text "Select 2" at * is cut by Item in Plate at *
-saves | shot 15-saves: cut: text "Jogo de Exemplo is open: its saves wait until it closes." at * is cut by Item in Plate at *
-saves | shot 15-saves: clip: ListRow at * is cut by ListView in SavesView at *
+surfaces-2 | shot 15-saves 900x480: clip: StyledButton "Back up all to PC" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 900x480: clip: StyledButton "Cópia de segurança de tudo para o PC" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 900x480: clip: StyledField at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 900x480: clip: StyledButton "Select 1" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 900x480: clip: StyledButton "Select 2" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 900x480: clip: StyledButton "Selecionar 1" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 900x480: clip: StyledButton "Selecionar 2" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 900x480: clip: StyledToolButton "icon info" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 900x480: clip: StyledToolButton "icon settings" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 900x480: clip: Tag "Jogo de Exemplo is open: its saves wait until i…" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 900x480: clip: Tag "Jogo de Exemplo está aberto: os saves dele espe…" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 900x480: cut: text "Back up all to PC" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 900x480: cut: text "Select 1" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 900x480: cut: text "Select 2" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 900x480: cut: text "Jogo de Exemplo is open: its saves wait until it closes." at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 900x480: clip: ListRow at * is cut by ListView in SavesView at *
+
+# A notice (Toast, bottom centre) at 900x480 is drawn over the page's own
+# controls for as long as it is up: the console card's Play and its Add
+# console card, a place's card in Games, a row or the state's buttons in
+# Payloads, the foot of Saves, "Try again" and "Stores" in the Store. From
+# 1280x800 up it covers none.
+surfaces-1 | layout home+toast 900x480: cover: * is covered by Plate "toast" at *
+surfaces-1 | layout games+toast 900x480: cover: * is covered by Plate "toast" at *
+surfaces-1 | layout payloads+toast 900x480: cover: * is covered by Plate "toast" at *
+surfaces-1 | layout saves+toast 900x480: cover: * is covered by Plate "toast" at *
+surfaces-1 | layout store+toast 900x480: cover: * is covered by Plate "toast" at *
 
 # Settings at 900x480: the rail is taller than the dialog. Its last item
 # ("About OrbisLink") runs past the dialog's and the window's bottom, and

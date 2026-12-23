@@ -883,6 +883,9 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 	const QList<Known> known = knownFaults();
 	int faults = 0;
 	bool pane = false;
+	QString open; // the page open now, for "toast"
+	QSet<QString> openFaults; // and what was found on it, said once
+	QObject *toast = window->findChild<QObject *>(QStringLiteral("toast"));
 	auto sizeText = [window]() {
 		QString text = QStringLiteral("%1x%2").arg(window->width()).arg(window->height());
 		if(window->effectiveDevicePixelRatio() != 1)
@@ -913,8 +916,26 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 		}
 		QQuickItem *root = nullptr;
 		bool dialog = false;
+		// "toast": one of the app's own notices over the page before it, kept
+		// up (no timeout) while the page under it is measured.
+		const bool notice = page == QLatin1String("toast");
+		const QVariant timeout = toast ? toast->property("timeout") : QVariant();
+		if(notice)
+		{
+			if(!toast || open.isEmpty())
+			{
+				say(QStringLiteral("Layout toast: missing"));
+				++faults;
+				continue;
+			}
+			QMetaObject::invokeMethod(toast, "hide"); // and its running timer
+			toast->setProperty("timeout", 0);
+			QMetaObject::invokeMethod(toast, "show",
+				Q_ARG(QVariant, QCoreApplication::translate("Main", "Nothing was sent: drop the files on “Install directly” or “Send over FTP”.")),
+				Q_ARG(QVariant, QStringLiteral("warn")));
+		}
 		// "settings" is its first section; "settings:N" another (0-6).
-		if(page == QLatin1String("settings") || page.startsWith(QLatin1String("settings:")))
+		else if(page == QLatin1String("settings") || page.startsWith(QLatin1String("settings:")))
 		{
 			const int section = page.contains(QLatin1Char(':')) ? page.section(QLatin1Char(':'), 1).toInt() : 0;
 			QMetaObject::invokeMethod(window, "openSettings", Q_ARG(QVariant, QVariant(section)));
@@ -947,18 +968,21 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 			dialog = true;
 		}
 		else
+		{
 			window->setProperty("view", page);
+			open = page;
+		}
 		window->setProperty("panelVisible", pane);
-		settle(dialog ? 1500 : 2500);
-		const QString label = pane ? page + QStringLiteral("+pane") : page;
+		settle(notice ? 800 : dialog ? 1500 : 2500);
+		const QString label = (notice ? open + QStringLiteral("+toast") : page) + (pane ? QStringLiteral("+pane") : QString());
 		if(pane && !window->property("panelShown").toBool())
 		{
 			say(QStringLiteral("Layout %1 %2: pane missing (no FTP or installer answered)").arg(label, size));
 			++faults;
 		}
 		// A notice that came up by timing (a console answering) is measured
-		// by its own scene, not over whichever page was open: wait it out.
-		if(QObject *toast = window->findChild<QObject *>(QStringLiteral("toast")); toast && toast->property("shown").toBool())
+		// by "toast", not over whichever page was open: wait it out.
+		if(!notice && toast && toast->property("shown").toBool())
 		{
 			say(QStringLiteral("Layout %1 %2: waiting for the notice \"%3\" to go")
 					.arg(label, size, toast->property("text").toString().left(60)));
@@ -968,7 +992,26 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 		}
 		if(dialog)
 			root = overlayOf(window);
-		const QStringList lines = check(window, root);
+		QStringList lines = check(window, root);
+		if(!notice && !dialog)
+		{
+			openFaults.clear();
+			for(const QString &line : std::as_const(lines))
+				openFaults << faultKey(line);
+		}
+		if(notice)
+		{
+			// Only what the notice brings.
+			lines.removeIf([&openFaults](const QString &line) { return openFaults.contains(faultKey(line)); });
+			if(!toast->property("visible").toBool())
+			{
+				say(QStringLiteral("Layout %1 %2: toast missing").arg(label, size));
+				++faults;
+			}
+			QMetaObject::invokeMethod(toast, "hide");
+			toast->setProperty("timeout", timeout);
+			settle(400);
+		}
 		QStringList fresh;
 		QStringList old;
 		for(const QString &line : lines)
