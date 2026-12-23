@@ -30,7 +30,10 @@ FtpResult copyOnConsole(FtpClient &ftp, const std::string &from, const std::stri
 	const std::string &scratchDir, const FtpProgressCallback &progress = nullptr);
 
 // SITE CHMOD `mode` ("755", "777") on a file or folder — and, when asked,
-// on everything inside a folder. `progress` gets how many are done.
+// on everything inside a folder, but for links and what they lead to; at a
+// mounted folder, or one the console says nothing clear of, nothing is changed
+// (FtpClient::askFolder). `final` when it was SITE CHMOD that was refused.
+// `progress` gets how many are done.
 FtpResult chmodOnConsole(FtpClient &ftp, const std::string &path, bool isDirectory, const std::string &mode,
 	bool everythingInside, const std::function<bool(int done, int total)> &progress = nullptr);
 

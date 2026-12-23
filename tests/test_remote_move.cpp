@@ -262,6 +262,42 @@ ORBISLINK_TEST(a_mounted_folder_is_neither_emptied_nor_moved)
 		"(550 Device busy)"));
 }
 
+ORBISLINK_TEST(permissions_of_everything_inside_stop_at_links_and_mounted_folders)
+{
+	const auto roms = { "/mnt/roms", "/mnt/roms/sub", "/mnt/roms/game.bin", "/mnt/roms/sub/other.bin" };
+	const auto app = { "/data/app", "/data/app/empty", "/data/app/one.bin", "/data/app/sub/deep/two.bin" };
+	for(const bool machine : { false, true })
+	{
+		Rig rig(machine);
+		CHECK(chmodOnConsole(*rig.ftp, "/data/app", true, "777", true).ok);
+		for(const char *path : app)
+			CHECK_EQ(rig.server.mode(path), std::string("777"));
+		// Nothing goes with the question, not even an empty folder.
+		CHECK(rig.server.hasFolder("/data/app/empty"));
+		CHECK(rig.server.hasLink("/data/app/sub/roms"));
+		const FtpResult link = chmodOnConsole(*rig.ftp, "/data/app/sub/roms", true, "777", true);
+		CHECK(!link.ok && !link.final);
+		CHECK_EQ(link.message, std::string("It is a link to another folder: change the permissions there "
+			"(/data/app/sub/roms)"));
+		for(const char *path : roms)
+			CHECK_EQ(rig.server.mode(path), std::string());
+
+		// Of what it cannot tell, nothing is changed.
+		Rig mounted(machine);
+		mounted.server.mountOn("/data/app/sub/game");
+		mounted.server.putFile("/data/app/sub/game/eboot.bin", "eboot");
+		Rig unsure(machine);
+		unsure.set(&test::FakeFtpServer::Faults::ownWords);
+		for(Rig *doubt : { &mounted, &unsure })
+		{
+			CHECK(!chmodOnConsole(*doubt->ftp, "/data/app", true, "777", true).ok);
+			for(const char *path : app)
+				CHECK_EQ(doubt->server.mode(path), std::string());
+			CHECK(doubt->server.hasFolder("/data/app/empty"));
+		}
+	}
+}
+
 ORBISLINK_TEST(a_folder_moved_to_another_disk_leaves_what_its_links_lead_to)
 {
 	for(const bool machine : { false, true })

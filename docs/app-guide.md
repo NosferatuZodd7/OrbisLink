@@ -638,7 +638,10 @@ close it — **Cancel** does.
 
 **Permissions…** shows the current ones (`-rw-r--r--`) and takes three
 digits (755, 777, 644 with one click), for one item or every one picked; for
-folders, **Also everything inside the folders** goes through them too. It is
+folders, **Also everything inside the folders** goes through them too, but
+not through links: what they lead to keeps its permissions. A mounted folder
+in there, or one the console does not say what it is, stops it before
+anything is changed. It is
 sent as `SITE CHMOD`: a server that does not take it changes nothing, and the
 app says so with the console's answer.
 
