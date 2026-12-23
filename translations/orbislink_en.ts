@@ -4943,94 +4943,94 @@
         <translation>No package given to install.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="96"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="97"/>
         <source>Game</source>
         <translation>Game</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="97"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="98"/>
         <source>Patch</source>
         <translation>Patch</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="98"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="99"/>
         <source>DLC</source>
         <translation>DLC</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="99"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="100"/>
         <source>Theme</source>
         <translation>Theme</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="100"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="101"/>
         <source>Delta patch</source>
         <translation>Delta patch</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="103"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="104"/>
         <source>Unknown</source>
         <translation>Unknown</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="186"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="187"/>
         <source>Could not read the file.</source>
         <translation>Could not read the file.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="210"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="211"/>
         <source>Not a valid PS4 pkg (file too small).</source>
         <translation>Not a valid PS4 pkg (file too small).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="276"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="277"/>
         <source>Not a valid PS4 or PS5 package.</source>
         <translation>Not a valid PS4 or PS5 package.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="195"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="196"/>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="53"/>
         <source>Could not open the file.</source>
         <translation>Could not open the file.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="219"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="220"/>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="252"/>
         <source>Could not read the pkg header.</source>
         <translation>Could not read the pkg header.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="244"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="245"/>
         <source>An official PS5 store package (encrypted): a jailbroken PS5 installs fake packages (fpkg), not this.</source>
         <translation>An official PS5 store package (encrypted): a jailbroken PS5 installs fake packages (fpkg), not this.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="246"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="247"/>
         <source>A PS5 package whose details could not be read.</source>
         <translation>A PS5 package whose details could not be read.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="274"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="275"/>
         <source>A PS3 package, not a PS4 one.</source>
         <translation>A PS3 package, not a PS4 one.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="275"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="276"/>
         <source>A PSP or PS Vita package, not a PS4 one.</source>
         <translation>A PSP or PS Vita package, not a PS4 one.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="307"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="308"/>
         <source>Invalid pkg entry table.</source>
         <translation>Invalid pkg entry table.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="314"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="315"/>
         <source>The pkg entry table is outside the file.</source>
         <translation>The pkg entry table is outside the file.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="321"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="322"/>
         <source>Could not read the pkg entry table.</source>
         <translation>Could not read the pkg entry table.</translation>
     </message>
@@ -18016,8 +18016,8 @@ The install waits in the queue and goes on by itself once one of them answers. T
     </message>
     <message>
         <location filename="../src/orbislink/qt/store_controller.cpp" line="1397"/>
-        <source>Some of your files could not be moved to the new version; they are in %1: %2</source>
-        <translation>Some of your files could not be moved to the new version; they are in %1: %2</translation>
+        <source>Some files of the earlier version could not be moved to the new one. They are still on the console: %1</source>
+        <translation>Some files of the earlier version could not be moved to the new one. They are still on the console: %1</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/store_controller.cpp" line="1401"/>

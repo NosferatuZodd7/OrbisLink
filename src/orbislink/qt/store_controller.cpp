@@ -1394,8 +1394,8 @@ void StoreController::putOnConsole(const std::string &id, const QString &name, c
 		QStringList left;
 		for(const std::string &name : report.left)
 			left << QString::fromStdString(name);
-		message += QStringLiteral(" ") + tr("Some of your files could not be moved to the new version; they are "
-			"in %1: %2").arg(QString::fromStdString(report.earlierCopy), left.join(QStringLiteral(", ")));
+		message += QStringLiteral(" ") + tr("Some files of the earlier version could not be moved to the new one. "
+			"They are still on the console: %1").arg(left.join(QStringLiteral(", ")));
 	}
 	if(!report.permissionsSet)
 		message += QStringLiteral(" ") + tr("The console's FTP cannot set permissions: if the app does not "

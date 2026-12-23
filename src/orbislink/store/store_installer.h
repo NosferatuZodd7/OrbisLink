@@ -26,7 +26,7 @@ class StoreRemote
 {
 public:
 	virtual ~StoreRemote() = default;
-	// Empty and true for a folder that is not there.
+	// False when the console did not answer, or has no such folder.
 	virtual bool list(const std::string &dir, std::vector<FtpEntry> *entries, std::string *error) = 0;
 	virtual bool download(const std::string &remote, const std::string &local, std::string *error) = 0;
 	// Cancelled through `progress`, it fails with the error "cancelled".
@@ -46,11 +46,9 @@ struct InstallReport
 	// False when the console's FTP could not set permissions: the app may
 	// not start (CE-107750-0) until its folder is set to 777 by hand.
 	bool permissionsSet = true;
-	// An earlier copy was replaced; it is here until the next update, or for
-	// good when it holds the files in `left`.
-	bool replaced = false;
-	std::string earlierCopy;
-	// The user's files moved on into the new folder, and those left behind.
+	bool replaced = false; // an earlier copy
+	// The user's files moved on into the new folder, by their path in it, and
+	// those left behind, by where they are on the console.
 	std::vector<std::string> carried;
 	std::vector<std::string> left;
 };
@@ -91,12 +89,12 @@ public:
 	// Puts the app folder from the ZIP in place: unpacked into a staging
 	// folder outside what ShadowMountPlus scans, opened to everyone (the
 	// console starts an app only with permissions 777), then moved in. The
-	// copy it replaces is kept in /data/orbislink/previous/<TITLEID> until
+	// copy it replaces is kept in /data/orbislink/previous/<TITLEID>-replaced until
 	// the next update; what the user put in it (what the new archive does
 	// not have: games, saves, settings) moves on into the new folder, as
 	// copying the new version over the old one would keep it. A copy with
 	// something that could not move on stays in previous/<TITLEID>-<n>, which
-	// no update deletes. Nothing in place changes before the end.
+	// no update deletes, and an update cut halfway goes on at the next one. Nothing in place changes before the end.
 	bool install(StoreRemote &remote, const std::string &zipPath, const std::string &titleId,
 		const std::string &scratchDir, const Progress &progress, std::string *error,
 		InstallReport *report = nullptr);
