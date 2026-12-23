@@ -11,10 +11,12 @@ file(STRINGS "${BINARY}" found REGEX "api\\.github\\.com/repos/(${REPOSITORIES})
 if(found)
 	message(FATAL_ERROR "The app holds the bypass tools' release addresses, so it was built with them: ${found}")
 endif()
-# NOVA's functions neither: free space and notices on the console's screen.
+# NOVA's functions neither: free space and notices on the console's screen, by
+# their names on the wire and a text of the controller's. (The interface's QML
+# is the same file in every build, and nothing there opens NOVA's parts.)
 if(NOVA_FUNCTIONS)
 	foreach(encoding UTF-8 UTF-16LE)
-		file(STRINGS "${BINARY}" found ENCODING ${encoding} REGEX "storage\\.getSpace|storage\\.space|console\\.notify|NOTIFY_CONSOLE")
+		file(STRINGS "${BINARY}" found ENCODING ${encoding} REGEX "storage\\.getSpace|storage\\.space|console\\.notify|This NOVA has the function")
 		if(found)
 			message(FATAL_ERROR "The app holds NOVA's free space or notices, so it was built with them: ${found}")
 		endif()
