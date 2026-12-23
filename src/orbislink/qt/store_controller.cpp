@@ -123,6 +123,7 @@ QVariantMap itemFor(const store::StoreApp &app)
 	item[QStringLiteral("released")] = QString::fromStdString(app.released.substr(0, 10));
 	item[QStringLiteral("sandbox")] = QString::fromStdString(app.sandbox);
 	item[QStringLiteral("downloads")] = static_cast<qlonglong>(app.downloads);
+	item[QStringLiteral("sharesId")] = app.sharesId;
 	item[QStringLiteral("format")] = QString::fromStdString(app.format);
 	item[QStringLiteral("available")] = app.available();
 	item[QStringLiteral("installable")] = app.installable();

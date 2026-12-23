@@ -76,6 +76,7 @@ void readApp(const Json &item, StoreApp *app)
 	app->iconHash = text(item["icon_hash"]);
 	app->sandbox = text(item["sandbox"]);
 	app->downloads = item["downloads"].isNumber() ? item["downloads"].toInt() : -1;
+	app->sharesId = !item["conflicts_with"].items().empty();
 }
 
 } // namespace

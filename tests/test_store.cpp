@@ -315,7 +315,7 @@ ORBISLINK_TEST(catalog_files_are_read_as_documented)
 		 "version":"01.000.070","content_version":"01.000.070","format":"zip","size":36383357,
 		 "released":"2026-10-01T01:50:46Z","updated":"2026-10-01T04:17:55Z",
 		 "icon_small":"https://prosperostore.net/api/v1/icons/PPSA99002-256.png?v=9f2c","icon_hash":"9f2c4d7e1a6b3c58",
-		 "sandbox":"leaves","downloads":1974},
+		 "sandbox":"leaves","downloads":1974,"conflicts_with":["PPSA99002-other"]},
 		{"titleid":"PPSA99420","status":"coming_soon","name":"Later","kind":"game","author":"Other",
 		 "version":null,"content_version":null,"format":null,"size":null,"icon_small":null,"icon_hash":null},
 		{"titleid":"../../etc","status":"available","name":"Bad"}],
@@ -327,6 +327,8 @@ ORBISLINK_TEST(catalog_files_are_read_as_documented)
 	CHECK_EQ(apps.size(), size_t(3));
 	CHECK_EQ(apps[2].titleId, std::string("EXMP00001"));
 	CHECK_EQ(apps[0].downloads, int64_t(1974));
+	CHECK(apps[0].sharesId);
+	CHECK(!apps[1].sharesId);
 	CHECK_EQ(apps[1].downloads, int64_t(-1));
 	CHECK(apps[0].installable());
 	CHECK_EQ(apps[0].size, int64_t(36383357));
@@ -875,6 +877,9 @@ ORBISLINK_TEST(reads_why_shadowmount_left_an_app_out)
 
 	CHECK(readShadowMountLog("  [SCAN] missing/invalid param.json: /data/homebrew/PPSA99003\n", "PPSA99003").verdict
 		== ShadowMountReport::Verdict::BadMetadata);
+	// Another app's line is not this one's, whatever its ID starts with.
+	CHECK(readShadowMountLog("[SCAN] trying PPSA99764 in /data/homebrew/PPSA99764\n  [REG] Installed: Other (EXMP00001)\n",
+		"PPSA99764").verdict == ShadowMountReport::Verdict::NotSeen);
 	CHECK(readShadowMountLog("Duplicate titleId PPSA99004 ignored\r\n", "PPSA99004").verdict
 		== ShadowMountReport::Verdict::Duplicate);
 }

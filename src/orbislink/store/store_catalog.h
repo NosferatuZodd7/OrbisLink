@@ -32,6 +32,7 @@ struct StoreApp
 	std::string iconHash;
 	std::string sandbox;         // "stays", "leaves", "unclear" or ""
 	int64_t downloads = -1;      // as the catalog counts them; -1: it does not say
+	bool sharesId = false;       // another app of the catalog has the same title ID
 
 	bool available() const { return status == "available"; }
 	bool installable() const { return available() && format == "zip"; }

@@ -142,7 +142,8 @@ Item {
     function installApp(app) {
         // A package already on the console has to come off before the new one
         // goes on (the console does not install a package over itself): asked first.
-        if (app.installedAs === "pkg")
+        // So is an app with another's title ID: the one there may be the other.
+        if (app.installedAs === "pkg" || (app.installedAs === "folder" && app.sharesId === true))
             replaceDialog.ask(app)
         else
             chooseSource(app)
@@ -1392,7 +1393,11 @@ Item {
         title: qsTr("Replace %1?").arg(replaceDialog.app.name !== undefined ? replaceDialog.app.name : "")
         contentItem: Text {
             wrapMode: Text.WordWrap
-            text: qsTr("%1 is installed on %2, and the console does not install a package over itself. "
+            text: replaceDialog.app.installedAs === "folder"
+                  ? qsTr("Two apps use the ID %1, and %2 keeps only one of them. If the one installed is the other "
+                         + "app, this one takes its place and uses the same saved data.")
+                      .arg(replaceDialog.app.titleId).arg(store.targetName)
+                  : qsTr("%1 is installed on %2, and the console does not install a package over itself. "
                        + "Once the new version is downloaded and checked, OrbisLink removes the installed one "
                        + "(with its update, if it has one), then installs the new one. If the app keeps "
                        + "saved data, back it up first.")
@@ -1719,9 +1724,9 @@ Item {
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
                 font: Theme.typeBody
-                text: qsTr("A mirror of the catalog, tried before %1 and its own mirror. Whatever it serves is "
+                text: qsTr("A mirror of the catalog, tried before the built-in addresses. Whatever it serves is "
                            + "checked against the catalog's signature, as always: a mirror cannot change the apps. "
-                           + "Empty, the built-in addresses alone.").arg(store.defaultCatalogAddress())
+                           + "Empty, the built-in addresses alone.")
             }
             StyledField {
                 id: addressField
