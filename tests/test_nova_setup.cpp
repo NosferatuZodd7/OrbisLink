@@ -690,6 +690,7 @@ ORBISLINK_TEST(nova_hens_real_release_passes_the_same_checks)
 		deps.agreedTag = asked.release.tag;
 		CHECK_EQ(newestNovaElf(console, deps, &elf).detail, std::string());
 		std::printf("  %s %s: %zu bytes, SHA-256 %s\n", console.c_str(), deps.agreedTag.c_str(), elf.size(), sha256Hex(elf).c_str());
+		deps.pins = setup.pins;
 		std::string kept;
 		CHECK(keptNovaElf(console, deps, &kept).ok() && kept == elf);
 		// That tag, first seen with another file.
