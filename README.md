@@ -6,7 +6,7 @@ I created this repo to make a jailbroken PS4/PS5 easier to use.
 A desktop app (Windows and Linux) that brings together, in one window, **Remote Play** for a PS4 or PS5,
 **installing .pkg files by drag and drop**, and an **FTP client** for the console.
 
-> **Status:** stable **v1.4.3**, beta `v1.4.4-dev.N`. Remote Play works on real PS4 and PS5 consoles (discovery,
+> **Status:** stable **v1.4.4**, beta `v1.4.5-dev.N`. Remote Play works on real PS4 and PS5 consoles (discovery,
 > registration, 1080p/60 video, sound, microphone, controller and keyboard). Installing pkg files and FTP need a
 > jailbroken console that runs an installer and an FTP server: GoldHEN on a PS4; etaHEN, or ftpsrv and Prospero
 > Manager, on a PS5. Besides those: a games library, the PS1/PS2 converter, a homebrew store of several stores, a save
@@ -21,7 +21,7 @@ How they fit together: [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md).
 
 ## Status
 
-Two versions: the **stable** one (v1.4.3, on `main`) and the **beta** (testing builds from the `beta` branch,
+Two versions: the **stable** one (v1.4.4, on `main`) and the **beta** (testing builds from the `beta` branch,
 `vX.Y.Z-dev.N`), where new work lands first. The app is made for the PS4 and the PS5 alike. To try the beta:
 **Settings → Updates → Testing (branch builds)**, or a pre-release from the Releases page.
 
@@ -32,7 +32,7 @@ Two versions: the **stable** one (v1.4.3, on `main`) and the **beta** (testing b
 | 🚧 | In development |
 | — | Does not apply |
 
-### Stable (v1.4.3)
+### Stable (v1.4.4)
 
 | Feature | PS4 | PS5 |
 |---|---|---|
@@ -88,7 +88,7 @@ Two versions: the **stable** one (v1.4.3, on `main`) and the **beta** (testing b
 
 ### New in the beta
 
-In the testing builds (`v1.4.4-dev.N`, from the `beta` branch), not yet in a stable.
+In the testing builds (`v1.4.5-dev.N`, from the `beta` branch), not yet in a stable.
 
 | Feature | PS4 | PS5 |
 |---|---|---|
