@@ -553,6 +553,8 @@ ORBISLINK_TEST(the_download_stays_on_https_and_within_its_size)
 	const HttpResponse moved = novaDownload(base + "/moved", 8);
 	CHECK(!moved.transportOk && !moved.unreachable);
 	CHECK_EQ(server.hits("/file"), 2);
+	const std::atomic<bool> stopped { true };
+	CHECK_EQ(novaDownload(base + "/file", 8, &stopped).error, std::string("cancelled"));
 	// The list, the manifest, then the ELF at the size its manifest gives.
 	Setup setup;
 	std::string elf;
@@ -719,6 +721,41 @@ ORBISLINK_TEST(the_kept_file_is_checked_again_and_replaced_whole)
 		nlohmann::json { { "name", "nova-hen-ps5" }, { "tag", "v0.1.0-dev.2" }, { "version", "0.1.0-dev.2" },
 			{ "protocol", "2.0" }, { "size", kPs5.size() + 1 }, { "sha256", sha256Hex(kPs5 + "2") } }.dump());
 	CHECK(!novaElfKept("ps5", setup.kept));
+}
+
+ORBISLINK_TEST(cancelling_stops_it_until_the_console_is_touched)
+{
+	Setup setup;
+	FakeLoader loader(setup.target.bridgePort, true);
+	setup.target.loaderPort = loader.port;
+	std::atomic<bool> cancel { false };
+	NovaSetupDeps deps = setup.deps();
+	deps.cancel = &cancel;
+	// While the ELF comes, which still arrives whole.
+	deps.release.download = [&](const std::string &url, size_t maxBytes) {
+		cancel = url.compare(url.size() - 4, 4, ".elf") == 0;
+		return setup.github.answer(url, maxBytes);
+	};
+	CHECK(connectNova(setup.target, "", true, deps).error == NovaSetupError::Cancelled);
+	CHECK_EQ(setup.github.elvesAsked(), 1);
+	// With a file of this PC, while it looks at what runs there.
+	LocalFile elf(kElf);
+	CHECK(connectNova(setup.target, elf.path, true, deps).error == NovaSetupError::Cancelled);
+	CHECK_EQ(setup.console.writes, 0);
+	CHECK_EQ(loader.connections(), 0);
+	CHECK(!setup.paired());
+
+	// Too late once the console is being changed: it goes on to its end.
+	cancel = false;
+	deps.stage = [&cancel](NovaSetupStage stage) { cancel = cancel || stage == NovaSetupStage::EnablingLan; };
+	CHECK_EQ(connectNova(setup.target, elf.path, true, deps).detail, std::string());
+	CHECK(cancel && setup.paired());
+	CHECK_EQ(loader.connections(), 1);
+
+	// Reconnect likewise: nothing is sent.
+	loader.restart();
+	CHECK(reconnectNova(setup.target, deps).error == NovaSetupError::Cancelled);
+	CHECK_EQ(loader.connections(), 1);
 }
 
 ORBISLINK_TEST(a_config_that_cannot_be_merged_is_left_alone)

@@ -4,6 +4,7 @@
 #include "orbislink/net/http_client.h"
 #include "orbislink/payloads/payload_catalog.h"
 
+#include <atomic>
 #include <functional>
 #include <map>
 #include <string>
@@ -23,6 +24,7 @@ enum class NovaSetupError
 {
 	None,
 	UnknownConsole,   // the console never said whether it is a PS4 or a PS5
+	Cancelled,        // stopped by the user before anything on the console was touched
 	Unreachable,      // GitHub could not be reached, and no good file is kept on this PC
 	RateLimited,      // GitHub asks to wait
 	NotPublished,     // no NOVA-HEN pre-release with the file for this console
@@ -78,8 +80,8 @@ struct NovaReleaseDeps
 	std::string keptFolder; // where the last good file of each console type is kept
 };
 
-// The real download (HttpClient).
-HttpResponse novaDownload(const std::string &url, size_t maxBytes);
+// The real download (HttpClient); `cancel` turning true stops it.
+HttpResponse novaDownload(const std::string &url, size_t maxBytes, const std::atomic<bool> *cancel = nullptr);
 std::string defaultNovaKeptFolder();
 
 // `console` is "ps4" or "ps5", the console's own type; anything else is

@@ -15,12 +15,14 @@
 #include <QUrl>
 #include <QVariantMap>
 
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <functional>
 #include <thread>
 
 #ifdef ORBISLINK_HAS_NOVA
+#include "fake_ftp_server.h"
 #include "fake_http_server.h"
 #include "nova_github.h"
 
@@ -48,7 +50,7 @@ NovaController::Host host()
 {
 	return { []() -> const Settings & { return settings; },
 		[](const std::function<void(Settings &)> &change) { change(settings); },
-		[](const std::string &, size_t) { return HttpResponse(); } };
+		[](const std::string &, size_t, const std::atomic<bool> *) { return HttpResponse(); } };
 }
 
 // Each test starts with no pairing stored.
@@ -239,7 +241,9 @@ ORBISLINK_TEST(connect_nova_asks_once_downloads_and_keeps_the_release)
 	const std::string ps4 = "\x7f" "ELF" "ps4";
 	const std::string tag = github.publish("0.1.0", 1, ps4, "\x7f" "ELF" "ps5");
 	NovaController::Host app = host();
-	app.download = [&github](const std::string &url, size_t maxBytes) { return github.answer(url, maxBytes); };
+	app.download = [&github](const std::string &url, size_t maxBytes, const std::atomic<bool> *) {
+		return github.answer(url, maxBytes);
+	};
 	NovaController nova(app);
 	QStringList asked;
 	QObject::connect(&nova, &NovaController::releaseAsked,
@@ -329,6 +333,67 @@ ORBISLINK_TEST(connect_nova_asks_once_downloads_and_keeps_the_release)
 	CHECK(waitFor([&]() { return !nova.busy(); }));
 	CHECK(nova.messageIsError());
 	CHECK(nova.message().contains("First confirm"));
+}
+
+ORBISLINK_TEST(cancel_stops_the_download_and_the_console_is_never_touched)
+{
+	freshStore();
+	ConsoleEntry console;
+	console.address = "127.0.0.1";
+	console.type = "ps4";
+	settings.consoles = { console };
+	test::FakeGitHub github;
+	const std::string elf = "\x7f" "ELF" "ps4";
+	settings.payloadFetchAgreed["NOVA-HEN"] = github.publish("0.1.0", 1, elf, elf);
+	test::FakeFtpServer ftp;
+	CHECK(ftp.start());
+	std::atomic<bool> downloading { false };
+	NovaController::Host app = host();
+	// The ELF never comes: only stopping the request ends it.
+	app.download = [&](const std::string &url, size_t maxBytes, const std::atomic<bool> *cancel) {
+		if(url.find(".elf") == std::string::npos)
+			return github.answer(url, maxBytes);
+		downloading = true;
+		for(int i = 0; i < 500 && !*cancel; ++i)
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		HttpResponse reply;
+		reply.error = *cancel ? "cancelled" : "never stopped";
+		return reply;
+	};
+	NovaController nova(app);
+	nova.connectNova("", "127.0.0.1", ftp.port(), true);
+	CHECK(waitFor([&]() { return downloading && nova.message().contains("Downloading"); }));
+	CHECK(nova.cancellable());
+	// The other dialog closing is not this one's Cancel.
+	nova.cancelPairing();
+	CHECK(nova.busy() && nova.cancellable());
+	QElapsedTimer timer;
+	timer.start();
+	nova.cancelSetup();
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	CHECK(timer.elapsed() < 3000);
+	CHECK(nova.message().isEmpty() && !nova.messageIsError() && !nova.cancellable());
+	CHECK_EQ(ftp.count("USER"), 0);
+	CHECK(settings.payloadPins.empty() && nova.pairedConsoles().isEmpty());
+
+	// Once the console is being changed it says that it goes on, and then how it went.
+	ftp.makeFolder("/data/nova");
+	ftp.putFile("/data/nova/config.json", "not JSON");
+	QTemporaryDir folder;
+	QFile picked(folder.filePath("nova.elf"));
+	CHECK(picked.open(QIODevice::WriteOnly) && picked.write(elf.data(), elf.size()) > 0);
+	picked.close();
+	bool toldItGoesOn = false;
+	QObject::connect(&nova, &NovaController::changed, [&]() {
+		if(!nova.message().contains("goes on even if you close"))
+			return;
+		toldItGoesOn = !nova.cancellable();
+		nova.cancelSetup();
+	});
+	nova.connectNova("", "127.0.0.1", ftp.port(), true, picked.fileName());
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	CHECK(toldItGoesOn);
+	CHECK(nova.message().contains("left as it is") && nova.messageIsError());
 }
 
 #else

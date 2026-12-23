@@ -59,7 +59,10 @@ struct NovaSetupDeps
 	NovaReleaseDeps release;
 	std::string credentialsPath; // nova-devices.json
 	std::function<void(NovaSetupStage)> stage; // optional
-	const std::atomic<bool> *cancel = nullptr; // optional
+	// Optional: true stops Connect and Reconnect (Cancelled) while they check and
+	// download. Once the console is about to be touched they go on to their end:
+	// stopping there would leave LAN access on, or a NOVA no one is paired with.
+	const std::atomic<bool> *cancel = nullptr;
 };
 
 // The real one: the console's FTP server (the jailbreak's).

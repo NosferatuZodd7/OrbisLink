@@ -14,6 +14,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <vector>
@@ -37,6 +38,8 @@ class NovaController : public QObject
 	Q_OBJECT
 	Q_PROPERTY(bool built READ built CONSTANT)
 	Q_PROPERTY(bool busy READ busy NOTIFY changed)
+	// Connect NOVA runs and has not touched the console yet: cancelSetup() stops it.
+	Q_PROPERTY(bool cancellable READ cancellable NOTIFY changed)
 	// The NOVA Runtime printed a code and waits for it.
 	Q_PROPERTY(bool waitingForCode READ waitingForCode NOTIFY changed)
 	Q_PROPERTY(QString message READ message NOTIFY changed)
@@ -64,13 +67,14 @@ public:
 		std::function<const Settings &()> settings;
 		std::function<void(const std::function<void(Settings &)> &)> updateSettings;
 		// Instead of the real download, for the tests.
-		std::function<HttpResponse(const std::string &url, size_t maxBytes)> download;
+		std::function<HttpResponse(const std::string &url, size_t maxBytes, const std::atomic<bool> *cancel)> download;
 	};
 	explicit NovaController(Host host, QObject *parent = nullptr);
 	~NovaController() override;
 
 	static bool built();
 	bool busy() const { return busy_; }
+	bool cancellable() const { return cancellable_; }
 	bool waitingForCode() const { return pairLink_ != nullptr && !busy_; }
 	QString message() const { return message_; }
 	bool messageIsError() const { return messageIsError_; }
@@ -87,6 +91,7 @@ public:
 	// Asks for a 6-digit code (the NOVA Runtime prints it in its output).
 	Q_INVOKABLE void beginPairing(const QString &consoleId, const QString &address, int port);
 	Q_INVOKABLE void completePairing(const QString &code);
+	// Of a pairing by code only: a running Connect NOVA goes on (cancelSetup()).
 	Q_INVOKABLE void cancelPairing();
 	// Drops this PC's pairing with that console (here only: the console
 	// keeps the device until it is removed there).
@@ -106,6 +111,8 @@ public:
 	Q_INVOKABLE bool setupAvailable(bool ps5) const;
 	Q_INVOKABLE void connectNova(const QString &consoleId, const QString &address, int ftpPort, bool lanConfirmed,
 		const QString &elfFile = QString());
+	// Stops Connect NOVA before it touches the console; later it goes on, and says how it went.
+	Q_INVOKABLE void cancelSetup();
 	// The user agrees to the release just asked about (its exact tag).
 	Q_INVOKABLE void agreeToFetch(const QString &tag);
 	Q_INVOKABLE void setAutoUpdate(bool on);
@@ -136,6 +143,8 @@ private:
 	Host host_;
 	LifelinePtr lifeline_ = std::make_shared<Lifeline>(this);
 	bool busy_ = false;
+	bool cancellable_ = false;
+	std::shared_ptr<std::atomic<bool>> setupCancel_; // set while Connect NOVA (or Reconnect, Remove) runs
 	int generation_ = 0;
 	std::shared_ptr<NovaLink> pairLink_;
 #ifdef ORBISLINK_HAS_NOVA

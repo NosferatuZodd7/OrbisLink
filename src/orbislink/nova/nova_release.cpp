@@ -206,13 +206,14 @@ NovaSetupResult novaSetupFail(NovaSetupError error, const std::string &detail)
 	return result;
 }
 
-HttpResponse novaDownload(const std::string &url, size_t maxBytes)
+HttpResponse novaDownload(const std::string &url, size_t maxBytes, const std::atomic<bool> *cancel)
 {
 	// The list is waited for less: with no way to GitHub the kept file is next.
 	HttpClient client(url == kReleasesApi ? 15000 : 120000);
 	HttpClient::FetchOptions options;
 	options.httpsRedirectsOnly = true;
 	options.maxBytes = maxBytes;
+	options.cancel = cancel;
 	return client.fetch(url, options);
 }
 

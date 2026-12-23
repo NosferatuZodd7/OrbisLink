@@ -51,7 +51,8 @@ QString explainSetup(const NovaSetupResult &result, int loaderPort)
 {
 	switch(result.error)
 	{
-	case NovaSetupError::None: return QString();
+	case NovaSetupError::None:
+	case NovaSetupError::Cancelled: return QString();
 	case NovaSetupError::UnknownConsole:
 		return NovaController::tr("This app does not know yet whether the console is a PS4 or a PS5, so nothing was "
 								  "sent. Turn the console on, on the same network as this PC, and wait until it "
@@ -310,7 +311,7 @@ void NovaController::completePairing(const QString &code)
 
 void NovaController::cancelPairing()
 {
-	if(!pairLink_ && !busy_)
+	if((!pairLink_ && !busy_) || setupCancel_)
 		return;
 	// A call still running is answered into the void.
 	++generation_;
@@ -321,6 +322,12 @@ void NovaController::cancelPairing()
 	message_.clear();
 	messageIsError_ = false;
 	emit changed();
+}
+
+void NovaController::cancelSetup()
+{
+	if(setupCancel_)
+		setupCancel_->store(true);
 }
 
 void NovaController::forget(const QString &consoleId, const QString &address)
@@ -416,10 +423,14 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 		return;
 	cancelPairing();
 	busy_ = true;
+	const auto cancel = std::make_shared<std::atomic<bool>>(false);
+	setupCancel_ = cancel;
+	cancellable_ = login; // Remove is never stopped halfway
 	const int generation = ++generation_;
 	say(stageText(NovaSetupStage::Checking), false);
 	NovaReleaseDeps release;
-	release.download = host_.download ? host_.download : novaDownload;
+	release.download = [get = host_.download ? host_.download : novaDownload, cancel](const std::string &url,
+						   size_t maxBytes) { return get(url, maxBytes, cancel.get()); };
 	const Settings &settings = host_.settings();
 	if(const auto tag = settings.payloadFetchAgreed.find(kNovaHen); tag != settings.payloadFetchAgreed.end())
 		release.agreedTag = tag->second;
@@ -432,14 +443,19 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 		});
 	};
 	std::thread([this, life = lifeline_, generation, job = std::move(job), success, login, consoleId, address,
-					release = std::move(release)]() {
+					release = std::move(release), cancel]() {
 		NovaSetupDeps deps;
 		deps.release = release;
 		deps.credentialsPath = NovaCredentialStore::defaultPath();
+		deps.cancel = cancel.get();
 		deps.stage = [this, life, generation](NovaSetupStage stage) {
 			life->post([this, generation, stage]() {
-				if(generation == generation_)
-					say(stageText(stage), false);
+				if(generation != generation_)
+					return;
+				cancellable_ = stage == NovaSetupStage::Checking || stage == NovaSetupStage::Downloading;
+				say(cancellable_ ? stageText(stage)
+								 : stageText(stage) + QLatin1Char(' ') + tr("It goes on even if you close this window."),
+					false);
 			});
 		};
 		const NovaSetupResult result = job(deps);
@@ -447,6 +463,8 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 			if(generation != generation_)
 				return;
 			busy_ = false;
+			cancellable_ = false;
+			setupCancel_.reset();
 			loadPaired();
 			noticed_.clear();
 			if(sessionAddress_ == address)
@@ -464,7 +482,7 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 					: result.kept ? tr("GitHub could not be reached, so NOVA was connected with the version kept on this "
 									   "PC: %1.").arg(QString::fromStdString(result.release.tag))
 								  : success,
-				!result.ok());
+				!result.ok() && result.error != NovaSetupError::Cancelled);
 			if(result.ok() && login)
 				refresh(consoleId, address, kNovaBridgePort);
 		});

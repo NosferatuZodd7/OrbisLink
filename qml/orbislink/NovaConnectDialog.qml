@@ -44,6 +44,12 @@ Dialog {
         open()
     }
 
+    // Closed in any way: what has not touched the console yet stops, the rest goes on (its text says so).
+    onClosed: {
+        if (ready)
+            nova.cancelSetup()
+    }
+
     function send() {
         started = true
         nova.connectNova(consoleId, address, ftpPort, lanBox.checked, elfFile)
@@ -180,7 +186,8 @@ Dialog {
             Item { Layout.fillWidth: true }
             StyledButton {
                 id: closeButton
-                text: dialog.started && dialog.ready && !nova.busy ? qsTr("Close") : qsTr("Cancel")
+                objectName: "novaClose"
+                text: dialog.started && dialog.ready && !nova.cancellable ? qsTr("Close") : qsTr("Cancel")
                 focus: dialog.removing
                 onClicked: dialog.close()
             }

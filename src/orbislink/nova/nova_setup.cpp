@@ -188,7 +188,7 @@ NovaSetupResult waitForBridge(const NovaSetupTarget &target, const std::string &
 {
 	stage(deps, NovaSetupStage::Starting);
 	const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(target.bridgeWaitMs);
-	while(std::chrono::steady_clock::now() < deadline && !cancelled(deps))
+	while(std::chrono::steady_clock::now() < deadline)
 	{
 		bool sent = false;
 		std::string error;
@@ -428,11 +428,13 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 
 	std::vector<uint8_t> elf;
 	NovaSetupResult fetched = fetchElf(target, pickedFile, deps, &elf);
+	if(cancelled(deps))
+		return fail(NovaSetupError::Cancelled, "cancelled before anything on the console was changed");
 	if(!fetched.ok())
 		return fetched;
 	stage(deps, NovaSetupStage::EnablingLan);
 	NovaSetupResult lan = setLan(deps, true);
-	if(!lan.ok() || cancelled(deps))
+	if(!lan.ok())
 		return lan;
 
 	stage(deps, NovaSetupStage::Sending);
@@ -487,6 +489,8 @@ NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaSetupDeps
 		return running;
 	std::string elf;
 	NovaSetupResult fetched = keptNovaElf(target.console, deps.release.keptFolder, &elf);
+	if(cancelled(deps))
+		return fail(NovaSetupError::Cancelled, "cancelled before anything was sent to the console");
 	if(!fetched.ok())
 		return fetched;
 	stage(deps, NovaSetupStage::Sending);

@@ -566,6 +566,7 @@ Plate {
             }
             StyledButton {
                 visible: panel.novaPairable && !panel.novaPaired
+                enabled: !nova.busy
                 text: qsTr("Pair with NOVA…")
                 iconName: "link"
                 onClicked: pairDialog.start(panel.consoleId, panel.address, panel.novaPort)
