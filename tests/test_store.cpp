@@ -573,6 +573,10 @@ ORBISLINK_TEST(an_app_with_a_folder_named_like_an_answer_stops_its_removal)
 			CHECK(!removeRemoteTree(remote, app + "/" + name, &error));
 			CHECK(error.find("Rename that folder first") != std::string::npos);
 			CHECK(!StoreInstaller("/data/homebrew").uninstall(remote, "PPSA99999", &error));
+			CHECK(error.find("Nothing was deleted: ") == 0);
+			server.makeFolder(app + "/a");
+			CHECK(!StoreInstaller("/data/homebrew").uninstall(remote, "PPSA99999", &error));
+			CHECK(error.find("Part of it was already deleted: ") == 0);
 			CHECK_EQ(server.file(app + "/" + name + "/save.bin"), std::string("save"));
 		}
 		CHECK_EQ(server.file("/mnt/usb0/roms/game.bin"), std::string("game"));

@@ -232,9 +232,11 @@ FtpResult moveOnConsole(FtpClient &ftp, const std::string &fromPath, const std::
 
 	// All of it is in place: the original goes, what is in folders first. The
 	// links before that, so that nothing is deleted through one.
-	auto failed = [](const FtpResult &removed) {
+	bool some = false;
+	auto failed = [&](const Item &item, const FtpResult &removed) {
 		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages",
-			"Copied, but the original could not be deleted")) + ": " + removed.message);
+			"Copied, but the original could not be deleted")) + ": "
+			+ (item.relative.empty() ? std::string() : deletedSoFar(some)) + removed.message);
 	};
 	auto at = [&](const Item &item) { return item.relative.empty() ? from : from + "/" + item.relative; };
 	std::vector<Item> left;
@@ -248,7 +250,8 @@ FtpResult moveOnConsole(FtpClient &ftp, const std::string &fromPath, const std::
 		{
 			const FtpResult removed = ftp.removeFolderOrLink(at(item), &full);
 			if(!removed.ok && !full)
-				return failed(removed);
+				return failed(item, removed);
+			some = some || removed.ok;
 		}
 		if(full)
 			left.push_back(item);
@@ -263,7 +266,8 @@ FtpResult moveOnConsole(FtpClient &ftp, const std::string &fromPath, const std::
 		else
 			removed = ftp.removeFile(at(*it));
 		if(!removed.ok)
-			return failed(removed);
+			return failed(*it, removed);
+		some = true;
 	}
 	return FtpResult::success();
 }
@@ -322,33 +326,50 @@ FtpResult chmodOnConsole(FtpClient &ftp, const std::string &pathIn, bool isDirec
 	return FtpResult::success();
 }
 
-FtpResult removeOnConsole(FtpClient &ftp, const std::string &pathIn, bool isDirectory)
+namespace {
+
+// `some`: whether anything went. The folder first asked for passes none.
+FtpResult removeTree(FtpClient &ftp, const std::string &path, bool isDirectory, bool *some)
 {
-	const std::string path = normalizeRemotePath(pathIn);
 	auto named = [&](const FtpResult &result) {
 		return result.ok ? result : FtpResult::failure(result.message + " (" + path + ")");
 	};
-	if(!isDirectory)
-		return named(ftp.removeFile(path));
 	bool full = false;
-	const FtpResult removed = ftp.removeFolderOrLink(path, &full);
+	const FtpResult removed = isDirectory ? ftp.removeFolderOrLink(path, &full) : named(ftp.removeFile(path));
 	if(!full)
+	{
+		if(some && removed.ok)
+			*some = true;
 		return removed;
+	}
+	bool any = false;
+	auto stopped = [&](FtpResult why) {
+		if(!some)
+			why.message = deletedSoFar(any) + why.message;
+		return why;
+	};
 	std::vector<FtpEntry> entries;
 	const FtpResult listed = ftp.list(path, &entries);
 	if(!listed.ok)
-		return named(listed);
+		return stopped(named(listed));
 	for(const FtpEntry &entry : entries)
 	{
 		if(entry.name.empty() || entry.name == "." || entry.name == "..")
 			continue;
-		const FtpResult inside = removeOnConsole(ftp, path + "/" + entry.name, entry.isDirectory);
+		const FtpResult inside = removeTree(ftp, path + "/" + entry.name, entry.isDirectory, some ? some : &any);
 		if(!inside.ok)
-			return inside;
+			return stopped(inside);
 	}
 	FtpResult emptied;
 	ftp.askFolder(path, &emptied, true);
 	return emptied;
+}
+
+} // namespace
+
+FtpResult removeOnConsole(FtpClient &ftp, const std::string &path, bool isDirectory)
+{
+	return removeTree(ftp, normalizeRemotePath(path), isDirectory, nullptr);
 }
 
 FtpResult listTreeOnConsole(FtpClient &ftp, const std::string &rootIn, std::vector<RemoteTreeFile> *files,

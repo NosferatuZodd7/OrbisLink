@@ -4346,84 +4346,94 @@
         <translation>Não responde à pesquisa na rede, mas aceita ligação direta: o Remote Play liga na mesma.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="703"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1192"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1208"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1219"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1229"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1350"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1363"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="701"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1190"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1206"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1217"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1227"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1387"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1400"/>
         <location filename="../src/orbislink/ftp/remote_move.cpp" line="203"/>
         <source>Protected system area: turn on Advanced mode in the settings.</source>
         <translation>Zona protegida do sistema: ativa o Modo avançado nas definições.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="707"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="705"/>
         <source>Local file not accessible</source>
         <translation>Ficheiro local inacessível</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="767"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="765"/>
         <source>The copy on the console came out a different size from the file sent.</source>
         <translation>A cópia na consola ficou com um tamanho diferente do ficheiro enviado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="828"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="826"/>
         <source>Could not open the file</source>
         <translation>Não foi possível abrir o ficheiro</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1147"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1145"/>
         <source>The path contains a line break or a null character, which an FTP command cannot carry.</source>
         <translation>O caminho tem uma quebra de linha ou um carácter nulo, que um comando FTP não consegue levar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1313"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1325"/>
+        <source>Part of it was already deleted</source>
+        <translation>Uma parte já tinha sido apagada</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1326"/>
+        <source>Nothing was deleted</source>
+        <translation>Não se apagou nada</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1348"/>
         <source>What was in it was deleted, but the console did not delete the folder itself</source>
         <translation>O que lá estava foi apagado, mas a consola não apagou a própria pasta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1317"/>
-        <source>The console&apos;s answer may be about another path, perhaps the real one of a folder reached through a link: nothing in it was touched. If so, open the folder by its real path and delete, move or change it there</source>
-        <translation>A resposta da consola pode ser sobre outro caminho, talvez o caminho real de uma pasta a que se chega por um atalho: não se tocou em nada do que lá está. Se for o caso, abre a pasta pelo caminho real e apaga-a, move-a ou muda-a por lá</translation>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1362"/>
+        <source>Stopped for safety: the console did not say whether it is a folder or a link: nothing in it was touched</source>
+        <translation>Parou por segurança: a consola não disse se é uma pasta ou um atalho: não se tocou em nada do que lá está</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1324"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1359"/>
         <source>Its name, or that of a folder it is in, has the words the console answers with (&quot;not empty&quot;, &quot;not a directory&quot;), so the answer cannot be trusted: nothing in it was touched. Rename that folder first</source>
         <translation>O nome dela, ou o de uma pasta onde está, tem as palavras com que a consola responde (&quot;not empty&quot;, &quot;not a directory&quot;), por isso a resposta não é de confiança: não se mexeu em nada lá dentro. Muda primeiro o nome dessa pasta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1310"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1345"/>
         <source>Something the listing does not show is still in it, perhaps a link to a drive that is not connected</source>
         <translation>Ainda lá está algo que a listagem não mostra, talvez um atalho para um disco que não está ligado</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1315"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1350"/>
         <source>It is a link the console did not delete; what it leads to was not touched</source>
         <translation>É um atalho que a consola não apagou; não se tocou naquilo para onde aponta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1321"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1352"/>
+        <source>Stopped for safety: this app is not sure what the console&apos;s answer means. It may be about another path, perhaps the real one of a folder reached through a link: nothing in it was touched. If so, open the folder by its real path and delete, move or change it there</source>
+        <translation>Parou por segurança: esta app não tem a certeza do que a resposta da consola quer dizer. Pode ser sobre outro caminho, talvez o caminho real de uma pasta a que se chega por um atalho: não se tocou em nada do que lá está. Se for o caso, abre a pasta pelo caminho real e apaga-a, move-a ou muda-a por lá</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1356"/>
         <source>It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing in it was touched. Unmount it first</source>
         <translation>Está em uso, ou é uma pasta montada (ShadowMountPlus, um disco USB): não se tocou em nada do que lá está. Desmonta-a primeiro</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1327"/>
-        <source>The console did not say whether it is a folder or a link: nothing in it was touched</source>
-        <translation>A consola não disse se é uma pasta ou um atalho: não se tocou em nada do que lá está</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="744"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="871"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="942"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1023"/>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="306"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="742"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="869"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="940"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1021"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="310"/>
         <location filename="../src/orbislink/saves/save_decrypted.cpp" line="161"/>
         <source>Operation cancelled.</source>
         <translation>Operação cancelada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="987"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="985"/>
         <source>Could not write to the file</source>
         <translation>Não foi possível escrever no ficheiro</translation>
     </message>
@@ -5293,17 +5303,17 @@
     </message>
     <message>
         <location filename="../src/orbislink/ftp/remote_move.cpp" line="209"/>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="279"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="283"/>
         <source>There is already something with that name there</source>
         <translation>Já existe algo com esse nome lá</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="277"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="281"/>
         <source>A folder cannot be copied into itself.</source>
         <translation>Uma pasta não pode ser copiada para dentro de si própria.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="298"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="302"/>
         <source>It is a link to another folder: change the permissions there</source>
         <translation>É um atalho para outra pasta: muda as permissões nessa pasta</translation>
     </message>
@@ -5313,7 +5323,7 @@
         <translation>A cópia na consola não tem o mesmo tamanho</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="236"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="237"/>
         <source>Copied, but the original could not be deleted</source>
         <translation>Copiado, mas não foi possível apagar o original</translation>
     </message>

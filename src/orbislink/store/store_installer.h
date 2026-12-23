@@ -113,7 +113,8 @@ private:
 	std::string installRoot_;
 };
 
-// Removes a folder on the console and all inside it.
-bool removeRemoteTree(StoreRemote &remote, const std::string &path, std::string *error);
+// Removes a folder on the console and all inside it. Stopped inside it, the
+// error says first whether anything went; `some` is that, for a folder in it.
+bool removeRemoteTree(StoreRemote &remote, const std::string &path, std::string *error, bool *some = nullptr);
 
 } // namespace orbislink::store

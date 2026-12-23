@@ -120,11 +120,15 @@ void carryOver(StoreRemote &remote, const std::string &from, const std::string &
 
 } // namespace
 
-bool removeRemoteTree(StoreRemote &remote, const std::string &path, std::string *error)
+bool removeRemoteTree(StoreRemote &remote, const std::string &path, std::string *error, bool *some)
 {
-	bool full = false;
+	bool full = false, any = false;
 	if(remote.removeFolderOrLink(path, error, &full, false))
+	{
+		if(some)
+			*some = true;
 		return true;
+	}
 	std::vector<FtpEntry> entries;
 	if(!full || !remote.list(path, &entries, error))
 		return false;
@@ -133,8 +137,14 @@ bool removeRemoteTree(StoreRemote &remote, const std::string &path, std::string 
 		if(entry.name == "." || entry.name == ".." || entry.name.empty())
 			continue;
 		const std::string child = path + "/" + entry.name;
-		if(entry.isDirectory ? !removeRemoteTree(remote, child, error) : !remote.removeFile(child, error))
+		bool *const gone = some ? some : &any;
+		if(entry.isDirectory ? !removeRemoteTree(remote, child, error, gone) : !remote.removeFile(child, error))
+		{
+			if(!some && error)
+				*error = deletedSoFar(any) + *error;
 			return false;
+		}
+		*gone = true;
 	}
 	return remote.removeFolderOrLink(path, error, &full, true);
 }
