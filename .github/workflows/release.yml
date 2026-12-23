@@ -733,10 +733,12 @@ jobs:
             sends it to the jailbreak's ELF loader and pairs through that
             connection; *Reconnect NOVA* sends the last checked file again,
             without internet. *Choose a file from this PC…* sends one of
-            yours instead, as it is, with no checksum the app knows. Not
-            yet tried on a console; testing builds only, not in the stables.
-            To try it on a PS4 with nexHEN 1.10: *Five-minute test* in
-            `docs/NOVA_INTEGRATION.md`. *(pt)
+            yours instead, as it is, with no checksum the app knows. Tried
+            on one PS4 with nexHEN 1.10 (build 75), OrbisLink v1.4.5-dev.172
+            and NOVA v0.1.0-dev.1: connecting, pairing, restarting the
+            console and reconnecting. Not yet tried: the newer NOVA, the PS5,
+            other jailbreaks. Testing builds only, not in the stables.
+            *(pt)
             NOVA, experimental (painel da consola → Ligar o NOVA…): a app
             descarrega a versão de teste mais recente do NOVA-HEN para a
             tua consola (PS4 ou PS5) a partir do GitHub do próprio, pergunta
@@ -745,9 +747,30 @@ jobs:
             «Voltar a ligar o NOVA» envia outra vez o último ficheiro
             verificado, sem internet. «Escolher um ficheiro deste PC…» envia
             antes um teu, tal como está, sem soma de verificação que a app
-            conheça. Ainda não foi experimentado numa consola; só nas
-            versões de teste. Para o experimentar numa PS4 com nexHEN 1.10:
-            «Five-minute test» em `docs/NOVA_INTEGRATION.md`.*
+            conheça. Experimentado numa PS4 com nexHEN 1.10 (build 75),
+            OrbisLink v1.4.5-dev.172 e NOVA v0.1.0-dev.1: ligar, emparelhar,
+            reiniciar a consola e voltar a ligar. Ainda não foram
+            experimentados: o NOVA mais recente, a PS5 e outros jailbreaks.
+            Só nas versões de teste.*
+            
+            **New in this build, experimental:** with NOVA v0.1.0-dev.2 or
+            newer, the *NOVA* card can show the console's free space
+            (internal, external and USB drives) and send a short notice to
+            the TV when a transfer or an install you started ends well. Both
+            are off on the console until you turn them on in NOVA's
+            `config.json`; the notices also have a switch in the app, off by
+            default, and need pairing again with that permission. Not yet
+            tried on a console. How to turn them on and try them: *Ten-step
+            test* in `docs/NOVA_INTEGRATION.md`. *(pt) Novo nesta versão,
+            experimental: com o NOVA v0.1.0-dev.2 ou mais recente, o cartão
+            «NOVA» pode mostrar o espaço livre da consola (disco interno,
+            externo e USB) e enviar um aviso curto para a TV quando uma
+            transferência ou instalação que começaste acaba bem. Os dois estão
+            desligados na consola até os ligares no `config.json` do NOVA; os
+            avisos têm também um interruptor na app, desligado por defeito, e
+            precisam de emparelhar outra vez com essa permissão. Ainda não
+            foram experimentados numa consola. Como ligar e experimentar:
+            «Ten-step test» em `docs/NOVA_INTEGRATION.md`.*
       # Only the 3 latest testing builds stay; without this the releases
       # page would fill up with one per push. Any whose commit is no longer
       # in this branch's history is deleted too (after the history is

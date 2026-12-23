@@ -43,6 +43,23 @@ struct NovaSessionInfo
 	std::vector<NovaCapability> capabilities;
 };
 
+// One disk's room as storage.getSpace answered it (PROTOCOL.md §10.6): there
+// with both numbers, not there, or not read. A failed read has no numbers.
+struct NovaDisk
+{
+	enum class State { Space, Absent, Failed };
+	std::string name; // "internal", "external", "usb0" … "usb7"
+	State state = State::Failed;
+	int64_t freeBytes = 0;
+	int64_t totalBytes = 0;
+};
+
+// The notices this app may show on a console's screen: these and no others.
+// Everything that reaches console.notify is one of novaNoticeText()'s fixed
+// sentences, so no name of a game, file, account, address or console can.
+enum class NovaNotice { TransferFinished, InstallFinished, Test };
+const char *novaNoticeText(NovaNotice notice, bool portuguese);
+
 // Pairing with and logging in to a console's NOVA Bridge through NOVA-SDK's
 // nova::client. Every call blocks (each one time-boxed): call it off the GUI
 // thread, one at a time. The secret never goes to the log.
@@ -56,9 +73,10 @@ public:
 
 	// Opens an anonymous connection and asks for a 6-digit code, which the
 	// NOVA Runtime prints in its output (that of the tool that loaded it).
-	// The connection stays open for completePairing().
+	// The connection stays open for completePairing(). `notices` asks for
+	// NOTIFY_CONSOLE on top of the desktop's default permissions.
 	NovaLinkResult beginPairing(const std::string &host, uint16_t port, const std::string &clientName,
-		int timeoutMs = 5000);
+		int timeoutMs = 5000, bool notices = false);
 	// The code the NOVA Runtime printed; on success `out` holds the credential (its
 	// address is the host paired with) and the connection is closed. A wrong
 	// code or RATE_LIMITED keeps the pairing (it lives on this connection).
@@ -70,9 +88,24 @@ public:
 	NovaLinkResult login(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 		NovaSessionInfo *out, int timeoutMs = 5000);
 
+	// Each logs in, does its one thing and closes. CAPABILITY_UNSUPPORTED,
+	// with nothing asked, when the manifest does not offer it to this PC;
+	// PROTOCOL_ERROR when another provider than `known` (empty: any) answers.
+	// readDisks: every disk by name; one that fails is Failed in its own row.
+	NovaLinkResult readDisks(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+		const provider::NovaIdentity &known, std::vector<NovaDisk> *out, int timeoutMs = 5000);
+	// ok: NOVA took the notice; whether anyone saw it is not known.
+	NovaLinkResult sendNotice(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+		const provider::NovaIdentity &known, NovaNotice notice, bool portuguese, int timeoutMs = 5000);
+
 	void close();
 
 private:
+	NovaLinkResult open(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+		NovaSessionInfo *out, int timeoutMs);
+	// open(), then whether this PC may use `capability` there.
+	NovaLinkResult openFor(const char *capability, const std::string &host, uint16_t port,
+		const NovaDeviceCredential &credential, const provider::NovaIdentity &known, int timeoutMs);
 	struct Impl;
 	std::unique_ptr<Impl> impl_;
 };

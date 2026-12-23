@@ -1344,6 +1344,9 @@ void StoreController::putOnConsole(const std::string &id, const QString &name, c
 		message += QStringLiteral(" ") + tr("The console's FTP cannot set permissions: if the app does not "
 			"start (CE-107750-0), set its folder and everything in it to 777.");
 	finishInstall(id, message, false, version);
+	QMetaObject::invokeMethod(this, [this, address]() {
+		emit app_->consoleJobEnded(QString::fromStdString(address), true);
+	}, Qt::QueuedConnection);
 }
 
 // ── a store's package ───────────────────────────────────────────────────

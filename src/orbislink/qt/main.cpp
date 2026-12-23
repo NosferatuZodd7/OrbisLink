@@ -395,6 +395,10 @@ int main(int argc, char **argv)
 		[app = controller.get()]() -> const Settings & { return app->settings(); },
 		[app = controller.get()](const std::function<void(Settings &)> &change) { app->updateSettings(change); },
 		nullptr });
+#ifdef ORBISLINK_HAS_NOVA
+	QObject::connect(controller.get(), &AppController::consoleJobEnded, nova.get(),
+		[nova = nova.get()](const QString &address, bool install) { nova->jobEnded(address, install); });
+#endif
 #ifdef ORBISLINK_HAS_TRANSFER
 	// Sending a Remote Play registration to OrbisLinkTV (orbislink-transfer/1).
 	auto transfer = std::make_unique<TransferController>(controller.get());

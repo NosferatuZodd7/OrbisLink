@@ -535,6 +535,26 @@ Plate {
             }
         }
 
+        // NOVA's free space and notices, once paired.
+        Eyebrow {
+            width: body.width
+            topPadding: 8
+            visible: novaFunctions.active
+            text: qsTr("NOVA")
+        }
+        Loader {
+            id: novaFunctions
+            active: panel.hasNova && nova.built && panel.novaPaired
+            visible: active
+            width: body.width
+            sourceComponent: NovaFunctions {
+                consoleId: panel.consoleId
+                address: panel.address
+                port: panel.novaPort
+                onPairAgain: pairDialog.startForNotices(consoleId, address, port)
+                onLoadAgain: connectDialog.start("notices", consoleId, address, panel.ps5, panel.ftpPort)
+            }
+        }
         // NOVA pairing: plain positioners, as above. Its four buttons do not fit one line.
         Flow {
             width: body.width

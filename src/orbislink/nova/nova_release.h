@@ -44,6 +44,7 @@ enum class NovaSetupError
 	PortClosed,       // the ELF loader's port is closed or the console does not answer
 	WrongLoader,      // the loader took the file but NOVA did not start
 	StartedElsewhere, // a Bridge answers that this PC is not paired with (L3)
+	StillRunning,     // pairing again needs NOVA loaded again, and it still runs
 	OldElf,           // the Bridge running is older than the release sent
 	NoCode,           // NOVA did not print a pairing code on the loader connection
 	Pairing,          // the Bridge refused the pairing or the login

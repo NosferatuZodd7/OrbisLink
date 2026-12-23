@@ -9,6 +9,7 @@
 #include <nova/mock_bridge.hpp>
 
 #include <algorithm>
+#include <mutex>
 #include <string>
 
 using namespace orbislink;
@@ -17,6 +18,8 @@ namespace {
 
 struct Bridge
 {
+	std::mutex mutex;
+	std::vector<std::string> notices;
 	nova::mock::MockBridge bridge;
 	uint16_t port = 0;
 
@@ -27,9 +30,35 @@ struct Bridge
 		port = bound.value();
 	}
 
-	static nova::mock::MockBridgeConfig config()
+	NovaDeviceCredential device(nova::ScopeSet scopes)
+	{
+		const nova::DeviceCredentials made = bridge.add_device("OrbisLink", nova::ClientKind::Desktop, scopes);
+		NovaDeviceCredential credential;
+		credential.address = "127.0.0.1";
+		credential.deviceId = made.device_id;
+		credential.deviceSecret = made.device_secret;
+		credential.clientName = "OrbisLink";
+		return credential;
+	}
+	void turnOff(const std::string &id)
+	{
+		nova::Capability capability;
+		capability.id = id;
+		bridge.set_capability(capability);
+	}
+	std::vector<std::string> shown()
+	{
+		std::lock_guard<std::mutex> lock(mutex);
+		return notices;
+	}
+
+	nova::mock::MockBridgeConfig config()
 	{
 		nova::mock::MockBridgeConfig config;
+		config.on_notice = [this](const std::string &text) {
+			std::lock_guard<std::mutex> lock(mutex);
+			notices.push_back(text);
+		};
 		config.fixtures_dir = NOVA_SDK_FIXTURES;
 		config.pairing_code = "246810";
 		config.rate_limits = false;
@@ -124,6 +153,78 @@ ORBISLINK_TEST(no_bridge_is_a_transport_error)
 	CHECK(!link.pairing());
 	NovaDeviceCredential credential;
 	CHECK(!link.completePairing("246810", &credential).ok);
+}
+
+ORBISLINK_TEST(free_space_is_read_disk_by_disk_and_an_absent_or_failed_one_has_no_number)
+{
+	Bridge mock;
+	const NovaDeviceCredential credential = mock.device(nova::protocol::default_scopes(nova::ClientKind::Desktop));
+	NovaLink link;
+	std::vector<NovaDisk> disks;
+	CHECK(link.readDisks("127.0.0.1", mock.port, credential, {}, &disks).ok);
+	CHECK_EQ(disks.size(), size_t(10));
+	CHECK_EQ(disks[0].name, std::string("internal"));
+	CHECK(disks[0].state == NovaDisk::State::Space);
+	CHECK_EQ(disks[0].freeBytes, int64_t(123456789012));
+	CHECK_EQ(disks[0].totalBytes, int64_t(987654321098));
+	// Full is not absent, and over 4 GiB is not cut.
+	CHECK_EQ(disks[1].name, std::string("external"));
+	CHECK(disks[1].state == NovaDisk::State::Space);
+	CHECK_EQ(disks[1].freeBytes, int64_t(0));
+	CHECK_EQ(disks[1].totalBytes, int64_t(18000207937536));
+	CHECK(disks[2].state == NovaDisk::State::Space);
+	CHECK(disks[3].state == NovaDisk::State::Failed);
+	CHECK_EQ(disks[9].name, std::string("usb7"));
+	CHECK(disks[9].state == NovaDisk::State::Absent);
+
+	// Another provider than the one known: nothing is asked of it.
+	provider::NovaIdentity known;
+	known.helloProvider = "another";
+	disks.clear();
+	CHECK_EQ(link.readDisks("127.0.0.1", mock.port, credential, known, &disks).code, std::string("PROTOCOL_ERROR"));
+	CHECK(disks.empty());
+
+	// Turned off on the console: not asked either.
+	mock.turnOff("storage.space");
+	CHECK_EQ(link.readDisks("127.0.0.1", mock.port, credential, {}, &disks).code,
+		std::string("CAPABILITY_UNSUPPORTED"));
+	CHECK(disks.empty());
+}
+
+ORBISLINK_TEST(asking_for_the_notices_keeps_the_whole_default_set)
+{
+	Bridge mock;
+	NovaLink link;
+	CHECK(link.beginPairing("127.0.0.1", mock.port, "OrbisLink", 5000, true).ok);
+	NovaDeviceCredential credential;
+	CHECK(link.completePairing("246810", &credential).ok);
+	nova::ScopeSet wanted = nova::protocol::default_scopes(nova::ClientKind::Desktop);
+	CHECK(!wanted.has(nova::Scope::NotifyConsole));
+	wanted.add(nova::Scope::NotifyConsole);
+	CHECK(credential.grantedScopes == wanted.to_strings());
+}
+
+ORBISLINK_TEST(only_the_fixed_sentences_reach_the_console)
+{
+	Bridge mock;
+	nova::ScopeSet scopes = nova::protocol::default_scopes(nova::ClientKind::Desktop);
+	NovaLink link;
+	// Not granted: not asked.
+	CHECK_EQ(link.sendNotice("127.0.0.1", mock.port, mock.device(scopes), {}, NovaNotice::Test, false).code,
+		std::string("CAPABILITY_UNSUPPORTED"));
+	CHECK(mock.shown().empty());
+
+	scopes.add(nova::Scope::NotifyConsole);
+	const NovaDeviceCredential credential = mock.device(scopes);
+	for(const bool portuguese : { false, true })
+		// The last is no notice at all: it cannot become another text either.
+		for(const NovaNotice notice : { NovaNotice::TransferFinished, NovaNotice::InstallFinished, NovaNotice::Test,
+				static_cast<NovaNotice>(99) })
+			CHECK(link.sendNotice("127.0.0.1", mock.port, credential, {}, notice, portuguese).ok);
+	CHECK(mock.shown() == std::vector<std::string>({ "NOVA (OrbisLink): Transfer finished.",
+		"NOVA (OrbisLink): Install finished.", "NOVA (OrbisLink): Test notice.", "NOVA (OrbisLink): Test notice.",
+		"NOVA (OrbisLink): Transferência terminada.", "NOVA (OrbisLink): Instalação terminada.",
+		"NOVA (OrbisLink): Aviso de teste.", "NOVA (OrbisLink): Aviso de teste." }));
 }
 
 TEST_MAIN()

@@ -48,6 +48,9 @@ struct NovaSetupTarget
 	uint16_t loaderPort = 9021; // the jailbreak's ELF loader (nexHEN's elfldr)
 	uint16_t bridgePort = 7710;
 	std::string clientName = "OrbisLink";
+	// Pair again, asking for the notices permission too, although this PC is
+	// paired: the pairing it has is replaced only once the new one is complete.
+	bool notices = false;
 	int connectTimeoutMs = 3000;
 	int bridgeWaitMs = 20000; // for NOVA to answer once the ELF is in
 	int codeWaitMs = 10000;   // for the pairing code on the loader connection
@@ -92,7 +95,8 @@ int compareNovaVersions(const std::string &a, const std::string &b);
 // `pickedFile` (a UTF-8 path on this PC) or, when that is "", the newest
 // release; the one kept on this PC stands in for it only when GitHub cannot
 // be reached (the result says so). Already paired and answering: logs in and
-// stops there.
+// stops there (with target.notices: StillRunning, as NOVA hands out a code
+// only on the connection that loaded it).
 NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pickedFile, bool lanConfirmed,
 	const NovaSetupDeps &deps);
 

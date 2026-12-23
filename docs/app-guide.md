@@ -387,6 +387,30 @@ which version that is.
 built or trust: there is no checksum the app knows, so it is sent as it is; a
 file that is not an ELF is refused).
 
+#### Free space and notices on the TV
+
+Once paired, the *NOVA* card shows the free space of the console's internal
+disk, the external one and the USB drives plugged in. It is read as the card
+opens, with **Check again**, and once a minute while it is open; a disk that
+could not be read says so instead of showing an old number.
+
+**Tell me on the console's screen…** shows a short notice on the TV when a
+transfer or an install made by this app ends. It is off until you turn it on,
+for each console. The notice is always one of the same sentences, with no name
+of a game, a file, an account or a console, but whoever sees the TV, a recording
+or a broadcast sees it. **Send a test notice** tries it; the app knows that it
+was sent, not that it was seen.
+
+Turning it on needs a new pairing, because the first one did not ask for that
+permission. The app explains it before, and the pairing you have goes on working
+if you change your mind. A NOVA that is already running cannot give a new code:
+restart the console, run the jailbreak, and turn the switch on while the card
+says that NOVA does not answer.
+
+Both are off in NOVA itself until its settings file turns them on, and an older
+NOVA has neither; the card says which it is. Neither has been tried on a
+console: they need a hardware test.
+
 ### Sending a registration to a TV
 
 **Send the registration to a TV…** (the console selector's list) hands a

@@ -325,6 +325,8 @@ void AppController::rebuildBackends()
 			&& startsWith(asciiUpper(task.titleId), "PPSA");
 		const QString taskId = QString::fromStdString(task.id);
 		const QString titleId = QString::fromStdString(task.titleId);
+		const bool installed = task.installed();
+		const bool sent = task.state == TaskState::Completed && !installed && task.mode != TransferMode::ConsoleInstall;
 		// An upload that reached the console: the folder it went into.
 		QString landedIn;
 		// A PS5 game image put in a folder ShadowMountPlus looks in (its
@@ -341,7 +343,8 @@ void AppController::rebuildBackends()
 				imageLanded = QString::fromStdString(path);
 		}
 		life->post(
-			[this, terminal, title, message, failed, landedIn, ps5Installed, taskId, titleId, imageLanded]() {
+			[this, terminal, title, message, failed, landedIn, ps5Installed, taskId, titleId, imageLanded, installed, sent,
+				mode = task.mode]() {
 				refreshQueueModel();
 				if(ps5Installed && activeIsPs5() && !ps5Followed_.contains(taskId))
 				{
@@ -370,6 +373,13 @@ void AppController::rebuildBackends()
 					emit notify(title, message, failed);
 					emit jobFinished(title, message, failed);
 				}
+				// Files sent one by one are one transfer: its end is the last one's.
+				bool more = false;
+				if(sent && queue_)
+					for(const QueueTask &other : queue_->tasks())
+						more = more || (other.mode == mode && !other.isTerminal());
+				if(installed || (sent && !more))
+					emit consoleJobEnded(consoleAddress(), installed);
 				// The file list shows it without anyone pressing refresh.
 				if(!landedIn.isEmpty()
 					&& normalizeRemotePath(landedIn.toStdString())
@@ -633,6 +643,7 @@ bool AppController::updateConsole(const QString &oldAddress, const QString &name
 		target->type.clear();
 		target->hostId.clear();
 		target->mac.clear();
+		target->novaNotices = false;
 	}
 	const bool active = from == settings_.consoleAddress;
 	if(active)
@@ -3995,6 +4006,7 @@ void AppController::startDownload(const QString &remotePath, const QString &name
 					const QString done = tr("%1 saved to %2").arg(name, QFileInfo(localPath).path());
 					emit notify(tr("Download finished"), done, false);
 					emit jobFinished(tr("Download finished"), done, false);
+					emit consoleJobEnded(consoleAddress(), false);
 				}
 			});
 	}).detach();
