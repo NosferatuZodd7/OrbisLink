@@ -3,12 +3,15 @@
 // Pairing and login through NOVA-SDK, against the SDK's mock Bridge on a real
 // WebSocket (127.0.0.1). Not a console: the mock is fixtures, nothing more.
 
+#include "nova_stuck_bridge.h"
 #include "orbislink/nova/nova_link.h"
 #include "test_support.h"
 
 #include <nova/mock_bridge.hpp>
 
 #include <algorithm>
+#include <chrono>
+#include <functional>
 #include <mutex>
 #include <string>
 
@@ -225,6 +228,73 @@ ORBISLINK_TEST(only_the_fixed_sentences_reach_the_console)
 		"NOVA (OrbisLink): Install finished.", "NOVA (OrbisLink): Test notice.", "NOVA (OrbisLink): Test notice.",
 		"NOVA (OrbisLink): Transferência terminada.", "NOVA (OrbisLink): Instalação terminada.",
 		"NOVA (OrbisLink): Aviso de teste.", "NOVA (OrbisLink): Aviso de teste." }));
+}
+
+ORBISLINK_TEST(pings_without_end_end_every_call_in_its_time_as_silence_does)
+{
+	Bridge mock;
+	nova::ScopeSet scopes = nova::protocol::default_scopes(nova::ClientKind::Desktop);
+	scopes.add(nova::Scope::NotifyConsole);
+	const NovaDeviceCredential credential = mock.device(scopes);
+	const int limit = 500;
+	std::vector<NovaDisk> disks;
+	NovaSessionInfo session;
+	NovaDeviceCredential paired;
+	struct Case
+	{
+		const char *method; // the request left without an answer
+		std::function<NovaLinkResult(NovaLink &, uint16_t)> call;
+	};
+	const auto login = [&](NovaLink &link, uint16_t port) {
+		return link.login("127.0.0.1", port, credential, &session, limit);
+	};
+	const std::vector<Case> cases = {
+		{ "auth.login", login },
+		{ "system.getInfo", login },
+		{ "storage.getSpace",
+			[&](NovaLink &link, uint16_t port) {
+				return link.readDisks("127.0.0.1", port, credential, {}, &disks, limit);
+			} },
+		{ "console.notify",
+			[&](NovaLink &link, uint16_t port) {
+				return link.sendNotice("127.0.0.1", port, credential, {}, NovaNotice::Test, false, limit);
+			} },
+		{ "auth.pair.begin",
+			[&](NovaLink &link, uint16_t port) { return link.beginPairing("127.0.0.1", port, "OrbisLink", limit); } },
+		{ "auth.pair.complete",
+			[&](NovaLink &link, uint16_t port) {
+				CHECK(link.beginPairing("127.0.0.1", port, "OrbisLink", limit).ok);
+				return link.completePairing("246810", &paired);
+			} },
+	};
+	for(const Case &one : cases)
+	{
+		const auto run = [&](bool pings) {
+			test::StuckBridge bridge(mock.port, one.method, pings);
+			NovaLinkResult result;
+			const auto start = std::chrono::steady_clock::now();
+			{
+				NovaLink link;
+				result = one.call(link, bridge.port());
+			}
+			// The login, who answered and the request, half a second each, and a busy machine.
+			CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(5));
+			CHECK_EQ(bridge.asked(), 1);
+			return result;
+		};
+		const NovaLinkResult silent = run(false);
+		const NovaLinkResult pinged = run(true);
+		CHECK_EQ(pinged.code, silent.code);
+		CHECK_EQ(pinged.message, silent.message);
+		// readDisks: each disk has its own answer, and says so in its own row.
+		const bool space = std::string(one.method) == "storage.getSpace";
+		CHECK_EQ(pinged.code, std::string(space ? "" : "DEADLINE_EXCEEDED"));
+		if(space)
+			CHECK(disks.size() == 10 && std::all_of(disks.begin(), disks.end(), [](const NovaDisk &disk) {
+				return disk.state == NovaDisk::State::Failed;
+			}));
+	}
+	CHECK(mock.shown().empty() && !paired.valid());
 }
 
 TEST_MAIN()
