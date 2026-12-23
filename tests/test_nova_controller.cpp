@@ -26,6 +26,7 @@
 #include "fake_ftp_server.h"
 #include "fake_http_server.h"
 #include "nova_github.h"
+#include "nova_stuck_bridge.h"
 
 #include <nova/mock_bridge.hpp>
 
@@ -724,6 +725,112 @@ ORBISLINK_TEST(too_many_notices_are_said_on_the_button_and_nowhere_else)
 	CHECK(nova.noticeMessageIsError());
 	CHECK(nova.noticeMessage().contains("only a few notices a minute") && nova.noticeMessage().contains("second(s)"));
 	CHECK_EQ(console.notices().size(), size_t(3));
+}
+
+namespace {
+
+// Each request at a console that stops answering at it, all under way at once.
+struct StuckRequests
+{
+	struct Windows
+	{
+		NovaController panel { host() }, checking { host() }, asking { host() }, typing { host() };
+	};
+	test::StuckBridge login, space, notice, begin, complete;
+	std::unique_ptr<Windows> windows = std::make_unique<Windows>(); // gone before the consoles
+
+	StuckRequests(PairedConsole &console, bool pings)
+		: login(console.port, "auth.login", pings), space(console.port, "storage.getSpace", pings),
+		  notice(console.port, "console.notify", pings), begin(console.port, "auth.pair.begin", pings),
+		  complete(console.port, "auth.pair.complete", pings)
+	{
+		console.login(windows->panel);
+		console.login(windows->checking);
+		windows->panel.setNotices(kHostId, kConsole, true);
+		windows->typing.beginPairing(kHostId, kConsole, complete.port());
+		CHECK(waitFor([&]() { return windows->typing.waitingForCode(); }));
+
+		windows->panel.readDisks(kHostId, kConsole, space.port(), true);
+		windows->panel.sendTestNotice(kHostId, kConsole, notice.port());
+		windows->checking.refresh(kHostId, kConsole, login.port());
+		windows->asking.beginPairing(kHostId, kConsole, begin.port());
+		windows->typing.completePairing("246810");
+		CHECK(waitFor([&]() { return waiting() == 5; }));
+		CHECK(windows->panel.readingDisks() && windows->panel.sendingNotice() && windows->checking.busy()
+			&& windows->asking.busy() && windows->typing.busy());
+	}
+	int waiting() const
+	{
+		return login.waiting() + space.waiting() + notice.waiting() + begin.waiting() + complete.waiting();
+	}
+};
+
+} // namespace
+
+ORBISLINK_TEST(a_console_that_only_pings_is_one_that_does_not_answer)
+{
+	PairedConsole console;
+	console.pairWithNotices();
+	// A second console, that answers.
+	NovaDeviceCredential other = NovaCredentialStore(NovaCredentialStore::defaultPath()).load(kHostId, kConsole);
+	other.consoleId = "test-host-b";
+	other.address = "localhost";
+	CHECK(NovaCredentialStore(NovaCredentialStore::defaultPath()).save(other));
+	ConsoleEntry second;
+	second.address = other.address;
+	second.hostId = other.consoleId;
+	second.novaNotices = true;
+	settings.consoles.push_back(second);
+
+	const auto told = [&](bool pings) {
+		StuckRequests stuck(console, pings);
+		NovaController &panel = stuck.windows->panel;
+		NovaController &checking = stuck.windows->checking;
+		NovaController &asking = stuck.windows->asking;
+		NovaController &typing = stuck.windows->typing;
+		// 5 s each; waitFor() gives them 10.
+		CHECK(waitFor([&]() {
+			return !panel.readingDisks() && !panel.sendingNotice() && !checking.busy() && !asking.busy() && !typing.busy();
+		}));
+		CHECK(checking.sessionAddress().isEmpty() && !asking.waitingForCode() && !typing.waitingForCode());
+		QStringList texts = { checking.message(), asking.message(), typing.message(), panel.noticeMessage() };
+		CHECK(checking.messageIsError() && asking.messageIsError() && typing.messageIsError()
+			&& panel.noticeMessageIsError());
+		CHECK_EQ(panel.disks().size(), qsizetype(10));
+		for(const QVariant &disk : panel.disks())
+			CHECK(disk.toMap().value("state") == "failed" && !disk.toMap().contains("free"));
+
+		// Nothing is left busy: the next ones go out.
+		const size_t before = console.notices().size();
+		panel.sendTestNotice("test-host-b", "localhost", console.port);
+		CHECK(waitFor([&]() { return !panel.sendingNotice(); }));
+		CHECK_EQ(console.notices().size(), before + 1);
+		panel.readDisks(kHostId, kConsole, console.port, true);
+		CHECK(waitFor([&]() { return !panel.readingDisks(); }));
+		CHECK(panel.disks().first().toMap().value("state") == "space");
+		console.login(checking);
+		return texts;
+	};
+	const QStringList silent = told(false);
+	CHECK(waitFor([&]() { return console.bridge->pending_pairing_code() == std::nullopt; }));
+	const QStringList pinged = told(true);
+	CHECK(pinged == silent);
+	for(int i = 0; i < 3; ++i)
+		CHECK(pinged[i].contains("The NOVA Bridge did not answer"));
+	CHECK(pinged[3].contains("The notice was not sent"));
+}
+
+ORBISLINK_TEST(the_app_closes_while_a_console_only_pings)
+{
+	PairedConsole console;
+	console.pairWithNotices();
+	StuckRequests stuck(console, true);
+	QElapsedTimer timer;
+	timer.start();
+	stuck.windows.reset();
+	CHECK(timer.elapsed() < 1000);
+	// What was under way ends by itself too, and hangs up.
+	CHECK(waitFor([&]() { return stuck.waiting() == 0; }));
 }
 
 #else

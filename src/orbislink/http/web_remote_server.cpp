@@ -135,7 +135,9 @@ void shutdownSocket(socket_t sock)
 // `sock` does not block. What it does not take yet is offered again at least
 // every 250 ms, so that stop() is not held up by a phone that reads nothing:
 // on Windows a shutdown does not wake a waiting send, only fails the next one.
-bool sendAll(socket_t sock, const char *data, size_t size)
+// Given up after idleMs in which nothing at all was taken: a phone that never
+// reads would keep its place for good. A slow one is never cut off.
+bool sendAll(socket_t sock, const char *data, size_t size, int idleMs)
 {
 #ifdef MSG_NOSIGNAL
 	// A phone that drops the connection must not take the app with it.
@@ -144,13 +146,17 @@ bool sendAll(socket_t sock, const char *data, size_t size)
 	const int flags = 0;
 #endif
 	size_t sent = 0;
+	int64_t lastTakenMs = monotonicMillis();
 	while(sent < size)
 	{
 		const int chunk = static_cast<int>(std::min<size_t>(size - sent, 64 * 1024));
 		const int written = static_cast<int>(send(sock, data + sent, chunk, flags));
 		if(written > 0)
+		{
 			sent += static_cast<size_t>(written);
-		else if(written == 0 || !wouldBlock(lastSocketError()))
+			lastTakenMs = monotonicMillis();
+		}
+		else if(written == 0 || !wouldBlock(lastSocketError()) || monotonicMillis() - lastTakenMs >= idleMs)
 			return false;
 		else
 			waitReady(sock, monotonicMillis() + 250, true);
@@ -409,9 +415,8 @@ void sendResponse(socket_t sock, const WebRemoteServer::Config &config, int stat
 		body = value.dump();
 		type = "application/json; charset=utf-8";
 	}
-	(void)config;
 	const std::string text = renderResponse(status, type, body, {}, false);
-	sendAll(sock, text.data(), text.size());
+	sendAll(sock, text.data(), text.size(), config.bodyIdleTimeoutMs);
 }
 
 enum class HeadResult { Ok, Closed, Timeout, TooLarge, Malformed };
@@ -1058,7 +1063,7 @@ void WebRemoteServer::handleConnection(socket_t client, const std::string &peerA
 		return; // the other side went away; nothing to answer
 	const std::string text =
 		renderResponse(response.status, response.contentType, response.body, response.headers, response.headOnly);
-	sendAll(client, text.data(), text.size());
+	sendAll(client, text.data(), text.size(), config_.bodyIdleTimeoutMs);
 }
 
 bool WebRemoteServer::sessionFor(const Request &request, Session *out)

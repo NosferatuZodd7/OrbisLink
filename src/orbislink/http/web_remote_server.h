@@ -77,7 +77,7 @@ public:
 		// The login and the other small JSON requests: head and body together,
 		// from the moment the connection is taken.
 		int smallRequestTimeoutMs = 5 * 1000;
-		int bodyIdleTimeoutMs = 30 * 1000;  // silence while a body comes in
+		int bodyIdleTimeoutMs = 30 * 1000;  // silence while a body comes in, or nothing of an answer read
 		// An upload slower than this on average (over the last window, once
 		// the grace time is over) is cut off: it would hold a connection for
 		// days with a few bytes now and then.
