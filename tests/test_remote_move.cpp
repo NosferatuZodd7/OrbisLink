@@ -5,6 +5,7 @@
 // mounted folder, as a plain folder; DELE is remove(), RMD is rmdir(). A link
 // goes as a link, and what it leads to, or what is mounted, is never touched.
 #include "fake_ftp_server.h"
+#include "orbislink/common/log.h"
 #include "orbislink/ftp/remote_move.h"
 #include "test_support.h"
 
@@ -313,6 +314,27 @@ ORBISLINK_TEST(the_log_of_an_answer_has_no_path_nor_name)
 			{ "550 mnt\\usb0\\x not empty", "550 <path> not empty" } })
 		CHECK_EQ(answerShape(answer, path), shape);
 	CHECK(answerShape("550 " + std::string(5000, '.'), path).size() <= 200);
+
+	// Nor does any line of the log, the detailed one included; the message has them.
+	for(const bool later : { false, true })
+	{
+		Rig rig(true);
+		test::FakeFtpServer::Faults faults;
+		faults.machine = true;
+		faults.later = later;
+		faults.refusal = "%a (%r): PPSA99999 %w";
+		rig.server.setFaults(faults);
+		std::vector<std::string> lines;
+		Logger::instance().setLevel(LogLevel::Debug);
+		Logger::instance().setSink([&lines](LogLevel, const std::string &line) { lines.push_back(line); });
+		const FtpResult result = removeOnConsole(*rig.ftp, "/data/app", true);
+		Logger::instance().setSink(nullptr);
+		Logger::instance().setLevel(LogLevel::Info);
+		CHECK(!result.ok && result.message.find("PPSA99999") != std::string::npos);
+		CHECK(std::any_of(lines.begin(), lines.end(), [](const std::string &line) { return line.find("<path>") != std::string::npos; }));
+		for(const std::string &line : lines)
+			CHECK(line.find("/data") == std::string::npos && line.find("PPSA99999") == std::string::npos);
+	}
 }
 
 // Emptied, and then refused itself: the message does not say that nothing was touched.
