@@ -1252,6 +1252,21 @@ ORBISLINK_TEST(the_upload_limit_setting_is_clamped)
 	CHECK_EQ(Settings::fromJson(R"({"web_max_upload_mib":2048})", &ok).webMaxUploadMiB, int64_t(2048));
 }
 
+ORBISLINK_TEST(stopping_during_an_answer_does_not_end_the_app)
+{
+	// The page turned off, or the app closed, while a phone is being
+	// answered. Without protection the next send ends the whole process.
+	Fixture fixture("stop-answer");
+	fixture.server.setAssets({ { "/", { "text/html; charset=utf-8", std::string(8 * 1024 * 1024, 'x') } } });
+	socket_t slow = connectTo(fixture.server.port());
+	sendRaw(slow, fixture.request("GET", "/", ""));
+	char first = 0;
+	CHECK(recv(slow, &first, 1, 0) > 0);
+	fixture.server.stop();
+	CHECK(!fixture.server.running());
+	closeSocketHandle(slow);
+}
+
 ORBISLINK_TEST(stop_is_prompt_and_can_repeat)
 {
 	// Started and stopped over and over, with a connection open each time:

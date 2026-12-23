@@ -106,11 +106,17 @@ void shutdownSocket(socket_t sock)
 
 bool sendAll(socket_t sock, const char *data, size_t size)
 {
+#ifdef MSG_NOSIGNAL
+	// A phone that drops the connection must not take the app with it.
+	const int flags = MSG_NOSIGNAL;
+#else
+	const int flags = 0;
+#endif
 	size_t sent = 0;
 	while(sent < size)
 	{
 		const int chunk = static_cast<int>(std::min<size_t>(size - sent, 64 * 1024));
-		const int written = static_cast<int>(send(sock, data + sent, chunk, 0));
+		const int written = static_cast<int>(send(sock, data + sent, chunk, flags));
 		if(written <= 0)
 			return false;
 		sent += static_cast<size_t>(written);
