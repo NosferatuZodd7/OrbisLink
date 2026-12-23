@@ -87,7 +87,7 @@ private:
 int64_t ftpListingTime(const std::string &text, int64_t nowUnix);
 
 // What a PS1/PS2 disc is, from the converter (which this core does not
-// link): the image a cue sheet names, and the disc's platform and serial.
+// link): the images a cue sheet names, and the disc's platform and serial.
 struct DiscId
 {
 	std::string platform; // "ps1"/"ps2", empty when it is not a disc the converter reads
@@ -97,7 +97,7 @@ struct DiscId
 };
 struct DiscProbe
 {
-	std::function<std::string(const std::string &cueText)> cueTrack;
+	std::function<std::vector<std::string>(const std::string &cueText)> cueTracks;
 	std::function<DiscId(const std::string &fileName, int64_t size,
 		const std::function<bool(uint64_t offset, uint8_t *out, size_t size)> &read)> inspect;
 	// A known title for the serial ("Neon Drift"), when there is one.
@@ -188,9 +188,9 @@ private:
 };
 
 // The tracks the folder's cue sheets name (in lower case), not shown apart;
-// `trackOf` gets each cue sheet's track by the sheet's name.
+// `tracksOf` gets each cue sheet's tracks by the sheet's name.
 std::set<std::string> cueTracks(FileSource &source, const std::vector<ShelfEntry> &entries, const DiscProbe &probe,
-	std::map<std::string, std::string> *trackOf);
+	std::map<std::string, std::vector<std::string>> *tracksOf);
 
 // The things worth showing in a listing, told apart and named, in the order
 // they came: a cue sheet's track is folded into it, images and anything the
@@ -202,9 +202,9 @@ std::vector<ShelfItem> readShelf(FileSource &source, const std::vector<ShelfEntr
 // The same for one entry, with the rest of the folder around it.
 ShelfItem identify(FileSource &source, const ShelfEntry &entry, const std::vector<ShelfEntry> &siblings,
 	const DiscProbe &probe);
-// As above, with the folder already indexed (and a cue sheet's track).
+// As above, with the folder already indexed (and a cue sheet's tracks).
 ShelfItem identify(FileSource &source, const ShelfEntry &entry, const FolderIndex &folder, const DiscProbe &probe,
-	const std::string &cueTrack);
+	const std::vector<std::string> &cueTracks);
 // Only the kind, title and group, from the name: what is shown before
 // anything is read.
 ShelfItem quickItem(const ShelfEntry &entry);

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/fpkg/classics_assets.h"
 
+#include "orbislink/common/tr.h"
+#include "orbislink/fpkg/classic_converter.h"
+
 #include <filesystem>
 
 namespace orbislink::fpkg {
@@ -35,17 +38,32 @@ std::string classicsAssetPath(const std::string &key)
 
 bool hasClassicsAssets(const std::string &dir)
 {
-	std::error_code ec;
-	return !dir.empty() && fs::is_directory(fs::u8path(dir) / "emus", ec)
-		&& fs::is_regular_file(fs::u8path(dir) / "emus" / "Jak v2" / "eboot.bin", ec);
+	return emulatorsComplete(findEmulators(dir));
 }
 
 bool installClassicsAssets(const std::string &archive, const std::string &dir,
 	const TarProgress &progress, std::string *error)
 {
-	const fs::path target = fs::u8path(dir);
-	const fs::path partial = fs::u8path(dir + ".partial");
+	// "x/" would put the partial folder inside the one it replaces.
+	std::string folder = dir;
+	while(folder.size() > 1 && (folder.back() == '/' || folder.back() == fs::path::preferred_separator))
+		folder.pop_back();
+	const fs::path target = fs::u8path(folder);
+	const fs::path partial = fs::u8path(folder + ".partial");
 	std::error_code ec;
+	// What is there gets deleted: only ever the emulator files (even with some
+	// of them lost), or nothing.
+	const fs::file_status there = fs::status(fs::u8path(dir), ec);
+	bool replaceable = !fs::exists(there) || (fs::is_directory(there) && fs::is_empty(target, ec));
+	for(const char *own : {"emus", "lua_include", "ps2-configs", "ps2ids.txt", "ps1ids.txt"})
+		replaceable = replaceable || fs::exists(target / own, ec);
+	if(!replaceable)
+	{
+		if(error)
+			*error = std::string(QT_TRANSLATE_NOOP("Messages",
+				"This folder has other files in it. Choose an empty one for the emulator files")) + ": " + folder;
+		return false;
+	}
 	fs::remove_all(partial, ec);
 	fs::create_directories(partial, ec);
 	const bool ok = extractTarGz(archive,
@@ -57,7 +75,7 @@ bool installClassicsAssets(const std::string &archive, const std::string &dir,
 	if(!ok || !hasClassicsAssets(partial.u8string()))
 	{
 		if(ok && error)
-			*error = "the archive has no emulators in it";
+			*error = QT_TRANSLATE_NOOP("Messages", "the archive has no emulators in it");
 		fs::remove_all(partial, ec);
 		return false;
 	}
@@ -66,7 +84,7 @@ bool installClassicsAssets(const std::string &archive, const std::string &dir,
 	if(ec)
 	{
 		if(error)
-			*error = "could not move the emulator files into place: " + ec.message();
+			*error = std::string(QT_TRANSLATE_NOOP("Messages", "could not move the emulator files into place")) + ": " + ec.message();
 		fs::remove_all(partial, ec);
 		return false;
 	}

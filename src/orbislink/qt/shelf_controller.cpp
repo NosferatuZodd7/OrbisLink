@@ -13,7 +13,7 @@
 #include "orbislink/qt/payloads_controller.h"
 #include "orbislink/qt/translate_message.h"
 #ifdef ORBISLINK_HAS_FPKG
-#include "orbislink/fpkg/disc_scanner.h"
+#include "orbislink/fpkg/cue_sheet.h"
 #endif
 
 #include <QCollator>
@@ -482,7 +482,7 @@ library::DiscProbe ShelfController::probe() const
 {
 	library::DiscProbe probe;
 #ifdef ORBISLINK_HAS_FPKG
-	probe.cueTrack = [](const std::string &text) { return fpkg::cueImageName(text); };
+	probe.cueTracks = [](const std::string &text) { return fpkg::cueFileNames(text); };
 	probe.inspect = [](const std::string &name, int64_t size,
 						const std::function<bool(uint64_t, uint8_t *, size_t)> &read) {
 		const fpkg::DiscInfo disc = fpkg::inspectDisc(name, static_cast<uint64_t>(std::max<int64_t>(size, 0)), read);
@@ -845,8 +845,8 @@ void ShelfController::refreshSourcePreview(const Source &item)
 			});
 			return;
 		}
-		std::map<std::string, std::string> trackOf;
-		const std::set<std::string> tracks = library::cueTracks(*files, entries, discProbe, &trackOf);
+		std::map<std::string, std::vector<std::string>> tracksOf;
+		const std::set<std::string> tracks = library::cueTracks(*files, entries, discProbe, &tracksOf);
 		const library::FolderIndex folder(entries);
 		auto look = [](const ShelfItem &thing) {
 			return QVariantMap { { QStringLiteral("picture"), fileUrl(thing.pictureFile) },
@@ -876,9 +876,7 @@ void ShelfController::refreshSourcePreview(const Source &item)
 			// the rest waits until the place is opened.
 			if(!cache_->find(key, &thing) && count <= 48)
 			{
-				const auto track = trackOf.find(entry.name);
-				thing = library::identify(*files, entry, folder, discProbe,
-					track == trackOf.end() ? std::string() : track->second);
+				thing = library::identify(*files, entry, folder, discProbe, tracksOf[entry.name]);
 				findCover(&thing, cancel.get());
 				cache_->store(key, &thing);
 			}
@@ -1418,8 +1416,8 @@ void ShelfController::loadPlace()
 			});
 			return;
 		}
-		std::map<std::string, std::string> trackOf;
-		const std::set<std::string> tracks = library::cueTracks(*files, entries, discProbe, &trackOf);
+		std::map<std::string, std::vector<std::string>> tracksOf;
+		const std::set<std::string> tracks = library::cueTracks(*files, entries, discProbe, &tracksOf);
 		const library::FolderIndex folder(entries);
 		std::vector<const library::ShelfEntry *> shown;
 		for(const library::ShelfEntry &entry : entries)
@@ -1485,9 +1483,7 @@ void ShelfController::loadPlace()
 			ShelfItem &thing = items[i];
 			if(!known[i])
 			{
-				const auto track = trackOf.find(shown[i]->name);
-				thing = library::identify(*files, *shown[i], folder, discProbe,
-					track == trackOf.end() ? std::string() : track->second);
+				thing = library::identify(*files, *shown[i], folder, discProbe, tracksOf[shown[i]->name]);
 				findCover(&thing, cancel.get());
 				cache_->store(library::ShelfCache::keyOf(place, thing), &thing);
 			}
@@ -2298,9 +2294,12 @@ void ShelfController::actOn(const QVariantMap &card, const QString &action)
 	else if(action == QLatin1String("sendFile"))
 	{
 		QStringList files { path };
-		const QString track = card.value(QStringLiteral("track")).toString();
-		if(!track.isEmpty())
-			files << track;
+#ifdef ORBISLINK_HAS_FPKG
+		// A cue sheet goes with every file it names: it is no use without them.
+		if(path.endsWith(QLatin1String(".cue"), Qt::CaseInsensitive))
+			for(const std::string &track : fpkg::cueFilePaths(path.toStdString()))
+				files << QString::fromStdString(track);
+#endif
 		app_->addPaths(files, 1);
 	}
 	else if(action == QLatin1String("convert") || action == QLatin1String("convertOnly"))

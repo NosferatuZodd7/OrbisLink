@@ -224,7 +224,9 @@ find_package(OpenSSL QUIET)
 if(OpenSSL_FOUND)
 	add_library(orbislink_fpkg STATIC
 		src/orbislink/fpkg/classic_converter.cpp
+		src/orbislink/fpkg/classic_settings.cpp
 		src/orbislink/fpkg/classics_assets.cpp
+		src/orbislink/fpkg/cue_sheet.cpp
 		src/orbislink/fpkg/disc_scanner.cpp
 		src/orbislink/fpkg/fpkg_crypto.cpp
 		src/orbislink/fpkg/fpkg_keys.cpp

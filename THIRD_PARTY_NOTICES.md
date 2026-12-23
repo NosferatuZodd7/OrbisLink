@@ -11,7 +11,7 @@ repeated here:
   (AGPL-3.0), Figtree and JetBrains Mono (SIL OFL 1.1), Lucide (ISC), the
   7-Zip command-line program (GNU LGPL with the unRAR restriction),
   LibOrbisPkg (LGPL-3.0), PS4 PKG Tool (GPL-3.0), easy-ps2-fpkg, PS Classics
-  fPKG Builder, the cheat and patch repositories, the homebrew stores, and
+  fPKG Builder, PS2-Configs, the cheat and patch repositories, the homebrew stores, and
   the sources consulted for the protocols;
 - the copyright files kept inside [`third-party/`](third-party);
 - *Settings → About OrbisLink → With thanks to* in the app
@@ -48,6 +48,18 @@ list.
 GPL-3.0 code may be combined with code under the GNU AGPL-3.0 (section 13 of
 each licence); the combined work is distributed under the AGPL-3.0, with the
 GPL-3.0 terms applying to the ported parts.
+
+## Data carried by OrbisLink
+
+### PS2-Configs — Exodius/PS2-Configs, the Unlicense (public domain)
+
+https://github.com/Exodius/PS2-Configs
+
+The emulator settings and Lua scripts some PS2 games need, collected by its
+authors, are in `src/orbislink/fpkg/classic_known_games.h`, written by
+`scripts/make-classic-games.py`. The ones they marked as not tested are left
+out. The 16:9 patches are not part of OrbisLink: they are read from the
+emulator files each user downloads.
 
 ## Linked only in builds with NOVA pairing
 
