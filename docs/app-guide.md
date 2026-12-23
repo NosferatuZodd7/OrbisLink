@@ -373,7 +373,9 @@ Tick that you understand NOVA's traffic is not encrypted (home network only),
 then **Connect NOVA**: the app turns on NOVA's LAN access on the console over
 FTP (keeping a backup of its settings), sends NOVA to the jailbreak's ELF
 loader (port 9021) and pairs through that loader's connection, with no code to
-type.
+type. **Cancel** stops it while it checks and downloads, before anything on the
+console changes. After that the button is **Close**: closing the window does not
+stop it.
 
 The last checked file for each console type stays on this PC. After the
 console restarts, **Reconnect NOVA** checks it again, sends it and logs in

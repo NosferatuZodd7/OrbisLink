@@ -137,18 +137,25 @@ already has a jailbreak and pairs this PC with it in one go
   - Nothing is downloaded before the user agrees to that exact tag
     (`payload_fetch_agreed_tag`); a newer one asks again unless
     `payload_auto_update` is on for NOVA-HEN (the switch in the dialog, there
-    once a version was agreed to).
+    once a version was agreed to). An older one than the one agreed to, as when
+    that one was taken down, always asks.
   - A failed check sends nothing and no other file in its place.
 - The last checked file of each console type stays in the data folder's `nova/`:
   `nova-hen-<type>-<sha256>.elf`, and `nova-hen-<type>.json` with its tag,
   version, protocol, size and SHA-256. The note is replaced last, in one step,
   so a crash leaves the old file or the new one. Size and hash are checked again
-  before each use; a damaged one is forgotten. Connect NOVA uses it only when
+  before each use, and the hash against the one pinned for that tag; one that
+  fails is forgotten. Connect NOVA uses it only when
   GitHub cannot be reached at all, and says which version it is.
 - **Choose a file from this PC…** sends a NOVA ELF the user picks instead: it
   must start with the ELF magic (at most 64 MiB), is sent as it is (there is no
   checksum to check it against; the dialog says so) and its SHA-256 goes to the
   log. It is not kept.
+- **Cancel**, or closing the dialog, stops it while it checks and downloads:
+  nothing on the console was touched. Once it turns LAN access on it goes on to
+  its end, and the dialog says so (its button is then **Close**): stopping there
+  would leave LAN access on, or a NOVA that no one is paired with. **Remove
+  NOVA…** is never stopped halfway either.
 - Rule L3 (PROTOCOL.md §4.4): NOVA pairs only through the loader's output. The
   ELF goes to the jailbreak's ELF loader (nexHEN's `elfldr`, port 9021),
   which hands the payload's stdout back on the same connection; the app reads
@@ -183,9 +190,11 @@ already has a jailbreak and pairs this PC with it in one go
 
 Tested in `tests/test_nova_setup.cpp` against NOVA-SDK's mock Bridge behind a
 fake ELF loader, with the console's files in memory and NOVA-HEN's releases
-from a made-up GitHub (`tests/nova_github.h`); the FTP code path and the
-download from GitHub itself are build verified only. Nothing of it has run on a
-console.
+from a made-up GitHub (`tests/nova_github.h`); of the FTP code path only the
+reading of `config.json` runs in a test (`tests/test_nova_controller.cpp`, a
+fake server on this machine). Both files of NOVA-HEN's `v0.1.0-dev.1` were
+downloaded from GitHub and accepted by this code on a PC (2026-12-23, by hand:
+no test asks the internet). Nothing of it has run on a console.
 
 After every login, the hello's `provider`, and `system.getInfo`'s
 `provider.id` and protocol major when the pairing may call it, must be those
@@ -200,7 +209,7 @@ logs in and records it anew. A NOVA error code keeps its kind
 |---|---|
 | Unit tests | `tests/test_nova_probe.cpp` (hello parsing, the probe against an in-process fake Bridge, the time box, the NOVA adapter's report), `tests/test_providers.cpp` (every adapter against its payload's recorded interface, the router, and the NOVA rules of PROVIDER.md §6.2, §6.4 and §6.5) |
 | Integration | `tests/integration/run_integration.py` with `tools/mock-console/mock_console.py --nexhen --nova-port 0`: the CLI lists the NOVA Bridge and nexHEN, routes the install to nexHEN's package server, and installs a package end to end through it |
-| Connect NOVA (NOVA builds) | `tests/test_nova_setup.cpp`: the checked ELF to a fake loader, pairing from the loader's output, LAN merge with backup, closed port, wrong loader, a Bridge started elsewhere, old ELF, removal with confirmation, a picked ELF sent without a download, a picked non-ELF never sent; the release: newest chosen, PS4 and PS5 never swapped, size, hash and digest, addresses, HTTPS redirects and limits, a changed release, consent, manifest and protocol, no internet, the kept file checked again and replaced whole, reconnect offline without a new code; `tests/test_nova_controller.cpp`: the question, the agreement, the pin and the words of each outcome; `gui_connect_nova`: offered exactly in NOVA builds; `gui_connect_nova_compiled_out`: the others hold no address of NOVA-HEN's releases |
+| Connect NOVA (NOVA builds) | `tests/test_nova_setup.cpp`: the checked ELF to a fake loader, pairing from the loader's output, LAN merge with backup, closed port, wrong loader, a Bridge started elsewhere, old ELF, removal with confirmation, a picked ELF sent without a download, a picked non-ELF never sent; the release: newest chosen, PS4 and PS5 never swapped, size, hash and digest, addresses, HTTPS redirects and limits, a changed release, consent, manifest and protocol, no internet, the kept file checked again and replaced whole, reconnect offline without a new code, cancelled before the console is touched; `tests/test_nova_controller.cpp`: the question, the agreement, the pin, the words of each outcome, and Cancel; `tests/test_nova_dialog.cpp`: the dialog's button and closing it; `gui_connect_nova`: offered exactly in NOVA builds; `gui_connect_nova_compiled_out`: the others hold no address of NOVA-HEN's releases |
 | Pairing (NOVA builds) | `tests/test_nova_credentials.cpp` (per console, host-id before address, 0600 from the start), `tests/test_nova_link.cpp` and `tests/test_nova_controller.cpp` against NOVA-SDK's mock Bridge (pairing, wrong code, three wrong codes, expiry, rate limit, login, address update, forgetting); `tests/integration/run_nova_bridge.py` pairs `orbislink-cli` with NOVA-HEN's `nova-bridge-host` on its simulated platform when `-DORBISLINK_NOVA_BRIDGE_HOST=<binary>` is given |
 | CI | the `linux-nova` job checks out NOVA-SDK beside the repository at the pinned commit (`NOVA_SDK_REF`, checked against `NOVA_SDK_COMMIT`), builds with NOVA on and warnings as errors, and runs every test; the other jobs build without NOVA |
 | Real hardware | **not tested**: no real PS4/PS5 with nexHEN or a NOVA Bridge was available. The nexHEN API was taken from its source code (read as a reference, not copied). |
