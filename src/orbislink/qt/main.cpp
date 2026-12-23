@@ -143,9 +143,6 @@ int main(int argc, char **argv)
 		sigaction(SIGTERM, &action, nullptr);
 		sigaction(SIGINT, &action, nullptr);
 	}
-	// A console that drops the connection must not take the app with it:
-	// Remote Play's library sends without MSG_NOSIGNAL.
-	std::signal(SIGPIPE, SIG_IGN);
 #endif
 	// The window and taskbar icon. On Windows the file's own icon comes
 	// from the .rc resource; this is the one the running application shows.
