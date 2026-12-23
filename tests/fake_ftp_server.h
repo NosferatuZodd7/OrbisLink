@@ -53,6 +53,8 @@ public:
 		bool marksLinks = false;
 		bool keepsLinks = false;   // DELE of a link refused
 		bool ownWords = false;     // a refused DELE or RMD does not say why
+		bool bothWords = false;    // or says two reasons at once
+		bool namesPath = false;    // a refused DELE or RMD repeats the path
 		bool later = false;        // a refused DELE or RMD answers 450, not 550
 		// As ps4-ftp: DELE is unlink(), which takes no folder, not even an empty
 		// one; RMD says it is not empty, or only that it could not.
@@ -645,7 +647,8 @@ private:
 				if(faults.ps4 && !why.empty())
 					why = verb == "DELE" ? "Could not delete the file." : why == "Directory not empty"
 						? "Directory is not empty." : "Could not delete the directory.";
-				const std::string answer = why.empty() ? "250 deleted" : (faults.later ? "450 " : "550 ") + (faults.ownWords ? std::string("no") : why);
+				const std::string answer = why.empty() ? "250 deleted" : (faults.later ? "450 " : "550 ")
+					+ (faults.namesPath ? path + ": " : std::string()) + (faults.ownWords ? "no" : faults.bothWords ? "Not a directory, or not empty" : why);
 				if(!why.empty())
 					refusals_.push_back(verb + " " + path + ": " + answer);
 				reply(client, answer);
