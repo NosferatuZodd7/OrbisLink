@@ -258,6 +258,26 @@ ORBISLINK_TEST(a_folder_that_only_looks_empty_says_what_may_be_in_it)
 	}
 }
 
+// Emptied, and then refused itself: the message does not say that nothing was touched.
+ORBISLINK_TEST(a_folder_refused_after_what_was_in_it_went_says_so)
+{
+	const std::string why = "What was in it was deleted, but the console did not delete the folder itself: /data/one "
+		"(550 Operation not permitted)";
+	for(const bool move : { false, true })
+	{
+		Rig rig(true);
+		rig.set(&test::FakeFtpServer::Faults::keepsFolders);
+		rig.server.makeFolder("/data/one");
+		rig.server.putFile("/data/one/one.bin", "one");
+		const FtpResult result = move ? moveOnConsole(*rig.ftp, "/data/one", "/usb/one", kScratch)
+									  : removeOnConsole(*rig.ftp, "/data/one", true);
+		CHECK(!result.ok);
+		CHECK_EQ(result.message, (move ? "Copied, but the original could not be deleted: " : "") + why);
+		CHECK(!rig.server.hasFile("/data/one/one.bin"));
+		CHECK_EQ(rig.server.hasFile("/usb/one/one.bin"), move);
+	}
+}
+
 ORBISLINK_TEST(an_answer_that_does_not_say_what_it_is_stops_it)
 {
 	Rig rig(true);
@@ -339,7 +359,9 @@ ORBISLINK_TEST(an_answer_with_no_path_or_the_one_asked_is_understood)
 {
 	for(const std::string refusal : { "%w", "%w.", "%a: %w", "%a/: %w", "%w: %a", "%w: %a/", "%w (%a)", "%a: %w (39)",
 			"\"%a\": %w", "'%a/' %w", "RMD %a: %w: %a", "Cannot remove %a: %w", "`%a': %w", "%a - %w", "Can't remove %a, %w",
-			"%a: %w (os error 39)", "%w (os error 39)", "ENOTEMPTY: %w, rmdir '%a'" })
+			"%a: %w (os error 39)", "%w (os error 39)", "ENOTEMPTY: %w, rmdir '%a'",
+			"Could not delete dir %a: remove %a: %w", "Directory delete failed: remove %a: %w", "[Errno 39] %w: '%a'", "%w: %a.",
+			"Can't remove directory: %w" })
 		for(const bool ps4 : { false, true })
 		{
 			const auto start = [&](Rig &rig) {
@@ -378,11 +400,12 @@ ORBISLINK_TEST(an_answer_with_no_path_or_the_one_asked_is_understood)
 ORBISLINK_TEST(an_answer_about_another_path_is_none_and_says_what_to_do)
 {
 	const auto elsewhere = [](const FtpResult &result) {
-		return !result.ok && result.message.find("The console's answer seems to be about another path") == 0
-			&& result.message.find("Open the folder by its real path and delete, move or change it there") != std::string::npos;
+		return !result.ok && result.message.find("The console's answer may be about another path") == 0
+			&& result.message.find("open the folder by its real path and delete, move or change it there") != std::string::npos;
 	};
 	for(const std::string drive : { "/mnt/not empty", "/mnt/not a directory", "/mnt/usual", "/data/drive2", "/data/drive 2" })
-		for(const std::string refusal : { "%r: %w", "%r/: %w", "%w: %r", "\"%r\": %w", "%r: %w: %a" })
+		for(const std::string refusal : { "%r: %w", "%r/: %w", "%w: %r", "\"%r\": %w", "%r: %w: %a",
+				"%r: Operation not permitted" })
 		{
 			Rig rig(true);
 			rig.refuseWith(refusal);
@@ -419,7 +442,8 @@ ORBISLINK_TEST(an_answer_about_another_path_is_none_and_says_what_to_do)
 ORBISLINK_TEST(a_path_that_only_starts_like_the_one_asked_is_another)
 {
 	for(const std::string real : { "/data/one2", "/data/one 2", "/data/one-old", "/data/one.old", "/data/one/2", "/data/One", "/x/data/one",
-			"/data/one: Two", "/data/one, Two", "/data/one - Two", "/data/one' old", "/data/one: 2", "/data/one (2)", "/data/one directory" })
+			"/data/one: Two", "/data/one, Two", "/data/one - Two", "/data/one' old", "/data/one: 2", "/data/one (2)", "/data/one directory",
+			"/data/one'", "mnt/usb0/games", "data/one", "mnt\\games", "games", "%2Fmnt%2Fgames" })
 		for(const std::string refusal : { "%r: %w", "%r/: %w", "'%r': %w", "%w: %r", "%w (%r)", "Cannot remove %r: %w", "ENOTEMPTY: %w, rmdir '%r'" })
 		{
 			Rig rig(true);
@@ -427,10 +451,31 @@ ORBISLINK_TEST(a_path_that_only_starts_like_the_one_asked_is_another)
 			rig.server.putFile("/data/one/one.bin", "one");
 			rig.refuseWith(refusal, real);
 			const FtpResult result = removeOnConsole(*rig.ftp, "/data/one", true);
-			CHECK(!result.ok && result.message.find("The console's answer seems to be about another path") == 0);
+			CHECK(!result.ok && result.message.find("The console's answer may be about another path") == 0);
 			CHECK(!moveOnConsole(*rig.ftp, "/data/one", "/usb/one", kScratch).ok);
 			CHECK(rig.server.hasFile("/data/one/one.bin"));
 			CHECK(!rig.server.hasFolder("/usb/one"));
+		}
+}
+
+// A real link, to a folder whose name goes on from the link's own, at a server that goes through it by itself.
+ORBISLINK_TEST(a_link_named_like_the_start_of_where_it_leads_keeps_what_is_there)
+{
+	for(const std::string real : { "/data/Ratchet: Deadlocked", "/data/Ratchet 2", "/data/Ratchet - Gladiator", "/mnt/usb0/Ratchet" })
+		for(const std::string refusal : { "%r: %w", "%w: %r", "'%r': %w", "ENOTEMPTY: %w, rmdir '%r'", "Could not delete dir %r: remove %r: %w" })
+		{
+			Rig rig(true);
+			rig.set(&test::FakeFtpServer::Faults::entersLinks);
+			rig.refuseWith(refusal);
+			rig.server.makeFolder(real);
+			rig.server.putFile(real + "/save.bin", "save");
+			rig.server.putLink("/data/Ratchet", real);
+			for(const FtpResult &result : { removeOnConsole(*rig.ftp, "/data/Ratchet", true),
+					moveOnConsole(*rig.ftp, "/data", "/usb/data", kScratch) })
+				CHECK(!result.ok && result.message.find("The console's answer may be about another path") != std::string::npos);
+			CHECK_EQ(rig.server.file(real + "/save.bin"), std::string("save"));
+			CHECK(!rig.server.hasFolder("/usb/data"));
+			CHECK(rig.server.hasLink("/data/Ratchet"));
 		}
 }
 
@@ -459,11 +504,13 @@ ORBISLINK_TEST(the_path_asked_for_in_a_sentence_is_understood)
 // "Device busy" about a mounted folder whose real name has the words, said in every way a name can hide in it.
 ORBISLINK_TEST(the_words_in_a_real_name_are_never_the_reason)
 {
-	for(const std::string refusal : { "\\mnt\\not empty\\app: Device busy", "Device busy: \\mnt\\not empty", "\\mnt\\usual: Directory not empty", "/data/one: Resource in use: not empty",
+	for(const std::string &refusal : std::vector<std::string> { "\\mnt\\not empty\\app: Device busy", "Device busy: \\mnt\\not empty", "\\mnt\\usual: Directory not empty", "/data/one: Resource in use: not empty",
 			"/data/one not empty: Device busy", "/data/one: not empty: Device busy", "Device busy: /data/one: not empty",
 			"not empty: Device busy", "Device busy: not empty", "not empty: Operation not permitted",
 			"%2Fmnt%2Fnot empty: Device busy", "/data/data/one/one not empty/data/one: Device busy",
-			"x/data/one: Directory not empty", "not/data/one empty: Device busy", "not empty \xc3\xa9: 16" })
+			"x/data/one: Directory not empty", "not/data/one empty: Device busy", "not empty \xc3\xa9: 16",
+			"\x01: Directory not empty", "Input/output error", "Remove failed: Directory not empty",
+			"Directory not empty (" + std::string(300, '1') + ")" })
 	{
 		Rig rig(true);
 		rig.server.makeFolder("/data/one");

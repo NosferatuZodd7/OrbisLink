@@ -119,10 +119,11 @@ public:
 	// nothing else: "not empty" is a real folder (Full), "not a directory" a
 	// link. A mounted folder is refused as busy; that, and any other answer, is
 	// Unsure, and nothing in it may be touched. So is any answer about a path
-	// with those words in it, or that names another path. `why` says it, and where; of a
-	// Full one, for whoever has already deleted all that is listed in it.
+	// with those words in it, or in no form servers are known to use: it may be
+	// about another path. `why` says it, and where; of a Full one, or `emptied`,
+	// for whoever has already deleted all that is listed in it.
 	enum class FolderIs { Full, Gone, Link, Unsure };
-	FolderIs askFolder(const std::string &remotePath, FtpResult *why);
+	FolderIs askFolder(const std::string &remotePath, FtpResult *why, bool emptied = false);
 	// Deletes what a listing calls a folder, when it is a link (as a link: DELE,
 	// which never takes a folder with something in it) or an empty folder.
 	// Refused with `full`, it is a real folder: only then may the caller delete

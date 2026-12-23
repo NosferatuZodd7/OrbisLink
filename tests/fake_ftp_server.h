@@ -52,6 +52,8 @@ public:
 		// other. With this, as a server that uses lstat() lists it.
 		bool marksLinks = false;
 		bool keepsLinks = false;   // DELE of a link refused
+		bool keepsFolders = false; // an empty folder refused too, as in one the server may not write to
+		bool entersLinks = false;  // DELE and RMD of a link are of where it leads: a server that resolves paths itself
 		bool ownWords = false;     // a refused DELE or RMD does not say why
 		bool bothWords = false;    // or says two reasons at once
 		// How a refused DELE or RMD says it: "%w" is the reason, "%a" the path as
@@ -316,7 +318,7 @@ private:
 			|| std::any_of(links_.begin(), links_.end(), [&](const auto &entry) { return inside(entry.first); })
 			|| std::any_of(folders_.begin(), folders_.end(), inside))
 			return rmdir ? "Directory not empty" : "Operation not permitted";
-		if(faults_.ps4 && !rmdir)
+		if(faults_.keepsFolders || (faults_.ps4 && !rmdir))
 			return "Operation not permitted";
 		folders_.erase(path);
 		return "";
@@ -647,6 +649,11 @@ private:
 			}
 			else if(verb == "DELE" || verb == "RMD")
 			{
+				if(faults.entersLinks)
+				{
+					path = throughLinks(path + "/");
+					path.pop_back();
+				}
 				std::lock_guard<std::mutex> lock(mutex_);
 				std::string why = deleted(path, verb == "RMD");
 				const bool refused = !why.empty();
