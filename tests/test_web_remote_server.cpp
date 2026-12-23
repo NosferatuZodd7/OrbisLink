@@ -1312,6 +1312,55 @@ ORBISLINK_TEST(stopping_during_an_answer_does_not_end_the_app)
 	closeSocketHandle(slow);
 }
 
+ORBISLINK_TEST(a_phone_that_reads_nothing_gives_its_place_back)
+{
+	WebRemoteServer::Config config;
+	config.bodyIdleTimeoutMs = 1000;
+	config.maxConnectionsPerClient = 1;
+	Fixture fixture("reads-nothing", config);
+	const std::string page(8 * 1024 * 1024, 'x'); // more than the sockets hold
+	fixture.server.setAssets({ { "/", { "text/html; charset=utf-8", page } } });
+	const std::string ask = fixture.request("GET", "/", "");
+	socket_t stuck = connectTo(fixture.server.port());
+	sendRaw(stuck, ask);
+	char first = 0;
+	CHECK(recv(stuck, &first, 1, 0) > 0);
+	CHECK_EQ(rawRequest(fixture.server.port(), ask).status, 503);
+	const auto started = std::chrono::steady_clock::now();
+	int status = 503;
+	while(status != 200 && millisSince(started) < 10 * 1000)
+	{
+		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+		status = rawRequest(fixture.server.port(), ask).status;
+	}
+	CHECK_EQ(status, 200);
+	closeSocketHandle(stuck);
+
+	// Slow is not the same: read little by little, for longer than the limit
+	// in all, the page arrives whole.
+	const auto slowStarted = std::chrono::steady_clock::now();
+	socket_t slow = connectTo(fixture.server.port());
+	sendRaw(slow, ask);
+	std::vector<char> piece(64 * 1024);
+	size_t arrived = 0;
+	size_t nextPause = 0;
+	for(;;)
+	{
+		const int got = static_cast<int>(recv(slow, piece.data(), static_cast<int>(piece.size()), 0));
+		if(got <= 0)
+			break;
+		arrived += static_cast<size_t>(got);
+		if(arrived >= nextPause)
+		{
+			std::this_thread::sleep_for(std::chrono::milliseconds(150));
+			nextPause += 512 * 1024;
+		}
+	}
+	closeSocketHandle(slow);
+	CHECK(arrived > page.size());
+	CHECK(millisSince(slowStarted) > config.bodyIdleTimeoutMs);
+}
+
 ORBISLINK_TEST(stop_is_prompt_and_can_repeat)
 {
 	// Started and stopped over and over, with a connection open each time:
