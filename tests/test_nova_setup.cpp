@@ -299,7 +299,7 @@ ORBISLINK_TEST(a_nova_elf_picked_on_this_pc_is_sent_and_paired_without_a_downloa
 	FakeLoader loader(setup.target.bridgePort, true);
 	setup.target.loaderPort = loader.port;
 	const NovaSetupResult result = connectNova(setup.target, picked, true, setup.deps());
-	CHECK(result.ok());
+	CHECK_EQ(result.detail, std::string());
 	CHECK_EQ(setup.downloads, 0);
 	CHECK(loader.received() == kElf);
 	CHECK(setup.paired());
@@ -341,7 +341,7 @@ ORBISLINK_TEST(connects_lan_on_sends_the_checked_elf_and_pairs_through_the_loade
 	FakeLoader loader(setup.target.bridgePort, true);
 	setup.target.loaderPort = loader.port;
 	const NovaSetupResult result = connectNova(setup.target, testRelease(), true, setup.deps());
-	CHECK(result.ok());
+	CHECK_EQ(result.detail, std::string());
 	CHECK_EQ(result.bridgeVersion, std::string("0.1.0-mock"));
 	CHECK(loader.received() == kElf);
 	CHECK(setup.paired());
@@ -365,7 +365,7 @@ ORBISLINK_TEST(an_existing_config_is_backed_up_and_merged_not_replaced)
 	setup.console.files[kNovaConfigPath] = before;
 	FakeLoader loader(setup.target.bridgePort, true);
 	setup.target.loaderPort = loader.port;
-	CHECK(connectNova(setup.target, testRelease(), true, setup.deps()).ok());
+	CHECK_EQ(connectNova(setup.target, testRelease(), true, setup.deps()).detail, std::string());
 	CHECK_EQ(setup.console.files[kNovaConfigBackupPath], before);
 	const nlohmann::json after = configOf(setup.console);
 	CHECK(after["bridge"]["lan_enabled"] == true);
@@ -447,7 +447,7 @@ ORBISLINK_TEST(an_older_bridge_than_the_release_is_an_old_elf)
 	Setup setup;
 	FakeLoader loader(setup.target.bridgePort, true);
 	setup.target.loaderPort = loader.port;
-	CHECK(connectNova(setup.target, testRelease(), true, setup.deps()).ok());
+	CHECK_EQ(connectNova(setup.target, testRelease(), true, setup.deps()).detail, std::string());
 	NovaElfRelease newer = testRelease();
 	newer.version = "0.2.0";
 	const NovaSetupResult result = connectNova(setup.target, newer, true, setup.deps());
@@ -459,12 +459,12 @@ ORBISLINK_TEST(reconnect_after_a_restart_sends_the_elf_and_logs_in_without_a_new
 	Setup setup;
 	FakeLoader loader(setup.target.bridgePort, true);
 	setup.target.loaderPort = loader.port;
-	CHECK(connectNova(setup.target, testRelease(), true, setup.deps()).ok());
+	CHECK_EQ(connectNova(setup.target, testRelease(), true, setup.deps()).detail, std::string());
 	const std::string pairing = NovaCredentialStore(setup.credentials).load(setup.target.consoleId, "").deviceId;
 	const int writes = setup.console.writes;
 	loader.restart();
 	const NovaSetupResult result = reconnectNova(setup.target, testRelease(), setup.deps());
-	CHECK(result.ok());
+	CHECK_EQ(result.detail, std::string());
 	CHECK_EQ(loader.connections(), 2);
 	CHECK(loader.received() == kElf);
 	CHECK_EQ(setup.console.writes, writes); // LAN was already on
@@ -473,7 +473,7 @@ ORBISLINK_TEST(reconnect_after_a_restart_sends_the_elf_and_logs_in_without_a_new
 
 	// Connect NOVA after a restart does the same, through the saved pairing.
 	loader.restart();
-	CHECK(connectNova(setup.target, testRelease(), true, setup.deps()).ok());
+	CHECK_EQ(connectNova(setup.target, testRelease(), true, setup.deps()).detail, std::string());
 	CHECK_EQ(loader.connections(), 3);
 	CHECK_EQ(NovaCredentialStore(setup.credentials).load(setup.target.consoleId, "").deviceId, pairing);
 }
@@ -490,14 +490,14 @@ ORBISLINK_TEST(remove_nova_needs_confirmation_then_forgets_everything)
 	Setup setup;
 	FakeLoader loader(setup.target.bridgePort, true);
 	setup.target.loaderPort = loader.port;
-	CHECK(connectNova(setup.target, testRelease(), true, setup.deps()).ok());
+	CHECK_EQ(connectNova(setup.target, testRelease(), true, setup.deps()).detail, std::string());
 	setup.console.files[kNovaDevicesPath] = "{\"devices\":[]}";
 
 	CHECK(removeNova(setup.target, false, setup.deps()).error == NovaSetupError::NotConfirmed);
 	CHECK(setup.console.files.count(kNovaDevicesPath) == 1);
 	CHECK(setup.paired());
 
-	CHECK(removeNova(setup.target, true, setup.deps()).ok());
+	CHECK_EQ(removeNova(setup.target, true, setup.deps()).detail, std::string());
 	CHECK(setup.console.files.count(kNovaDevicesPath) == 0);
 	CHECK(configOf(setup.console)["bridge"]["lan_enabled"] == false);
 	CHECK(nlohmann::json::parse(setup.console.files[kNovaConfigBackupPath])["bridge"]["lan_enabled"] == true);
