@@ -107,11 +107,17 @@ const char *kPayloadSays =
 	"version 1.0\n"
 	"done\n";
 
+// The tests' own entries, so the rule is tested in builds without the app's
+// (ORBISLINK_WITH_PAYLOAD_FETCH off) too.
+constexpr payloads::OfficialTool kTitanCore { "TITAN-CORE", "https://github.com/devchmod/TITAN-CORE", "", "", "GPL-3.0",
+	"", "", "" };
+constexpr payloads::OfficialTool kKstuffLite { "kstuff-lite", "https://github.com/EchoStretch/kstuff-lite", "", "", "",
+	"", "", "" };
+
 } // namespace
 
 ORBISLINK_TEST(titan_core_comes_from_its_release_with_its_checksum)
 {
-	using payloads::kTitanCore;
 	const std::string release = R"({"tag_name":"v1.0.0","published_at":"2026-11-16T10:00:00Z",)"
 		R"("html_url":"https://github.com/devchmod/TITAN-CORE/releases/tag/v1.0.0","assets":[)"
 		R"({"name":"TITAN-CORE-v1.0.elf","browser_download_url":"https://github.com/devchmod/TITAN-CORE/releases/download/v1.0.0/TITAN-CORE-v1.0.elf"},)"
@@ -139,7 +145,6 @@ ORBISLINK_TEST(titan_core_comes_from_its_release_with_its_checksum)
 
 ORBISLINK_TEST(kstuff_lite_comes_only_from_its_own_release_with_a_known_checksum)
 {
-	using payloads::kKstuffLite;
 	const std::string base = "https://github.com/EchoStretch/kstuff-lite/releases/download/v1.11/";
 	const std::string release = R"({"tag_name":"v1.11","published_at":"2026-09-20T16:36:39Z",)"
 		R"("html_url":"https://github.com/EchoStretch/kstuff-lite/releases/tag/v1.11","assets":[)"
@@ -302,7 +307,6 @@ ORBISLINK_TEST(kstuff_lite_comes_only_from_its_own_release_with_a_known_checksum
 // (unless its automatic updates are on) and gets its own.
 ORBISLINK_TEST(a_release_whose_file_changed_since_first_use_is_refused)
 {
-	using payloads::kKstuffLite;
 	const auto releaseOf = [](const std::string &tag, const std::string &bytes) {
 		const std::string at = "https://github.com/EchoStretch/kstuff-lite/releases/download/" + tag + "/kstuff.elf";
 		payloads::CatalogPayload payload;

@@ -297,6 +297,10 @@ endif()
 
 target_compile_definitions(orbislink_core PUBLIC
 	ORBISLINK_REPOSITORY_STRING="${ORBISLINK_REPOSITORY}")
+if(ORBISLINK_WITH_PAYLOAD_FETCH)
+	# PUBLIC: the core, the window and the tests see one value.
+	target_compile_definitions(orbislink_core PUBLIC ORBISLINK_HAS_PAYLOAD_FETCH=1)
+endif()
 target_include_directories(orbislink_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(orbislink_core PUBLIC CURL::libcurl Threads::Threads)
 
@@ -430,9 +434,6 @@ if(ORBISLINK_BUILD_GUI)
 			set_source_files_properties(src/orbislink/qt/shadowmount_selftest.cpp PROPERTIES
 				INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/tests")
 			target_compile_definitions(orbislink-gui PRIVATE ORBISLINK_HAS_SHADOWMOUNT=1)
-		endif()
-		if(ORBISLINK_WITH_PAYLOAD_FETCH)
-			target_compile_definitions(orbislink-gui PRIVATE ORBISLINK_HAS_PAYLOAD_FETCH=1)
 		endif()
 		if(TARGET orbislink_store)
 			target_sources(orbislink-gui PRIVATE src/orbislink/qt/store_controller.cpp

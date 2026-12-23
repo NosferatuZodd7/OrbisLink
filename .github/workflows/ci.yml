@@ -102,6 +102,16 @@ jobs:
           ctest --test-dir build -R '^gui_payload_fetch(_compiled_out)?$' --no-tests=error --output-on-failure \
             | tee payload-fetch.log
           grep -Eq '100% tests passed(, 0 tests failed)? out of 2$' payload-fetch.log
+      # The same in a Debug build, where no optimiser drops an unused address:
+      # only the window is built, without Remote Play.
+      - name: A Debug build without the option has none of it either
+        run: |
+          cmake -S . -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DORBISLINK_WITH_PAYLOAD_FETCH=OFF \
+            -DORBISLINK_ENABLE_STREAM=OFF
+          cmake --build build-debug --target orbislink-gui
+          ctest --test-dir build-debug -R '^gui_payload_fetch(_compiled_out)?$' --no-tests=error --output-on-failure \
+            | tee payload-fetch-debug.log
+          grep -Eq '100% tests passed(, 0 tests failed)? out of 2$' payload-fetch-debug.log
       # With a layout report beside each capture: the step fails on any
       # fault (a control covered, cut or past its card, cut text...) that
       # tests/layout-known-faults.txt does not list (check-layout-reports.py).

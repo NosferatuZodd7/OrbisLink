@@ -62,6 +62,10 @@ struct OfficialTool
 	const char *pinnedSums;
 };
 
+#ifdef ORBISLINK_HAS_PAYLOAD_FETCH
+// The tools offered, in builds with ORBISLINK_WITH_PAYLOAD_FETCH only: a
+// build without it has none of their addresses, whatever its build type.
+
 // Titan Core (devchmod/TITAN-CORE, GPL-3.0): starts installed PS5 fake
 // packages on firmware 12.00–13.60, where kstuff alone does not.
 constexpr OfficialTool kTitanCore { "TITAN-CORE", "https://github.com/devchmod/TITAN-CORE",
@@ -80,6 +84,7 @@ constexpr OfficialTool kKstuffLite { "kstuff-lite", "https://github.com/EchoStre
 	"Kernel patches that let PS5 fake packages (fPKG) run. Experimental.",
 	"", "" };
 constexpr const OfficialTool *kOfficialTools[] = { &kTitanCore, &kKstuffLite };
+#endif
 
 // The release as GitHub describes it, and its checksums file ("" when it
 // has none): the entry for its .elf, checksum included — from the checksums
