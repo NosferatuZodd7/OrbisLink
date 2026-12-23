@@ -170,6 +170,15 @@ Item {
         // A disc's own settings, over its details: a PS2's, and a PS1's.
         "game-settings": [2500, function () { discSettings("ps2") }],
         "game-settings-ps1": [2500, function () { discSettings("ps1") }],
+        // A long paste with a line that is refused: Done stays clear of it, with why.
+        "game-settings-lines": [2500, function () {
+            discSettings("ps2")
+            var lines = first(function (o) { return o.placeholderText === "--option=value" })
+            lines.forceActiveFocus()
+            lines.text = new Array(30).fill("--example=1").join("\n") + "\nnot an option"
+            lines.cursorPosition = lines.text.length
+            press(function (o) { return o.text === "Done" || o.text === "Concluído" }, first("ClassicSettings"))
+        }],
         "captures": [2500, function () { first("TabBar", first("GamesView")).currentIndex = 2 }],
         "library-place": [4000, function () { openPlace("console-library") }],
         "library-details": [4000, function () { openPlace("console-library") },

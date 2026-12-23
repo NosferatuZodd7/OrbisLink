@@ -151,6 +151,7 @@ RowLayout {
             clip: true
             contentWidth: width
             contentHeight: body.implicitHeight
+            onContentHeightChanged: lines.follow()
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
@@ -256,6 +257,15 @@ RowLayout {
                     padding: Theme.space3
                     wrapMode: TextArea.WrapAnywhere
                     selectByMouse: true
+                    // The line being written stays in sight.
+                    onCursorRectangleChanged: follow()
+                    function follow() {
+                        if (!activeFocus)
+                            return
+                        var top = y + cursorRectangle.y - padding
+                        var bottom = y + cursorRectangle.y + cursorRectangle.height + padding
+                        flick.contentY = Math.max(bottom - flick.height, Math.min(top, flick.contentY))
+                    }
                     background: Rectangle {
                         color: Theme.surfaceSunken
                         // A field's edit edge, as StyledField draws it.
