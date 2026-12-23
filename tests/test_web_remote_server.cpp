@@ -1008,6 +1008,26 @@ ORBISLINK_TEST(an_answered_connection_never_keeps_its_device_out)
 		closeSocketHandle(sock);
 }
 
+ORBISLINK_TEST(a_refused_connection_reads_why_even_when_it_asks_late)
+{
+	// Closed at once with the request unread, the answer could be lost: the
+	// phone then showed a network error instead of what to do.
+	WebRemoteServer::Config config;
+	config.maxConnectionsPerClient = 1;
+	Fixture fixture("late", config);
+	socket_t held = connectTo(fixture.server.port());
+	for(int i = 0; i < 5; ++i)
+	{
+		socket_t refused = connectTo(fixture.server.port());
+		std::this_thread::sleep_for(std::chrono::milliseconds(20));
+		sendRaw(refused, fixture.request("GET", "/", ""));
+		std::this_thread::sleep_for(std::chrono::milliseconds(20));
+		CHECK_EQ(readResponse(refused).status, 503);
+		closeSocketHandle(refused);
+	}
+	closeSocketHandle(held);
+}
+
 ORBISLINK_TEST(an_upload_under_way_never_gives_its_place)
 {
 	WebRemoteServer::Config config;
