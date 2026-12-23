@@ -113,7 +113,7 @@ byte for byte). In order:
 | 1 | `GET /state` on the installer port (PS4 12800, PS5 9090; here the port is the user's setting), answered with nexHEN's queue | nexHEN runs; its package server is the installer |
 | 2 | PS5 only: etaHEN's DPI v2 page on 12800 | etaHEN runs; DPI v2 is the installer |
 | 3 | PS4 only: `POST /api/is_exists` `{"title_id":"CUSA00000"}` on the installer port, answered in the Remote Package Installer's form (a reading, in spite of the POST) | the Remote Package Installer is the installer. The jailbreak is GoldHEN only with GoldHEN's greeting, or with its folder and no other jailbreak's; otherwise it is not known which: other jailbreaks run that app too, nexHEN among them |
-| 4 | An FTP greeting that names GoldHEN or etaHEN (`ftpsrv` names none: several run it); on a PS5, an FTP server on 1337 | the jailbreak's name; no installer answers |
+| 4 | An FTP greeting that names GoldHEN or etaHEN (`ftpsrv` names none: several run it); on a PS5, an FTP server that greets on 1337 | the jailbreak's name; no installer answers |
 | 5 | None of these: the folders in `/data` (`GoldHEN`, `etaHEN`, `nexHEN`) | nothing about what runs now. One folder gives its name, said to be by its folder only; several, or none: not known which |
 
 - nexHEN's queue comes first because only its daemon serves it; a greeting is a
@@ -138,7 +138,9 @@ pages, the store and the payloads page all use its answer. For the console in
 use that is every status check (10 s), so another jailbreak after a restart
 changes the name, the installer and the rest with it; an install also checks
 that its installer still answers as itself before it is sent. The other
-consoles are asked when their FTP comes back, then at most once a minute.
+consoles are asked when their FTP comes back, then at most once a minute; when
+the FTP port is open but sends no greeting, only their installers can say it,
+and the old name is dropped 90 s after the last answer.
 `/data` is listed at most once a minute, and only when nothing names the
 jailbreak.
 

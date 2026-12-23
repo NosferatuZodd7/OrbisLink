@@ -969,6 +969,22 @@ ORBISLINK_TEST(the_table_of_jailbreak_cases)
 	CHECK_EQ(cases, 25);
 }
 
+// etaHEN's port and DPI v2 count only on a PS5, and the port only when an FTP
+// server greets there: in rest mode it may stay open with nothing behind it.
+ORBISLINK_TEST(an_open_1337_without_a_greeting_is_not_etahen)
+{
+	JailbreakSigns signs;
+	signs.ps5 = true;
+	signs.ftpPort = 1337;
+	CHECK(tellJailbreak(signs).name.empty());
+	signs.greeting = "220 FTP server ready";
+	CHECK_EQ(tellJailbreak(signs).name, std::string("etaHEN"));
+	signs.ps5 = false;
+	signs.etaHen = true;
+	CHECK(tellJailbreak(signs).name.empty());
+	CHECK(tellJailbreak(signs).installer.empty());
+}
+
 ORBISLINK_TEST(an_answer_in_no_known_form_is_no_answer)
 {
 	std::mutex mutex;

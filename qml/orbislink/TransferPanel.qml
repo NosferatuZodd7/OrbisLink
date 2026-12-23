@@ -552,15 +552,12 @@ Item {
                 }
                 Text {
                     Layout.fillWidth: true
-                    // A PS5's installer is a payload (Prospero Manager) or
-                    // an etaHEN setting (DPI v2), not an app to open.
+                    // Low window: the list keeps its room, and the window that
+                    // opened as the wait began says how.
                     text: !app.waitingForInstaller
                           ? (app.pauseReason.length > 0 ? app.pauseReason : qsTr("Queue paused."))
-                          : app.installsFromConsole
-                            ? qsTr("Waiting for an installer: in Payloads, press ▶ on Prospero Manager, or turn "
-                                   + "on etaHEN's DPI v2. The install starts by itself.")
-                            : qsTr("Waiting for the console's installer: the install starts by itself once it answers.")
-                              + "\n" + app.installerWays
+                          : qsTr("Waiting for the console's installer: the install starts by itself once it answers.")
+                            + (root.height < 560 ? "" : "\n" + app.installerWays)
                     color: Theme.text
                     wrapMode: Text.WordWrap
                     font.pixelSize: Theme.fontSmall

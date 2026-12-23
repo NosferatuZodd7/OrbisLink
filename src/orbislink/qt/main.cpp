@@ -809,6 +809,7 @@ int main(int argc, char **argv)
 				{ QStringLiteral("notes"), QJsonObject::fromVariantMap(controller->jailbreakNotes()) },
 				{ QStringLiteral("installer"), details.value(QStringLiteral("installVia")).toMap().value(QStringLiteral("id")).toString() },
 				{ QStringLiteral("ways"), controller->installerWays() },
+				{ QStringLiteral("hint"), controller->installerHint() },
 				{ QStringLiteral("klog"), klog } };
 			puts(QJsonDocument(line).toJson(QJsonDocument::Compact).constData());
 			fflush(stdout);

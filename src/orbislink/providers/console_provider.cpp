@@ -57,7 +57,9 @@ std::vector<std::string> jailbreakFolders(const std::string &host, uint16_t port
 		folders.clear();
 		for(const char *hen : { "GoldHEN", "etaHEN", "nexHEN" })
 			if(std::any_of(entries.begin(), entries.end(),
-				   [hen](const FtpEntry &entry) { return toLower(entry.name) == toLower(hen); }))
+				   [hen](const FtpEntry &entry) {
+					   return (entry.isDirectory || entry.isSymlink) && toLower(entry.name) == toLower(hen);
+				   }))
 				folders.push_back(hen);
 	}
 	std::lock_guard<std::mutex> lock(mutex);

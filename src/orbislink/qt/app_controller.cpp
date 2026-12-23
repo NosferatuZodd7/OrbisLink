@@ -92,6 +92,7 @@ QString stateName(ServiceState state)
 }
 
 constexpr qint64 kJailbreakKeptMs = 60000;
+constexpr qint64 kJailbreakSilentGraceMs = 30000;
 
 } // namespace
 
@@ -816,7 +817,7 @@ QVariantMap AppController::jailbreakNotes() const
 					  "runs with GoldHEN and with others, nexHEN too.");
 		else if(it->folders.empty())
 			note = tr("A jailbreak is active, but it is not known which: GoldHEN, etaHEN and nexHEN did not answer "
-					  "this PC, and none of their folders was found in /data.");
+					  "this PC, and /data could not be read or has none of their folders.");
 		else
 		{
 			QStringList folders;
@@ -864,15 +865,17 @@ void AppController::probeFtp(const QStringList &addresses)
 	{
 		provider::ProviderTarget console;
 		uint16_t ftpPort;
-		bool known, ask;
+		bool keep, ask; // keep: what was known, while its FTP is silent
 	};
 	std::vector<Target> targets;
 	const qint64 now = QDateTime::currentMSecsSinceEpoch();
 	for(const QString &address : addresses)
 	{
 		// The console in use: each status check says it (rebuildBackends).
-		Target target { {}, settings_.ftpPort, jailbreaks_.contains(address),
-			address.toStdString() != settings_.consoleAddress && now >= jailbreakKeptUntil_.value(address) };
+		const qint64 keptUntil = jailbreakKeptUntil_.value(address);
+		Target target { {}, settings_.ftpPort,
+			!jailbreaks_.value(address).name.empty() && now < keptUntil + kJailbreakSilentGraceMs,
+			address.toStdString() != settings_.consoleAddress && now >= keptUntil };
 		target.console.host = address.trimmed().toStdString();
 		target.console.installerPort = settings_.installerPort;
 		target.console.probeTimeoutMs = 3000;
@@ -893,15 +896,20 @@ void AppController::probeFtp(const QStringList &addresses)
 			std::string greeting;
 			const bool reachable = tcpProbe(target.console.host, target.ftpPort, 1200, target.ask ? &greeting : nullptr);
 			answers[address] = reachable;
-			// No greeting (rest mode, or a server busy with a transfer): what
-			// was known stays, and it is asked at the next look.
-			if(!reachable || !target.ask || (target.known && greeting.compare(0, 3, "220") != 0))
+			if(!reachable || !target.ask)
 				continue;
 			provider::ProviderFacts facts;
-			facts.ftpOk = true;
-			facts.ftpPort = target.ftpPort;
-			facts.ftpGreeting = greeting;
+			facts.ftpOk = greeting.compare(0, 3, "220") == 0;
+			if(facts.ftpOk)
+			{
+				facts.ftpPort = target.ftpPort;
+				facts.ftpGreeting = greeting;
+			}
 			provider::findJailbreak(target.console, provider::makeConsoleProviders(target.console), facts);
+			// No greeting (rest mode, or a server busy with a transfer): what
+			// was known stays for a moment, and it is asked at the next look.
+			if(!facts.ftpOk && target.keep && !facts.jailbreak.answered())
+				continue;
 			found[address] = facts.jailbreak;
 		}
 		life->post(
@@ -1161,9 +1169,7 @@ QString AppController::installerHint() const
 	for(const provider::ProviderReport &report : status_.providers)
 		told = told || (report.present && report.info(provider::Capability::Install).support != provider::Support::Unsupported);
 	if(activeIsPs5() && status_.installer.state != ServiceState::Available && !told)
-		return tr("No installer is running on the console: in Payloads, press ▶ on Prospero Manager "
-			"(port 7070), or turn on etaHEN's DPI v2 (DPI_v2=1 in config.ini, port %1).")
-			.arg(settings_.installerPort);
+		return tr("No installer is running on the console:") + QLatin1Char('\n') + installerWays();
 	return status_.installer.state == ServiceState::Available
 		? QString::fromStdString(status_.installer.detail)
 		: translateMessage(status_.installer.hint);

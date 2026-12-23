@@ -5,7 +5,8 @@
 One PS4 whose /data keeps the folders of GoldHEN and nexHEN, and restarts with
 one, the other and none: the name, the version, the installer and the kernel
 log follow, and nothing of the one before stays. A second console, not in use,
-does the same. Reads what the controller publishes to the pages
+does the same, with its FTP port open but silent. Then a PS5 where nothing
+answers: how to turn an installer on names each jailbreak's way. Reads what the controller publishes to the pages
 (orbislink-gui --selftest-jailbreak).
 """
 
@@ -96,13 +97,19 @@ def main() -> int:
         api_root = os.path.join(home, "api")
         for folder in ("GoldHEN", "nexHEN"):
             os.makedirs(os.path.join(root, "data", folder))
+        with open(os.path.join(root, "data", "etaHEN"), "w", encoding="utf-8"):
+            pass  # a file is not a jailbreak's folder
         ftp, api = str(free_port()), str(free_port())
         os.makedirs(os.path.join(home, "config", "orbislink"))
-        with open(os.path.join(home, "config", "orbislink", "settings.json"), "w", encoding="utf-8") as settings:
-            json.dump({"check_for_updates": False, "first_run_done": True, "console_name": "PS4 Sala",
-                       "console_address": ADDRESS, "ftp_port": int(ftp), "installer_port": int(api),
-                       "consoles": [{"name": "PS4 Sala", "address": ADDRESS, "type": "ps4"},
-                                    {"name": "PS4 Quarto", "address": OTHER, "type": "ps4"}]}, settings)
+
+        def settings(*consoles: dict) -> None:
+            with open(os.path.join(home, "config", "orbislink", "settings.json"), "w", encoding="utf-8") as out:
+                json.dump({"check_for_updates": False, "first_run_done": True, "console_name": consoles[0]["name"],
+                           "console_address": ADDRESS, "ftp_port": int(ftp), "ftp_port_ps5": int(ftp),
+                           "installer_port": int(api), "consoles": consoles}, out)
+
+        settings({"name": "PS4 Sala", "address": ADDRESS, "type": "ps4"},
+                 {"name": "PS4 Quarto", "address": OTHER, "type": "ps4"})
 
         def shows(name: str, version: str, installer: str, klog: set[str]):
             return lambda seen: (seen["jailbreaks"].get(ADDRESS) == name and seen["versions"].get(ADDRESS) == version
@@ -128,8 +135,8 @@ def main() -> int:
                 window.wait("the other console: GoldHEN",
                             lambda seen: seen["jailbreaks"].get(OTHER) == "GoldHEN"
                             and seen["versions"].get(OTHER) == "2.4b18", 40)
-                mock("other", "--host", OTHER, "--ftp-port", ftp, "--api-port", api, "--root", root, "--nexhen",
-                     "--ftp-greeting", FTPSRV)
+                mock("other", "--host", OTHER, "--ftp-port", "0", "--api-port", api, "--root", root, "--nexhen")
+                silent = socket.create_server((OTHER, int(ftp)), backlog=128)
             mock("api", *api_only)
             window.wait("the Remote Package Installer answers: it installs, still not known which",
                         shows("HEN", "", "goldhen", set()), 40)
@@ -154,9 +161,22 @@ def main() -> int:
             stop("ftp")
             window.wait("the console is off: no name kept", lambda seen: ADDRESS not in seen["jailbreaks"], 40)
             if two:
-                window.wait("the other console, restarted with nexHEN: nexHEN",
+                window.wait("the other console, restarted with nexHEN and a silent FTP: nexHEN",
                             lambda seen: seen["jailbreaks"].get(OTHER) == "nexHEN"
                             and seen["versions"].get(OTHER) == "", 90)
+                stop("other")
+                window.wait("nothing answers there but the silent FTP: not known which",
+                            lambda seen: seen["jailbreaks"].get(OTHER) == "HEN", 130)
+                silent.close()
+            window.process.kill()
+            window.process.wait()
+            settings({"name": "Quarto PS5", "address": ADDRESS, "type": "ps5"})
+            mock("ftp", "--ftp-port", ftp, "--no-api", "--root", os.path.join(home, "ps5"),
+                 "--ftp-greeting", FTPSRV)
+            window = Window(arguments.gui, home)
+            window.wait("a PS5 where nothing answers: each jailbreak's way to an installer",
+                        lambda seen: seen["jailbreaks"].get(ADDRESS) == "HEN" and "DPI v2" in seen["hint"]
+                        and "nexHEN" in seen["hint"], 40)
         finally:
             window.process.kill()
             window.process.wait()

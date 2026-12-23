@@ -525,9 +525,10 @@ Every upload and install is followed here, never in the Files tab: sending
 opens this tab, and the file list keeps showing the console's folders (a file
 still arriving is listed with "arriving…").
 
-When Remote Package Installer stops answering, the queue pauses and shows
-*Waiting for Remote Package Installer*: it checks every few seconds and goes
-on by itself when the installer is back (**Try now** forces it).
+When the console's installer stops answering, the queue pauses, says how to
+turn one on for the jailbreak that runs (or for each, when it is not known
+which), and checks every few seconds: it goes on by itself when the installer
+is back (**Try now** forces it).
 
 A converted PS1/PS2 game shows as **one** card with a bar for each step
 asked for — Convert (or Pack), Send, Install; only Convert for *Convert
@@ -600,16 +601,18 @@ is done once Prospero Manager says the console has queued the install; a
 refusal comes back with the console's code.
 
 When the console's installer does not answer, an install is not lost: it
-waits in the queue — the bar at the top and the card say what to do — and
+waits in the queue — the bar at the top says what to do — and
 goes on by itself once the installer answers. As the queue starts waiting, a
-window says it in steps, for the console in use:
+window says it in steps, for the console in use and the jailbreak it runs
+(each one's way when it is not known which):
 
 - **PS4**: open **Remote Package Installer** on the console and keep it in
   the foreground while installs are sent (in the background it does not
-  answer).
+  answer); with nexHEN, its package server on.
 - **PS5**: **in Payloads, press ▶ on Prospero Manager**, or turn on etaHEN's
-  DPI v2; the window has **Open Payloads**, and tells how to have it every
-  time (its switch in Payloads: it then starts with each jailbreak).
+  DPI v2 or nexHEN's package server; the window has **Open Payloads**, and
+  tells how to have it every time (its switch in Payloads: it then starts
+  with each jailbreak).
 
 Using FTP while it does not answer (the Files tab, a drop on *Send over
 FTP*) opens the same kind of window. On a PS4: GoldHEN has to be loaded again

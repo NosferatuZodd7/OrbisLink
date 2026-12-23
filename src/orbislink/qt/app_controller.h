@@ -49,6 +49,7 @@ class AppController : public QObject
 	// How to turn an installer on, for the jailbreak the console in use runs,
 	// or for each one when it is not known which: a line each.
 	Q_PROPERTY(QString installerWays READ installerWays NOTIFY statusChanged)
+	Q_PROPERTY(QString installerHelpText READ installerHelpText NOTIFY statusChanged)
 	Q_PROPERTY(bool canInstallDirectly READ canInstallDirectly NOTIFY statusChanged)
 	// A PS5: a package already on it installs by its path there.
 	Q_PROPERTY(bool installsFromConsole READ installsFromConsole NOTIFY settingsChanged)

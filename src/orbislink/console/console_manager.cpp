@@ -183,7 +183,8 @@ provider::Jailbreak tellJailbreak(const JailbreakSigns &signs)
 		return named("etaHEN", JailbreakBy::Api);
 	if(!server.name.empty() && server.name != "ftpsrv") // several jailbreaks run ftpsrv
 		return named(server.name, JailbreakBy::Greeting);
-	if(signs.ps5 && signs.ftpPort == 1337)
+	// In rest mode the port may stay open with nothing behind it.
+	if(signs.ps5 && signs.ftpPort == 1337 && signs.greeting.compare(0, 3, "220") == 0)
 		return named("etaHEN", JailbreakBy::Port);
 	found.folders = signs.folders;
 	if(signs.folders.size() != 1)

@@ -437,11 +437,9 @@ Dialog {
                                    ? qsTr("The PS5 installs it from there; the copy stays until you delete it.")
                                    : qsTr("The copy there is deleted once installed."))
                           + (dialog.installerUp ? ""
-                             : " " + (app.installsFromConsole
-                                      ? qsTr("The installer is not answering: turn on DPI v2 in etaHEN (DPI_v2=1); "
-                                             + "the install waits in the queue until then.")
-                                      : qsTr("The console's installer is not answering: that last step waits in the "
-                                             + "queue until it does.") + "\n" + app.installerWays)))
+                             : " " + qsTr("The console's installer is not answering: that last step waits in the "
+                                          + "queue until it does.")
+                                   + (dialog.parent.height < 760 ? "" : "\n" + app.installerWays)))
                 }
             }
         }
