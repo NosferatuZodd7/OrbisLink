@@ -14,6 +14,7 @@
 #include "orbislink/qt/lifeline.h"
 
 #include <QElapsedTimer>
+#include <QJsonObject>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -26,6 +27,7 @@
 #include <condition_variable>
 #include <deque>
 #include <functional>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <thread>
@@ -35,6 +37,11 @@ class QTimer;
 namespace orbislink {
 
 struct PkgPartSet;
+
+namespace fpkg {
+struct ClassicOptions;
+struct DiscInfo;
+}
 
 class AppController;
 
@@ -70,13 +77,17 @@ class GamesController : public QObject
 	Q_PROPERTY(QVariantMap progress READ progress NOTIFY progressChanged)
 
 public:
-	// The conversions not finished when the app closes, kept for the next
-	// time (conversions.json beside the settings) and shown then, stopped.
-	void saveUnfinished();
+	// The conversions not finished, kept for the next time (conversions.json
+	// beside the settings) and shown then, stopped. `forGood`: the app is
+	// closing, and what ends after this is not seen to.
+	void saveUnfinished(bool forGood = true);
 	// A PS2 game's front cover by serial (%1), from the xlenore/ps2-covers
 	// collection, as easy-ps2-fpkg gets it.
 	static constexpr char kPs2CoverUrl[] =
 		"https://raw.githubusercontent.com/xlenore/ps2-covers/main/covers/default/%1.jpg";
+	// And a PS1 game's, from its sister collection.
+	static constexpr char kPs1CoverUrl[] =
+		"https://raw.githubusercontent.com/xlenore/psx-covers/main/covers/default/%1.jpg";
 
 	explicit GamesController(AppController *app, QObject *parent = nullptr);
 	~GamesController() override;
@@ -166,6 +177,19 @@ public:
 	// `nothingElse`: with none found, nothing of the drop can be used, and it
 	// is said.
 	Q_INVOKABLE void findDiscs(const QStringList &paths, bool nothingElse);
+	// What the user chose for a PS1/PS2 game, kept by its serial and used by
+	// every conversion of it from then on: { emulator, displayMode,
+	// widescreen, pad, lines, icon, background }, all empty or false until
+	// something is chosen; with `platform`, `emulators` (the ones there) and
+	// `known` (OrbisLink has settings of its own for this game).
+	Q_INVOKABLE QVariantMap classicSettings(const QString &path) const;
+	// Keeps them. What is wrong with them, or empty.
+	Q_INVOKABLE QString setClassicSettings(const QString &path, const QVariantMap &values);
+	// A file:// URL (what FileDialog gives) as a path.
+	Q_INVOKABLE QString localPath(const QUrl &url) const { return url.toLocalFile(); }
+	// Whether the emulator files have a 16:9 patch for this disc: it is read
+	// for it, so widescreenChecked brings the answer.
+	Q_INVOKABLE void checkWidescreen(const QString &path);
 	// A PS4 app or game folder on this PC (what a converter leaves before
 	// packing): made into a package, following its .gp4 when it has one,
 	// and, when asked, sent and installed (library/folder_package.h).
@@ -196,6 +220,7 @@ signals:
 	// `problem` set when it is not a disc this converts), and the discs in a
 	// folder. Each entry: path, fileName, title, titleId, platform, problem.
 	void discsFound(const QVariantList &discs);
+	void widescreenChecked(const QString &path, bool available);
 
 private:
 	// The output folder, made in the documents when none was chosen.
@@ -204,6 +229,15 @@ private:
 	// What a job needs of the settings, read on the interface's thread when
 	// it is queued: the worker must not read them while they change.
 	void takeSettings(Job &job) const;
+	void queueJob(const std::shared_ptr<Job> &job);
+#ifdef ORBISLINK_HAS_FPKG
+	// `console`: the one in use when it was asked for.
+	void convertDisc(const fpkg::DiscInfo &disc, const QString &path, bool install, const std::string &console);
+	// Whether the user wants a package for each disc of this game.
+	bool discsApart(const fpkg::DiscInfo &disc) const;
+#endif
+	// The user's choices for a game put into its conversion.
+	void applyClassicSettings(const Job &job, fpkg::ClassicOptions *options, QString *note) const;
 	QString toLocalPath(const QString &folder) const;
 	QString assetsFolder() const;
 	// Downloads and unpacks the emulator files unless they are there; one
@@ -266,6 +300,14 @@ private:
 	QString scanStatus_;
 	QVariantList games_;
 	quint64 scanRun_ = 0;
+	// The discs behind games_ by their path, and those last dropped on the
+	// window by the path they are listed under: apart, as a disc dropped alone
+	// is not the whole game the library knows. Nothing is read on the
+	// interface's thread.
+	std::map<QString, std::shared_ptr<const fpkg::DiscInfo>> discs_;
+	std::map<QString, std::shared_ptr<const fpkg::DiscInfo>> dropped_;
+	QJsonObject classicSettings_;
+	QByteArray savedUnfinished_;
 	quint64 dropRun_ = 0;
 
 	QVariantList conversions_;

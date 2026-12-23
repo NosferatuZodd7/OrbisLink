@@ -14,9 +14,12 @@
 #include "orbislink/qt/archive_tool.h"
 #include "orbislink/qt/translate_message.h"
 #include "orbislink/settings/settings_store.h"
+#include "orbislink/update/sha256.h"
 
 #ifdef ORBISLINK_HAS_FPKG
 #include "orbislink/fpkg/classic_converter.h"
+#include "orbislink/fpkg/cue_sheet.h"
+#include "orbislink/fpkg/classic_settings.h"
 #include "orbislink/fpkg/classics_assets.h"
 #include "orbislink/fpkg/disc_scanner.h"
 #include "orbislink/fpkg/pkg_builder.h"
@@ -36,6 +39,7 @@
 #include <QMap>
 #include <QPainter>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QProcess>
 #include <QSet>
 #include <QStandardPaths>
@@ -144,7 +148,8 @@ QImage composeCover(const QImage &cover, int width, int height)
 
 // The icon (512×512) and background (1920×1080) from the game's cover, or
 // nothing when it has none: the emulator's own art stays then.
-bool fetchCover(const std::string &serial, fpkg::Bytes *icon, fpkg::Bytes *background)
+bool fetchCover(const char *collection, const std::string &serial, const std::atomic<bool> &cancel,
+	fpkg::Bytes *icon, fpkg::Bytes *background)
 {
 	// The documentation screenshots fetch no cover art (covers carry logos).
 	if(qEnvironmentVariableIsSet("ORBISLINK_NO_COVER_DOWNLOADS"))
@@ -152,7 +157,8 @@ bool fetchCover(const std::string &serial, fpkg::Bytes *icon, fpkg::Bytes *backg
 	HttpClient http(20000);
 	HttpClient::FetchOptions options;
 	options.headers = {"User-Agent: OrbisLink"};
-	const HttpResponse r = http.fetch(QString::fromLatin1(GamesController::kPs2CoverUrl).arg(QString::fromStdString(serial)).toStdString(), options);
+	options.cancel = &cancel;
+	const HttpResponse r = http.fetch(QString::fromLatin1(collection).arg(QString::fromStdString(serial)).toStdString(), options);
 	if(!r.transportOk || r.status != 200 || r.body.empty())
 		return false;
 	const QImage cover = QImage::fromData(reinterpret_cast<const uchar *>(r.body.data()), static_cast<int>(r.body.size()));
@@ -162,7 +168,112 @@ bool fetchCover(const std::string &serial, fpkg::Bytes *icon, fpkg::Bytes *backg
 	*background = png(composeCover(cover, 1920, 1080));
 	return true;
 }
+
+// The archive at kClassicsAssetsUrl, as it has always been: what is packed
+// with every game comes out of it, so nothing else is taken for it.
+constexpr char kClassicsAssetsSha256[] = "3a23ceb4cf29f0dd93f02a961a1e8624a2724785a8dc29be3933247134d91707";
+// The archive (105 MB) and what is unpacked from it (133 MB).
+constexpr qint64 kClassicsAssetsRoom = 260ll << 20;
+
+// What a game's settings keep as text; "widescreen", "plain" and "apart" are not.
+constexpr const char *kClassicTexts[] = { "emulator", "displayMode", "quality", "pad", "lines", "icon", "background" };
+
+// The picture the user chose, in the emulator's own options. The PS2 one
+// draws at twice the resolution and smooths edges unless told otherwise.
+std::vector<std::string> qualityLines(const std::string &platform, const QString &quality)
+{
+	if(platform != "ps2")
+		return quality == QLatin1String("sharp") ? std::vector<std::string>{ "--scale=6" }
+			: quality == QLatin1String("original") ? std::vector<std::string>{ "--scale=1" }
+												   : std::vector<std::string>{};
+	return quality == QLatin1String("sharp") ? std::vector<std::string>{ "--gs-uprender=2x2", "--gs-upscale=point" }
+		: quality == QLatin1String("original") ? std::vector<std::string>{ "--gs-uprender=none", "--gs-upscale=none" }
+											   : std::vector<std::string>{};
+}
+
+// The game's name from the emulator's title list, else from its file. The list
+// has a game on several discs once a disc.
+QString titleOf(const fpkg::DiscInfo &disc, const fpkg::EmulatorInfo &emulators)
+{
+	std::string title = fpkg::lookupTitle(
+		disc.platform == "ps2" ? emulators.titleDatabase : emulators.ps1TitleDatabase, disc.titleId);
+	if(!disc.moreDiscs.empty())
+		title = fpkg::titleWithoutDisc(title);
+	return QString::fromStdString(title.empty() ? disc.title : title);
+}
+
+// What the interface shows of a disc that was dropped.
+QVariantMap droppedDisc(const fpkg::DiscInfo &disc, const fpkg::EmulatorInfo &emulators)
+{
+	QVariantMap item;
+	item[QStringLiteral("path")] = QString::fromStdString(disc.listedPath);
+	item[QStringLiteral("fileName")] = QFileInfo(QString::fromStdString(disc.listedPath)).fileName();
+	item[QStringLiteral("platform")] = QString::fromStdString(disc.platform);
+	item[QStringLiteral("titleId")] = QString::fromStdString(disc.titleId);
+	item[QStringLiteral("title")] = titleOf(disc, emulators);
+	item[QStringLiteral("problem")] = !disc.problem.empty() ? translateMessage(disc.problem)
+		: disc.platform.empty() ? GamesController::tr("Not a PS1/PS2 disc this can convert.") : QString();
+	return item;
+}
+
+// The discs in dropped paths: a file as it is, a folder searched. A .cue and
+// its .bin dropped together are one disc.
+std::vector<fpkg::DiscInfo> readDropped(const QStringList &paths)
+{
+	std::vector<fpkg::DiscInfo> found;
+	std::set<std::string> seen;
+	auto add = [&](fpkg::DiscInfo disc, const QString &dropped) {
+		if(!disc.path.empty() && !seen.insert(disc.path).second)
+			return;
+		if(disc.listedPath.empty())
+			disc.listedPath = dropped.toStdString();
+		found.push_back(std::move(disc));
+	};
+	for(const QString &path : paths)
+	{
+		if(!QFileInfo(path).isDir())
+		{
+			add(fpkg::inspectDisc(path.toStdString()), path);
+			continue;
+		}
+		for(fpkg::DiscInfo &disc : fpkg::scanFolder(path.toStdString()))
+			if(!disc.platform.empty())
+				add(std::move(disc), path);
+	}
+	return found;
+}
+
+// Every file a game is read from, the .cue first; its other discs too.
+QStringList filesOf(const fpkg::DiscInfo &disc)
+{
+	QStringList files;
+	auto add = [&files](const std::string &path) {
+		const QString file = QString::fromStdString(path);
+		if(!file.isEmpty() && !files.contains(file))
+			files << file;
+	};
+	add(disc.listedPath);
+	if(disc.parts.empty())
+		add(disc.path);
+	for(const fpkg::DiscPart &part : disc.parts)
+		add(part.path);
+	for(const fpkg::DiscInfo &other : disc.moreDiscs)
+		files << filesOf(other);
+	return files;
+}
 #endif
+
+// The folder comes from the environment, in the system's own encoding: on
+// Windows not UTF-8, which matters for a user name with accents.
+QString inDataFolder(const char *name)
+{
+	return QString::fromLocal8Bit(joinPath(SettingsStore::defaultDirectory(), name).c_str());
+}
+
+QString classicSettingsPath()
+{
+	return inDataFolder("classic-games.json");
+}
 
 } // namespace
 
@@ -231,8 +342,18 @@ struct GamesController::Job
 	QString sevenZip;
 	FtpClient::Config ftp;
 	std::atomic<bool> cancel { false };
+	// The user's choices for every game (classic-games.json), as they were
+	// when it was queued.
+	QJsonObject classicSettings;
+	// Whose choices: the game's title ID, when it is not the disc's own.
+	QString settingsId;
+	// Said on the card once it is done (no cover was found).
+	QString doneNote;
 #ifdef ORBISLINK_HAS_FPKG
+	// As it was scanned; the worker reads it again when its turn comes.
 	fpkg::DiscInfo disc;
+	// The game's other discs, as listed.
+	QStringList moreDiscs;
 #endif
 
 	// How fast the step under way goes through its bytes, and how long it
@@ -246,6 +367,19 @@ struct GamesController::Job
 	uint64_t meterTotal = 0;
 	std::chrono::steady_clock::time_point meterTime;
 
+	// The bar and the time left while a package is built, for the step in
+	// `stage`. The image is written, then read back whole to be signed: about
+	// as long again, so both count.
+	void packing(uint64_t done, uint64_t total)
+	{
+		const double part = total ? double(done) / double(total) : 0.0;
+		const bool image = stage == QLatin1String("image"), digest = stage == QLatin1String("digest");
+		percent = stage == QLatin1String("prepare") ? part
+			: image ? 1.0 + 54.0 * part
+			: digest ? 55.0 + 44.0 * part
+			: 99.0 + part;
+		measure(digest ? total + done : done, image || digest ? 2 * total : total);
+	}
 	void measure(uint64_t done, uint64_t total)
 	{
 		// A step counted in steps, not bytes, has no speed.
@@ -299,6 +433,9 @@ GamesController::GamesController(AppController *app, QObject *parent) : QObject(
 	assetsState_ = fpkg::hasClassicsAssets(assetsFolder().toStdString()) ? QStringLiteral("ready")
 																		  : QStringLiteral("missing");
 #endif
+	QFile chosen(classicSettingsPath());
+	if(chosen.open(QIODevice::ReadOnly))
+		classicSettings_ = QJsonDocument::fromJson(chosen.readAll()).object();
 	loadUnfinished();
 	publish();
 	worker_ = std::thread([this]() { workerLoop(); });
@@ -309,8 +446,7 @@ GamesController::GamesController(AppController *app, QObject *parent) : QObject(
 GamesController::~GamesController()
 {
 	lifeline_->cut();
-	if(!savedForGood_)
-		saveUnfinished();
+	saveUnfinished();
 	stopping_ = true;
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -391,6 +527,157 @@ void GamesController::takeSettings(Job &job) const
 	if(job.install || job.sendBack)
 		job.console = app_->consoleInUse();
 	job.ftp = app_->ftpClientConfigFor(settings.consoleAddress);
+	job.classicSettings = classicSettings_;
+}
+
+void GamesController::queueJob(const std::shared_ptr<Job> &job)
+{
+	const std::string asked = job->console;
+	takeSettings(*job);
+	if(!asked.empty())
+		job->console = asked; // another one may be in use since
+#ifdef ORBISLINK_HAS_FPKG
+	job->titleId = QString::fromStdString(job->disc.titleId);
+	for(const fpkg::DiscInfo &disc : job->disc.moreDiscs)
+		job->moreDiscs << QString::fromStdString(disc.listedPath);
+#endif
+	std::lock_guard<std::mutex> lock(mutex_);
+	job->id = QString::number(nextId_++);
+	jobs_.push_back(job);
+}
+
+#ifdef ORBISLINK_HAS_FPKG
+bool GamesController::discsApart(const fpkg::DiscInfo &disc) const
+{
+	return !disc.moreDiscs.empty() && classicSettings_.value(QString::fromStdString(disc.titleId)).toObject()
+		.value(QStringLiteral("apart")).toBool();
+}
+#endif
+
+QVariantMap GamesController::classicSettings(const QString &path) const
+{
+	QVariantMap out;
+#ifdef ORBISLINK_HAS_FPKG
+	const auto disc = discs_.find(path);
+	if(disc == discs_.end() || disc->second->titleId.empty())
+		return out;
+	const QJsonObject kept = classicSettings_.value(QString::fromStdString(disc->second->titleId)).toObject();
+	for(const char *key : kClassicTexts)
+		out[QLatin1String(key)] = kept.value(QLatin1String(key)).toString();
+	out[QStringLiteral("widescreen")] = kept.value(QStringLiteral("widescreen")).toBool();
+	out[QStringLiteral("platform")] = QString::fromStdString(disc->second->platform);
+	// Data of the original a package cannot carry: such a game may stop.
+	bool subchannel = disc->second->subchannelFile;
+	for(const fpkg::DiscInfo &other : disc->second->moreDiscs)
+		subchannel = subchannel || other.subchannelFile;
+	out[QStringLiteral("subchannel")] = subchannel;
+	out[QStringLiteral("apart")] = kept.value(QStringLiteral("apart")).toBool();
+	out[QStringLiteral("discs")] = static_cast<int>(1 + disc->second->moreDiscs.size());
+	out[QStringLiteral("notice")] = translateMessage(disc->second->notice);
+	out[QStringLiteral("plain")] = kept.value(QStringLiteral("plain")).toBool();
+	out[QStringLiteral("known")] = fpkg::hasKnownSettings(disc->second->serial);
+	QStringList emulators;
+	for(const auto &emulator : fpkg::findEmulators(assetsFolder().toStdString()).ps2Dirs)
+		emulators << QString::fromStdString(emulator.first);
+	out[QStringLiteral("emulators")] = emulators;
+#else
+	Q_UNUSED(path);
+#endif
+	return out;
+}
+
+QString GamesController::setClassicSettings(const QString &path, const QVariantMap &values)
+{
+#ifdef ORBISLINK_HAS_FPKG
+	const auto disc = discs_.find(path);
+	if(disc == discs_.end() || disc->second->titleId.empty())
+		return tr("This disc has no serial to keep settings under.");
+	QJsonObject kept;
+	for(const char *name : kClassicTexts)
+	{
+		const QString key = QLatin1String(name);
+		const QString value = values.value(key).toString().trimmed();
+		if(!value.isEmpty())
+			kept[key] = value;
+	}
+	for(const QString &key : { QStringLiteral("widescreen"), QStringLiteral("plain"), QStringLiteral("apart") })
+		if(values.value(key).toBool())
+			kept[key] = true;
+
+	// Refused here, not in the middle of a conversion.
+	fpkg::ClassicOptions options;
+	for(const QString &line : kept.value(QStringLiteral("lines")).toString().split(QLatin1Char('\n')))
+		options.configLines.push_back(line.toStdString());
+	std::vector<std::string> config;
+	fpkg::PkgRequest request;
+	std::string error;
+	if(!(disc->second->platform == "ps2"
+			? fpkg::applyPs2Settings(*disc->second, fpkg::EmulatorInfo(), options, &config, &request, &error)
+			: fpkg::applyPs1Settings(*disc->second, options, &config, &error)))
+		return translateMessage(error);
+
+	const QString id = QString::fromStdString(disc->second->titleId);
+	if(kept.isEmpty())
+		classicSettings_.remove(id);
+	else
+		classicSettings_[id] = kept;
+	QSaveFile out(classicSettingsPath());
+	if(!out.open(QIODevice::WriteOnly)
+		|| out.write(QJsonDocument(classicSettings_).toJson(QJsonDocument::Compact)) < 0 || !out.commit())
+		return tr("The settings could not be saved: %1").arg(out.errorString());
+	return {};
+#else
+	Q_UNUSED(path);
+	Q_UNUSED(values);
+	return {};
+#endif
+}
+
+void GamesController::checkWidescreen(const QString &path)
+{
+#ifdef ORBISLINK_HAS_FPKG
+	const auto disc = discs_.find(path);
+	if(disc == discs_.end() || disc->second->platform != "ps2")
+		return;
+	std::thread([this, life = lifeline_, path, disc = disc->second, folder = assetsFolder().toStdString()]() {
+		const bool available = fpkg::hasWidescreenPatch(*disc, fpkg::findEmulators(folder));
+		life->post([this, path, available]() { emit widescreenChecked(path, available); });
+	}).detach();
+#else
+	Q_UNUSED(path);
+#endif
+}
+
+void GamesController::applyClassicSettings(const Job &job, fpkg::ClassicOptions *options, QString *note) const
+{
+#ifdef ORBISLINK_HAS_FPKG
+	const QJsonObject kept = job.classicSettings.value(
+		job.settingsId.isEmpty() ? QString::fromStdString(job.disc.titleId) : job.settingsId).toObject();
+	const auto text = [&kept](const char *key) { return kept.value(QLatin1String(key)).toString(); };
+	options->emulator = text("emulator").toStdString();
+	options->displayMode = text("displayMode").toStdString();
+	options->pad = text("pad").toStdString();
+	options->widescreen = kept.value(QStringLiteral("widescreen")).toBool();
+	options->knownSettings = !kept.value(QStringLiteral("plain")).toBool();
+	options->configLines = qualityLines(job.disc.platform, text("quality"));
+	for(const QString &line : text("lines").split(QLatin1Char('\n')))
+		options->configLines.push_back(line.toStdString());
+	const auto picture = [&](const char *key, int width, int height, fpkg::Bytes *out) {
+		if(text(key).isEmpty())
+			return;
+		const QImage image(text(key));
+		if(image.isNull())
+			*note = tr("The picture chosen for this game could not be read: %1").arg(QFileInfo(text(key)).fileName());
+		else
+			*out = png(composeCover(image, width, height));
+	};
+	picture("icon", 512, 512, &options->icon);
+	picture("background", 1920, 1080, &options->background);
+#else
+	Q_UNUSED(job);
+	Q_UNUSED(options);
+	Q_UNUSED(note);
+#endif
 }
 
 void GamesController::setGamesFolder(const QString &folder)
@@ -535,12 +822,25 @@ bool GamesController::ensureAssets(const std::function<bool(const QString &, dou
 		return true;
 	}
 	QDir().mkpath(QFileInfo(dir).absolutePath());
+	const QStorageInfo drive(QFileInfo(dir).absolutePath());
+	if(drive.isValid() && drive.bytesAvailable() < kClassicsAssetsRoom)
+	{
+		const QString full = tr("There is not enough free space for the emulator files (they need %1 in %2).")
+			.arg(sizeText(kClassicsAssetsRoom), QDir::toNativeSeparators(QFileInfo(dir).absolutePath()));
+		setAssets(QStringLiteral("error"), 0, full);
+		if(error)
+			*error = full;
+		return false;
+	}
 	const QString archive = dir + QStringLiteral(".download");
 	const QByteArray url = qEnvironmentVariableIsSet("ORBISLINK_CLASSICS_URL")
 		? qgetenv("ORBISLINK_CLASSICS_URL") : QByteArray(fpkg::kClassicsAssetsUrl);
 	logInfo("Games: downloading the emulator files from " + url.toStdString());
 	setAssets(QStringLiteral("downloading"), 0);
 	HttpClient http(30000);
+	// A download cut short goes on from there next time.
+	HttpClient::DownloadOptions resuming;
+	resuming.resume = true;
 	int lastPercent = -1;
 	const HttpClient::DownloadResult got = http.download(url.toStdString(), archive.toStdString(),
 		[&](int64_t done, int64_t total) {
@@ -553,10 +853,17 @@ bool GamesController::ensureAssets(const std::function<bool(const QString &, dou
 			return !progress
 				|| progress(QStringLiteral("download"), percent, static_cast<uint64_t>(std::max<int64_t>(0, done)),
 					static_cast<uint64_t>(std::max<int64_t>(0, total)));
-		});
+		},
+		resuming);
 	QString why;
 	if(!got.ok)
 		why = got.status >= 400 ? tr("the server answered %1").arg(got.status) : QString::fromStdString(got.error);
+	else if(!qEnvironmentVariableIsSet("ORBISLINK_CLASSICS_URL")
+		&& sha256File(archive.toStdString()) != kClassicsAssetsSha256)
+	{
+		why = tr("what came is not the file OrbisLink knows, and it was not used");
+		QFile::remove(archive);
+	}
 	else
 	{
 		setAssets(QStringLiteral("unpacking"), 0);
@@ -574,9 +881,9 @@ bool GamesController::ensureAssets(const std::function<bool(const QString &, dou
 			},
 			&unpackError);
 		if(!unpacked)
-			why = QString::fromStdString(unpackError);
+			why = translateMessage(unpackError);
+		QFile::remove(archive);
 	}
-	QFile::remove(archive);
 	if(!why.isEmpty())
 	{
 		logWarning("Games: the emulator files could not be fetched — " + why.toStdString());
@@ -629,15 +936,22 @@ void GamesController::rescan()
 	emit scanChanged();
 	std::thread([this, life = lifeline_, run, folder, emulatorFolder]() {
 		const fpkg::EmulatorInfo emus = fpkg::findEmulators(emulatorFolder);
-		const std::vector<fpkg::DiscInfo> discs = fpkg::scanFolder(folder);
+		std::vector<std::string> notYet;
+		const std::vector<fpkg::DiscInfo> discs = fpkg::scanFolder(folder, {}, &notYet);
 		QVariantList list;
+		std::map<QString, std::shared_ptr<const fpkg::DiscInfo>> read;
+		// Two cue sheets for one image are one disc: the one that works.
+		std::set<std::string> good;
+		for(const fpkg::DiscInfo &d : discs)
+			if(d.problem.empty())
+				good.insert(d.path);
 		for(const fpkg::DiscInfo &d : discs)
 		{
+			auto &kept = read[QString::fromStdString(d.path)];
+			if(kept || (!d.problem.empty() && good.count(d.path) > 0))
+				continue;
+			kept = std::make_shared<const fpkg::DiscInfo>(d);
 			QVariantMap m;
-			std::string title = fpkg::lookupTitle(d.platform == "ps2" ? emus.titleDatabase : emus.ps1TitleDatabase,
-				d.titleId);
-			if(title.empty())
-				title = d.title;
 			m[QStringLiteral("path")] = QString::fromStdString(d.path);
 			m[QStringLiteral("listedPath")] = QString::fromStdString(d.listedPath);
 			m[QStringLiteral("fileName")] = QString::fromStdString(d.fileName);
@@ -646,22 +960,38 @@ void GamesController::rescan()
 			m[QStringLiteral("serial")] = QString::fromStdString(d.serial);
 			m[QStringLiteral("titleId")] = QString::fromStdString(d.titleId);
 			m[QStringLiteral("region")] = QString::fromStdString(d.region);
-			m[QStringLiteral("title")] = QString::fromStdString(title);
+			m[QStringLiteral("title")] = titleOf(d, emus);
 			m[QStringLiteral("format")] = QString::fromStdString(d.format);
-			m[QStringLiteral("size")] = static_cast<double>(d.size);
-			m[QStringLiteral("sizeText")] = sizeText(d.size);
+			quint64 size = d.size;
+			for(const fpkg::DiscInfo &other : d.moreDiscs)
+				size += other.size;
+			m[QStringLiteral("size")] = static_cast<double>(size);
+			m[QStringLiteral("sizeText")] = sizeText(size);
 			m[QStringLiteral("disc")] = d.discNumber;
-			m[QStringLiteral("convertible")] = d.titleId.size() == 9;
+			m[QStringLiteral("discs")] = static_cast<int>(1 + d.moreDiscs.size());
+			m[QStringLiteral("video")] = QString::fromStdString(d.video);
+			m[QStringLiteral("problem")] = translateMessage(d.problem);
+			m[QStringLiteral("convertible")] = d.titleId.size() == 9 && d.problem.empty();
 			m[QStringLiteral("bootFile")] = QString::fromStdString(d.bootFile);
 			list << m;
 		}
-		life->post([this, run, list]() {
+		QStringList other;
+		for(const std::string &file : notYet)
+			other << QFileInfo(QString::fromStdString(file)).fileName();
+		life->post([this, run, list, read, other]() {
 			if(run != scanRun_)
 				return;
 			games_ = list;
+			discs_ = read;
 			scanning_ = false;
 			scanStatus_ = list.isEmpty() ? tr("No PS1 or PS2 discs in this folder.")
 				: tr("%n game(s)", "", list.size());
+			// Said, not left out in silence: they look like discs to the user.
+			if(!other.isEmpty())
+				scanStatus_ += QStringLiteral(" · ")
+					+ tr("%n in a format that cannot be converted yet: %1", "", static_cast<int>(other.size()))
+						  .arg(other.size() > 2 ? other.mid(0, 2).join(QStringLiteral(", ")) + QStringLiteral("…")
+												: other.join(QStringLiteral(", ")));
 			logInfo("Games: " + std::to_string(list.size()) + " disc(s) found");
 			emit scanChanged();
 			updateProgress();
@@ -719,7 +1049,23 @@ QString GamesController::existingPackage(const QString &path, const QString &tit
 		return {};
 	const QString file = QDir(folder).filePath(name);
 	const QFileInfo info(file);
-	return info.isFile() && info.size() > 0 ? QDir::toNativeSeparators(file) : QString();
+	if(!info.isFile() || info.size() == 0)
+		return {};
+#ifdef ORBISLINK_HAS_FPKG
+	// Not for a game packed a disc at a time, nor one made before the app had
+	// the settings this game needs.
+	const auto disc = discs_.find(path);
+	if(disc != discs_.end()
+		&& (discsApart(*disc->second)
+			|| (fpkg::hasKnownSettings(disc->second->serial) && info.lastModified().date() < QDate(2026, 12, 23))))
+		return {};
+#endif
+	// Whole, and of this game: one cut short by a crash is not offered.
+	const PkgInfo pkg = PkgInspector(PkgInspector::Options { false }).inspect(file.toStdString());
+	if(pkg.declaredSize != static_cast<uint64_t>(info.size())
+		|| QString::fromStdString(pkg.titleId) != gameByPath(path).value(QStringLiteral("titleId")).toString())
+		return {};
+	return QDir::toNativeSeparators(file);
 }
 
 void GamesController::convert(const QStringList &paths, bool install, const QStringList &titles, bool reuse)
@@ -731,31 +1077,51 @@ void GamesController::convert(const QStringList &paths, bool install, const QStr
 		return;
 	}
 	int added = 0;
+	qint64 needed = 0;
 	for(int i = 0; i < paths.size(); ++i)
 	{
 		const QVariantMap game = gameByPath(paths[i]);
-		if(game.isEmpty())
+		const auto disc = discs_.find(paths[i]);
+		if(game.isEmpty() || disc == discs_.end())
 			continue;
-		auto job = std::make_shared<Job>();
-		job->path = paths[i];
-		job->listedPath = game.value(QStringLiteral("listedPath")).toString();
-		job->platform = game.value(QStringLiteral("platform")).toString();
-		job->title = i < titles.size() && !titles[i].trimmed().isEmpty() ? titles[i].trimmed()
+		const QString title = i < titles.size() && !titles[i].trimmed().isEmpty() ? titles[i].trimmed()
 			: game.value(QStringLiteral("title")).toString();
-		job->install = install;
-		if(reuse)
-			job->reusePath = existingPackage(job->path, job->title);
-		job->disc = fpkg::inspectDisc(job->listedPath.toStdString());
-		takeSettings(*job);
+		std::vector<fpkg::DiscInfo> packages { *disc->second };
+		if(discsApart(*disc->second))
 		{
-			std::lock_guard<std::mutex> lock(mutex_);
-			job->id = QString::number(nextId_++);
-			jobs_.push_back(job);
+			packages = disc->second->moreDiscs;
+			packages.insert(packages.begin(), *disc->second);
+			packages.front().moreDiscs.clear();
 		}
-		++added;
+		for(size_t n = 0; n < packages.size(); ++n)
+		{
+			auto job = std::make_shared<Job>();
+			job->disc = packages[n];
+			job->path = QString::fromStdString(job->disc.path);
+			job->listedPath = QString::fromStdString(job->disc.listedPath);
+			job->platform = QString::fromStdString(job->disc.platform);
+			job->title = packages.size() > 1 ? title + QStringLiteral(" (Disc %1)").arg(n + 1) : title;
+			job->install = install;
+			if(reuse && packages.size() == 1)
+				job->reusePath = existingPackage(job->path, job->title);
+			// The discs packed apart share the choices made for the game.
+			job->settingsId = QString::fromStdString(disc->second->titleId);
+			queueJob(job);
+			++added;
+			if(job->reusePath.isEmpty())
+				for(const QString &file : filesOf(job->disc))
+					needed += QFileInfo(file).size();
+		}
 	}
 	if(added == 0)
 		return;
+	// The packages of a list that stays here must all fit; those that are sent
+	// go one by one (each is checked again when its turn comes).
+	const QStorageInfo drive(outputFolder());
+	if(!install && added > 1 && drive.isValid() && drive.bytesAvailable() < needed)
+		emit app_->notify(tr("Convert"), tr("These packages need about %1 and the output folder's drive has %2 "
+			"free: the last ones may not fit.").arg(sizeText(static_cast<quint64>(needed)),
+				sizeText(static_cast<quint64>(drive.bytesAvailable()))), true);
 	wakeup_.notify_all();
 	publish();
 	emit app_->showPanel(QStringLiteral("queue"));
@@ -769,17 +1135,17 @@ void GamesController::convert(const QStringList &paths, bool install, const QStr
 void GamesController::sendToConsole(const QStringList &paths)
 {
 	QStringList files;
+#ifdef ORBISLINK_HAS_FPKG
+	// A .cue goes with every track it names: one is useless without the others.
 	for(const QString &path : paths)
 	{
-		const QVariantMap game = gameByPath(path);
-		if(game.isEmpty())
-			continue;
-		const QString listed = game.value(QStringLiteral("listedPath")).toString();
-		// A .cue goes with its .bin: one is useless without the other.
-		if(listed != path)
-			files << listed;
-		files << path;
+		const auto disc = discs_.find(path);
+		if(disc != discs_.end())
+			files << filesOf(*disc->second);
 	}
+#else
+	Q_UNUSED(paths);
+#endif
 	if(!files.isEmpty())
 		app_->addPaths(files, 1);
 }
@@ -795,62 +1161,28 @@ void GamesController::ensureOutputFolder()
 	app_->updateSettings([&](Settings &s) { s.convertOutputFolder = QDir::toNativeSeparators(fallback).toStdString(); });
 }
 
-namespace {
-
-// The PS1/PS2 discs in `paths`, as discsFound gives them. Any thread.
-QVariantList discsIn(const QStringList &paths, const std::string &emulatorFolder)
-{
-	QVariantList found;
-#ifdef ORBISLINK_HAS_FPKG
-	const fpkg::EmulatorInfo emus = fpkg::findEmulators(emulatorFolder);
-	std::set<std::string> seen; // a .cue and its .bin dropped together are one disc
-	auto add = [&](const fpkg::DiscInfo &disc, const QString &dropped) {
-		if(!disc.path.empty() && !seen.insert(disc.path).second)
-			return;
-		QVariantMap item;
-		item[QStringLiteral("path")] = disc.listedPath.empty() ? dropped : QString::fromStdString(disc.listedPath);
-		item[QStringLiteral("fileName")] = QFileInfo(item.value(QStringLiteral("path")).toString()).fileName();
-		item[QStringLiteral("platform")] = QString::fromStdString(disc.platform);
-		item[QStringLiteral("titleId")] = QString::fromStdString(disc.titleId);
-		const std::string known = fpkg::lookupTitle(
-			disc.platform == "ps2" ? emus.titleDatabase : emus.ps1TitleDatabase, disc.titleId);
-		item[QStringLiteral("title")] = QString::fromStdString(!known.empty() ? known : disc.title);
-		item[QStringLiteral("problem")] = disc.platform.empty()
-			? (disc.problem.empty() ? GamesController::tr("Not a PS1/PS2 disc this can convert.")
-				: QString::fromStdString(disc.problem))
-			: QString();
-		found << item;
-	};
-	for(const QString &path : paths)
-	{
-		if(QFileInfo(path).isDir())
-		{
-			for(const fpkg::DiscInfo &disc : fpkg::scanFolder(path.toStdString()))
-				if(!disc.platform.empty())
-					add(disc, path);
-		}
-		else
-			add(fpkg::inspectDisc(path.toStdString()), path);
-	}
-#else
-	Q_UNUSED(paths);
-	Q_UNUSED(emulatorFolder);
-#endif
-	return found;
-}
-
-} // namespace
-
 void GamesController::findDiscs(const QStringList &paths, bool nothingElse)
 {
 	const quint64 run = ++dropRun_;
 	std::thread([this, life = lifeline_, run, paths, nothingElse, emulatorFolder = assetsFolder().toStdString()]() {
-		const QVariantList discs = discsIn(paths, emulatorFolder);
-		life->post([this, run, discs, nothingElse]() {
+		QVariantList found;
+#ifdef ORBISLINK_HAS_FPKG
+		const fpkg::EmulatorInfo emus = fpkg::findEmulators(emulatorFolder);
+		std::map<QString, std::shared_ptr<const fpkg::DiscInfo>> read;
+		for(const fpkg::DiscInfo &disc : readDropped(paths))
+		{
+			found << droppedDisc(disc, emus);
+			read[QString::fromStdString(disc.listedPath)] = std::make_shared<const fpkg::DiscInfo>(disc);
+		}
+#endif
+		life->post([=]() {
 			if(run != dropRun_)
 				return;
-			if(!discs.isEmpty())
-				emit discsFound(discs);
+#ifdef ORBISLINK_HAS_FPKG
+			dropped_ = read;
+#endif
+			if(!found.isEmpty())
+				emit discsFound(found);
 			else if(nothingElse)
 				app_->setStatusMessage(AppController::tr("None of the dropped files can be used."));
 		});
@@ -860,36 +1192,53 @@ void GamesController::findDiscs(const QStringList &paths, bool nothingElse)
 void GamesController::convertFile(const QString &path, bool install)
 {
 #ifdef ORBISLINK_HAS_FPKG
-	ensureOutputFolder();
-	const fpkg::DiscInfo disc = fpkg::inspectDisc(path.toStdString());
-	if(disc.platform.empty())
+	// One that was just dropped comes with the other discs of its game. Any
+	// other is this file and no more, read away from the interface's thread.
+	const std::string console = install ? app_->consoleInUse() : std::string();
+	const auto read = dropped_.find(path);
+	if(read != dropped_.end())
 	{
-		emit app_->notify(tr("Convert"), tr("%1 is not a PS1/PS2 disc this can convert.")
-			.arg(QFileInfo(path).fileName()), true);
+		const auto disc = read->second;
+		dropped_.erase(read);
+		convertDisc(*disc, path, install, console);
+		return;
+	}
+	std::thread([this, life = lifeline_, path, install, console]() {
+		const auto disc = std::make_shared<const fpkg::DiscInfo>(fpkg::inspectDisc(path.toStdString()));
+		life->post([this, disc, path, install, console]() { convertDisc(*disc, path, install, console); });
+	}).detach();
+#else
+	Q_UNUSED(path);
+	Q_UNUSED(install);
+#endif
+}
+
+#ifdef ORBISLINK_HAS_FPKG
+void GamesController::convertDisc(const fpkg::DiscInfo &disc, const QString &path, bool install,
+	const std::string &console)
+{
+	ensureOutputFolder();
+	if(disc.platform.empty() || !disc.problem.empty())
+	{
+		emit app_->notify(tr("Convert"), disc.platform.empty()
+			? tr("%1 is not a PS1/PS2 disc this can convert.").arg(QFileInfo(path).fileName())
+			: QFileInfo(path).fileName() + QStringLiteral(": ") + translateMessage(disc.problem), true);
 		return;
 	}
 	auto job = std::make_shared<Job>();
 	job->path = QString::fromStdString(disc.path);
 	job->listedPath = QString::fromStdString(disc.listedPath.empty() ? path.toStdString() : disc.listedPath);
 	job->platform = QString::fromStdString(disc.platform);
-	const QString known = classicTitle(job->platform, QString::fromStdString(disc.titleId));
-	job->title = !known.isEmpty() ? known : QString::fromStdString(disc.title);
+	job->title = titleOf(disc, fpkg::findEmulators(assetsFolder().toStdString()));
 	job->install = install;
+	job->console = console;
 	job->disc = disc;
-	takeSettings(*job);
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		job->id = QString::number(nextId_++);
-		jobs_.push_back(job);
-	}
+	queueJob(job);
 	wakeup_.notify_all();
 	publish();
 	emit app_->showPanel(QStringLiteral("queue"));
-#else
-	Q_UNUSED(path);
-	Q_UNUSED(install);
-#endif
 }
+#endif
 
 void GamesController::convertFromConsole(const QString &remotePath, const QString &title, const QString &platform,
 	bool install)
@@ -950,7 +1299,7 @@ bool GamesController::fetchFromConsole(const std::shared_ptr<Job> &job, const st
 	const auto localFor = [&folder](const std::string &path) {
 		return QDir(folder).filePath(QString::fromStdString(path.substr(path.find_last_of('/') + 1)));
 	};
-	// A cue sheet brings the track it names.
+	// A cue sheet brings the tracks it names.
 	std::vector<std::string> files = { remote };
 	if(endsWith(toLower(remote), ".cue"))
 	{
@@ -959,10 +1308,11 @@ bool GamesController::fetchFromConsole(const std::shared_ptr<Job> &job, const st
 			return fail(tr("Could not read %1 on the console.").arg(QString::fromStdString(remote)));
 		QFile file(cue);
 		const std::string text = file.open(QIODevice::ReadOnly) ? file.readAll().toStdString() : std::string();
-		const std::string track = fpkg::cueImageName(text);
-		if(track.empty())
+		files = fpkg::cueFileNames(text);
+		if(files.empty())
 			return fail(tr("The cue sheet names no file."));
-		files = { remoteFolder + track };
+		for(std::string &file : files)
+			file = remoteFolder + file;
 	}
 	int64_t total = 0;
 	for(const std::string &file : files)
@@ -997,7 +1347,7 @@ bool GamesController::fetchFromConsole(const std::shared_ptr<Job> &job, const st
 	const fpkg::DiscInfo disc = fpkg::inspectDisc(listed.toStdString());
 	if(!disc.problem.empty() || disc.platform.empty())
 		return fail(tr("%1 is not a PS1/PS2 disc this can convert (%2).")
-				.arg(QString::fromStdString(disc.fileName), QString::fromStdString(disc.problem)));
+				.arg(QString::fromStdString(disc.fileName), translateMessage(disc.problem)));
 	std::lock_guard<std::mutex> lock(mutex_);
 	job->disc = disc;
 	job->path = QString::fromStdString(disc.path);
@@ -1085,14 +1435,16 @@ namespace {
 
 QString unfinishedPath()
 {
-	return QString::fromStdString(joinPath(SettingsStore::defaultDirectory(), "conversions.json"));
+	return inDataFolder("conversions.json");
 }
 
 } // namespace
 
-void GamesController::saveUnfinished()
+void GamesController::saveUnfinished(bool forGood)
 {
-	savedForGood_ = true; // nothing that ends after this is seen to: it is offered again the next time
+	if(savedForGood_)
+		return;
+	savedForGood_ = forGood; // nothing that ends after that is seen to: it is offered again the next time
 	QJsonArray kept;
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -1102,11 +1454,17 @@ void GamesController::saveUnfinished()
 				|| (job->interrupted && job->state == QLatin1String("cancelled"));
 			if(!unfinished)
 				continue;
+			QStringList moreDiscs;
+#ifdef ORBISLINK_HAS_FPKG
+			moreDiscs = job->moreDiscs;
+#endif
 			kept.append(QJsonObject { { QStringLiteral("title"), job->title },
+				{ QStringLiteral("moreDiscs"), QJsonArray::fromStringList(moreDiscs) },
 				{ QStringLiteral("platform"), job->platform }, { QStringLiteral("path"), job->path },
 				{ QStringLiteral("listedPath"), job->listedPath }, { QStringLiteral("install"), job->install },
 				{ QStringLiteral("sendBack"), job->sendBack }, { QStringLiteral("packFolder"), job->packFolder },
-				{ QStringLiteral("titleId"), job->titleId }, { QStringLiteral("reusePath"), job->reusePath },
+				{ QStringLiteral("titleId"), job->titleId },
+				{ QStringLiteral("settingsId"), job->settingsId }, { QStringLiteral("reusePath"), job->reusePath },
 				{ QStringLiteral("remotePath"), job->remotePath },
 				{ QStringLiteral("storageFolder"), job->storageFolder }, { QStringLiteral("ps5Pack"), job->ps5Pack },
 				{ QStringLiteral("ps5Target"), job->ps5Target }, { QStringLiteral("joinFirst"), job->joinFirst },
@@ -1114,14 +1472,20 @@ void GamesController::saveUnfinished()
 				{ QStringLiteral("console"), QString::fromStdString(job->console) } });
 		}
 	}
-	if(kept.isEmpty())
+	// Written as the list changes, not only on the way out: a crash or a power
+	// cut loses none of it.
+	const QByteArray json = kept.isEmpty() ? QByteArray() : QJsonDocument(kept).toJson(QJsonDocument::Compact);
+	if(json == savedUnfinished_)
+		return;
+	savedUnfinished_ = json;
+	if(json.isEmpty())
 	{
 		QFile::remove(unfinishedPath());
 		return;
 	}
-	QFile out(unfinishedPath());
-	if(out.open(QIODevice::WriteOnly | QIODevice::Truncate))
-		out.write(QJsonDocument(kept).toJson(QJsonDocument::Compact));
+	QSaveFile out(unfinishedPath());
+	if(out.open(QIODevice::WriteOnly) && out.write(json) >= 0)
+		out.commit();
 }
 
 void GamesController::loadUnfinished()
@@ -1130,9 +1494,9 @@ void GamesController::loadUnfinished()
 	QFile in(unfinishedPath());
 	if(!in.open(QIODevice::ReadOnly))
 		return;
-	const QJsonArray kept = QJsonDocument::fromJson(in.readAll()).array();
+	savedUnfinished_ = in.readAll();
+	const QJsonArray kept = QJsonDocument::fromJson(savedUnfinished_).array();
 	in.close();
-	QFile::remove(unfinishedPath());
 	std::lock_guard<std::mutex> lock(mutex_);
 	for(const QJsonValue &value : kept)
 	{
@@ -1146,6 +1510,7 @@ void GamesController::loadUnfinished()
 		job->sendBack = saved.value(QStringLiteral("sendBack")).toBool();
 		job->packFolder = saved.value(QStringLiteral("packFolder")).toString();
 		job->titleId = saved.value(QStringLiteral("titleId")).toString();
+		job->settingsId = saved.value(QStringLiteral("settingsId")).toString();
 		job->reusePath = saved.value(QStringLiteral("reusePath")).toString();
 		job->remotePath = saved.value(QStringLiteral("remotePath")).toString();
 		job->storageFolder = saved.value(QStringLiteral("storageFolder")).toString();
@@ -1162,8 +1527,8 @@ void GamesController::loadUnfinished()
 		// A disc or folder of this PC that is not there any more stays behind.
 		else if(job->path.isEmpty() || !QFileInfo::exists(job->listedPath.isEmpty() ? job->path : job->listedPath))
 			continue;
-		else if(job->packFolder.isEmpty())
-			job->disc = fpkg::inspectDisc(job->listedPath.toStdString());
+		for(const QJsonValue &disc : saved.value(QStringLiteral("moreDiscs")).toArray())
+			job->moreDiscs << disc.toString();
 		job->state = QStringLiteral("cancelled");
 		job->interrupted = true;
 		job->id = QString::number(nextId_++);
@@ -1236,6 +1601,7 @@ void GamesController::requestPublish()
 void GamesController::publish()
 {
 	publishPending_ = false;
+	saveUnfinished(false);
 	published_.restart();
 	if(publishTimer_)
 		publishTimer_->stop();
@@ -1285,7 +1651,7 @@ void GamesController::publish()
 				? (job->ps5Pack && job->ps5Target != QLatin1String("pkg")
 					? tr("The image was deleted from the output folder: the console has it.")
 					: tr("The package was deleted from the output folder: the console has it."))
-				: QString();
+				: job->state == QLatin1String("done") ? job->doneNote : QString();
 			m[QStringLiteral("install")] = job->install;
 			m[QStringLiteral("send")] = job->install || job->sendBack;
 			m[QStringLiteral("pkgPath")] = job->pkgPath;
@@ -1563,10 +1929,61 @@ void GamesController::runJob(const std::shared_ptr<Job> &job)
 		return;
 	}
 
+	// Read when its turn comes: the files may have changed since the scan, or
+	// have been put right since the job failed. (One from the console was
+	// read as it was fetched.)
+	if(job->remotePath.isEmpty() && (job->reusePath.isEmpty() || job->disc.platform.empty()))
+	{
+		QStringList others;
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			others = job->moreDiscs;
+		}
+		fpkg::DiscInfo disc = fpkg::inspectDisc(job->listedPath.toStdString());
+		for(const QString &other : std::as_const(others))
+			disc.moreDiscs.push_back(fpkg::inspectDisc(other.toStdString()));
+		const bool another = disc.problem.empty() && !job->titleId.isEmpty()
+			&& QString::fromStdString(disc.titleId) != job->titleId;
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			job->disc = std::move(disc);
+		}
+		if(another)
+		{
+			finishJob(job, false, {}, QT_TRANSLATE_NOOP("Messages",
+				"this file is another game now; read the games folder again"));
+			return;
+		}
+	}
+	// Said before the emulator files are downloaded for nothing.
+	if(!job->disc.problem.empty())
+	{
+		finishJob(job, false, {}, job->disc.problem);
+		return;
+	}
+
 	fpkg::ClassicOptions options;
 	options.title = job->title.toStdString();
 	options.outputDir = job->outputFolder.toStdString();
 	options.now = QDateTime::currentSecsSinceEpoch();
+	// Another dump of the game made in this session keeps its package.
+	{
+		const QString name = QString::fromStdString(fpkg::packageFileName(options.title, job->disc.titleId));
+		std::set<QString> taken;
+		std::lock_guard<std::mutex> lock(mutex_);
+		const auto sameDisc = [&job](const Job &other) {
+			return job->remotePath.isEmpty() ? other.path == job->path && other.moreDiscs == job->moreDiscs
+											 : other.remotePath == job->remotePath;
+		};
+		for(const auto &other : jobs_)
+			if(other != job && !sameDisc(*other) && other->state == QLatin1String("done") && !other->pkgRemoved
+				&& QFileInfo::exists(other->pkgPath))
+				taken.insert(QFileInfo(other->pkgPath).fileName());
+		QString free = name;
+		for(int n = 2; taken.count(free) > 0; ++n)
+			free = QStringLiteral("%1 (%2).pkg").arg(QFileInfo(name).completeBaseName()).arg(n);
+		options.fileName = free.toStdString();
+	}
 
 	// First use: the emulator files, as easy-ps2-fpkg fetches them.
 	QString assetsError;
@@ -1592,8 +2009,11 @@ void GamesController::runJob(const std::shared_ptr<Job> &job)
 		return;
 	}
 	const fpkg::EmulatorInfo emus = fpkg::findEmulators(assetsFolder().toStdString());
-	// The game's own cover, when the collection has it (PS2 only).
-	if(job->reusePath.isEmpty() && job->platform == QLatin1String("ps2") && !job->disc.serial.empty())
+	QString note = translateMessage(job->disc.notice);
+	if(job->reusePath.isEmpty())
+		applyClassicSettings(*job, &options, &note);
+	// The game's own cover, when the collection has it and the user chose none.
+	if(job->reusePath.isEmpty() && options.icon.empty() && !job->disc.serial.empty())
 	{
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
@@ -1601,10 +2021,24 @@ void GamesController::runJob(const std::shared_ptr<Job> &job)
 			job->percent = 0;
 		}
 		schedulePublish();
-		if(fetchCover(job->disc.serial, &options.icon, &options.background))
+		fpkg::Bytes background;
+		if(fetchCover(job->disc.platform == "ps2" ? kPs2CoverUrl : kPs1CoverUrl, job->disc.serial, job->cancel,
+			   &options.icon, &background))
+		{
 			logInfo("Games: cover art for " + job->disc.serial);
+			if(options.background.empty())
+				options.background = std::move(background);
+		}
 		else
+		{
 			logInfo("Games: no cover for " + job->disc.serial + "; the emulator's art stays");
+			if(note.isEmpty())
+				note = tr("No cover was found for this game: the console shows the emulator's picture.");
+		}
+	}
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		job->doneNote = note;
 	}
 
 	fpkg::ClassicResult result;
@@ -1621,13 +2055,7 @@ void GamesController::runJob(const std::shared_ptr<Job> &job)
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
 				job->stage = QString::fromStdString(stage);
-				// The image is nearly all the work; the rest gets a sliver.
-				const double part = total ? double(done) / double(total) : 0.0;
-				job->percent = stage == "prepare" ? 1.0 * part
-					: stage == "image" ? 1.0 + 89.0 * part
-					: stage == "digest" ? 90.0 + 9.0 * part
-					: 99.0 + part;
-				job->measure(done, total);
+				job->packing(done, total);
 			}
 			schedulePublish();
 			return !job->cancel.load() && !stopping_.load();
@@ -1751,18 +2179,9 @@ bool GamesController::runPack(const std::shared_ptr<Job> &job, const std::functi
 
 	const QDir output(job->outputFolder);
 	output.mkpath(QStringLiteral("."));
-	// Room for it, checked before minutes are spent on it.
-	const QStorageInfo space(output.absolutePath());
-	if(space.isValid() && space.bytesAvailable() > 0
-		&& static_cast<uint64_t>(space.bytesAvailable()) < plan.bytes + (32ull << 20))
-	{
-		*error = "not enough free space in the output folder (needs about " + std::to_string((plan.bytes >> 20) + 32)
-			+ " MB, has " + std::to_string(space.bytesAvailable() >> 20) + " MB)";
-		return false;
-	}
-
 	fpkg::PkgRequest request;
 	request.contentId = plan.contentId;
+	request.systemFolders = true;
 	if(plan.passcode.size() == 32)
 		request.passcode = plan.passcode;
 	request.volumeTime = QDateTime::currentSecsSinceEpoch();
@@ -1774,6 +2193,16 @@ bool GamesController::runPack(const std::shared_ptr<Job> &job, const std::functi
 		source.sourcePath = file.source;
 		request.files.push_back(std::move(source));
 	}
+	// Room for it, checked before minutes are spent on it.
+	const uint64_t needed = fpkg::packageSpaceNeeded(request);
+	const QStorageInfo space(output.absolutePath());
+	if(space.isValid() && space.bytesAvailable() > 0
+		&& static_cast<uint64_t>(space.bytesAvailable()) < needed)
+	{
+		*error = "not enough free space in the output folder (needs about " + std::to_string(needed >> 20)
+			+ " MB, has " + std::to_string(space.bytesAvailable() >> 20) + " MB)";
+		return false;
+	}
 	*pkgPath = QDir::toNativeSeparators(output.filePath(QString::fromStdString(
 		fpkg::packageFileName(plan.title, plan.titleId)))).toStdString();
 	return fpkg::buildFakePkg(request, *pkgPath,
@@ -1781,12 +2210,7 @@ bool GamesController::runPack(const std::shared_ptr<Job> &job, const std::functi
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
 				job->stage = QString::fromStdString(stage);
-				const double part = total ? double(done) / double(total) : 0.0;
-				job->percent = stage == "prepare" ? 1.0 * part
-					: stage == "image" ? 1.0 + 89.0 * part
-					: stage == "digest" ? 90.0 + 9.0 * part
-					: 99.0 + part;
-				job->measure(done, total);
+				job->packing(done, total);
 			}
 			tick();
 			return !job->cancel.load() && !stopping_.load();
