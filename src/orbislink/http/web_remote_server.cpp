@@ -954,11 +954,27 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 		}
 		if(full)
 		{
-			// Too many at once: answered at once and closed, never queued.
-			// Short: nobody else is let in meanwhile.
-			sendResponse(client, config_, 503, "too many connections");
-			drainBeforeClose(client, 100);
-			closeSocketHandle(client);
+			// Too many at once: answered at once and closed, never queued. On
+			// its own thread, so that nobody else waits for it to be read;
+			// with too many of those too, it is closed without waiting.
+			{
+				std::lock_guard<std::mutex> lock(mutex_);
+				if(workers_ >= 2 * config_.maxConnections)
+				{
+					sendResponse(client, config_, 503, "too many connections");
+					closeSocketHandle(client);
+					continue;
+				}
+				++workers_;
+			}
+			std::thread([this, client]() {
+				sendResponse(client, config_, 503, "too many connections");
+				drainBeforeClose(client, 250);
+				closeSocketHandle(client);
+				std::lock_guard<std::mutex> lock(mutex_);
+				if(--workers_ == 0)
+					workersDone_.notify_all();
+			}).detach();
 			continue;
 		}
 		std::thread([this, client, peerAddress]() {

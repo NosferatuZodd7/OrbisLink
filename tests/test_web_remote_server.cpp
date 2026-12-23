@@ -1028,6 +1028,27 @@ ORBISLINK_TEST(a_refused_connection_reads_why_even_when_it_asks_late)
 	closeSocketHandle(held);
 }
 
+ORBISLINK_TEST(refused_connections_that_say_nothing_keep_nobody_waiting)
+{
+	WebRemoteServer::Config config;
+	config.maxConnectionsPerClient = 1;
+	Fixture fixture("silent", config);
+	std::vector<socket_t> silent;
+	for(int i = 0; i < 11; ++i)
+		silent.push_back(connectTo(fixture.server.port()));
+	const auto before = std::chrono::steady_clock::now();
+	socket_t other = connectFrom(fixture.server.port(), "127.0.0.2");
+	if(other != ORBISLINK_INVALID_SOCKET)
+	{
+		sendRaw(other, fixture.request("GET", "/", ""));
+		CHECK_EQ(readResponse(other).status, 200);
+		CHECK(std::chrono::steady_clock::now() - before < std::chrono::milliseconds(500));
+		closeSocketHandle(other);
+	}
+	for(socket_t sock : silent)
+		closeSocketHandle(sock);
+}
+
 ORBISLINK_TEST(an_upload_under_way_never_gives_its_place)
 {
 	WebRemoteServer::Config config;
