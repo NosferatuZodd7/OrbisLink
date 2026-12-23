@@ -694,6 +694,12 @@ jobs:
             something goes wrong, the **Stable** channel goes back to the
             latest final version once it is newer than this one.
 
+            **New in this build:** Digimon Rumble Arena 2 now gets past the
+            menu. If you already converted it, convert it again without
+            reusing the old package. *(pt) Digimon Rumble Arena 2 já passa
+            do menu. Se já o converteste, converte de novo sem reutilizar
+            o pacote antigo.*
+
             **Experimental, on in this build:** sending a Remote Play
             registration to OrbisLink TV (console chip menu → *Send the
             registration to a TV… · Experimental*). Only on the local

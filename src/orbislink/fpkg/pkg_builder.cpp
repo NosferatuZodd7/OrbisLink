@@ -6,6 +6,7 @@
 #include "orbislink/fpkg/pfs_builder.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -13,6 +14,7 @@
 #include <memory>
 #include <mutex>
 #include <stdexcept>
+#include <thread>
 
 namespace orbislink::fpkg {
 
@@ -200,7 +202,12 @@ public:
 		}
 		return hash.finish();
 	}
-	void close() { file_.close(); }
+	void close()
+	{
+		file_.close();
+		if(!file_)
+			throw std::runtime_error("writing the package failed (is the disk full?)");
+	}
 
 private:
 	fs::path path_;
@@ -831,18 +838,39 @@ void Builder::run(const std::string &outputPath)
 bool buildFakePkg(const PkgRequest &request, const std::string &outputPath,
 	const PkgProgress &progress, std::string *error)
 {
+	// Under its name only once it is whole: a package that was there stays
+	// until then, and a crash leaves none that looks ready.
+	const std::string part = outputPath + ".part";
 	try
 	{
-		Builder builder(request, progress);
-		builder.run(outputPath);
-		return true;
+		{
+			Builder builder(request, progress);
+			builder.run(part);
+		}
+		// Windows refuses while anything has either file open (the old package still
+		// being sent, a scanner): a moment, before minutes of work are thrown away.
+#ifdef _WIN32
+		const int tries = 20;
+#else
+		const int tries = 1;
+#endif
+		for(int i = 0; i < tries; ++i)
+		{
+			if(i > 0)
+				std::this_thread::sleep_for(std::chrono::milliseconds(250));
+			std::error_code ec;
+			std::filesystem::rename(std::filesystem::u8path(part), std::filesystem::u8path(outputPath), ec);
+			if(!ec)
+				return true;
+		}
+		throw std::runtime_error("the package could not take its name: another program may have the old one open");
 	}
 	catch(const std::exception &e)
 	{
 		if(error)
 			*error = e.what();
 		std::error_code ec;
-		std::filesystem::remove(std::filesystem::u8path(outputPath), ec);
+		std::filesystem::remove(std::filesystem::u8path(part), ec);
 		return false;
 	}
 }

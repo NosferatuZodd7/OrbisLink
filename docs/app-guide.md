@@ -1061,7 +1061,8 @@ or install; 📂 opens the output folder.
 ### How a package is made
 
 PS2 discs exactly as easy-ps2-fpkg makes them: the "Jak v2" emulator as it
-comes, its config with the game's serial, its own `param.sfo` with the game's
+comes, its config with the game's serial (and, for Digimon Rumble Arena 2,
+the option its menus need), its own `param.sfo` with the game's
 IDs and name, the official cover by serial (else the emulator's art), the disc
 as `image/disc01.iso`. A PS2 game on CD kept as a raw `.bin` (with its
 `.cue`: 2352 bytes a sector) goes in as the ISO inside it — 2048 bytes of
