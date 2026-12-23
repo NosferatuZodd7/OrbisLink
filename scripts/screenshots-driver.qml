@@ -201,6 +201,10 @@ Item {
         "places": [4000, function () { library().managePlaces() }],
 
         // The store's and the payloads' dialogs and the menu of a file's row.
+        "store-shared-id": [2500, function () {
+            store.replaceAsked({ titleId: "PPSA99001", name: "Aplicação de Exemplo", installedAs: "folder",
+                                 path: "/nothing.zip" })
+        }],
         "store-stores": [3000, function () { named("storesDialog", first("StoreView")).open() }],
         // An app picked by hand: beside the list, or in a dialog on a narrow page.
         "store-details": [12000, function () { first("StoreView").pick(store.apps[store.apps.length - 1].titleId) }],

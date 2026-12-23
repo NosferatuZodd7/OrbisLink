@@ -176,7 +176,8 @@ public:
 	Q_INVOKABLE void setLocalFolder(const QUrl &folder);
 	Q_INVOKABLE QUrl localFolderUrl() const;
 	// `path`: a path of this PC, or a file: URL.
-	Q_INVOKABLE void installLocal(const QString &path);
+	// Not `confirmed`, one that may replace another app is asked first (replaceAsked).
+	Q_INVOKABLE void installLocal(const QString &path, bool confirmed = false);
 
 signals:
 	void appsChanged();
@@ -192,6 +193,9 @@ signals:
 	void countsChanged();
 	// The outcome of an install or a removal, for a notice.
 	void finished(const QString &message, bool error);
+	// This archive's app shares its title ID with another of the catalog, and one
+	// of them is installed: { titleId, name, installedAs, path }.
+	void replaceAsked(const QVariantMap &app);
 	// Whether the store asked for was added, and what was found there.
 	void storeAdded(bool ok, const QString &message);
 

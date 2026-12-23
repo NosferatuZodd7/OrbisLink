@@ -257,6 +257,7 @@ Item {
     Connections {
         target: store
         function onFinished(message, error) { toast.show(message, error) }
+        function onReplaceAsked(app) { replaceDialog.ask(app) }
         function onStateChanged() {
             if (store.loading)
                 root.readWithFtp = store.canInstall
@@ -1417,7 +1418,10 @@ Item {
                 text: qsTr("Replace")
                 onClicked: {
                     replaceDialog.close()
-                    root.chooseSource(replaceDialog.app)
+                    if (replaceDialog.app.path !== undefined)
+                        store.installLocal(replaceDialog.app.path, true)
+                    else
+                        root.chooseSource(replaceDialog.app)
                 }
             }
         }

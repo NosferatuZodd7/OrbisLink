@@ -485,6 +485,8 @@ void StoreController::publish()
 		// The most any of its stores counted; the consoles any of them has it for.
 		card[QStringLiteral("downloads")] = std::max(card.value(QStringLiteral("downloads")).toLongLong(),
 			fields.value(QStringLiteral("downloads"), -1LL).toLongLong());
+		card[QStringLiteral("sharesId")] = card.value(QStringLiteral("sharesId")).toBool()
+			|| fields.value(QStringLiteral("sharesId")).toBool();
 		QStringList platforms = card.value(QStringLiteral("platforms")).toStringList();
 		for(const QString &platform : source.value(QStringLiteral("platforms")).toStringList())
 			if(!platforms.contains(platform))
@@ -1800,7 +1802,7 @@ void StoreController::scanLocal()
 	});
 }
 
-void StoreController::installLocal(const QString &path)
+void StoreController::installLocal(const QString &path, bool confirmed)
 {
 	// One at a time, as the catalog's.
 	if(!canInstall() || !working_.isEmpty())
@@ -1825,6 +1827,13 @@ void StoreController::installLocal(const QString &path)
 	const std::string cache = cacheDir();
 	const std::string id = app.titleId;
 	const std::string version = app.contentVersion;
+	if(!confirmed && installed_.count(id) > 0 && std::any_of(list_.begin(), list_.end(),
+			[&id](const store::StoreApp &listed) { return listed.titleId == id && listed.sharesId; }))
+	{
+		emit replaceAsked({ { QStringLiteral("titleId"), titleId }, { QStringLiteral("name"), name },
+			{ QStringLiteral("installedAs"), QStringLiteral("folder") }, { QStringLiteral("path"), local } });
+		return;
+	}
 	logInfo("Store: installing " + id + " from " + zip);
 	startWork(titleId, tr("Installing %1…").arg(name), QStringLiteral("install"),
 		[this, id, name, zip, address, console, config, cache, version]() {
