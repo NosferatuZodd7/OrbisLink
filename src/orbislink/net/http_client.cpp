@@ -12,13 +12,6 @@ namespace orbislink {
 
 namespace {
 
-size_t writeCallback(char *data, size_t size, size_t count, void *userdata)
-{
-	auto *out = static_cast<std::string *>(userdata);
-	out->append(data, size * count);
-	return size * count;
-}
-
 struct CappedBody
 {
 	std::string *body = nullptr;
@@ -33,7 +26,7 @@ size_t cappedWrite(char *data, size_t size, size_t count, void *userdata)
 	if(out->body->size() + bytes > out->maxBytes)
 	{
 		out->tooLarge = true;
-		return 0; // curl stops: a console's reply has no business being this long
+		return 0; // curl stops: the reply has no business being this long
 	}
 	out->body->append(data, bytes);
 	return bytes;
@@ -207,6 +200,7 @@ HttpResponse HttpClient::fetch(const std::string &url, const FetchOptions &optio
 	logDebug("HTTP GET (external) " + url);
 	ensureCurlGlobal();
 	HttpResponse response;
+	CappedBody capped { &response.body, options.maxBytes, false };
 
 	CURL *curl = curl_easy_init();
 	if(!curl)
@@ -222,8 +216,8 @@ HttpResponse HttpClient::fetch(const std::string &url, const FetchOptions &optio
 	curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
 	if(headers)
 		curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
-	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, writeCallback);
-	curl_easy_setopt(curl, CURLOPT_WRITEDATA, &response.body);
+	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, cappedWrite);
+	curl_easy_setopt(curl, CURLOPT_WRITEDATA, &capped);
 	curl_easy_setopt(curl, CURLOPT_TIMEOUT_MS, static_cast<long>(timeoutMs_));
 	curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT_MS, static_cast<long>(timeoutMs_));
 	curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
@@ -241,11 +235,26 @@ HttpResponse HttpClient::fetch(const std::string &url, const FetchOptions &optio
 		curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
 	}
 
-	const CURLcode code = curl_easy_perform(curl);
+	CURLcode code = CURLE_OK;
+	if(options.httpsRedirectsOnly)
+#if LIBCURL_VERSION_NUM >= 0x075500
+		code = curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS_STR, "https");
+#else
+		code = curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS, static_cast<long>(CURLPROTO_HTTPS));
+#endif
+	if(code == CURLE_OK)
+		code = curl_easy_perform(curl);
+	response.unreachable = code == CURLE_COULDNT_RESOLVE_PROXY || code == CURLE_COULDNT_RESOLVE_HOST
+		|| code == CURLE_COULDNT_CONNECT || (code == CURLE_OPERATION_TIMEDOUT && response.body.empty());
 	if(code == CURLE_OK)
 	{
 		response.transportOk = true;
 		curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response.status);
+	}
+	else if(capped.tooLarge)
+	{
+		response.tooLarge = true;
+		response.error = "response too large";
 	}
 	else
 		response.error = options.cancel && options.cancel->load() ? "cancelled" : curl_easy_strerror(code);

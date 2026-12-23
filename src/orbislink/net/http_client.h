@@ -19,6 +19,8 @@ struct HttpResponse
 	// and transportOk is false.
 	bool tooLarge = false;
 	bool cancelled = false;
+	// fetch(): no server was reached at all (no internet, no DNS, no answer in time).
+	bool unreachable = false;
 };
 
 // Minimal HTTP client on top of libcurl, used by RpiClient and the service
@@ -53,6 +55,10 @@ public:
 	struct FetchOptions
 	{
 		bool followRedirects = true;
+		// Set: a redirect to anything but https is refused, not followed.
+		bool httpsRedirectsOnly = false;
+		// A longer reply is cut off (tooLarge).
+		size_t maxBytes = SIZE_MAX;
 		std::vector<std::string> headers;
 		// Set: the request stops ("cancelled") once it turns true.
 		const std::atomic<bool> *cancel = nullptr;
