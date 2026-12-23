@@ -203,12 +203,28 @@ def main() -> int:
         for relative in ("one.bin", os.path.join("a", "two.bin"), os.path.join("a", "b", "three.bin")):
             with open(os.path.join(full, relative), "w") as handle:
                 handle.write(relative)
+        # A link in it to a folder elsewhere: the listing (stat) shows a folder.
+        games = os.path.join(usb, "games")
+        os.makedirs(games)
+        with open(os.path.join(games, "game.bin"), "w") as handle:
+            handle.write("game")
+        if os.name != "nt":
+            os.symlink(games, os.path.join(full, "a", "games"))
         plain = runner.run("ftp-rm", *common, "/data/pkg/full", expect=1)
         runner.check(plain.returncode != 0 and os.path.isdir(full),
                      "ftp-rm of a folder without --recursive leaves it")
         removed = runner.run("ftp-rm", *common, "--recursive", "/data/pkg/full")
         runner.check(removed.returncode == 0 and not os.path.exists(full),
                      "ftp-rm --recursive deletes a folder with everything in it")
+        runner.check(os.path.exists(os.path.join(games, "game.bin")),
+                     "and never what a link in it leads to")
+        # One that leads nowhere (its drive unplugged) is in no listing.
+        if os.name != "nt":
+            os.makedirs(full)
+            os.symlink(os.path.join(usb, "unplugged"), os.path.join(full, "lost"))
+            hidden = runner.run("ftp-rm", *common, "--recursive", "/data/pkg/full", expect=1)
+            runner.check("perhaps a link to a drive that is not connected: /data/pkg/full" in hidden.stdout + hidden.stderr,
+                         "a folder with a link that leads nowhere says so")
 
         with open(os.path.join(console_root, "data", "pkg", "other.bin"), "w") as handle:
             handle.write("other")

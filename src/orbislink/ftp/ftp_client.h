@@ -108,6 +108,22 @@ public:
 	FtpResult makeDirectory(const std::string &remotePath);
 	FtpResult removeFile(const std::string &remotePath);
 	FtpResult removeDirectory(const std::string &remotePath);
+	// What a listing calls a folder may be a symbolic link to one, or a folder
+	// mounted there: the PS5's servers list with stat(), LIST and MLSD alike,
+	// and nothing in the listing tells. Whoever is about to delete or move what
+	// is in a listed folder asks first, or it is what the link leads to that
+	// goes. Asked with RMD, which takes an empty folder (Gone) and changes
+	// nothing else: "not empty" is a real folder (Full), "not a directory" a
+	// link. A mounted folder is refused as busy; that, and any other answer, is
+	// Unsure, and nothing in it may be touched. `why` says it, and where; of a
+	// Full one, for whoever has already deleted all that is listed in it.
+	enum class FolderIs { Full, Gone, Link, Unsure };
+	FolderIs askFolder(const std::string &remotePath, FtpResult *why);
+	// Deletes what a listing calls a folder, when it is a link (as a link: DELE,
+	// which never takes a folder with something in it) or an empty folder.
+	// Refused with `full`, it is a real folder: only then may the caller delete
+	// what is in it, and ask again.
+	FtpResult removeFolderOrLink(const std::string &remotePath, bool *full);
 	FtpResult rename(const std::string &fromPath, const std::string &toPath);
 	// SITE CHMOD, once: a server without it says so at the first try. `mode`
 	// is octal, "777".
@@ -150,6 +166,8 @@ private:
 	bool cancelledSince(uint64_t generation) const { return cancelGeneration_.load() != generation; }
 	// Quote commands (MKD, DELE, RNFR/RNTO, SITE…), on a connection of the pool.
 	FtpResult runCommands(const std::vector<std::string> &commands, std::string *replies = nullptr);
+	// DELE or RMD of `path`, and the server's own words to it.
+	FtpResult tryRemoval(const std::string &verb, const std::string &path, std::string *said);
 	// The connections kept open between operations (see takeHandle).
 	void *takeHandle();
 	void giveBack(void *handle, bool reusable);

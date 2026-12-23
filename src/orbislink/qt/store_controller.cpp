@@ -13,6 +13,7 @@
 #include "orbislink/qt/hb_store_db.h"
 #include "orbislink/qt/payloads_controller.h"
 #include "orbislink/qt/shadowmount_control.h"
+#include "orbislink/qt/translate_message.h"
 #include "orbislink/store/shadowmount_log.h"
 #include "orbislink/store/store_installer.h"
 #include "orbislink/update/sha256.h"
@@ -75,9 +76,14 @@ public:
 	{
 		return answer(ftp_.removeFile(path), error);
 	}
-	bool removeDirectory(const std::string &path, std::string *error) override
+	bool removeFolderOrLink(const std::string &path, std::string *error, bool *full) override
 	{
-		return answer(ftp_.removeDirectory(path), error);
+		return answer(ftp_.removeFolderOrLink(path, full), error);
+	}
+	bool isRealFolder(const std::string &path) override
+	{
+		FtpResult why;
+		return ftp_.askFolder(path, &why) == FtpClient::FolderIs::Full;
 	}
 	bool chmod(const std::string &path, const std::string &mode, std::string *error) override
 	{
@@ -1361,7 +1367,7 @@ void StoreController::putOnConsole(const std::string &id, const QString &name, c
 		&why, &report);
 	if(!ok)
 		return finishInstall(id, why == "cancelled" ? tr("Installing %1 was cancelled.").arg(name)
-													: tr("%1 could not be installed: %2").arg(name, QString::fromStdString(why)),
+													: tr("%1 could not be installed: %2").arg(name, translateMessage(why)),
 			why != "cancelled", {});
 	if(!keepZip)
 		fs::remove(fs::u8path(zip), ignored);
@@ -1822,7 +1828,7 @@ void StoreController::uninstall(const QString &titleId)
 		const bool ok = installer.uninstall(remote, id, &why);
 		QString message;
 		if(!ok)
-			message = tr("%1 could not be removed: %2").arg(name, QString::fromStdString(why));
+			message = tr("%1 could not be removed: %2").arg(name, translateMessage(why));
 		else if(unregistered)
 			message = tr("%1 was removed from %2.").arg(name, console);
 		else

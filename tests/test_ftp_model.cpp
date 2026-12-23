@@ -3,7 +3,10 @@
 // The Files tab's list: folders first, then the order chosen, narrowed by
 // the filter, and the dates in one form.
 #include "orbislink/qt/ftp_model.h"
+#include "orbislink/qt/translate_message.h"
 #include "test_support.h"
+
+#include <QTranslator>
 
 #include <vector>
 
@@ -117,6 +120,23 @@ ORBISLINK_TEST(a_row_says_its_date_in_one_form_and_its_permissions)
 	const QVariantMap second = model.get(model.indexOfPath(QStringLiteral("/data/test/odd.txt")));
 	CHECK(second.value(QStringLiteral("modified")).toString() == QStringLiteral("yesterday"));
 	CHECK(model.get(99).isEmpty());
+}
+
+// The error of a move, as test_remote_move has it: both halves translated,
+// the path and the console's own words as they came.
+ORBISLINK_TEST(an_error_that_says_what_failed_and_why_is_translated_whole)
+{
+	int argc = 0;
+	QCoreApplication app(argc, nullptr);
+	QTranslator portuguese;
+	CHECK(portuguese.load(QStringLiteral(ORBISLINK_TRANSLATIONS "/orbislink_pt_PT.qm")));
+	CHECK(app.installTranslator(&portuguese));
+	const std::string shown = translateMessage("Copied, but the original could not be deleted: It is in use, or a "
+		"mounted folder (ShadowMountPlus, a USB drive): nothing in it was touched. Unmount it first: "
+		"/data/app/empty (550 Device busy)").toStdString();
+	CHECK_EQ(shown, std::string("Copiado, mas não foi possível apagar o original: Está em uso, ou é uma pasta montada "
+		"(ShadowMountPlus, um disco USB): não se tocou em nada do que lá está. Desmonta-a primeiro: "
+		"/data/app/empty (550 Device busy)"));
 }
 
 TEST_MAIN()
