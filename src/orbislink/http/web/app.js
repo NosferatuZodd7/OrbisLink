@@ -25,6 +25,15 @@
 		return (i ? n.toFixed(1) : n) + ' ' + units[i];
 	}
 
+	// The PC takes only a few connections at once. When that is why it said no:
+	// what to do about it, in the phone's language. Otherwise empty.
+	function busy(status, data) {
+		if (status !== 503 || data.error !== 'too many connections') return '';
+		return /^pt/i.test(navigator.language)
+			? 'Há outros envios a decorrer. Tenta de novo quando acabarem.'
+			: 'Other uploads are under way. Try again when they are done.';
+	}
+
 	async function api(path, body) {
 		const options = { credentials: 'same-origin', headers: {} };
 		if (body !== undefined) {
@@ -86,7 +95,7 @@
 		} else if (response.status === 401) {
 			$('login-error').textContent = 'Wrong code' + (data.attemptsLeft ? ' (' + data.attemptsLeft + ' tries left before a pause).' : '.');
 		} else {
-			$('login-error').textContent = data.error || 'Pairing failed.';
+			$('login-error').textContent = busy(response.status, data) || data.error || 'Pairing failed.';
 		}
 	});
 
@@ -208,7 +217,7 @@
 		const { status, data } = await api('/api/send', body);
 		$('send-result').textContent = status === 202
 			? data.queued + ' sent to the queue on the PC.'
-			: (data.error || 'Could not send.');
+			: (busy(status, data) || data.error || 'Could not send.');
 		if (status === 202) chosen.clear();
 		refresh();
 	}
@@ -233,7 +242,7 @@
 				const ok = xhr.status === 201;
 				row.meta.textContent = ok
 					? 'On the PC' + (data.renamed ? ' as ' + data.name : '') + ' · ' + bytes(data.bytes)
-					: 'Failed: ' + (data.error || xhr.status);
+					: busy(xhr.status, data) || 'Failed: ' + (data.error || xhr.status);
 				if (!ok) row.li.classList.add('failed');
 				row.fill.style.width = ok ? '100%' : row.fill.style.width;
 				if (xhr.status === 401) showLogin();
