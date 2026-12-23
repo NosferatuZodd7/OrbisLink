@@ -694,6 +694,18 @@ jobs:
             something goes wrong, the **Stable** channel goes back to the
             latest final version once it is newer than this one.
 
+            **Fixed in this build, links on the console:** deleting a folder
+            over FTP, moving it to another drive, or updating or removing a
+            homebrew app no longer touches what a link inside it leads to,
+            such as games on a USB drive. Older versions could delete those
+            files. A mounted folder is refused, and says so. Not yet tried on
+            a console. *(pt) Apagar uma pasta por FTP, movê-la para outro
+            disco, ou atualizar ou remover uma app de homebrew já não mexe
+            naquilo para onde aponta um atalho que lá esteja, como jogos num
+            disco USB. As versões anteriores podiam apagar esses ficheiros.
+            Uma pasta montada é recusada, com aviso. Ainda não foi
+            experimentado numa consola.*
+
             **Experimental, on in this build:** sending a Remote Play
             registration to OrbisLink TV (console chip menu → *Send the
             registration to a TV… · Experimental*). Only on the local
