@@ -129,6 +129,26 @@ ORBISLINK_TEST(a_link_deleted_by_itself_goes_and_what_it_leads_to_stays)
 		}
 }
 
+// RMD first would do for a link to a full folder; to an empty one, it could take that folder.
+ORBISLINK_TEST(a_link_to_an_empty_folder_goes_and_the_folder_stays)
+{
+	for(const bool ps4 : { false, true })
+		for(const std::string target : { "/data/box/link", "/data/box" })
+		{
+			Rig rig(!ps4);
+			if(ps4)
+				rig.set(&test::FakeFtpServer::Faults::ps4);
+			rig.server.makeFolder("/mnt/empty");
+			rig.server.makeFolder("/data/box");
+			rig.server.putLink("/data/box/link", "/mnt/empty");
+			CHECK(removeOnConsole(*rig.ftp, target, true).ok);
+			CHECK(!rig.server.hasLink("/data/box/link"));
+			CHECK(rig.server.hasFolder("/mnt/empty"));
+			CHECK_EQ(rig.server.hasFolder("/data/box"), target != "/data/box");
+			CHECK(rig.server.refusals().empty() || rig.server.refusals().front().find("DELE /data/box:") == 0);
+		}
+}
+
 ORBISLINK_TEST(a_link_the_console_does_not_delete_stops_it)
 {
 	Rig rig(true);

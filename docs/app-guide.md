@@ -676,16 +676,19 @@ Windows line ends keeps them. **Save on the console** sends it back in place
 and checks its size; with changes not saved, Esc or a click outside does not
 close it — **Cancel** does.
 
-**Permissions…** shows the current ones (`-rw-r--r--`) and takes three
-digits (755, 777, 644 with one click), for one item or every one picked; for
-folders, **Also everything inside the folders** goes through them too, but
-not through links: what they lead to keeps its permissions. A mounted folder
-in there with something in it, or one the console does not say what it is (or
+**Permissions…** shows the current ones (`-rw-r--r--`) and takes three digits
+(755, 777, 644 with one click), for one item or every one picked; for folders,
+**Also everything inside the folders** goes through them too, but not through
+links: what they lead to keeps its permissions. That is certain only for a link
+to a folder with something in it: ftpsrv lists a link to a file, or to an empty
+folder, as an ordinary file or folder, and the app does not ask about those, so
+what such a link leads to may get the new permissions too. A mounted folder in
+there with something in it, or one the console does not say what it is (or
 whose path has the words *not empty* or *not a directory*, or that it answers
 about by another path), stops it before anything is changed. Moving a folder to
-another drive stops at the same ones, before copying. It is
-sent as `SITE CHMOD`: a server that does not take it changes nothing, and the
-app says so with the console's answer.
+another drive stops at the same ones, before copying. It is sent as
+`SITE CHMOD`: a server that does not take it changes nothing, and the app says
+so with the console's answer.
 
 The FTP connection is kept open between operations (one login for a whole
 folder's worth of work, dropped after 20 s of quiet), and when the console's
