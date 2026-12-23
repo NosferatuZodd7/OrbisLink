@@ -155,7 +155,8 @@ class FtpSession(threading.Thread):
                 while b"\r\n" in buffer or b"\n" in buffer:
                     separator = b"\r\n" if b"\r\n" in buffer else b"\n"
                     raw, buffer = buffer.split(separator, 1)
-                    line = raw.decode("utf-8", "replace").strip()
+                    # As ftpsrv: only the line's end goes, a space before it is a name's.
+                    line = raw.decode("utf-8", "replace").rstrip("\r\n")
                     if not line:
                         continue
                     if not self.handle(line):
@@ -291,10 +292,9 @@ class FtpSession(threading.Thread):
         return True
 
     def command_list(self, argument: str, names_only: bool) -> None:
-        target = argument.strip()
-        if target.startswith("-"):  # ignores flags like "-a"
-            target = ""
-        path = self.local_path(target or self.cwd)
+        if argument.startswith("-"):  # ignores flags like "-a"
+            argument = ""
+        path = self.local_path(argument or self.cwd)
         self.send("150 Opening data connection")
         data = self.open_data()
         if not data:
@@ -312,7 +312,7 @@ class FtpSession(threading.Thread):
             data.close()
 
     def command_mlsd(self, argument: str) -> None:
-        path = self.local_path(argument.strip() or self.cwd)
+        path = self.local_path(argument or self.cwd)
         if not os.path.isdir(path):
             self.send("550 No such folder")
             return
