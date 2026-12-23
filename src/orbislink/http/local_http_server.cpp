@@ -5,7 +5,12 @@
 #include "orbislink/common/util.h"
 #include "orbislink/net/net_utils.h"
 
+#ifndef _WIN32
+#	include <poll.h>
+#endif
+
 #include <algorithm>
+#include <chrono>
 #include <cstring>
 #include <fstream>
 #include <sstream>
@@ -59,6 +64,33 @@ struct HttpRequest
 		return it == headers.end() ? std::string() : it->second;
 	}
 };
+
+// Both ways, which also wakes whoever waits on it (not on Windows).
+void shutdownSocket(socket_t sock)
+{
+#ifdef _WIN32
+	shutdown(sock, SD_BOTH);
+#else
+	shutdown(sock, SHUT_RDWR);
+#endif
+}
+
+// Waits until a connection arrives, 250 ms at most. >0 there is one (or the
+// socket was shut down), 0 time is up, <0 error.
+int waitForConnection(socket_t listener)
+{
+#ifdef _WIN32
+	WSAPOLLFD entry {};
+	entry.fd = listener;
+	entry.events = POLLRDNORM;
+	return WSAPoll(&entry, 1, 250);
+#else
+	struct pollfd entry {};
+	entry.fd = listener;
+	entry.events = POLLIN;
+	return poll(&entry, 1, 250);
+#endif
+}
 
 bool sendAll(socket_t sock, const char *data, size_t size)
 {
@@ -231,6 +263,7 @@ bool LocalHttpServer::start(const Config &config, std::string *error)
 		return false;
 	};
 
+	std::scoped_lock lock(startStopMutex_, mutex_);
 	if(running_.load())
 		return fail("the server is already running");
 
@@ -282,11 +315,13 @@ bool LocalHttpServer::start(const Config &config, std::string *error)
 	if(getsockname(sock, reinterpret_cast<struct sockaddr *>(&actual), &actualLen) == 0)
 		port = ntohs(actual.sin_port);
 
+	// accept() must not wait for a client that gave up after it was announced.
+	setSocketNonBlocking(sock, true);
 	listenSocket_ = sock;
 	boundPort_ = port;
 	stopping_.store(false);
 	running_.store(true);
-	acceptThread_ = std::thread(&LocalHttpServer::acceptLoop, this);
+	acceptThread_ = std::thread(&LocalHttpServer::acceptLoop, this, sock);
 
 	logInfo("Local HTTP server at http://" + config_.bindAddress + ":" + std::to_string(boundPort_)
 		+ (config_.allowedClient.empty() ? "" : " (restricted to " + config_.allowedClient + ")"));
@@ -297,39 +332,25 @@ bool LocalHttpServer::start(const Config &config, std::string *error)
 
 void LocalHttpServer::stop()
 {
-	if(!running_.load() && listenSocket_ == ORBISLINK_INVALID_SOCKET)
+	std::lock_guard<std::mutex> oneAtATime(startStopMutex_);
+	if(listenSocket_ == ORBISLINK_INVALID_SOCKET)
 		return;
 	stopping_.store(true);
 	running_.store(false);
 
-	if(listenSocket_ != ORBISLINK_INVALID_SOCKET)
-	{
-#ifdef _WIN32
-		shutdown(listenSocket_, SD_BOTH);
-#else
-		shutdown(listenSocket_, SHUT_RDWR);
-#endif
-		closeSocketHandle(listenSocket_);
-		listenSocket_ = ORBISLINK_INVALID_SOCKET;
-	}
-
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		for(socket_t client : clients_)
-		{
-#ifdef _WIN32
-			shutdown(client, SD_BOTH);
-#else
-			shutdown(client, SHUT_RDWR);
-#endif
-		}
-	}
-
+	// Closed only once the accept thread is gone: closed first, its number
+	// could go to another socket while the thread still uses it. Where the
+	// shutdown does not wake the thread, it sees stopping_ within 250 ms.
+	shutdownSocket(listenSocket_);
 	if(acceptThread_.joinable())
 		acceptThread_.join();
+	closeSocketHandle(listenSocket_);
+	listenSocket_ = ORBISLINK_INVALID_SOCKET;
 
 	{
 		std::unique_lock<std::mutex> lock(mutex_);
+		for(socket_t client : clients_)
+			shutdownSocket(client);
 		workersDone_.wait(lock, [this]() { return activeWorkers_ == 0; });
 	}
 	logInfo("Local HTTP server stopped.");
@@ -408,23 +429,32 @@ std::vector<ServedFileStats> LocalHttpServer::allStats() const
 	return result;
 }
 
-void LocalHttpServer::acceptLoop()
+void LocalHttpServer::acceptLoop(socket_t listener)
 {
 	while(!stopping_.load())
 	{
+		const int ready = waitForConnection(listener);
+		if(ready <= 0)
+		{
+			if(ready < 0)
+				std::this_thread::sleep_for(std::chrono::milliseconds(50));
+			continue;
+		}
 		struct sockaddr_in peer {};
 #ifdef _WIN32
 		int peerLen = sizeof(peer);
 #else
 		socklen_t peerLen = sizeof(peer);
 #endif
-		socket_t client = accept(listenSocket_, reinterpret_cast<struct sockaddr *>(&peer), &peerLen);
+		socket_t client = accept(listener, reinterpret_cast<struct sockaddr *>(&peer), &peerLen);
 		if(client == ORBISLINK_INVALID_SOCKET)
 		{
 			if(stopping_.load())
 				break;
 			continue;
 		}
+		// On Windows and BSD it comes out like the listener, not blocking.
+		setSocketNonBlocking(client, false);
 
 		char addressText[INET_ADDRSTRLEN] = { 0 };
 		inet_ntop(AF_INET, &peer.sin_addr, addressText, sizeof(addressText));
