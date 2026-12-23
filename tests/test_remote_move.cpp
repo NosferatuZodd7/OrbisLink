@@ -215,6 +215,24 @@ ORBISLINK_TEST(what_cannot_be_asked_is_not_and_says_why)
 }
 
 // A link that leads nowhere (its drive unplugged) is in no listing.
+ORBISLINK_TEST(an_empty_folder_is_listed_with_mlsd_and_a_strange_answer_with_list)
+{
+	Rig rig(true);
+	std::vector<FtpEntry> entries;
+	CHECK(rig.ftp->list("/data/app/empty", &entries).ok);
+	CHECK(entries.empty());
+	CHECK(rig.ftp->list("/data/app", &entries).ok);
+	CHECK_EQ(entries.size(), size_t(3));
+	CHECK_EQ(rig.server.count("MLSD"), 2);
+	CHECK_EQ(rig.server.count("LIST"), 0);
+
+	Rig strange(true);
+	strange.set(&test::FakeFtpServer::Faults::strangeMachine);
+	CHECK(!strange.ftp->list("/data/app/empty", &entries).ok || strange.server.count("LIST") > 0);
+	CHECK(strange.ftp->list("/data/app/empty", &entries).ok);
+	CHECK_EQ(strange.server.count("MLSD"), 1);
+}
+
 ORBISLINK_TEST(a_folder_that_only_looks_empty_says_what_may_be_in_it)
 {
 	const std::string why = "Something the listing does not show is still in it, perhaps a link to a drive that is "

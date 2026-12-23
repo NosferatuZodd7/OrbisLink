@@ -153,8 +153,10 @@ public:
 	// Exposed for tests: the MLSD reply ("type=dir;size=0;modify=…; name").
 	// Its exact time is kept, and written as LIST writes it too, so code that
 	// reads either kind of listing reads the same thing.
+	// `unread`: whether a line in it was not MLSD. The folder's own (cdir) and
+	// the one above it (pdir) are, and all there is in an empty folder's.
 	static std::vector<FtpEntry> parseMachineListing(const std::string &listing, const std::string &baseDir,
-		int64_t nowUnix);
+		int64_t nowUnix, bool *unread = nullptr);
 
 private:
 	struct Slot;
