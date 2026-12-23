@@ -56,9 +56,9 @@ std::string readCueText(const std::string &cuePath);
 // beside it).
 std::vector<std::string> cueFileNames(const std::string &cueText);
 
-// Where a file named in a cue sheet (or a playlist) is on this PC: as
-// written, else beside the sheet, whatever its upper and lower case. Empty
-// when it is nowhere.
+// Where a file named in a cue sheet (or a playlist) is on this PC: as written
+// when that is inside the sheet's folder, else beside the sheet, whatever its
+// upper and lower case. Empty when it is nowhere.
 std::string resolveCueFile(const std::string &cuePath, const std::string &name);
 
 // Every file of a cue sheet on this PC: one path per file it names, empty
