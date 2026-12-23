@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Which jailbreak the window shows, against the fake console.
+"""Which jailbreak and which installer the window shows, against the fake console.
 
-One PS4 whose /data keeps the folders of GoldHEN and nexHEN: nothing answers
-(not known which), nexHEN's package server comes up, and the console restarts
-into GoldHEN. Reads what the controller publishes to the pages
+One PS4 whose /data keeps the folders of GoldHEN and nexHEN, and restarts with
+one, the other and none: the name, the version, the installer and the kernel
+log follow, and nothing of the one before stays. A second console, not in use,
+does the same. Reads what the controller publishes to the pages
 (orbislink-gui --selftest-jailbreak).
 """
 
@@ -14,6 +15,7 @@ import argparse
 import json
 import os
 import queue
+import socket
 import subprocess
 import sys
 import tempfile
@@ -23,6 +25,7 @@ import time
 from run_integration import child_env, free_port
 
 ADDRESS = "127.0.0.1"
+OTHER = "127.0.0.2"  # the console not in use
 FTPSRV = "220-Welcome to ftpsrv.elf running on pid 77"
 GOLDHEN = "220 GoldHEN v2.4b18 FTP Server ready."
 
@@ -45,6 +48,9 @@ class Window:
     def wait(self, what: str, wanted, seconds: float) -> None:
         """Until the published state is `wanted`."""
         end = time.monotonic() + seconds
+        if self.seen and wanted(self.seen):
+            print(f"[ok]   {what}", flush=True)
+            return
         while time.monotonic() < end:
             try:
                 self.seen = self.lines.get(timeout=1)
@@ -62,22 +68,32 @@ def main() -> int:
     parser.add_argument("--mock", required=True)
     arguments = parser.parse_args()
 
-    running: list[subprocess.Popen] = []
+    running: list[tuple[str, subprocess.Popen]] = []
 
-    def mock(*options: str) -> None:
+    def mock(part: str, *options: str) -> None:
+        """Starts one part of a console, in the place of what it was."""
+        stop(part)
         process = subprocess.Popen([sys.executable, arguments.mock, "--print-ports", *options],
                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=child_env())
-        running.append(process)
+        running.append((part, process))
         process.stdout.readline()
 
-    def stop() -> None:
-        while running:
-            process = running.pop()
-            process.kill()
-            process.wait()
+    def stop(part: str = "") -> None:
+        for entry in [entry for entry in running if part in ("", entry[0])]:
+            running.remove(entry)
+            entry[1].kill()
+            entry[1].wait()
+
+    # Not every system has the whole 127.0.0.0/8 (macOS).
+    try:
+        with socket.create_server((OTHER, 0)):
+            two = True
+    except OSError:
+        two = False
 
     with tempfile.TemporaryDirectory(prefix="orbislink-jailbreak-") as home:
         root = os.path.join(home, "console")
+        api_root = os.path.join(home, "api")
         for folder in ("GoldHEN", "nexHEN"):
             os.makedirs(os.path.join(root, "data", folder))
         ftp, api = str(free_port()), str(free_port())
@@ -85,27 +101,62 @@ def main() -> int:
         with open(os.path.join(home, "config", "orbislink", "settings.json"), "w", encoding="utf-8") as settings:
             json.dump({"check_for_updates": False, "first_run_done": True, "console_name": "PS4 Sala",
                        "console_address": ADDRESS, "ftp_port": int(ftp), "installer_port": int(api),
-                       "consoles": [{"name": "PS4 Sala", "address": ADDRESS, "type": "ps4"}]}, settings)
+                       "consoles": [{"name": "PS4 Sala", "address": ADDRESS, "type": "ps4"},
+                                    {"name": "PS4 Quarto", "address": OTHER, "type": "ps4"}]}, settings)
 
-        def shows(name: str, version: str, klog: set[str]):
+        def shows(name: str, version: str, installer: str, klog: set[str]):
             return lambda seen: (seen["jailbreaks"].get(ADDRESS) == name and seen["versions"].get(ADDRESS) == version
+                                 and seen["installer"] == installer
                                  and {key for key, value in seen["klog"].items() if value == "supported"}
                                  == klog | {"generic"})
 
-        mock("--ftp-port", ftp, "--no-api", "--root", root, "--ftp-greeting", FTPSRV)
+        def note() -> str:
+            return window.seen["notes"][ADDRESS]
+
+        ftp_only = ("--ftp-port", ftp, "--no-api", "--root", root, "--ftp-greeting")
+        api_only = ("--ftp-port", "0", "--api-port", api, "--root", api_root)
+        mock("ftp", *ftp_only, FTPSRV)
+        if two:
+            mock("other", "--host", OTHER, "--ftp-port", ftp, "--api-port", api, "--root", root, "--ftp-greeting", GOLDHEN)
         window = Window(arguments.gui, home)
         try:
-            window.wait("both folders and no answer: not known which", shows("HEN", "", set()), 40)
-            note = window.seen["notes"][ADDRESS]
-            assert "GoldHEN, nexHEN" in note, note
-            mock("--ftp-port", "0", "--api-port", api, "--nexhen", "--root", os.path.join(home, "api"))
-            window.wait("nexHEN's package server came up: nexHEN", shows("nexHEN", "", {"nexhen"}), 90)
-            assert not window.seen["notes"][ADDRESS], window.seen["notes"]
-            stop()
-            window.wait("the console restarts", lambda seen: seen["ftp"].get(ADDRESS) is False, 40)
-            mock("--ftp-port", ftp, "--api-port", api, "--root", root, "--ftp-greeting", GOLDHEN)
-            window.wait("back with GoldHEN, nexHEN's folder left: GoldHEN",
-                        shows("GoldHEN", "2.4b18", {"goldhen"}), 40)
+            window.wait("both folders and no answer: not known which", shows("HEN", "", "", set()), 40)
+            assert "GoldHEN, nexHEN" in note(), note()
+            ways = window.seen["ways"]
+            assert "Remote Package Installer" in ways and "package server" in ways, ways
+            if two:
+                window.wait("the other console: GoldHEN",
+                            lambda seen: seen["jailbreaks"].get(OTHER) == "GoldHEN"
+                            and seen["versions"].get(OTHER) == "2.4b18", 40)
+                mock("other", "--host", OTHER, "--ftp-port", ftp, "--api-port", api, "--root", root, "--nexhen",
+                     "--ftp-greeting", FTPSRV)
+            mock("api", *api_only)
+            window.wait("the Remote Package Installer answers: it installs, still not known which",
+                        shows("HEN", "", "goldhen", set()), 40)
+            assert "Remote Package Installer" in note(), note()
+            mock("api", *api_only, "--nexhen")
+            window.wait("nexHEN's package server came up: nexHEN", shows("nexHEN", "", "nexhen", {"nexhen"}), 40)
+            assert not note(), note()
+            stop("api")
+            mock("ftp", *ftp_only, GOLDHEN)
+            mock("api", *api_only)
+            window.wait("restarted with GoldHEN, nexHEN's folder left: GoldHEN",
+                        shows("GoldHEN", "2.4b18", "goldhen", {"goldhen"}), 40)
+            stop("api")
+            window.wait("its installer closed: GoldHEN, and only its way to turn it on",
+                        shows("GoldHEN", "2.4b18", "", {"goldhen"}), 40)
+            assert "package server" not in window.seen["ways"], window.seen["ways"]
+            mock("ftp", *ftp_only, FTPSRV)
+            mock("api", *api_only, "--nexhen")
+            window.wait("restarted with nexHEN: nexHEN", shows("nexHEN", "", "nexhen", {"nexhen"}), 40)
+            stop("api")
+            window.wait("nothing answers any more: not known which", shows("HEN", "", "", set()), 40)
+            stop("ftp")
+            window.wait("the console is off: no name kept", lambda seen: ADDRESS not in seen["jailbreaks"], 40)
+            if two:
+                window.wait("the other console, restarted with nexHEN: nexHEN",
+                            lambda seen: seen["jailbreaks"].get(OTHER) == "nexHEN"
+                            and seen["versions"].get(OTHER) == "", 90)
         finally:
             window.process.kill()
             window.process.wait()

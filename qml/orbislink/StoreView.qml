@@ -344,8 +344,15 @@ Item {
 
         // ── what is needed, when it is not there
         Rectangle {
-            visible: store.consoles.length === 0
-                     || (store.targetType === "ps5" && !store.canInstall)
+            id: need
+            readonly property bool needFtp: store.targetType === "ps5" && !store.canInstall
+            // Checked, and no installer answers ("not-applicable": on a PS5).
+            readonly property bool needInstaller: store.target === app.consoleAddress
+                     && (app.installerState === "unavailable" || app.installerState === "not-applicable")
+            // In a short window how to turn one on is behind a button: the
+            // lines would leave no room for the apps.
+            readonly property bool brief: root.height < 520
+            visible: store.consoles.length === 0 || needFtp || needInstaller
             Layout.fillWidth: true
             implicitHeight: needRow.implicitHeight + 24
             radius: Theme.radius
@@ -373,9 +380,18 @@ Item {
                     font.pixelSize: 13
                     text: store.consoles.length === 0
                           ? qsTr("These apps are for a jailbroken console. Add yours under Settings → Consoles to install them.")
-                          : qsTr("%1's FTP is not answering. Turn on FTP in etaHEN (FTP=1 in config.ini), with "
+                          : need.needFtp
+                          ? qsTr("%1's FTP is not answering. Turn on FTP in etaHEN (FTP=1 in config.ini), with "
                                  + "kstuff and ShadowMountPlus running, to install app folders; packages wait "
                                  + "in the queue for its installer.").arg(store.targetName)
+                          : qsTr("%1's installer does not answer: packages wait in the queue until it does.").arg(store.targetName)
+                            + (need.brief ? "" : "\n" + app.installerWays)
+                }
+                StyledButton {
+                    visible: need.brief && need.needInstaller && !need.needFtp && store.consoles.length > 0
+                    chip: true
+                    text: qsTr("How to turn it on")
+                    onClicked: app.showInstallerHelp()
                 }
             }
         }

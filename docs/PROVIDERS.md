@@ -103,33 +103,47 @@ GoldHEN and as nexHEN. Nothing here was run on a real PS4 or PS5.
 
 ## Which jailbreak runs
 
-One function decides (`tellJailbreak`, `console_manager.cpp`), and the pages,
-the providers' facts, the store and the payloads page all use its answer:
+What answers decides, never the folders in `/data`, which outlive a restart
+and a change of jailbreak. The rule is the TV app's too, and both apps' tests
+hold the same table of cases (`tests/fixtures/providers/jailbreak_cases.tsv`,
+byte for byte). In order:
 
-1. What answers: nexHEN's package server (its queue, on the installer port),
-   then etaHEN's DPI v2 (PS5), then GoldHEN or etaHEN by name in the FTP
-   greeting. nexHEN's queue comes first because only its daemon serves it; a
-   greeting is a text any FTP server can send. An `ftpsrv` greeting does not
-   say which jailbreak it is.
-2. Only when nothing answers, the folders in `/data` (`GoldHEN`, `etaHEN`,
-   `nexHEN`), which outlive a restart and a change of jailbreak. One folder
-   names it, and the interface says it is only by its folder.
-3. Several folders, or none: not known which. The app shows **HEN**, and the
-   reason in the tooltips and the status panel.
+| # | What is asked | What it proves |
+|---|---|---|
+| 1 | `GET /state` on the installer port (PS4 12800, PS5 9090; here the port is the user's setting), answered with nexHEN's queue | nexHEN runs; its package server is the installer |
+| 2 | PS5 only: etaHEN's DPI v2 page on 12800 | etaHEN runs; DPI v2 is the installer |
+| 3 | PS4 only: `POST /api/is_exists` `{"title_id":"CUSA00000"}` on the installer port, answered in the Remote Package Installer's form (a reading, in spite of the POST) | the Remote Package Installer is the installer. The jailbreak is GoldHEN only with GoldHEN's greeting, or with its folder and no other jailbreak's; otherwise it is not known which: other jailbreaks run that app too, nexHEN among them |
+| 4 | An FTP greeting that names GoldHEN or etaHEN (`ftpsrv` names none: several run it); on a PS5, an FTP server on 1337 | the jailbreak's name; no installer answers |
+| 5 | None of these: the folders in `/data` (`GoldHEN`, `etaHEN`, `nexHEN`) | nothing about what runs now. One folder gives its name, said to be by its folder only; several, or none: not known which |
 
-A provider seen only by its folder offers neither `klog` nor `files`, and with
-several folders none is there by its folder. FTP itself, and the Logs page's
-port, stay with Generic.
+- nexHEN's queue comes first because only its daemon serves it; a greeting is a
+  text any FTP server can send.
+- An answer in another form, cut, too big or too late counts as no answer. The
+  probes only read, with short timeouts, off the interface's thread.
+- A PS4 is never asked on 9090, where a payload loader may listen: with the
+  setting at 9090 (a nexHEN on a PS5) it is asked on 12800, and so is etaHEN's
+  DPI v2, which is never on 9090. A PS5 is not asked `is_exists`, so a PS5
+  payload with that API is not used.
+- Not known which is shown as **HEN**, with the reason in the tooltips and the
+  status panel. The version shown is the shown jailbreak's.
+- A jailbreak known only by its folder, or by its folder and the Remote Package
+  Installer, offers neither `klog` nor `files`. FTP itself, and the Logs page's
+  port, stay with Generic.
+- When no installer answers, the store is still shown and says how to turn one
+  on: the known jailbreak's way, or each one's.
 
-The answer is kept while the console's FTP goes on answering. It is asked
-again when FTP comes back, after a minute without looking, and once a minute
-while only a folder, or nothing, says it. nexHEN's package server on a port
-other than the installer port does not answer there: then only its folder
-counts. A PS4 is never asked on 9090, where a payload loader may listen.
+One function decides (`tellJailbreak`, `console_manager.cpp`), from what
+`findJailbreak` (`console_provider.cpp`) asked once; the providers' reports, the
+pages, the store and the payloads page all use its answer. For the console in
+use that is every status check (10 s), so another jailbreak after a restart
+changes the name, the installer and the rest with it; an install also checks
+that its installer still answers as itself before it is sent. The other
+consoles are asked when their FTP comes back, then at most once a minute.
+`/data` is listed at most once a minute, and only when nothing names the
+jailbreak.
 
-Tested with fixtures and the fake console (`tests/test_console_probe.cpp`,
-`tests/test_providers.cpp`, `tests/integration/run_jailbreak.py`), not on a
-real console.
+Tested with fixtures and the fake console (`tests/test_providers.cpp`,
+`tests/integration/run_jailbreak.py`), not on a real console.
 
 ## Supported versions
 

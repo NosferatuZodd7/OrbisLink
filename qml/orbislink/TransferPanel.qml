@@ -559,8 +559,8 @@ Item {
                           : app.installsFromConsole
                             ? qsTr("Waiting for an installer: in Payloads, press ▶ on Prospero Manager, or turn "
                                    + "on etaHEN's DPI v2. The install starts by itself.")
-                            : qsTr("Waiting for Remote Package Installer: open it on the console and the "
-                                   + "install starts by itself.")
+                            : qsTr("Waiting for the console's installer: the install starts by itself once it answers.")
+                              + "\n" + app.installerWays
                     color: Theme.text
                     wrapMode: Text.WordWrap
                     font.pixelSize: Theme.fontSmall

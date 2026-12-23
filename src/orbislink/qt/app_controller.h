@@ -46,6 +46,9 @@ class AppController : public QObject
 	Q_PROPERTY(QString ftpHint READ ftpHint NOTIFY statusChanged)
 	Q_PROPERTY(QString installerState READ installerState NOTIFY statusChanged)
 	Q_PROPERTY(QString installerHint READ installerHint NOTIFY statusChanged)
+	// How to turn an installer on, for the jailbreak the console in use runs,
+	// or for each one when it is not known which: a line each.
+	Q_PROPERTY(QString installerWays READ installerWays NOTIFY statusChanged)
 	Q_PROPERTY(bool canInstallDirectly READ canInstallDirectly NOTIFY statusChanged)
 	// A PS5: a package already on it installs by its path there.
 	Q_PROPERTY(bool installsFromConsole READ installsFromConsole NOTIFY settingsChanged)
@@ -191,6 +194,7 @@ public:
 	QString installerHelpKind() const;
 	QString installerHelpTitle() const;
 	QString installerHelpText() const;
+	QString installerWays() const;
 	QString ftpHelpTitle() const;
 	QString ftpHelpText() const;
 	QString installerHint() const;
@@ -573,6 +577,8 @@ public:
 	// Tries the FTP port of these consoles (each on its own port: PS4 or
 	// PS5), in the background; the answers land in ftpReachable.
 	Q_INVOKABLE void probeFtp(const QStringList &addresses);
+	// The dialog with how to turn an installer on (serviceHelp).
+	Q_INVOKABLE void showInstallerHelp() { emit serviceHelp(installerHelpKind(), installerHelpTitle(), installerHelpText()); }
 	// Remembers the type of a console that answered, to show it even when
 	// it is off. Only saves if it changed.
 	Q_INVOKABLE void rememberConsoleType(const QString &address, bool ps5,
@@ -727,14 +733,8 @@ private:
 		const std::vector<std::string> &remoteNames = {}, const QString &directory = QString());
 	// Lists the folder the files go to and, for those already there, asks first.
 	void checkUploadConflicts(const QStringList &files, const QString &directory);
-	// Asks the console which jailbreak it runs; `greeting`: what its FTP said
-	// on connecting. Blocks: not on the interface's thread.
-	provider::Jailbreak activeJailbreak() const
-	{
-		return jailbreaks_.value(QString::fromStdString(settings_.consoleAddress));
-	}
-	static provider::Jailbreak detectJailbreak(const provider::ProviderTarget &target, uint16_t ftpPort,
-		const std::string &greeting);
+	// What the pages show for that console's jailbreak; nullptr: nothing.
+	void setJailbreak(const QString &address, const provider::Jailbreak *jailbreak);
 	void refreshFtpListing(bool announce);
 	QString uploadDirectory() const;
 
@@ -778,7 +778,7 @@ private:
 	QSet<QString> uploadsListed_;
 	QVariantMap ftpReachable_;
 	QHash<QString, provider::Jailbreak> jailbreaks_;
-	// Until when each console's is kept without asking again (epoch, ms).
+	// Until when each other console's is kept without asking again (epoch, ms).
 	QHash<QString, qint64> jailbreakKeptUntil_;
 	QVariantList nexHenQueue_;
 	QVariantMap consoleSafety_;

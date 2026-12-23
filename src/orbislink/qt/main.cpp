@@ -793,7 +793,8 @@ int main(int argc, char **argv)
 	{
 		const auto print = [&controller]() {
 			QJsonObject klog;
-			for(const QVariant &entry : controller->consoleStatusDetails().value(QStringLiteral("providers")).toList())
+			const QVariantMap details = controller->consoleStatusDetails();
+			for(const QVariant &entry : details.value(QStringLiteral("providers")).toList())
 			{
 				const QVariantMap provider = entry.toMap();
 				for(const QVariant &item : provider.value(QStringLiteral("capabilities")).toList())
@@ -806,6 +807,8 @@ int main(int argc, char **argv)
 				{ QStringLiteral("jailbreaks"), QJsonObject::fromVariantMap(controller->jailbreaks()) },
 				{ QStringLiteral("versions"), QJsonObject::fromVariantMap(controller->henVersions()) },
 				{ QStringLiteral("notes"), QJsonObject::fromVariantMap(controller->jailbreakNotes()) },
+				{ QStringLiteral("installer"), details.value(QStringLiteral("installVia")).toMap().value(QStringLiteral("id")).toString() },
+				{ QStringLiteral("ways"), controller->installerWays() },
 				{ QStringLiteral("klog"), klog } };
 			puts(QJsonDocument(line).toJson(QJsonDocument::Compact).constData());
 			fflush(stdout);

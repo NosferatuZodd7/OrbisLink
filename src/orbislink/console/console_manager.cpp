@@ -163,27 +163,34 @@ FtpServerInfo ftpServerFromGreeting(const std::string &greeting)
 	return info;
 }
 
-provider::Jailbreak tellJailbreak(bool nexHenAnswered, bool etaHenAnswered, const std::string &greeting,
-	const std::vector<std::string> &folders)
+provider::Jailbreak tellJailbreak(const JailbreakSigns &signs)
 {
-	const FtpServerInfo server = ftpServerFromGreeting(greeting);
+	using provider::JailbreakBy;
+	const bool etaHen = signs.ps5 && signs.etaHen;
+	const bool rpi = !signs.ps5 && signs.rpi;
+	const FtpServerInfo server = ftpServerFromGreeting(signs.greeting);
 	provider::Jailbreak found;
-	if(nexHenAnswered)
-		found.name = "nexHEN";
-	else if(etaHenAnswered)
-		found.name = "etaHEN";
-	else if(server.name != "ftpsrv") // several jailbreaks run ftpsrv
-		found.name = server.name;
-	found.answered = !found.name.empty();
-	if(found.answered)
-	{
-		found.version = server.name == found.name ? server.version : std::string();
+	found.installer = signs.nexHen ? "nexhen" : etaHen ? "etahen" : rpi ? "goldhen" : "";
+	const auto named = [&found, &server](const std::string &name, JailbreakBy by) {
+		found.name = name;
+		found.by = by;
+		found.version = server.name == name ? server.version : std::string();
 		return found;
-	}
-	found.folders = folders;
-	if(folders.size() == 1)
-		found.name = folders.front();
-	return found;
+	};
+	if(signs.nexHen)
+		return named("nexHEN", JailbreakBy::Api);
+	if(etaHen)
+		return named("etaHEN", JailbreakBy::Api);
+	if(!server.name.empty() && server.name != "ftpsrv") // several jailbreaks run ftpsrv
+		return named(server.name, JailbreakBy::Greeting);
+	if(signs.ps5 && signs.ftpPort == 1337)
+		return named("etaHEN", JailbreakBy::Port);
+	found.folders = signs.folders;
+	if(signs.folders.size() != 1)
+		return found;
+	if(!rpi)
+		return named(signs.folders.front(), JailbreakBy::Folder);
+	return signs.folders.front() == "GoldHEN" ? named("GoldHEN", JailbreakBy::RpiAndFolder) : found;
 }
 
 ProbeResult probeConsoleServices(const std::string &address, uint16_t ftpPort,
@@ -234,11 +241,13 @@ void detectProviders(ProbeResult &result, const std::string &address, uint16_t i
 	target.maxAttempts = 1;
 	known.ftpOk = result.ftpOk;
 	known.ftpPort = result.ftpPort;
-	known.ftpGreeting = result.ftpOk ? result.ftpDetail : std::string();
+	if(!result.ftpOk || result.ftpDetail.compare(0, 3, "220") == 0)
+		known.ftpGreeting = result.ftpOk ? result.ftpDetail : std::string();
 	provider::ProviderRouter router(target, choice);
 	router.setFacts(known);
 	result.installerOk = router.probe(&result.installerDetail);
 	result.providers = router.reports();
+	result.jailbreak = router.jailbreak();
 }
 
 ConsoleManager::ConsoleManager(Settings settings) : settings_(std::move(settings))
@@ -348,6 +357,7 @@ ConsoleStatus ConsoleManager::checkNow()
 		result.ftp.checkedAtMs = result.installer.checkedAtMs = now;
 		result.ftpPort = 0;
 		result.providers.clear();
+		result.jailbreak = provider::Jailbreak();
 		result.nova = NovaHello();
 	}
 	else
@@ -424,7 +434,10 @@ ConsoleStatus ConsoleManager::checkNow()
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
 			if(probe.ftpOk && !silent)
+			{
 				lastFtpGreetingMs_ = now;
+				lastFtpGreeting_ = probe.ftpDetail;
+			}
 			else if(probe.ftpOk && ftpAnsweredAt_ && ftpAnsweredAt_() >= 0 && now - ftpAnsweredAt_() <= kFtpSilentGraceMs)
 				; // busy with this app's own transfer: still FTP
 			else if(probe.ftpOk && (lastFtpGreetingMs_ < 0 || now - lastFtpGreetingMs_ > kFtpSilentGraceMs))
@@ -451,11 +464,14 @@ ConsoleStatus ConsoleManager::checkNow()
 		known.klogPort = cfg.klogPort;
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
-			known.jailbreak = jailbreak_;
+			if(!probe.ftpOk)
+				lastFtpGreeting_.clear();
+			known.ftpGreeting = lastFtpGreeting_;
 		}
 		detectProviders(probe, cfg.consoleAddress, cfg.installerPort, 2000, activeConsoleIsPs5(cfg), known,
 			activeProviderChoice(cfg));
 		result.providers = probe.providers;
+		result.jailbreak = probe.jailbreak;
 		result.installer.state =
 			probe.installerOk ? ServiceState::Available : ServiceState::Unavailable;
 		result.installer.detail = probe.installerDetail;
@@ -471,6 +487,7 @@ ConsoleStatus ConsoleManager::checkNow()
 		status_.ftpSearch = result.ftpSearch;
 		status_.ftpSearchAtMs = result.ftpSearchAtMs;
 		status_.providers = result.providers;
+		status_.jailbreak = result.jailbreak;
 		status_.nova = result.nova;
 		result = status_;
 	}

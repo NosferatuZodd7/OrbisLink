@@ -27,9 +27,9 @@ Its jobs, around one PlayStation at a time — the **console in use**:
 |---|---|
 | Console in use | The one console every action goes to. Changing it is done from the toolbar's console selector, its card on the consoles page or Settings → Console in use. |
 | Saved consoles | Every console added; one of them is in use. |
-| Jailbreak | GoldHEN, etaHEN or nexHEN running on the console, or **HEN** when it is not known which. Looked for when its FTP server answers; shown in **gold**. What answers now decides (nexHEN's or etaHEN's installer, the name in the FTP greeting); a folder in `/data` counts only when nothing answers and it is the only one ([PROVIDERS.md](PROVIDERS.md#which-jailbreak-runs)). |
+| Jailbreak | GoldHEN, etaHEN or nexHEN running on the console, or **HEN** when it is not known which. Looked for when its FTP server answers; shown in **gold**. What answers now decides (nexHEN's or etaHEN's installer, the name in the FTP greeting); a folder in `/data` counts only when none of them answers and it is the only one. The Remote Package Installer alone does not say which: other jailbreaks run it too ([PROVIDERS.md](PROVIDERS.md#which-jailbreak-runs)). |
 | FTP | The console's FTP server (jailbreak only). Needed to send files, browse, and to send converted games. |
-| Installer | Remote Package Installer (RPI) open on the console. Needed to install. |
+| Installer | What installs packages on the console: Remote Package Installer (RPI) open on a PS4, nexHEN's package server, or on a PS5 etaHEN's DPI v2 or Prospero Manager. Needed to install. |
 | Queue | Everything being sent or installed, one at a time, in order. |
 | Classics files | The PS1/PS2 emulator files a converted game needs; downloaded once by the app. |
 
@@ -1313,6 +1313,10 @@ The apps of every store turned on, shown together:
 | **homebrew.page** (built in) | PS5 homebrew apps, the catalog ProsperoStore reads | Its signature (Ed25519, either of the two keys the catalog publishes) and the SHA-256 of each of its files; a catalog older than one already seen is refused | The app's folder, on a jailbroken PS5 (etaHEN's FTP on, kstuff and ShadowMountPlus running) |
 | **PKG-Zone** (built in) | PS4 homebrew packages, some for the PS5 too: the store the PS4's Homebrew Store reads | The MD5 the store gives for its database (`api.php?db_check_hash=true`), and a package's MD5 when the store has one; nothing signs them | A package, downloaded to this PC and installed through the queue on the console in use |
 | A store the user adds | Any Homebrew Store laid out as PKG-Zone's (`store.db`, `api.php`, the packages' addresses) | The same | The same |
+
+When no installer answers on the console in use, a line over the apps says so and
+how to turn one on, for its jailbreak or for each when it is not known which;
+packages can still be sent, and wait in the queue.
 
 An app in more than one store is one card with each store's name below it as
 a tag; installing it asks which store to take it from (only those whose copy

@@ -28,7 +28,13 @@ const char *const kNotOffered = QT_TRANSLATE_NOOP("Messages",
 class DpiV2Installer : public InstallOnlyBackend
 {
 public:
-	explicit DpiV2Installer(ProviderTarget target) : InstallOnlyBackend(kNotOffered), target_(std::move(target)) {}
+	explicit DpiV2Installer(ProviderTarget target) : InstallOnlyBackend(kNotOffered), target_(std::move(target))
+	{
+		// 9090 is nexHEN's on a PS5 (or etaHEN's DPI v1): DPI v2 is never there.
+		if(target_.installerPort == 9090)
+			target_.installerPort = 12800;
+	}
+	uint16_t port() const { return target_.installerPort; }
 
 	std::string name() const override { return "etaHEN DPI v2"; }
 	std::string endpoint() const override
@@ -42,7 +48,7 @@ public:
 		const HttpResponse page = client.get(endpoint() + "/");
 		if(detail)
 			*detail = page.transportOk ? "HTTP " + std::to_string(page.status) : page.error;
-		return page.transportOk && page.body.find("DPIv2") != std::string::npos;
+		return page.transportOk && page.status == 200 && page.body.find("DPIv2") != std::string::npos;
 	}
 
 	InstallerResult installDirect(const std::vector<std::string> &packageUrls, InstallTaskHandle *handle) override
@@ -116,27 +122,24 @@ public:
 	std::string displayName() const override { return "etaHEN"; }
 	std::string versionsChecked() const override { return "DPI v2 of etaHEN 2.5B (dafa13b)"; }
 	IInstallerBackend *installer() override { return &installer_; }
+	bool tellsJailbreak() const override { return target_.ps5 && !target_.host.empty(); }
 
 	ProviderReport detect(const ProviderFacts &facts) override
 	{
 		ProviderReport report = emptyReport(id(), displayName());
-		// etaHEN is the PS5's: a PS4's port is not asked.
-		const bool dpi = target_.ps5 && !target_.host.empty() && installer_.probe(nullptr);
-		const FtpServerInfo server = ftpServerFromGreeting(facts.ftpGreeting);
-		const bool byGreeting = server.name == "etaHEN";
-		const bool named = facts.jailbreak.name == "etaHEN";
-		const bool told = dpi || byGreeting || (named && facts.jailbreak.answered);
-		report.present = told || named;
+		report.present = facts.jailbreak.name == "etaHEN";
 		if(!report.present)
 			return report;
-		report.version = byGreeting ? server.version : std::string();
-		report.detectedBy = byGreeting ? QT_TRANSLATE_NOOP("Messages", "Its FTP server's greeting.")
-			: told ? QT_TRANSLATE_NOOP("Messages", "Its DPI v2 installer answered.")
-				   : QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.");
+		const bool dpi = facts.jailbreak.installer == id();
+		report.version = facts.jailbreak.version;
+		report.detectedBy = dpi ? QT_TRANSLATE_NOOP("Messages", "Its DPI v2 installer answered.")
+			: facts.jailbreak.by == JailbreakBy::Greeting ? QT_TRANSLATE_NOOP("Messages", "Its FTP server's greeting.")
+			: facts.jailbreak.by == JailbreakBy::Port ? QT_TRANSLATE_NOOP("Messages", "Its FTP server, on port 1337.")
+													  : QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.");
 		// No version over the network: DPI v2's page is what was checked.
 		CapabilityInfo &install = report.capabilities[Capability::Install];
 		install.support = Support::Supported;
-		install.port = target_.installerPort;
+		install.port = installer_.port();
 		install.reach = dpi ? Reach::Answered : Reach::Silent;
 		install.note = dpi ? std::string()
 						   : QT_TRANSLATE_NOOP("Messages", "etaHEN's DPI v2 installer did not answer: turn it on "
@@ -144,7 +147,7 @@ public:
 		report.capabilities[Capability::Uninstall].note = kNotOffered;
 		report.capabilities[Capability::InstallQueue].note = kNotOffered;
 		// A folder may be left from before: it does not say what runs now.
-		if(!told)
+		if(!facts.jailbreak.answered())
 			return report;
 		CapabilityInfo &klog = report.capabilities[Capability::Klog];
 		klog.support = Support::Supported;

@@ -211,7 +211,6 @@ void AppController::rebuildBackends()
 	Settings effective = settings_;
 	effective.ftpPort = activeFtpPort();
 	console_ = std::make_shared<ConsoleManager>(effective);
-	console_->setJailbreak(activeJailbreak());
 	// The new manager is born knowing nothing about Remote Play; give it
 	// what was already known, otherwise the indicator goes blank mid-session.
 	if(!lastRemotePlayState_.isEmpty())
@@ -238,6 +237,13 @@ void AppController::rebuildBackends()
 			}
 			if(status.canUseFtp() && status.ftpPort != 0 && status.ftpPort != activeFtpPort())
 				adoptFtpPort(status.ftpPort);
+			// The jailbreak goes with each check, and with the console: the
+			// next one may run another.
+			const QString address = QString::fromStdString(settings_.consoleAddress);
+			if(status.canUseFtp() || !status.jailbreak.installer.empty())
+				setJailbreak(address, &status.jailbreak);
+			else if(status.ftp.state == ServiceState::Unavailable)
+				setJailbreak(address, nullptr);
 			emit statusChanged();
 			resumeWhenInstallerIsBack();
 			// "Connects directly" follows FTP coming and going.
@@ -250,10 +256,7 @@ void AppController::rebuildBackends()
 			// It stopped answering (the console turned off or went to rest):
 			// the list does not keep showing what is no longer reachable.
 			else if(ftpWas && !status.canUseFtp())
-			{
-				jailbreakKeptUntil_.remove(QString::fromStdString(settings_.consoleAddress));
 				refreshFtpListing(false);
-			}
 		});
 	});
 
@@ -366,7 +369,7 @@ void AppController::rebuildBackends()
 				// Remote Package Installer; on a PS5 the installer is a payload
 				// or an etaHEN setting.
 				if(waiting && !wasWaiting_ && !canInstallDirectly())
-					emit serviceHelp(installerHelpKind(), installerHelpTitle(), installerHelpText());
+					showInstallerHelp();
 				wasWaiting_ = waiting;
 				if(terminal)
 				{
@@ -778,33 +781,6 @@ bool AppController::setConsolePin(const QString &address, const QString &pin)
 	return false;
 }
 
-// GoldHEN keeps /data/GoldHEN, etaHEN /data/etaHEN and nexHEN /data/nexHEN,
-// listed only when nothing answers.
-provider::Jailbreak AppController::detectJailbreak(const provider::ProviderTarget &target, uint16_t ftpPort,
-	const std::string &greeting)
-{
-	const bool nexHen = provider::readNexHenQueue(target, nullptr).ok;
-	const bool etaHen = !nexHen && target.ps5 && provider::makeEtaHenProvider(target)->installer()->probe(nullptr);
-	provider::Jailbreak found = tellJailbreak(nexHen, etaHen, greeting, {});
-	if(found.answered)
-		return found;
-	FtpClient::Config config;
-	config.host = target.host;
-	config.port = ftpPort;
-	config.connectTimeoutSeconds = 3;
-	config.idleTimeoutSeconds = 5;
-	config.maxRetries = 0;
-	FtpClient client(config);
-	std::vector<FtpEntry> entries;
-	client.list("/data/", &entries);
-	std::vector<std::string> folders;
-	for(const char *hen : { "GoldHEN", "etaHEN", "nexHEN" })
-		if(std::any_of(entries.begin(), entries.end(),
-			   [hen](const FtpEntry &entry) { return toLower(entry.name) == toLower(hen); }))
-			folders.push_back(hen);
-	return tellJailbreak(false, false, greeting, folders);
-}
-
 QVariantMap AppController::jailbreaks() const
 {
 	QVariantMap names;
@@ -827,10 +803,17 @@ QVariantMap AppController::jailbreakNotes() const
 	for(auto it = jailbreaks_.cbegin(); it != jailbreaks_.cend(); ++it)
 	{
 		QString note;
-		if(!it->name.empty())
-			note = it->answered ? QString()
-								: tr("Only its folder in /data says so: %1 itself did not answer this PC.")
-									  .arg(QString::fromStdString(it->name));
+		if(it->by == provider::JailbreakBy::RpiAndFolder)
+			note = tr("The Remote Package Installer answers, and only %1's folder is in /data: %1 itself did not say its "
+					  "name.").arg(QString::fromStdString(it->name));
+		else if(it->by == provider::JailbreakBy::Folder)
+			note = tr("Only its folder in /data says so: %1 itself did not answer this PC.")
+					   .arg(QString::fromStdString(it->name));
+		else if(it->answered())
+			note.clear();
+		else if(!it->installer.empty())
+			note = tr("A jailbreak is active, but it is not known which: the Remote Package Installer answers, and it "
+					  "runs with GoldHEN and with others, nexHEN too.");
 		else if(it->folders.empty())
 			note = tr("A jailbreak is active, but it is not known which: GoldHEN, etaHEN and nexHEN did not answer "
 					  "this PC, and none of their folders was found in /data.");
@@ -860,6 +843,18 @@ QString AppController::kindFromJailbreak(const QString &address) const
 		? QStringLiteral("ps5") : QStringLiteral("ps4");
 }
 
+void AppController::setJailbreak(const QString &address, const provider::Jailbreak *jailbreak)
+{
+	const auto known = jailbreaks_.constFind(address);
+	if(jailbreak ? known != jailbreaks_.cend() && *known == *jailbreak : known == jailbreaks_.cend())
+		return;
+	if(jailbreak)
+		jailbreaks_[address] = *jailbreak;
+	else
+		jailbreaks_.remove(address);
+	emit ftpReachableChanged();
+}
+
 void AppController::probeFtp(const QStringList &addresses)
 {
 	if(probingFtp_ || addresses.isEmpty())
@@ -875,25 +870,22 @@ void AppController::probeFtp(const QStringList &addresses)
 	const qint64 now = QDateTime::currentMSecsSinceEpoch();
 	for(const QString &address : addresses)
 	{
+		// The console in use: each status check says it (rebuildBackends).
 		Target target { {}, settings_.ftpPort, jailbreaks_.contains(address),
-			now >= jailbreakKeptUntil_.value(address) };
+			address.toStdString() != settings_.consoleAddress && now >= jailbreakKeptUntil_.value(address) };
 		target.console.host = address.trimmed().toStdString();
 		target.console.installerPort = settings_.installerPort;
-		target.console.timeoutMs = target.console.probeTimeoutMs = 3000;
+		target.console.probeTimeoutMs = 3000;
 		for(const ConsoleEntry &console : settings_.consoles)
 			if(console.address == target.console.host && console.type == "ps5")
 			{
 				target.console.ps5 = true;
 				target.ftpPort = settings_.ftpPortPs5;
 			}
-		// The setting may be a PS5's: a PS4's 9090 is a payload loader, never asked.
-		if(!target.console.ps5 && target.console.installerPort == 9090)
-			target.console.installerPort = 12800;
 		targets.push_back(target);
 	}
 	std::thread([this, life = lifeline_, targets]() {
 		QVariantMap answers;
-		QStringList kept;
 		QHash<QString, provider::Jailbreak> found;
 		for(const Target &target : targets)
 		{
@@ -901,38 +893,41 @@ void AppController::probeFtp(const QStringList &addresses)
 			std::string greeting;
 			const bool reachable = tcpProbe(target.console.host, target.ftpPort, 1200, target.ask ? &greeting : nullptr);
 			answers[address] = reachable;
-			if(reachable && !target.ask)
-				kept << address;
 			// No greeting (rest mode, or a server busy with a transfer): what
 			// was known stays, and it is asked at the next look.
-			else if(reachable && (!target.known || greeting.compare(0, 3, "220") == 0))
-				found[address] = detectJailbreak(target.console, target.ftpPort, greeting);
+			if(!reachable || !target.ask || (target.known && greeting.compare(0, 3, "220") != 0))
+				continue;
+			provider::ProviderFacts facts;
+			facts.ftpOk = true;
+			facts.ftpPort = target.ftpPort;
+			facts.ftpGreeting = greeting;
+			provider::findJailbreak(target.console, provider::makeConsoleProviders(target.console), facts);
+			found[address] = facts.jailbreak;
 		}
 		life->post(
-			[this, answers, kept, found]() {
+			[this, answers, found]() {
 				probingFtp_ = false;
 				QVariantMap merged = ftpReachable_;
-				QHash<QString, provider::Jailbreak> jailbreaks = jailbreaks_;
-				// One that answered is kept while its FTP goes on answering:
-				// after a restart, or a while not looked at, another may run.
-				// A folder, or none known, is looked at again after a minute.
-				const qint64 until = QDateTime::currentMSecsSinceEpoch() + kJailbreakKeptMs;
+				const QString inUse = QString::fromStdString(settings_.consoleAddress);
 				for(auto it = answers.begin(); it != answers.end(); ++it)
 				{
 					merged[it.key()] = it.value();
-					if(!it.value().toBool())
+					// Restarted, another may run: asked again as it comes back.
+					if(!it.value().toBool() && it.key() != inUse)
+					{
 						jailbreakKeptUntil_.remove(it.key());
-					else if(found.contains(it.key()) || (kept.contains(it.key()) && jailbreaks.value(it.key()).answered))
-						jailbreakKeptUntil_[it.key()] = until;
+						setJailbreak(it.key(), nullptr);
+					}
 				}
 				for(auto it = found.begin(); it != found.end(); ++it)
-					jailbreaks[it.key()] = it.value();
-				if(merged != ftpReachable_ || jailbreaks != jailbreaks_)
+					if(it.key() != inUse)
+					{
+						jailbreakKeptUntil_[it.key()] = QDateTime::currentMSecsSinceEpoch() + kJailbreakKeptMs;
+						setJailbreak(it.key(), &it.value());
+					}
+				if(merged != ftpReachable_)
 				{
 					ftpReachable_ = merged;
-					jailbreaks_ = jailbreaks;
-					if(console_)
-						console_->setJailbreak(activeJailbreak());
 					emit ftpReachableChanged();
 				}
 			});
@@ -1101,23 +1096,37 @@ QString AppController::installerHelpKind() const
 
 QString AppController::installerHelpTitle() const
 {
-	if(!activeIsPs5())
-		return tr("Remote Package Installer is not open");
 	return tr("No installer running on the console");
+}
+
+QString AppController::installerWays() const
+{
+	const bool ps5 = activeIsPs5();
+	const auto found = jailbreaks_.constFind(QString::fromStdString(settings_.consoleAddress));
+	const std::string name = found == jailbreaks_.cend() ? std::string() : found->name;
+	QStringList ways;
+	if(ps5)
+		ways << tr("• In Payloads, press ▶ on Prospero Manager (when it is on the console).");
+	if(ps5 ? name.empty() || name == "etaHEN" : name == "etaHEN")
+		ways << tr("• In etaHEN, turn on DPI v2 (DPI_v2=1 in config.ini).");
+	if(name == "GoldHEN" || (name.empty() && !ps5))
+		ways << tr("• With GoldHEN, open Remote Package Installer on the PS4 and keep it in the foreground: in the "
+				   "background it does not answer.");
+	if(name.empty() || name == "nexHEN")
+		ways << tr("• With nexHEN, its package server has to be on (it is by default), with the installer port here at "
+				   "%1.").arg(ps5 ? 9090 : 12800);
+	return ways.join(QLatin1Char('\n'));
 }
 
 QString AppController::installerHelpText() const
 {
 	if(!activeIsPs5())
-		return tr("To install packages, the PS4 needs the Remote Package Installer app open. Do this:\n"
-			"• On the PS4, open Remote Package Installer.\n"
-			"• Keep it in the foreground while installs are sent: in the background it does not answer.\n"
-			"The install waits in the queue and starts by itself once it answers.");
-	return tr("To install packages, the PS5 needs an installer running on it. Do one of these:\n"
-		"• In Payloads, press ▶ on Prospero Manager (when it is on the console).\n"
-		"• In etaHEN, turn on DPI v2 (DPI_v2=1 in config.ini).\n"
-		"The install waits in the queue and goes on by itself once one of them answers. To have it every "
-		"time, turn on Prospero Manager's switch in Payloads: it then starts with each jailbreak.");
+		return tr("To install packages, the PS4 needs an installer running on it:") + QLatin1Char('\n') + installerWays()
+			+ QLatin1Char('\n') + tr("The install waits in the queue and starts by itself once it answers.");
+	return tr("To install packages, the PS5 needs an installer running on it. Do one of these:") + QLatin1Char('\n')
+		+ installerWays() + QLatin1Char('\n')
+		+ tr("The install waits in the queue and goes on by itself once one of them answers. To have it every "
+			 "time, turn on Prospero Manager's switch in Payloads: it then starts with each jailbreak.");
 }
 
 QString AppController::ftpHelpTitle() const
@@ -1892,7 +1901,6 @@ provider::ProviderFacts AppController::providerFacts() const
 	facts.ftpOk = status_.canUseFtp();
 	facts.ftpPort = facts.ftpOk ? status_.ftpPort : 0;
 	facts.ftpGreeting = facts.ftpOk ? status_.ftp.detail : std::string();
-	facts.jailbreak = activeJailbreak();
 	facts.nova = status_.nova;
 	facts.klogPort = settings_.klogPort;
 	return facts;
@@ -2366,7 +2374,7 @@ void AppController::addPaths(const QStringList &paths, int mode, const QString &
 	}
 	if(mode != 1 && activeIsPs5() && installerDown && ftpDown)
 	{
-		emit serviceHelp(installerHelpKind(), installerHelpTitle(), installerHelpText());
+		showInstallerHelp();
 		return;
 	}
 	const TransferMode transferMode = mode == 1 ? TransferMode::FtpUpload : TransferMode::DirectInstall;
@@ -2806,7 +2814,7 @@ void AppController::resumeWhenInstallerIsBack()
 		// Checked: the installer answers again, so the queue goes on.
 		queue_->resume();
 		emit queueStateChanged();
-		emit notify(tr("Install"), tr("Remote Package Installer answers: the install goes on."), false);
+		emit notify(tr("Install"), tr("The console's installer answers: the install goes on."), false);
 		return;
 	}
 	// Until then, ask again every few seconds.
@@ -4323,12 +4331,10 @@ void AppController::checkConsoleSafety()
 	if(consoleSafety_.value(QStringLiteral("state")).toString() == QLatin1String("reading"))
 		return;
 	const QString address = QString::fromStdString(settings_.consoleAddress);
-	const std::string named = activeJailbreak().name;
 	QString activator = jailbreaks().value(address).toString();
 	QString version = henVersions().value(address).toString();
 	for(const provider::ProviderReport &report : status_.providers)
-		if((report.id == "nexhen" || report.id == "etahen") && report.present
-			&& (named.empty() || report.id == toLower(named)))
+		if((report.id == "nexhen" || report.id == "etahen") && report.present)
 		{
 			activator = report.id == "nexhen" ? QStringLiteral("nexHEN") : QStringLiteral("etaHEN");
 			version = QString::fromStdString(report.version);

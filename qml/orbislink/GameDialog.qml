@@ -440,8 +440,8 @@ Dialog {
                              : " " + (app.installsFromConsole
                                       ? qsTr("The installer is not answering: turn on DPI v2 in etaHEN (DPI_v2=1); "
                                              + "the install waits in the queue until then.")
-                                      : qsTr("Open Remote Package Installer on the console for that last step (it "
-                                             + "waits in the queue until then)."))))
+                                      : qsTr("The console's installer is not answering: that last step waits in the "
+                                             + "queue until it does.") + "\n" + app.installerWays)))
                 }
             }
         }
