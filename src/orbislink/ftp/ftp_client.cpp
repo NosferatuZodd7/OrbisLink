@@ -1285,17 +1285,19 @@ FtpClient::FolderIs FtpClient::askFolder(const std::string &remotePath, FtpResul
 		return FolderIs::Unsure;
 	// Only one of the two answers counts, and never when the path has the same
 	// words: some servers repeat it, and they would be the folder's own name.
-	const std::string words = toLower(said), name = toLower(path);
+	// Nor when there is another path in it: the one a link on the way leads to,
+	// with names of its own.
+	const std::string name = toLower(path);
+	std::string words = toLower(said);
+	for(size_t at; (at = words.find(name)) != std::string::npos;)
+		words.erase(at, name.size());
 	const bool saysFull = words.find("not empty") != std::string::npos;
 	const bool saysLink = words.find("not a directory") != std::string::npos;
 	const bool named = name.find("not empty") != std::string::npos || name.find("not a directory") != std::string::npos;
-	const bool full = saysFull && !saysLink && !named;
-	const bool link = saysLink && !saysFull && !named;
-	const std::string text = named
-		? QT_TRANSLATE_NOOP("Messages", "Its name, or that of a folder it is in, has the words the console answers "
-			"with (\"not empty\", \"not a directory\"), so the answer cannot be trusted: nothing in it was touched. "
-			"Rename that folder first")
-		: full
+	const bool clear = saysFull != saysLink && !named && words.find('/') == std::string::npos;
+	const bool full = clear && saysFull;
+	const bool link = clear && saysLink;
+	const std::string text = full
 		? QT_TRANSLATE_NOOP("Messages", "Something the listing does not show is still in it, perhaps a link to a "
 			"drive that is not connected")
 		: link
@@ -1303,6 +1305,10 @@ FtpClient::FolderIs FtpClient::askFolder(const std::string &remotePath, FtpResul
 		: words.find("busy") != std::string::npos
 		? QT_TRANSLATE_NOOP("Messages", "It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing "
 			"in it was touched. Unmount it first")
+		: named
+		? QT_TRANSLATE_NOOP("Messages", "Its name, or that of a folder it is in, has the words the console answers "
+			"with (\"not empty\", \"not a directory\"), so the answer cannot be trusted: nothing in it was touched. "
+			"Rename that folder first")
 		: QT_TRANSLATE_NOOP("Messages", "The console did not say whether it is a folder or a link: nothing in it "
 			"was touched");
 	why->message = text + ": " + path + " (" + said + ")";

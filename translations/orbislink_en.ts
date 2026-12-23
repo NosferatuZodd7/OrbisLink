@@ -4774,8 +4774,8 @@
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1240"/>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1251"/>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1261"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1329"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1342"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1335"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1348"/>
         <location filename="../src/orbislink/ftp/remote_move.cpp" line="203"/>
         <source>Protected system area: turn on Advanced mode in the settings.</source>
         <translation>Protected system area: turn on Advanced mode in the settings.</translation>
@@ -4806,27 +4806,27 @@
         <translation>The path contains a line break or a null character, which an FTP command cannot carry.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1295"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1309"/>
         <source>Its name, or that of a folder it is in, has the words the console answers with (&quot;not empty&quot;, &quot;not a directory&quot;), so the answer cannot be trusted: nothing in it was touched. Rename that folder first</source>
         <translation>Its name, or that of a folder it is in, has the words the console answers with (&quot;not empty&quot;, &quot;not a directory&quot;), so the answer cannot be trusted: nothing in it was touched. Rename that folder first</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1299"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1301"/>
         <source>Something the listing does not show is still in it, perhaps a link to a drive that is not connected</source>
         <translation>Something the listing does not show is still in it, perhaps a link to a drive that is not connected</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1302"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1304"/>
         <source>It is a link the console did not delete; what it leads to was not touched</source>
         <translation>It is a link the console did not delete; what it leads to was not touched</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1304"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1306"/>
         <source>It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing in it was touched. Unmount it first</source>
         <translation>It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing in it was touched. Unmount it first</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1306"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1312"/>
         <source>The console did not say whether it is a folder or a link: nothing in it was touched</source>
         <translation>The console did not say whether it is a folder or a link: nothing in it was touched</translation>
     </message>

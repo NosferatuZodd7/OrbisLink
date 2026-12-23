@@ -214,7 +214,6 @@ ORBISLINK_TEST(what_cannot_be_asked_is_not_and_says_why)
 	CHECK_EQ(rig.server.count("DELE") + rig.server.count("RMD"), 0);
 }
 
-// A link that leads nowhere (its drive unplugged) is in no listing.
 ORBISLINK_TEST(an_empty_folder_is_listed_with_mlsd_and_a_strange_answer_with_list)
 {
 	Rig rig(true);
@@ -233,6 +232,7 @@ ORBISLINK_TEST(an_empty_folder_is_listed_with_mlsd_and_a_strange_answer_with_lis
 	CHECK_EQ(strange.server.count("MLSD"), 1);
 }
 
+// A link that leads nowhere (its drive unplugged) is in no listing.
 ORBISLINK_TEST(a_folder_that_only_looks_empty_says_what_may_be_in_it)
 {
 	const std::string why = "Something the listing does not show is still in it, perhaps a link to a drive that is "
@@ -271,10 +271,6 @@ ORBISLINK_TEST(an_answer_that_does_not_say_what_it_is_stops_it)
 // words of an answer in it, nothing the console says is taken for one.
 ORBISLINK_TEST(a_folders_own_name_is_no_answer)
 {
-	const auto refused = [](const FtpResult &result) {
-		return !result.ok && result.message.find("Its name, or that of a folder it is in, has the words") == 0
-			&& result.message.find("Rename that folder first") != std::string::npos;
-	};
 	for(const std::string name : { "box not empty", "NOT Empty", "Not a Directory", "not empty/game" })
 		for(const bool repeats : { true, false })
 		{
@@ -298,6 +294,12 @@ ORBISLINK_TEST(a_folders_own_name_is_no_answer)
 					if(kind == "mounted")
 						rig.server.mountOn(game);
 				}
+				const auto refused = [&kind](const FtpResult &result) {
+					const bool mounted = kind == "mounted";
+					return !result.ok && result.message.find(mounted ? "It is in use, or a mounted folder"
+						: "Its name, or that of a folder it is in, has the words") == 0
+						&& result.message.find(mounted ? "Unmount it first" : "Rename that folder first") != std::string::npos;
+				};
 				CHECK(refused(removeOnConsole(*rig.ftp, game, true)));
 				CHECK(refused(moveOnConsole(*rig.ftp, game, "/usb/moved", kScratch)));
 				CHECK(!rig.server.hasFolder("/usb/moved"));
@@ -318,6 +320,9 @@ ORBISLINK_TEST(a_folders_own_name_is_no_answer)
 	Rig both(true);
 	both.set(&test::FakeFtpServer::Faults::bothWords);
 	CHECK(!removeOnConsole(*both.ftp, "/data/app", true).ok);
+	CHECK(!moveOnConsole(*both.ftp, "/data/app", "/usb/app", kScratch).ok);
+	CHECK(!chmodOnConsole(*both.ftp, "/data/app", true, "777", true).ok);
+	CHECK(!both.server.hasFolder("/usb/app"));
 	CHECK(both.server.hasFile("/data/app/one.bin"));
 	// Repeated or not, any other folder goes, and what its links lead to stays.
 	Rig rig(true);
@@ -325,6 +330,33 @@ ORBISLINK_TEST(a_folders_own_name_is_no_answer)
 	CHECK(removeOnConsole(*rig.ftp, "/data/app", true).ok);
 	CHECK(!rig.server.hasFolder("/data/app"));
 	CHECK(rig.romsAreThere());
+}
+
+// It may repeat the path a link leads to instead, with the words in a name the app never sees.
+ORBISLINK_TEST(an_answer_that_names_another_path_is_none)
+{
+	for(const std::string drive : { "/mnt/not empty", "/mnt/not a directory", "/mnt/usual" })
+	{
+		Rig rig(true);
+		rig.set(&test::FakeFtpServer::Faults::namesPath);
+		rig.server.makeFolder(drive + "/app/game");
+		rig.server.putFile(drive + "/app/one.bin", "one");
+		rig.server.mountOn(drive + "/app/game");
+		rig.server.putFile(drive + "/app/game/eboot.bin", "eboot");
+		rig.server.putLink("/data/drive", drive);
+		for(const std::string folder : { "/data/drive/app/game", "/data/drive/app" })
+		{
+			const FtpResult removed = removeOnConsole(*rig.ftp, folder, true);
+			CHECK(!removed.ok);
+			CHECK(removed.message.find("nothing in it was touched") != std::string::npos);
+			CHECK(!moveOnConsole(*rig.ftp, folder, "/usb/moved", kScratch).ok);
+			CHECK(!rig.server.hasFolder("/usb/moved"));
+			CHECK(!chmodOnConsole(*rig.ftp, folder, true, "777", true).ok);
+		}
+		CHECK_EQ(rig.server.file(drive + "/app/game/eboot.bin"), std::string("eboot"));
+		CHECK_EQ(rig.server.mode(drive + "/app/game/eboot.bin"), std::string());
+		CHECK_EQ(rig.server.file(drive + "/app/one.bin"), std::string("one"));
+	}
 }
 
 ORBISLINK_TEST(a_mounted_folder_is_neither_emptied_nor_moved)
