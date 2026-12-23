@@ -333,7 +333,7 @@ ColumnLayout {
                   version: "", url: "https://github.com/maxton/LibOrbisPkg" },
                 { name: "PS4 PKG Tool (pearlxcore)", what: qsTr("Package checks and organising · GPL-3.0"),
                   version: "", url: "https://github.com/pearlxcore/PS4PKGTool" },
-                { name: "easy-ps2-fpkg · PS Classics fPKG Builder", what: qsTr("How PS1/PS2 packages are made"),
+                { name: "easy-ps2-fpkg · PS Classics fPKG Builder · PS2-Configs", what: qsTr("How PS1/PS2 packages are made"),
                   version: "PS Classics v1", url: "https://github.com/SvenGDK/PS-Classics-fPKG-Builder/releases/tag/v1" },
                 { name: "GoldHEN · etaHEN", what: qsTr("The consoles' homebrew enablers and their cheats"),
                   version: "", url: "https://github.com/GoldHEN/GoldHEN" },

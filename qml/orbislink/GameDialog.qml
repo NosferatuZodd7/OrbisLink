@@ -153,7 +153,8 @@ Dialog {
                          dialog.game.serial.length > 0],
                         [qsTr("Region"), dialog.game.region.length > 0 ? dialog.game.region : "—", false],
                         [qsTr("File"), dialog.game.fileName, true],
-                        [qsTr("Size"), dialog.game.sizeText + "  ·  ." + dialog.game.format, true],
+                        [qsTr("Size"), dialog.game.sizeText + "  ·  ." + dialog.game.format
+                         + (dialog.game.discs > 1 ? "  ·  " + qsTr("%n discs", "", dialog.game.discs) : ""), true],
                         [qsTr("Folder"), dialog.game.folder, true]
                     ] : []
                     delegate: ShelfTile.FactRow {
@@ -199,6 +200,16 @@ Dialog {
                 Layout.fillWidth: true
                 maximumLength: 120
             }
+        }
+
+        // ── what the game needs of its emulator
+        ClassicSettings {
+            path: dialog.single && dialog.allConvertible ? dialog.game.path : ""
+            name: titleInput.text
+            onEdited: dialog.reuse = false
+            Layout.fillWidth: true
+            Layout.leftMargin: Theme.dialogMargin
+            Layout.rightMargin: Theme.dialogMargin
         }
 
         // ── where the packages go
@@ -314,8 +325,9 @@ Dialog {
                     wrapMode: Text.WordWrap
                     color: Theme.text
                     font.pixelSize: 12
-                    text: qsTr("The serial of this disc could not be read, so it cannot be converted. "
-                               + "The disc file can still be sent as it is.")
+                    text: (dialog.single && (dialog.game.problem || "").length > 0 ? dialog.game.problem
+                           : qsTr("The serial of this disc could not be read, so it cannot be converted.")) + " "
+                          + qsTr("The disc file can still be sent as it is.")
                 }
             }
         }
@@ -431,7 +443,7 @@ Dialog {
                            ? qsTr("Send and install: the package already in the folder goes to %1 on the "
                                   + "console and is installed, without converting the disc again.")
                            : qsTr("Convert and install: the package is made here, sent to %1 on the console "
-                                  + "and installed. Your package stays in the folder above."))
+                                  + "and installed."))
                           .arg(games.storageFolder)
                           + " " + (app.installsFromConsole
                                    ? qsTr("The PS5 installs it from there; the copy stays until you delete it.")
