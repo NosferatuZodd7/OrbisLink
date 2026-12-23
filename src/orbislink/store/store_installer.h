@@ -46,7 +46,8 @@ struct InstallReport
 	// False when the console's FTP could not set permissions: the app may
 	// not start (CE-107750-0) until its folder is set to 777 by hand.
 	bool permissionsSet = true;
-	// An earlier copy was replaced; it is kept here until the next update.
+	// An earlier copy was replaced; it is here until the next update, or for
+	// good when it holds the files in `left`.
 	bool replaced = false;
 	std::string earlierCopy;
 	// The user's files moved on into the new folder, and those left behind.
@@ -93,8 +94,9 @@ public:
 	// copy it replaces is kept in /data/orbislink/previous/<TITLEID> until
 	// the next update; what the user put in it (what the new archive does
 	// not have: games, saves, settings) moves on into the new folder, as
-	// copying the new version over the old one would keep it. Nothing in
-	// place changes before the end.
+	// copying the new version over the old one would keep it. A copy with
+	// something that could not move on stays in previous/<TITLEID>-<n>, which
+	// no update deletes. Nothing in place changes before the end.
 	bool install(StoreRemote &remote, const std::string &zipPath, const std::string &titleId,
 		const std::string &scratchDir, const Progress &progress, std::string *error,
 		InstallReport *report = nullptr);
