@@ -21,8 +21,9 @@ namespace orbislink::store {
 
 namespace {
 
-const char *const kMainBase = "https://homebrew.page/api/v1/";
-const char *const kMirrorBase = "https://blackbearreloaded.github.io/ps5-homebrew-catalog/api/v1/";
+const char *const kMainBase = "https://prosperostore.net/api/v1/";
+// Where it was until it moved, under the same keys: it redirects to the first.
+const char *const kFormerBase = "https://homebrew.page/api/v1/";
 
 PublicKey keyFromHex(const char *hex)
 {
@@ -74,6 +75,7 @@ void readApp(const Json &item, StoreApp *app)
 	app->iconSmall = text(item["icon_small"]);
 	app->iconHash = text(item["icon_hash"]);
 	app->sandbox = text(item["sandbox"]);
+	app->downloads = item["downloads"].isNumber() ? item["downloads"].toInt() : -1;
 }
 
 } // namespace
@@ -138,13 +140,19 @@ bool parseIndex(const std::string &bytes, std::vector<StoreApp> *apps, std::stri
 		return false;
 	}
 	apps->clear();
-	for(const Json &item : root["apps"].items())
-	{
-		StoreApp app;
-		readApp(item, &app);
-		if(plainTitleId(app.titleId) && !app.name.empty())
-			apps->push_back(app);
-	}
+	// "shared": the apps whose title ID is not a PPSA one, and those that use
+	// another app's.
+	// shortcut: the latter (their `id` is not their title ID) are left out, as the
+	// console holds one app per title ID; list them once a card can offer both.
+	for(const char *list : { "apps", "shared" })
+		for(const Json &item : root[list].items())
+		{
+			StoreApp app;
+			readApp(item, &app);
+			if(plainTitleId(app.titleId) && !app.name.empty()
+				&& (!item["id"].isString() || item["id"].toString() == app.titleId))
+				apps->push_back(app);
+		}
 	return true;
 }
 
@@ -223,7 +231,7 @@ bool plainTitleId(const std::string &id)
 
 StoreCatalog::StoreCatalog(std::string cacheDir, std::string userAgent)
 	: cacheDir_(std::move(cacheDir)), userAgent_(std::move(userAgent)), keys_(catalogKeys()),
-	  bases_({ kMainBase, kMirrorBase })
+	  bases_({ kMainBase, kFormerBase })
 {
 }
 
@@ -234,13 +242,13 @@ std::string StoreCatalog::defaultBase()
 
 void StoreCatalog::setCustomBase(const std::string &base)
 {
-	bases_ = { kMainBase, kMirrorBase };
+	bases_ = { kMainBase, kFormerBase };
 	std::string own = trim(base);
 	if(own.empty())
 		return;
 	if(own.back() != '/')
 		own += '/';
-	if(own != kMainBase && own != kMirrorBase)
+	if(own != kMainBase && own != kFormerBase)
 		bases_.insert(bases_.begin(), own);
 }
 

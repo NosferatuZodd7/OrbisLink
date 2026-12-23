@@ -122,6 +122,7 @@ QVariantMap itemFor(const store::StoreApp &app)
 	item[QStringLiteral("updated")] = QString::fromStdString(app.updated.substr(0, 10));
 	item[QStringLiteral("released")] = QString::fromStdString(app.released.substr(0, 10));
 	item[QStringLiteral("sandbox")] = QString::fromStdString(app.sandbox);
+	item[QStringLiteral("downloads")] = static_cast<qlonglong>(app.downloads);
 	item[QStringLiteral("format")] = QString::fromStdString(app.format);
 	item[QStringLiteral("available")] = app.available();
 	item[QStringLiteral("installable")] = app.installable();
@@ -1593,7 +1594,7 @@ bool StoreController::addStore(const QString &address, const QString &name)
 		bool mirror = false;
 		if(!isStore)
 		{
-			// A copy of homebrew.page's catalog is no store of its own: its mirror.
+			// A copy of prosperostore.net's catalog is no store of its own: its mirror.
 			HttpClient http(15000);
 			HttpClient::FetchOptions options;
 			options.headers.push_back("User-Agent: OrbisLink/" + QCoreApplication::applicationVersion().toStdString());
@@ -1614,7 +1615,7 @@ bool StoreController::addStore(const QString &address, const QString &name)
 			if(mirror)
 			{
 				setCatalogAddress(QString::fromStdString(source.url));
-				emit storeAdded(true, tr("That is a copy of homebrew.page's catalog: it is now the catalog's "
+				emit storeAdded(true, tr("That is a copy of prosperostore.net's catalog: it is now the catalog's "
 										 "mirror, checked against its signature as always."));
 			}
 			else if(!isStore)

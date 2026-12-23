@@ -76,7 +76,7 @@ TransferMode transferModeFromName(const std::string &name, TransferMode fallback
 std::vector<StoreSource> Settings::defaultStores()
 {
 	return {
-		{ "homebrew.page", "https://homebrew.page/api/v1/", "catalog", true },
+		{ "prosperostore.net", "https://prosperostore.net/api/v1/", "catalog", true },
 		{ "PKG-Zone", "https://api.pkg-zone.com", "hb-store", true },
 	};
 }
@@ -599,6 +599,12 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 			source.url = trim(input["url"].toString());
 			source.kind = input["kind"].toString();
 			source.enabled = input["enabled"].toLooseBool(true);
+			// The catalog's address up to 1.4.4: the site moved.
+			if(source.kind == "catalog" && toLower(source.url) == "https://homebrew.page/api/v1/")
+			{
+				source.name = "prosperostore.net";
+				source.url = "https://prosperostore.net/api/v1/";
+			}
 			if(source.url.empty() || (source.kind != "catalog" && source.kind != "hb-store") || known(source))
 				continue;
 			// The catalog is the built-in one only: its mirror is set apart.

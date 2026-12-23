@@ -90,7 +90,7 @@ def main():
                 "ftp_upload_directory": "/data/pkg/", "check_already_installed": False,
                 "stores": [{"name": "Loja de Exemplo", "url": f"http://{pc}:{store_port}", "kind": "hb-store",
                             "enabled": True},
-                           {"name": "homebrew.page", "url": "https://homebrew.page/api/v1/", "kind": "catalog",
+                           {"name": "prosperostore.net", "url": "https://prosperostore.net/api/v1/", "kind": "catalog",
                             "enabled": False},
                            {"name": "PKG-Zone", "url": "https://api.pkg-zone.com", "kind": "hb-store",
                             "enabled": False}],

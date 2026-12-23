@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The homebrew store: the apps of every store turned on, together, as a
-// list — homebrew.page's catalog (checked by its signature), whose apps are
+// list — prosperostore.net's catalog (checked by its signature), whose apps are
 // folders for a jailbroken PS5 (they go to /data/homebrew, where
 // ShadowMountPlus puts them on the home screen), and the Homebrew Store
 // databases (PKG-Zone, and those added), whose apps are packages installed
@@ -106,7 +106,7 @@ Item {
         }
         list.sort(function (x, y) {
             // The most downloaded first, whatever is shown; those no store
-            // counts (homebrew.page does not) after them, by name.
+            // counts after them, by name.
             var dx = x.downloads !== undefined ? x.downloads : -1
             var dy = y.downloads !== undefined ? y.downloads : -1
             if (dx !== dy) return dy - dx
@@ -846,7 +846,7 @@ Item {
                 text: root.filter === "local"
                       ? qsTr("An archive of this PC installs the same way, as its folder in /data/homebrew; being "
                              + "your own file, nothing checks it against the catalog. Only install what you trust.")
-                      : qsTr("homebrew.page's apps install as their folder in /data/homebrew on a PS5, checked "
+                      : qsTr("prosperostore.net's apps install as their folder in /data/homebrew on a PS5, checked "
                            + "against the catalog first; ShadowMountPlus (with kstuff) puts them on the home "
                            + "screen. A store's packages are downloaded to this PC (checked against their MD5 when "
                            + "the store has one) and installed through the queue on the console in use. The apps "
@@ -1595,7 +1595,7 @@ Item {
                                             HoverHandler { id: storeErrorHover }
                                         }
                                     }
-                                    // homebrew.page's catalog can come from a mirror.
+                                    // prosperostore.net's catalog can come from a mirror.
                                     StyledButton {
                                         visible: storeRow.modelData.kind === "catalog"
                                         chip: true

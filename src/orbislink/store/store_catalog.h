@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The PS5 homebrew catalog of homebrew.page (the one ProsperoStore reads),
+// The PS5 homebrew catalog of prosperostore.net (the one ProsperoStore reads),
 // through its store API: static, signed JSON files. The catalog is used
 // only once its signature and every file's SHA-256 check out.
 // https://github.com/blackbearreloaded/ps5-homebrew-catalog/blob/main/docs/api.md
@@ -31,6 +31,7 @@ struct StoreApp
 	std::string iconSmall;
 	std::string iconHash;
 	std::string sandbox;         // "stays", "leaves", "unclear" or ""
+	int64_t downloads = -1;      // as the catalog counts them; -1: it does not say
 
 	bool available() const { return status == "available"; }
 	bool installable() const { return available() && format == "zip"; }
@@ -89,7 +90,7 @@ int compareContentVersions(const std::string &a, const std::string &b);
 // five digits ("PPSA01234").
 bool plainTitleId(const std::string &id);
 
-// Fetching it: the main site first, the mirror when it does not answer.
+// Fetching it: the main site first, its former address when it does not answer.
 // Kept in `cacheDir`: the last catalog that checked out (shown when offline,
 // checked again on reading), the highest sequence ever accepted (an older
 // catalog is refused) and the icons.

@@ -385,7 +385,7 @@ shot 16-payloads.png --screenshot-delay 5000 --demo-view payloads
 setting theme light
 shot 11-remote-play-light.png --screenshot-delay 3500
 
-# The PS5 in use: its games library, the homebrew store (homebrew.page and
+# The PS5 in use: its games library, the homebrew store (prosperostore.net and
 # PKG-Zone together; PKG-Zone is slower to answer, hence the longer wait) and
 # the payloads on it (the community's list needs the internet).
 setting theme "${THEME:-dark}" console_address "$PS5_IP" console_name "Quarto PS5"
