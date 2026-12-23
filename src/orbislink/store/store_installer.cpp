@@ -507,13 +507,17 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 		else
 			removeRemoteTree(remote, copy, &why);
 	}
-	// Last of all, as the number means the user was told. Without an answer
-	// it is told by it: a copy that kept its name is told again next time.
-	for(const auto &[copy, left] : staying)
+	// Last of all, as the number means the user was told; the oldest first,
+	// so that no later update finds it without the newer one. When only the
+	// answer is lost it is told by its number: a copy that kept its name is
+	// told again next time.
+	for(auto stays = staying.rbegin(); stays != staying.rend(); ++stays)
 	{
+		const std::string &copy = stays->first;
 		const std::string own = kept + "-" + std::to_string(++number);
-		const std::string now = !moved(remote, copy, own, &why) && exists(remote, copy) ? copy : own;
-		for(const std::string &name : left)
+		const bool answers = there(remote, copy).has_value();
+		const std::string now = !answers || (!moved(remote, copy, own, &why) && exists(remote, copy)) ? copy : own;
+		for(const std::string &name : stays->second)
 			report->left.push_back(name.empty() ? now : now + "/" + name);
 	}
 	report->carried = target.carried;

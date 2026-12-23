@@ -526,8 +526,8 @@ ORBISLINK_TEST(an_older_file_never_takes_the_place_of_a_newer_one)
 		CHECK(on.update());
 		CHECK(!fs::exists(on.app / "data/save.dat"));
 		CHECK_EQ(on.report.left.size(), size_t(2));
-		CHECK_EQ(readAll(on.previous / "PPSA99999-1/data/save.dat"), std::string("user save"));
-		CHECK_EQ(readAll(on.previous / "PPSA99999-2/data/save.dat"), std::string("first save"));
+		CHECK_EQ(readAll(on.previous / "PPSA99999-1/data/save.dat"), std::string("first save"));
+		CHECK_EQ(readAll(on.previous / "PPSA99999-2/data/save.dat"), std::string("user save"));
 	}
 }
 
@@ -570,6 +570,22 @@ ORBISLINK_TEST(a_copy_that_stays_is_told_even_when_the_app_was_closed_before_it_
 	CHECK(on.update());
 	CHECK_EQ(on.report.left.size(), size_t(1));
 	CHECK_EQ(readAll(on.console.at(on.report.left[0])), std::string("a file of the user's"));
+}
+
+ORBISLINK_TEST(a_file_is_told_where_it_is_when_the_connection_goes_while_it_moves)
+{
+	UpdatedApp on;
+	bool lost = false;
+	on.console.answer = [&](const std::string &what, const std::string &path) {
+		lost = lost || (what == "rename" && has(path, "save.dat"));
+		return lost ? Answer::Refused : Answer::Done;
+	};
+	CHECK(on.update());
+	CHECK_EQ(on.report.left.size(), size_t(1));
+	CHECK_EQ(readAll(on.console.at(on.report.left[0])), std::string("user save"));
+	on.console.answer = nullptr;
+	CHECK(on.update());
+	CHECK_EQ(readAll(on.app / "data/save.dat"), std::string("user save"));
 }
 
 ORBISLINK_TEST(an_app_whose_folder_went_aside_without_an_answer_is_said)
