@@ -485,34 +485,44 @@ ORBISLINK_TEST(wrong_codes_lock_the_pairing)
 	Fixture fixture("lockout");
 	const std::string code = fixture.server.pairingCode();
 	const std::string wrong = code == "000000" ? "111111" : "000000";
+	// Refused for `ms` from the wrong code that locked it, sent after `since`;
+	// a machine too busy to ask within that time proves nothing.
+	auto since = std::chrono::steady_clock::now();
+	const auto refusedFor = [&](int ms) {
+		const int status = fixture.login(code).status;
+		CHECK(status == 429 || (status == 200 && millisSince(since) >= ms));
+	};
 	for(int i = 0; i < 4; ++i)
 	{
 		const RawResponse response = fixture.login(wrong);
 		CHECK_EQ(response.status, 401);
 		CHECK_EQ(response.json()["attemptsLeft"].toInt(), int64_t(4 - i));
 	}
+	since = std::chrono::steady_clock::now();
 	RawResponse locked = fixture.login(wrong);
 	CHECK_EQ(locked.status, 429);
 	CHECK(!locked.header("Retry-After").empty());
 	// While locked, even the right code is refused.
-	CHECK_EQ(fixture.login(code).status, 429);
+	refusedFor(200);
 	std::this_thread::sleep_for(std::chrono::milliseconds(250));
 	CHECK_EQ(fixture.login(code).status, 200);
 
 	// A success resets it; a second run of wrong codes locks again.
+	since = std::chrono::steady_clock::now();
 	for(int i = 0; i < 5; ++i)
 		fixture.login(wrong);
-	CHECK_EQ(fixture.login(code).status, 429);
+	refusedFor(200);
 	std::this_thread::sleep_for(std::chrono::milliseconds(250));
 	CHECK_EQ(fixture.login(code).status, 200);
 	// Without a success in between, each lockout lasts twice as long.
 	for(int i = 0; i < 5; ++i)
 		fixture.login(wrong);
 	std::this_thread::sleep_for(std::chrono::milliseconds(250));
+	since = std::chrono::steady_clock::now();
 	for(int i = 0; i < 5; ++i)
 		fixture.login(wrong);
 	std::this_thread::sleep_for(std::chrono::milliseconds(250));
-	CHECK_EQ(fixture.login(code).status, 429); // 400 ms this time
+	refusedFor(400); // twice as long this time
 	std::this_thread::sleep_for(std::chrono::milliseconds(250));
 	CHECK_EQ(fixture.login(code).status, 200);
 }
@@ -958,6 +968,44 @@ ORBISLINK_TEST(connections_are_capped_for_each_address)
 	closeSocketHandle(b);
 	std::this_thread::sleep_for(std::chrono::milliseconds(400));
 	CHECK_EQ(rawRequest(fixture.server.port(), fixture.request("GET", "/", "")).status, 200);
+}
+
+ORBISLINK_TEST(an_answered_connection_never_keeps_its_device_out)
+{
+	WebRemoteServer::Config config;
+	config.maxConnections = 8;
+	config.maxConnectionsPerClient = 2;
+	Fixture fixture("answered", config);
+	const std::string page = fixture.request("GET", "/", "");
+	// One thing after the other, as the page asks, each connection still open
+	// on this side: the server has not had the time to see it is done with.
+	std::vector<socket_t> done;
+	for(int i = 0; i < 10; ++i)
+	{
+		done.push_back(connectTo(fixture.server.port()));
+		sendRaw(done.back(), page);
+		CHECK_EQ(readResponse(done.back()).status, 200);
+	}
+	// They hold no more than this address's two places: another still gets in.
+	socket_t other = connectFrom(fixture.server.port(), "127.0.0.2");
+	if(other != ORBISLINK_INVALID_SOCKET)
+	{
+		sendRaw(other, page);
+		CHECK_EQ(readResponse(other).status, 200);
+		closeSocketHandle(other);
+	}
+	// One that is still waiting for its answer never gives its place.
+	socket_t a = connectTo(fixture.server.port());
+	socket_t b = connectTo(fixture.server.port());
+	CHECK_EQ(rawRequest(fixture.server.port(), page).status, 503);
+	for(socket_t waiting : { a, b })
+	{
+		sendRaw(waiting, page);
+		CHECK_EQ(readResponse(waiting).status, 200);
+		closeSocketHandle(waiting);
+	}
+	for(socket_t sock : done)
+		closeSocketHandle(sock);
 }
 
 ORBISLINK_TEST(a_lockout_is_for_one_address)

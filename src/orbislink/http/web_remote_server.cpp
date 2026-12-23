@@ -94,6 +94,16 @@ int receiveUnlessStopping(socket_t sock, char *buffer, size_t size, int64_t dead
 	}
 }
 
+// Both ways, which also wakes whoever waits on it (not on Windows).
+void shutdownSocket(socket_t sock)
+{
+#ifdef _WIN32
+	shutdown(sock, SD_BOTH);
+#else
+	shutdown(sock, SHUT_RDWR);
+#endif
+}
+
 bool sendAll(socket_t sock, const char *data, size_t size)
 {
 	size_t sent = 0;
@@ -736,13 +746,7 @@ void WebRemoteServer::stop()
 	// while the thread still uses it. The thread also looks at stopping_ a
 	// few times a second, for systems where shutting down does not wake it.
 	if(listenSocket_ != ORBISLINK_INVALID_SOCKET)
-	{
-#ifdef _WIN32
-		shutdown(listenSocket_, SD_BOTH);
-#else
-		shutdown(listenSocket_, SHUT_RDWR);
-#endif
-	}
+		shutdownSocket(listenSocket_);
 	if(acceptThread_.joinable())
 		acceptThread_.join();
 	if(listenSocket_ != ORBISLINK_INVALID_SOCKET)
@@ -753,17 +757,11 @@ void WebRemoteServer::stop()
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		for(socket_t client : clients_)
-		{
-#ifdef _WIN32
-			shutdown(client, SD_BOTH);
-#else
-			shutdown(client, SHUT_RDWR);
-#endif
-		}
+			shutdownSocket(client);
 	}
 	{
 		std::unique_lock<std::mutex> lock(mutex_);
-		workersDone_.wait(lock, [this]() { return activeWorkers_ == 0; });
+		workersDone_.wait(lock, [this]() { return workers_ == 0; });
 		// Sessions live only as long as the server.
 		sessions_.clear();
 	}
@@ -888,16 +886,30 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 		bool full = false;
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
-			int &fromClient = connectionsByClient_[peerAddress];
-			full = activeWorkers_ >= config_.maxConnections || fromClient >= std::max(1, config_.maxConnectionsPerClient);
+			Client &from = connectionsByClient_[peerAddress];
+			full = places_ >= config_.maxConnections || from.places >= std::max(1, config_.maxConnectionsPerClient);
+			if(!full)
+			{
+				++places_;
+				++from.places;
+			}
+			// One of its own that already has its answer is let go at once and
+			// this one takes its place. A device that asks one thing after the
+			// other is there before that thread had its turn on a busy machine.
+			// The threads let go have only to end, and stay bounded too.
+			else if(!from.answered.empty() && workers_ < 2 * config_.maxConnections)
+			{
+				shutdownSocket(from.answered.front());
+				from.answered.pop_front();
+				full = false;
+			}
+			else if(from.places == 0)
+				connectionsByClient_.erase(peerAddress);
 			if(!full)
 			{
 				clients_.insert(client);
-				++activeWorkers_;
-				++fromClient;
+				++workers_;
 			}
-			else if(fromClient == 0)
-				connectionsByClient_.erase(peerAddress);
 		}
 		if(full)
 		{
@@ -911,6 +923,7 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
 				clients_.erase(client);
+				connectionsByClient_[peerAddress].answered.push_back(client);
 			}
 			// Said all it had to say; what the other side still sends (a body
 			// that was refused) is read and dropped for a moment, so closing
@@ -925,12 +938,26 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 			for(int i = 0; i < 64 && receiveBefore(client, sink, sizeof(sink), drainUntil) > 0; ++i)
 			{
 			}
+			{
+				// Its place is given back, unless another connection has it.
+				std::lock_guard<std::mutex> lock(mutex_);
+				const auto counted = connectionsByClient_.find(peerAddress);
+				if(counted != connectionsByClient_.end())
+				{
+					std::deque<socket_t> &answered = counted->second.answered;
+					const auto own = std::find(answered.begin(), answered.end(), client);
+					if(own != answered.end())
+					{
+						answered.erase(own);
+						--places_;
+						if(--counted->second.places == 0)
+							connectionsByClient_.erase(counted);
+					}
+				}
+			}
 			closeSocketHandle(client);
 			std::lock_guard<std::mutex> lock(mutex_);
-			auto counted = connectionsByClient_.find(peerAddress);
-			if(counted != connectionsByClient_.end() && --counted->second <= 0)
-				connectionsByClient_.erase(counted);
-			if(--activeWorkers_ == 0)
+			if(--workers_ == 0)
 				workersDone_.notify_all();
 		}).detach();
 	}
