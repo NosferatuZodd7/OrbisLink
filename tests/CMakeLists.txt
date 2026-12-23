@@ -334,6 +334,8 @@ if(TARGET orbislink-gui)
 	# side refuses a removal without `confirmed`; in both languages.
 	if(TARGET orbislink_store)
 		set(confirm_steps "Confirm dialog: open, focus on Cancel\nConfirm dialog after Esc: closed, 0 confirmed\nConfirm dialog after Enter on Cancel: closed, 0 confirmed\nConfirm dialog after Confirm: closed, 1 confirmed\nConfirm dialog consent: off until ticked\nStore removal without confirmed: refused\n")
+		set(payload_warning_en "This runs code on the console, at your own risk\\.")
+		set(payload_warning_pt "Isto corre código na consola, por tua conta e risco\\.")
 		foreach(theme ${gui_themes})
 		foreach(confirm_case en pt)
 			set(confirm_home "${gui_home}-confirm-${confirm_case}-${theme}")
@@ -342,10 +344,17 @@ if(TARGET orbislink-gui)
 			else()
 				file(WRITE "${confirm_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\"}\n")
 			endif()
+			# A payload of this PC: the warning whatever the file's name, Send never off for one.
+			set(warned "${payload_warning_${confirm_case}}")
+			set(payload_steps "Payload from this PC \"\": ${warned}, Send off\n")
+			foreach(file Relapse.js y2jb.lua byepervisor.elf umtx.jar payload.bin)
+				string(APPEND payload_steps "Payload from this PC \"${file}\": ${warned}, Send on\n")
+			endforeach()
+			string(APPEND payload_steps "Payload from the library: ${warned}, Run on\n")
 			add_test(NAME gui_confirm_${confirm_case}_${theme} COMMAND orbislink-gui --software --selftest-confirm)
 			set_tests_properties(gui_confirm_${confirm_case}_${theme} PROPERTIES
 				ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${confirm_home};XDG_CONFIG_HOME=${confirm_home}/config"
-				PASS_REGULAR_EXPRESSION "${confirm_steps}"
+				PASS_REGULAR_EXPRESSION "${confirm_steps}${payload_steps}"
 				FAIL_REGULAR_EXPRESSION "${qml_warnings}"
 				TIMEOUT 60)
 		endforeach()

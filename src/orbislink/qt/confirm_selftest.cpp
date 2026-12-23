@@ -37,6 +37,40 @@ void settle()
 		QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
 }
 
+// A payload of this PC, from the Payloads page and from the library: the
+// warning shows whatever the file's name, which never turns the button off.
+void payloadFromThisPc(QObject *root)
+{
+	QObject *send = root->findChild<QObject *>(QStringLiteral("pcPayloadDialog"));
+	QObject *run = root->findChild<QObject *>(QStringLiteral("runPayloadDialog"));
+	QObject *warning = send ? send->findChild<QObject *>(QStringLiteral("pcPayloadWarning")) : nullptr;
+	QObject *button = send ? send->findChild<QObject *>(QStringLiteral("pcPayloadSend")) : nullptr;
+	QObject *runButton = run ? run->findChild<QObject *>(QStringLiteral("confirmAccept")) : nullptr;
+	if(!warning || !button || !runButton)
+	{
+		say(QStringLiteral("Payload from this PC: missing"));
+		return;
+	}
+	const auto on = [](QObject *item) { return QLatin1String(item->property("enabled").toBool() ? "on" : "off"); };
+	QMetaObject::invokeMethod(send, "open");
+	for(const char *file : { "", "Relapse.js", "y2jb.lua", "byepervisor.elf", "umtx.jar", "payload.bin" })
+	{
+		send->setProperty("file", *file ? QStringLiteral("file:///home/PlayerOne/") + QLatin1String(file) : QString());
+		settle();
+		say(QStringLiteral("Payload from this PC \"%1\": %2, Send %3").arg(QLatin1String(file),
+			warning->property("visible").toBool() ? warning->property("text").toString() : QStringLiteral("no warning"),
+			on(button)));
+	}
+	QMetaObject::invokeMethod(send, "close");
+	// The library's button asks first: nothing is sent by it.
+	QMetaObject::invokeMethod(run->parent(), "run", Q_ARG(QVariant, QStringLiteral("runPayload")), Q_ARG(QVariant, -1));
+	settle();
+	say(QStringLiteral("Payload from the library: %1, Run %2").arg(run->property("visible").toBool()
+			? run->property("warning").toString() : QStringLiteral("not asked"), on(runButton)));
+	QMetaObject::invokeMethod(run, "close");
+	settle();
+}
+
 } // namespace
 
 void run(QQmlApplicationEngine &engine)
@@ -123,6 +157,8 @@ void run(QQmlApplicationEngine &engine)
 			refused = refused || line.find("Store: removal refused") != std::string::npos;
 		say(QStringLiteral("Store removal without confirmed: %1").arg(QLatin1String(refused ? "refused" : "not refused")));
 	}
+
+	payloadFromThisPc(window);
 }
 
 } // namespace orbislink::confirmselftest

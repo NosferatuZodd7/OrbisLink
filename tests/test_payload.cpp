@@ -682,6 +682,8 @@ ORBISLINK_TEST(knows_where_each_console_keeps_its_payloads)
 	CHECK_EQ(loaderPort(Kind::Ps5, "kstuff.ELF"), 9021);
 	CHECK_EQ(loaderPort(Kind::Ps5, "etaHEN.bin"), 9020);
 	CHECK_EQ(loaderPort(Kind::Ps5, "loader.lua"), 9026);
+	CHECK_EQ(loaderPort(Kind::Ps5, "loader.jar"), 9025);
+	CHECK_EQ(loaderPort(Kind::Ps5, "loader.js"), 50000);
 	CHECK(sendable(Kind::Ps5, "ftpsrv.elf"));
 	CHECK(!sendable(Kind::Ps4, "game_patch.prx"));
 	CHECK(!sendable(Kind::Ps5, "config.ini"));
@@ -862,7 +864,6 @@ ORBISLINK_TEST(knows_the_common_payloads_by_their_whole_name)
 	}
 }
 
-TEST_MAIN()
 // Its page stays off the few whose own page links to exploits; they are
 // still listed.
 ORBISLINK_TEST(four_payloads_are_listed_without_their_page)
@@ -883,3 +884,4 @@ ORBISLINK_TEST(four_payloads_are_listed_without_their_page)
 		CHECK_EQ(pageOf(list[i]), i < 5 ? std::string() : list[i].source);
 }
 
+TEST_MAIN()

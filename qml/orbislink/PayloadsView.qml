@@ -1421,6 +1421,26 @@ Item {
                           : qsTr("Payloads go to GoldHEN's BinLoader, port 9090: turn it on in GoldHEN's settings.")
                 }
             }
+            // For any file, whatever its name; it never keeps Send off.
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.space2
+                Icon {
+                    name: "warning"
+                    size: Theme.iconInline
+                    color: Theme.warn
+                }
+                Text {
+                    objectName: "pcPayloadWarning"
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    color: Theme.warnText
+                    font: Theme.typeBody
+                    text: qsTr("This runs code on the console, at your own risk.")
+                    Accessible.role: Accessible.AlertMessage
+                    Accessible.name: text
+                }
+            }
         }
         footer: GlassDialog.Footer {
             StyledButton {
@@ -1428,6 +1448,7 @@ Item {
                 onClicked: pcPayloadDialog.close()
             }
             StyledButton {
+                objectName: "pcPayloadSend"
                 text: qsTr("Send")
                 iconName: "upload"
                 primary: true
