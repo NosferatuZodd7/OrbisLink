@@ -7,6 +7,7 @@
 #include <curl/curl.h>
 
 #include <cstdio>
+#include <filesystem>
 
 namespace orbislink {
 
@@ -124,7 +125,8 @@ std::FILE *openFile(const std::string &path, const char *mode)
 {
 	std::FILE *file = nullptr;
 #ifdef _WIN32
-	if(fopen_s(&file, path.c_str(), mode) != 0)
+	// Wide: fopen_s reads the path in the system's code page, not as UTF-8.
+	if(_wfopen_s(&file, std::filesystem::u8path(path).c_str(), std::filesystem::path(mode).c_str()) != 0)
 		file = nullptr;
 #else
 	file = std::fopen(path.c_str(), mode);
