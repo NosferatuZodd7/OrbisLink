@@ -669,6 +669,9 @@ signals:
 	// to this PC, a store install, a download): with the window in the
 	// background, a system notification says so.
 	void jobFinished(const QString &title, const QString &message, bool error);
+	// An install, or the last of the transfers under way, that this app made
+	// with that console ended well (NovaController's notices).
+	void consoleJobEnded(const QString &address, bool install);
 	// A feature needs the installer ("installer" on a PS5, "rpi" on a PS4)
 	// or FTP ("ftp") and it is not running: what to do, for a window to show.
 	void serviceHelp(const QString &kind, const QString &title, const QString &text);

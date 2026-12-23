@@ -16,18 +16,36 @@ Dialog {
     property string address: ""
     property int port: 0
     readonly property bool ready: typeof nova !== "undefined" && nova !== null
-    readonly property bool paired: ready && (nova.pairedConsoles, nova.pairedWith(consoleId, address))
-                                   && !nova.waitingForCode
+    // Pairing again for the notices permission (NovaFunctions.qml): why first,
+    // and nothing is asked of the console before "Pair again".
+    property bool notices: false
+    property bool asked: true
+    readonly property bool explaining: notices && !asked
+    readonly property bool paired: ready && !nova.waitingForCode
+                                   && (notices ? asked && (nova.pairedConsoles, nova.noticesOn(consoleId, address))
+                                               : (nova.pairedConsoles, nova.pairedWith(consoleId, address)))
     readonly property bool canSend: ready && nova.waitingForCode && field.text.length === 6
 
     // `id`: the console's Remote Play host-id ("" while not known).
     function start(id, consoleAddress, bridgePort) {
+        prepare(id, consoleAddress, bridgePort, false)
+        ask()
+    }
+    function startForNotices(id, consoleAddress, bridgePort) {
+        prepare(id, consoleAddress, bridgePort, true)
+    }
+    function prepare(id, consoleAddress, bridgePort, forNotices) {
         consoleId = id
         address = consoleAddress
         port = bridgePort
+        notices = forNotices
+        asked = false
         field.text = ""
         open()
-        nova.beginPairing(consoleId, address, port)
+    }
+    function ask() {
+        asked = true
+        nova.beginPairing(consoleId, address, port, notices)
     }
     function send() {
         if (canSend)
@@ -43,7 +61,7 @@ Dialog {
     background: ShelfTile.DialogGlass {}
     onClosed: {
         field.text = ""
-        if (ready && !paired)
+        if (ready && asked && !paired)
             nova.cancelPairing()
     }
 
@@ -61,7 +79,7 @@ Dialog {
 
     header: ShelfTile.DialogHead {
         eyebrow: qsTr("NOVA Bridge")
-        title: qsTr("Pair this PC with the console")
+        title: dialog.notices ? qsTr("Pair again for the notices") : qsTr("Pair this PC with the console")
         dialog: dialog
     }
 
@@ -74,7 +92,12 @@ Dialog {
             wrapMode: Text.WordWrap
             color: Theme.textSecondary
             font.pixelSize: 13
-            text: qsTr("Enter the 6-digit code printed by the NOVA Runtime on %1 (in the output of the tool you used to "
+            text: dialog.explaining
+                  ? qsTr("This PC was paired without the permission to show notices (NOTIFY_CONSOLE), and a pairing's "
+                         + "permissions cannot be changed: it has to pair again, asking for that one and the ones it "
+                         + "has now. The current pairing goes on working until the new one is complete, and stays if "
+                         + "you cancel.")
+                  : qsTr("Enter the 6-digit code printed by the NOVA Runtime on %1 (in the output of the tool you used to "
                        + "load it). After three wrong codes the pairing is cancelled.").arg(dialog.address)
         }
         StyledField {
@@ -82,7 +105,7 @@ Dialog {
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
-            visible: !dialog.paired
+            visible: !dialog.paired && !dialog.explaining
             enabled: dialog.ready && nova.waitingForCode
             maximumLength: 6
             validator: RegularExpressionValidator { regularExpression: /[0-9]{0,6}/ }
@@ -96,7 +119,7 @@ Dialog {
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
-            visible: text.length > 0
+            visible: !dialog.explaining && text.length > 0
             wrapMode: Text.Wrap
             // Can carry the Bridge's own words.
             textFormat: Text.PlainText
@@ -151,12 +174,21 @@ Dialog {
             }
             // The console gave up (wrong codes, time) or did not answer.
             StyledButton {
-                visible: dialog.ready && !dialog.paired && !nova.busy && !nova.waitingForCode
+                visible: dialog.ready && !dialog.explaining && !dialog.paired && !nova.busy && !nova.waitingForCode
                 text: qsTr("Ask for a new code")
-                onClicked: nova.beginPairing(dialog.consoleId, dialog.address, dialog.port)
+                onClicked: dialog.ask()
             }
             StyledButton {
-                visible: !dialog.paired
+                objectName: "novaPairAgain"
+                visible: dialog.explaining
+                text: qsTr("Pair again")
+                iconName: "link"
+                solid: true
+                enabled: dialog.ready && !nova.busy
+                onClicked: dialog.ask()
+            }
+            StyledButton {
+                visible: !dialog.paired && !dialog.explaining
                 text: qsTr("Pair")
                 iconName: "link"
                 solid: true

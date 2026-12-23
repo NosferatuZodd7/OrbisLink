@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The whole window with a made-up console on 127.0.0.1: an FTP server and, on
+// NOVA's own port, the SDK's mock Bridge. A file really sent puts one fixed
+// sentence on its screen, with no name in it.
+#include "test_support.h"
+
+#include "fake_ftp_server.h"
+#include "orbislink/nova/nova_credentials.h"
+#include "orbislink/nova/nova_link.h"
+#include "orbislink/providers/nova_probe.h"
+#include "orbislink/settings/settings_store.h"
+
+#include <nova/mock_bridge.hpp>
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QProcess>
+#include <QTemporaryDir>
+
+#include <mutex>
+
+using namespace orbislink;
+
+namespace {
+
+struct Console
+{
+	std::mutex mutex;
+	std::vector<std::string> shown;
+	std::string log;
+	test::FakeFtpServer ftp;
+	std::unique_ptr<nova::mock::MockBridge> bridge;
+	QTemporaryDir home;
+	Settings settings;
+
+	Console()
+	{
+		nova::mock::MockBridgeConfig config;
+		config.fixtures_dir = NOVA_SDK_FIXTURES;
+		config.on_notice = [this](const std::string &text) {
+			std::lock_guard<std::mutex> lock(mutex);
+			shown.push_back(text);
+		};
+		config.log = [this](const std::string &line) {
+			std::lock_guard<std::mutex> lock(mutex);
+			log += line + "\n";
+		};
+		bridge = std::make_unique<nova::mock::MockBridge>(config);
+		if(!bridge->listen("127.0.0.1", kNovaBridgePort))
+			orbislink_test::failCheck("NOVA's port is free on 127.0.0.1", __FILE__, __LINE__, "");
+		nova::ScopeSet scopes = nova::protocol::default_scopes(nova::ClientKind::Desktop);
+		scopes.add(nova::Scope::NotifyConsole);
+		const nova::DeviceCredentials made = bridge->add_device("OrbisLink", nova::ClientKind::Desktop, scopes);
+		NovaDeviceCredential credential;
+		credential.address = "127.0.0.1";
+		credential.deviceId = made.device_id;
+		credential.deviceSecret = made.device_secret;
+		credential.clientName = "OrbisLink";
+		credential.grantedScopes = scopes.to_strings();
+		const QString folder = home.filePath("config/orbislink");
+		CHECK(QDir().mkpath(folder));
+		CHECK(NovaCredentialStore((folder + "/nova-devices.json").toStdString()).save(credential));
+
+		ftp.makeFolder("/data/GoldHEN");
+		ftp.makeFolder("/data/pkg");
+		CHECK(ftp.start());
+		ConsoleEntry console;
+		console.name = "Sala PS4";
+		console.address = "127.0.0.1";
+		console.type = "ps4";
+		console.novaNotices = true;
+		settings.consoles = { console };
+		settings.consoleAddress = console.address;
+		settings.consoleName = console.name;
+		settings.ftpPort = ftp.port();
+		settings.firstRunDone = true;
+		settings.checkForUpdates = false;
+	}
+
+	// The app with these arguments; what it printed.
+	QByteArray run(const QStringList &arguments, const std::function<bool()> &done, int timeoutMs)
+	{
+		QFile file(home.filePath("config/orbislink/settings.json"));
+		CHECK(file.open(QIODevice::WriteOnly) && file.write(settings.toJson().c_str()) > 0);
+		file.close();
+		QProcess app;
+		QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+		environment.insert("HOME", home.path());
+		environment.insert("XDG_CONFIG_HOME", home.filePath("config"));
+		environment.insert("QT_QPA_PLATFORM", "offscreen");
+		app.setProcessEnvironment(environment);
+		app.setProcessChannelMode(QProcess::MergedChannels);
+		app.start(ORBISLINK_GUI, QStringList { "--software" } + arguments);
+		QByteArray said;
+		for(int waited = 0; waited < timeoutMs && !done() && !app.waitForFinished(100); waited += 100)
+			said += app.readAll();
+		// The rest of what it would send, had it more to say.
+		if(app.state() != QProcess::NotRunning && !app.waitForFinished(1500))
+		{
+			app.kill();
+			app.waitForFinished();
+		}
+		return said + app.readAll();
+	}
+	std::vector<std::string> notices()
+	{
+		std::lock_guard<std::mutex> lock(mutex);
+		return shown;
+	}
+};
+
+} // namespace
+
+ORBISLINK_TEST(a_sent_file_puts_one_fixed_sentence_on_the_screen_and_no_name)
+{
+	Console console;
+	console.settings.streamAccountId = "ExampleAccount=";
+	console.settings.language = "pt_PT";
+	const QString file = console.home.filePath("Jogo de Exemplo CUSA00001.pkg");
+	QFile game(file);
+	CHECK(game.open(QIODevice::WriteOnly) && game.write(QByteArray(4096, 'x')) == 4096);
+	game.close();
+
+	const QByteArray said = console.run({ "--enqueue-ftp", file }, [&]() { return !console.notices().empty(); }, 60000);
+	if(console.notices().empty())
+		std::printf("%s\n", said.constData());
+	const std::vector<std::string> files = console.ftp.under("/data/pkg");
+	CHECK_EQ(files.size(), size_t(1));
+	CHECK(files[0].find("CUSA00001") != std::string::npos);
+	CHECK(console.notices() == std::vector<std::string>({ "NOVA (OrbisLink): Transferência terminada." }));
+	std::lock_guard<std::mutex> lock(console.mutex);
+	// Nor in anything else the Bridge knows of this PC (its own address is in its first line).
+	for(const char *name : { "Jogo", "CUSA00001", ".pkg", "Sala", "ExampleAccount" })
+		CHECK(console.log.find(name) == std::string::npos);
+}
+
+int main(int argc, char **argv)
+{
+	QCoreApplication app(argc, argv);
+	return orbislink_test::runAll();
+}

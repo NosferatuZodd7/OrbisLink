@@ -338,6 +338,10 @@ ORBISLINK_TEST(console_list)
 	// temporary's vector would dangle.
 	const Settings typed = Settings::fromJson(withType.toJson());
 	CHECK_EQ(typed.consoles[0].type, std::string("ps5"));
+	// Notices on the console's screen: off unless that console's were turned on.
+	CHECK(!typed.consoles[0].novaNotices);
+	withType.consoles[0].novaNotices = true;
+	CHECK(Settings::fromJson(withType.toJson()).consoles[0].novaNotices);
 	const Settings odd = Settings::fromJson(
 		R"({"consoles":[{"name":"X","address":"10.0.0.7","type":"xbox"}]})");
 	CHECK(odd.consoles[0].type.empty());

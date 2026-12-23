@@ -448,6 +448,7 @@ ORBISLINK_TEST(direct_install_end_to_end)
 	CHECK(queue.task(id, &task));
 	CHECK(task.state == TaskState::Completed);
 	CHECK_EQ(task.title, std::string("Console title"));
+	CHECK(task.installed());
 	CHECK_EQ(task.doneBytes, task.totalBytes);
 	CHECK(notifications.load() > 0);
 	CHECK_EQ(installer.installCalls.load(), 1);
@@ -797,6 +798,7 @@ ORBISLINK_TEST(a_console_install_nothing_reports_on_ends_with_a_word)
 	QueueTask task;
 	CHECK(queue.task(id, &task));
 	CHECK(task.state == TaskState::Completed);
+	CHECK(!task.installed()); // the console may still be installing it
 	CHECK(task.message.find("notifications") != std::string::npos);
 	removeTempFile(local);
 }

@@ -100,6 +100,9 @@ struct QueueTask
 		return state == TaskState::Completed || state == TaskState::Error
 			|| state == TaskState::Cancelled;
 	}
+	// The installer said it is installed: a task can also complete with the
+	// console still installing what it was sent.
+	bool installed() const;
 };
 
 // Sequential queue of installs/uploads (§5.6).
