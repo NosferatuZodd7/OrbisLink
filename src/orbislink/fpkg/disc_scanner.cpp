@@ -138,10 +138,28 @@ std::string inOwnFolder(const std::string &name)
 
 std::string firstCueFile(const std::string &cuePath)
 {
-	std::ifstream in(fs::u8path(cuePath));
-	const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+	const fs::path cue = fs::u8path(cuePath);
+	std::ifstream in(cue, std::ios::binary);
+	std::string text(64 * 1024, '\0'); // a cue is a few lines; a huge file is not one
+	in.read(&text[0], static_cast<std::streamsize>(text.size()));
+	text.resize(static_cast<size_t>(in.gcount()));
 	const std::string name = cueImageName(text);
-	return name.empty() ? std::string() : (fs::u8path(cuePath).parent_path() / fs::u8path(name)).u8string();
+	if(name.empty())
+		return {};
+	fs::path image;
+	try
+	{
+		image = cue.parent_path() / fs::u8path(name);
+	}
+	catch(const std::exception &)
+	{
+		// Windows refuses a name that is not UTF-8 (old rippers wrote those).
+	}
+	std::error_code ec;
+	const fs::path sameName = fs::path(cue).replace_extension(".bin");
+	if(!fs::exists(image, ec) && fs::exists(sameName, ec))
+		image = sameName;
+	return image.u8string();
 }
 
 } // namespace

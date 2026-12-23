@@ -291,6 +291,13 @@ bool prepareClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 		if(std::none_of(config.begin(), config.end(),
 			   [](const std::string &l) { return l.rfind("--max-disc-num=", 0) == 0; }))
 			config.push_back("--max-disc-num=1");
+		// Digimon Rumble Arena 2 / Battle Chronicle: with floats clamped its
+		// menus turn by themselves and nothing can be chosen. The line goes
+		// first, as it was tried on a PS4.
+		const std::string noClamping = "--fpu-no-clamping=1";
+		for(const char *id : {"SLUS21067", "SLES52631", "SLPS25383", "SLKA25254"})
+			if(disc.titleId == id && std::find(config.begin(), config.end(), noClamping) == config.end())
+				config.insert(config.begin(), noClamping);
 	}
 	else
 		config = {"--ps4-trophies=0", "--ps5-uds=0", "--trophies=0", "--image=\"data/disc1.bin\""};
