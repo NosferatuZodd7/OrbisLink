@@ -359,17 +359,31 @@ running and pairs this PC with it. Like sending a registration to a TV, it is
 only in the testing builds (`-DORBISLINK_WITH_NOVA=ON`), not in the stable
 releases, and it has not yet been tried on a console.
 
-NOVA-HEN has not published a release yet, so the dialog asks for the NOVA
-ELF to send: **Choose the NOVA file…** picks one on this PC (one you built or
-trust: there is no checksum the app knows, so it is sent as it is; a file
-that is not an ELF is refused). Tick that you understand NOVA's traffic is
-not encrypted (home network only), then **Connect NOVA**: the app turns on
-NOVA's LAN access on the console over FTP (keeping a backup of its
-settings), sends the file to the jailbreak's ELF loader (port 9021) and pairs
-through that loader's connection, with no code to type. After the console
-restarts, **Reconnect NOVA** opens the same dialog for the file and logs in
-with the saved pairing. Once NOVA-HEN publishes a release, the app downloads
-it and checks its SHA-256 instead of asking for a file.
+The app downloads NOVA-HEN's newest test version for the console's type (PS4
+or PS5, never the other's) from `github.com/NosferatuZodd7/NOVA-HEN`'s
+releases. The first time it asks, with the version, origin and licence, and
+downloads nothing until you agree; each newer version asks again unless you
+turn on **Download newer versions without asking again**. The file is sent
+only if it is the one its release describes (size and SHA-256, and GitHub's
+own SHA-256 of it when there is one) and, once downloaded, that version is
+never taken again with another file. When a check fails, or the version needs
+a newer or an older OrbisLink, nothing is sent and the dialog says why.
+
+Tick that you understand NOVA's traffic is not encrypted (home network only),
+then **Connect NOVA**: the app turns on NOVA's LAN access on the console over
+FTP (keeping a backup of its settings), sends NOVA to the jailbreak's ELF
+loader (port 9021) and pairs through that loader's connection, with no code to
+type.
+
+The last checked file for each console type stays on this PC. After the
+console restarts, **Reconnect NOVA** checks it again, sends it and logs in
+with the saved pairing, without internet. **Connect NOVA** gets the newest
+version; it uses the kept one only when GitHub cannot be reached, and says
+which version that is.
+
+**Choose a file from this PC…** sends a NOVA ELF of yours instead (one you
+built or trust: there is no checksum the app knows, so it is sent as it is; a
+file that is not an ELF is refused).
 
 ### Sending a registration to a TV
 

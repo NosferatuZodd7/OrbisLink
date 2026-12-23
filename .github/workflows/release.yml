@@ -727,11 +727,24 @@ jobs:
             build with receiving turned on (its published APKs leave it off).
 
             **Experimental, on in this build:** NOVA (console panel →
-            *Connect NOVA… · Experimental*). Until NOVA-HEN publishes a
-            release, it asks for a NOVA ELF you pick on this PC, sends it to
-            the jailbreak's ELF loader and pairs through that connection;
-            the file is sent as it is, with no checksum the app knows. Not
-            yet tried on a console; testing builds only, not in the stables.
+            *Connect NOVA… · Experimental*). It downloads NOVA-HEN's newest
+            test version for your console (PS4 or PS5) from its own GitHub
+            releases, asks before the first download, checks its SHA-256,
+            sends it to the jailbreak's ELF loader and pairs through that
+            connection; *Reconnect NOVA* sends the last checked file again,
+            without internet. *Choose a file from this PC…* sends one of
+            yours instead, as it is, with no checksum the app knows. Not
+            yet tried on a console; testing builds only, not in the stables. *(pt)
+            NOVA, experimental (painel da consola → Ligar o NOVA…): a app
+            descarrega a versão de teste mais recente do NOVA-HEN para a
+            tua consola (PS4 ou PS5) a partir do GitHub do próprio, pergunta
+            antes da primeira descarga, verifica o SHA-256, envia-a para o
+            carregador de ELF do jailbreak e emparelha por essa ligação.
+            «Voltar a ligar o NOVA» envia outra vez o último ficheiro
+            verificado, sem internet. «Escolher um ficheiro deste PC…» envia
+            antes um teu, tal como está, sem soma de verificação que a app
+            conheça. Ainda não foi experimentado numa consola; só nas
+            versões de teste.*
       # Only the 3 latest testing builds stay; without this the releases
       # page would fill up with one per push. Any whose commit is no longer
       # in this branch's history is deleted too (after the history is

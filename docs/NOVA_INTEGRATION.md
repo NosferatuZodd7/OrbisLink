@@ -111,14 +111,44 @@ already has a jailbreak and pairs this PC with it in one go
 - On in the testing builds (beta, `-dev.N`), marked *Experimental* on the
   button and in the dialog; off by default and in the stable releases
   (`-DORBISLINK_WITH_NOVA`, as the registration transfer).
-- A downloaded ELF comes only from NOVA-HEN's GitHub Releases, at the URL and
-  SHA-256 pinned in `pinnedNovaElf()`; a download whose hash does not match
-  is never sent. NOVA-HEN has published no release yet, so those constants
-  are empty and disabled, and the dialog asks instead for a NOVA ELF picked
-  on this PC: it must start with the ELF magic (at most 64 MiB), is sent as
-  it is (there is no checksum to check it against; the dialog says so) and
-  its SHA-256 goes to the log. Once a release is pinned, the file picker
-  goes away and the download path is used.
+- The ELF is NOVA-HEN's newest test version (`src/orbislink/nova/nova_release.*`,
+  with the rules and functions of the tools taken from their authors' releases,
+  `payloads/payload_catalog.*`):
+  - Found in GitHub's list of `NosferatuZodd7/NOVA-HEN`'s releases: the highest
+    version among the pre-releases tagged `v<version>-dev.<N>` that have
+    `nova-hen-manifest.json` and the ELF for the console's own type
+    (`nova-hen-ps4.elf` or `nova-hen-ps5.elf`). Drafts, other tags and other
+    releases are left out. A console whose type is not known gets nothing.
+  - The manifest (schema 1) must be that release's (`name`, `tag`, `version`)
+    and give this console that very file, its size and its SHA-256. Unknown keys
+    are ignored; an unknown schema is refused.
+  - `nova_sdk.protocol` must have the major of the app's own NOVA-SDK
+    (`nova::protocol::kProtocolMajor`; minors only add, PROTOCOL.md §9).
+    Otherwise the ELF is not downloaded and the person reads which side to
+    update.
+  - Only addresses under `https://github.com/NosferatuZodd7/NOVA-HEN/releases/download/<tag>/`
+    are asked for, redirects never leave HTTPS, and the list (4 MiB), the
+    manifest (64 KiB) and the ELF (its manifest's size, at most 64 MiB) have a
+    limit.
+  - The ELF must have the manifest's size and SHA-256, agree with GitHub's
+    digest of the file when it gives one, and start with the ELF magic. That
+    SHA-256 is kept per console type and tag (`payload_pins`) at the first
+    checked download; that tag with another one is refused for good.
+  - Nothing is downloaded before the user agrees to that exact tag
+    (`payload_fetch_agreed_tag`); a newer one asks again unless
+    `payload_auto_update` is on for NOVA-HEN (the switch in the dialog, there
+    once a version was agreed to).
+  - A failed check sends nothing and no other file in its place.
+- The last checked file of each console type stays in the data folder's `nova/`:
+  `nova-hen-<type>-<sha256>.elf`, and `nova-hen-<type>.json` with its tag,
+  version, protocol, size and SHA-256. The note is replaced last, in one step,
+  so a crash leaves the old file or the new one. Size and hash are checked again
+  before each use; a damaged one is forgotten. Connect NOVA uses it only when
+  GitHub cannot be reached at all, and says which version it is.
+- **Choose a file from this PC…** sends a NOVA ELF the user picks instead: it
+  must start with the ELF magic (at most 64 MiB), is sent as it is (there is no
+  checksum to check it against; the dialog says so) and its SHA-256 goes to the
+  log. It is not kept.
 - Rule L3 (PROTOCOL.md §4.4): NOVA pairs only through the loader's output. The
   ELF goes to the jailbreak's ELF loader (nexHEN's `elfldr`, port 9021),
   which hands the payload's stdout back on the same connection; the app reads
@@ -134,9 +164,9 @@ already has a jailbreak and pairs this PC with it in one go
   This happens only after the user accepts that the traffic is not encrypted
   (home network only).
 - **Reconnect NOVA** (paired, no Bridge answering, e.g. after a restart) sends
-  the pinned ELF again and logs in with the saved pairing; no new code. With
-  no release pinned it opens the dialog for the file, and Connect NOVA with
-  the saved pairing does the same (no new code). A
+  the kept file again and logs in with the saved pairing: no new code, no
+  internet. With no file kept it opens the dialog. **Connect NOVA…** stays there
+  too, for a newer version, and logs in with the saved pairing likewise. A
   refusal is shown, never answered with a new pairing by itself (L2).
 - **Remove NOVA and forget devices…** asks first, then deletes
   `/data/nova/devices.json`, turns LAN access off (merged, with a backup) and
@@ -145,13 +175,17 @@ already has a jailbreak and pairs this PC with it in one go
   console not answering (a refused connect and, on Windows, the timeout it
   turns into after about 2 s, are the same message), wrong loader (the file
   was taken but no Bridge came up), old ELF (the Bridge is older than the
-  pinned release), no pairing code, checksum mismatch, a picked file that is
-  missing or not an ELF.
+  release sent), no pairing code, a picked file that is missing or not an ELF;
+  and for the release: console type not known, no internet, GitHub's rate
+  limit, none published yet, download failed, release and manifest that do not
+  agree, checksum or size mismatch, a release whose file changed, OrbisLink or
+  NOVA-HEN too old, no good file kept.
 
 Tested in `tests/test_nova_setup.cpp` against NOVA-SDK's mock Bridge behind a
-fake ELF loader, with the console's files in memory (a picked file included);
-the FTP and download code paths and the screens are build verified only. Nothing of it has run on
-a console.
+fake ELF loader, with the console's files in memory and NOVA-HEN's releases
+from a made-up GitHub (`tests/nova_github.h`); the FTP code path and the
+download from GitHub itself are build verified only. Nothing of it has run on a
+console.
 
 After every login, the hello's `provider`, and `system.getInfo`'s
 `provider.id` and protocol major when the pairing may call it, must be those
@@ -166,7 +200,7 @@ logs in and records it anew. A NOVA error code keeps its kind
 |---|---|
 | Unit tests | `tests/test_nova_probe.cpp` (hello parsing, the probe against an in-process fake Bridge, the time box, the NOVA adapter's report), `tests/test_providers.cpp` (every adapter against its payload's recorded interface, the router, and the NOVA rules of PROVIDER.md §6.2, §6.4 and §6.5) |
 | Integration | `tests/integration/run_integration.py` with `tools/mock-console/mock_console.py --nexhen --nova-port 0`: the CLI lists the NOVA Bridge and nexHEN, routes the install to nexHEN's package server, and installs a package end to end through it |
-| Connect NOVA (NOVA builds) | `tests/test_nova_setup.cpp`: the checked ELF to a fake loader, pairing from the loader's output, LAN merge with backup, hash mismatch never sent, closed port, wrong loader, a Bridge started elsewhere, old ELF, reconnect without a new code, removal with confirmation, a picked ELF sent without a download, a picked non-ELF never sent; `tests/test_nova_controller.cpp`: asks for a file while no release is pinned; `gui_connect_nova`: offered exactly in NOVA builds |
+| Connect NOVA (NOVA builds) | `tests/test_nova_setup.cpp`: the checked ELF to a fake loader, pairing from the loader's output, LAN merge with backup, closed port, wrong loader, a Bridge started elsewhere, old ELF, removal with confirmation, a picked ELF sent without a download, a picked non-ELF never sent; the release: newest chosen, PS4 and PS5 never swapped, size, hash and digest, addresses, HTTPS redirects and limits, a changed release, consent, manifest and protocol, no internet, the kept file checked again and replaced whole, reconnect offline without a new code; `tests/test_nova_controller.cpp`: the question, the agreement, the pin and the words of each outcome; `gui_connect_nova`: offered exactly in NOVA builds; `gui_connect_nova_compiled_out`: the others hold no address of NOVA-HEN's releases |
 | Pairing (NOVA builds) | `tests/test_nova_credentials.cpp` (per console, host-id before address, 0600 from the start), `tests/test_nova_link.cpp` and `tests/test_nova_controller.cpp` against NOVA-SDK's mock Bridge (pairing, wrong code, three wrong codes, expiry, rate limit, login, address update, forgetting); `tests/integration/run_nova_bridge.py` pairs `orbislink-cli` with NOVA-HEN's `nova-bridge-host` on its simulated platform when `-DORBISLINK_NOVA_BRIDGE_HOST=<binary>` is given |
 | CI | the `linux-nova` job checks out NOVA-SDK beside the repository at the pinned commit (`NOVA_SDK_REF`, checked against `NOVA_SDK_COMMIT`), builds with NOVA on and warnings as errors, and runs every test; the other jobs build without NOVA |
 | Real hardware | **not tested**: no real PS4/PS5 with nexHEN or a NOVA Bridge was available. The nexHEN API was taken from its source code (read as a reference, not copied). |
