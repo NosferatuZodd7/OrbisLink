@@ -241,6 +241,27 @@ ORBISLINK_TEST(an_empty_folder_is_listed_with_mlsd_and_a_strange_answer_with_lis
 }
 
 // A link that leads nowhere (its drive unplugged) is in no listing.
+ORBISLINK_TEST(a_folder_whose_name_ends_in_a_space_is_not_the_one_without_it)
+{
+	for(const bool machine : { false, true })
+		for(const std::string name : { "one ", " one" })
+		{
+			Rig rig(machine);
+			rig.server.makeFolder("/data/pair/one");
+			rig.server.putFile("/data/pair/one/save.bin", "save");
+			rig.server.makeFolder("/data/pair/" + name);
+			rig.server.putFile("/data/pair/" + name + "/old.bin", "old");
+			std::vector<FtpEntry> entries;
+			CHECK(rig.ftp->list("/data/pair", &entries).ok);
+			CHECK_EQ(entries.size(), size_t(2));
+			for(const FtpEntry &entry : entries)
+				if(entry.name != "one")
+					CHECK(removeOnConsole(*rig.ftp, entry.path, entry.isDirectory).ok);
+			CHECK_EQ(rig.server.file("/data/pair/one/save.bin"), std::string("save"));
+			CHECK(!rig.server.hasFolder("/data/pair/" + name));
+		}
+}
+
 ORBISLINK_TEST(a_folder_that_only_looks_empty_says_what_may_be_in_it)
 {
 	const std::string why = "Something the listing does not show is still in it, perhaps a link to a drive that is "
@@ -447,7 +468,8 @@ ORBISLINK_TEST(a_path_that_only_starts_like_the_one_asked_is_another)
 			"/data/one: Two", "/data/one, Two", "/data/one - Two", "/data/one' old", "/data/one: 2", "/data/one (2)", "/data/one directory",
 			"/data/one.", "/data/one ", "/data/one:", "/data/one: Directory", "/data/one - Directory", "/data/one'",
 			"mnt/usb0/games", "data/one", "mnt\\games", "games", "%2Fmnt%2Fgames" })
-		for(const std::string refusal : { "%r: %w", "%r/: %w", "'%r': %w", "%w: %r", "%w (%r)", "Cannot remove %r: %w", "ENOTEMPTY: %w, rmdir '%r'", "%r is not empty" })
+		for(const std::string refusal : { "%r: %w", "%r/: %w", "'%r': %w", "%w: %r", "%w (%r)", "Cannot remove %r: %w", "ENOTEMPTY: %w, rmdir '%r'", "%r is not empty",
+				"-%r\r\n550 %w", "-Cannot remove %r:\r\n 550 or so\r\n550-\r\n550 %w", "-%w\r\n550-%r\r\n550 %w" })
 		{
 			Rig rig(true);
 			rig.server.makeFolder("/data/one");
@@ -466,7 +488,8 @@ ORBISLINK_TEST(a_link_named_like_the_start_of_where_it_leads_keeps_what_is_there
 {
 	for(const std::string real : { "/data/Ratchet: Deadlocked", "/data/Ratchet 2", "/data/Ratchet - Gladiator", "/data/Ratchet.", "/data/Ratchet: Directory",
 			"/mnt/usb0/Ratchet" })
-		for(const std::string refusal : { "%r: %w", "%w: %r", "'%r': %w", "ENOTEMPTY: %w, rmdir '%r'", "Could not delete dir %r: remove %r: %w", "%r is not empty" })
+		for(const std::string refusal : { "%r: %w", "%w: %r", "'%r': %w", "ENOTEMPTY: %w, rmdir '%r'", "Could not delete dir %r: remove %r: %w", "%r is not empty",
+				"-Cannot remove %r\r\n550 %w" })
 		{
 			Rig rig(true);
 			rig.set(&test::FakeFtpServer::Faults::entersLinks);

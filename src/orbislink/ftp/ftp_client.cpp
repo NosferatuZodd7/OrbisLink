@@ -184,7 +184,7 @@ bool parseUnixLine(const std::string &line, FtpEntry *entry)
 
 	std::string name;
 	std::getline(stream, name);
-	name = trim(name);
+	name.erase(0, 1); // one space: any other is the name's, and "one " is not "one"
 	if(name.empty())
 		return false;
 
@@ -218,7 +218,7 @@ bool parseDosLine(const std::string &line, FtpEntry *entry)
 
 	std::string name;
 	std::getline(stream, name);
-	name = trim(name);
+	name.erase(0, name.find_first_not_of(' ')); // columns
 	if(name.empty())
 		return false;
 
@@ -444,9 +444,7 @@ std::vector<FtpEntry> FtpClient::parseListing(const std::string &listing, const 
 		{
 			// Unusual server: takes the line as a plain name instead of losing it.
 			entry = FtpEntry();
-			entry.name = trim(line);
-			if(entry.name.empty())
-				continue;
+			entry.name = line;
 		}
 		if(entry.name == "." || entry.name == "..")
 			continue;
@@ -1266,7 +1264,7 @@ FtpResult FtpClient::tryRemoval(const std::string &verb, const std::string &path
 		const FtpResult sent = command("*" + verb + " " + path, said);
 		if(!sent.ok || startsWith(*said, "2"))
 			return sent;
-		FtpResult refused = FtpResult::failure(*said);
+		FtpResult refused = FtpResult::failure(std::regex_replace(*said, std::regex("\n"), " "));
 		refused.final = startsWith(*said, "5");
 		return refused;
 	});
@@ -1444,19 +1442,26 @@ FtpResult FtpClient::command(const std::string &line, std::string *reply)
 	const FtpResult result = runCommands({ line }, &replies);
 	if(reply)
 	{
-		// Only what answered the command, not the login's lines before it.
-		std::string last;
+		// Only what answered the command, not the login's lines before it: the
+		// code, then the words of every line of the answer.
+		std::string code, said, text;
+		bool ended = true;
 		std::istringstream lines(replies);
-		std::string text;
 		while(std::getline(lines, text))
 		{
 			// The line's end alone: a space before it may be a name's.
 			if(!text.empty() && text.back() == '\r')
 				text.pop_back();
-			if(text.size() >= 4 && std::isdigit(static_cast<unsigned char>(text[0])))
-				last = text;
+			const bool coded = std::regex_search(text, std::regex("^[0-9]{3}[ -]"));
+			const std::string words = coded ? text.substr(4) : text;
+			said = coded && ended ? words : said + "\n" + words;
+			if(coded)
+			{
+				code = text.substr(0, 3);
+				ended = text[3] == ' ';
+			}
 		}
-		*reply = last;
+		*reply = code.empty() ? code : code + " " + said;
 	}
 	return result;
 }

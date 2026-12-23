@@ -57,7 +57,8 @@ public:
 		bool ownWords = false;     // a refused DELE or RMD does not say why
 		bool bothWords = false;    // or says two reasons at once
 		// How a refused DELE or RMD says it: "%w" is the reason, "%a" the path as
-		// asked, "%r" the real one, through the links on the way.
+		// asked, "%r" the real one, through the links on the way. Over several
+		// lines: "-first\r\n550 last".
 		std::string refusal = "%w";
 		bool later = false;        // a refused DELE or RMD answers 450, not 550
 		// As ps4-ftp: DELE is unlink(), which takes no folder, not even an empty
@@ -664,7 +665,7 @@ private:
 				std::string answer = "250 deleted";
 				if(refused)
 				{
-					answer = (faults.later ? "450 " : "550 ") + faults.refusal;
+					answer = std::string(faults.later ? "450" : "550") + (faults.refusal[0] == '-' ? "" : " ") + faults.refusal;
 					for(const auto &[what, with] : { std::pair("%w", why), std::pair("%a", argument), std::pair("%r", path) })
 						for(size_t at = 0; (at = answer.find(what, at)) != std::string::npos; at += with.size())
 							answer.replace(at, 2, with);
