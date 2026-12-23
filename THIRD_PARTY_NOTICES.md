@@ -122,8 +122,8 @@ facts is its own, and source files cite where each fact came from.
 |---|---|---|
 | [garlic-worker](https://github.com/earthonion/garlic-worker), earthonion | GPL-3.0 | PS5 save image layout (PFS superblock, sealed key at `0x800`, `PS5PARAM` at `0xC00`), `FORMAT` `obs`/`ppr`, how a console unwraps a sealed key (`/dev/pfsmgr`) — also read in GarlicTransfer's copy under `poc/local_worker/src/ps5/` |
 | [HTOS](https://github.com/hzhreal/HTOS) | GPL-3.0 | The 0x60-byte `pfsSKKey` layout (`utils/orbis.py`); relays to a jailbroken console |
-| [HTOS-web](https://github.com/earthonion/HTOS-web) | no licence file | Relays to a jailbroken console through garlic-worker |
-| [PSFSKKey](https://github.com/cfwprpht/PSFSKKey), cfwprpht | no licence file | The sealed-key unwrapping algorithm, which needs console keys that are not published (`Program.cs`); OrbisLink does not implement it |
+| HTOS-web | no licence file | Relays to a jailbroken console through garlic-worker |
+| PSFSKKey, cfwprpht | no licence file | The sealed-key unwrapping algorithm, which needs console keys that are not published (`Program.cs`); OrbisLink does not implement it |
 | [XenoSaves](https://github.com/XENOKING123/XenoSaves) (a fork of GarlicTransfer) | no licence file for its additions | How encrypted images are fetched and decrypted on a server or a local PS5 helper |
 | [PSVIETHOA FPKG Builder](https://github.com/thanhsondev/PSVIETHOA-FPKG-Builder) | no licence file at its root | Relays save work to a PS5 daemon (garlic-savemgr) |
 

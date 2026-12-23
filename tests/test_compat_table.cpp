@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The firmware table: the shipped data's hygiene (closed ranges, dated, no
-// links in what the app embeds, one primary source per chain from a project
-// that was read, cited at a commit and kept in the repository only), and the update
+// links in what the app embeds, one primary source per chain, named with the
+// day it was checked and kept in the repository only), and the update
 // warning's rule on a small table of the test's own, so editing a row of
 // the data never breaks the rule's tests.
 #include "test_support.h"
@@ -28,20 +28,17 @@ std::string readFile(const std::string &path)
 	return text.str();
 }
 
-// A source is a citation, never a link: owner/repo@<40-hex commit>:path/file,
-// with no scheme, no host and no line anchor.
+// A source names the project that was read and the day it was, never where it
+// is: "<project>, checked YYYY-MM-DD", with no owner, commit or address.
 bool isCitation(const std::string &text)
 {
-	static const std::regex form(R"(^[A-Za-z0-9-]+/[A-Za-z0-9._-]+@[0-9a-f]{40}:[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$)");
-	std::string lower = text;
-	std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return std::tolower(c); });
-	return std::regex_match(text, form) && lower.find("http") == std::string::npos
-		&& lower.find("github.com") == std::string::npos && text.find("..") == std::string::npos;
+	static const std::regex form(R"(^[A-Za-z0-9][A-Za-z0-9 -]*, checked \d{4}-\d{2}-\d{2}$)");
+	return std::regex_match(text, form);
 }
 
-// The owners of the projects the fact-check read; a new row from anyone else
-// is a reviewed edit here. Forks, lookalikes and ports fail, unnamed.
-const std::regex kReadOwner(R"(^(TheOfficialFloW|Al-Azif|Cryptogenic|Gezine)/.+)");
+// The projects the fact-check read; a new row from any other is a reviewed
+// edit here.
+const std::regex kReadProject(R"(^(PPPwn|psfree-lapse|PS5-IPV6-Kernel-Exploit|Y2JB), .+)");
 
 void checkShipped(const std::string &platform)
 {
@@ -67,13 +64,16 @@ void checkShipped(const std::string &platform)
 			CHECK(member.first == "from" || member.first == "to" || member.first == "names" || member.first == "date");
 		const std::string first = item["names"].items().empty() ? std::string() : item["names"].items().front().toString();
 		CHECK(sourced.insert(first).second);
-		CHECK(std::regex_match(sources[first].toString(), kReadOwner));
+		const std::string source = sources[first].toString();
+		CHECK(std::regex_match(source, kReadProject));
+		CHECK_EQ(source.substr(source.rfind(' ') + 1), item["date"].toString());
 		CHECK(item["date"].toString() <= table.updated);
 		for(const Json &name : item["names"].items())
 		{
 			const std::string plain = name.toString();
 			CHECK(plain.find("http") == std::string::npos);
 			CHECK(plain.find_first_of("<>/@") == std::string::npos);
+			CHECK(plain.find("xploit") == std::string::npos);
 			CHECK(plain.size() <= 40);
 		}
 	}
@@ -117,18 +117,14 @@ ORBISLINK_TEST(shipped_tables_are_clean)
 // The form every source in sources.json must have.
 ORBISLINK_TEST(a_source_is_a_citation_not_a_link)
 {
+	CHECK(isCitation("Example Tool, checked 2026-12-18"));
+	CHECK(isCitation("example-tool-2, checked 2026-12-18"));
 	const std::string commit = "0123456789abcdef0123456789abcdef01234567";
-	CHECK(isCitation("someone/tool@" + commit + ":README.md"));
-	CHECK(isCitation("some-one/tool.js@" + commit + ":docs/CHANGELOG.md"));
-	for(const std::string &bad : { "https://github.com/someone/tool/blob/" + commit + "/README.md",
-			 "github.com/someone/tool@" + commit + ":README.md", "someone/github.com@" + commit + ":README.md",
-			 "someone/tool@" + commit + ":README.md#L2-L14", "someone/tool@" + commit.substr(0, 7) + ":README.md",
-			 "someone/tool@" + commit + "0:README.md", std::string("someone/tool@0123456789ABCDEF0123456789ABCDEF01234567:README.md"),
-			 "someone/tool@" + commit + ":", "someone/tool@" + commit, "tool@" + commit + ":README.md",
-			 "/tool@" + commit + ":README.md", "someone/@" + commit + ":README.md",
-			 "someone/tool@" + commit + ":../README.md", "someone/tool@" + commit + ":docs//README.md",
-			 "someone/tool@" + commit + ":http.md", "someone/tool@" + commit + ": README.md",
-			 "https://someone/tool@" + commit + ":README.md", std::string() })
+	for(const std::string &bad : { std::string(), std::string("tool"), std::string("tool, checked"),
+			 std::string("tool, checked 2026-12"), std::string(", checked 2026-12-18"),
+			 std::string("tool, checked 2026-12-18 "), std::string("someone/tool, checked 2026-12-18"),
+			 std::string("example.org, checked 2026-12-18"), std::string("https://example.org/tool, checked 2026-12-18"),
+			 "tool@" + commit + ", checked 2026-12-18", "someone/tool@" + commit + ":README.md" })
 		CHECK(!isCitation(bad));
 	// The whole file: two platforms, each source a citation.
 	const Json all = Json::parse(readFile(std::string(COMPAT_DIR) + "/sources.json"));
