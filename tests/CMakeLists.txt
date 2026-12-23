@@ -411,7 +411,7 @@ if(TARGET orbislink-gui)
 		FAIL_REGULAR_EXPRESSION "FAILED"
 		TIMEOUT 120)
 	set(layout_pages "home,toast,games,toast,store,toast,payloads,toast,saves,toast,trophies,toast,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,diagnostics,confirm")
-	set(layout_live_pages "home,games,payloads,saves,trophies,store,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,pane=on,home,games,payloads,saves,trophies,pane=off")
+	set(layout_live_pages "home,toast,games,toast,payloads,toast,saves,toast,trophies,toast,store,toast,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,pane=on,home,toast,games,toast,payloads,toast,saves,toast,trophies,toast,pane=off")
 	set(layout_run "")
 	set(layout_live_run "")
 	foreach(layout_size ${layout_sizes})

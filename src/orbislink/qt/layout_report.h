@@ -42,8 +42,10 @@ namespace orbislink::layoutreport {
 // An item out of a list or page's view that scrolling there would show is
 // not a fault: each view smaller than its content is scrolled down, then
 // sideways, a view at a time and measured again, then put back. Inside a container
-// folded to nothing it is hidden on purpose. Empty: clean.
-QStringList check(QQuickWindow *window, QQuickItem *root = nullptr);
+// folded to nothing it is hidden on purpose. The window's own notice (its
+// Toast "toast") comes and goes by timing: left out, unless `withNotice`.
+// Empty: clean.
+QStringList check(QQuickWindow *window, QQuickItem *root = nullptr, bool withNotice = false);
 
 // --layout-report <file>: the same lines for the window as it is, written
 // next to a screenshot ("clean" when there is nothing to say).

@@ -42,12 +42,22 @@ ftp-pane | shot 05-file-menu 1280x800: cover: * is covered by Plate "transfersPa
 ftp-pane | shot 05-file-menu 1280x800@1.5: cover: * is covered by Plate "transfersPane" at *
 ftp-pane | shot 05-file-menu 900x480: cover: * is covered by Plate "transfersPane" at *
 
-# The docked pane at 1920x1080 with packages queued as the app starts
+# The docked pane, from 1440 px up, with packages queued as the app starts
 # (shot 01-queue, every run): it is shown but gets no width (-12 px), so the
 # whole queue lies past the window's right edge and nothing of it is seen
-# (all its faults start at x 1920 or beyond). At 1440x900 likewise.
+# (all its faults start at the window's width or beyond).
 ftp-pane | shot 01-queue 1920x1080: * at 19*
 ftp-pane | shot 01-queue 1920x1080: * at 20*
+ftp-pane | shot 01-queue 1440x900: * Plate "transfersPane" at 1440.0,80.0 -12.0x808.0*
+ftp-pane | shot 01-queue 1440x900: window: * is past the window's edge
+ftp-pane | shot 01-queue 1440x900: cut: text * runs past the window's edge
+ftp-pane | shot 01-queue 1440x900: * is cut by Flickable in TransferPanel at *
+ftp-pane | shot 01-queue 1440x900: cut: text * at 14* is cut
+ftp-pane | shot 01-queue 1440x900: cut: text * at 15* is cut
+ftp-pane | shot 01-queue 1440x900: cut: text * at 14* is elided to under three letters
+ftp-pane | shot 01-queue 1440x900: cut: text * at 15* is elided to under three letters
+ftp-pane | shot 01-queue 1440x900: cover: ListRow at 14* are drawn over each other
+ftp-pane | shot 01-queue 1440x900: cover: StyledToolButton * at 15* are drawn over each other
 
 # Files (FTP) in the pane at 900x480: the new-folder row (name field and
 # Create) falls past the pane and the window's bottom.
@@ -173,13 +183,14 @@ surfaces-2 | layout saves+pane 900x480: cut: text "Autosave" at * is cut by List
 surfaces-2 | layout saves+pane 900x480: cut: text "Chapter 2" at * is cut by ListView in SavesView at *
 surfaces-2 | layout saves+pane 900x480: cut: text "New game" at * is cut by ListView in SavesView at *
 
-# Save vault captured at 900x480 with a game open (shot 15-saves, the
-# screenshot mocks): the page is wider than its plate, so the header's "Back
-# up all to PC", the search field, the "is open" tag and the rows' Select
-# and info buttons are cut at the plate's right edge (the button ends at
-# x 918 in a 900 px window), and the list, 51 px tall, cuts its first row.
-# Seen only in a capture at 900x480, which CI does not take; the ctests do
-# not reach this state.
+# Save vault captured with a game open (shot 15-saves, the screenshot mocks)
+# at 900x480, and at 1440x900 with the pane docked: the page is wider than
+# its plate, so the header's "Back up all to PC", the search field, the "is
+# open" tag, the rows, their Select and info buttons and the settings button
+# are cut at the plate's right edge, or cross its margin (at 900x480 the
+# header's button ends at x 918; at 1440x900 at x 1078, the plate at 1056).
+# At 900x480 the list, 51 px tall, also cuts its first row. CI's captures
+# (1280x800) and the ctests do not reach this state.
 surfaces-2 | shot 15-saves 900x480: clip: StyledButton "Back up all to PC" at * is cut by Item in Plate at *
 surfaces-2 | shot 15-saves 900x480: clip: StyledButton "Cópia de segurança de tudo para o PC" at * is cut by Item in Plate at *
 surfaces-2 | shot 15-saves 900x480: clip: StyledField at * is cut by Item in Plate at *
@@ -196,17 +207,46 @@ surfaces-2 | shot 15-saves 900x480: cut: text "Select 1" at * is cut by Item in 
 surfaces-2 | shot 15-saves 900x480: cut: text "Select 2" at * is cut by Item in Plate at *
 surfaces-2 | shot 15-saves 900x480: cut: text "Jogo de Exemplo is open: its saves wait until it closes." at * is cut by Item in Plate at *
 surfaces-2 | shot 15-saves 900x480: clip: ListRow at * is cut by ListView in SavesView at *
+surfaces-2 | shot 15-saves 1440x900: clip: StyledButton "Back up all to PC" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 1440x900: cut: text "Back up all to PC" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 1440x900: clip: Tag "Jogo de Exemplo is open: its saves wait until i…" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 1440x900: cut: text "Jogo de Exemplo is open: its saves wait until it closes." at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 1440x900: clip: StyledField at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 1440x900: clip: StyledButton "Select 1" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 1440x900: cut: text "Select 1" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 1440x900: clip: ListRow at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 1440x900: clip: StyledToolButton "icon info" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 1440x900: clip: StyledButton "Select 2" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 1440x900: cut: text "Select 2" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 1440x900: clip: StyledToolButton "icon settings" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 1440x900: clip: StyledButton "Cópia de segurança de tudo para o PC" at * is cut by Item in Plate at *
+surfaces-2 | shot 15-saves 1440x900: contain: Tag "Jogo de Exemplo está aberto: os saves dele espe…" at * crosses Plate at * (inset 4)
+surfaces-2 | shot 15-saves 1440x900: contain: StyledButton "Selecionar 1" at * crosses Plate at * (inset 4)
+surfaces-2 | shot 15-saves 1440x900: contain: StyledToolButton "icon info" at * crosses Plate at * (inset 4)
+surfaces-2 | shot 15-saves 1440x900: contain: StyledButton "Selecionar 2" at * crosses Plate at * (inset 4)
 
 # A notice (Toast, bottom centre) at 900x480 is drawn over the page's own
 # controls for as long as it is up: the console card's Play and its Add
 # console card, a place's card in Games, a row or the state's buttons in
 # Payloads, the foot of Saves, "Try again" and "Stores" in the Store. From
-# 1280x800 up it covers none.
+# 1280x800 up it still covers what reaches the page's foot: Payloads' rows
+# with their Run, menu, Add and Edit buttons and, with the pane docked, the
+# vault folder and settings buttons at the foot of Saves.
 surfaces-1 | layout home+toast 900x480: cover: * is covered by Plate "toast" at *
 surfaces-1 | layout games+toast 900x480: cover: * is covered by Plate "toast" at *
 surfaces-1 | layout payloads+toast 900x480: cover: * is covered by Plate "toast" at *
 surfaces-1 | layout saves+toast 900x480: cover: * is covered by Plate "toast" at *
 surfaces-1 | layout store+toast 900x480: cover: * is covered by Plate "toast" at *
+surfaces-1 | layout home+toast+pane 900x480: cover: * is covered by Plate "toast" at *
+surfaces-1 | layout games+toast+pane 900x480: cover: * is covered by Plate "toast" at *
+surfaces-1 | layout payloads+toast+pane 900x480: cover: * is covered by Plate "toast" at *
+surfaces-1 | layout payloads+toast 1280x800: cover: * is covered by Plate "toast" at *
+surfaces-1 | layout payloads+toast+pane 1280x800: cover: * is covered by Plate "toast" at *
+surfaces-1 | layout payloads+toast 1440x900: cover: * is covered by Plate "toast" at *
+surfaces-1 | layout payloads+toast+pane 1440x900: cover: * is covered by Plate "toast" at *
+surfaces-1 | layout payloads+toast+pane 1920x1080: cover: * is covered by Plate "toast" at *
+surfaces-1 | layout saves+toast+pane 1440x900: cover: * is covered by Plate "toast" at *
+surfaces-1 | layout saves+toast+pane 1920x1080: cover: * is covered by Plate "toast" at *
 
 # Settings at 900x480: the rail is taller than the dialog. Its last item
 # ("About OrbisLink") runs past the dialog's and the window's bottom, and

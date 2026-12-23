@@ -55,8 +55,10 @@ def main():
             (root4 / folder).mkdir(parents=True)
         for folder in ("data/etaHEN/payloads", "data/pkg"):
             (root5 / folder).mkdir(parents=True)
-        # Stand-ins with example names; random bytes, never a real file.
-        for name in ("data/payloads/exemplo.bin", "data/GoldHEN/payloads/exemplo-menu.bin"):
+        # Stand-ins with example names; random bytes, never a real file. As many as
+        # make the Payloads page longer than the tallest window: rows reach its foot.
+        for name in ("data/payloads/exemplo.bin", "data/GoldHEN/payloads/exemplo-menu.bin",
+                     *(f"data/payloads/exemplo-{n}.bin" for n in range(1, 17))):
             (root4 / name).write_bytes(os.urandom(2048))
         (root5 / "data/etaHEN/payloads/exemplo.elf").write_bytes(os.urandom(2048))
         subprocess.run([sys.executable, str(MOCK / "make_test_pkg.py"), str(root4 / "data/pkg/Jogo-de-Exemplo.pkg"),
