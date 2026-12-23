@@ -2,14 +2,17 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Fails on any layout fault in the reports written beside the captures.
 
-    check-layout-reports.py <folder> [--known tests/layout-known-faults.txt] [--only NAME ...]
+    check-layout-reports.py <folder> --size 1280x800[@1.5] [--known tests/layout-known-faults.txt] [--only NAME ...]
 
 scripts/screenshots.sh with ORBISLINK_SHOTS_LAYOUT=1 writes NAME.layout.txt
 beside each NAME.png (src/orbislink/qt/layout_report.h): "clean", or one
 fault per line. Every capture must have its report, and every report must be
 clean, but for the faults listed in the known file ("<package> | <pattern>",
-* for any text, matched against "shot <NAME>: <fault>"), which are printed
-as known with the package that is to fix them. Exit 1 on anything else.
+* for any text, matched against "shot <NAME> <size>: <fault>"), which are
+printed as known with the package that is to fix them. Exit 1 on anything else.
+--size: the window the captures were taken in, with its scale when it is not
+1 (as layout_report.cpp writes it), so a fault known at one size is still a
+fault at another.
 --only: just these captures (the ones a run took), not the whole folder.
 """
 import argparse
@@ -27,6 +30,8 @@ def known_faults(path):
         if not line or line.startswith("#") or "|" not in line:
             continue
         package, pattern = (part.strip() for part in line.split("|", 1))
+        if not re.match(r"(layout|shot) \S+ \d+x\d+(@[\d.]+)?: ", pattern):
+            sys.exit(f"{path}: a known fault must name its window size: {line}")
         # The same patterns as layout_report.cpp: only * is special.
         known.append((package, re.compile("^" + ".*".join(map(re.escape, pattern.split("*"))) + "$")))
     return known
@@ -35,6 +40,7 @@ def known_faults(path):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("folder")
+    parser.add_argument("--size", required=True)
     parser.add_argument("--known", default=str(REPO / "tests" / "layout-known-faults.txt"))
     parser.add_argument("--only", nargs="*", metavar="NAME")
     arguments = parser.parse_args()
@@ -52,7 +58,7 @@ def main():
         return 1
     for picture in pictures:
         if not (folder / (picture.stem + ".layout.txt")).exists():
-            print(f"shot {picture.stem}: no layout report")
+            print(f"shot {picture.stem} {arguments.size}: no layout report")
             problems += 1
     for report in reports:
         name = report.name[:-len(".layout.txt")]
@@ -60,10 +66,10 @@ def main():
         if lines == ["clean"]:
             continue
         if not lines:
-            print(f"shot {name}: empty layout report")
+            print(f"shot {name} {arguments.size}: empty layout report")
             problems += 1
         for line in lines:
-            subject = f"shot {name}: {line}"
+            subject = f"shot {name} {arguments.size}: {line}"
             package = next((package for package, pattern in known if pattern.match(subject)), None)
             if package:
                 print(f"known, for {package}: {subject}")

@@ -569,20 +569,28 @@ if(Python3_Interpreter_FOUND)
 	add_test(NAME design_contrast COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check-contrast.py ${contrast_gui})
 	set_tests_properties(design_contrast PROPERTIES PASS_REGULAR_EXPRESSION "every pair at WCAG 2.2 AA" TIMEOUT 120)
 	# The reader of the layout reports beside the captures (screenshots.sh
-	# runs it in CI): clean and known faults pass; a fault, or a capture
-	# without its report, fails.
-	foreach(reports_case clean faulty missing)
+	# runs it in CI): clean and known faults pass; a fault, a fault known at
+	# another window size, or a capture without its report, fails.
+	foreach(reports_case clean faulty missing other_size)
+		set(reports_folder ${reports_case})
+		set(reports_size 900x480)
+		if(reports_case STREQUAL "other_size")
+			set(reports_folder clean)
+			set(reports_size 1280x800)
+		endif()
 		add_test(NAME design_layout_reports_${reports_case} COMMAND ${Python3_EXECUTABLE}
 			${CMAKE_SOURCE_DIR}/scripts/check-layout-reports.py
-			${CMAKE_CURRENT_SOURCE_DIR}/fixtures/layout-reports/${reports_case}
+			${CMAKE_CURRENT_SOURCE_DIR}/fixtures/layout-reports/${reports_folder} --size ${reports_size}
 			--known ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/layout-reports/known.txt)
 	endforeach()
 	# A pass regex makes ctest ignore the exit code: the counts say it.
 	set_tests_properties(design_layout_reports_clean PROPERTIES PASS_REGULAR_EXPRESSION "Layout reports: 2 read, clean\n")
 	set_tests_properties(design_layout_reports_faulty PROPERTIES
-		PASS_REGULAR_EXPRESSION "shot 03-files: clip: [^\n]*\nLayout reports: 2 read, 1 fault\\(s\\)\n")
+		PASS_REGULAR_EXPRESSION "shot 03-files 900x480: clip: [^\n]*\nLayout reports: 2 read, 1 fault\\(s\\)\n")
 	set_tests_properties(design_layout_reports_missing PROPERTIES
-		PASS_REGULAR_EXPRESSION "shot 02-drop: no layout report\nLayout reports: 1 read, 1 fault\\(s\\)\n")
+		PASS_REGULAR_EXPRESSION "shot 02-drop 900x480: no layout report\nLayout reports: 1 read, 1 fault\\(s\\)\n")
+	set_tests_properties(design_layout_reports_other_size PROPERTIES
+		PASS_REGULAR_EXPRESSION "shot 06-home-known 1280x800: cover: [^\n]*\nLayout reports: 2 read, 1 fault\\(s\\)\n")
 endif()
 
 # Integration test with the fake console (tools/mock-console).

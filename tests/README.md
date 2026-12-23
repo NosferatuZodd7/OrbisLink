@@ -45,8 +45,10 @@ requests.
 
 `layout-known-faults.txt` lists the faults the app has today, one per line,
 `<package> | <pattern>` (`*` for any text), matched against
-`layout <page> <size>: <fault>` in the ctests and `shot <NAME>: <fault>` in
-the capture reports. A listed fault is still printed, as known, with the
+`layout <page> <size>: <fault>` in the ctests and
+`shot <NAME> <size>: <fault>` in the capture reports (`900x480`, or
+`1280x800@1.5` at 150 %), so a fault known at one size still fails at
+another. A listed fault is still printed, as known, with the
 package that is to fix it; it is not counted. The list is meant to be
 emptied: whoever fixes a fault removes its line in the same commit. A fault
 not on the list fails the test.

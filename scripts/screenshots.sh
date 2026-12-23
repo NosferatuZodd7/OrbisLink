@@ -414,6 +414,9 @@ if [ "${#FAILED[@]}" -gt 0 ]; then
 fi
 if [ -n "$LAYOUT" ] && [ "${#TAKEN[@]}" -gt 0 ]; then
 	echo "==> layout reports"
-	python3 "$REPO/scripts/check-layout-reports.py" "$OUT" --only "${TAKEN[@]}"
+	# The window measured, as the known faults name it: "900x480", "1280x800@1.5".
+	MEASURED="${SIZE:-1280x800}"
+	case "$SCALE" in ""|1|1.0) ;; *) MEASURED+="@$SCALE" ;; esac
+	python3 "$REPO/scripts/check-layout-reports.py" "$OUT" --size "$MEASURED" --only "${TAKEN[@]}"
 fi
 echo "Screenshots ready in $OUT"

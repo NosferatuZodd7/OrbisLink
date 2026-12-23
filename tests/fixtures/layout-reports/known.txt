@@ -1,1 +1,1 @@
-known | shot 06-home*: cover: StyledButton "Play" at * is covered by Plate at *
+known | shot 06-home* 900x480: cover: StyledButton "Play" at * is covered by Plate at *
