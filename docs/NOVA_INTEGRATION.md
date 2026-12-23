@@ -181,6 +181,10 @@ already has a jailbreak and pairs this PC with it in one go
   and closes that connection. If a Bridge already answers that this PC is not
   paired with, it was started some other way: the app says to restart the
   console and connect NOVA from the app.
+- A Bridge that already answers and that this PC is paired with is only logged
+  in to, whatever its version: nothing is downloaded or sent, so an older NOVA
+  is not updated. To update it, restart the console, run the jailbreak and
+  connect NOVA again.
 - LAN access (`bridge.lan_enabled`) is merged into `/data/nova/config.json`
   over the jailbreak's FTP server: the old file is copied to
   `config.json.orbislink-backup` first, the merge keeps every other key, the
@@ -301,9 +305,10 @@ hand.
    others as they are. If there is no such file, make one with just this:
    `{"schema_version": 2, "features": {"disk_space": true, "notify": true}}`.
    Upload it to the same folder, replacing the old one.
-3. Settings → Consoles, card *NOVA*: *Connect NOVA…*, then *Download* on the
-   question that names v0.1.0-dev.2 or newer. Expected: "NOVA is connected", and
-   lines *Internal disk* and *External disk* on the card.
+3. Settings → Consoles, card *NOVA*: *Connect NOVA…*. Tick *I understand…*, then
+   *Connect NOVA*, then *Download* on the question that names v0.1.0-dev.2 or
+   newer. Expected: "NOVA is connected", and lines *Internal disk* and *External
+   disk* on the card.
 4. Compare the internal disk with the PS4's Settings → Storage. Expected: about
    the same (the app counts 1 GB as 1024 MB). *not available* on *External disk*
    is right when there is none.
@@ -341,7 +346,7 @@ logs in and records it anew. A NOVA error code keeps its kind
 | Integration | `tests/integration/run_integration.py` with `tools/mock-console/mock_console.py --nexhen --nova-port 0`: the CLI lists the NOVA Bridge and nexHEN, routes the install to nexHEN's package server, and installs a package end to end through it |
 | Connect NOVA (NOVA builds) | `tests/test_nova_setup.cpp`: the checked ELF to a fake loader, pairing from the loader's output, LAN merge with backup, closed port, wrong loader, a Bridge started elsewhere, old ELF, removal with confirmation, a picked ELF sent without a download, a picked non-ELF never sent; the release: newest chosen, PS4 and PS5 never swapped, size, hash and digest, addresses, HTTPS redirects and limits, a changed release, consent, manifest and protocol, no internet, the kept file checked again and replaced whole, reconnect offline without a new code, cancelled before the console is touched; `tests/test_nova_controller.cpp`: the question, the agreement, the pin, the words of each outcome, and Cancel; `tests/test_nova_dialog.cpp`: the dialog's button and closing it; `gui_connect_nova`: offered exactly in NOVA builds; `gui_connect_nova_compiled_out`: the others hold no address of NOVA-HEN's releases |
 | Pairing (NOVA builds) | `tests/test_nova_credentials.cpp` (per console, host-id before address, 0600 from the start), `tests/test_nova_link.cpp` and `tests/test_nova_controller.cpp` against NOVA-SDK's mock Bridge (pairing, wrong code, three wrong codes, expiry, rate limit, login, address update, forgetting); `tests/integration/run_nova_bridge.py` pairs `orbislink-cli` with NOVA-HEN's `nova-bridge-host` on its simulated platform when `-DORBISLINK_NOVA_BRIDGE_HOST=<binary>` is given |
-| Free space and notices (NOVA builds) | `tests/test_nova_link.cpp`, `tests/test_nova_controller.cpp`, `tests/test_nova_setup.cpp` against NOVA-SDK's mock Bridge (each disk's state, the three cases, nothing sent while off, the fixed sentences, the rate limit, every way of giving up the new pairing), `tests/test_nova_dialog.cpp` (the card and its dialog), `tests/test_nova_gui.cpp` (the whole window: a file sent leaves no name in the notice), `tests/nova_notice_text.cmake`; `gui_connect_nova_compiled_out`: the other builds hold neither function's wire name nor the controller's texts (the QML, inert there, is in every build). **Needs a hardware test** |
+| Free space and notices (NOVA builds) | `tests/test_nova_link.cpp`, `tests/test_nova_controller.cpp`, `tests/test_nova_setup.cpp` against NOVA-SDK's mock Bridge (each disk's state, the three cases, nothing sent while off, the fixed sentences, the rate limit, every way of giving up the new pairing; a console that sends pings without end is one that does not answer, for these, the login and the pairing, and the app closes), `tests/test_nova_dialog.cpp` (the card and its dialog), `tests/test_nova_gui.cpp` (the whole window: a file sent leaves no name in the notice), `tests/nova_notice_text.cmake`; `gui_connect_nova_compiled_out`: the other builds hold neither function's wire name nor the controller's texts (the QML, inert there, is in every build). **Needs a hardware test** |
 | CI | the `linux-nova` job checks out NOVA-SDK beside the repository at the pinned commit (`NOVA_SDK_REF`, checked against `NOVA_SDK_COMMIT`), builds with NOVA on and warnings as errors, and runs every test; the other jobs build without NOVA |
 | Real hardware | **not tested**: no real PS4/PS5 with nexHEN or a NOVA Bridge was available. The nexHEN API was taken from its source code (read as a reference, not copied). |
 
@@ -355,6 +360,12 @@ streaming its screen (a video app) is ended from the video itself
 (`stream/display_block.h`: the picture goes quiet, or the console streams a
 still block screen, and then a different picture comes at full rate). That is
 the permanent answer, not a stand-in for a NOVA event.
+
+## Known limitations
+
+- A request's time limit is a total, whatever comes in meanwhile, but it does
+  not cover looking up a console given by name instead of by address: that is
+  the operating system's, and takes as long as it takes.
 
 ## Pending (later increments)
 

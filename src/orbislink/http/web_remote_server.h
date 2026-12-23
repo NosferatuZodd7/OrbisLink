@@ -77,7 +77,7 @@ public:
 		// The login and the other small JSON requests: head and body together,
 		// from the moment the connection is taken.
 		int smallRequestTimeoutMs = 5 * 1000;
-		int bodyIdleTimeoutMs = 30 * 1000;  // silence while a body comes in
+		int bodyIdleTimeoutMs = 30 * 1000;  // silence while a body comes in, or nothing of an answer read
 		// An upload slower than this on average (over the last window, once
 		// the grace time is over) is cut off: it would hold a connection for
 		// days with a few bytes now and then.
@@ -212,9 +212,14 @@ private:
 	mutable std::mutex mutex_;
 	std::condition_variable workersDone_;
 	std::set<socket_t> clients_;
-	int activeWorkers_ = 0;
-	// Open connections by the client's address.
-	std::map<std::string, int> connectionsByClient_;
+	int workers_ = 0; // threads still running
+	int places_ = 0;  // connections taking a place, of config_.maxConnections
+	struct Client
+	{
+		int places = 0;                // of config_.maxConnectionsPerClient
+		std::deque<socket_t> answered; // of those: answered, the other side has not closed yet (oldest first)
+	};
+	std::map<std::string, Client> connectionsByClient_; // by address
 
 	std::string pairingCode_;
 	std::map<std::string, Session> sessions_;

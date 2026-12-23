@@ -40,9 +40,18 @@ constexpr size_t kMaxRememberedBatches = 1000;
 // Addresses whose wrong codes are remembered at once.
 constexpr size_t kMaxLoginGuards = 4096;
 
-// Waits until `sock` has something to read or `deadlineMs` (monotonic) passes.
-// 1 ready (data or the other side closed), 0 time is up, -1 error.
-int waitReadable(socket_t sock, int64_t deadlineMs)
+bool wouldBlock(int error)
+{
+#ifdef _WIN32
+	return error == WSAEWOULDBLOCK;
+#else
+	return error == EWOULDBLOCK || error == EAGAIN;
+#endif
+}
+
+// Waits until `sock` has something to read (or room to write) or `deadlineMs`
+// (monotonic) passes. 1 ready (or the other side closed), 0 time is up, -1 error.
+int waitReady(socket_t sock, int64_t deadlineMs, bool toWrite = false)
 {
 	const int64_t left = deadlineMs - monotonicMillis();
 	if(left <= 0)
@@ -51,31 +60,50 @@ int waitReadable(socket_t sock, int64_t deadlineMs)
 #ifdef _WIN32
 	WSAPOLLFD entry {};
 	entry.fd = sock;
-	entry.events = POLLRDNORM;
+	entry.events = toWrite ? POLLWRNORM : POLLRDNORM;
 	const int result = WSAPoll(&entry, 1, timeout);
 #else
 	struct pollfd entry {};
 	entry.fd = sock;
-	entry.events = POLLIN;
+	entry.events = toWrite ? POLLOUT : POLLIN;
 	const int result = poll(&entry, 1, timeout);
 #endif
 	if(result < 0)
 		return -1;
 	if(result == 0)
-		return monotonicMillis() >= deadlineMs ? 0 : waitReadable(sock, deadlineMs);
+		return monotonicMillis() >= deadlineMs ? 0 : waitReady(sock, deadlineMs, toWrite);
 	return 1;
 }
 
 // One read that gives up at the deadline. >0 bytes, 0 closed, -1 error, -2 timeout.
 int receiveBefore(socket_t sock, char *buffer, size_t size, int64_t deadlineMs)
 {
-	const int ready = waitReadable(sock, deadlineMs);
+	const int ready = waitReady(sock, deadlineMs);
 	if(ready == 0)
 		return -2;
 	if(ready < 0)
 		return -1;
 	const int received = static_cast<int>(recv(sock, buffer, static_cast<int>(size), 0));
-	return received < 0 ? -1 : received;
+	if(received < 0)
+		return wouldBlock(lastSocketError()) ? -2 : -1;
+	return received;
+}
+
+// Called with everything said: what the other side still sends (a request or a
+// body that was refused) is read and dropped for a moment, so that closing
+// does not reset the connection before the answer is read.
+void drainBeforeClose(socket_t sock, int forMs)
+{
+#ifdef _WIN32
+	shutdown(sock, SD_SEND);
+#else
+	shutdown(sock, SHUT_WR);
+#endif
+	const int64_t until = monotonicMillis() + forMs;
+	char sink[16 * 1024];
+	for(int i = 0; i < 64 && receiveBefore(sock, sink, sizeof(sink), until) > 0; ++i)
+	{
+	}
 }
 
 // receiveBefore in slices of 250 ms, so that stop() is not held up: on
@@ -94,16 +122,44 @@ int receiveUnlessStopping(socket_t sock, char *buffer, size_t size, int64_t dead
 	}
 }
 
-bool sendAll(socket_t sock, const char *data, size_t size)
+// Both ways, which also wakes whoever waits on it (not on Windows).
+void shutdownSocket(socket_t sock)
 {
+#ifdef _WIN32
+	shutdown(sock, SD_BOTH);
+#else
+	shutdown(sock, SHUT_RDWR);
+#endif
+}
+
+// `sock` does not block. What it does not take yet is offered again at least
+// every 250 ms, so that stop() is not held up by a phone that reads nothing:
+// on Windows a shutdown does not wake a waiting send, only fails the next one.
+// Given up after idleMs in which nothing at all was taken: a phone that never
+// reads would keep its place for good. A slow one is never cut off.
+bool sendAll(socket_t sock, const char *data, size_t size, int idleMs)
+{
+#ifdef MSG_NOSIGNAL
+	// A phone that drops the connection must not take the app with it.
+	const int flags = MSG_NOSIGNAL;
+#else
+	const int flags = 0;
+#endif
 	size_t sent = 0;
+	int64_t lastTakenMs = monotonicMillis();
 	while(sent < size)
 	{
 		const int chunk = static_cast<int>(std::min<size_t>(size - sent, 64 * 1024));
-		const int written = static_cast<int>(send(sock, data + sent, chunk, 0));
-		if(written <= 0)
+		const int written = static_cast<int>(send(sock, data + sent, chunk, flags));
+		if(written > 0)
+		{
+			sent += static_cast<size_t>(written);
+			lastTakenMs = monotonicMillis();
+		}
+		else if(written == 0 || !wouldBlock(lastSocketError()) || monotonicMillis() - lastTakenMs >= idleMs)
 			return false;
-		sent += static_cast<size_t>(written);
+		else
+			waitReady(sock, monotonicMillis() + 250, true);
 	}
 	return true;
 }
@@ -359,9 +415,8 @@ void sendResponse(socket_t sock, const WebRemoteServer::Config &config, int stat
 		body = value.dump();
 		type = "application/json; charset=utf-8";
 	}
-	(void)config;
 	const std::string text = renderResponse(status, type, body, {}, false);
-	sendAll(sock, text.data(), text.size());
+	sendAll(sock, text.data(), text.size(), config.bodyIdleTimeoutMs);
 }
 
 enum class HeadResult { Ok, Closed, Timeout, TooLarge, Malformed };
@@ -736,13 +791,7 @@ void WebRemoteServer::stop()
 	// while the thread still uses it. The thread also looks at stopping_ a
 	// few times a second, for systems where shutting down does not wake it.
 	if(listenSocket_ != ORBISLINK_INVALID_SOCKET)
-	{
-#ifdef _WIN32
-		shutdown(listenSocket_, SD_BOTH);
-#else
-		shutdown(listenSocket_, SHUT_RDWR);
-#endif
-	}
+		shutdownSocket(listenSocket_);
 	if(acceptThread_.joinable())
 		acceptThread_.join();
 	if(listenSocket_ != ORBISLINK_INVALID_SOCKET)
@@ -753,17 +802,11 @@ void WebRemoteServer::stop()
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		for(socket_t client : clients_)
-		{
-#ifdef _WIN32
-			shutdown(client, SD_BOTH);
-#else
-			shutdown(client, SHUT_RDWR);
-#endif
-		}
+			shutdownSocket(client);
 	}
 	{
 		std::unique_lock<std::mutex> lock(mutex_);
-		workersDone_.wait(lock, [this]() { return activeWorkers_ == 0; });
+		workersDone_.wait(lock, [this]() { return workers_ == 0; });
 		// Sessions live only as long as the server.
 		sessions_.clear();
 	}
@@ -859,7 +902,7 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 	{
 		// Waits a short while at a time, so a stop is seen even where shutting
 		// the socket down does not wake accept().
-		const int ready = waitReadable(listener, monotonicMillis() + 250);
+		const int ready = waitReady(listener, monotonicMillis() + 250);
 		if(ready <= 0)
 		{
 			if(ready < 0 && !stopping_.load())
@@ -879,6 +922,7 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 				break;
 			continue;
 		}
+		setSocketNonBlocking(client, true);
 		char addressText[INET_ADDRSTRLEN] = { 0 };
 		inet_ntop(AF_INET, &peer.sin_addr, addressText, sizeof(addressText));
 		const std::string peerAddress = addressText;
@@ -888,22 +932,54 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 		bool full = false;
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
-			int &fromClient = connectionsByClient_[peerAddress];
-			full = activeWorkers_ >= config_.maxConnections || fromClient >= std::max(1, config_.maxConnectionsPerClient);
+			Client &from = connectionsByClient_[peerAddress];
+			full = places_ >= config_.maxConnections || from.places >= std::max(1, config_.maxConnectionsPerClient);
+			if(!full)
+			{
+				++places_;
+				++from.places;
+			}
+			// One of its own that already has its answer is let go at once and
+			// this one takes its place. A device that asks one thing after the
+			// other is there before that thread had its turn on a busy machine.
+			// The threads let go have only to end, and stay bounded too.
+			else if(!from.answered.empty() && workers_ < 2 * config_.maxConnections)
+			{
+				shutdownSocket(from.answered.front());
+				from.answered.pop_front();
+				full = false;
+			}
+			else if(from.places == 0)
+				connectionsByClient_.erase(peerAddress);
 			if(!full)
 			{
 				clients_.insert(client);
-				++activeWorkers_;
-				++fromClient;
+				++workers_;
 			}
-			else if(fromClient == 0)
-				connectionsByClient_.erase(peerAddress);
 		}
 		if(full)
 		{
-			// Too many at once: answered at once and closed, never queued.
-			sendResponse(client, config_, 503, "too many connections");
-			closeSocketHandle(client);
+			// Too many at once: answered at once and closed, never queued. On
+			// its own thread, so that nobody else waits for it to be read;
+			// with too many of those too, it is closed without waiting.
+			{
+				std::lock_guard<std::mutex> lock(mutex_);
+				if(workers_ >= 2 * config_.maxConnections)
+				{
+					sendResponse(client, config_, 503, "too many connections");
+					closeSocketHandle(client);
+					continue;
+				}
+				++workers_;
+			}
+			std::thread([this, client]() {
+				sendResponse(client, config_, 503, "too many connections");
+				drainBeforeClose(client, 250);
+				closeSocketHandle(client);
+				std::lock_guard<std::mutex> lock(mutex_);
+				if(--workers_ == 0)
+					workersDone_.notify_all();
+			}).detach();
 			continue;
 		}
 		std::thread([this, client, peerAddress]() {
@@ -911,26 +987,29 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
 				clients_.erase(client);
+				connectionsByClient_[peerAddress].answered.push_back(client);
 			}
-			// Said all it had to say; what the other side still sends (a body
-			// that was refused) is read and dropped for a moment, so closing
-			// does not reset the connection before the answer is read.
-#ifdef _WIN32
-			shutdown(client, SD_SEND);
-#else
-			shutdown(client, SHUT_WR);
-#endif
-			const int64_t drainUntil = monotonicMillis() + 250;
-			char sink[16 * 1024];
-			for(int i = 0; i < 64 && receiveBefore(client, sink, sizeof(sink), drainUntil) > 0; ++i)
+			drainBeforeClose(client, 250);
 			{
+				// Its place is given back, unless another connection has it.
+				std::lock_guard<std::mutex> lock(mutex_);
+				const auto counted = connectionsByClient_.find(peerAddress);
+				if(counted != connectionsByClient_.end())
+				{
+					std::deque<socket_t> &answered = counted->second.answered;
+					const auto own = std::find(answered.begin(), answered.end(), client);
+					if(own != answered.end())
+					{
+						answered.erase(own);
+						--places_;
+						if(--counted->second.places == 0)
+							connectionsByClient_.erase(counted);
+					}
+				}
 			}
 			closeSocketHandle(client);
 			std::lock_guard<std::mutex> lock(mutex_);
-			auto counted = connectionsByClient_.find(peerAddress);
-			if(counted != connectionsByClient_.end() && --counted->second <= 0)
-				connectionsByClient_.erase(counted);
-			if(--activeWorkers_ == 0)
+			if(--workers_ == 0)
 				workersDone_.notify_all();
 		}).detach();
 	}
@@ -984,7 +1063,7 @@ void WebRemoteServer::handleConnection(socket_t client, const std::string &peerA
 		return; // the other side went away; nothing to answer
 	const std::string text =
 		renderResponse(response.status, response.contentType, response.body, response.headers, response.headOnly);
-	sendAll(client, text.data(), text.size());
+	sendAll(client, text.data(), text.size(), config_.bodyIdleTimeoutMs);
 }
 
 bool WebRemoteServer::sessionFor(const Request &request, Session *out)

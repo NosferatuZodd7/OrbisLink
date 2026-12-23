@@ -383,6 +383,10 @@ with the saved pairing, without internet. **Connect NOVA** gets the newest
 version; it uses the kept one only when GitHub cannot be reached, and says
 which version that is.
 
+**To update NOVA**, restart the console first, run the jailbreak again, then
+**Connect NOVA**. While a NOVA is running, **Connect NOVA** only logs in to it:
+an older one stays as it is, and nothing is downloaded or sent.
+
 **Choose a file from this PC…** sends a NOVA ELF of yours instead (one you
 built or trust: there is no checksum the app knows, so it is sent as it is; a
 file that is not an ELF is refused).
