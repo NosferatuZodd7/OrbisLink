@@ -30,6 +30,11 @@
 #include <sstream>
 #include <thread>
 
+#ifdef _WIN32
+#include <windows.h>
+#include <shellapi.h>
+#endif
+
 using namespace orbislink;
 
 namespace {
@@ -700,6 +705,20 @@ int commandFtp(const std::string &command, const Options &options)
 
 int main(int argc, char **argv)
 {
+#ifdef _WIN32
+	// Every path in the app is UTF-8; main()'s arguments are in the ANSI code page.
+	std::vector<std::string> utf8;
+	std::vector<char *> arguments;
+	if(wchar_t **wide = CommandLineToArgvW(GetCommandLineW(), &argc))
+	{
+		for(int i = 0; i < argc; ++i)
+			utf8.push_back(std::filesystem::path(wide[i]).u8string());
+		LocalFree(wide);
+		for(std::string &argument : utf8)
+			arguments.push_back(argument.data());
+		argv = arguments.data();
+	}
+#endif
 	if(argc < 2)
 	{
 		printUsage();

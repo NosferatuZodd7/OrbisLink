@@ -724,6 +724,17 @@ jobs:
             disco deste PC passa a falhar, com aviso, em vez de parecer um
             ficheiro completo.*
 
+            **Fixed in this build, names with accents on Windows:** packages
+            whose name or folder has accents, or letters of another alphabet,
+            are read, sent and downloaded. With such letters in your Windows
+            user name, the app keeps its settings in the one folder. Tried
+            with a simulated Windows, not yet on a real one.
+            *(pt) Nomes com acentos no Windows: os pacotes com acentos ou
+            letras de outro alfabeto no nome ou na pasta passam a ser lidos,
+            enviados e descarregados. Com essas letras no nome do utilizador do
+            Windows, a app guarda as definições numa só pasta. Experimentado
+            num Windows simulado, ainda não num real.*
+
             **Fixed in this build, installs a console is slow to ask for:**
             when the console's installer takes a package and gives nothing to
             follow it by (etaHEN's DPI v2, or nexHEN when its queue cannot be

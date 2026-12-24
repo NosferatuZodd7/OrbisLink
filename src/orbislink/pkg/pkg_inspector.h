@@ -86,9 +86,6 @@ public:
 	using ByteReader = std::function<bool(int64_t offset, void *buffer, size_t size)>;
 	PkgInfo inspect(const std::string &path, int64_t size, const ByteReader &read) const;
 
-	// Cheap magic check, so drag and drop can filter quickly.
-	static bool hasPkgMagic(const std::string &path);
-
 	static constexpr uint32_t kEntryIdParamSfo = 0x1000;
 	static constexpr uint32_t kEntryIdIcon0Png = 0x1200;
 	static constexpr uint32_t kEntryIdParamJson = 0x2000; // PS5

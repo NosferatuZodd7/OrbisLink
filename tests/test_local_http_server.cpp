@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/common/util.h"
 #include "orbislink/http/local_http_server.h"
+#include "orbislink/net/http_client.h"
 #include "orbislink/net/socket_compat.h"
+#include "orbislink/pkg/pkg_inspector.h"
+#include "test_fixtures.h"
 #include "test_support.h"
 
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <future>
 #include <stdexcept>
@@ -155,6 +159,33 @@ ORBISLINK_TEST(serves_complete_file)
 	CHECK_EQ(response.header("Accept-Ranges"), std::string("bytes"));
 	CHECK_EQ(response.header("Content-Type"), std::string("application/octet-stream"));
 	CHECK_EQ(response.header("Content-Length"), std::to_string(kPayload.size()));
+}
+
+// Windows reads a narrow path in the ANSI code page: the package would not be
+// found, and what is downloaded would be saved under another name.
+ORBISLINK_TEST(a_package_named_in_any_alphabet_is_read_served_and_saved)
+{
+	namespace fs = std::filesystem;
+	const fs::path folder = fs::temp_directory_path() / fs::u8path("orbislink-Coleção-" + randomToken(6));
+	const fs::path package = folder / fs::u8path("Ação 日本.pkg");
+	const fs::path copy = folder / fs::u8path("cópia 日本.pkg");
+	fs::create_directory(folder);
+	const std::vector<uint8_t> bytes = orbislink_test::buildPkg(orbislink_test::PkgOptions());
+	std::ofstream(package, std::ios::binary).write(reinterpret_cast<const char *>(bytes.data()),
+		static_cast<std::streamsize>(bytes.size()));
+
+	CHECK(PkgInspector().inspect(package.u8string()).valid);
+
+	ServerFixture fixture(kPayload);
+	const std::string url = fixture.server.urlForToken(fixture.server.registerFile(package.u8string(), "game.pkg"));
+	CHECK(HttpClient().download(url, copy.u8string()).ok);
+	CHECK(fs::exists(copy));
+	CHECK_EQ(fs::file_size(copy), bytes.size());
+	CHECK(!HttpClient().download(url.substr(0, url.find("/f/")) + "/f/none/game.pkg", copy.u8string()).ok);
+	CHECK(!fs::exists(copy)); // what is not the file does not stay
+
+	std::error_code ignored;
+	fs::remove_all(folder, ignored);
 }
 
 ORBISLINK_TEST(generated_url_has_token_and_sanitised_name)
