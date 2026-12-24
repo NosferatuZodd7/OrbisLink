@@ -11,6 +11,7 @@
 #include <functional>
 #include <future>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <set>
 #include <string>
@@ -60,7 +61,7 @@ namespace orbislink {
 //   /api/captures/file?console=&id=[&save=1] need the Captures permission, off
 //   unless turned on. A file is read from the console piece by piece as the
 //   phone takes it, with one Range at most, never kept here, and is cut off when
-//   the permission or the session ends. Captures never take every place an
+//   the permission is turned off or the device removed. Captures never take every place an
 //   address has, so the page's other requests go on.
 //
 // The app's side (what the queue holds, what a button does) comes through the
@@ -249,6 +250,9 @@ private:
 		int64_t expiresAtMs = 0;
 		int64_t createdAtMs = 0;
 		std::vector<Install> installs; // oldest first
+		// Set when the device is disconnected or signs out, which ends what is on
+		// its way too; its time being up does not.
+		std::shared_ptr<std::atomic<bool>> removed = std::make_shared<std::atomic<bool>>(false);
 	};
 	struct Request;
 	struct Response;
