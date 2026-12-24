@@ -832,7 +832,8 @@ void InstallQueue::runDirectInstall(QueueTask task)
 		task.title = handle.title;
 	updateTask(task);
 
-	if(!deps_.installer->followsTasks())
+	// With no task to ask about (nexHEN's reply has none), what the console takes is all there is to go by.
+	if(handle.taskId < 0 || !deps_.installer->followsTasks())
 	{
 		followServedInstall(task);
 		return;
@@ -1162,8 +1163,19 @@ void InstallQueue::followServedInstall(QueueTask task)
 		}
 		// §7: nothing taken after the stall time = the console cannot reach the PC.
 		if(sent == 0 && nowMs - startedMs > tuning_.stallTimeoutMs)
+		{
+			// It took the install and gave no task: it may do one at a time, and ask
+			// for this package after another. The address stays for it.
+			if(deps_.installer->followsTasks())
+			{
+				task.httpToken.clear();
+				return stop(TaskState::Error, QT_TRANSLATE_NOOP("Messages", "The console's installer took the "
+					"package but has not asked this PC for it yet: it may be busy with another. Keep the app open and "
+					"see the console. If it never starts, check the Windows firewall."));
+			}
 			return stop(TaskState::Error, QT_TRANSLATE_NOOP("Messages", "The console could not download "
 				"from the PC. Check the Windows firewall and that both are on the same network."));
+		}
 		if(sent > 0 && nowMs - lastMoveMs > 3 * static_cast<int64_t>(tuning_.stallTimeoutMs))
 			return stop(TaskState::Error, QT_TRANSLATE_NOOP("Messages", "The console stopped downloading "
 				"the package. See its Downloads list."));

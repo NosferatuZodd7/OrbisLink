@@ -290,6 +290,41 @@ def main() -> int:
         except subprocess.TimeoutExpired:
             mock.kill()
 
+    # A console running nexHEN: its package server takes the same request, gives
+    # no task id and installs one package at a time.
+    nex_root = os.path.join(workspace, "nexhen")
+    os.makedirs(nex_root)
+    nex = subprocess.Popen(
+        [sys.executable, arguments.mock, "--ftp-port", str(free_port()), "--api-port", str(free_port()),
+         "--root", nex_root, "--print-ports", "--nexhen", "--nexhen-install", "2", "--slow", "0.4"],
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+        encoding="utf-8", errors="replace", env=child_env())
+    try:
+        info = json.loads(nex.stdout.readline())
+        print(f"fake nexHEN console: {info}", flush=True)
+        common = ["--host", "127.0.0.1", "--ftp-port", str(info["ftp_port"]),
+                  "--installer-port", str(info["api_port"])]
+        services = runner.run("services", *common)
+        runner.check(services.stdout.count("🟢") == 2, "nexHEN's package server counts as the installer")
+        update_path = os.path.join(workspace, "test update.pkg")
+        with open(update_path, "wb") as handle:
+            handle.write(make_test_pkg.build_pkg("UP0001-CUSA12345_00-ORBISLINKTEST001",
+                                                 "Test Game", "gp", "01.01", 3 * 1024 * 1024))
+        downloads = os.path.join(nex_root, "data", "downloads")
+        for packages in ([pkg_path], [pkg_path, update_path]):
+            before = set(os.listdir(downloads))
+            install = runner.run("install", *common, "--http-port", str(free_port()),
+                                 "--bind", "127.0.0.1", "--timeout", "120", *packages)
+            runner.check(install.returncode == 0, f"{len(packages)} package(s) through nexHEN: no error")
+            received = {digest(os.path.join(downloads, name)) for name in set(os.listdir(downloads)) - before}
+            runner.check(received == {digest(path) for path in packages}, "and nexHEN received each one whole")
+    finally:
+        nex.terminate()
+        try:
+            nex.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            nex.kill()
+
     if runner.failures:
         print(f"\n{len(runner.failures)} check(s) failed:", flush=True)
         for failure in runner.failures:

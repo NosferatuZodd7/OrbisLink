@@ -177,8 +177,8 @@ private:
 	// Asks the console to install `uri` (an http:// address, or on a PS5 a
 	// path there); a task left by an earlier try is cleared first.
 	InstallerResult startInstall(const QueueTask &task, const std::string &uri, InstallTaskHandle *handle);
-	// An install the installer cannot report on (etaHEN's DPI v2): followed
-	// by what the console takes from the PC.
+	// An install the installer cannot report on (etaHEN's DPI v2, or one that
+	// gave no task): followed by what the console takes from the PC.
 	void followServedInstall(QueueTask task);
 	void runConsoleInstall(QueueTask task);
 	void runFtpUpload(QueueTask task);

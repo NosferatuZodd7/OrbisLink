@@ -5,9 +5,13 @@
 // installer's server.c (including the hexadecimal numbers).
 
 #include "orbislink/common/json.h"
+#include "orbislink/http/local_http_server.h"
 #include "orbislink/installer/error_codes.h"
 #include "orbislink/installer/rpi_client.h"
+#include "orbislink/net/http_client.h"
 #include "orbislink/net/socket_compat.h"
+#include "orbislink/queue/install_queue.h"
+#include "test_fixtures.h"
 #include "test_support.h"
 
 #include <atomic>
@@ -23,6 +27,7 @@
 #include <vector>
 
 using namespace orbislink;
+using namespace orbislink_test;
 
 namespace {
 
@@ -572,6 +577,191 @@ ORBISLINK_TEST(an_answer_in_no_known_form_names_no_jailbreak)
 	CHECK(RpiClient(config).probe(nullptr));
 	// Too late. Last: the server is still busy with these questions after it.
 	CHECK_EQ(installer(queue, false, 200, 700), std::string());
+}
+
+// Like nexHEN's package server on its port: POST /api/install takes the first
+// address of "packages" only and gives no task id, an unknown POST is 404 in
+// plain text, and one worker installs one package at a time, read in parts.
+class FakeNexHen
+{
+public:
+	struct Item
+	{
+		std::string target;
+		bool done = false;
+		int64_t read = 0;
+	};
+
+	bool start()
+	{
+		server_.setHandler([this](const std::string &method, const std::string &path, const std::string &body) {
+			return answer(method, path, body);
+		});
+		worker_ = std::thread([this]() { work(); });
+		return server_.start();
+	}
+	~FakeNexHen()
+	{
+		stopping_.store(true);
+		worker_.join();
+		server_.stop();
+	}
+	uint16_t port() const { return server_.port(); }
+	std::vector<Item> items()
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		return items_;
+	}
+	// How many addresses each install asked for had.
+	std::vector<size_t> asked()
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		return asked_;
+	}
+
+	static constexpr int64_t kPart = 1024;
+	std::atomic<bool> refuse { false };
+	std::atomic<bool> hold { false }; // the console takes its time with the install under way
+
+private:
+	std::pair<int, std::string> answer(const std::string &method, const std::string &path, const std::string &body)
+	{
+		if(method != "POST")
+			return { 405, R"({"status":"fail","error":"This request must be a POST"})" };
+		if(path != "/api/install")
+			return { 404, "not found" };
+		if(refuse.load())
+			return { 400, R"({"status":"fail","error":"Expected an absolute .pkg path or an http(s) link"})" };
+		const std::vector<Json> packages = Json::parse(body)["packages"].items();
+		std::lock_guard<std::mutex> lock(mutex_);
+		asked_.push_back(packages.size());
+		if(!packages.empty())
+			items_.push_back({ packages.front().toString() });
+		return { 200, R"({"status":"success","message":"Queued","already_queued":false})" };
+	}
+
+	void work()
+	{
+		for(size_t next = 0; !stopping_.load(); std::this_thread::sleep_for(std::chrono::milliseconds(10)))
+		{
+			const std::vector<Item> known = items();
+			if(next >= known.size())
+				continue;
+			// Longer than the three answers the queue used to wait for.
+			for(int64_t from = 0;; from += kPart)
+			{
+				HttpClient::FetchOptions part;
+				part.headers = { "Range: bytes=" + std::to_string(from) + "-" + std::to_string(from + kPart - 1) };
+				const HttpResponse got = HttpClient(4000).fetch(known[next].target, part);
+				if(!got.transportOk || got.status != 206)
+					break;
+				std::this_thread::sleep_for(std::chrono::milliseconds(60));
+				std::lock_guard<std::mutex> lock(mutex_);
+				items_[next].read += static_cast<int64_t>(got.body.size());
+			}
+			while(hold.load() && !stopping_.load())
+				std::this_thread::sleep_for(std::chrono::milliseconds(10));
+			std::lock_guard<std::mutex> lock(mutex_);
+			items_[next++].done = true;
+		}
+	}
+
+	FakeInstallerServer server_;
+	std::mutex mutex_;
+	std::vector<Item> items_;
+	std::vector<size_t> asked_;
+	std::atomic<bool> stopping_ { false };
+	std::thread worker_;
+};
+
+ORBISLINK_TEST(nexhen_gets_every_package_whole_one_at_a_time)
+{
+	FakeNexHen nexHen;
+	CHECK(nexHen.start());
+	RpiClient::Config config;
+	config.host = "127.0.0.1";
+	config.port = nexHen.port();
+	config.timeoutMs = 3000;
+	RpiClient client(config);
+	CHECK(client.probe(nullptr));
+
+	LocalHttpServer server;
+	LocalHttpServer::Config serving;
+	serving.bindAddress = "127.0.0.1";
+	serving.port = 0;
+	serving.autoSelectPort = false;
+	CHECK(server.start(serving, nullptr));
+	PkgOptions options;
+	options.contentId = "UP0001-CUSA00000_00-ORBISLINKTEST001";
+	options.sfoEntries = { { "CATEGORY", "gd" }, { "TITLE", "Jogo de Exemplo" }, { "TITLE_ID", "CUSA00000" },
+		{ "APP_VER", "01.00" } };
+	std::vector<uint8_t> bytes = buildPkg(options);
+	bytes.resize(bytes.size() + 5 * FakeNexHen::kPart);
+	const std::string game = writeTempFile("nexhen-game.pkg", bytes);
+	options.contentFlags = 0x00100000;
+	options.sfoEntries[0].second = "gp";
+	bytes = buildPkg(options);
+	bytes.resize(bytes.size() + 5 * FakeNexHen::kPart);
+	const std::string update = writeTempFile("nexhen-update.pkg", bytes);
+	const int64_t size = static_cast<int64_t>(bytes.size());
+
+	InstallQueue::Dependencies deps;
+	deps.httpServer = &server;
+	deps.installer = &client;
+	InstallQueue::Tuning tuning;
+	tuning.progressPollMs = 20;
+	tuning.stallTimeoutMs = 400;
+	InstallQueue queue(deps, Settings(), tuning);
+	queue.start();
+	const auto until = [](const std::function<bool()> &reached) {
+		for(int i = 0; i < 500 && !reached(); ++i)
+			std::this_thread::sleep_for(std::chrono::milliseconds(20));
+		return reached();
+	};
+	const auto finished = [&](const std::string &id) {
+		QueueTask task;
+		until([&]() { return queue.task(id, &task) && task.isTerminal(); });
+		return task;
+	};
+
+	// One package: read whole, and only then is the card done.
+	const QueueTask one = finished(queue.enqueueOne(game, TransferMode::DirectInstall));
+	CHECK(one.state == TaskState::Completed);
+	CHECK_EQ(one.message, std::string("Sent: the console finishes installing it (see its notifications)."));
+	CHECK(until([&]() { return nexHen.items().size() == 1 && nexHen.items()[0].done; }));
+	CHECK_EQ(nexHen.items()[0].read, size);
+
+	// A game and its update: the update waits there while the game installs, longer
+	// than the console may take to ask for a package. It is not said to be
+	// installed, nor the firewall blamed, and nexHEN still finds it in its turn.
+	nexHen.hold.store(true);
+	const std::vector<std::string> ids = queue.enqueue({ update, game }, TransferMode::DirectInstall);
+	CHECK_EQ(ids.size(), static_cast<size_t>(2));
+	std::vector<QueueTask> cards;
+	for(const std::string &id : ids)
+		cards.push_back(finished(id));
+	if(cards.at(0).category != PkgCategory::Game)
+		std::swap(cards[0], cards[1]);
+	CHECK(cards.at(0).state == TaskState::Completed);
+	CHECK(cards.at(1).state == TaskState::Error);
+	CHECK_EQ(cards.at(1).message.find("The console's installer took the package but has not asked"), static_cast<size_t>(0));
+	CHECK_EQ(nexHen.items().at(2).read, static_cast<int64_t>(0));
+	nexHen.hold.store(false);
+	CHECK(until([&]() { return nexHen.items().at(2).done; }));
+	CHECK_EQ(nexHen.items().at(1).read, size);
+	CHECK_EQ(nexHen.items().at(2).read, size);
+	// It reads one address of each request: each package has its own.
+	CHECK(nexHen.asked() == std::vector<size_t>(3, 1));
+
+	nexHen.refuse.store(true);
+	const QueueTask refused = finished(queue.enqueueOne(game, TransferMode::DirectInstall));
+	CHECK(refused.state == TaskState::Error);
+	CHECK_EQ(refused.message, std::string("Expected an absolute .pkg path or an http(s) link"));
+
+	queue.stop();
+	server.stop();
+	removeTempFile(game);
+	removeTempFile(update);
 }
 
 TEST_MAIN()

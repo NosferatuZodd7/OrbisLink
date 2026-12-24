@@ -108,7 +108,7 @@ connections.
 
 Security: binds to the interface that reaches the console; no folder exposed
 (`/f/<token>/<name>.pkg`, everything else 404); optional restriction to the
-console's IP (403); the token expires when the task ends; port 8765 by
+console's IP (403); the token expires when the task ends (§5.4 has the one exception); port 8765 by
 default with an automatic search for a free port.
 
 ### 5.4 RpiClient
@@ -126,6 +126,13 @@ http:// address or a path on the console — answered `SUCCESS: …` or
 asks once (`/api/is_exists` as JSON, then the page at `/`, whose title says
 DPI v2) and speaks whichever answers. DPI v2 reports no progress: a direct
 install is then followed by the bytes the local HTTP server has served.
+
+So is an install answered `{"status":"success"}` with no `task_id`, as nexHEN's
+package server does (`POST /api/install`, of which it reads the first address
+only; the app sends one package per request). It installs one package at a time:
+when it has not asked for a package after 20 s, the card says so, and the
+package's address stays until the app closes or starts its services again
+(another console in use).
 
 ### 5.5 FtpClient
 
