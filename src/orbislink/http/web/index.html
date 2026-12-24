@@ -25,7 +25,7 @@
 	<section class="sheet">
 		<h1 data-t="pairTitle"></h1>
 		<p id="login-help" class="soft" data-t="pairHelp"></p>
-		<form id="login-form" autocomplete="off">
+		<form id="login-form" autocomplete="off" novalidate>
 			<p id="login-error" class="error" role="alert"></p>
 			<button type="submit" class="button primary" data-t="pair"></button>
 		</form>
@@ -188,7 +188,7 @@
 <!-- One capture, the whole screen. -->
 <dialog id="viewer" aria-labelledby="viewer-game">
 	<header class="top"><div class="who"><h2 id="viewer-game"></h2><div id="viewer-facts" class="soft facts"></div></div><button type="button" id="viewer-close" class="button plain" data-t="closeSearch"></button></header>
-	<div class="picture"><canvas aria-hidden="true"></canvas><img alt=""></div>
+	<div class="picture"><canvas aria-hidden="true"></canvas><img alt=""><video id="film" playsinline preload="metadata" hidden></video></div>
 	<div class="play" id="play">
 		<div class="line"><time id="play-at"></time><div class="track" role="slider" tabindex="0" id="play-track"><span class="read"></span><span class="gone"></span><span class="knob"></span></div><time id="play-of"></time></div>
 		<div class="keys">
@@ -199,7 +199,7 @@
 		<p id="play-note" class="note" hidden></p>
 	</div>
 	<div class="pager"><button type="button" id="viewer-prev" class="button"></button><span id="viewer-at" class="soft"></span><button type="button" id="viewer-next" class="button"></button></div>
-	<div class="foot"><button type="button" id="viewer-save" class="button primary"></button><p class="note" id="viewer-note"></p></div>
+	<div class="foot"><a id="viewer-save" class="button primary"></a><p class="note" id="viewer-note"></p></div>
 </dialog>
 <p id="notice" role="alert" hidden></p>
 </body>

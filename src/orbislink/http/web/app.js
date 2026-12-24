@@ -90,6 +90,9 @@
 		capturesOffTv: ['Liga as Capturas na TV', 'Turn on Captures on the TV'], capturesOffMoreTv: ['Na app da TV, em Definições, Página para o telemóvel, abre as Permissões de «{n}» e liga Capturas. Aparecem aqui logo a seguir.', 'In the TV app, in Settings, Phone page, open the Permissions of “{n}” and turn on Captures. They appear here right away.'],
 		prev: ['Anterior', 'Previous'], next: ['Seguinte', 'Next'], placeOf: ['{n} de {of}', '{n} of {of}'], saveHere: ['Guardar no telemóvel', 'Save on the phone'], savesHere: ['Na consola fica como está.', 'On the console it stays as it is.'],
 		playPause: ['Pausa', 'Pause'], playGo: ['Reproduzir', 'Play'], playBack: ['Recuar 10 segundos', 'Back 10 seconds'], playOn: ['Avançar 10 segundos', 'Forward 10 seconds'], playTime: ['Tempo do vídeo', 'Time in the video'], playStart: ['Voltar ao início', 'Back to the start'],
+		noCaptures: ['Ainda não há capturas', 'No captures yet'], noCapturesMore: ['As imagens e os vídeos que gravares na consola aparecem aqui.', 'The pictures and videos you save on the console appear here.'], readingCaptures: ['A ler as capturas', 'Reading the captures'], capturesFailed: ['Não foi possível ler as capturas', 'The captures could not be read'], capturesFailedMore: ['Confirma que a consola está ligada, com o FTP a funcionar.', 'Check that the console is on, with FTP running.'], gamesFailed: ['Não foi possível ler os jogos', 'The games could not be read'],
+		askSameOther: ['Outro aparelho já está a instalar este jogo', 'Another device is already installing this game'], letItEndOther: ['Deixar acabar', 'Let it finish'], codeShort: ['O código tem 6 a 8 algarismos.', 'The code has 6 to 8 digits.'],
+		saved: ['A guardar. Procura-a nas transferências do telemóvel.', 'Saving. Look in the phone\'s downloads.'], cannotPlay: ['Não foi possível reproduzir este vídeo.', 'This video could not be played.'], refused: ['O PC não aceitou o pedido.', 'The PC did not accept that.'],
 		noJump: ['O FTP desta consola não deixa saltar: o vídeo vê-se desde o início.', 'FTP on this console cannot jump: the video plays from the start.'],
 		allConsoles: ['Todas as consolas', 'All consoles'], onlyOne: ['Só a {n}', 'Only {n}'], pauseHere: ['Pausar', 'Pause'], inSeveral: ['Em {n} consolas', 'On {n} consoles'], cancelAll: ['Cancelar em todas', 'Cancel on all'],
 		elsewhere: ['Noutro aparelho', 'On another device'], elsewhereMore: ['Só para ver. Pausa ou cancela onde começou.', 'View only. Pause or cancel it where it started.'],
@@ -128,6 +131,8 @@
 	];
 	const bare = (text) => text.trim().replace(/\.$/, '');
 	const own = (text) => { const known = KNOWN.find((all) => all.some((one) => bare(one) === bare(text || ''))); return known ? known[portuguese ? 0 : 1] : text || ''; };
+	// Why the PC refused: in the page's language, or only that it did.
+	const wrong = (data, or) => { const text = own(data.error); return !text ? say(or) : portuguese && text === data.error && !KNOWN.some((all) => all.includes(text)) ? say('refused') : text; };
 	const byTv = () => ((typeof lastState !== 'undefined' && lastState || {}).server || {}).kind === 'tv';
 	const say = (key, values) => (byTv() && WORDS[key + 'Tv'] || WORDS[key] || [key, key])[portuguese ? 0 : 1].replace(/\{(\w+)\}/g, (_, k) => values[k]);
 	const figure = (text) => !text || text === '—' ? '' : text; // the PC's dash is a figure it does not have
@@ -697,7 +702,7 @@
 	async function act(path, body) {
 		const { status, data } = await api(path, body).catch(() => ({ status: 0, data: {} }));
 		const done = status >= 200 && status < 300;
-		tell(done || status === 401 ? '' : busy(status, data) || own(data.error) || say('noAnswer'));
+		tell(done || status === 401 ? '' : busy(status, data) || wrong(data, 'noAnswer'));
 		return done;
 	}
 	const order = (body) => act('/api/queue', body).then(refresh);
@@ -730,6 +735,7 @@
 		locked = { until: Date.now() + seconds * 1000, of: seconds };
 		$('login-error').textContent = say('locked', { n: seconds });
 		$('code').value = '';
+		$('login-form').querySelector('button').disabled = true;
 		count();
 	}
 	function count() {
@@ -737,16 +743,19 @@
 		const rest = locked.until - Date.now();
 		if (rest > 0) {
 			if (!$('login').hidden && !$('code').value) field.show({ kind: 'count', seconds: Math.ceil(rest / 1000), of: locked.of });
+			$('login-error').textContent = say('locked', { n: Math.ceil(rest / 1000) });
 			countdown = setTimeout(count, rest % 1000 + 10);
 			return;
 		}
-		locked = null;
+		locked = null; $('login-form').querySelector('button').disabled = false;
 		if (!$('login').hidden) { $('login-error').textContent = say('unlocked'); drawCode(); }
 	}
 
 	$('login-form').addEventListener('submit', async (event) => {
 		event.preventDefault();
 		const code = $('code').value.trim();
+		if (locked) return;
+		if (!/^\d{6,8}$/.test(code)) { $('login-error').textContent = say('codeShort'); $('code').focus(); return; }
 		clearTimeout(again); again = 0; ++attempt; // what an earlier try finds no longer counts
 		const stop = new AbortController(), limit = setTimeout(() => stop.abort(), 10000);
 		let response, data = {};
@@ -761,7 +770,7 @@
 		if (response.status === 200) {
 			csrf = data.csrf;
 			$('code').value = '';
-			clearTimeout(countdown); locked = null;
+			clearTimeout(countdown); locked = null; $('login-form').querySelector('button').disabled = false;
 			showApp();
 			field.ripple(0.5, 0.5, 'ok');
 			return;
@@ -769,7 +778,7 @@
 		if (response.status === 429) { lock(data.retryAfter || 30); return; }
 		$('login-error').textContent = response.status === 401
 			? (data.attemptsLeft === 1 ? say('lastTry') : data.attemptsLeft ? say('triesLeft', { n: data.attemptsLeft }) : say('wrong'))
-			: busy(response.status, data) || own(data.error) || say('pairFailed');
+			: busy(response.status, data) || wrong(data, 'pairFailed');
 		$('code').select();
 		drawCode(field.BAD);
 	});
@@ -828,7 +837,7 @@
 	}
 	tabs.forEach((button, i) => {
 		button.addEventListener('click', () => openTab(i));
-		button.addEventListener('keydown', (event) => { const by = { ArrowRight: 1, ArrowLeft: 2 }[event.key]; if (by) { event.preventDefault(); openTab((i + by) % 3, true); } });
+		button.addEventListener('keydown', (event) => { const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key]; if (by) { event.preventDefault(); const seen = [...$('tabs').querySelectorAll('[role=tab]:not([hidden])')]; openTab(tabs.indexOf(seen[(seen.indexOf(tabs[i]) + by + seen.length) % seen.length]), true); } });
 	});
 
 	// Something that has just happened holds the glass for a moment, then the work goes on.
@@ -922,11 +931,12 @@
 		li.className = `task state-${task.state}${task.active ? ' active' : ''}${moving ? ' moving' : ''}${task.active && paused ? ' is-paused' : ''}`;
 		p.lamp.className = 'lamp' + (task.active || task.state === 'completed' ? ' on' : task.state === 'error' || task.state === 'cancelled' ? ' no' : '');
 		put(p.title, task.title || task.id);
-		put(p.state, say(task.paused ? 'inPause' : task.state)); p.state.hidden = task.convert && task.active; // its steps say it
+		put(p.state, say(paused && !finished && (task.paused || task.active) ? 'inPause' : task.state)); p.state.hidden = task.convert && task.active; // its steps say it
 		put(p.way, ['installing', 'fetching', 'converting'].includes(task.state) ? '' : say(task.convert ? 'toConvert' : task.install ? 'toInstall' : 'overFtp'));
 		put(p.size, number((task.sizeText || '').replace(/\b(\d+)\.0(?= \w+$)/, '$1')));
-		put(p.speed, finished ? '' : number(figure(task.speedText)));
-		put(p.eta, finished || !figure(task.etaText) ? '' : say('left', { n: task.etaText }));
+		const gone = finished || misses > 1; // what was under way when it was last heard
+		put(p.speed, gone ? '' : number(figure(task.speedText)));
+		put(p.eta, gone || !figure(task.etaText) ? '' : say('left', { n: task.etaText }));
 		for (const name of ['way', 'size', 'speed', 'eta']) p[name].hidden = !p[name].textContent;
 		if (task.fromPhone && misses > 1) { li.className = 'task state-error failed active'; p.lamp.className = 'lamp no'; put(p.state, say('error')); put(p.message, say('stopped')); p.steps.hidden = true; p.button.hidden = true; put(p.speed, ''); put(p.eta, ''); p.speed.hidden = p.eta.hidden = true; return; }
 		put(p.message, !$('pause-reason').hidden && $('pause-reason').textContent === own(task.message) ? '' : own(task.message)); // said once
@@ -979,7 +989,7 @@
 		if ($('console-address').dataset.of !== facts.join()) { $('console-address').dataset.of = facts.join(); $('console-address').replaceChildren(...facts.map((fact) => el('span', '', fact))); }
 		put($('mini').querySelector('b'), unit.name || unit.address || say('noConsole')); put($('mini').querySelector('.soft'), unit.name ? unit.address : '');
 		if (state.server && $('app').dataset.by !== state.server.kind) { $('app').dataset.by = state.server.kind; translate(); }
-		$('tab-2').hidden = byTv(); $('place-pc').hidden = byTv(); if (byTv() && shelf.place === 'pc') shelf.place = 'console';
+		$('tab-2').hidden = byTv(); $('place-pc').hidden = searching || byTv(); if (byTv() && shelf.place === 'pc') shelf.place = 'console';
 		$('folder-label').hidden = byTv() || $('folder-label').hidden;
 		for (const key of ['remotePlay', 'ftp', 'installer']) {
 			const node = $('svc-' + key), service = services[key] || {};
@@ -987,12 +997,13 @@
 			node.title = own(service.hint);
 			put(node.lastElementChild, say(service.state in WORDS ? service.state : 'unknown'));
 		}
+		for (const button of document.querySelectorAll('.which')) { button.disabled = units().length < 2; button.lastElementChild.style.display = button.disabled ? 'none' : ''; }
 		fit();
 		if (tab < 0) openTab(queue.length ? 1 : 0);
 		readShelf();
-		const known = queue.some((t) => t.console);
-		fillList($('queue'), $('queue-empty'), known ? [] : queue, makeTask, updateTask);
-		drawGroups(known ? queue : []); drawOthers(state.others); readCaptures(); showCaptures(); placeThumb();
+		const placed = queue.filter((t) => units().some((one) => one.id === t.console));
+		fillList($('queue'), $('queue-empty'), queue.filter((t) => !placed.includes(t)), makeTask, updateTask);
+		drawGroups(placed); drawOthers(state.others); readCaptures(); showCaptures(); placeThumb();
 		fillList($('history'), null, history, makeTask, updateTask);
 		$('history-title').hidden = !history.length;
 		$('queue-empty').hidden = queue.length > 0 || history.length > 0 && !queue.length;
@@ -1034,7 +1045,8 @@
 		const { status, data } = await api('/api/library?place=' + place).catch(() => ({ status: 0, data: {} }));
 		shelf.reading = false;
 		if (place !== shelf.place) { readShelf(); return; }
-		if (status !== 200) return; // the next state asks again
+		shelf.failed = status !== 200;
+		if (status !== 200) { showLibrary(); return; } // the next state asks again
 		shelf.read = key;
 		shelf.items = data.items.map((item) => ({ ...item, find: plain(item.title + ' ' + (item.titleId || '')) }));
 		const ids = new Set(shelf.items.map((item) => item.id));
@@ -1102,7 +1114,7 @@
 	}
 	let library = ''; // what the lists are of: when it changes, the rows are made again
 	function showLibrary() {
-		if (tab !== 0) { for (const id of ['goes', 'install-box']) $(id).hidden = true; $('pickers').hidden = chosen.size > 0 || tab === 3; $('app').style.removeProperty('--dock'); updateSendBox(); return; }
+		if (tab !== 0) { for (const id of ['goes', 'install-box']) $(id).hidden = true; $('pickers').hidden = tab === 2 && chosen.size > 0 || tab === 3; $('app').style.removeProperty('--dock'); updateSendBox(); return; }
 		$('app').style.setProperty('--dock', $('dock').offsetHeight + 'px');
 		const counts = ((lastState || {}).library || {}).counts || {}, folders = ((lastState || {}).library || {}).folders, pc = shelf.place === 'pc';
 		put($('pc-count'), counts.pc ? String(counts.pc) : ''); put($('console-count'), counts.console ? String(counts.console) : '');
@@ -1115,7 +1127,7 @@
 		if (library !== now) { library = now; for (const li of shelf.drawn.values()) li.remove(); shelf.drawn = new Map(); }
 		sift(); drawGames();
 		// Why there is nothing, and the one thing to do.
-		const ps4 = !pc && unit().type === 'ps4' && !byTv(), key = shelf.shown.length ? '' : searching && $('search').value.trim() ? 'nothingFound' : !shelf.read ? 'reading' : pc ? folders ? 'noGames' : 'noFolders' : !((lastState || {}).app || {}).canUseFtp ? 'noFtp' : 'noneOnConsole';
+		const ps4 = !pc && unit().type === 'ps4' && !byTv(), key = shelf.shown.length ? '' : searching && $('search').value.trim() ? 'nothingFound' : !shelf.read ? shelf.failed ? 'gamesFailed' : 'reading' : pc ? folders ? 'noGames' : 'noFolders' : !((lastState || {}).app || {}).canUseFtp ? 'noFtp' : 'noneOnConsole';
 		const box = $('games-empty'); box.hidden = !key;
 		if (key) { put(box.firstElementChild, say(key, { n: $('search').value.trim() })); put(box.lastElementChild, key + 'More' in WORDS ? say(key + 'More') : ''); }
 		put($('goes'), byTv() ? say('needsPc') : key || !unitName() ? '' : ps4 ? say('ps4Here') : say(pc ? 'goesTo' : 'alreadyThere', { n: unitName() }));
@@ -1167,19 +1179,19 @@
 
 	// The page sends what was chosen and the console it showed. Where the PC app would ask, the PC answers with the question
 	// instead of doing anything; the page asks it and sends the same again with what was said.
-	async function install(answers) {
+	async function install(answers, consoles) {
 		const picked = [...shelf.picked.values()].sort((a, b) => RANK[a.type] - RANK[b.type]);
 		$('install').disabled = true;
-		const { status, data } = await api('/api/library/install', { place: shelf.place, console: unit().id, ids: picked.map((item) => item.id), answers }).catch(() => ({ status: 0, data: {} }));
+		const { status, data } = await api('/api/library/install', { place: shelf.place, console: unit().id, consoles, ids: picked.map((item) => item.id), answers }).catch(() => ({ status: 0, data: {} }));
 		$('install').disabled = false;
-		if (status === 409 && data.ask) { ask(data.ask, answers); return; }
-		if (status !== 202) { tell(busy(status, data) || own(data.error) || say('noAnswer')); return; }
-		shelf.picked.clear(); openTab(1); fly($('dock')); result(say('queued', { n: data.queued }));
+		if (status === 409 && data.ask) { ask(data.ask, answers, consoles); return; }
+		if (status !== 202) { tell(busy(status, data) || wrong(data, 'noAnswer')); return; }
+		shelf.picked.clear(); if (searching) search(false); openTab(1); fly($('dock')); result(say('queued', { n: data.queued }));
 		refresh();
 	}
 	$('install').addEventListener('click', () => install({}));
 	const QUESTIONS = { other: { title: 'askSameTv', more: 'askSameMore', choices: [] }, converted: { title: 'askConverted', more: 'askConvertedMore', choices: [['reuse', 'askReuse', 'askReuseMore', 'sendInstall'], ['again', 'askAgain', 'askAgainMore', 'convertInstall']] } };
-	function ask(question, answers) {
+	function ask(question, answers, consoles) {
 		const item = shelf.items.find((one) => one.id === question.item), asked = QUESTIONS[question.kind];
 		if (!item || !asked) { tell(say('notSent')); return; }
 		const cover = document.querySelector('#ask .cover'); cover.replaceChildren();
@@ -1197,9 +1209,9 @@
 			return row;
 		}));
 		// Another device is at the same game: what it does, then the two ways on. A warning, not a lock.
-		if (question.other) { const list = el('ul'), li = makeOther(question.other); updateOther(li, { ...question.other, title: say('doing_' + question.other.op) }); li.parts.meta.remove(); li.parts.more.remove(); list.append(li); $('ask-choices').append(list); put($('ask-go'), say('letItEnd')); put($('ask-more'), say(asked.more, { n: (unit().name || say('noName')) + ' (' + unit().address + ')' })); $('ask-no').onclick = () => install({ ...answers, [question.id]: 'go' }); }
+		if (question.other) { const list = el('ul'), li = makeOther(question.other); updateOther(li, { ...question.other, title: say('doing_' + question.other.op) }); li.parts.meta.remove(); li.parts.more.remove(); list.append(li); $('ask-choices').append(list); if (!/Tv$/.test(question.other.from)) put($('ask-title'), say('askSameOther')); put($('ask-go'), say(/Tv$/.test(question.other.from) ? 'letItEnd' : 'letItEndOther')); put($('ask-more'), say(asked.more, { n: (unit().name || say('noName')) + ' (' + unit().address + ')' })); $('ask-no').onclick = () => install({ ...answers, [question.id]: 'go' }, consoles); }
 		$('ask-go').onclick = () => {
-			if (question.other) { $('ask').close(); return; } const said = document.querySelector('#ask-choices :checked').value; $('ask').close(); install({ ...answers, [question.id]: said }); };
+			if (question.other) { $('ask').close(); return; } const said = document.querySelector('#ask-choices :checked').value; $('ask').close(); install({ ...answers, [question.id]: said }, consoles); };
 		$('ask').showModal(); move($('ask-form'), { y: 80, fade: 0 }, 560);
 	}
 
@@ -1221,15 +1233,17 @@
 		const sets = new Map(); for (const t of all ? queue : []) if (t.set) sets.set(t.set, [...(sets.get(t.set) || []), t]);
 		fillList($('batches'), null, [...sets].filter(([, list]) => list.length > 1).map(([id, list]) => ({ id, title: list[0].title, n: list.length })), (one) => {
 			const li = el('li', 'batch'), words = el('div'), button = el('button', 'button plain', say('cancelAll'));
-			words.append(el('div', 'title', one.title), li.meta = el('div', 'task-meta')); li.append(words, button); return li;
+			words.append(el('div', 'title', one.title), li.meta = el('div', 'task-meta')); button.addEventListener('click', () => order({ action: 'cancel', set: one.id })); li.append(words, button); return li;
 		}, (li, one) => put(li.meta, say('inSeveral', { n: one.n })));
 		const box = $('groups');
+		for (const group of [...box.children]) if (!units().some((one) => one.id === group.dataset.of)) group.remove();
 		for (const one of units()) {
 			let group = box.querySelector(`[data-of="${one.id}"]`); const mine = shown.filter((t) => t.console === one.id);
 			if (!group && !mine.length) continue;
 			if (!group) {
 				group = el('div'); group.dataset.of = one.id;
 				const head = el('div', 'unit'), words = el('div'), button = el('button', 'button plain');
+				button.addEventListener('click', () => order({ action: (units().find((u) => u.id === one.id) || {}).paused ? 'resume' : 'pause', console: one.id }));
 				words.append(el('h3', '', one.name || say('noName')), ...spans(known(one), 'soft')); head.append(words, button); group.append(head, el('ul', 'rows')); box.append(group);
 			}
 			group.hidden = !mine.length; group.firstChild.hidden = !all; put(group.querySelector('.unit .button'), say(one.paused ? 'resume' : 'pause'));
@@ -1261,6 +1275,8 @@
 		$('others-last').hidden = !past.length; put($('others-unsure'), unsure.join(' ')); $('others-unsure').hidden = !unsure.length;
 	}
 
+	$('others-clear').addEventListener('click', () => act('/api/others', { action: 'clear' }).then(refresh));
+
 	// The rows of both sheets: the console, what is known of it, and a circle only where it can be chosen.
 	function consoleRow(one, kind, facts, why, on) {
 		const row = el(why && kind === 'checkbox' ? 'div' : 'label', 'choice' + (why && kind === 'checkbox' ? ' no' : '')), words = el('span'), meta = el('span', 'task-meta'), more = el('span', 'task-meta');
@@ -1274,14 +1290,15 @@
 	for (const button of document.querySelectorAll('.which')) button.addEventListener('click', () => {
 		$('which-list').replaceChildren(...units().map((one) => {
 			const row = consoleRow(one, 'radio', one.on ? spans([say('answers')], 'yes') : [], one.on ? '' : say('isOff'), one.id === unit().id);
-			row.box.addEventListener('change', () => { $('which').close(); act('/api/console', { id: one.id }).then(refresh); }); return row;
+			row.box.addEventListener('click', () => { $('which').close(); if (one.id !== unit().id) act('/api/console', { id: one.id }).then(refresh); }); return row;
 		}));
 		$('which').showModal(); move($('which').firstElementChild, { y: 80, fade: 0 }, 560);
 	});
 	$('several').addEventListener('click', async () => {
 		const picked = [...shelf.picked.values()], first = picked[0], { status, data } = await api('/api/library/check', { ids: picked.map((item) => item.id) }).catch(() => ({ status: 0, data: {} }));
-		if (status !== 200) { tell(busy(status, data) || own(data.error) || say('noAnswer')); return; }
-		const img = el('img'); img.alt = ''; img.src = '/api/library/cover?id=' + encodeURIComponent(first.id) + '&v=' + first.cover; document.querySelector('#where .cover').replaceChildren(img);
+		if (status !== 200) { tell(busy(status, data) || wrong(data, 'noAnswer')); return; }
+		const art = document.querySelector('#where .cover'); art.replaceChildren(); art.classList.toggle('disc', !first.cover);
+		if (first.cover) { const img = el('img'); img.alt = ''; img.src = '/api/library/cover?id=' + encodeURIComponent(first.id) + '&v=' + first.cover; art.append(img); }
 		put($('where-game'), first.title); $('where-facts').replaceChildren(...spans([picked.length > 1 ? say('packages', { n: picked.length }) : say(first.type), bytes(picked.reduce((sum, item) => sum + item.bytes, 0))]));
 		const go = () => { const n = $('where').querySelectorAll('input:checked').length, only = data.consoles.find((c) => c.id === ($('where').querySelector('input:checked') || {}).value); $('where-go').disabled = !n; put($('where-go'), n === 1 ? say('installOn', { n: only.name || say('noName') }) : say('installOnN', { n })); };
 		$('where-list').replaceChildren(...data.consoles.map((one) => {
@@ -1289,6 +1306,7 @@
 			const facts = why ? [] : one.installed ? spans([say('gameThere')], 'why') : spans([say(one.free ? 'installerReady' : 'freeUnknown')]);
 			const row = consoleRow(one, 'checkbox', facts, why, one.picked); if (row.box) row.box.addEventListener('change', go); return row;
 		}));
+		$('where-go').onclick = () => { const to = [...$('where').querySelectorAll('input:checked')].map((box) => box.value); $('where').close(); install({}, to); };
 		go(); $('where').showModal(); move($('where').firstElementChild, { y: 80, fade: 0 }, 560);
 	});
 
@@ -1315,18 +1333,21 @@
 	async function readCaptures() {
 		const key = unit().id + '/' + ((lastState.captures || {}).rev || 0);
 		if (tab !== 3 || !allowed() || album.read === key || album.reading) return;
+		if (album.of !== unit().id) { Object.assign(album, { of: unit().id, items: [], read: '', drawn: '', failed: false }); showCaptures(); } // another console's are not shown under this one's name
 		album.reading = true; const { status, data } = await api('/api/captures?console=' + unit().id).catch(() => ({ status: 0, data: {} })); album.reading = false;
-		if (status !== 200) return;
-		album.read = key; album.items = data.items; album.drawn = ''; showCaptures();
+		if (status !== 200) { album.failed = true; album.items = []; album.drawn = ''; showCaptures(); return; }
+		album.failed = false; album.read = key; album.items = data.items; album.drawn = ''; showCaptures();
 	}
 	const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 7.2v9.6l8-4.8z"/></svg>';
 	function showCaptures() {
 		if (tab !== 3) return;
-		const ps5 = unit().type === 'ps5', off = !allowed(), count = (kind) => album.items.filter((one) => one.kind === kind).length, key = off ? 'capturesOff' : '';
+		const ps5 = unit().type === 'ps5', off = !allowed(), count = (kind) => album.items.filter((one) => one.kind === kind).length;
+		if (ps5) album.kind = 'all';
+		const key = off ? 'capturesOff' : album.read ? album.items.length ? '' : 'noCaptures' : album.failed ? 'capturesFailed' : 'readingCaptures';
 		$('app').style.setProperty('--dock', $('dock').offsetHeight + 'px');
 		$('kinds').hidden = off; for (const kind of ['all', 'photo', 'video']) { const node = $('kind-' + kind); node.setAttribute('aria-pressed', album.kind === kind); node.hidden = ps5; put(node.lastElementChild, String(kind === 'all' ? album.items.length : count(kind))); }
 		if (ps5) { $('kind-photo').hidden = false; $('kind-photo').setAttribute('aria-pressed', true); } // nothing else to choose from there
-		$('captures-empty').hidden = !key; if (key) { put($('captures-empty').firstElementChild, say(key)); put($('captures-empty').lastElementChild, say(key + 'More', { n: (lastState.captures || {}).device || '' })); }
+		$('captures-empty').hidden = !key; if (key) { put($('captures-empty').firstElementChild, say(key)); put($('captures-empty').lastElementChild, !(key + 'More' in WORDS) ? '' : say(key + 'More', { n: (lastState.captures || {}).device || '' })); }
 		$('captures-say').hidden = !ps5 || off; put($('captures-say'), say('ps5Captures'));
 		$('goes').hidden = off; put($('goes'), say(ps5 ? 'ps5Originals' : 'capturesHere'));
 		const now = off ? 'off' : album.read + album.kind; if (album.drawn === now) { fit(); return; } album.drawn = now;
@@ -1373,13 +1394,37 @@
 		put($('viewer-prev'), say('prev')); put($('viewer-next'), say('next')); $('viewer-prev').disabled = at === 0; $('viewer-next').disabled = at === album.shown.length - 1; put($('viewer-at'), say('placeOf', { n: at + 1, of: album.shown.length }));
 		put($('viewer-save'), say('saveHere')); put($('viewer-note'), say('savesHere'));
 		$('play').hidden = !video; $('viewer').classList.toggle('is-video', video);
-		if (video) { const jump = one.jump !== false; put($('play-at'), minutes(one.at)); put($('play-of'), minutes(one.length)); $('play-track').querySelector('.read').style.width = 100 * one.read / one.length + '%'; for (const [cls, side] of [['.gone', 'width'], ['.knob', 'left']]) $('play-track').querySelector(cls).style[side] = 100 * one.at / one.length + '%'; $('play-track').querySelector('.knob').hidden = !jump; $('play-back').hidden = $('play-on').hidden = !jump; put($('play-note'), jump ? '' : say('noJump')); $('play-note').hidden = jump; }
-		img.onload = () => glow(img); img.src = '/api/captures/file?id=' + encodeURIComponent(one.id);
+		const url = '/api/captures/file?id=' + encodeURIComponent(one.id), canvas = document.querySelector('.picture canvas'); canvas.width = canvas.width;
+		$('viewer-save').href = url + '&save=1'; $('viewer-save').download = one.name || '';
+		film.pause(); film.hidden = !video; img.hidden = video; img.removeAttribute('src');
+		if (video) { film.jump = one.jump !== false; film.long = one.length || 0; put($('play-note'), film.jump ? '' : say('noJump')); $('play-note').hidden = film.jump; $('play-back').hidden = $('play-on').hidden = !film.jump; film.src = url; film.play().catch(() => {}); playing(); return; }
+		film.removeAttribute('src');
+		img.onload = () => glow(img); img.src = url;
 	}
+	// The browser plays it as it comes; the keys and the line are ours, to be the same on every phone.
+	const film = $('film'), track = $('play-track'), ends = () => Number.isFinite(film.duration) ? film.duration : film.long || 0;
+	function playing() {
+		const all = ends(), now = Math.min(film.currentTime || 0, all), part = all ? 100 * now / all : 0, ready = film.buffered.length && all ? 100 * film.buffered.end(film.buffered.length - 1) / all : 0;
+		put($('play-at'), minutes(now)); put($('play-of'), minutes(all));
+		track.querySelector('.read').style.width = Math.max(part, ready) + '%'; track.querySelector('.gone').style.width = part + '%'; track.querySelector('.knob').style.left = part + '%'; track.querySelector('.knob').hidden = !film.jump;
+		for (const [name, value] of [['min', 0], ['max', Math.round(all)], ['now', Math.round(now)], ['text', minutes(now)]]) track.setAttribute('aria-value' + name, value);
+		const still = film.paused; $('play-go').setAttribute('aria-label', say(still ? 'playGo' : 'playPause')); $('play-go').firstElementChild.classList.toggle('solid', still); $('play-go').firstElementChild.firstElementChild.setAttribute('d', still ? 'M8.5 5.5v13l10-6.5z' : 'M8.5 5.5v13M15.5 5.5v13');
+	}
+	for (const name of ['timeupdate', 'durationchange', 'progress', 'play', 'pause', 'ended', 'seeked']) film.addEventListener(name, playing);
+	film.addEventListener('error', () => { if (film.getAttribute('src')) { put($('play-note'), say('cannotPlay')); $('play-note').hidden = false; } });
+	const jumpTo = (time) => { if (film.jump && ends()) { film.currentTime = Math.max(0, Math.min(ends() - 0.1, time)); playing(); } };
+	$('play-go').addEventListener('click', () => { if (film.paused) film.play().catch(() => {}); else film.pause(); });
+	$('play-back').addEventListener('click', () => jumpTo(film.currentTime - 10)); $('play-on').addEventListener('click', () => jumpTo(film.currentTime + 10));
+	const drag = (event) => { const box = track.getBoundingClientRect(); jumpTo(ends() * (event.clientX - box.left) / box.width); };
+	track.addEventListener('pointerdown', (event) => { track.setPointerCapture(event.pointerId); drag(event); });
+	track.addEventListener('pointermove', (event) => { if (track.hasPointerCapture(event.pointerId)) drag(event); });
+	track.addEventListener('keydown', (event) => { const by = { ArrowRight: 5, ArrowLeft: -5 }[event.key]; if (by) { event.preventDefault(); jumpTo(film.currentTime + by); } });
+	$('viewer').addEventListener('close', () => { film.pause(); film.removeAttribute('src'); film.load(); });
+	$('viewer-save').addEventListener('click', () => put($('viewer-note'), say('saved')));
 	$('viewer-prev').addEventListener('click', () => view(at - 1)); $('viewer-next').addEventListener('click', () => view(at + 1)); $('viewer-close').addEventListener('click', () => $('viewer').close());
 
 	function updateSendBox() {
-		if (tab === 0) { $('app').classList.remove('choosing'); return; }
+		if (tab !== 2) { $('send-box').hidden = true; $('app').classList.remove('choosing'); return; }
 		const picked = ((lastState && lastState.uploads) || []).filter((u) => chosen.has(u.id)), open = picked.length > 0, box = $('send-box'), app = (lastState && lastState.app) || {};
 		if (box.hidden === open) {
 			box.hidden = !open;
@@ -1425,12 +1470,16 @@
 		move(node, { y: 40, scale: 0.8, fade: 0 }, 560);
 		resultTimer = setTimeout(() => { node.textContent = ''; }, bad ? 12000 : 6000);
 	}
+	let sendingOff = false; // a second tap is not a second order
 	async function send(target) {
 		const body = { ids: [...chosen], target };
 		if (target === 'ftp') body.directory = $('ftp-dir').value.trim();
+		if (sendingOff) return;
+		sendingOff = true;
 		const { status, data } = await api('/api/send', body).catch(() => ({ status: 0, data: { error: say('sayLost') } }));
+		sendingOff = false;
 		if (status === 202) { chosen.clear(); updateSendBox(); openTab(1); fly($('dock')); }
-		result(status === 202 ? say('queued', { n: data.queued }) : (busy(status, data) || own(data.error) || say('notSent')), status !== 202);
+		result(status === 202 ? say('queued', { n: data.queued }) : (busy(status, data) || wrong(data, 'notSent')), status !== 202);
 		refresh();
 	}
 	$('send-install').addEventListener('click', () => send('install'));
@@ -1460,7 +1509,7 @@
 			xhr.setRequestHeader('X-OrbisLink-CSRF', csrf);
 			xhr.upload.onprogress = (event) => {
 				if (!event.lengthComputable) return;
-				const percent = 100 * event.loaded / event.total;
+				const percent = event.total ? 100 * event.loaded / event.total : 100;
 				row.set(percent);
 				put(row.meta, percent < 100 ? say('sending') + ', ' + bytes(file.size) : say('saySaving'));
 				if (upload) { upload.percent = percent; upload.moved = performance.now(); now(); }
@@ -1530,7 +1579,7 @@
 		event.target.value = '';
 		if (!files.length) return;
 		if (upload || soon) result(say('goesNext'));
-		openTab(2);
+		openTab(byTv() ? 1 : 2);
 		soon += files.length;
 		fit();
 		now();

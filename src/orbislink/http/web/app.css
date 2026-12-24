@@ -244,7 +244,7 @@ div.empty p { margin-top: 6px; text-wrap: pretty; }
 #viewer-close { margin-top: -8px; }
 .picture { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; }
 .picture canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.picture img { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; max-height: 100%; }
+.picture img, .picture video { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; max-height: 100%; }
 .pager { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--side); font-variant-numeric: tabular-nums; }
 .pager .button { min-width: 112px; }
 .foot { padding: 16px var(--side) var(--foot); }
@@ -458,3 +458,7 @@ div.empty p { margin-top: 6px; text-wrap: pretty; }
 	*, *::before, *::after { animation: none !important; transition: none !important; }
 	.button:active { transform: none; opacity: .8; }
 }
+#viewer-save { display: grid; place-items: center; text-decoration: none; }
+.which:disabled { cursor: default; opacity: 1; color: inherit; }
+.track { touch-action: none; cursor: pointer; }
+[hidden] { display: none !important; }
