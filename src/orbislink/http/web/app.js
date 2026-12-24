@@ -4,14 +4,540 @@
 'use strict';
 
 (function () {
-	let csrf = '';
-	let timer = 0;
-	let lastState = null;
-	let ftpDirTouched = false;
-	let noticeTimer = 0;
-	const chosen = new Set();
 	const $ = (id) => document.getElementById(id);
+	const portuguese = /^pt/i.test(navigator.language);
+	const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
+	// ---- Words -----------------------------------------------------------
+	const WORDS = {
+		pairTitle: ['Emparelha com o PC', 'Pair with the PC'],
+		pairHelp: ['Escreve o código que está no PC, em Definições, Consola em uso, Página para o telemóvel.', 'Enter the code shown on the PC, in Settings, Console in use, Phone page.'],
+		pair: ['Emparelhar', 'Pair'],
+		code: ['Código de emparelhamento', 'Pairing code'],
+		staysPaired: ['Fica emparelhado até saíres, a sessão acabar ou o PC o desligar.', 'It stays paired until you sign out, the session ends or the PC disconnects it.'],
+		wrong: ['Código errado.', 'Wrong code.'],
+		triesLeft: ['Código errado. Tens mais {n} tentativas.', 'Wrong code. {n} tries left.'],
+		lastTry: ['Código errado. Tens mais uma tentativa.', 'Wrong code. One try left.'],
+		locked: ['Códigos errados a mais. Espera {n} s.', 'Too many wrong codes. Wait {n} s.'],
+		unlocked: ['Já podes tentar outra vez.', 'You can try again now.'],
+		pairFailed: ['Não foi possível emparelhar.', 'Pairing failed.'],
+		signOut: ['Sair', 'Sign out'],
+		installer: ['Instalador', 'Installer'],
+		noConsole: ['Sem consola', 'No console'],
+		available: ['Pronto', 'Ready'], checking: ['A verificar', 'Checking'], unavailable: ['Não responde', 'No answer'], unknown: ['Desconhecido', 'Unknown'], 'not-applicable': ['Não se aplica', 'Not used'],
+		sayReady: ['Tudo pronto', 'All ready'], sayPartly: ['Falta um serviço', 'A service is missing'], sayChecking: ['A procurar a consola', 'Looking for the console'],
+		sayOff: ['A consola não responde', 'The console does not answer'], sayOffMore: ['Confirma que está ligada e na mesma rede.', 'Check that it is on, on the same network.'],
+		sayNone: ['Escolhe uma consola no PC', 'Choose a console on the PC'],
+		sayLost: ['Sem ligação ao PC', 'No connection to the PC'], sayLostMore: ['Confirma que o OrbisLink está aberto e que estás na rede de casa.', 'Check that OrbisLink is open and that you are on the home network.'],
+		sayUpload: ['A enviar para o PC', 'Sending to the PC'], saySaving: ['A guardar no PC', 'Saving on the PC'], sayRefused: ['O ficheiro não chegou', 'The file did not arrive'],
+		saySending: ['A enviar para a consola', 'Sending to the console'], sayInstalling: ['A instalar na consola', 'Installing on the console'], sayValidating: ['A verificar o ficheiro', 'Checking the file'],
+		sayPending: ['À espera na fila', 'Waiting in the queue'], sayPaused: ['Fila em pausa', 'Queue paused'], sayInstaller: ['À espera do instalador', 'Waiting for the installer'], sayDone: ['Concluído', 'Done'],
+		pause: ['Pausar', 'Pause'], resume: ['Retomar', 'Resume'], cancel: ['Cancelar', 'Cancel'], retry: ['Repetir', 'Retry'],
+		queue: ['Fila', 'Queue'], received: ['No PC', 'On the PC'], finished: ['Terminados', 'Finished'],
+		queueEmpty: ['Nada à espera nem a decorrer.', 'Nothing waiting or under way.'],
+		uploadsEmpty: ['Ainda não chegou nada deste telemóvel. O que enviares aparece aqui.', 'Nothing received from this phone yet. What you send appears here.'],
+		historyEmpty: ['Ainda não acabou nenhum envio.', 'No finished jobs.'],
+		pending: ['À espera', 'Waiting'], validating: ['A verificar', 'Checking'], sending: ['A enviar', 'Sending'], installing: ['A instalar', 'Installing'], completed: ['Concluído', 'Done'], error: ['Falhou', 'Failed'], cancelled: ['Cancelado', 'Cancelled'],
+		toInstall: ['Instalação', 'Install'], overFtp: ['FTP', 'FTP'], left: ['faltam {n}', '{n} left'],
+		sendFiles: ['Enviar ficheiros', 'Send files'], folder: ['Pasta', 'Folder'], sendFolder: ['Enviar uma pasta', 'Send a folder'],
+		limit: ['Vão primeiro para o PC. Até {n} por ficheiro.', 'They go to the PC first. Up to {n} per file.'],
+		files: ['{n} ficheiros', '{n} files'], inFolder: ['Pasta', 'Folder'],
+		chosen: ['{n} escolhidos, {size}', '{n} chosen, {size}'], chosenOne: ['1 escolhido, {size}', '1 chosen, {size}'],
+		install: ['Instalar na consola', 'Install on the console'], ftpDir: ['Pasta na consola', 'Folder on the console'], sendFtp: ['Enviar por FTP', 'Send over FTP'],
+		onlyPkg: ['Só se instalam ficheiros pkg.', 'Only pkg files can be installed.'], noFtp: ['O FTP da consola não responde.', 'FTP on the console does not answer.'],
+		queued: ['{n} na fila do PC', '{n} in the queue on the PC'], notSent: ['Não foi possível enviar.', 'Could not send.'],
+		noAnswer: ['O PC não respondeu.', 'The PC did not answer.'],
+		waiting: ['À espera', 'Waiting'], arrived: ['Chegou ao PC', 'On the PC'], arrivedAs: ['Chegou ao PC como {n}', 'On the PC as {n}'], goesNext: ['Vai a seguir ao envio que está a decorrer.', 'It goes after the upload under way.'], andMore: ['{name}, mais {n} à espera', '{name}, {n} more waiting'],
+		failed: ['Falhou: {n}', 'Failed: {n}'], connectionLost: ['Falhou: perdeu-se a ligação', 'Failed: connection lost'], tooLarge: ['Maior do que o limite do PC ({n})', 'Larger than the limit on the PC ({n})'],
+	};
+	// What the PC is known to say, in its own language: the page says it in the phone's. The rest is shown as it comes.
+	const KNOWN = [
+		['Pausada neste telemóvel', 'Paused from this phone'],
+		['Pausada por ti', 'Paused by you', 'Pausado pelo utilizador'],
+		['A consola está desligada ou fora da rede.', 'The console is off or not on the network.'],
+		['A consola não respondeu. Confirma que está ligada.', 'The console did not answer. Check that it is on.'],
+		['O instalador não responde', 'The installer does not answer'],
+		// The refusals of the page's own server, which are always in English.
+		['não há espaço livre suficiente no PC', 'not enough free space on this PC'],
+		['maior do que o limite do PC', 'larger than the limit on the PC', 'file larger than the limit'],
+		['o PC não aceita este nome de ficheiro', 'the PC does not take this file name', 'bad file name'],
+		['o envio parou a meio', 'the upload stalled', 'upload stalled'],
+		['há um ficheiro no lugar dessa pasta', 'a file is in the way of that folder'],
+		['já existe um ficheiro com esse nome', 'a file with that name is there already', 'a file with that name appeared meanwhile', 'no free name'],
+		['o PC não conseguiu guardar o ficheiro', 'the PC could not save the file', 'the incoming folder cannot be made', 'cannot write to the incoming folder', 'the file could not be written whole', 'the file could not be put in place'],
+		['é preciso emparelhar outra vez', 'this phone has to be paired again', 'pairing needed'],
+		['o PC não tem pasta para receber ficheiros', 'the PC has no folder to receive files', 'no incoming folder set'],
+		['Essa pasta na consola não é válida.', 'That folder on the console is not valid.', 'bad folder on the console'],
+		['O FTP da consola não responde.', 'FTP on the console does not answer.', 'FTP is not running on the console'],
+	];
+	const bare = (text) => text.trim().replace(/\.$/, '');
+	const own = (text) => { const known = KNOWN.find((all) => all.some((one) => bare(one) === bare(text || ''))); return known ? known[portuguese ? 0 : 1] : text || ''; };
+	const say = (key, values) => (WORDS[key] || [key, key])[portuguese ? 0 : 1].replace(/\{(\w+)\}/g, (_, k) => values[k]);
+	const figure = (text) => !text || text === '—' ? '' : text; // the PC's dash is a figure it does not have
+	const number = (text) => portuguese ? String(text).replace(/(\d)\.(\d)/g, '$1,$2') : String(text);
+	document.documentElement.lang = portuguese ? 'pt-PT' : 'en';
+	for (const node of document.querySelectorAll('[data-t]')) node.textContent = say(node.dataset.t);
+	$('code').setAttribute('aria-label', say('code'));
+	$('pick-folder').setAttribute('aria-label', say('sendFolder'));
+
+	// A short screen is told once for each width: the browser's bars come and go while scrolling, and the page must not jump with them.
+	// Growing by more than those bars is another window: a split screen that was left.
+	let told = 0, high = 0, short = false;
+	function shape() {
+		const root = document.documentElement;
+		if (root.clientWidth === told && innerHeight <= high + 150) return;
+		told = root.clientWidth; high = innerHeight; short = innerHeight <= 760;
+		root.classList.toggle('short', short); root.classList.toggle('tiny', innerHeight <= 600);
+	}
+	shape();
+	addEventListener('resize', shape);
+
+	function bytes(n) {
+		const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+		let i = 0;
+		while (n >= 1024 && i < units.length - 1) { n /= 1024; ++i; }
+		return number((i ? n.toFixed(1).replace('.0', '') : n) + ' ' + units[i]);
+	}
+
+	// ---- The field: a matrix of lights that draws what the PC is doing ------
+	// A scene is one small function of the time t: it asks for lights with light(x, y, level, colour), in dots from the
+	// top left, and PLAY says which scenes a state shows. To add one: write the function, name it in PLAY.
+	// Every light then moves towards what was asked, fast up and slowly down like phosphor, green first and blue last,
+	// so shapes glide between dots and leave a violet trail. The loop stops when nothing moves.
+	const field = (() => {
+		const canvas = $('field'), g = canvas.getContext('2d', { alpha: false });
+		// Under the glow they come out as the colours of the sheet: --ok, --warn, --bad.
+		const COLOURS = { white: [0.93, 0.94, 1], violet: [0.61, 0.53, 1], cyan: [0.35, 0.84, 1], ok: [0.24, 0.73, 0.52], warn: [0.79, 0.59, 0.18], bad: [0.8, 0.36, 0.38], dim: [0.54, 0.53, 0.75] };
+		const { white: WHITE, violet: VIOLET, cyan: CYAN, ok: OK, warn: WARN, bad: BAD, dim: DIM } = COLOURS;
+		const { min, max, abs, sin, cos, exp, sqrt, floor, round, PI } = Math;
+		const layer = (w, h) => { const c = document.createElement('canvas'); c.width = max(1, w); c.height = max(1, h); return c.getContext('2d'); };
+		const grain = Float32Array.from({ length: 4096 }, Math.random), rough = (n) => grain[n & 4095];
+
+		// The grid: P real pixels for each dot, u dots for each unit the scenes are measured in (5.5 px on a phone).
+		let cols = 0, rows = 0, P = 0, pitch = 0, u = 1, offX = 0, offY = 0;
+		let goal = [], lit = [], slip = [], image = null, dots = null, halo = null, glass = null;
+		let mid = 0, base = 0, side = 3, lampY = 0, lampStep = 0, middle = 0, covered = 0;
+		let view = { kind: 'dark', lamps: [], text: '' }, clock = 0, wall = 0, pace = 0, since = 0, found = 0, percent = 0, glide = 0, speed = 0.4, last = 0, frame = 0;
+		let turn = 0, coming = 0, turned = 0, band = -1, clipTop = 0, clipEnd = 0, firmTop = 0, firmEnd = 0, gain = 1, wrote = 0, disc = null;
+		// When it was last touched or changed, until when the picture moves, the pause between two frames (in ms), and how far a slow phone made it give way.
+		let stirred = 0, until = 0, nap = 0, asked = 0, level = 0;
+		const ripples = [], written = [], masks = new Map(), mix = [0, 0, 0];
+
+		function resize(again) {
+			const box = canvas.getBoundingClientRect(), dpr = min(3, devicePixelRatio || 1);
+			if (box.width < 100 || box.height < 60) return;
+			const unit = max(5.5, min(9, box.width / 78, box.height / 40)), full = max(3, round(unit / (level > 1 ? 1.15 : 2.4) * dpr));
+			pitch = full / dpr; P = max(3, round(full * [1, 0.67, 0.45, 0.45][level])); u = unit / pitch;
+			// An odd number of columns, so that one stands exactly in the middle; whole dots counted from the bottom.
+			const w = round(box.width * P / pitch), h = round(box.height * P / pitch), c = floor(box.width / pitch / 2 - 0.5) * 2 + 1, r = floor(box.height / pitch), other = again || w !== canvas.width || h !== canvas.height;
+			if (c !== cols || r !== rows) {
+				cols = c; rows = r;
+				goal = new Float32Array(c * r * 3); lit = new Float32Array(c * r * 3); slip = new Float32Array(r);
+				dots = layer(c, r); image = dots.createImageData(c, r); for (let i = 3; i < image.data.length; i += 4) image.data[i] = 255; halo = layer(c >> 1, r >> 1);
+				// What is written stays written, in the new size.
+				masks.clear(); for (const w of written) if (w) { w.at = -9; w.was = null; }
+			}
+			mid = (c - 1) / 2;
+			// The names stand on the grid too: each column is a whole number of dots, its light is over its centre.
+			const services = $('services'), room = services.clientWidth;
+			lampStep = 0; side = round(3 * u); base = rows - round(3 * u); lampY = rows;
+			if (room) {
+				const pad = parseFloat(getComputedStyle(services).paddingLeft);
+				lampStep = floor((room - 2 * pad) / 3 / pitch); side = round(pad / pitch);
+				services.style.setProperty('--col', lampStep * pitch + 'px');
+				lampY = rows - round(3.6 * u); base = rows - round(8.6 * u);
+			}
+			const code = $('code').getBoundingClientRect(); middle = code.height ? round((code.top + code.height / 2 - box.top) / pitch) : base / 2;
+			covered = max(0, canvas.closest('.view').querySelector('.sheet').offsetTop - canvas.parentNode.offsetTop - 1);
+			if (!other) return;
+			canvas.width = w; canvas.height = h; offX = round((w - c * P) / 2); offY = h - r * P;
+			// The glass: the colour of the page (--room) with a round hole for each dot, painted once.
+			const tile = layer(P, P), hole = tile.createRadialGradient(P / 2, P / 2, 0, P / 2, P / 2, P / 2);
+			tile.fillStyle = '#06050D'; tile.fillRect(0, 0, P, P); hole.addColorStop(0.56, '#000'); hole.addColorStop(0.94, '#0000');
+			tile.globalCompositeOperation = 'destination-out'; tile.fillStyle = hole; tile.fillRect(0, 0, P, P);
+			glass = layer(w, h); glass.translate(offX, offY); glass.fillStyle = glass.createPattern(tile.canvas, 'repeat'); glass.fillRect(-P, -P, w + 2 * P, h + 2 * P);
+			// Sizing a canvas empties it: the picture is put back before anyone sees it dark.
+			picture(); settle(true); paint(); wake();
+		}
+
+		// ---- What a scene draws with. The brightest asker wins, colour by colour.
+		function light(x, y, level, c) {
+			if (x < 0 || x >= cols || y < clipTop || y >= clipEnd) return;
+			const i = (y * cols + x) * 3; level *= gain;
+			if (level * c[0] > goal[i]) goal[i] = level * c[0];
+			if (level * c[1] > goal[i + 1]) goal[i + 1] = level * c[1];
+			if (level * c[2] > goal[i + 2]) goal[i + 2] = level * c[2];
+		}
+		// A point of light that may stand between dots.
+		function point(x, y, level, c) {
+			const X = floor(x), Y = floor(y), a = x - X, b = y - Y;
+			light(X, Y, level * (1 - a) * (1 - b), c); light(X + 1, Y, level * a * (1 - b), c); light(X, Y + 1, level * (1 - a) * b, c); light(X + 1, Y + 1, level * a * b, c);
+		}
+		function stroke(ax, ay, bx, by, w, c, level) {
+			const lx = bx - ax, ly = by - ay, n = lx * lx + ly * ly || 1, x1 = max(ax, bx) + w + 1, y1 = max(ay, by) + w + 1;
+			for (let y = floor(min(ay, by) - w); y < y1; ++y) for (let x = floor(min(ax, bx) - w); x < x1; ++x) {
+				const t = max(0, min(1, ((x - ax) * lx + (y - ay) * ly) / n)), dx = x - ax - t * lx, dy = y - ay - t * ly, a = w + 0.5 - sqrt(dx * dx + dy * dy);
+				if (a > 0) light(x, y, min(1, a) * level, c);
+			}
+		}
+		function dome(cx, cy, r, c, level) {
+			for (let y = floor(cy - r); y <= cy + r + 1; ++y) for (let x = floor(cx - r); x <= cx + r + 1; ++x) { const d = sqrt((x - cx) ** 2 + (y - cy) ** 2), a = r + 0.5 - d; if (a > 0) light(x, y, min(1, a) * level * (1 - 0.3 * d / r), c); }
+		}
+		// A ring: whole, 'dash', 'sweep' (drawn as far as a, 0 to 1 from the top) or 'comet' (its light is at a).
+		function ring(cx, cy, r, w, c, level, how, a) {
+			for (let y = floor(cy - r - w); y <= cy + r + w + 1; ++y) for (let x = floor(cx - r - w); x <= cx + r + w + 1; ++x) {
+				const k = w + 0.5 - abs(sqrt((x - cx) ** 2 + (y - cy) ** 2) - r); if (k <= 0) continue;
+				let part = 1;
+				if (how) {
+					const at = (Math.atan2(x - cx, cy - y) / PI / 2 + 1) % 1;
+					if (how === 'dash') part = max(0, min(1, 1.6 * sin((at * 6 - a) * 2 * PI) + 0.5));
+					if (how === 'sweep') part = at <= a ? 1 : 0;
+					if (how === 'comet') part = 0.35 + 0.65 * exp(-5 * (((a - at) % 1 + 1) % 1));
+				}
+				light(x, y, min(1, k) * level * part, c);
+			}
+		}
+		// Letters in the phone's own type, one light for each pixel, with a small delay of its own in each.
+		function mask(text, size) {
+			const key = text + '/' + size;
+			if (!masks.has(key)) {
+				const t = layer(Math.ceil(size * text.length) + 4, Math.ceil(size * 1.3)), wide = t.canvas.width; t.font = `600 ${size}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`; t.fillStyle = '#fff'; t.fillText(text, 1, size);
+				const d = t.getImageData(0, 0, wide, t.canvas.height).data, dots = [];
+				for (let i = 3; i < d.length; i += 4) if (d[i] > 40) { const p = (i - 3) / 4, y = floor(p / wide); dots.push([p % wide - 1, y - size, min(1, d[i] / 215), 0.16 * rough(p % wide * 7 + y * 131) + 0.14 * y / size]); }
+				if (masks.size > 60) masks.clear();
+				masks.set(key, { dots, width: t.measureText(text).width });
+			}
+			return masks.get(key);
+		}
+		// Written as an old display does it: from the top, dot by dot, the old letter gives way to the new, each light a little too bright before it settles.
+		function glyph(place, text, x, y, size, c, level) {
+			const m = mask(text, size), w = written[place] || (written[place] = { text: '', m: null, x: 0, was: null, wasX: 0, at: 0 });
+			x = round(x); y = round(y);
+			// The old letter dies where it stood: letters differ in width.
+			if (w.text !== text) { w.was = w.text && w.m; w.wasX = w.x; w.text = text; w.at = wrote = wall; }
+			w.m = m; w.x = x;
+			const age = calm.matches ? 9 : wall - w.at;
+			for (const d of m.dots) if (age > d[3]) light(x + d[0], y + d[1], d[2] * level * (1 + 0.5 * exp((d[3] - age) * 7)), c);
+			if (w.was && age < 0.3) for (const d of w.was.dots) if (age <= d[3]) light(w.wasX + d[0], y + d[1], d[2] * level, c);
+			return m.width;
+		}
+
+		// ---- The scenes
+		// Rings leave the middle: of the code, or of the lights of the services.
+		function rings(t) {
+			const code = view.kind === 'code', from = code ? middle : lampY;
+			for (let y = clipTop; y < min(code ? rows : base, clipEnd); ++y) for (let x = 0; x < cols; ++x) {
+				const dx = x - mid, dy = (y - from) * 1.25, v = cos(sqrt(dx * dx + dy * dy) * 0.42 / u - t * 2);
+				if (v > 0) light(x, y, v * v * (code ? 0.34 * min(1, abs(y - middle) / 14 / u) : 0.2 + 0.6 * y / base), VIOLET);
+			}
+		}
+		// Everything answers: the app's own spiral, sampled from the icon, seen from the front and turning.
+		function spiral(t) {
+			const high = lampStep ? base : middle - 9 * u, R = min(high * 0.47, cols * 0.43), cy = high * 0.5;
+			if (!disc || R < 9 * u) { rings(t); return; }
+			if (!lampStep) { clipTop = max(clipTop, middle); rings(t); clipTop = 0; }
+			const a = t * 0.42, ac = cos(a), as = sin(a), S = disc.size;
+			for (let y = max(clipTop, floor(cy - R)); y < min(clipEnd, cy + R + 1); ++y) for (let x = max(0, floor(mid - R)); x < min(cols, mid + R + 1); ++x) {
+				const X = (x - mid) / R, Y = (y - cy) / R, d = X * X + Y * Y;
+				if (d > 1) continue;
+				const fx = ((X * ac + Y * as) * 0.5 + 0.5) * (S - 1.01), fy = ((Y * ac - X * as) * 0.5 + 0.5) * (S - 1.01), ix = floor(fx), iy = floor(fy), ax = fx - ix, ay = fy - iy, i = (iy * S + ix) * 3;
+				for (let q = 0; q < 3; ++q) mix[q] = (disc.rgb[i + q] * (1 - ax) + disc.rgb[i + 3 + q] * ax) * (1 - ay) + (disc.rgb[i + S * 3 + q] * (1 - ax) + disc.rgb[i + S * 3 + 3 + q] * ax) * ay;
+				light(x, y, min(1, (1 - d) * 5), mix);
+			}
+			// A little dust keeps the same turn, further out.
+			for (let i = 0; i < 18; ++i) { const far = R * (1.08 + 0.9 * rough(i)), b = i * 2.4 + t * 0.42 * R / far; point(mid + cos(b) * far, cy + sin(b) * far, 0.3 + 0.3 * rough(i + 60), i % 3 ? VIOLET : CYAN); }
+		}
+		// The hour, as a recorder on standby shows it, over a floor that comes slowly nearer.
+		const SEGMENTS = [119, 36, 93, 109, 46, 107, 123, 37, 127, 111], PLACES = [0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 2, 1, 1, 1, 2, 0, 2, 1, 2];
+		const today = new Date();
+		function hour(t) {
+			const sky = floor(base * 0.66), H = min(base * 0.42, cols * 0.27), W = H * 0.5, gap = W * 0.5, wide = 4 * W + 4.2 * gap, top = (sky - H) / 2 + u, w = 0.95 * u;
+			today.setTime(Date.now()); const n = today.getHours() * 100 + today.getMinutes();
+			for (let q = 0; q < 4; ++q) {
+				const on = SEGMENTS[floor(n / [1000, 100, 10, 1][q]) % 10], x = mid - wide / 2 + q * (W + gap) + (q > 1 ? gap * 1.2 : 0) - H * 0.05;
+				for (let s = 0; s < 7; ++s) { const p = s * 4, x0 = PLACES[p] * W, y0 = PLACES[p + 1] * H / 2, x1 = PLACES[p + 2] * W, y1 = PLACES[p + 3] * H / 2, flat = y0 === y1, e = 1.35 * u; stroke(x + x0 + (flat ? e : 0) + (H - y0) * 0.1, top + y0 + (flat ? 0 : e), x + x1 - (flat ? e : 0) + (H - y1) * 0.1, top + y1 - (flat ? 0 : e), w, CYAN, on >> s & 1 ? 0.92 : 0.1); }
+			}
+			for (const at of [0.3, 0.7]) dome(mid + H * (0.5 - at) * 0.1, top + H * at, 1.1 * u, CYAN, 0.6 + 0.3 * sin(t * 3));
+			for (let y = max(sky, clipTop); y <= min(base, clipEnd); ++y) {
+				// z is the distance; a line is as wide as one dot sees of it, and lines too close to tell apart melt away.
+				const d = y - sky + 1, z = 14 * u / d, far = z + t * 0.45, step = z / d, near = min(1, d / (base - sky) + 0.15), flat = max(0, 1 - abs(far - round(far)) / step / 0.9) * min(1, 0.4 / step), wide = z / 15 / u;
+				for (let x = 0; x < cols; ++x) { const X = (x - mid) * wide, slope = sqrt(wide * wide + (X / d) ** 2), across = max(0, 1 - abs(X - round(X)) / slope / 0.9) * min(1, 0.4 / slope); light(x, y, max(flat, across, d === 1 ? 0.5 : 0.34 * exp(-d / 2.5 / u)) * near * (d === 1 ? 5 : 1) * 0.8, VIOLET); }
+			}
+		}
+		// Looking for the console: a needle goes over the scale, as on an old set.
+		function search(t) {
+			rings(t);
+			const x = mid - cos(t * 0.9) * (mid - side);
+			for (let i = side; i <= cols - side; i += round(3 * u)) stroke(i, base, i, base - (round((i - side) / round(3 * u)) % 4 ? 2 : 4) * u, 0, DIM, 0.45 + 0.5 * exp(-(((i - x) / 6 / u) ** 2)));
+			stroke(x, 3 * u, x, base, 0.35 * u, CYAN, 0.95);
+		}
+		function ground(from) { for (let x = max(0, floor(from)); x < cols; ++x) light(x, base, 0.35, DIM); }
+		// On a low glass the number gives way, so that what moves under it keeps 10 units.
+		const figure = () => floor(max(base * 0.5, min(base * 0.78, (base - 13 * u) / 0.73, cols * 0.38))), under = () => round(figure() * 0.73 + 3 * u);
+		// On its way to the console: as high as the speed, as far as the job. What has left the crest flies on to the console, at the right edge.
+		function wave(t) {
+			const high = base - under() - 3 * u, front = percent / 100 * (cols - 1), one = high < 10 * u, lift = high * ((one ? 0.36 : 0.2) + 0.26 * speed);
+			ground(front);
+			for (let x = 0; x <= front; ++x) {
+				const near = front - x, rise = min(1, 0.35 + near / 7 / u), X = x / u;
+				const h = max(1, (lift + sin(X * 0.24 - t * 3) * high * 0.11 + sin(X * 0.11 - t * 1.7) * high * 0.07) * rise), flow = max(0, sin(X * 0.3 - t * 5)) * 0.2;
+				for (let y = 0; y <= h + 1; ++y) { const crest = 1.2 - abs(h - y) / 0.9 / u; if (y < h) light(x, base - y, 0.16 + flow + 0.2 * y / h + 0.22 * exp(-near / 5 / u), VIOLET); if (crest > 0) light(x, base - y, min(0.9, crest), CYAN); }
+				// Two ridges behind it, always a little higher than what is in front of them.
+				for (let j = 1, over = h; j <= (one ? 1 : 2); ++j) { over = max(over + 2 * u, (lift + high * 0.2 * j + sin(X * (0.2 - 0.04 * j) - t * (2.6 - 0.7 * j) + j * 2) * high * (0.16 - 0.09 * speed)) * rise); point(x, base - over, (j > 1 ? 0.55 : 0.75) * min(1, near / 12 / u), j > 1 ? DIM : VIOLET); }
+			}
+			stroke(front, base, front, base - max(1, lift * 0.35), 0.3 * u, CYAN, 1);
+			for (let i = 0; i < 30; ++i) {
+				const deep = rough(i), p = (rough(i + 50) + t * (0.1 + 0.16 * deep)) % 1, y0 = lift * (0.2 + 0.7 * rough(i + 90)), y1 = high * 0.5;
+				for (let tail = 0; tail < 4; ++tail) { const q = p - tail * 0.012; if (q > 0) point(front + q * (cols - front), base - y0 - (y1 - y0) * q * q - sin(q * PI) * high * (0.75 * rough(i + 130) - 0.3), (0.35 + 0.6 * deep) * min(1, q * 8) * (1 - tail * 0.24), deep > 0.55 ? CYAN : VIOLET); }
+			}
+			for (let y = 0; y < high; ++y) light(cols - 1, base - y, 0.1 + 0.7 * exp(-(((y - high * 0.5) / 5 / u) ** 2)), CYAN);
+		}
+		// Installing: the block fills between two reels, and the tape goes from one to the other as the job does.
+		function reels(t) {
+			const high = base - under() - u, R = floor(min(high * 0.5, cols * 0.12)), tall = min(high * 0.8, R * 1.6), done = percent / 100, start = floor(side * 0.6) + 2 * R + 3, end = cols - 1 - start, front = start + done * (end - start);
+			for (let x = start; x <= end; ++x) { const near = front - x; light(x, base, near < 0 ? 0.35 : 0.6, near < 0 ? DIM : VIOLET); for (let y = 1; y < tall && near >= 0; ++y) light(x, base - y, min(1, tall - y) * min(1, near) * (0.2 + 0.4 * max(0, sin(y / u * 0.9 + t * 3)) + 0.2 * exp(-near / 5 / u)), VIOLET); }
+			stroke(front, base, front, base - tall + 1, 0.3 * u, CYAN, 1);
+			for (let i = 0; i < 2; ++i) {
+				const x = i ? cols - 1 - start + R + 3 : start - R - 3, y = base - R, r = R * sqrt(0.22 + 0.78 * (i ? done : 1 - done)), hub = R * 0.36, a = t * 14 / r;
+				ring(x, y, R, 0.1, DIM, 0.55);
+				ring(x, y, (r + hub) / 2, (r - hub) / 2, VIOLET, 0.5);
+				ring(x, y, hub, 0.5, WHITE, 0.9);
+				for (let s = 0; s < 3; ++s) { const b = a + s * 2 * PI / 3; if (R > 7 * u) stroke(x + cos(b) * hub * 0.4, y + sin(b) * hub * 0.4, x + cos(b) * hub, y + sin(b) * hub, 0.4, WHITE, 0.95); stroke(x + cos(b) * (hub + 2), y + sin(b) * (hub + 2), x + cos(b) * (r - 1), y + sin(b) * (r - 1), 0.5, CYAN, 0.8); }
+			}
+		}
+		function halt(t) {
+			const high = (base - under() - u) * 0.3, front = percent / 100 * (cols - 1), b = figure();
+			ground(front);
+			for (let x = 0; x <= front; ++x) { const h = max(1, high * min(1, 0.35 + (front - x) / 7 / u)); for (let y = 0; y < h; ++y) light(x, base - y, front - x < 1 ? 1 : h - y < 1.3 ? 0.8 : 0.26, WARN); }
+			for (const x of [cols - side - 6 * u, cols - side - u]) stroke(x, under() - b * 0.7 + 0.8 * u, x, under() - b * 0.32, 0.8 * u, WARN, 0.85 + 0.12 * sin(t * 2));
+		}
+		// From this phone to the PC: it rises from the bottom edge, and light goes up through it.
+		function tide(t) {
+			const surface = base + 1 - percent / 100 * base;
+			for (let x = 0; x < cols; ++x) {
+				const X = x / u, s = surface + (sin(X * 0.17 + t * 2.2) * 1.3 + sin(X * 0.07 - t * 1.4) * 1.2) * u, back = surface - 2.5 * u + (sin(X * 0.13 - t * 1.6) * 1.6 + sin(X * 0.05 + t)) * u;
+				if (percent < 99) point(x, back, 0.5, VIOLET);
+				for (let y = max(0, floor(s)); y <= base; ++y) { const deep = (y - s) / u; light(x, y, max(1 - deep / 1.2, 0.15 + 0.16 * max(0, sin(y / u * 0.55 + t * 5 + sin(X * 0.17))) + 0.25 * exp(-deep / 2)) * 0.88, CYAN); }
+			}
+			for (let i = 0; i < 26; ++i) { const p = (rough(i) + t * (0.12 + 0.2 * rough(i + 40))) % 1, y = base - p * (base - surface + 10 * u); for (let tail = 0; tail < 3; ++tail) point(rough(i + 80) * cols + sin(t + i) * 2, y + tail * 1.4, (0.9 - 0.28 * tail) * min(1, 5 - 5 * p), y < surface ? VIOLET : WHITE); }
+		}
+		// No signal: the last picture tears and goes, snow comes over the glass and thins out until only a few lights are left.
+		function snow(t) {
+			const gone = calm.matches ? 9 : since, thin = 0.36 + 0.64 * exp(-gone / 2.6);
+			if (gone < 2.4) { gain = 1 - gone / 2.4; spiral(t); gain = 1; }
+			for (let y = clipTop; y < min(base, clipEnd); ++y) {
+				const Y = y - t * 5, Y0 = floor(Y), f = Y - Y0, swell = max(0, sin(y / u * 0.14 - t * 0.9)) ** 4 * 0.14;
+				for (let x = 0; x < cols; ++x) { const n = rough(x * 7 + Y0 * 389) * (1 - f) + rough(x * 7 + (Y0 + 1) * 389) * f - 1 + thin * 0.55 + swell; if (n > 0) light(x, y, min(0.6, n * 2.4), DIM); }
+			}
+			ground(0);
+		}
+		const seat = () => ({ y: round(base * 0.5), r: round(min(base * 0.31, cols * 0.15)) });
+		function cross(t) {
+			const bad = view.kind === 'refused', { y, r } = seat(), q = r * 0.72, a = calm.matches ? 9 : since * 5, x = mid + (bad && a < 9 ? sin(since * 30) * 3 * exp(-since * 6) : 0), c = bad ? BAD : DIM;
+			const one = min(1, a) * 2 * q, two = max(0, min(1, a - 1.2)) * 2 * q;
+			stroke(x - q, y - q, x - q + one, y - q + one, 1.1 * u, c, bad ? 1 : 0.85); if (two) stroke(x + q, y - q, x + q - two, y - q + two, 1.1 * u, c, bad ? 1 : 0.85);
+		}
+		// An empty place: no console chosen, or no PC to ask.
+		function vacant(t) { const { y, r } = seat(); ring(mid, y, r, 0.9 * u, DIM, 0.9, 'dash', t * 0.25); if (view.kind === 'none') { ring(mid, y, r * 1.45, 0, VIOLET, 0.5, 'dash', -t * 0.18); ground(0); } }
+		function wait(t) { const { y, r } = seat(); ring(mid, y, r, 0.9 * u, VIOLET, 0.95, 'comet', t * 0.22 % 1); ground(0); }
+		function tick(t) {
+			const { y, r } = seat(), a = calm.matches ? 9 : since, one = max(0, min(1, (a - 0.4) * 6)), two = max(0, min(1, (a - 0.56) * 5)), ax = mid - r * 0.42, ay = y + r * 0.05, bx = mid - r * 0.1, by = y + r * 0.38;
+			ring(mid, y, r, 1.1 * u, OK, 1, 'sweep', a * 2.2);
+			if (one) stroke(ax, ay, ax + (bx - ax) * one, ay + (by - ay) * one, 1.1 * u, OK, 1);
+			if (two) stroke(bx, by, bx + r * 0.55 * two, by - r * 0.7 * two, 1.1 * u, OK, 1);
+			const k = min(1, (a - 0.5) / 1.6); if (k > 0 && k < 1) for (let i = 0; i < 40; ++i) { const b = i * 2.4, far = r * (1.1 + (0.6 + 2.2 * rough(i)) * (1 - (1 - k) ** 3)); point(mid + cos(b) * far * 1.25, y + sin(b) * far + 6 * u * k * k, (1 - k) * 0.95, i % 3 ? OK : WHITE); }
+		}
+		// Over the scene, never touched by its changes: how far it is, or the code.
+		function figures() {
+			const tone = view.kind === 'paused' ? WARN : WHITE, size = round(figure() * (view.figure.length > 2 ? 0.84 : 1)), y = under(), wide = mask('0', size).width; let x = side;
+			for (let i = 0; i < view.figure.length; ++i) { const w = mask(view.figure[i], size).width; glyph(i, view.figure[i], x + (wide - w) / 2, y, size, tone, 1); x += wide; }
+			glyph(9 + view.figure.length, '%', x + 1.5 * u, y, round(size * 0.5), tone, 0.9);
+			firmEnd = y + 2;
+		}
+		function typed() {
+			const n = max(6, view.text.length), slot = min(12 * u, (cols - 4 * u) / n, (middle - 5.5 * u) / 0.504), size = floor(slot * 1.4), start = (cols - slot * n) / 2, y = round(middle + size * 0.36);
+			const shake = view.tone === BAD && !calm.matches ? sin(since * 38) * 3 * u * exp(-since * 6) : 0;
+			let fresh = 0;
+			for (let i = 0; i < n; ++i) {
+				const x = start + slot * i, char = view.text[i], here = view.caret === i;
+				if (char) { if ((written[i] || {}).text !== char) fresh = x + slot / 2; glyph(i, char, x + (slot - mask(char, size).width) / 2 + shake, y, size, view.tone || WHITE, 1); } else if (written[i]) written[i].text = '';
+				stroke(x + u, y + 4 * u, x + slot - 2 * u, y + 4 * u, here ? 0.6 : 0.3, here ? CYAN : char ? view.tone || VIOLET : DIM, here ? 0.8 + 0.2 * cos(wall * 3) : 0.8);
+			}
+			if (fresh && !calm.matches && ripples.length < 2) ripples.push({ x: fresh, y: middle, c: VIOLET, age: 0, soft: 0.5 });
+			firmTop = y - size; firmEnd = y + 6 * u;
+		}
+		function count() {
+			const text = String(view.seconds), size = floor(min(middle * 0.9, 30 * u)), wide = mask('0', size).width, x = mid + 0.5 - wide * text.length / 2, r = size * 0.95;
+			for (let i = 0; i < text.length; ++i) glyph(i, text[i], x + i * wide + (wide - mask(text[i], size).width) / 2, middle + size * 0.36, size, WARN, 1);
+			if (r < middle - 2) { ring(mid, middle, r, 0.1, DIM, 0.4); ring(mid, middle, r, 0.5 * u, WARN, 0.8, 'sweep', view.seconds / view.of); }
+			firmTop = middle - size; firmEnd = middle + size;
+		}
+		function lamps(t) {
+			for (let i = 0; i < 3; ++i) {
+				const x = mid + (i - 1) * lampStep, state = view.lamps[i], r = 2.3 * u, q = r * 0.75, c = view.kind === 'off' ? DIM : WARN;
+				if (state === 'available') dome(x, lampY, r, OK, 1.05);
+				else if (state === 'unavailable') { stroke(x - q, lampY - q, x + q, lampY + q, 0.33 * u, c, 1); stroke(x - q, lampY + q, x + q, lampY - q, 0.33 * u, c, 1); }
+				else ring(x, lampY, r - 0.2 * u, 0.27 * u, state === 'checking' ? CYAN : DIM, state === 'checking' ? calm.matches ? 0.95 : 0.65 + 0.35 * sin(t * 4 - i) : 0.85);
+			}
+		}
+
+		// What each state shows. More than one scene: they take turns, and the line that rolls down brings the next.
+		const PLAY = { dark: [], code: [rings, spiral], count: [], ready: [spiral, rings, hour], partly: [rings, hour], search: [search], sending: [wave], installing: [reels], paused: [halt], upload: [tide], off: [snow], lost: [snow], none: [vacant], waiting: [wait], done: [tick], refused: [cross] };
+		const OVER = { code: typed, count, sending: figures, installing: figures, paused: figures, upload: figures, off: cross, lost: vacant };
+		const FIGURES = ['sending', 'installing', 'upload', 'paused'], BUSY = ['sending', 'installing', 'upload'], TURN = 17, ROLL = 2.6;
+		// Work never rests. Any other picture that nobody touches moves for a while, then stands still, and so does the phone.
+		// Where scenes take turns, the next one still comes every 40 s and moves for a moment; after 4 minutes nothing does.
+		const LASTS = { ready: 45, partly: 45, code: 45, search: 240 }, STILL = 40, END = 240;
+
+		function picture() {
+			const t = calm.matches ? 2.4 : clock, scenes = PLAY[view.kind], over = OVER[view.kind], cut = band < 0 ? 0 : max(0, min(rows, floor(band)));
+			// Nothing of a scene or of what passes over it reaches the lights of the services.
+			const end = lampStep ? base + 2 : rows;
+			goal.fill(0);
+			if (scenes.length) { clipTop = cut; clipEnd = end; scenes[turn](t); if (cut) { clipTop = 0; clipEnd = min(cut, end); scenes[coming](t); } }
+			clipTop = 0; clipEnd = rows; firmTop = firmEnd = 0;
+			if (over) over(t);
+			for (const p of ripples) { const far = p.age * 46 * u; for (let y = 0; y < end; ++y) for (let x = 0; x < cols; ++x) { const dx = x - p.x, dy = y - p.y, d = (sqrt(dx * dx + dy * dy) - far) / u; if (d > -2.5 && d < 1.2) light(x, y, (1 - p.age / 1.3) * p.soft * 0.8 * (d > 0 ? 1 - d / 1.2 : 1 + d / 2.5), p.c); } }
+			// The tape: a band that rolls down now and then, and a picture that takes a moment to find its place when the state changes. Figures move by one dot at most.
+			const jump = calm.matches ? 0 : exp(-found * (view.kind === 'off' || view.kind === 'lost' ? 2 : 6));
+			for (let y = 0; y < rows; ++y) {
+				const d = band < 0 ? 9 : abs(y - band) / 2.4 / u;
+				slip[y] = y >= end ? 0 : (jump > 0.03 ? (sin(y * 0.31 / u + found * 9) + sin(y * 1.27 / u)) * 2.4 * u * jump : 0) + (d < 1 ? sin(y * 1.1 + wall * 5) * 2.2 * (1 - d) : 0);
+				if (y >= firmTop && y < firmEnd) slip[y] = max(-1, min(1, slip[y]));
+				if (d < 1 && y < end) for (let x = 0; x < cols; ++x) light(x, y, (1 - d) * (0.2 + 0.4 * rough((x >> 1) + (y * 3 + floor(band)) * 37)), DIM);
+			}
+			if (lampStep) lamps(t);
+		}
+
+		function step(time) {
+			frame = 0;
+			if (!cols) return;
+			// Too soon: a screen of 120 a second gets every second one.
+			if (last && time - last < asked - 7) { hold(asked - time + last); return; }
+			// Here and not in the listener below: a frame may come before it, and would be the last one.
+			if (calm.matches) { pace = turn = ripples.length = 0; band = -1; }
+			const began = performance.now(), still = calm.matches, work = BUSY.includes(view.kind), scenes = PLAY[view.kind], quiet = (time - stirred) / 1000;
+			const dt = last ? min(0.1, (time - last) / 1000) : 1 / 60, drag = (k) => 1 - exp(-dt * k);
+			if (last && !still) keepUp(time - last); last = time;
+			since += dt; found += dt; wall += dt;
+			if (!still && !work && band < 0 && scenes.length > 1) {
+				if (time < until) { if (wall - turned > TURN) roll((turn + 1) % scenes.length); }
+				// The first scene is the one that is left standing: the clock would soon be wrong.
+				else if (quiet > END) { if (turn) roll(0); }
+				else if (time > until + STILL * 1000) { until = time + (ROLL + 3) * 1000; roll((turn + 1) % scenes.length); }
+			}
+			const want = still || !work && time > until ? 0 : view.kind === 'sending' ? 0.55 + 0.45 * speed : work || view.kind === 'search' ? 1 : 0.6;
+			pace += (want - pace) * drag(3.5); if (abs(want - pace) < 0.005) pace = want;
+			clock += dt * pace;
+			speed += ((view.speed || 0.4) - speed) * drag(2.5);
+			const target = view.percent || 0; percent = still ? target : glide > 0 ? min(target, percent + glide * dt) : max(target, percent + glide * dt);
+			for (let i = ripples.length; i--;) if ((ripples[i].age += dt) > 1.3 || still) ripples.splice(i, 1);
+			if (band >= 0 && (band += dt * rows / ROLL) > rows + 6) { band = -1; turn = coming; turned = wall; }
+			picture();
+			const moving = settle(still, drag(26), drag(10), drag(14), drag(6.5));
+			paint();
+			script += performance.now() - began;
+			if (still) last = 0;
+			// 30 a second while this phone sends a file: the next file is started from here too.
+			else if (moving || pace || ripples.length || band >= 0 || percent !== target || since < 2.5 || wall - wrote < 0.6) ask([0, 33, 66, 66][(work || since < 1.5 || ripples.length ? 0 : quiet < 15 ? 1 : 2) + (level > 2 || view.kind === 'upload')], began);
+			else { last = 0; if (scenes.length > 1 && quiet < END) ask(min(until + STILL * 1000 - time, scenes[turn] === hour ? 60000 - Date.now() % 60000 : 1e9) + 20); }
+		}
+		function roll(to) { coming = to; band = 0; }
+		// The next frame: at once, or after a pause in which nothing is asked of the screen. None while nobody can see it.
+		function ask(ms, from) {
+			asked = max(view.kind === 'upload' ? 33 : 16.7, ms); // here too: each file's progress wakes it
+			if (document.hidden || scrollY > covered) { clearTimeout(nap); last = 0; } else hold(ms - (from ? performance.now() - from : 0));
+		}
+		function hold(ms) { clearTimeout(nap); if (ms > 20) nap = setTimeout(go, ms - 6); else go(); }
+		function go() { if (!frame) frame = requestAnimationFrame(step); }
+		function wake() { ask(0); }
+		function stir() { stirred = performance.now(); until = stirred + (LASTS[view.kind] || 15) * 1000; wake(); }
+		// Every light goes towards what was asked, read through the slip of its row and the ripples that pass, and becomes one pixel of the small picture.
+		function settle(still, up, red, green, blue) {
+			const px = image.data, right = cols - 1; let moving = false;
+			for (let y = 0, i = 0, o = 0; y < rows; ++y) {
+				const n = lampStep && y > base ? 0 : ripples.length, shift = round(slip[y]), fringe = abs(slip[y]) > 0.4 ? 1 : 0, dim = min(1, 0.1 + y / 9 / u, (rows - y) / 4 / u);
+				for (let x = 0; x < cols; ++x, i += 3, o += 4) {
+					let sx = x - shift, sy = y, boost = 1;
+					for (let q = 0; q < n; ++q) {
+						const p = ripples[q], dx = x - p.x, dy = y - p.y, d = sqrt(dx * dx + dy * dy) + 0.01, near = 1 - abs(d - p.age * 46 * u) / 6 / u;
+						if (near > 0) { const push = near * (1 - p.age / 1.3) * p.soft; sx -= round(dx / d * push * 4 * u); sy -= round(dy / d * push * 4 * u); boost += push * 0.6; }
+					}
+					if (sx < 1 || sx >= right || sy < 0 || sy >= rows) { sx = x; sy = y; if (shift) boost = 0; }
+					const at = (sy * cols + sx) * 3, r = goal[fringe && sx < right ? at + 3 : at] * boost, gr = goal[at + 1] * boost, b = goal[fringe && sx ? at - 1 : at + 2] * boost;
+					if (still) { lit[i] = r; lit[i + 1] = gr; lit[i + 2] = b; } else {
+						const a = r - lit[i], c = gr - lit[i + 1], e = b - lit[i + 2];
+						lit[i] += a * (a > 0 ? up : red); lit[i + 1] += c * (c > 0 ? up : green); lit[i + 2] += e * (e > 0 ? up : blue);
+						if (a > 0.01 || a < -0.01 || c > 0.01 || c < -0.01 || e > 0.01 || e < -0.01) moving = true;
+					}
+					// The strongest go towards white, as far as their colour is pale; the unlit ones keep the faint violet of the matrix, less at the edges.
+					const R = lit[i], G = lit[i + 1], B = lit[i + 2], peak = R > G ? R > B ? R : B : G > B ? G : B, k = 255 * (0.86 + 0.14 * peak), hot = peak > 0.7 ? (peak - 0.7) * 200 * min(R, G, B) / peak : 0, off = dim * max(0, 1 - peak);
+					px[o] = 15 * off + R * k + hot; px[o + 1] = 13 * off + G * k + hot; px[o + 2] = 32 * off + B * k + hot;
+				}
+			}
+			return moving;
+		}
+		// The small picture made large twice: as sharp squares under the glass, and soft over it for the glow.
+		function paint() {
+			const w = cols * P, h = rows * P;
+			dots.putImageData(image, 0, 0); halo.drawImage(dots.canvas, 0, 0, halo.canvas.width, halo.canvas.height);
+			g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.drawImage(dots.canvas, offX, offY, w, h); g.drawImage(glass.canvas, 0, 0);
+			g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.34; g.imageSmoothingEnabled = true; g.drawImage(halo.canvas, offX, offY, w, h);
+		}
+		// Where more than half of the frames come late for a second, the picture gets coarser, then its dots larger, then the rate lower. It never goes back
+		// up in the same visit. 30 a second, steadily and with little work, is only a phone that saves battery. What has kept up is given three seconds of doubt.
+		let frames = 0, late = 0, even = 0, spent = 0, script = 0, doubt = 2;
+		function keepUp(ms) {
+			if (since < 0.6) return;
+			++frames; spent += min(250, ms); if (ms > asked * 1.28) ++late; if (abs(ms - 33.3) < 5) ++even;
+			if (frames < 24 && spent < 1000) return;
+			doubt = late > frames / 2 && (even < frames * 0.8 || script > frames * 8) ? doubt + 1 : 0;
+			frames = late = even = spent = script = 0;
+			if (doubt > 2 && level < 3) { doubt = 2; ++level; resize(); }
+		}
+
+		function show(next) {
+			const lamps = next.lamps || view.lamps, other = next.kind !== view.kind, changed = other || next.text !== view.text || next.tone !== view.tone;
+			// The same job goes on: its number stays where it is and only changes colour.
+			const goes = FIGURES.includes(next.kind) && FIGURES.includes(view.kind) && next.id === view.id;
+			const same = !changed && String(lamps) === String(view.lamps) && next.id === view.id && next.percent === view.percent && next.speed === view.speed && next.seconds === view.seconds && next.caret === view.caret;
+			if (next.id !== view.id) percent = 0;
+			// The PC tells once a second: the light goes the way in that second. An upload is told more often.
+			glide = ((next.percent || 0) - percent) / (next.kind === 'upload' ? 0.3 : 1);
+			if (changed) since = 0;
+			if (other) { found = turn = frames = late = even = spent = script = 0; doubt = 2; turned = wall; band = -1; if (!goes) written.length = 0; }
+			view = { ...next, lamps, figure: String(round(next.percent || 0)) };
+			if (changed) stir(); else if (!same) wake();
+		}
+		function ripple(x, y, hue, soft) { if (!calm.matches && cols && ripples.length < 4) ripples.push({ x: x * cols, y: y * rows, c: COLOURS[hue], age: 0, soft: soft || 1 }); stir(); }
+		// The spiral is the icon itself, read once: what is darker than its night stays unlit.
+		const icon = document.querySelector('.brand img');
+		icon.decode().then(() => {
+			const size = 128, c = layer(size, size); c.drawImage(icon, 0, 0, size, size);
+			const d = c.getImageData(0, 0, size, size).data, rgb = new Float32Array(size * size * 3);
+			for (let i = 0; i < size * size; ++i) { const r = d[i * 4] / 255, v = d[i * 4 + 1] / 255, b = d[i * 4 + 2] / 255, k = max(0, min(1, (max(r, v, b) - 0.4) * 2)) * d[i * 4 + 3] / 255; rgb[i * 3] = r * k; rgb[i * 3 + 1] = v * k; rgb[i * 3 + 2] = b * k; }
+			disc = { size, rgb }; wake();
+		}).catch(() => { /* the other scenes take its turn */ });
+		for (const id of ['login-stage', 'app-stage']) $(id).addEventListener('pointerdown', (event) => { const b = canvas.getBoundingClientRect(); ripple((event.clientX - b.left) / b.width, (event.clientY - b.top) / b.height, 'violet', 0.7); });
+		// The names under the lights too: they fill in later and push the sheet down.
+		const sizes = new ResizeObserver(() => resize()); sizes.observe(canvas); sizes.observe($('services'));
+		// A phone may throw painted canvases away while the page is out of sight.
+		const back = () => { if (document.hidden) wake(); else { resize(true); stir(); } };
+		document.addEventListener('visibilitychange', back);
+		addEventListener('pageshow', back);
+		addEventListener('scroll', wake, { passive: true });
+		calm.addEventListener('change', stir);
+		return { show, ripple, canvas, resize, BAD };
+	})();
+
+	// ---- Motion: one spring, only on transform and opacity ------------------
+	const SPRING = Array.from({ length: 30 }, (_, i) => { const t = i / 29; return t === 1 ? 0 : Math.exp(-6.4 * t) * (Math.cos(7.2 * t) + 0.89 * Math.sin(7.2 * t)); });
+	function move(node, from, ms, origin) {
+		if (calm.matches || !node.animate) return null;
+		const { x = 0, y = 0, scale = 1, fade = 1 } = from;
+		return node.animate(SPRING.map((p, i) => ({ transform: `translate(${x * p}px, ${y * p}px) scale(${1 + (scale - 1) * p})`, opacity: Math.min(1, fade + (1 - fade) * i / 8), transformOrigin: origin || '50% 50%' })), { duration: ms || 560 });
+	}
+	const put = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 	function el(tag, cls, text) {
 		const node = document.createElement(tag);
 		if (cls) node.className = cls;
@@ -19,12 +545,40 @@
 		return node;
 	}
 
-	function bytes(n) {
-		const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-		let i = 0;
-		while (n >= 1024 && i < units.length - 1) { n /= 1024; ++i; }
-		return (i ? n.toFixed(1) : n) + ' ' + units[i];
+	// Rows are updated in place by id. The ones that stay slide to their new place, new ones arrive, old ones leave.
+	function fillList(list, empty, items, make, update) {
+		const rows = list.rows || (list.rows = new Map());
+		const ids = items.map((item) => item.id), same = ids.length === rows.size && [...rows.keys()].every((id, i) => id === ids[i]);
+		const lively = !same && !crowd && items.length <= 30 && list.offsetParent && list.filled, before = new Map();
+		if (lively) for (const [id, row] of rows) before.set(id, row.offsetTop);
+		if (!same) {
+			for (const [id, row] of [...rows]) if (!ids.includes(id)) {
+				rows.delete(id);
+				if (!lively || calm.matches) { row.remove(); continue; }
+				row.inert = true; row.style.cssText = `position:absolute;left:0;right:0;top:${before.get(id)}px`;
+				row.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-28px)' }], { duration: 240, easing: 'ease-in', fill: 'forwards' }).onfinish = () => row.remove();
+			}
+			const next = new Map();
+			items.forEach((item) => { const row = rows.get(item.id) || make(item); next.set(item.id, row); });
+			let at = null; for (const row of [...next.values()].reverse()) { if (row.parentNode !== list || row.nextSibling !== at) list.insertBefore(row, at); at = row; }
+			list.rows = next;
+		}
+		items.forEach((item) => update(list.rows.get(item.id), item));
+		if (lively) for (const [id, row] of list.rows) { const was = before.get(id); if (was === undefined) move(row, { y: -26, fade: 0 }); else if (was !== row.offsetTop) move(row, { y: was - row.offsetTop }); }
+		empty.hidden = items.length > 0;
+		list.filled = true;
 	}
+
+	// ---- Talking to the PC ---------------------------------------------------
+	let csrf = '', timer = 0, countdown = 0, locked = null, misses = 0, heard = 0, loading = false, lastState = null, ftpDirTouched = false, bestSpeed = 0, noticeTimer = 0;
+	// Looking for a PC that does not answer when the page opens: the timer of the next try, and which try counts.
+	let again = 0, attempt = 0;
+	// A set of many files: its rows come and go without motion, which would hold up the files themselves.
+	let crowd = false, sets = Promise.resolve();
+	const STILL = 5000; // an upload that has not moved for this long has stopped, if the PC says nothing either
+	let upload = null, flash = null, flashTimer = 0, underWay = null, soon = 0, touched = { x: innerWidth / 2, y: innerHeight };
+	const chosen = new Set();
+	addEventListener('pointerdown', (event) => { touched = { x: event.clientX, y: event.clientY }; }, { passive: true });
 
 	// The PC takes only a few connections at once. When that is why it said no:
 	// what to do about it, in the phone's language. Otherwise empty.
@@ -43,29 +597,36 @@
 			options.headers['X-OrbisLink-CSRF'] = csrf;
 			options.body = JSON.stringify(body);
 		}
-		const response = await fetch(path, options);
-		let data = {};
-		try { data = await response.json(); } catch (e) { /* empty body */ }
-		if (response.status === 401 && path !== '/api/login') showLogin();
+		// A PC that left the network says nothing for minutes. An order is not cut short: it may have been taken.
+		const stop = new AbortController(), limit = body === undefined ? setTimeout(() => stop.abort(), 4000) : 0;
+		options.signal = stop.signal;
+		let response, data = {};
+		try {
+			response = await fetch(path, options);
+			try { data = await response.json(); } catch (e) { if (response.status === 200) throw e; /* else an empty body */ }
+		} finally { clearTimeout(limit); }
+		if (response.status === 401 && path !== '/api/session') showLogin(); // start() sees to that one
 		return { status: response.status, data };
 	}
-
 	// A line over the page for a few seconds, wherever it is scrolled to.
 	function tell(message) {
 		clearTimeout(noticeTimer);
-		$('notice').textContent = message;
-		$('notice').hidden = !message;
+		const node = $('notice'), fresh = message && node.hidden;
+		node.textContent = message;
+		node.hidden = !message;
+		if (fresh) move(node, { y: 36, scale: 0.94, fade: 0 }, 520);
 		if (message) noticeTimer = setTimeout(() => tell(''), 6000);
 	}
-
 	// A tap that the PC refused never passes in silence.
 	async function act(path, body) {
 		const { status, data } = await api(path, body).catch(() => ({ status: 0, data: {} }));
 		const done = status >= 200 && status < 300;
-		tell(done || status === 401 ? '' : busy(status, data) || data.error || 'The PC did not answer.');
+		tell(done || status === 401 ? '' : busy(status, data) || own(data.error) || say('noAnswer'));
 		return done;
 	}
+	const order = (body) => act('/api/queue', body).then(refresh);
 
+	// ---- Pairing ---------------------------------------------------------------
 	function showLogin(message) {
 		clearInterval(timer);
 		timer = 0;
@@ -73,246 +634,448 @@
 		$('app').hidden = true;
 		$('login').hidden = false;
 		tell('');
+		field.show({ kind: 'dark' });
+		$('login-stage').prepend(field.canvas);
 		$('login-error').textContent = message || '';
-		$('code').focus();
+		$('code').focus({ preventScroll: true });
+		field.resize();
+		drawCode();
 	}
-
-	function showApp() {
-		$('login').hidden = true;
-		$('app').hidden = false;
-		if (!timer) timer = setInterval(refresh, 1000);
-		refresh();
+	function drawCode(tone) {
+		const input = $('code');
+		if (locked && !input.value) return;
+		field.show({ kind: 'code', text: input.value.slice(0, 8), caret: document.activeElement === input && !tone ? input.selectionStart : -1, tone });
 	}
+	for (const name of ['input', 'focus', 'blur', 'keyup', 'click']) $('code').addEventListener(name, (event) => { if (!$('login').hidden && (name === 'input' || !$('login-error').textContent)) { if (name === 'input') $('login-error').textContent = ''; drawCode(); } });
+	// The keyboard takes half of the screen: the glass gives way so that the button stays in sight.
+	if (window.visualViewport) visualViewport.addEventListener('resize', () => { const high = visualViewport.height * visualViewport.scale, keys = innerHeight - high > 120; $('login').style.minHeight = keys ? high + 'px' : ''; $('login').classList.toggle('typing', keys && high < 450); });
 
-	async function start() {
-		const { status, data } = await api('/api/session');
-		if (status === 200) {
-			csrf = data.csrf;
-			showApp();
-		} else {
-			showLogin(busy(status, data));
+	function lock(seconds) {
+		locked = { until: Date.now() + seconds * 1000, of: seconds };
+		$('login-error').textContent = say('locked', { n: seconds });
+		$('code').value = '';
+		count();
+	}
+	function count() {
+		clearTimeout(countdown);
+		const rest = locked.until - Date.now();
+		if (rest > 0) {
+			if (!$('login').hidden && !$('code').value) field.show({ kind: 'count', seconds: Math.ceil(rest / 1000), of: locked.of });
+			countdown = setTimeout(count, rest % 1000 + 10);
+			return;
 		}
+		locked = null;
+		if (!$('login').hidden) { $('login-error').textContent = say('unlocked'); drawCode(); }
 	}
 
 	$('login-form').addEventListener('submit', async (event) => {
 		event.preventDefault();
 		const code = $('code').value.trim();
-		const response = await fetch('/api/login', {
-			method: 'POST', credentials: 'same-origin',
-			headers: { 'Content-Type': 'application/json', 'X-OrbisLink-Request': '1' },
-			body: JSON.stringify({ code }),
-		});
-		let data = {};
-		try { data = await response.json(); } catch (e) { /* empty */ }
+		clearTimeout(again); again = 0; ++attempt; // what an earlier try finds no longer counts
+		const stop = new AbortController(), limit = setTimeout(() => stop.abort(), 10000);
+		let response, data = {};
+		try {
+			response = await fetch('/api/login', {
+				method: 'POST', credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json', 'X-OrbisLink-Request': '1' },
+				body: JSON.stringify({ code }), signal: stop.signal,
+			});
+			try { data = await response.json(); } catch (e) { if (response.status === 200) throw e; /* else an empty body */ }
+		} catch (e) { $('login-error').textContent = say('sayLost') + '.'; startLater(); return; } finally { clearTimeout(limit); }
 		if (response.status === 200) {
 			csrf = data.csrf;
 			$('code').value = '';
+			clearTimeout(countdown); locked = null;
 			showApp();
-		} else if (response.status === 429) {
-			$('login-error').textContent = 'Too many wrong codes. Try again in ' + (data.retryAfter || 30) + ' s.';
-		} else if (response.status === 401) {
-			$('login-error').textContent = 'Wrong code' + (data.attemptsLeft ? ' (' + data.attemptsLeft + ' tries left before a pause).' : '.');
-		} else {
-			$('login-error').textContent = busy(response.status, data) || data.error || 'Pairing failed.';
+			field.ripple(0.5, 0.5, 'ok');
+			return;
 		}
+		if (response.status === 429) { lock(data.retryAfter || 30); return; }
+		$('login-error').textContent = response.status === 401
+			? (data.attemptsLeft === 1 ? say('lastTry') : data.attemptsLeft ? say('triesLeft', { n: data.attemptsLeft }) : say('wrong'))
+			: busy(response.status, data) || own(data.error) || say('pairFailed');
+		$('code').select();
+		drawCode(field.BAD);
 	});
 
 	$('logout').addEventListener('click', async () => {
-		// Refused, this device is still paired: the page stays.
+		// Refused, this phone is still paired: the page stays.
 		if (await act('/api/logout', {})) showLogin();
 	});
 
-	$('pause').addEventListener('click', async () => {
-		const paused = lastState && lastState.app && lastState.app.queuePaused;
-		await act('/api/queue', { action: paused ? 'resume' : 'pause' });
+	// ---- The page ----------------------------------------------------------------
+	function showApp() {
+		const from = $('login').hidden ? null : document.querySelector('#login .sheet').getBoundingClientRect().top;
+		document.activeElement.blur();
+		$('login').hidden = true;
+		$('app').hidden = false;
+		field.show({ kind: 'dark', lamps: [] });
+		$('app-stage').append(field.canvas);
+		field.resize();
+		scrollTo(0, 0);
+		const sheet = document.querySelector('#app .sheet');
+		move(sheet, { y: from === null ? 90 : from - sheet.getBoundingClientRect().top }, 760);
+		move($('dock'), { y: 120 }, 760);
+		if (!timer) timer = setInterval(refresh, 1000);
 		refresh();
+	}
+
+	async function start() {
+		clearTimeout(again); again = 0;
+		const mine = ++attempt, { status, data } = await api('/api/session').catch(() => ({ status: 0, data: {} }));
+		if (mine !== attempt) return;
+		if (status === 200) { csrf = data.csrf; $('code').value = ''; showApp(); return; }
+		const message = status === 401 ? '' : status ? busy(status, data) : say('sayLost') + '.';
+		// Shown once: a code being typed is left alone.
+		if ($('login').hidden) showLogin(message); else put($('login-error'), message);
+		if (status !== 401) startLater();
+	}
+	// This phone may be paired: the PC is asked again until it says.
+	function startLater() { again = setTimeout(() => { if (!document.hidden) start(); }, 2000); }
+
+	const tabs = [0, 1, 2].map((i) => $('tab-' + i));
+	let tab = -1;
+	function openTab(n, focus) {
+		if (n === tab) return;
+		const from = tab; tab = n;
+		tabs.forEach((button, i) => { button.setAttribute('aria-selected', i === n); button.tabIndex = i === n ? 0 : -1; $('panel-' + i).hidden = i !== n; });
+		document.querySelector('.thumb').style.transform = `translateX(${n * 100}%)`;
+		if (from >= 0) move($('panel-' + n), { x: n > from ? 44 : -44, fade: 0 }, 520);
+		if (focus) tabs[n].focus();
+	}
+	tabs.forEach((button, i) => {
+		button.addEventListener('click', () => openTab(i));
+		button.addEventListener('keydown', (event) => { const by = { ArrowRight: 1, ArrowLeft: 2 }[event.key]; if (by) { event.preventDefault(); openTab((i + by) % 3, true); } });
 	});
 
-	function taskItem(task, finished) {
-		const li = el('li', 'task state-' + task.state);
-		const head = el('div', 'task-head');
-		const words = el('div');
-		words.appendChild(el('div', 'task-title', task.title || task.id));
-		const meta = [task.stateLabel || task.state];
-		if (!finished) {
-			if (task.percent > 0) meta.push(Math.round(task.percent) + '%');
-			if (task.speedText) meta.push(task.speedText);
-			if (task.etaText) meta.push(task.etaText);
+	// Something that has just happened holds the glass for a moment, then the work goes on.
+	function hold(kind) {
+		flash = kind;
+		clearTimeout(flashTimer);
+		flashTimer = setTimeout(() => { flash = null; now(); }, 2800);
+		now();
+	}
+	const UNIT = { B: 1, KB: 1024, MB: 1048576, GB: 1073741824 };
+	function speedOf(text) { const m = /([\d.,]+)\s*([KMG]?B)/.exec(text || ''); return m ? parseFloat(m[1].replace(',', '.')) * UNIT[m[2]] : 0; }
+
+	// For how long the upload under way has not moved, in ms.
+	const still = () => upload ? performance.now() - upload.moved : 0;
+
+	// What is happening now: said in the heading, drawn in the lights. The same facts for both.
+	function now() {
+		if ($('app').hidden || !lastState && !misses) return;
+		const app = (lastState && lastState.app) || {}, queue = app.queue || [], active = queue.find((t) => t.active) || queue.find((t) => t.percent > 0);
+		const lamps = ['remotePlay', 'ftp', 'installer'].map((key) => ((app.services || {})[key] || {}).state || 'unknown');
+		const lost = misses > 1, none = !(app.console || {}).name && !(app.console || {}).address;
+		let key, view, more = '';
+		if (upload && !(lost && still() >= STILL)) { key = upload.percent < 100 || crowd ? 'sayUpload' : 'saySaving'; view = { kind: 'upload', percent: upload.percent, id: upload }; more = soon ? say('andMore', { name: upload.name, n: soon }) : upload.name; }
+		else if (flash === 'refused') { key = 'sayRefused'; view = { kind: 'refused' }; }
+		else if (flash === 'arrived') { key = 'arrived'; view = { kind: 'done' }; }
+		else if (lost) { key = 'sayLost'; more = say('sayLostMore'); view = { kind: 'lost' }; }
+		else if (app.queuePaused) { key = 'sayPaused'; view = active ? { kind: 'paused', percent: active.percent, id: active.id } : { kind: 'waiting' }; }
+		else if (active) {
+			const pace = speedOf(active.speedText); bestSpeed = Math.max(bestSpeed, pace);
+			key = { installing: 'sayInstalling', validating: 'sayValidating' }[active.state] || 'saySending';
+			view = { kind: active.state === 'installing' ? 'installing' : 'sending', percent: active.percent, id: active.id, speed: pace ? pace / bestSpeed : 0.1 };
 		}
-		if (task.sizeText) meta.push(task.sizeText);
-		words.appendChild(el('div', 'task-meta', meta.join(' · ')));
-		if (task.message) words.appendChild(el('div', 'task-meta', task.message));
-		head.appendChild(words);
-		const actions = el('div', 'task-actions');
-		actions.appendChild(el('span', 'tag', task.install ? 'install' : 'FTP'));
-		if (!finished) {
-			const cancel = el('button', 'ghost small', 'Cancel');
-			cancel.addEventListener('click', () => act('/api/queue', { action: 'cancel', id: task.id }).then(refresh));
-			actions.appendChild(cancel);
-		} else if (task.state === 'error' || task.state === 'cancelled') {
-			const retry = el('button', 'ghost small', 'Retry');
-			retry.addEventListener('click', () => act('/api/queue', { action: 'retry', id: task.id }).then(refresh));
-			actions.appendChild(retry);
+		else if (flash === 'done') { key = 'sayDone'; view = { kind: 'done' }; }
+		else if (app.waitingForInstaller) { key = 'sayInstaller'; view = { kind: 'waiting' }; }
+		else if (queue.length) { key = 'sayPending'; view = { kind: 'waiting' }; }
+		else if (none) { key = 'sayNone'; view = { kind: 'none' }; }
+		else if (lamps.includes('checking')) { key = 'sayChecking'; view = { kind: 'search' }; }
+		else if (!lamps.includes('available')) { key = 'sayOff'; more = say('sayOffMore'); view = { kind: 'off' }; }
+		else { const partly = lamps.includes('unavailable'); key = partly ? 'sayPartly' : 'sayReady'; view = { kind: partly ? 'partly' : 'ready' }; }
+		field.show({ ...view, lamps: lost ? ['unknown', 'unknown', 'unknown'] : lamps });
+
+		if (!more && ['sayPartly', 'sayOff'].includes(key)) more = [...new Set(['remotePlay', 'ftp', 'installer'].map((k) => (app.services || {})[k]).filter((s) => s && s.state === 'unavailable' && s.hint).map((s) => own(s.hint)))].join(' ');
+		if ($('status').textContent !== say(key)) {
+			$('status').textContent = say(key);
+			if ($('status').said) move($('status'), { y: 14, fade: 0 }, 480);
+			$('status').said = true;
+			// Spoken once for each change, never for the figures.
+			$('live').textContent = say(key) + (view.kind === 'upload' ? ': ' + upload.name : active && !lost ? ': ' + active.title : '');
 		}
-		head.appendChild(actions);
-		li.appendChild(head);
-		if (!finished) {
-			const bar = el('div', 'bar');
-			const fill = el('div');
-			fill.style.width = Math.max(0, Math.min(100, task.percent || 0)) + '%';
-			bar.appendChild(fill);
-			li.appendChild(bar);
-		}
+		put($('status-more'), more); $('status-more').hidden = !more;
+		// While it waits, how to turn the installer on says more than the queue's own reason, and often the same.
+		const installer = (app.services || {}).installer || {}, reason = app.waitingForInstaller && installer.state !== 'available' && installer.hint || app.pauseReason;
+		put($('pause-reason'), own(reason)); $('pause-reason').hidden = !reason || !app.queuePaused && !app.waitingForInstaller || !!upload;
+		put($('pause'), say(app.queuePaused ? 'resume' : 'pause'));
+		$('pause').classList.toggle('plain', !queue.length && !app.queuePaused);
+		$('app').classList.toggle('lost', lost);
+		if (lost) for (const li of $('services').children) { li.className = 'unknown'; put(li.lastElementChild, say('unknown')); }
+	}
+
+	$('pause').addEventListener('click', () => order({ action: lastState && lastState.app && lastState.app.queuePaused ? 'resume' : 'pause' }));
+
+	function bar() {
+		const node = el('div', 'bar'), fill = el('span');
+		node.setAttribute('role', 'progressbar'); node.setAttribute('aria-valuemin', 0); node.setAttribute('aria-valuemax', 100);
+		node.append(fill);
+		node.set = (percent, name) => { const p = Math.max(0, Math.min(100, percent || 0)); node.setAttribute('aria-valuenow', Math.round(p)); node.setAttribute('aria-label', name); fill.style.transform = `scaleX(${p / 100})`; };
+		return node;
+	}
+	function makeTask(task) {
+		const li = el('li'), words = el('div'), meta = el('div', 'task-meta'), button = el('button', 'button plain');
+		li.parts = { lamp: el('span', 'lamp'), title: el('div', 'title'), state: el('span', 'state'), size: el('span'), way: el('span'), speed: el('span'), eta: el('span'), message: el('div', 'task-meta message'), button, progress: el('div', 'progress'), bar: bar(), percent: el('b') };
+		const p = li.parts;
+		const pace = el('span', 'pace'); pace.append(p.speed, p.eta);
+		meta.append(p.state, p.way, p.size, pace);
+		words.append(p.title, meta, p.message);
+		p.progress.append(p.bar, p.percent);
+		li.append(p.lamp, words, button, p.progress);
+		button.addEventListener('click', () => { button.disabled = true; order({ action: button.action, id: task.id }).then(() => { button.disabled = false; }); });
 		return li;
 	}
-
-	function fillList(list, empty, items, render) {
-		list.replaceChildren(...items.map(render));
-		empty.hidden = items.length > 0;
+	function updateTask(li, task) {
+		const p = li.parts, paused = lastState.app.queuePaused, finished = ['completed', 'error', 'cancelled'].includes(task.state), moving = task.active && !paused;
+		li.className = `task state-${task.state}${task.active ? ' active' : ''}${moving ? ' moving' : ''}${task.active && paused ? ' is-paused' : ''}`;
+		p.lamp.className = 'lamp' + (task.active || task.state === 'completed' ? ' on' : task.state === 'error' || task.state === 'cancelled' ? ' no' : '');
+		put(p.title, task.title || task.id);
+		put(p.state, say(task.state));
+		put(p.way, task.state === 'installing' ? '' : say(task.install ? 'toInstall' : 'overFtp'));
+		put(p.size, number(task.sizeText || ''));
+		put(p.speed, finished ? '' : number(figure(task.speedText)));
+		put(p.eta, finished || !figure(task.etaText) ? '' : say('left', { n: task.etaText }));
+		for (const name of ['way', 'size', 'speed', 'eta']) p[name].hidden = !p[name].textContent;
+		put(p.message, !$('pause-reason').hidden && $('pause-reason').textContent === own(task.message) ? '' : own(task.message)); // said once
+		p.progress.hidden = finished || !(task.active || task.percent > 0);
+		p.bar.set(task.percent, task.title);
+		put(p.percent, Math.round(task.percent || 0) + '%');
+		p.button.hidden = task.state === 'completed';
+		p.button.action = finished ? 'retry' : 'cancel';
+		put(p.button, say(p.button.action));
+		p.button.setAttribute('aria-label', say(p.button.action) + ' ' + (task.title || ''));
+	}
+	function makeUpload(item) {
+		const li = el('li'), label = el('label', 'pick'), box = el('input'), words = el('span'), meta = el('span', 'task-meta');
+		box.type = 'checkbox';
+		box.addEventListener('change', () => { if (box.checked) chosen.add(item.id); else chosen.delete(item.id); updateSendBox(); });
+		words.append(el('span', 'title', item.name), meta);
+		label.append(box, words);
+		li.append(label);
+		li.box = box; li.meta = meta;
+		return li;
+	}
+	// A folder is in the list from its first file and grows with the others.
+	function updateUpload(li, item) {
+		li.box.checked = chosen.has(item.id);
+		const facts = [...(item.folder ? [say('inFolder'), say('files', { n: item.files })] : []), bytes(item.bytes), ...(item.hasPkg ? ['pkg'] : [])];
+		if (li.meta.textContent !== facts.join('')) li.meta.replaceChildren(...facts.map((fact) => el('span', '', fact)));
 	}
 
+	// Short lists leave room under them: the glass takes it. A file that has arrived is in the list already, one about to be sent counts before it shows.
+	function fit() {
+		const { app = {}, uploads = [] } = lastState || {}, sheet = document.querySelector('#app .sheet'), was = sheet.offsetTop;
+		const most = Math.max((app.queue || []).length, uploads.length + $('transfers').querySelectorAll('li:not(.state-completed)').length + soon, (app.history || []).length), roomy = most < (short ? 1 : 2);
+		if (roomy === $('app').classList.contains('roomy')) return;
+		$('app').classList.toggle('roomy', roomy);
+		if (tab >= 0) move(sheet, { y: was - sheet.offsetTop }, 620);
+	}
 	function render(state) {
-		const app = state.app || {};
-		const console = app.console || {};
-		$('console-name').textContent = console.name || 'No console chosen';
-		$('console-address').textContent = console.address || '';
-		const services = app.services || {};
+		const app = state.app || {}, unit = app.console || {}, services = app.services || {}, uploads = state.uploads || [], queue = app.queue || [], history = app.history || [];
+		put($('console-name'), unit.name || unit.address || say('noConsole'));
+		put($('console-address'), unit.name ? unit.address || '' : '');
 		for (const key of ['remotePlay', 'ftp', 'installer']) {
-			const node = $('svc-' + key);
-			const service = services[key] || {};
-			node.className = 'service ' + (service.state || 'unknown');
-			node.title = service.hint || '';
+			const node = $('svc-' + key), service = services[key] || {};
+			node.className = service.state || 'unknown';
+			node.title = own(service.hint);
+			put(node.lastElementChild, say(service.state in WORDS ? service.state : 'unknown'));
 		}
-		$('pause').textContent = app.queuePaused ? 'Resume' : 'Pause';
-		$('pause-reason').hidden = !app.queuePaused && !app.waitingForInstaller;
-		// While it waits, how to turn the installer on says more than the queue's own reason, and often the same.
-		const installer = services.installer || {};
-		$('pause-reason').textContent = (app.waitingForInstaller && installer.state !== 'available' && installer.hint) || app.pauseReason || '';
-		fillList($('queue'), $('queue-empty'), app.queue || [], (t) => taskItem(t, false));
-		fillList($('history'), $('history-empty'), app.history || [], (t) => taskItem(t, true));
+		fit();
+		if (tab < 0) openTab(!queue.length && uploads.length ? 1 : !queue.length && history.length ? 2 : 0);
+		fillList($('queue'), $('queue-empty'), queue, makeTask, updateTask);
+		fillList($('history'), $('history-empty'), history, makeTask, updateTask);
 
-		$('limit').textContent = 'Largest file: ' + bytes(state.maxUploadBytes || 0);
+		put($('limit'), say('limit', { n: bytes(state.maxUploadBytes || 0) }));
 		if (!ftpDirTouched && app.uploadDirectory) $('ftp-dir').value = app.uploadDirectory;
-		$('send-ftp').disabled = !app.canUseFtp;
-
-		const uploads = state.uploads || [];
 		for (const id of [...chosen]) if (!uploads.some((u) => u.id === id)) chosen.delete(id);
-		fillList($('uploads'), $('uploads-empty'), uploads, (upload) => {
-			const li = el('li');
-			const label = el('label', 'pick');
-			const box = el('input');
-			box.type = 'checkbox';
-			box.checked = chosen.has(upload.id);
-			box.addEventListener('change', () => {
-				if (box.checked) chosen.add(upload.id); else chosen.delete(upload.id);
-				updateSendBox();
-			});
-			label.appendChild(box);
-			label.appendChild(el('span', 'task-title', (upload.folder ? '📁 ' : '') + upload.name));
-			label.appendChild(el('span', 'task-meta', (upload.folder ? upload.files + ' files · ' : '') + bytes(upload.bytes)));
-			if (upload.hasPkg) label.appendChild(el('span', 'tag', 'pkg'));
-			li.appendChild(label);
-			return li;
-		});
+		fillList($('uploads'), $('uploads-empty'), uploads, makeUpload, updateUpload);
+		$('uploads-empty').hidden = uploads.length > 0 || $('transfers').children.length > 0;
+		for (const [id, n] of [['queue-count', queue.length], ['uploads-count', uploads.length], ['history-count', history.length]]) {
+			const text = n ? String(n) : '';
+			if ($(id).textContent !== text) { const first = $(id).seen === undefined; $(id).textContent = text; $(id).seen = true; if (text && !first) move($(id), { scale: 1.7 }, 600); }
+		}
 		updateSendBox();
+
+		// The job that was under way has ended well: say so on the glass.
+		const running = queue.find((t) => t.active);
+		if (underWay && history.some((t) => t.id === underWay && t.state === 'completed')) { field.ripple(0.98, 0.7, 'ok'); hold('done'); }
+		underWay = running ? running.id : null;
+		now();
 	}
 
 	function updateSendBox() {
-		const uploads = (lastState && lastState.uploads) || [];
-		const picked = uploads.filter((u) => chosen.has(u.id));
-		$('send-box').hidden = picked.length === 0;
-		$('send-install').disabled = picked.length === 0 || !picked.every((u) => u.hasPkg);
+		const picked = ((lastState && lastState.uploads) || []).filter((u) => chosen.has(u.id)), open = picked.length > 0, box = $('send-box'), app = (lastState && lastState.app) || {};
+		if (box.hidden === open) {
+			box.hidden = !open;
+			$('pickers').hidden = open;
+			$('app').classList.toggle('choosing', open);
+			if (open) { $('send-result').textContent = ''; const r = box.getBoundingClientRect(); move(box, { y: 70, scale: 0.86, fade: 0 }, 620, `${touched.x - r.left}px 100%`); }
+			else move($('pickers'), { y: 30, scale: 0.94, fade: 0 }, 520);
+		}
+		if (!open) return;
+		const size = bytes(picked.reduce((sum, u) => sum + u.bytes, 0)), can = picked.every((u) => u.hasPkg);
+		put($('chosen'), say(picked.length === 1 ? 'chosenOne' : 'chosen', { n: picked.length, size }));
+		$('send-install').disabled = !can;
+		$('send-ftp').disabled = !app.canUseFtp;
+		const why = [can ? '' : say('onlyPkg'), app.canUseFtp ? '' : say('noFtp')].filter(Boolean).join(' ');
+		put($('why-not'), why); $('why-not').hidden = !why;
 	}
 
 	async function refresh() {
+		if (loading) return;
+		loading = true;
 		const { status, data } = await api('/api/state').catch(() => ({ status: 0 }));
-		if (status !== 200) return;
+		loading = false;
+		if ($('app').hidden) return;
+		// A refusal is an answer: the PC is there, and what it last said stays.
+		if (status) { misses = 0; heard = performance.now(); } else ++misses;
+		if (status !== 200) {
+			if (!lastState) { put($('status-more'), busy(status, data)); $('status-more').hidden = !$('status-more').textContent; }
+			// Neither the PC nor the upload has given a sign for longer than the PC itself waits (30 s): the next file has its turn.
+			if (upload && Math.min(still(), performance.now() - heard) > 35000) upload.xhr.abort();
+			now();
+			return;
+		}
 		lastState = data;
 		render(data);
 	}
 
+	let resultTimer = 0;
+	function result(text, bad) {
+		const node = $('send-result');
+		clearTimeout(resultTimer);
+		node.textContent = text;
+		node.className = bad ? 'bad' : '';
+		move(node, { y: 40, scale: 0.8, fade: 0 }, 560);
+		resultTimer = setTimeout(() => { node.textContent = ''; }, bad ? 12000 : 6000);
+	}
 	async function send(target) {
 		const body = { ids: [...chosen], target };
 		if (target === 'ftp') body.directory = $('ftp-dir').value.trim();
-		const { status, data } = await api('/api/send', body);
-		$('send-result').textContent = status === 202
-			? data.queued + ' sent to the queue on the PC.'
-			: (busy(status, data) || data.error || 'Could not send.');
-		if (status === 202) chosen.clear();
+		const { status, data } = await api('/api/send', body).catch(() => ({ status: 0, data: { error: say('sayLost') } }));
+		if (status === 202) { chosen.clear(); updateSendBox(); openTab(0); fly($('dock')); }
+		result(status === 202 ? say('queued', { n: data.queued }) : (busy(status, data) || own(data.error) || say('notSent')), status !== 202);
 		refresh();
 	}
 	$('send-install').addEventListener('click', () => send('install'));
 	$('send-ftp').addEventListener('click', () => send('ftp'));
 	$('ftp-dir').addEventListener('input', () => { ftpDirTouched = true; });
 
+	// ---- Sending from this phone -------------------------------------------------
+	// A light leaves the button that was touched and enters the glass, where the wave begins.
+	function fly(button) {
+		const a = button.getBoundingClientRect(), b = field.canvas.getBoundingClientRect();
+		if (calm.matches || b.bottom < 40) return;
+		const dot = el('span', 'spark'), x = Math.max(a.left, Math.min(a.right, touched.x)), y = a.top + a.height / 2, end = b.top + b.height * 0.8;
+		dot.style.left = x + 'px'; dot.style.top = y + 'px';
+		document.body.append(dot);
+		dot.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'translateY(-14px) scale(1.2)', opacity: 1, offset: 0.2 }, { transform: `translateY(${end - y}px) scale(.6)`, opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.5, 0, .3, 1)' }).onfinish = () => { dot.remove(); field.ripple((x - b.left) / b.width, 0.8, 'cyan'); };
+	}
+
 	// One file at a time, straight from the phone's storage: no copy in memory.
 	function uploadOne(file, relative, batch, row) {
 		return new Promise((resolve) => {
-			const xhr = new XMLHttpRequest();
+			const xhr = new XMLHttpRequest(), many = crowd;
 			const query = '?path=' + encodeURIComponent(relative) + (batch ? '&batch=' + batch : '');
+			const fail = (text) => { resolve(false); fell(row, text); upload = null; field.ripple(0.5, 0.1, 'bad'); hold('refused'); };
+			upload.xhr = xhr;
 			xhr.open('POST', '/api/upload' + query);
 			xhr.setRequestHeader('Content-Type', 'application/octet-stream');
 			xhr.setRequestHeader('X-OrbisLink-CSRF', csrf);
 			xhr.upload.onprogress = (event) => {
-				if (event.lengthComputable) row.fill.style.width = (100 * event.loaded / event.total) + '%';
+				if (!event.lengthComputable) return;
+				const percent = 100 * event.loaded / event.total;
+				row.set(percent);
+				put(row.meta, percent < 100 ? say('sending') + ', ' + bytes(file.size) : say('saySaving'));
+				if (upload) { upload.percent = percent; upload.moved = performance.now(); now(); }
 			};
 			xhr.onload = () => {
+				resolve(xhr.status === 201); // before what is drawn, which must never hold up the next file
 				let data = {};
 				try { data = JSON.parse(xhr.responseText); } catch (e) { /* empty */ }
-				const ok = xhr.status === 201;
-				row.meta.textContent = ok
-					? 'On the PC' + (data.renamed ? ' as ' + data.name : '') + ' · ' + bytes(data.bytes)
-					: busy(xhr.status, data) || 'Failed: ' + (data.error || xhr.status);
-				if (!ok) row.li.classList.add('failed');
-				row.fill.style.width = ok ? '100%' : row.fill.style.width;
 				if (xhr.status === 401) showLogin();
-				resolve(ok);
+				if (xhr.status !== 201) { fail(busy(xhr.status, data) || say('failed', { n: own(data.error) || xhr.status })); return; }
+				row.li.className = 'task quick state-completed';
+				row.meta.textContent = (data.renamed ? say('arrivedAs', { n: data.name }) : say('arrived')) + ', ' + bytes(data.bytes);
+				row.progress.hidden = true;
+				if (!many) field.ripple(0.5, 0, 'ok');
+				// It is in the list below by now: the row has said what it had to.
+				setTimeout(() => { if (many) { row.li.remove(); return; } const gone = () => { row.li.remove(); if (lastState) render(lastState); }; const out = !calm.matches && row.li.offsetParent && row.li.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }); if (out) out.onfinish = gone; else gone(); }, data.renamed ? 8000 : 2600);
 			};
-			xhr.onerror = () => { row.meta.textContent = 'Failed: connection lost'; row.li.classList.add('failed'); resolve(false); };
+			xhr.onerror = xhr.onabort = () => fail(say('connectionLost'));
 			xhr.send(file);
 		});
 	}
+	function fell(row, text) { row.progress.hidden = true; row.meta.textContent = text; row.li.className = 'task quick failed'; row.lamp.className = 'lamp no'; }
 
 	function transferRow(name, size) {
-		const li = el('li', 'task');
-		li.appendChild(el('div', 'task-title', name));
-		const meta = el('div', 'task-meta', 'Waiting · ' + bytes(size));
-		li.appendChild(meta);
-		const bar = el('div', 'bar');
-		const fill = el('div');
-		bar.appendChild(fill);
-		li.appendChild(bar);
+		const li = el('li', 'task quick'), words = el('div'), progress = el('div', 'progress'), line = bar(), lamp = el('span', 'lamp'), meta = el('div', 'task-meta', say('waiting') + ', ' + bytes(size)), percent = el('b', '', '0%');
+		words.append(el('div', 'title', name), meta);
+		progress.append(line, percent);
+		li.append(lamp, words, progress);
+		line.set(0, name);
 		$('transfers').prepend(li);
-		return { li, meta, fill };
+		$('uploads-empty').hidden = true;
+		if (!crowd) move(li, { y: 60, fade: 0 });
+		return { li, meta, lamp, progress, set: (p) => { line.set(p, name); percent.textContent = Math.round(p) + '%'; } };
 	}
 
 	async function uploadAll(files, folder) {
 		const limit = (lastState && lastState.maxUploadBytes) || Infinity;
 		const batch = folder ? Math.random().toString(36).slice(2, 12) : '';
-		for (const file of files) {
-			const relative = folder && file.webkitRelativePath ? file.webkitRelativePath : file.name;
-			const row = transferRow(relative, file.size);
-			if (file.size > limit) {
-				row.meta.textContent = 'Too large for the limit set on the PC';
-				row.li.classList.add('failed');
-				continue;
+		let ok = true, left = files.length, row = null;
+		crowd = left > 8;
+		try {
+			for (const file of files) {
+				const relative = folder && file.webkitRelativePath ? file.webkitRelativePath : file.name;
+				--left; --soon; row = null;
+				row = transferRow(relative, file.size);
+				if (file.size > limit) { fell(row, say('tooLarge', { n: bytes(limit) })); ok = false; hold('refused'); continue; }
+				row.meta.textContent = say('sending') + ', ' + bytes(file.size);
+				row.li.className = 'task quick state-sending moving';
+				row.lamp.className = 'lamp on';
+				upload = { name: relative, percent: 0, moved: performance.now() - (misses > 1 ? STILL : 0) };
+				now();
+				ok = await uploadOne(file, relative, batch, row) && ok;
 			}
-			row.meta.textContent = 'Sending · ' + bytes(file.size);
-			await uploadOne(file, relative, batch, row);
+		} catch (error) { // a fault of this page: the set ends here, and the next one still goes
+			ok = false; soon -= left;
+			if (row) fell(row, say('notSent'));
+			result(say('notSent'), true);
 		}
+		if (soon) return; // the next set follows at once
+		upload = null;
+		crowd = false;
+		if (ok) hold('arrived'); else now();
 		refresh();
 	}
-
-	$('pick-files').addEventListener('change', (event) => {
-		uploadAll([...event.target.files], false);
+	for (const [id, folder] of [['pick-files', false], ['pick-folder', true]]) $(id).addEventListener('change', (event) => {
+		const files = [...event.target.files];
 		event.target.value = '';
-	});
-	$('pick-folder').addEventListener('change', (event) => {
-		uploadAll([...event.target.files], true);
-		event.target.value = '';
+		if (!files.length) return;
+		if (upload || soon) result(say('goesNext'));
+		openTab(1);
+		soon += files.length;
+		fit();
+		now();
+		fly(event.target.parentNode);
+		// One set after the other: the glass tells of one file, and the PC has few places.
+		sets = sets.then(() => uploadAll(files, folder)).catch(() => { upload = null; });
 	});
 	// Folder picking where the browser has it (not iOS Safari).
 	if (!('webkitdirectory' in document.createElement('input'))) $('folder-label').hidden = true;
+
+	// Nothing runs while nobody is looking; the first thing on coming back is the truth.
+	document.addEventListener('visibilitychange', () => {
+		clearTimeout(countdown);
+		if (locked && !document.hidden) count();
+		if (upload) upload.moved = performance.now(); // out of sight nobody measured
+		if ($('app').hidden) { if (again && !document.hidden) start(); return; }
+		clearInterval(timer);
+		timer = document.hidden ? 0 : setInterval(refresh, 1000);
+		if (!document.hidden) refresh();
+	});
 
 	start();
 })();

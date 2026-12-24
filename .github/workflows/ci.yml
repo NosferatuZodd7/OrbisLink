@@ -58,6 +58,9 @@ jobs:
       # invisible on top. No test catches it: the QML loads and the window opens anyway.
       - name: Check that no window comes out white
         run: python3 scripts/check-qml.py
+      # The runner has Chrome. What the phone page draws has no other test.
+      - name: Check the picture of the phone page
+        run: python3 scripts/check-phone-page.py
       - name: Confirm that Remote Play was really built
         run: |
           # ChiakiLib.cmake turns itself off if something is missing; here
