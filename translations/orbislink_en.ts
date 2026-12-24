@@ -4380,7 +4380,7 @@
     <message>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1166"/>
         <source>The file is too big to be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation>The file is too big to be changed here.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1201"/>
@@ -6048,7 +6048,7 @@
     <message>
         <location filename="../src/orbislink/saves/save_vault.cpp" line="808"/>
         <source>The console&apos;s own file, which an earlier try had moved aside, could not be put back</source>
-        <translation type="unfinished"></translation>
+        <translation>The console&apos;s own file, which an earlier try had moved aside, could not be put back</translation>
     </message>
     <message>
         <location filename="../src/orbislink/saves/save_vault.cpp" line="829"/>
@@ -6063,7 +6063,7 @@
     <message>
         <location filename="../src/orbislink/saves/save_vault.cpp" line="877"/>
         <source>The save was not put back, and the console&apos;s own file may still be aside. Try again, and it goes back to its place</source>
-        <translation type="unfinished"></translation>
+        <translation>The save was not put back, and the console&apos;s own file may still be aside. Try again, and it goes back to its place</translation>
     </message>
     <message>
         <location filename="../src/orbislink/saves/save_vault.cpp" line="885"/>
@@ -6444,7 +6444,7 @@
     <message>
         <location filename="../src/orbislink/store/store_installer.cpp" line="514"/>
         <source>This app changed on the console meanwhile. Nothing was replaced. Close it there and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>This app changed on the console meanwhile. Nothing was replaced. Close it there and try again.</translation>
     </message>
 </context>
 <context>
@@ -11763,17 +11763,17 @@
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1038"/>
         <source>Its folder goes to /data/orbislink/removed on the console, with everything in it: nothing is deleted. ShadowMountPlus then takes it off the home screen; if ShadowMountPlus is not running, the icon stays until it next runs.</source>
-        <translation type="unfinished"></translation>
+        <translation>Its folder goes to /data/orbislink/removed on the console, with everything in it: nothing is deleted. ShadowMountPlus then takes it off the home screen; if ShadowMountPlus is not running, the icon stays until it next runs.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1048"/>
         <source>Close it on the console first: open, it may still be writing its files. What you have in its folder goes on into the new version, and the earlier copy is kept in /data/orbislink/previous on the console.</source>
-        <translation type="unfinished"></translation>
+        <translation>Close it on the console first: open, it may still be writing its files. What you have in its folder goes on into the new version, and the earlier copy is kept in /data/orbislink/previous on the console.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1058"/>
         <source>Is %1 closed on the console?</source>
-        <translation type="unfinished"></translation>
+        <translation>Is %1 closed on the console?</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1079"/>
@@ -15028,7 +15028,7 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
     <message>
         <location filename="../src/orbislink/qt/cheats_controller.cpp" line="592"/>
         <source>%1 is on the console, but etaHEN&apos;s list of cheats could not be changed, so etaHEN does not show it yet: %2. Send it again.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 is on the console, but etaHEN&apos;s list of cheats could not be changed, so etaHEN does not show it yet: %2. Send it again.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/cheats_controller.cpp" line="596"/>
@@ -16075,7 +16075,7 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
     <message>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="635"/>
         <source>Could not read %1: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Could not read %1: %2</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="650"/>
@@ -17658,17 +17658,17 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
     <message>
         <location filename="../src/orbislink/qt/store_controller.cpp" line="1346"/>
         <source>Some files of the earlier version could not be moved to the new one. They are still on the console: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Some files of the earlier version could not be moved to the new one. They are still on the console: %1</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/store_controller.cpp" line="1354"/>
         <source>Its earlier copies are kept on the console, in %1 (%2): delete them in Files (FTP) when you are sure that nothing is missing in the app.</source>
-        <translation type="unfinished"></translation>
+        <translation>Its earlier copies are kept on the console, in %1 (%2): delete them in Files (FTP) when you are sure that nothing is missing in the app.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/store_controller.cpp" line="1837"/>
         <source>Nothing in the folder was deleted, as it may have files of yours: it is now in %1. Delete it in Files (FTP) when you no longer need it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nothing in the folder was deleted, as it may have files of yours: it is now in %1. Delete it in Files (FTP) when you no longer need it.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/store_controller.cpp" line="1359"/>
