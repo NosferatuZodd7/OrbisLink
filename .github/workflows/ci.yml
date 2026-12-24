@@ -67,6 +67,29 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
+  # Two threads using the same thing at once: ThreadSanitizer ends the test
+  # with an error on any warning, even when every check passes.
+  linux-threads:
+    name: Linux — HTTP servers with ThreadSanitizer
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          echo 'Acquire::Retries "5"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' \
+            | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build libcurl4-openssl-dev
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_FLAGS=-fsanitize=thread \
+            -DORBISLINK_BUILD_GUI=OFF -DORBISLINK_BUILD_CLI=OFF -DORBISLINK_ENABLE_STREAM=OFF
+      - name: Build
+        run: cmake --build build --target test_local_http_server test_web_remote_server
+      - name: Test
+        run: ctest --test-dir build -R '^test_(local_http|web_remote)_server$' --no-tests=error --output-on-failure --timeout 300
+
   linux-gui:
     name: Linux — graphical interface (Qt 6)
     runs-on: ubuntu-latest

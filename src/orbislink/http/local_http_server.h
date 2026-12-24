@@ -74,15 +74,17 @@ public:
 	std::string allowedClient() const;
 
 private:
-	void acceptLoop();
+	void acceptLoop(socket_t listener);
 	void handleConnection(socket_t client, const std::string &peerAddress);
 
 	Config config_;
 	std::atomic<bool> running_ { false };
 	std::atomic<bool> stopping_ { false };
 	socket_t listenSocket_ = ORBISLINK_INVALID_SOCKET;
-	uint16_t boundPort_ = 0;
+	std::atomic<uint16_t> boundPort_ { 0 };
 	std::thread acceptThread_;
+	// Held by start() and stop() from beginning to end: one of them at a time.
+	std::mutex startStopMutex_;
 
 	mutable std::mutex mutex_;
 	mutable std::condition_variable workersDone_;
