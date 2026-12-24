@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#pragma once
+
+// The folders of this PC the user chose, one by one, for the phone page and
+// the TV app: what is in them that can be installed, each thing by an
+// identifier. Who asks never sees a path, and never gives one.
+
+#include <atomic>
+#include <cstdint>
+#include <functional>
+#include <mutex>
+#include <string>
+#include <vector>
+
+namespace orbislink {
+namespace library {
+
+struct SharedItem
+{
+	std::string id;       // random, the same for as long as the file is; says nothing of the path
+	std::string path;     // on this PC: never sent to anybody
+	std::string folder;   // the chosen folder it is in: never sent to anybody
+	std::string name;     // the file's name
+	std::string title;    // what it says it is; the file's name when it does not say
+	std::string titleId;
+	std::string version;
+	std::string platform; // "ps4", "ps5", "ps1", "ps2"
+	std::string kind;     // "game", "update", "addon", "theme", "disc", "package" (does not say)
+	std::string action;   // "install"; "convert" for a disc, which only this PC converts
+	int64_t size = 0;
+	int64_t modified = 0; // as the file system gives it, only to see a change
+};
+
+class SharedFolders
+{
+public:
+	// What a PS1 or PS2 disc (.iso, .cue) says of itself: fills title, titleId
+	// and platform, and `path` with the file to convert. False when it is none.
+	// It opens what a .cue names, so it must refuse one that names an absolute
+	// path or another computer before that.
+	using DiscReader = std::function<bool(const std::string &path, SharedItem *item)>;
+	explicit SharedFolders(DiscReader discs = {});
+
+	// The chosen folders. What was found in one no longer chosen is gone at once.
+	void setFolders(const std::vector<std::string> &folders);
+	// Looks in them again. False when stopped by `cancel`, and the list stays as it was.
+	bool scan(const std::atomic<bool> *cancel = nullptr);
+	std::vector<SharedItem> items() const;
+	// The thing with that identifier, looked at again now: still in a chosen
+	// folder, through no link, and the same file. Else false, and `error` says why.
+	bool resolve(const std::string &id, SharedItem *item, std::string *error) const;
+
+private:
+	// One file as found in one chosen folder. A file in two folders that
+	// overlap has an entry, with the same identifier, for each: it stays
+	// shared when only one of them goes.
+	struct Entry
+	{
+		SharedItem item;
+		std::string listed; // the file found; item.path but for a .cue, where that is its image
+		int64_t listedSize = 0;
+		int64_t listedModified = 0;
+		std::string real;     // `listed` with no links, to know the same file again
+		std::string realPath; // the same of item.path
+	};
+	bool chosen(const std::string &folder) const; // with mutex_ held
+	bool identify(Entry *entry) const;
+
+	const DiscReader discs_;
+	mutable std::mutex mutex_; // never held while the disk is read
+	std::vector<std::string> folders_;
+	std::vector<Entry> entries_;
+};
+
+} // namespace library
+} // namespace orbislink

@@ -27,6 +27,7 @@ set(ORBISLINK_TESTS
 	test_save_decrypted
 	test_payload
 	test_library
+	test_shared_folders
 	test_shelf
 	test_organizer
 	test_cheats
