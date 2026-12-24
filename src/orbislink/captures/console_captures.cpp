@@ -137,7 +137,7 @@ std::vector<Capture> listCaptures(FtpClient &ftp, bool ps5, std::string *error, 
 	int budget = 20000;
 	// thumbnails/photo/NPXS40087/NPXS40087/<bucket> is five folders down.
 	walkCaptures(ftp, kCapturesRoot, ps5 ? 6 : 4, ps5, &found, &budget, error, stop);
-	if(ps5 && found.empty() && error->empty())
+	if(ps5 && found.empty() && (!error || error->empty()))
 	{
 		std::vector<FtpEntry> users;
 		if(ftp.list("/user/home", &users).ok)

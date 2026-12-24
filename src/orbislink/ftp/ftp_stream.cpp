@@ -14,10 +14,24 @@ namespace orbislink {
 namespace {
 
 constexpr size_t kBufferBytes = 1024 * 1024;
+// How long the "226" is waited for with the whole file here: only the login
+// depends on it, and libcurl waits inside one call, with the last bytes held.
+constexpr long kLastWordSeconds = 1;
+
+// libcurl says QUIT on a connection at rest and waits for the answer: a
+// console gone by then would hold this for half a minute. Only while the
+// handle is still in the multi one: after that it does not tell its socket.
+void hangUp(CURL *easy)
+{
+	curl_socket_t control = CURL_SOCKET_BAD;
+	if(curl_easy_getinfo(easy, CURLINFO_ACTIVESOCKET, &control) == CURLE_OK && control != CURL_SOCKET_BAD)
+		::shutdown(control, 2);
+}
 
 } // namespace
 
-FtpStream::FtpStream(const FtpClient::Config &config, const std::string &remotePath, int64_t size) : size_(size)
+FtpStream::FtpStream(const FtpClient::Config &config, const std::string &remotePath, int64_t size)
+	: size_(size), idleSeconds_(static_cast<long>(config.idleTimeoutSeconds))
 {
 	static_assert(sizeof(errorBuffer_) >= CURL_ERROR_SIZE, "libcurl writes that much");
 	ensureCurlGlobal();
@@ -26,8 +40,6 @@ FtpStream::FtpStream(const FtpClient::Config &config, const std::string &remoteP
 	easy_ = curl_easy_init();
 	CURL *curl = static_cast<CURL *>(easy_);
 	applyCommonOptions(curl, config, errorBuffer_);
-	// An answer that never comes, not only bytes that do not (libcurl's own: 2 minutes).
-	curl_easy_setopt(curl, CURLOPT_SERVER_RESPONSE_TIMEOUT, static_cast<long>(config.idleTimeoutSeconds));
 	curl_easy_setopt(curl, CURLOPT_URL, FtpClient(config).urlFor(normalizeRemotePath(remotePath)).c_str());
 	curl_easy_setopt(curl, CURLOPT_BUFFERSIZE, 512L * 1024); // as FtpClient::download()
 	curl_easy_setopt(curl, CURLOPT_WRITEDATA, this);
@@ -42,6 +54,8 @@ FtpStream::FtpStream(const FtpClient::Config &config, const std::string &remoteP
 		if(left > 0 && buffer.size() + size * count > kBufferBytes)
 			return CURL_WRITEFUNC_PAUSE;
 		buffer.insert(buffer.end(), data, data + size * count);
+		if(left > 0 && static_cast<int64_t>(size * count) >= left)
+			curl_easy_setopt(static_cast<CURL *>(self->easy_), CURLOPT_SERVER_RESPONSE_TIMEOUT, kLastWordSeconds);
 		return size * count;
 	});
 	// What the system takes on its own while nobody reads: left to it, that
@@ -63,12 +77,7 @@ FtpStream::FtpStream(const FtpClient::Config &config, const std::string &remoteP
 
 FtpStream::~FtpStream()
 {
-	// libcurl says QUIT on a connection at rest and waits for the answer: a
-	// console gone by then would hold this for minutes.
-	curl_socket_t control = CURL_SOCKET_BAD;
-	if(curl_easy_getinfo(static_cast<CURL *>(easy_), CURLINFO_ACTIVESOCKET, &control) == CURLE_OK
-		&& control != CURL_SOCKET_BAD)
-		::shutdown(control, 2);
+	hangUp(static_cast<CURL *>(easy_));
 	stop();
 	curl_easy_cleanup(static_cast<CURL *>(easy_));
 	curl_multi_cleanup(static_cast<CURLM *>(multi_));
@@ -87,9 +96,14 @@ void FtpStream::start()
 	// its next transfer never connects. A copy has the options and no past,
 	// and a login at rest is the multi handle's.
 	CURL *fresh = curl_easy_duphandle(static_cast<CURL *>(easy_));
-	curl_easy_cleanup(static_cast<CURL *>(easy_));
-	easy_ = fresh;
+	if(fresh)
+	{
+		curl_easy_cleanup(static_cast<CURL *>(easy_));
+		easy_ = fresh;
+	}
 	errorBuffer_[0] = 0;
+	// An answer that never comes, not only bytes that do not (libcurl's own: 2 minutes).
+	curl_easy_setopt(static_cast<CURL *>(easy_), CURLOPT_SERVER_RESPONSE_TIMEOUT, idleSeconds_);
 	curl_easy_setopt(static_cast<CURL *>(easy_), CURLOPT_RESUME_FROM_LARGE, static_cast<curl_off_t>(bufferStart_));
 	curl_multi_add_handle(static_cast<CURLM *>(multi_), static_cast<CURL *>(easy_));
 	openedAt_ = bufferStart_;
@@ -137,7 +151,7 @@ bool FtpStream::read(int64_t offset, size_t length, std::vector<uint8_t> *bytes)
 		}
 	}
 	const auto from = buffer_.begin() + static_cast<std::ptrdiff_t>(offset - bufferStart_);
-	bytes->assign(from, from + std::min<std::ptrdiff_t>(static_cast<std::ptrdiff_t>(length), buffer_.end() - from));
+	bytes->assign(from, from + static_cast<std::ptrdiff_t>(std::min(length, static_cast<size_t>(buffer_.end() - from))));
 	return true;
 }
 
@@ -155,6 +169,7 @@ bool FtpStream::fill(bool *again)
 		if(cancelled_.load())
 		{
 			buffer_.clear();
+			hangUp(curl);
 			error_ = QT_TRANSLATE_NOOP("Messages", "Operation cancelled.");
 			stop();
 			return false;
@@ -170,13 +185,14 @@ bool FtpStream::fill(bool *again)
 			|| (ended && code == CURLE_OK && reached < size_))
 		{
 			buffer_.clear();
+			hangUp(curl);
 			error_ = "The file is not of the size the console listed: it changed since.";
 			stop();
 			return false;
 		}
 		if(ended)
 			open_ = false;
-		brokeOff_ = code != CURLE_OK;
+		brokeOff_ = code != CURLE_OK && reached < size_;
 		// At the end of the file, once the transfer is over too: the login stays for the next.
 		if(!buffer_.empty() && (ended || reached < size_))
 			return true;

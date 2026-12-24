@@ -24,9 +24,10 @@ namespace orbislink {
 // is always closed before the new one opens.
 //
 // Only for what is watched, never to keep or install a file: a server that
-// takes REST, does not obey it and does not say the size would pass unseen.
+// takes REST and does not obey it passes unseen.
 //
-// read() and error() are for one thread at a time; cancel() for any.
+// read() and error() are for one thread at a time; cancel() for any. Neither
+// may be running when it is destroyed.
 class FtpStream
 {
 public:
@@ -57,6 +58,7 @@ private:
 	bool fill(bool *again);
 
 	const int64_t size_;
+	const long idleSeconds_;
 	void *multi_ = nullptr;
 	void *easy_ = nullptr;
 	char errorBuffer_[256] = { 0 };

@@ -265,6 +265,33 @@ ORBISLINK_TEST(closing_never_waits_for_the_console)
 	CHECK(millisSince(start) < 500);
 }
 
+ORBISLINK_TEST(a_last_word_that_never_comes_holds_nothing)
+{
+	// Every byte is here, the "226" is not: the end of a video is not kept back for it.
+	for(const bool cancelled : { false, true })
+	{
+		Rig rig(3000);
+		rig.faults.lastWordMs = 60000;
+		rig.server.setFaults(rig.faults);
+		std::thread other;
+		if(cancelled)
+			other = std::thread([&rig]() {
+				std::this_thread::sleep_for(std::chrono::milliseconds(200));
+				rig.stream->cancel();
+			});
+		std::vector<uint8_t> bytes;
+		auto start = std::chrono::steady_clock::now();
+		const bool read = rig.stream->read(0, 3000, &bytes);
+		CHECK(millisSince(start) < 4000);
+		if(other.joinable())
+			other.join();
+		CHECK(cancelled || (read && bytes.size() == 3000));
+		start = std::chrono::steady_clock::now();
+		rig.stream.reset();
+		CHECK(millisSince(start) < 500);
+	}
+}
+
 ORBISLINK_TEST(a_console_gone_silent_is_given_up)
 {
 	// In the middle of the bytes, or before the answer to RETR.

@@ -51,6 +51,7 @@ public:
 		bool cutRead = false;      // 451 only after its data: the server could not read the rest
 		std::string emptyReads;    // RETR of a file of that name sends nothing, with a 226
 		int64_t readStopsAt = -1;  // RETR gets to this byte of the file and hangs up, unless it began there
+		int lastWordMs = 0;        // RETR's 226 comes that much after its last byte
 		int readStallMs = 0;       // having stayed there so long without a word, if the client does not hang up first
 		std::string brokenList;    // LIST of that folder: 451
 		std::string hidden;        // a name LIST leaves out: its data ended early, with a 226
@@ -572,6 +573,8 @@ private:
 				for(int left = stops ? faults.readStallMs : 0; left > 0 && running_.load() && !readable(data, 50); left -= 50)
 					;
 				closeSocketHandle(data);
+				for(int left = faults.lastWordMs; left > 0 && running_.load() && !readable(client, 50); left -= 50)
+					;
 				reply(client, stops ? "426 broken off" : faults.cutRead ? "451 read error" : "226 done");
 			}
 			else if(verb == "LIST" || verb == "NLST" || (verb == "MLSD" && faults.machine))
