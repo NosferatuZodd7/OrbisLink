@@ -20,6 +20,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <set>
 
@@ -165,6 +166,8 @@ public:
 	bool rename(const std::string &from, const std::string &to, std::string *error) override
 	{
 		std::error_code failure;
+		if(refused && refused(from))
+			return false;
 		fs::rename(at(from), at(to), failure);
 		if(failure && error)
 			*error = failure.message();
@@ -198,6 +201,7 @@ public:
 	}
 
 	bool chmodWorks = true;
+	std::function<bool(const std::string &from)> refused; // the renames that fail
 	std::string mounted; // a folder with something mounted on it
 	int chmods = 0;
 	int uploads = 0;
@@ -424,8 +428,9 @@ ORBISLINK_TEST(an_app_goes_into_place_whole_and_open_to_everyone)
 	CHECK(fs::exists(app / "data/settings.ini"));
 	CHECK(readAll(app / "data/readme.txt") != "changed by the user");
 	CHECK(fs::exists(app / "eboot.bin"));
-	CHECK(fs::exists(consoleRoot / "data/orbislink/previous/PPSA99999/eboot.bin"));
-	CHECK(!fs::exists(consoleRoot / "data/orbislink/previous/PPSA99999/mine.txt"));
+	CHECK(readAll(consoleRoot / "data/orbislink/previous/PPSA99999-1/data/readme.txt") == "changed by the user");
+	CHECK(!fs::exists(consoleRoot / "data/orbislink/previous/PPSA99999-1/mine.txt"));
+	CHECK_EQ(report.earlierCopies.size(), size_t(1));
 
 	// A server that cannot set permissions: installed, with a word on it.
 	console.chmodWorks = false;
@@ -435,11 +440,15 @@ ORBISLINK_TEST(an_app_goes_into_place_whole_and_open_to_everyone)
 	CHECK(installer.install(fresh, zip, "PPSA99999", (dir / "work").string(), nullptr, &error, &report));
 	CHECK(!report.permissionsSet);
 
-	// Uninstalled: the folder goes, its saves are not touched.
-	CHECK(installer.uninstall(console, "PPSA99999", &error));
+	// Uninstalled: the folder goes aside, with all that is in it.
+	std::string kept;
+	CHECK(installer.uninstall(console, "PPSA99999", &kept, &error));
 	CHECK(!fs::exists(app));
-	CHECK(installer.uninstall(console, "PPSA99999", &error));
-	CHECK(!installer.uninstall(console, "../etc", &error));
+	CHECK_EQ(kept, std::string("/data/orbislink/removed/PPSA99999-1"));
+	CHECK_EQ(readAll(console.at(kept) / "mine.txt"), std::string("user file"));
+	CHECK(installer.uninstall(console, "PPSA99999", &kept, &error));
+	CHECK(kept.empty());
+	CHECK(!installer.uninstall(console, "../etc", &kept, &error));
 	fs::remove_all(dir);
 }
 
@@ -454,6 +463,7 @@ struct LinkedApp
 	TestConsole console{root};
 	StoreInstaller installer;
 	std::string error;
+	std::string kept;
 	InstallReport report;
 
 	LinkedApp()
@@ -493,7 +503,7 @@ ORBISLINK_TEST(what_a_link_in_an_app_leads_to_is_never_touched)
 		CHECK(fs::is_symlink(on.app / "roms"));
 		CHECK(fs::exists(on.app / "data/readme.txt"));
 	}
-	CHECK(on.installer.uninstall(on.console, "PPSA99999", &on.error));
+	CHECK(on.installer.uninstall(on.console, "PPSA99999", &on.kept, &on.error));
 	CHECK(!fs::exists(on.app));
 	CHECK(on.usbUntouched());
 }
@@ -509,24 +519,38 @@ ORBISLINK_TEST(an_app_folder_that_is_a_link_goes_as_a_link)
 	CHECK(fs::exists(on.app / "eboot.bin"));
 	fs::remove_all(on.app);
 	fs::create_directory_symlink(on.usb, on.app);
-	CHECK(on.installer.uninstall(on.console, "PPSA99999", &on.error));
+	CHECK(on.installer.uninstall(on.console, "PPSA99999", &on.kept, &on.error));
 	CHECK(!fs::exists(fs::symlink_status(on.app)));
 	CHECK(on.usbUntouched());
 }
 #endif
 
-ORBISLINK_TEST(a_folder_mounted_in_an_app_stops_its_removal)
+// The connection goes, or the app is closed, after the new version is in place
+// and before the user's save went on into it. Trying again deleted the copy.
+ORBISLINK_TEST(a_save_an_update_was_cut_before_moving_outlives_the_next_ones)
 {
 	LinkedApp on;
-	fs::create_directories(on.app / "game");
-	std::ofstream(on.app / "game/eboot.bin") << "mounted";
-	on.console.mounted = "/data/homebrew/PPSA99999/game";
-	CHECK(!on.installer.uninstall(on.console, "PPSA99999", &on.error));
-	CHECK_EQ(readAll(on.app / "game/eboot.bin"), std::string("mounted"));
+	std::ofstream(on.app / "data/save.dat") << "user save";
+	on.console.refused = [](const std::string &from) { return from.find("/previous/") != std::string::npos; };
+	CHECK(on.update());
+	CHECK_EQ(on.report.left.size(), size_t(1));
+	CHECK_EQ(on.report.earlierCopy, std::string("/data/orbislink/previous/PPSA99999-moving-1"));
+	on.console.refused = nullptr;
+	for(int i = 0; i < 2; ++i)
+	{
+		CHECK(on.update());
+		CHECK_EQ(on.report.earlierCopies.size(), size_t(i + 2)); // that one is still named
+		CHECK_EQ(readAll(on.console.at("/data/orbislink/previous/PPSA99999-moving-1/data/save.dat")),
+			std::string("user save"));
+	}
+	// So does what a 1.4.4 left.
+	fs::rename(on.root / "data/orbislink/previous/PPSA99999-moving-1", on.root / "data/orbislink/previous/PPSA99999");
+	CHECK(on.update());
+	CHECK_EQ(readAll(on.root / "data/orbislink/previous/PPSA99999/data/save.dat"), std::string("user save"));
 }
 
 // Over the app's own FTP client, with a server that repeats the path.
-ORBISLINK_TEST(an_app_with_a_folder_named_like_an_answer_stops_its_removal)
+ORBISLINK_TEST(an_app_with_a_folder_named_like_an_answer_is_removed_whole)
 {
 	const std::string app = "/data/homebrew/PPSA99999";
 	for(const std::string name : { "Not Empty", "not a directory", "saves" })
@@ -552,29 +576,19 @@ ORBISLINK_TEST(an_app_with_a_folder_named_like_an_answer_stops_its_removal)
 		std::string error;
 		CHECK_EQ(remote.isRealFolder(app + "/" + name), name == "saves");
 		CHECK(!remote.isRealFolder(app + "/links/" + name));
-		if(name == "saves")
-		{
-			// Emptied, and then refused itself: never "nothing in it was touched".
-			faults.keepsFolders = true;
-			server.setFaults(faults);
-			server.makeFolder("/data/homebrew/PPSA00000");
-			server.putFile("/data/homebrew/PPSA00000/eboot.bin", "eboot");
-			CHECK(!StoreInstaller("/data/homebrew").uninstall(remote, "PPSA00000", &error));
-			CHECK(!server.hasFile("/data/homebrew/PPSA00000/eboot.bin"));
-			CHECK_EQ(error, std::string("What was in it was deleted, but the console did not delete the folder itself: "
-				"/data/homebrew/PPSA00000 (550 /data/homebrew/PPSA00000: Operation not permitted)"));
-			faults.keepsFolders = false;
-			server.setFaults(faults);
-			CHECK(StoreInstaller("/data/homebrew").uninstall(remote, "PPSA99999", &error));
-			CHECK(!server.hasFolder(app));
-		}
-		else
+		if(name != "saves")
 		{
 			CHECK(!removeRemoteTree(remote, app + "/" + name, &error));
 			CHECK(error.find("Rename that folder first") != std::string::npos);
-			CHECK(!StoreInstaller("/data/homebrew").uninstall(remote, "PPSA99999", &error));
 			CHECK_EQ(server.file(app + "/" + name + "/save.bin"), std::string("save"));
 		}
+		// Removed, the app only changes place.
+		std::string kept;
+		const int asked = server.count("DELE");
+		CHECK(StoreInstaller("/data/homebrew").uninstall(remote, "PPSA99999", &kept, &error));
+		CHECK(!server.hasFolder(app));
+		CHECK_EQ(server.file(kept + "/" + name + "/save.bin"), std::string("save"));
+		CHECK_EQ(server.count("DELE"), asked);
 		CHECK_EQ(server.file("/mnt/usb0/roms/game.bin"), std::string("game"));
 	}
 }

@@ -64,6 +64,33 @@ void ensureDir(StoreRemote &remote, const std::string &dir)
 		remote.makeDirectory(dir);
 }
 
+// The number in "<prefix><number>", 0 when the name is not that.
+int numberAfter(const std::string &name, const std::string &prefix)
+{
+	const std::string digits = startsWith(name, prefix) ? name.substr(prefix.size()) : std::string();
+	const bool number = !digits.empty() && digits.size() < 7
+		&& std::all_of(digits.begin(), digits.end(), [](unsigned char c) { return std::isdigit(c); });
+	return number ? std::stoi(digits) : 0;
+}
+
+// The number for the next "<title ID>-<n>" or "<title ID>-moving-<n>" in
+// `dir`, above every one there. False when `dir` could not be listed.
+bool freeNumber(StoreRemote &remote, const std::string &dir, const std::string &titleId, std::string *number,
+	std::string *error)
+{
+	ensureDir(remote, parentOf(dir));
+	ensureDir(remote, dir);
+	std::vector<FtpEntry> entries;
+	if(!remote.list(dir, &entries, error))
+		return false;
+	int highest = 0;
+	for(const FtpEntry &entry : entries)
+		highest = std::max({ highest, numberAfter(entry.name, titleId + "-"),
+			numberAfter(entry.name, titleId + "-moving-") });
+	*number = std::to_string(highest + 1);
+	return true;
+}
+
 // The permissions in a LIST line: "drwxrwxrwx 1 …".
 bool openToAll(const FtpEntry &entry)
 {
@@ -394,18 +421,17 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 	report->permissionsSet = chmodWorks;
 
 	// In place: the copy it replaces goes to previous/, then the new one in.
+	// No copy there is ever deleted: one may hold the only save, of an update
+	// that was cut. Its name says "moving" until the user's files went on.
 	ensureDir(remote, installRoot_);
 	const std::string target = installRoot_ + "/" + titleId;
-	const std::string kept = previousRoot() + "/" + titleId;
 	const bool replacing = exists(remote, target);
-	if(replacing)
-	{
-		ensureDir(remote, previousRoot());
-		if(exists(remote, kept) && !removeRemoteTree(remote, kept, error))
-			return false;
-		if(!remote.rename(target, kept, error))
-			return false;
-	}
+	std::string number;
+	if(replacing && !freeNumber(remote, previousRoot(), titleId, &number, error))
+		return false;
+	std::string kept = previousRoot() + "/" + titleId + "-moving-" + number;
+	if(replacing && !remote.rename(target, kept, error))
+		return false;
 	if(!remote.rename(staging, target, error))
 	{
 		if(replacing)
@@ -418,28 +444,40 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 	if(replacing)
 	{
 		report->replaced = true;
-		report->earlierCopy = kept;
 		std::set<std::string> shipped(folders.begin(), folders.end());
 		for(const ZipEntry *entry : files)
 			shipped.insert(entry->name.substr(prefix.size()));
 		carryOver(remote, kept, target, std::string(), shipped, report);
+		const std::string own = previousRoot() + "/" + titleId + "-" + number;
+		report->earlierCopy = remote.rename(kept, own, &why) ? own : kept;
 	}
+	std::vector<FtpEntry> copies;
+	if(remote.list(previousRoot(), &copies, &why))
+		for(const FtpEntry &entry : copies)
+			if(entry.name == titleId || startsWith(entry.name, titleId + "-"))
+				report->earlierCopies.push_back(entry.name);
 	if(progress)
 		progress("finish", 1, 1);
 	logInfo("Store: installed " + titleId + " in " + target + (replacing ? " (previous copy kept)" : ""));
 	return true;
 }
 
-bool StoreInstaller::uninstall(StoreRemote &remote, const std::string &titleId, std::string *error)
+bool StoreInstaller::uninstall(StoreRemote &remote, const std::string &titleId, std::string *kept, std::string *error)
 {
+	kept->clear();
 	if(!plainTitleId(titleId))
 		return fail(error, "not a title ID: " + titleId);
 	const std::string target = installRoot_ + "/" + titleId;
 	if(!exists(remote, target))
 		return true;
-	if(!removeRemoteTree(remote, target, error))
+	std::string number;
+	if(!freeNumber(remote, removedRoot(), titleId, &number, error))
 		return false;
-	logInfo("Store: removed " + target);
+	const std::string aside = removedRoot() + "/" + titleId + "-" + number;
+	if(!remote.rename(target, aside, error))
+		return false;
+	*kept = aside;
+	logInfo("Store: moved " + target + " to " + aside);
 	return true;
 }
 

@@ -50,9 +50,12 @@ struct InstallReport
 	// False when the console's FTP could not set permissions: the app may
 	// not start (CE-107750-0) until its folder is set to 777 by hand.
 	bool permissionsSet = true;
-	// An earlier copy was replaced; it is kept here until the next update.
+	// An earlier copy was replaced; it is kept here, and no update deletes it.
 	bool replaced = false;
 	std::string earlierCopy;
+	// Every copy of this app in previousRoot(), by name: an update that was
+	// cut left the user's files in one of them.
+	std::vector<std::string> earlierCopies;
 	// The user's files moved on into the new folder, and those left behind.
 	std::vector<std::string> carried;
 	std::vector<std::string> left;
@@ -94,20 +97,23 @@ public:
 	// Puts the app folder from the ZIP in place: unpacked into a staging
 	// folder outside what ShadowMountPlus scans, opened to everyone (the
 	// console starts an app only with permissions 777), then moved in. The
-	// copy it replaces is kept in /data/orbislink/previous/<TITLEID> until
-	// the next update; what the user put in it (what the new archive does
-	// not have: games, saves, settings) moves on into the new folder, as
-	// copying the new version over the old one would keep it. Nothing in
-	// place changes before the end.
+	// copy it replaces is kept in /data/orbislink/previous/<TITLEID>-<n>, with
+	// "moving-" before the number until what the user put in it (what the new
+	// archive does not have: games, saves, settings) went on into the new
+	// folder, as copying the new version over the old one would keep it.
+	// Nothing in place changes before the end.
 	bool install(StoreRemote &remote, const std::string &zipPath, const std::string &titleId,
 		const std::string &scratchDir, const Progress &progress, std::string *error,
 		InstallReport *report = nullptr);
 
-	// Takes the app folder away (its saves stay).
-	bool uninstall(StoreRemote &remote, const std::string &titleId, std::string *error);
+	// Takes the app out of the install folder. Nothing in it is deleted, as it
+	// may be the user's: it goes to `kept`, in removedRoot() ("" when the app
+	// was not there).
+	bool uninstall(StoreRemote &remote, const std::string &titleId, std::string *kept, std::string *error);
 
 	static std::string stagingRoot() { return "/data/orbislink/staging"; }
 	static std::string previousRoot() { return "/data/orbislink/previous"; }
+	static std::string removedRoot() { return "/data/orbislink/removed"; }
 
 private:
 	std::string installRoot_;
