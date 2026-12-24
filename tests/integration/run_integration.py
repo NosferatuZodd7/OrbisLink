@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -316,6 +317,14 @@ def main() -> int:
             install = runner.run("install", *common, "--http-port", str(free_port()),
                                  "--bind", "127.0.0.1", "--timeout", "120", *packages)
             runner.check(install.returncode == 0, f"{len(packages)} package(s) through nexHEN: no error")
+            # The app is done when the last byte leaves it; nexHEN still has to store it.
+            for _ in range(300):
+                with urllib.request.urlopen(f"http://127.0.0.1:{info['api_port']}/state", timeout=10) as answer:
+                    states = {item["state"] for item in json.load(answer)["items"]}
+                if not states & {"waiting", "installing"}:
+                    break
+                time.sleep(0.1)
+            runner.check(states == {"done"}, "and nexHEN installed all it was given")
             received = {digest(os.path.join(downloads, name)) for name in set(os.listdir(downloads)) - before}
             runner.check(received == {digest(path) for path in packages}, "and nexHEN received each one whole")
     finally:
