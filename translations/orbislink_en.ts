@@ -5110,7 +5110,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/stream/session.cpp" line="125"/>
-        <location filename="../src/orbislink/stream/session.cpp" line="902"/>
+        <location filename="../src/orbislink/stream/session.cpp" line="903"/>
         <source>Session ended.</source>
         <translation>Session ended.</translation>
     </message>
@@ -5195,12 +5195,12 @@
         <translation>Connecting to the console…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="923"/>
+        <location filename="../src/orbislink/stream/session.cpp" line="924"/>
         <source>The Remote Play session is not connected.</source>
         <translation>The Remote Play session is not connected.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="930"/>
+        <location filename="../src/orbislink/stream/session.cpp" line="931"/>
         <source>The audio encoder is not ready.</source>
         <translation>The audio encoder is not ready.</translation>
     </message>
@@ -8813,8 +8813,8 @@
     </message>
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="878"/>
-        <source>A web page on its own port, only for devices on the local network. The phone enters the pairing code once; it can then see the queue, cancel or pause, and send files to this PC to install or upload over FTP. It cannot change settings, send payloads or delete anything on the console. The page is in English for now.</source>
-        <translation>A web page on its own port, only for devices on the local network. The phone enters the pairing code once; it can then see the queue, cancel or pause, and send files to this PC to install or upload over FTP. It cannot change settings, send payloads or delete anything on the console. The page is in English for now.</translation>
+        <source>A web page on its own port, only for devices on the local network. The phone enters the pairing code once; it can then see the queue, cancel or pause, and send files to this PC to install or upload over FTP. It cannot change settings, send payloads or delete anything on the console.</source>
+        <translation>A web page on its own port, only for devices on the local network. The phone enters the pairing code once; it can then see the queue, cancel or pause, and send files to this PC to install or upload over FTP. It cannot change settings, send payloads or delete anything on the console.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="901"/>
@@ -13766,7 +13766,7 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>OrbisLink could not open</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="880"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="888"/>
         <source>OrbisLink ended with an error</source>
         <translation>OrbisLink ended with an error</translation>
     </message>

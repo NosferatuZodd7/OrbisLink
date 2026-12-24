@@ -879,7 +879,7 @@ Dialog {
                                                   + "The phone enters the pairing code once; it can then see the queue, "
                                                   + "cancel or pause, and send files to this PC to install or upload over "
                                                   + "FTP. It cannot change settings, send payloads or delete anything on "
-                                                  + "the console. The page is in English for now.")
+                                                  + "the console.")
                                 controlWidth: 0
                                 StyledCheck {
                                     Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
