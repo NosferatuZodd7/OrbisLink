@@ -772,6 +772,41 @@ jobs:
             E a app faz menos perguntas à consola quando está parada.
             Experimentado só com consolas simuladas.*
 
+            **Fixed in this build, what 1.4.4 did and the test builds did not:**
+            - A game folder of more than 100 files, one of which failed, can be
+              sent again whole with ↻, also after the app was closed.
+            - A package can be sent to any folder, one called `backports` too.
+            - PS4: a game folder already on the console is completed again.
+            - Dropping a folder with nothing to use in it says so.
+            - On the test channel, a newer stable version is told once.
+            - A DualSense over Bluetooth is put in its extended mode only for a
+              PS5, as other programs may not read it until it is turned off. With
+              a PS4 it does not vibrate over Bluetooth, as in 1.4.4.
+            Tried with simulated consoles, not yet with a real console or
+            controller.
+            *(pt) O que a 1.4.4 fazia e as versões de teste não: uma pasta de
+            jogo com mais de 100 ficheiros, em que um falhou, volta a poder ser
+            enviada inteira com o ↻, também depois de fechares a app. Um pacote
+            pode ir para qualquer pasta, mesmo uma chamada backports. Na PS4, a
+            pasta de um jogo que já está na consola volta a ser completada.
+            Largar uma pasta sem nada que sirva volta a dizê-lo. No canal de
+            testes, uma versão estável mais nova é avisada uma vez. E um
+            DualSense por Bluetooth só passa ao modo estendido com uma PS5,
+            porque outros programas podem não o ler até o desligares. Com uma PS4
+            não vibra por Bluetooth, como na 1.4.4. Experimentado com consolas
+            simuladas, ainda não com uma consola ou um comando reais.*
+
+            **Fixed in this build, the phone page:** a refused upload says why,
+            and nothing is sent once the session is over. **Windows:** the
+            FFmpeg that Remote Play and the recordings use is now one fixed
+            version, checked when the app is built; About says which. Not yet
+            tried on a real Windows.
+            *(pt) Página do telemóvel: um envio recusado diz porquê, e nada é
+            enviado depois de a sessão acabar. Windows: o FFmpeg que o Remote
+            Play e as gravações usam passa a ser uma versão fixa, verificada
+            quando a app é feita; em Acerca vês qual é. Ainda não experimentado
+            num Windows real.*
+
             **Fixed in this build, names with accents on Windows:** packages
             whose name or folder has accents, or letters of another alphabet,
             are read, sent and downloaded. With such letters in your Windows
