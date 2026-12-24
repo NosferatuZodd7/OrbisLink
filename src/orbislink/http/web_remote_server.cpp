@@ -767,6 +767,8 @@ bool WebRemoteServer::start(const Config &config, std::string *error)
 		recentFailedLogins_.clear();
 		connectionsByClient_.clear();
 	}
+	// accept() must not wait for a phone that gave up after it was announced.
+	setSocketNonBlocking(sock, true);
 	listenSocket_ = sock;
 	boundPort_ = port;
 	stopping_.store(false);
