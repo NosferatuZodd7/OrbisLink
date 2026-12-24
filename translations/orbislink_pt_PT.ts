@@ -4659,33 +4659,33 @@
         <translation>O que responde na porta do instalador não é o servidor de pacotes do nexHEN.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="255"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="258"/>
         <source>nexHEN refused the install</source>
         <translation>O nexHEN recusou a instalação</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="301"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="304"/>
         <source>nexHEN&apos;s package server did not answer on the installer port: set it to 12800 on a PS4 or 9090 on a PS5.</source>
         <translation>O servidor de pacotes do nexHEN não respondeu na porta do instalador: define-a como 12800 numa PS4 ou 9090 numa PS5.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="306"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="309"/>
         <source>Open the Remote Package Installer on the PS4 and try again.</source>
         <translation>Abre o Remote Package Installer na PS4 e tenta de novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="180"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="183"/>
         <source>nexHEN could not install the package.</source>
         <translation>O nexHEN não conseguiu instalar o pacote.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="181"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="184"/>
         <source>nexHEN could not install the package</source>
         <translation>O nexHEN não conseguiu instalar o pacote</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="165"/>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="220"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="168"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="223"/>
         <source>nexHEN&apos;s package server no longer lists this install.</source>
         <translation>O servidor de pacotes do nexHEN já não mostra esta instalação.</translation>
     </message>
@@ -4748,7 +4748,7 @@
     <message>
         <location filename="../src/orbislink/providers/etahen_provider.cpp" line="57"/>
         <location filename="../src/orbislink/providers/goldhen_rpi_provider.cpp" line="54"/>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="143"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="146"/>
         <location filename="../src/orbislink/providers/prospero_provider.cpp" line="67"/>
         <source>No package given to install.</source>
         <translation>Nenhum pacote indicado para instalação.</translation>
@@ -6136,7 +6136,7 @@
     <message>
         <location filename="../src/orbislink/providers/etahen_provider.cpp" line="138"/>
         <location filename="../src/orbislink/providers/goldhen_rpi_provider.cpp" line="282"/>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="290"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="293"/>
         <source>Its folder in /data, over FTP.</source>
         <translation>A pasta em /data, por FTP.</translation>
     </message>
@@ -6151,7 +6151,7 @@
         <translation>O instalador DPI v2 do etaHEN não respondeu: liga-o (DPI_v2=1 no config.ini).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="289"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="292"/>
         <source>Its package server answered.</source>
         <translation>O servidor de pacotes respondeu.</translation>
     </message>

@@ -106,8 +106,11 @@ std::string versionOverFtp(const std::string &host, uint16_t ftpPort, bool answe
 		if(!version.empty())
 			break;
 	}
-	std::lock_guard<std::mutex> lock(mutex);
-	known[host] = version;
+	if(!version.empty()) // FTP may have been busy: asked again next time
+	{
+		std::lock_guard<std::mutex> lock(mutex);
+		known[host] = version;
+	}
 	return version;
 }
 

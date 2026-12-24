@@ -738,6 +738,10 @@ ORBISLINK_TEST(nexhen_version_is_read_once_while_it_answers)
 	facts.ftpPort = ftp.port();
 	const ProviderFacts gone = facts;
 	facts.jailbreak = tellJailbreak({ false, true, false, false, "", ftp.port(), {} });
+	// Not read this time is not known, so it is asked again.
+	facts.ftpPort = closedPort();
+	CHECK(provider->detect(facts).version.empty());
+	facts.ftpPort = ftp.port();
 	CHECK_EQ(provider->detect(facts).version, std::string("v1.05 build 63"));
 	const int once = logins;
 	CHECK(once > 0);
