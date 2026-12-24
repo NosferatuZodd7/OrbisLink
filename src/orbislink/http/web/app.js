@@ -11,7 +11,7 @@
 	// ---- Words -----------------------------------------------------------
 	const WORDS = {
 		pairTitle: ['Emparelha com o PC', 'Pair with the PC'],
-		pairHelp: ['Escreve o código que está no PC, em Definições, Consola em uso, Página para o telemóvel.', 'Enter the code shown on the PC, in Settings, Console in use, Phone page.'],
+		pairHelp: ['Escreve o código que está no PC, em Definições, Telemóvel e TV.', 'Enter the code shown on the PC, in Settings, Phone and TV.'],
 		pair: ['Emparelhar', 'Pair'],
 		code: ['Código de emparelhamento', 'Pairing code'],
 		staysPaired: ['Fica emparelhado até saíres, a sessão acabar ou o PC o desligar.', 'It stays paired until you sign out, the session ends or the PC disconnects it.'],
@@ -32,8 +32,8 @@
 		sayUpload: ['A enviar para o PC', 'Sending to the PC'], saySaving: ['A guardar no PC', 'Saving on the PC'], sayRefused: ['O ficheiro não chegou', 'The file did not arrive'],
 		saySending: ['A enviar para a consola', 'Sending to the console'], sayInstalling: ['A instalar na consola', 'Installing on the console'], sayValidating: ['A verificar o ficheiro', 'Checking the file'],
 		sayPending: ['À espera na fila', 'Waiting in the queue'], sayPaused: ['Fila em pausa', 'Queue paused'], sayInstaller: ['À espera do instalador', 'Waiting for the installer'], sayDone: ['Concluído', 'Done'],
-		pause: ['Pausar', 'Pause'], resume: ['Retomar', 'Resume'], cancel: ['Cancelar', 'Cancel'], retry: ['Repetir', 'Retry'],
-		queue: ['Fila', 'Queue'], received: ['No PC', 'On the PC'], finished: ['Terminados', 'Finished'],
+		pause: ['Pausar', 'Pause'], resume: ['Retomar', 'Resume'], pauseSends: ['Pausar envios', 'Pause sending'], resumeSends: ['Retomar envios', 'Resume sending'], sendsWait: ['Os envios esperam; a\u00a0conversão continua.', 'Sending waits; the conversion goes on.'], cancel: ['Cancelar', 'Cancel'], retry: ['Repetir', 'Retry'],
+		queue: ['Fila', 'Queue'], received: ['Recebidos', 'Received'], finished: ['Terminados', 'Finished'],
 		queueEmpty: ['Nada à espera nem a decorrer.', 'Nothing waiting or under way.'],
 		uploadsEmpty: ['Ainda não chegou nada deste telemóvel. O que enviares aparece aqui.', 'Nothing received from this phone yet. What you send appears here.'],
 		historyEmpty: ['Ainda não acabou nenhum envio.', 'No finished jobs.'],
@@ -48,6 +48,29 @@
 		queued: ['{n} na fila do PC', '{n} in the queue on the PC'], notSent: ['Não foi possível enviar.', 'Could not send.'],
 		noAnswer: ['O PC não respondeu.', 'The PC did not answer.'],
 		waiting: ['À espera', 'Waiting'], arrived: ['Chegou ao PC', 'On the PC'], arrivedAs: ['Chegou ao PC como {n}', 'On the PC as {n}'], goesNext: ['Vai a seguir ao envio que está a decorrer.', 'It goes after the upload under way.'], andMore: ['{name}, mais {n} à espera', '{name}, {n} more waiting'],
+		library: ['Biblioteca', 'Library'], onThisPc: ['No PC', 'On the PC'], onConsole: ['Na consola', 'On the console'],
+		search: ['Procurar', 'Search'], closeSearch: ['Fechar', 'Close'], searchPc: ['Procurar neste PC', 'Search this PC'], searchConsole: ['Procurar na consola', 'Search the console'],
+		game: ['Jogo', 'Game'], update: ['Atualização', 'Update'], addon: ['Extra', 'Add-on'], ps1: ['Disco PS1', 'PS1 disc'], ps2: ['Disco PS2', 'PS2 disc'],
+		archive: ['Arquivo {n}', '{n} archive'], volumes: ['{n} volumes', '{n} volumes'], parts: ['Pacote em {n} partes', 'Package in {n} parts'], folderPs5: ['Pasta de jogo PS5', 'PS5 game folder'],
+		installed: ['Instalado', 'Installed'], onlyPs5: ['Só PS5', 'PS5 only'], unreadable: ['Não se consegue ler', 'Cannot be read'],
+		inTheApp: ['Instalam-se na app do PC', 'Installed in the PC app'], inTheAppMore: ['Arquivos, pacotes em partes e pastas de PS5.', 'Archives, packages in parts and PS5 folders.'],
+		goesTo: ['O que escolheres vai para a {n}.', 'What you choose goes to {n}.'], alreadyThere: ['Instalam-se na {n}, sem enviar nada.', 'They install on {n}, with nothing to send.'],
+		installOn: ['Instalar na {n}', 'Install on {n}'], convertInstall: ['Converter e instalar', 'Convert and install'], sendInstall: ['Enviar e instalar', 'Send and install'], clear: ['Limpar', 'Clear'],
+		orderAll: ['Por esta ordem: jogo, atualização, extras.', 'In this order: game, update, add-ons.'],
+		orderHere: ['Já lá estão: o PC não envia nada.', 'Already there: the PC sends nothing.'],
+		orderOne: ['O PC envia e instala. Vês o progresso na fila.', 'The PC sends and installs. The queue shows how far it is.'],
+		orderDisc: ['O PC converte o disco e instala-o na {n}. Pode demorar; a fila mostra em que ponto está.', 'The PC converts the disc and installs it on {n}. It can take a while; the queue shows how far it is.'],
+		orderFirst: ['O PC converte o disco e instala-o na {n}. A primeira conversão também descarrega os ficheiros do emulador (cerca de 109 MB, só uma vez).', 'The PC converts the disc and installs it on {n}. The first conversion also downloads the emulator files (about 109 MB, only once).'],
+		noFolders: ['Escolhe no PC as pastas dos jogos', 'Choose your game folders on the PC'],
+		noFoldersMore: ['Em Definições, Telemóvel e TV, carrega em Adicionar pasta. Os jogos aparecem aqui logo a seguir.', 'In Settings, Phone and TV, press Add folder. The games appear here right away.'],
+		noGames: ['Não há jogos nessas pastas', 'No games in those folders'], noGamesMore: ['Aparecem aqui os pacotes .pkg e os discos de PS1 e PS2 que lá puseres.', 'The .pkg packages and PS1 and PS2 discs you put there appear here.'],
+		noneOnConsole: ['Não há pacotes na consola', 'No packages on the console'], noneOnConsoleMore: ['Aparecem aqui os ficheiros .pkg da memória e dos discos USB da consola.', 'The .pkg files in the memory and on the USB drives of the console appear here.'],
+		reading: ['A ler os jogos', 'Reading the games'], nothingFound: ['Nada com «{n}»', 'Nothing with “{n}”'], nothingFoundMore: ['Procura por outra parte do nome.', 'Try another part of the name.'],
+		ps4Here: ['Numa PS4, instalam-se na própria consola: Definições de depuração, Package Installer.', 'On a PS4 these are installed on the console itself: Debug Settings, Package Installer.'],
+		askConverted: ['Este jogo já foi convertido', 'This game was converted before'], askConvertedMore: ['O que queres enviar para a {n}?', 'What do you want to send to {n}?'],
+		askReuse: ['Usar o pacote existente', 'Use the existing package'], askReuseMore: ['Só envia e instala.', 'Only sends and installs.'], askAgain: ['Converter de novo', 'Convert again'], askAgainMore: ['O PC repete tudo. Demora mais.', 'The PC starts over. Slower.'],
+		sayConverting: ['A converter no PC', 'Converting on the PC'], sayFetching: ['A descarregar o emulador', 'Downloading the emulator'], converting: ['A converter', 'Converting'], stepConvert: ['Converter', 'Convert'], stepSend: ['Enviar', 'Send'], stepInstall: ['Instalar', 'Install'],
+		toConvert: ['Conversão', 'Conversion'],
 		failed: ['Falhou: {n}', 'Failed: {n}'], connectionLost: ['Falhou: perdeu-se a ligação', 'Failed: connection lost'], tooLarge: ['Maior do que o limite do PC ({n})', 'Larger than the limit on the PC ({n})'],
 	};
 	// What the PC is known to say, in its own language: the page says it in the phone's. The rest is shown as it comes.
@@ -79,6 +102,7 @@
 	for (const node of document.querySelectorAll('[data-t]')) node.textContent = say(node.dataset.t);
 	$('code').setAttribute('aria-label', say('code'));
 	$('pick-folder').setAttribute('aria-label', say('sendFolder'));
+	$('search-open').setAttribute('aria-label', say('search'));
 
 	// A short screen is told once for each width: the browser's bars come and go while scrolling, and the page must not jump with them.
 	// Growing by more than those bars is another window: a split screen that was left.
@@ -305,6 +329,22 @@
 				for (let s = 0; s < 3; ++s) { const b = a + s * 2 * PI / 3; if (R > 7 * u) stroke(x + cos(b) * hub * 0.4, y + sin(b) * hub * 0.4, x + cos(b) * hub, y + sin(b) * hub, 0.4, WHITE, 0.95); stroke(x + cos(b) * (hub + 2), y + sin(b) * (hub + 2), x + cos(b) * (r - 1), y + sin(b) * (r - 1), 0.5, CYAN, 0.8); }
 			}
 		}
+		// Converting: the disc is read from its hub out, as discs are, and what is read builds the package beside it, light by light.
+		function press(t) {
+			const high = base - under() - u, R = floor(min(high * 0.5, cols * 0.16)), x = side + R, y = base - R, hub = R * 0.3, done = percent / 100, head = hub + 1 + (R - hub - 1) * done, a = t * 1.1;
+			ring(x, y, (head + hub) / 2, (head - hub) / 2, VIOLET, 0.62, 'comet', a % 1);
+			ring(x, y, R, 0.1, DIM, 0.6); ring(x, y, hub, 0.45, WHITE, 0.9); ring(x, y, head, 0.25, CYAN, 1);
+			for (let r = head + 2.4 * u; r < R; r += 2.4 * u) ring(x, y, r, 0, DIM, 0.3);
+			// The package: whole cells of three dots, filled from its foot.
+			const cell = max(3, round(2.6 * u)), tall = floor(2 * R / cell), wide = floor(min(cols * 0.34, 2.6 * R) / cell), right = cols - 1 - side, left = right - wide * cell + 1, full = done * tall * wide;
+			for (let i = 0; i < tall * wide; ++i) {
+				const row = floor(i / wide), c = row % 2 ? wide - 1 - i % wide : i % wide, near = full - i, on = near >= 1 ? 1 : max(0, near);
+				for (let q = 0; q < cell - 1; ++q) for (let k = 0; k < cell - 1; ++k) light(left + c * cell + k, base - row * cell - q, on ? (0.42 + 0.14 * sin(row * 0.7 + t * 2) + 0.4 * exp(-near / 3)) * on : 0.13, near < 2 && on ? CYAN : VIOLET);
+			}
+			const at = floor(min(full, tall * wide - 1) / wide), to = base - at * cell - cell / 2, from = y - head * 0.7, x0 = x + head * 0.8, lift = max(2, min(from, to) - (base - high) - u);
+			for (let i = 0; i < 16; ++i) { const p = (rough(i) * 0.4 + i / 16 + t * 0.32) % 1; for (let tail = 0; tail < 4; ++tail) { const q = p - tail * 0.018; if (q > 0) point(x0 + (left - 2 - x0) * q, (from + (0.2 + rough(i + 60)) * head) * (1 - q) + to * q - sin(q * PI) * lift * rough(i + 30), min(1, q * 7) * min(1, (1 - q) * 7) * (0.95 - 0.22 * tail), i % 3 ? CYAN : WHITE); } }
+			ground(0);
+		}
 		function halt(t) {
 			const high = (base - under() - u) * 0.3, front = percent / 100 * (cols - 1), b = figure();
 			ground(front);
@@ -382,9 +422,9 @@
 		}
 
 		// What each state shows. More than one scene: they take turns, and the line that rolls down brings the next.
-		const PLAY = { dark: [], code: [rings, spiral], count: [], ready: [spiral, rings, hour], partly: [rings, hour], search: [search], sending: [wave], installing: [reels], paused: [halt], upload: [tide], off: [snow], lost: [snow], none: [vacant], waiting: [wait], done: [tick], refused: [cross] };
-		const OVER = { code: typed, count, sending: figures, installing: figures, paused: figures, upload: figures, off: cross, lost: vacant };
-		const FIGURES = ['sending', 'installing', 'upload', 'paused'], BUSY = ['sending', 'installing', 'upload'], TURN = 17, ROLL = 2.6;
+		const PLAY = { dark: [], code: [rings, spiral], count: [], ready: [spiral, rings, hour], partly: [rings, hour], search: [search], sending: [wave], converting: [press], installing: [reels], paused: [halt], upload: [tide], off: [snow], lost: [snow], none: [vacant], waiting: [wait], done: [tick], refused: [cross] };
+		const OVER = { code: typed, count, sending: figures, converting: figures, installing: figures, paused: figures, upload: figures, off: cross, lost: vacant };
+		const FIGURES = ['sending', 'converting', 'installing', 'upload', 'paused'], BUSY = ['sending', 'converting', 'installing', 'upload'], TURN = 17, ROLL = 2.6;
 		// Work never rests. Any other picture that nobody touches moves for a while, then stands still, and so does the phone.
 		// Where scenes take turns, the next one still comes every 40 s and moves for a moment; after 4 minutes nothing does.
 		const LASTS = { ready: 45, partly: 45, code: 45, search: 240 }, STILL = 40, END = 240;
@@ -565,7 +605,7 @@
 		}
 		items.forEach((item) => update(list.rows.get(item.id), item));
 		if (lively) for (const [id, row] of list.rows) { const was = before.get(id); if (was === undefined) move(row, { y: -26, fade: 0 }); else if (was !== row.offsetTop) move(row, { y: was - row.offsetTop }); }
-		empty.hidden = items.length > 0;
+		if (empty) empty.hidden = items.length > 0;
 		list.filled = true;
 	}
 
@@ -739,9 +779,14 @@
 		if (n === tab) return;
 		const from = tab; tab = n;
 		tabs.forEach((button, i) => { button.setAttribute('aria-selected', i === n); button.tabIndex = i === n ? 0 : -1; $('panel-' + i).hidden = i !== n; });
+		const sheet = document.querySelector('#app .sheet'), was = sheet.offsetTop;
+		$('app').classList.toggle('library', n === 0); $('places').hidden = n !== 0;
+		if (!roomy() !== !$('app').classList.contains('roomy')) $('app').classList.toggle('roomy');
+		if (from >= 0 && was !== sheet.offsetTop) { scrollTo(0, 0); move(sheet, { y: was - sheet.offsetTop }, 620); }
 		document.querySelector('.thumb').style.transform = `translateX(${n * 100}%)`;
 		if (from >= 0) move($('panel-' + n), { x: n > from ? 44 : -44, fade: 0 }, 520);
 		if (focus) tabs[n].focus();
+		showLibrary();
 	}
 	tabs.forEach((button, i) => {
 		button.addEventListener('click', () => openTab(i));
@@ -767,16 +812,17 @@
 		const app = (lastState && lastState.app) || {}, queue = app.queue || [], active = queue.find((t) => t.active) || queue.find((t) => t.percent > 0);
 		const lamps = ['remotePlay', 'ftp', 'installer'].map((key) => ((app.services || {})[key] || {}).state || 'unknown');
 		const lost = misses > 1, none = !(app.console || {}).name && !(app.console || {}).address;
+		const working = queue.filter((t) => t.active), converting = working.length > 0 && working.every((t) => t.convert && ['fetching', 'converting'].includes(t.state));
 		let key, view, more = '';
 		if (upload && !(lost && still() >= STILL)) { key = upload.percent < 100 || crowd ? 'sayUpload' : 'saySaving'; view = { kind: 'upload', percent: upload.percent, id: upload }; more = soon ? say('andMore', { name: upload.name, n: soon }) : upload.name; }
 		else if (flash === 'refused') { key = 'sayRefused'; view = { kind: 'refused' }; }
 		else if (flash === 'arrived') { key = 'arrived'; view = { kind: 'done' }; }
 		else if (lost) { key = 'sayLost'; more = say('sayLostMore'); view = { kind: 'lost' }; }
-		else if (app.queuePaused) { key = 'sayPaused'; view = active ? { kind: 'paused', percent: active.percent, id: active.id } : { kind: 'waiting' }; }
+		else if (app.queuePaused && !converting) { key = 'sayPaused'; view = active ? { kind: 'paused', percent: active.percent, id: active.id } : { kind: 'waiting' }; }
 		else if (active) {
 			const pace = speedOf(active.speedText); bestSpeed = Math.max(bestSpeed, pace);
-			key = { installing: 'sayInstalling', validating: 'sayValidating' }[active.state] || 'saySending';
-			view = { kind: active.state === 'installing' ? 'installing' : 'sending', percent: active.percent, id: active.id, speed: pace ? pace / bestSpeed : 0.1 };
+			key = { installing: 'sayInstalling', validating: 'sayValidating', converting: 'sayConverting', fetching: 'sayFetching' }[active.state] || 'saySending';
+			view = { kind: ['installing', 'converting'].includes(active.state) ? active.state : active.state === 'fetching' ? 'upload' : 'sending', percent: active.percent, id: active.id, speed: pace ? pace / bestSpeed : 0.1 };
 		}
 		else if (flash === 'done') { key = 'sayDone'; view = { kind: 'done' }; }
 		else if (app.waitingForInstaller) { key = 'sayInstaller'; view = { kind: 'waiting' }; }
@@ -793,14 +839,15 @@
 			if ($('status').said) move($('status'), { y: 14, fade: 0 }, 480);
 			$('status').said = true;
 			// Spoken once for each change, never for the figures.
-			$('live').textContent = say(key) + (view.kind === 'upload' ? ': ' + upload.name : active && !lost ? ': ' + active.title : '');
+			$('live').textContent = say(key) + (upload && view.id === upload ? ': ' + upload.name : active && !lost ? ': ' + active.title : '');
 		}
 		put($('status-more'), more); $('status-more').hidden = !more;
 		// While it waits, how to turn the installer on says more than the queue's own reason, and often the same.
-		const installer = (app.services || {}).installer || {}, reason = app.waitingForInstaller && installer.state !== 'available' && installer.hint || app.pauseReason;
+		const installer = (app.services || {}).installer || {}, reason = app.waitingForInstaller && installer.state !== 'available' && installer.hint || (converting && app.queuePaused ? say('sendsWait') : app.pauseReason);
 		put($('pause-reason'), own(reason)); $('pause-reason').hidden = !reason || !app.queuePaused && !app.waitingForInstaller || !!upload;
-		put($('pause'), say(app.queuePaused ? 'resume' : 'pause'));
-		$('pause').classList.toggle('plain', !queue.length && !app.queuePaused);
+		put($('pause'), say((app.queuePaused ? 'resume' : 'pause') + (converting ? 'Sends' : '')));
+		$('pause').classList.toggle('plain', !app.queuePaused && (!queue.length || converting)); // a conversion is not paused, only what is sent after it: the button says so
+		$('pause').classList.toggle('sends', converting);
 		$('app').classList.toggle('lost', lost);
 		if (lost) for (const li of $('services').children) { li.className = 'unknown'; put(li.lastElementChild, say('unknown')); }
 	}
@@ -822,22 +869,26 @@
 		meta.append(p.state, p.way, p.size, pace);
 		words.append(p.title, meta, p.message);
 		p.progress.append(p.bar, p.percent);
-		li.append(p.lamp, words, button, p.progress);
+		p.steps = el('div', 'steps'); p.steps.append(...['stepConvert', 'stepSend', 'stepInstall'].map((key) => el('span', '', say(key))));
+		li.append(p.lamp, words, button, p.progress, p.steps);
 		button.addEventListener('click', () => { button.disabled = true; order({ action: button.action, id: task.id }).then(() => { button.disabled = false; }); });
 		return li;
 	}
 	function updateTask(li, task) {
-		const p = li.parts, paused = lastState.app.queuePaused, finished = ['completed', 'error', 'cancelled'].includes(task.state), moving = task.active && !paused;
+		const p = li.parts, paused = lastState.app.queuePaused && !['fetching', 'converting'].includes(task.state), finished = ['completed', 'error', 'cancelled'].includes(task.state), moving = task.active && !paused;
 		li.className = `task state-${task.state}${task.active ? ' active' : ''}${moving ? ' moving' : ''}${task.active && paused ? ' is-paused' : ''}`;
 		p.lamp.className = 'lamp' + (task.active || task.state === 'completed' ? ' on' : task.state === 'error' || task.state === 'cancelled' ? ' no' : '');
 		put(p.title, task.title || task.id);
-		put(p.state, say(task.state));
-		put(p.way, task.state === 'installing' ? '' : say(task.install ? 'toInstall' : 'overFtp'));
-		put(p.size, number(task.sizeText || ''));
+		put(p.state, say(task.state)); p.state.hidden = task.convert && task.active; // its steps say it
+		put(p.way, ['installing', 'fetching', 'converting'].includes(task.state) ? '' : say(task.convert ? 'toConvert' : task.install ? 'toInstall' : 'overFtp'));
+		put(p.size, number((task.sizeText || '').replace(/\b(\d+)\.0(?= \w+$)/, '$1')));
 		put(p.speed, finished ? '' : number(figure(task.speedText)));
 		put(p.eta, finished || !figure(task.etaText) ? '' : say('left', { n: task.etaText }));
 		for (const name of ['way', 'size', 'speed', 'eta']) p[name].hidden = !p[name].textContent;
 		put(p.message, !$('pause-reason').hidden && $('pause-reason').textContent === own(task.message) ? '' : own(task.message)); // said once
+		const at = task.convert ? ['converting', 'sending', 'installing'].indexOf(task.state === 'fetching' ? 'converting' : task.state) : -1;
+		p.steps.hidden = at < 0;
+		[...p.steps.children].forEach((node, i) => { node.className = i < at ? 'past' : i === at ? 'now-step' : ''; if (i === at) node.setAttribute('aria-current', 'step'); else node.removeAttribute('aria-current'); });
 		p.progress.hidden = finished || !(task.active || task.percent > 0);
 		p.bar.set(task.percent, task.title);
 		put(p.percent, Math.round(task.percent || 0) + '%');
@@ -864,11 +915,15 @@
 	}
 
 	// Short lists leave room under them: the glass takes it. A file that has arrived is in the list already, one about to be sent counts before it shows.
+	function roomy() {
+		const { app = {}, uploads = [] } = lastState || {};
+		if (tab === 0) return !searching && (!shelf.read ? !(((lastState || {}).library || {}).folders) : !shelf.items.length);
+		return Math.max((app.queue || []).length + (app.history || []).length + ((app.queue || []).some((t) => t.convert && t.active) ? 1 : 0), uploads.length + $('transfers').querySelectorAll('li:not(.state-completed)').length + soon) < (short ? 1 : 2);
+	}
 	function fit() {
-		const { app = {}, uploads = [] } = lastState || {}, sheet = document.querySelector('#app .sheet'), was = sheet.offsetTop;
-		const most = Math.max((app.queue || []).length, uploads.length + $('transfers').querySelectorAll('li:not(.state-completed)').length + soon, (app.history || []).length), roomy = most < (short ? 1 : 2);
-		if (roomy === $('app').classList.contains('roomy')) return;
-		$('app').classList.toggle('roomy', roomy);
+		const sheet = document.querySelector('#app .sheet'), was = sheet.offsetTop, wide = roomy();
+		if (wide === $('app').classList.contains('roomy')) return;
+		$('app').classList.toggle('roomy', wide);
 		if (tab >= 0) move(sheet, { y: was - sheet.offsetTop }, 620);
 	}
 	function render(state) {
@@ -882,16 +937,19 @@
 			put(node.lastElementChild, say(service.state in WORDS ? service.state : 'unknown'));
 		}
 		fit();
-		if (tab < 0) openTab(!queue.length && uploads.length ? 1 : !queue.length && history.length ? 2 : 0);
+		if (tab < 0) openTab(queue.length ? 1 : 0);
+		readShelf();
 		fillList($('queue'), $('queue-empty'), queue, makeTask, updateTask);
-		fillList($('history'), $('history-empty'), history, makeTask, updateTask);
+		fillList($('history'), null, history, makeTask, updateTask);
+		$('history-title').hidden = !history.length;
+		$('queue-empty').hidden = queue.length > 0 || history.length > 0 && !queue.length;
 
 		put($('limit'), say('limit', { n: bytes(state.maxUploadBytes || 0) }));
 		if (!ftpDirTouched && app.uploadDirectory) $('ftp-dir').value = app.uploadDirectory;
 		for (const id of [...chosen]) if (!uploads.some((u) => u.id === id)) chosen.delete(id);
 		fillList($('uploads'), $('uploads-empty'), uploads, makeUpload, updateUpload);
 		$('uploads-empty').hidden = uploads.length > 0 || $('transfers').children.length > 0;
-		for (const [id, n] of [['queue-count', queue.length], ['uploads-count', uploads.length], ['history-count', history.length]]) {
+		for (const [id, n] of [['queue-count', queue.length], ['uploads-count', uploads.length]]) {
 			const text = n ? String(n) : '';
 			if ($(id).textContent !== text) { const first = $(id).seen === undefined; $(id).textContent = text; $(id).seen = true; if (text && !first) move($(id), { scale: 1.7 }, 600); }
 		}
@@ -904,7 +962,190 @@
 		now();
 	}
 
+	// ---- The library -------------------------------------------------------------
+	// The list comes once and again only when its number (rev) in the state changes. Of a thousand rows only the ones near the
+	// window exist; every row is --row high, so the place of each is known without drawing it. Search never asks the PC.
+	const shelf = { place: 'pc', items: [], shown: [], drawn: new Map(), read: '', reading: false, picked: new Map() };
+	let searching = false;
+	const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+	const RANK = { game: 0, ps1: 0, ps2: 0, update: 1, addon: 2 };
+	const unit = () => ((lastState || {}).app || {}).console || {};
+	// A long name of a console would not fit in the button: there it is only the console, and the line under it has the name.
+	const unitName = (most) => { const name = unit().name || unit().address || ''; return most && name.length > most ? portuguese ? 'consola' : 'the console' : name; };
+
+	async function readShelf(again) {
+		const { rev = {}, folders = 0 } = (lastState || {}).library || {}, place = shelf.place, key = unit().id + '/' + place + '/' + rev[place] + '/' + folders;
+		if (tab !== 0 || shelf.reading || !again && shelf.read === key) return;
+		shelf.reading = true;
+		const { status, data } = await api('/api/library?place=' + place).catch(() => ({ status: 0, data: {} }));
+		shelf.reading = false;
+		if (place !== shelf.place) { readShelf(); return; }
+		if (status !== 200) return; // the next state asks again
+		shelf.read = key;
+		shelf.items = data.items.map((item) => ({ ...item, find: plain(item.title + ' ' + (item.titleId || '')) }));
+		const ids = new Set(shelf.items.map((item) => item.id));
+		for (const id of [...shelf.picked.keys()]) if (!ids.has(id)) shelf.picked.delete(id);
+		showLibrary();
+	}
+	// What can be chosen here first, by name, a game with its update and add-ons after it; then what only the PC app installs.
+	function sift() {
+		const words = searching ? plain($('search').value).split(/\s+/).filter(Boolean) : [];
+		const found = shelf.items.filter((item) => words.every((word) => item.find.includes(word)));
+		const away = found.filter((item) => item.way === 'app');
+		shelf.shown = found.filter((item) => item.way !== 'app');
+		if (away.length) shelf.shown.push({ id: 'away', head: say('inTheApp'), more: say('inTheAppMore') }, ...away);
+	}
+	function makeGame(item) {
+		const li = el('li');
+		if (item.head) { const box = el('div', 'note-row'); box.append(el('h3', '', item.head), el('p', 'soft', item.more)); li.append(box); return li; }
+		const can = item.way === 'install' || item.way === 'convert', row = el(can ? 'label' : 'div', 'game' + (can ? '' : ' elsewhere')), words = el('span', 'words' + (item.type === 'update' && item.installed ? ' tight' : '')), meta = el('span', 'task-meta'), cover = el('span', 'cover' + (/^ps[12]$/.test(item.type) && !item.cover ? ' disc' : ''));
+		const kind = item.type === 'archive' ? say('archive', { n: item.format }) : item.type === 'parts' ? say('parts', { n: item.count }) : say(item.type) + (item.type === 'update' && item.version ? ' ' + item.version : '');
+		meta.append(el('span', '', kind), el('span', '', bytes(item.bytes)));
+		if (item.installed) meta.append(el('span', 'yes', say('installed')));
+		if (item.why) meta.append(el('span', '', say(item.why)));
+		words.append(el('span', 'title', item.title), meta);
+		row.append(cover, words);
+		if (item.cover) li.want = { cover, url: '/api/library/cover?id=' + encodeURIComponent(item.id) + '&v=' + item.cover };
+		if (can) {
+			const box = li.box = el('input', 'tick'); box.type = 'checkbox';
+			box.addEventListener('change', () => { if (box.checked) shelf.picked.set(item.id, item); else shelf.picked.delete(item.id); li.classList.toggle('chosen-row', box.checked); updateInstallBox(); });
+			row.append(box);
+		}
+		li.append(row);
+		return li;
+	}
+	const ROW = 80, PEEK = 8; // over the cover of the row that comes next
+	function drawGames() {
+		if (tab !== 0 || $('app').hidden) return;
+		$('head').classList.toggle('stuck', $('head').getBoundingClientRect().top <= 0 && scrollY > 0);
+		const list = $('games'), wide = list.clientWidth >= 620 ? 2 : 1, n = shelf.shown.length, top = list.getBoundingClientRect().top;
+		list.style.height = Math.ceil(n / wide) * ROW + 'px';
+		const from = Math.max(0, (Math.floor(-top / ROW) - 4) * wide), to = Math.min(n, (Math.ceil((innerHeight - top) / ROW) + 4) * wide), keep = new Map();
+		for (let i = from; i < to; ++i) {
+			const item = shelf.shown[i], li = shelf.drawn.get(item.id) || makeGame(item);
+			li.style.cssText = `top:${Math.floor(i / wide) * ROW}px;left:${i % wide * 100 / wide}%;width:calc(${100 / wide}% - ${wide > 1 ? 16 : 0}px)${i % wide ? ';margin-left:16px' : ''}`;
+			li.classList.toggle('start', i < wide);
+			li.setAttribute('aria-setsize', n); li.setAttribute('aria-posinset', i + 1);
+			if (li.box) { li.box.checked = shelf.picked.has(item.id); li.classList.toggle('chosen-row', li.box.checked); }
+			keep.set(item.id, li);
+		}
+		for (const [id, li] of shelf.drawn) if (keep.get(id) !== li) li.remove();
+		let at = null; for (const li of [...keep.values()].reverse()) { if (li.parentNode !== list || li.nextSibling !== at) list.insertBefore(li, at); at = li; }
+		shelf.drawn = keep;
+		clearTimeout(coversSoon); coversSoon = setTimeout(feed, 80); // not while a finger throws the list
+	}
+	// The PC takes four connections from one phone, and the queue and an upload need theirs: two covers at a time.
+	let coversSoon = 0, covering = 0;
+	function feed() {
+		for (const li of shelf.drawn.values()) {
+			if (covering >= 2) return;
+			if (!li.want) continue;
+			const { cover, url } = li.want, img = el('img'); li.want = null; ++covering;
+			img.alt = ''; img.decoding = 'async';
+			img.onload = () => { --covering; cover.append(img); move(img, { fade: 0 }, 300); feed(); };
+			img.onerror = () => { --covering; feed(); };
+			img.src = url;
+		}
+	}
+	let library = ''; // what the lists are of: when it changes, the rows are made again
+	function showLibrary() {
+		if (tab !== 0) { for (const id of ['goes', 'install-box']) $(id).hidden = true; $('pickers').hidden = chosen.size > 0; $('app').style.removeProperty('--dock'); updateSendBox(); return; }
+		$('app').style.setProperty('--dock', $('dock').offsetHeight + 'px');
+		const counts = ((lastState || {}).library || {}).counts || {}, folders = ((lastState || {}).library || {}).folders, pc = shelf.place === 'pc';
+		put($('pc-count'), counts.pc ? String(counts.pc) : ''); put($('console-count'), counts.console ? String(counts.console) : '');
+		for (const place of ['pc', 'console']) { $('place-' + place).setAttribute('aria-pressed', place === shelf.place); $('place-' + place).hidden = searching; }
+		$('search').hidden = $('search-close').hidden = !searching;
+		$('search-open').hidden = searching || !shelf.items.length;
+		$('search').placeholder = say(pc ? 'searchPc' : 'searchConsole'); $('search').setAttribute('aria-label', $('search').placeholder);
+		$('app').classList.toggle('searching', searching);
+		const now = shelf.read + '/' + shelf.place;
+		if (library !== now) { library = now; for (const li of shelf.drawn.values()) li.remove(); shelf.drawn = new Map(); }
+		sift(); drawGames();
+		// Why there is nothing, and the one thing to do.
+		const ps4 = !pc && unit().type === 'ps4', key = shelf.shown.length ? '' : searching && $('search').value.trim() ? 'nothingFound' : !shelf.read ? 'reading' : pc ? folders ? 'noGames' : 'noFolders' : !((lastState || {}).app || {}).canUseFtp ? 'noFtp' : 'noneOnConsole';
+		const box = $('games-empty'); box.hidden = !key;
+		if (key) { put(box.firstElementChild, say(key, { n: $('search').value.trim() })); put(box.lastElementChild, key + 'More' in WORDS ? say(key + 'More') : ''); }
+		put($('goes'), key || !unitName() ? '' : ps4 ? say('ps4Here') : say(pc ? 'goesTo' : 'alreadyThere', { n: unitName() }));
+		updateInstallBox(); fit(); spare();
+	}
+	// The first screen ends between two rows, never through a name: the glass takes what is over.
+	function spare() {
+		const list = $('games'), app = $('app'), had = parseFloat(app.style.getPropertyValue('--spare')) || 0;
+		if (scrollY > 0 || shelf.picked.size || searching || innerWidth >= 1000 || !shelf.shown.length) return;
+		let top = 0; for (let node = list; node; node = node.offsetParent) top += node.offsetTop; // where it will rest, whatever is still moving
+		const room = document.documentElement.clientHeight - $('dock').offsetHeight - top + had, over = Math.round((room - PEEK + ROW) % ROW);
+		if (over !== had) { app.style.setProperty('--spare', over + 'px'); drawGames(); }
+	}
+	function updateInstallBox() {
+		if (tab !== 0) return;
+		const picked = [...shelf.picked.values()], open = picked.length > 0, box = $('install-box');
+		$('pickers').hidden = $('send-box').hidden = true;
+		$('goes').hidden = open || !$('goes').textContent;
+		if (box.hidden === open) { box.hidden = !open; if (open) { const r = box.getBoundingClientRect(); move(box, { y: 70, scale: 0.86, fade: 0 }, 620, `${touched.x - r.left}px 100%`); } }
+		if (open) {
+			const discs = picked.some((item) => item.way === 'convert'), kinds = new Set(picked.map((item) => RANK[item.type])), here = shelf.place === 'console';
+			put($('picked'), say(picked.length === 1 ? 'chosenOne' : 'chosen', { n: picked.length, size: bytes(picked.reduce((sum, item) => sum + item.bytes, 0)) }));
+			put($('install'), say(discs ? 'convertInstall' : 'installOn', { n: unitName(15) }));
+			put($('first'), say(discs ? ((lastState || {}).library || {}).emulator === false ? 'orderFirst' : 'orderDisc' : kinds.size > 1 ? 'orderAll' : here ? 'orderHere' : 'orderOne', { n: unitName() }));
+		}
+	}
+	// The last row ends above whatever the dock holds.
+	new ResizeObserver(() => { if (tab === 0) $('app').style.setProperty('--dock', $('dock').offsetHeight + 'px'); }).observe($('dock'));
+	addEventListener('scroll', drawGames, { passive: true });
+	addEventListener('resize', () => { drawGames(); updateInstallBox(); if (tab === 0) spare(); });
+	document.querySelector('#app .sheet').addEventListener('scroll', drawGames, { passive: true }); // a wide window scrolls the sheet
+	for (const place of ['pc', 'console']) $('place-' + place).addEventListener('click', () => {
+		if (shelf.place === place) return;
+		const side = place === 'pc' ? -44 : 44;
+		Object.assign(shelf, { place, items: [], read: '' }); shelf.picked.clear();
+		scrollTo(0, Math.min(scrollY, $('head').offsetTop + document.querySelector('#app .sheet').offsetTop));
+		showLibrary(); readShelf(true); move($('panel-0'), { x: side, fade: 0 }, 520);
+	});
+	function search(on) { searching = on; $('search').value = ''; showLibrary(); if (on) $('search').focus({ preventScroll: true }); else $('search-open').focus({ preventScroll: true }); }
+	$('search-open').addEventListener('click', () => search(true));
+	$('search-close').addEventListener('click', () => search(false));
+	$('search').addEventListener('input', showLibrary);
+	$('search').addEventListener('keydown', (event) => { if (event.key === 'Escape') search(false); if (event.key === 'Enter') $('search').blur(); });
+	// With the keyboard up the field goes to the top: what is found is seen over the keys.
+	if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (searching && innerHeight - visualViewport.height * visualViewport.scale > 120) $('head').scrollIntoView(); });
+	$('unpick').addEventListener('click', () => { shelf.picked.clear(); showLibrary(); });
+
+	// The page sends what was chosen and the console it showed. Where the PC app would ask, the PC answers with the question
+	// instead of doing anything; the page asks it and sends the same again with what was said.
+	async function install(answers) {
+		const picked = [...shelf.picked.values()].sort((a, b) => RANK[a.type] - RANK[b.type]);
+		$('install').disabled = true;
+		const { status, data } = await api('/api/library/install', { place: shelf.place, console: unit().id, ids: picked.map((item) => item.id), answers }).catch(() => ({ status: 0, data: {} }));
+		$('install').disabled = false;
+		if (status === 409 && data.ask) { ask(data.ask, answers); return; }
+		if (status !== 202) { tell(busy(status, data) || own(data.error) || say('noAnswer')); return; }
+		shelf.picked.clear(); openTab(1); fly($('dock')); result(say('queued', { n: data.queued }));
+		refresh();
+	}
+	$('install').addEventListener('click', () => install({}));
+	const QUESTIONS = { converted: { title: 'askConverted', more: 'askConvertedMore', choices: [['reuse', 'askReuse', 'askReuseMore', 'sendInstall'], ['again', 'askAgain', 'askAgainMore', 'convertInstall']] } };
+	function ask(question, answers) {
+		const item = shelf.items.find((one) => one.id === question.item), asked = QUESTIONS[question.kind];
+		if (!item || !asked) { tell(say('notSent')); return; }
+		const cover = document.querySelector('#ask .cover'); cover.replaceChildren();
+		cover.classList.toggle('disc', !item.cover);
+		if (item.cover) { const img = el('img'); img.alt = ''; img.src = '/api/library/cover?id=' + encodeURIComponent(item.id) + '&v=' + item.cover; cover.append(img); }
+		put($('ask-game'), item.title); $('ask-facts').replaceChildren(el('span', '', say(item.type)), el('span', '', bytes(item.bytes)));
+		put($('ask-title'), say(asked.title)); put($('ask-more'), say(asked.more, { n: unitName() }));
+		const name = (choice) => put($('ask-go'), say(choice[3]));
+		$('ask-choices').replaceChildren(...asked.choices.map((choice) => {
+			const row = el('label', 'choice'), words = el('span'), box = el('input', 'tick'); box.type = 'radio'; box.name = 'answer'; box.value = choice[0]; box.checked = choice[0] === question.first;
+			words.append(el('span', 'title', say(choice[1])), el('small', '', say(choice[2]))); row.append(words, box);
+			if (box.checked) name(choice);
+			box.addEventListener('change', () => name(choice));
+			return row;
+		}));
+		$('ask-go').onclick = () => { const said = document.querySelector('#ask-choices :checked').value; $('ask').close(); install({ ...answers, [question.id]: said }); };
+		$('ask').showModal(); move($('ask-form'), { y: 80, fade: 0 }, 560);
+	}
+
 	function updateSendBox() {
+		if (tab === 0) { $('app').classList.remove('choosing'); return; }
 		const picked = ((lastState && lastState.uploads) || []).filter((u) => chosen.has(u.id)), open = picked.length > 0, box = $('send-box'), app = (lastState && lastState.app) || {};
 		if (box.hidden === open) {
 			box.hidden = !open;
@@ -954,7 +1195,7 @@
 		const body = { ids: [...chosen], target };
 		if (target === 'ftp') body.directory = $('ftp-dir').value.trim();
 		const { status, data } = await api('/api/send', body).catch(() => ({ status: 0, data: { error: say('sayLost') } }));
-		if (status === 202) { chosen.clear(); updateSendBox(); openTab(0); fly($('dock')); }
+		if (status === 202) { chosen.clear(); updateSendBox(); openTab(1); fly($('dock')); }
 		result(status === 202 ? say('queued', { n: data.queued }) : (busy(status, data) || own(data.error) || say('notSent')), status !== 202);
 		refresh();
 	}
@@ -1055,7 +1296,7 @@
 		event.target.value = '';
 		if (!files.length) return;
 		if (upload || soon) result(say('goesNext'));
-		openTab(1);
+		openTab(2);
 		soon += files.length;
 		fit();
 		now();

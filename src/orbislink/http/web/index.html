@@ -59,29 +59,46 @@
 			</div>
 			<button id="pause" class="button"></button>
 		</div>
-		<div class="tabs" id="tabs" role="tablist">
-			<span class="thumb" aria-hidden="true"></span>
-			<button type="button" role="tab" id="tab-0" aria-controls="panel-0"><span data-t="queue"></span> <i id="queue-count"></i></button>
-			<button type="button" role="tab" id="tab-1" aria-controls="panel-1"><span data-t="received"></span> <i id="uploads-count"></i></button>
-			<button type="button" role="tab" id="tab-2" aria-controls="panel-2"><span data-t="finished"></span> <i id="history-count"></i></button>
+		<div class="head" id="head">
+			<div class="tabs" id="tabs" role="tablist">
+				<span class="thumb" aria-hidden="true"></span>
+				<button type="button" role="tab" id="tab-0" aria-controls="panel-0"><span data-t="library"></span></button>
+				<button type="button" role="tab" id="tab-1" aria-controls="panel-1"><span data-t="queue"></span> <i id="queue-count"></i></button>
+				<button type="button" role="tab" id="tab-2" aria-controls="panel-2"><span data-t="received"></span> <i id="uploads-count"></i></button>
+			</div>
+			<div class="places" id="places" hidden>
+				<button type="button" id="place-pc" aria-pressed="true"><span data-t="onThisPc"></span> <i id="pc-count"></i></button>
+				<button type="button" id="place-console" aria-pressed="false"><span data-t="onConsole"></span> <i id="console-count"></i></button>
+				<button type="button" id="search-open" class="round" data-a="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+				<input id="search" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" hidden>
+				<button type="button" id="search-close" class="button plain" data-t="closeSearch" hidden></button>
+			</div>
 		</div>
 		<div class="panel" id="panel-0" role="tabpanel" aria-labelledby="tab-0">
-			<ul id="queue" class="rows"></ul>
-			<p id="queue-empty" class="empty" data-t="queueEmpty" hidden></p>
+			<ul id="games" class="games"></ul>
+			<div id="games-empty" class="empty" hidden><h3></h3><p></p></div>
 		</div>
 		<div class="panel" id="panel-1" role="tabpanel" aria-labelledby="tab-1" hidden>
+			<ul id="queue" class="rows"></ul>
+			<p id="queue-empty" class="empty" data-t="queueEmpty" hidden></p>
+			<h3 id="history-title" class="over" data-t="finished" hidden></h3>
+			<ul id="history" class="rows"></ul>
+		</div>
+		<div class="panel" id="panel-2" role="tabpanel" aria-labelledby="tab-2" hidden>
 			<ul id="transfers" class="rows"></ul>
 			<ul id="uploads" class="rows"></ul>
 			<p id="uploads-empty" class="empty" data-t="uploadsEmpty" hidden></p>
-		</div>
-		<div class="panel" id="panel-2" role="tabpanel" aria-labelledby="tab-2" hidden>
-			<ul id="history" class="rows"></ul>
-			<p id="history-empty" class="empty" data-t="historyEmpty" hidden></p>
 		</div>
 	</section>
 
 	<div class="dock" id="dock">
 		<p id="send-result" role="status"></p>
+		<p id="goes" class="note" hidden></p>
+		<div id="install-box" class="box" hidden>
+			<div class="told"><p id="picked" class="chosen"></p><button type="button" id="unpick" class="button plain" data-t="clear"></button></div>
+			<button type="button" id="install" class="button primary"></button>
+			<p id="first" class="note"></p>
+		</div>
 		<div id="pickers">
 			<div class="pair">
 				<label class="button primary" id="files-label"><span data-t="sendFiles"></span><input id="pick-files" type="file" multiple></label>
@@ -89,7 +106,7 @@
 			</div>
 			<p id="limit" class="note"></p>
 		</div>
-		<div id="send-box" hidden>
+		<div id="send-box" class="box" hidden>
 			<p id="chosen" class="chosen"></p>
 			<button id="send-install" class="button primary" data-t="install"></button>
 			<p id="ftp-label" class="note" data-t="ftpDir"></p>
@@ -103,6 +120,17 @@
 	<p id="live" class="unseen" role="status"></p>
 </main>
 
+<!-- What the PC app asks before it starts, asked here. -->
+<dialog id="ask" aria-labelledby="ask-title">
+	<form method="dialog" id="ask-form">
+		<div class="about"><span class="cover"></span><div><div class="title" id="ask-game"></div><div class="task-meta" id="ask-facts"></div></div></div>
+		<h2 id="ask-title"></h2>
+		<p id="ask-more" class="soft"></p>
+		<div id="ask-choices"></div>
+		<button type="button" id="ask-go" class="button primary"></button>
+		<button type="submit" class="button" data-t="cancel"></button>
+	</form>
+</dialog>
 <p id="notice" role="alert" hidden></p>
 </body>
 </html>
