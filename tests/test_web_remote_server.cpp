@@ -1573,4 +1573,262 @@ ORBISLINK_TEST(stop_is_prompt_and_can_repeat)
 	}
 }
 
+namespace {
+
+// A server with things to install, whose backend counts what it is asked.
+struct LibraryFixture : Fixture
+{
+	using Answer = WebRemoteServer::LibraryAnswer;
+	std::atomic<int> listed { 0 };
+	std::atomic<int> installs { 0 };
+	std::string lastConsole;
+	std::vector<std::string> lastItems;
+	std::function<Answer()> answer = []() { return Answer { Answer::Result::Accepted, "", "" }; };
+
+	explicit LibraryFixture(const std::string &name, WebRemoteServer::Config config = WebRemoteServer::Config())
+		: Fixture(name, config)
+	{
+		WebRemoteServer::Backend backend;
+		backend.library = [this]() {
+			++listed;
+			return Json::parse(R"({"items":[{"id":"a1","title":"Game"}]})");
+		};
+		backend.installShared = [this](const std::string &console, const std::vector<std::string> &items) {
+			{
+				std::lock_guard<std::mutex> guard(lock);
+				lastConsole = console;
+				lastItems = items;
+			}
+			++installs;
+			return answer();
+		};
+		server.setBackend(backend);
+		pair();
+	}
+	~LibraryFixture() { server.stop(); }
+
+	RawResponse library() const { return rawRequest(server.port(), request("GET", "/api/library", authHeaders())); }
+	RawResponse install(const std::string &json) const { return post("/api/library/install", json); }
+};
+
+const std::string kInstall = R"({"console":"3f9a1c07","items":["a1","b2"]})";
+
+} // namespace
+
+ORBISLINK_TEST(the_library_lists_and_installs_on_the_console_it_is_told)
+{
+	LibraryFixture fixture("library");
+	RawResponse response = fixture.library();
+	CHECK_EQ(response.status, 200);
+	CHECK_EQ(response.json()["items"].at(0)["id"].toString(), std::string("a1"));
+
+	response = fixture.install(R"({"console":"3F9A1C07","items":["b2","a1"]})");
+	CHECK_EQ(response.status, 202);
+	CHECK_EQ(response.json()["queued"].toInt(), int64_t(2));
+	CHECK_EQ(fixture.lastConsole, std::string("3f9a1c07"));
+	CHECK(fixture.lastItems == std::vector<std::string>({ "b2", "a1" })); // in the order asked for
+
+	using Answer = LibraryFixture::Answer;
+	fixture.answer = []() { return Answer(); };
+	response = fixture.install(R"({"console":"3f9a1c07","items":["c3"]})");
+	CHECK_EQ(response.status, 404);
+	CHECK(!response.json()["error"].toString().empty());
+	fixture.answer = []() { return Answer { Answer::Result::Question, "other", "Another device is installing it." }; };
+	response = fixture.install(R"({"console":"3f9a1c07","items":["c3"]})");
+	CHECK_EQ(response.status, 409);
+	CHECK_EQ(response.json()["code"].toString(), std::string("other"));
+	CHECK_EQ(response.json()["error"].toString(), std::string("Another device is installing it."));
+	// What a failure says (a path, maybe) stays here.
+	fixture.answer = []() -> Answer { throw std::runtime_error("C:/Games/secret.pkg"); };
+	response = fixture.install(R"({"console":"3f9a1c07","items":["c3"]})");
+	CHECK_EQ(response.status, 500);
+	CHECK(response.body.find("secret") == std::string::npos);
+	// None of the refused is remembered: asked again, it goes through.
+	fixture.answer = []() { return Answer { Answer::Result::Accepted, "", "" }; };
+	CHECK_EQ(fixture.install(R"({"console":"3f9a1c07","items":["c3"]})").status, 202);
+	CHECK_EQ(fixture.installs.load(), 5);
+}
+
+ORBISLINK_TEST(a_refused_library_request_never_reaches_the_app)
+{
+	LibraryFixture fixture("libraryrefused");
+	const uint16_t port = fixture.server.port();
+	const std::string json = "Content-Type: application/json\r\n";
+	const std::string cookie = "Cookie: " + fixture.cookie + "\r\n";
+	const std::string install = "/api/library/install";
+	CHECK_EQ(rawRequest(port, fixture.request("GET", "/api/library", "")).status, 401);
+	CHECK_EQ(rawRequest(port, fixture.request("POST", install, json, kInstall)).status, 401);
+	CHECK_EQ(rawRequest(port, fixture.request("POST", install, cookie + json, kInstall)).status, 403);
+	CHECK_EQ(rawRequest(port, fixture.request("GET", install, fixture.authHeaders())).status, 405);
+	CHECK_EQ(fixture.post("/api/library", "{}").status, 405);
+	CHECK_EQ(rawRequest(port, fixture.request("POST", install, fixture.authHeaders(), kInstall)).status, 415);
+
+	std::string many;
+	for(int i = 0; i < 101; ++i)
+		many += (i ? ",\"i" : "\"i") + std::to_string(i) + "\"";
+	const std::string bad[] = {
+		R"({"items":["a1"]})",
+		R"({"console":"","items":["a1"]})",
+		R"({"console":"3f9a1c0","items":["a1"]})",
+		R"({"console":"3f9a1c077","items":["a1"]})",
+		R"({"console":"3f9a1c0g","items":["a1"]})",
+		R"({"console":"192.0.2.10","items":["a1"]})",
+		R"({"console":12345678,"items":["a1"]})",
+		R"({"console":"3f9a1c07"})",
+		R"({"console":"3f9a1c07","items":[]})",
+		R"({"console":"3f9a1c07","items":"a1"})",
+		R"({"console":"3f9a1c07","items":["a1","b2","a1"]})",
+		R"({"console":"3f9a1c07","items":["../a1"]})",
+		R"({"console":"3f9a1c07","items":["C:/Games/a.pkg"]})",
+		R"({"console":"3f9a1c07","items":["a1",""]})",
+		R"({"console":"3f9a1c07","items":[1]})",
+		R"({"console":"3f9a1c07","items":[")" + std::string(129, 'a') + R"("]})",
+		R"({"console":"3f9a1c07","items":[)" + many + "]}",
+	};
+	for(const std::string &body : bad)
+		if(fixture.install(body).status != 400)
+			orbislink_test::failCheck("refused: " + body.substr(0, 100), __FILE__, __LINE__, "");
+	CHECK_EQ(fixture.listed.load(), 0);
+	CHECK_EQ(fixture.installs.load(), 0);
+	// A hundred is still taken.
+	CHECK_EQ(fixture.install(R"({"console":"3f9a1c07","items":[)" + many.substr(0, many.rfind(',')) + "]}").status, 202);
+	CHECK_EQ(fixture.lastItems.size(), size_t(100));
+}
+
+ORBISLINK_TEST(a_permission_counts_from_the_next_request)
+{
+	using Permission = WebRemoteServer::Permission;
+	LibraryFixture fixture("permission");
+	CHECK_EQ(fixture.getState().json()["can"].dump(), std::string(R"(["library"])"));
+	CHECK_EQ(fixture.library().status, 200);
+	CHECK_EQ(fixture.install(kInstall).status, 202);
+
+	// Every other one says nothing about this one.
+	fixture.server.setPermissions(
+		{ Permission::Captures, Permission::StoreCheats, Permission::Payloads, Permission::Delete });
+	const RawResponse refused = fixture.library();
+	CHECK_EQ(refused.status, 403);
+	CHECK(!refused.json()["error"].toString().empty());
+	// Not even as the second tap of the one accepted before.
+	CHECK_EQ(fixture.install(kInstall).status, 403);
+	CHECK_EQ(fixture.install(R"({"console":"3f9a1c07","items":["c3"]})").status, 403);
+	CHECK_EQ(fixture.getState().json()["can"].dump(), std::string("[]"));
+	CHECK_EQ(fixture.listed.load(), 1);
+	CHECK_EQ(fixture.installs.load(), 1);
+
+	// Nor by the older ways of installing, nor on the queue.
+	CHECK_EQ(fixture.post("/api/send", R"({"ids":["a1"],"mode":"install"})").status, 403);
+	CHECK_EQ(fixture.post("/api/queue", R"({"action":"pause"})").status, 403);
+	CHECK_EQ(rawRequest(fixture.server.port(), fixture.request("POST", "/api/upload?name=a.pkg",
+				 fixture.authHeaders() + "Content-Type: application/octet-stream\r\n", "abc")).status, 403);
+	CHECK_EQ(fixture.server.uploads().size(), size_t(0));
+
+	fixture.server.setPermissions({ Permission::Library });
+	CHECK_EQ(fixture.library().status, 200);
+	CHECK_EQ(fixture.getState().json()["can"].size(), size_t(1));
+
+	// An app with nothing to list offers nothing, whatever is allowed.
+	Fixture without("permissionnone");
+	without.pair();
+	const Json can = without.getState().json()["can"];
+	CHECK(can.isArray());
+	CHECK_EQ(can.size(), size_t(0));
+	CHECK_EQ(rawRequest(without.server.port(), without.request("GET", "/api/library", without.authHeaders())).status, 409);
+	CHECK_EQ(without.post("/api/library/install", kInstall).status, 409);
+	without.server.setPermissions({});
+	CHECK_EQ(without.post("/api/library/install", kInstall).status, 403);
+}
+
+ORBISLINK_TEST(two_taps_install_once)
+{
+	const std::string turned = R"({"items":["b2","a1"],"console":"3f9a1c07"})";
+	LibraryFixture fixture("twotaps");
+	// One after the other.
+	CHECK_EQ(fixture.install(kInstall).status, 202);
+	const auto accepted = std::chrono::steady_clock::now();
+	const int again = fixture.install(turned).status;
+	CHECK_EQ(again, 202);
+	CHECK(fixture.installs.load() == 1 || millisSince(accepted) >= 1900); // or a very slow machine
+	// Another console, or other items, is another request.
+	int before = fixture.installs.load();
+	CHECK_EQ(fixture.install(R"({"console":"3f9a1c08","items":["a1","b2"]})").status, 202);
+	CHECK_EQ(fixture.install(R"({"console":"3f9a1c07","items":["a1"]})").status, 202);
+	CHECK_EQ(fixture.installs.load(), before + 2);
+	// Later on it is meant.
+	std::this_thread::sleep_for(std::chrono::milliseconds(2100));
+	before = fixture.installs.load();
+	CHECK_EQ(fixture.install(kInstall).status, 202);
+	CHECK_EQ(fixture.installs.load(), before + 1);
+	// A session that ended leaves nothing to the next one.
+	fixture.post("/api/logout", "{}");
+	fixture.pair();
+	CHECK_EQ(fixture.install(kInstall).status, 202);
+	CHECK_EQ(fixture.installs.load(), before + 2);
+}
+
+ORBISLINK_TEST(a_second_tap_waits_for_the_first_ones_answer)
+{
+	using Answer = LibraryFixture::Answer;
+	LibraryFixture fixture("tapsatonce");
+	const std::string firstCookie = fixture.cookie;
+	const std::string firstCsrf = fixture.csrf;
+	fixture.pair(); // another device, with the session the fixture now speaks for
+	const std::string asFirst = "Cookie: " + firstCookie + "\r\nX-OrbisLink-CSRF: " + firstCsrf
+		+ "\r\nContent-Type: application/json\r\n";
+	std::promise<void> release;
+	const std::shared_future<void> released = release.get_future().share();
+	fixture.answer = [released]() {
+		released.wait();
+		return Answer { Answer::Result::Accepted, "", "" };
+	};
+	auto waitForInstalls = [&](int count) {
+		for(int i = 0; i < 500 && fixture.installs.load() < count; ++i)
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		CHECK_EQ(fixture.installs.load(), count);
+	};
+	auto tap = [&]() {
+		return std::async(std::launch::async, [&]() {
+			return rawRequest(fixture.server.port(), fixture.request("POST", "/api/library/install", asFirst, kInstall)).status;
+		});
+	};
+	std::future<int> one = tap();
+	waitForInstalls(1);
+	std::future<int> two = tap();
+	// The same from another device is its own.
+	std::future<int> other = std::async(std::launch::async, [&]() { return fixture.install(kInstall).status; });
+	waitForInstalls(2);
+	CHECK(two.wait_for(std::chrono::milliseconds(300)) == std::future_status::timeout);
+	release.set_value();
+	CHECK_EQ(one.get(), 202);
+	CHECK_EQ(two.get(), 202);
+	CHECK_EQ(other.get(), 202);
+	CHECK_EQ(fixture.installs.load(), 2);
+}
+
+ORBISLINK_TEST(a_client_from_outside_gives_its_place_back)
+{
+	// Only where this machine has 192.0.2.5 itself (ip addr add 192.0.2.5/32
+	// dev lo): loopback has no address from outside the local network.
+	WebRemoteServer::Config config;
+	config.maxConnections = 1;
+	Fixture fixture("outside", config);
+	socket_t outside = connectFrom(fixture.server.port(), "192.0.2.5");
+	if(outside == ORBISLINK_INVALID_SOCKET)
+		return;
+	const auto started = std::chrono::steady_clock::now();
+	char first = 0;
+	CHECK_EQ(recv(outside, &first, 1, MSG_PEEK), 1); // refused, and stays open
+	const std::string page = fixture.request("GET", "/", "");
+	int status = 503;
+	while(status == 503 && millisSince(started) < 15000)
+	{
+		std::this_thread::sleep_for(std::chrono::milliseconds(50));
+		status = rawRequest(fixture.server.port(), page).status;
+	}
+	CHECK_EQ(status, 200);
+	CHECK(millisSince(started) < config.refusedDrainMs / 2);
+	CHECK_EQ(readResponse(outside).status, 403);
+	closeSocketHandle(outside);
+}
+
 TEST_MAIN()

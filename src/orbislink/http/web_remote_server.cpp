@@ -39,6 +39,11 @@ constexpr size_t kMaxRememberedUploads = 1000;
 constexpr size_t kMaxRememberedBatches = 1000;
 // Addresses whose wrong codes are remembered at once.
 constexpr size_t kMaxLoginGuards = 4096;
+constexpr size_t kMaxLibraryItems = 100;
+// The same install asked for again this soon after it was accepted is a second tap.
+constexpr int64_t kSameInstallMs = 2000;
+// Installs remembered for each session; past this the oldest is forgotten.
+constexpr size_t kMaxRememberedInstalls = 64;
 
 bool wouldBlock(int error)
 {
@@ -844,6 +849,12 @@ void WebRemoteServer::setAssets(std::map<std::string, Asset> assets)
 	assets_ = std::move(assets);
 }
 
+void WebRemoteServer::setPermissions(std::set<Permission> permissions)
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	permissions_ = std::move(permissions);
+}
+
 std::string WebRemoteServer::newPairingCode() const
 {
 	std::random_device device;
@@ -1045,7 +1056,7 @@ bool WebRemoteServer::handleConnection(socket_t client, const std::string &peerA
 	{
 		logWarning("Phone page: refused " + peerAddress + " (not on a local network).");
 		sendResponse(client, config_, 403, "not on a local network");
-		return true;
+		return false; // a stranger keeps no place while what it sends is dropped
 	}
 
 	std::string head;
@@ -1242,10 +1253,12 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 	{
 		const char *path;
 		bool post;
+		bool library; // needs that permission
 	};
 	static const Route routes[] = {
-		{ "/api/session", false }, { "/api/state", false }, { "/api/logout", true },
-		{ "/api/queue", true }, { "/api/upload", true }, { "/api/send", true },
+		{ "/api/session", false, false }, { "/api/state", false, false }, { "/api/logout", true, false },
+		{ "/api/queue", true, true }, { "/api/upload", true, true }, { "/api/send", true, true },
+		{ "/api/library", false, true }, { "/api/library/install", true, true },
 	};
 	const Route *match = nullptr;
 	for(const Route &candidate : routes)
@@ -1261,6 +1274,15 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 		response->headers.push_back(match->post ? "Allow: POST" : "Allow: GET");
 		response->error(405, "method not allowed");
 		return;
+	}
+	if(match->library)
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		if(permissions_.count(Permission::Library) == 0)
+		{
+			response->error(403, "seeing and installing files is turned off in OrbisLink");
+			return;
+		}
 	}
 
 	if(request.path == "/api/upload")
@@ -1339,9 +1361,13 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 		Backend backend;
 		std::vector<Upload> uploads;
 		int64_t maxUpload = 0;
+		// The other permissions join when the backend can do what they allow.
+		Json can = Json::makeArray();
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
 			backend = backend_;
+			if(backend.library && permissions_.count(Permission::Library))
+				can.push(Json::fromString("library"));
 			uploads = uploads_;
 			maxUpload = config_.maxUploadBytes;
 		}
@@ -1360,6 +1386,7 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 			list.push(item);
 		}
 		value.set("uploads", list);
+		value.set("can", can);
 		value.set("maxUploadBytes", Json::fromInt(maxUpload));
 		value.set("expiresIn", Json::fromInt((session.expiresAtMs - monotonicMillis()) / 1000));
 		response->json(200, value);
@@ -1397,6 +1424,11 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 	if(request.path == "/api/send")
 	{
 		handleSend(body, response);
+		return;
+	}
+	if(request.path == "/api/library" || request.path == "/api/library/install")
+	{
+		handleLibrary(request, body, response);
 		return;
 	}
 }
@@ -1944,6 +1976,134 @@ void WebRemoteServer::handleSend(const Json &body, Response *response)
 	Json value = Json::makeObject();
 	value.set("queued", Json::fromInt(static_cast<int64_t>(paths.size())));
 	response->json(202, value);
+}
+
+void WebRemoteServer::handleLibrary(const Request &request, const Json &body, Response *response)
+{
+	Backend backend;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		backend = backend_;
+	}
+	if(request.path == "/api/library")
+	{
+		if(backend.library)
+			response->json(200, backend.library());
+		else
+			response->error(409, "not possible now");
+		return;
+	}
+
+	const std::string console = toLower(body["console"].isString() ? body["console"].toString() : std::string());
+	if(console.size() != 8
+		|| !std::all_of(console.begin(), console.end(), [](unsigned char c) { return std::isxdigit(c) != 0; }))
+	{
+		response->error(400, "which console is missing or malformed");
+		return;
+	}
+	const Json &ids = body["items"];
+	if(!ids.isArray() || ids.size() == 0 || ids.size() > kMaxLibraryItems)
+	{
+		response->error(400, "nothing chosen, or too much at once");
+		return;
+	}
+	std::vector<std::string> items;
+	for(const Json &id : ids.items())
+	{
+		if(!id.isString() || !simpleId(id.toString(), 128))
+		{
+			response->error(400, "bad item id");
+			return;
+		}
+		items.push_back(id.toString());
+	}
+	std::vector<std::string> sorted = items;
+	std::sort(sorted.begin(), sorted.end());
+	if(std::adjacent_find(sorted.begin(), sorted.end()) != sorted.end())
+	{
+		response->error(400, "the same item twice");
+		return;
+	}
+	if(!backend.installShared)
+	{
+		response->error(409, "not possible now");
+		return;
+	}
+
+	std::string key = console;
+	for(const std::string &id : sorted)
+		key += "," + id;
+	key = sha256Hex(key);
+	const auto sameKey = [&key](const Install &install) { return install.key == key; };
+	const std::string token = cookieValue(request.header("cookie"), kSessionCookie);
+	std::promise<LibraryAnswer> promise;
+	std::shared_future<LibraryAnswer> answer;
+	bool first = false;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		const auto session = sessions_.find(token);
+		if(session == sessions_.end()) // ended while the body came in
+		{
+			response->error(401, "pairing needed");
+			return;
+		}
+		std::vector<Install> &installs = session->second.installs;
+		const int64_t now = monotonicMillis();
+		installs.erase(std::remove_if(installs.begin(), installs.end(),
+						   [now](const Install &install) { return install.forgetAtMs <= now; }),
+			installs.end());
+		const auto same = std::find_if(installs.begin(), installs.end(), sameKey);
+		first = same == installs.end();
+		if(first)
+		{
+			answer = promise.get_future().share();
+			if(installs.size() >= kMaxRememberedInstalls)
+				installs.erase(installs.begin());
+			installs.push_back({ key, answer });
+		}
+		else
+			answer = same->answer;
+	}
+	if(first)
+	{
+		bool accepted = false;
+		try
+		{
+			const LibraryAnswer given = backend.installShared(console, items);
+			accepted = given.result == LibraryAnswer::Result::Accepted;
+			promise.set_value(given);
+		}
+		catch(...)
+		{
+			promise.set_exception(std::current_exception());
+		}
+		// One that was refused can be asked for again at once.
+		std::lock_guard<std::mutex> lock(mutex_);
+		const auto session = sessions_.find(token);
+		if(session != sessions_.end())
+			for(Install &install : session->second.installs)
+				if(sameKey(install))
+					install.forgetAtMs = accepted ? monotonicMillis() + kSameInstallMs : 0;
+	}
+
+	// The second tap waits here for the first one's answer.
+	const LibraryAnswer &result = answer.get();
+	Json value = Json::makeObject();
+	switch(result.result)
+	{
+		case LibraryAnswer::Result::Accepted:
+			value.set("queued", Json::fromInt(static_cast<int64_t>(items.size())));
+			response->json(202, value);
+			return;
+		case LibraryAnswer::Result::Unknown:
+			response->error(404, result.error.empty() ? "unknown console or item" : result.error);
+			return;
+		case LibraryAnswer::Result::Question:
+			value.set("code", Json::fromString(result.code));
+			value.set("error", Json::fromString(result.error));
+			response->json(409, value);
+			return;
+	}
 }
 
 } // namespace orbislink

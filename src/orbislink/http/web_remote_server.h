@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <deque>
 #include <functional>
+#include <future>
 #include <map>
 #include <mutex>
 #include <set>
@@ -48,7 +49,12 @@ namespace orbislink {
 //   capped, in all and for each address;
 // - a request refused before its body was read is answered at once, and what
 //   still comes of it is dropped for a while: a browser that is still sending
-//   when the connection closes shows a network error instead of the answer.
+//   when the connection closes shows a network error instead of the answer;
+// - what a paired device may do is turned on and off here, the same for every
+//   device, and looked at on every request (`can` in GET /api/state);
+// - GET /api/library and POST /api/library/install ({"console", "items"}) need
+//   the Library permission: things are named by identifiers, never by a path,
+//   and a request that does not name its console is refused.
 //
 // The app's side (what the queue holds, what a button does) comes through the
 // callbacks in Backend, called from the server's threads.
@@ -118,6 +124,29 @@ public:
 		int64_t addedAtUnix = 0;
 	};
 
+	enum class Permission
+	{
+		Library, // "library" in `can`: see, send and install, and the queue's buttons
+		Captures, // "captures"
+		StoreCheats, // "store"
+		Payloads, // "payloads"
+		Delete, // "delete"
+	};
+
+	struct LibraryAnswer
+	{
+		enum class Result
+		{
+			Accepted,
+			Unknown, // no such console or item
+			Question, // to be answered first: `code` says which, `error` in words
+		};
+		Result result = Result::Unknown;
+		std::string code;
+		std::string error;
+	};
+
+	// What these say goes to the browser as it is: no path of this PC in it.
 	struct Backend
 	{
 		// The app's state as a JSON object (console, services, queue).
@@ -131,6 +160,10 @@ public:
 		std::function<bool(const std::vector<std::string> &paths, bool install, const std::string &directory,
 			std::string *error)>
 			send;
+		// What of this PC can be installed.
+		std::function<Json()> library;
+		// Installs some of it on that console (its identifier: 8 lowercase hex digits).
+		std::function<LibraryAnswer(const std::string &console, const std::vector<std::string> &items)> installShared;
 	};
 
 	WebRemoteServer();
@@ -147,6 +180,9 @@ public:
 
 	void setBackend(Backend backend);
 	void setAssets(std::map<std::string, Asset> assets);
+	// What every paired device may do, from the next request on. Library alone
+	// until this is called.
+	void setPermissions(std::set<Permission> permissions);
 
 	// The pairing code shown on the PC; a new one on every start.
 	std::string pairingCode() const;
@@ -175,11 +211,19 @@ public:
 	static bool hostMatches(const std::string &host, const std::string &bindAddress, uint16_t port);
 
 private:
+	// An install asked for, remembered so that a second tap gets its answer.
+	struct Install
+	{
+		std::string key; // the hash of what it asks for
+		std::shared_future<LibraryAnswer> answer;
+		int64_t forgetAtMs = INT64_MAX;
+	};
 	struct Session
 	{
 		std::string csrf;
 		int64_t expiresAtMs = 0;
 		int64_t createdAtMs = 0;
+		std::vector<Install> installs; // oldest first
 	};
 	struct Request;
 	struct Response;
@@ -201,6 +245,7 @@ private:
 	void handleLogin(const Request &request, const std::string &body, Response *response);
 	void handleUpload(socket_t client, Request &request, Response *response);
 	void handleSend(const Json &body, Response *response);
+	void handleLibrary(const Request &request, const Json &body, Response *response);
 	bool sessionFor(const Request &request, Session *out);
 	std::string newPairingCode() const;
 	// Claims a name in `directory` no file has: "name", then "name (2)"…
@@ -212,6 +257,7 @@ private:
 
 	Config config_;
 	Backend backend_;
+	std::set<Permission> permissions_ { Permission::Library };
 	std::map<std::string, Asset> assets_;
 
 	std::atomic<bool> running_ { false };
