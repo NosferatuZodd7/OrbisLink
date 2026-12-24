@@ -12,6 +12,7 @@
 
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QTimer>
 #include <QUrl>
 #include <QVariantMap>
 
@@ -22,7 +23,37 @@ namespace orbislink {
 
 namespace {
 
+// Closing the connection can wait on the network: not on this thread.
+void letGo(std::shared_ptr<NovaLink> &link)
+{
+	if(link)
+		std::thread([last = std::move(link)]() {}).detach();
+	link.reset();
+}
+
 #ifdef ORBISLINK_HAS_NOVA
+// The free space, in ms: how often it is read and looked at, the oldest number
+// shown, and the longest pause while the console does not answer.
+constexpr qint64 kDisksEveryMs = 5000;
+constexpr int kDisksTickMs = 500;
+constexpr qint64 kDisksOldestMs = 15000;
+constexpr qint64 kDisksLongestPauseMs = 60000;
+
+QVariantMap diskRow(const QString &name, const NovaDisk &disk)
+{
+	QVariantMap row;
+	row[QStringLiteral("disk")] = name;
+	row[QStringLiteral("state")] = disk.state == NovaDisk::State::Space ? QStringLiteral("space")
+		: disk.state == NovaDisk::State::Absent                         ? QStringLiteral("absent")
+																		: QStringLiteral("failed");
+	if(disk.state == NovaDisk::State::Space)
+	{
+		row[QStringLiteral("free")] = static_cast<qint64>(disk.freeBytes);
+		row[QStringLiteral("total")] = static_cast<qint64>(disk.totalBytes);
+	}
+	return row;
+}
+
 // The console cancels a pairing after this many wrong codes (PROTOCOL.md §4.2).
 constexpr int kCodeTries = 3;
 
@@ -163,6 +194,10 @@ NovaCredentialStore store()
 
 NovaController::NovaController(Host host, QObject *parent) : QObject(parent), host_(std::move(host))
 {
+	if(!host_.now)
+		host_.now = &QDateTime::currentMSecsSinceEpoch;
+	disksTimer_ = new QTimer(this);
+	connect(disksTimer_, &QTimer::timeout, this, &NovaController::tickDisks);
 	loadPaired();
 	// Quitting while it still says "Cancel" cancels: what runs could otherwise change the console on the way out.
 	connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, &NovaController::cancelSetup);
@@ -171,9 +206,8 @@ NovaController::NovaController(Host host, QObject *parent) : QObject(parent), ho
 NovaController::~NovaController()
 {
 	lifeline_->cut();
-	// Closing the connection can wait on the network: not on the way out.
-	if(pairLink_)
-		std::thread([link = std::move(pairLink_)]() {}).detach();
+	letGo(pairLink_);
+	letGo(disksLink_);
 }
 
 bool NovaController::built()
@@ -219,10 +253,9 @@ void NovaController::clearSession()
 	grantedScopes_.clear();
 	capabilities_.clear();
 	providerSupport_.clear();
-	disks_.clear();
-	disksFailed_ = false;
-	readingDisks_ = false;
-	++disksGeneration_; // one still being read is answered into the void
+	stopDisks();
+	diskReadAt_.clear();
+	setDisks({});
 	noticeMessage_.clear();
 }
 
@@ -306,6 +339,7 @@ void NovaController::completePairing(const QString &code)
 			if(result.ok)
 			{
 				pairLink_.reset();
+				letGo(disksLink_); // logged in with the pairing this one replaces
 				if(!saved)
 				{
 					say(tr("Paired, but the pairing could not be stored on this PC."), true);
@@ -348,9 +382,7 @@ void NovaController::cancelPairing()
 	// A call still running is answered into the void.
 	++generation_;
 	busy_ = false;
-	if(pairLink_)
-		std::thread([link = std::move(pairLink_)]() {}).detach();
-	pairLink_.reset();
+	letGo(pairLink_);
 	message_.clear();
 	messageIsError_ = false;
 	emit changed();
@@ -642,7 +674,11 @@ void NovaController::refresh(const QString &consoleId, const QString &address, i
 				return;
 			}
 			identities_.insert(who, session.identity);
+			if(sessionAddress_ != address)
+				clearSession(); // no other console's numbers under this one's name
 			sessionAddress_ = address;
+			disksPause_ = 0; // it answers: read now
+			disksFailures_ = 0;
 			bridgeVersion_ = QString::fromStdString(session.bridgeVersion);
 			grantedScopes_.clear();
 			for(const std::string &scope : session.grantedScopes)
@@ -676,6 +712,7 @@ void NovaController::refresh(const QString &consoleId, const QString &address, i
 			else
 				emit changed();
 			emit loggedIn();
+			tickDisks();
 		});
 	}).detach();
 #else
@@ -762,57 +799,140 @@ QString NovaController::functionNote(const QString &state, bool notices) const
 	return QString();
 }
 
-void NovaController::readDisks(const QString &consoleId, const QString &address, int port, bool fresh)
+void NovaController::watchDisks(const QString &consoleId, const QString &address, int port)
 {
 #ifdef ORBISLINK_HAS_NOVA
-	if(readingDisks_ || port <= 0 || port > 65535 || sessionAddress_ != address
-		|| spaceState() != QLatin1String("ready"))
+	if(port <= 0 || port > 65535 || address.isEmpty() || sessionAddress_ != address
+		|| (disksTimer_->isActive() && disksId_ == consoleId && disksAddress_ == address && disksPort_ == port))
 		return;
-	readingDisks_ = true;
-	if(fresh)
-	{
-		disks_.clear();
-		disksFailed_ = false;
-	}
-	const int generation = ++disksGeneration_;
-	emit changed();
-	std::thread([this, life = lifeline_, generation, id = consoleId.toStdString(), host = address.toStdString(), port,
-					known = identities_.value(consoleId + QLatin1Char('|') + address)]() {
-		std::vector<NovaDisk> read;
-		const NovaLinkResult result =
-			NovaLink().readDisks(host, static_cast<uint16_t>(port), store().load(id, host), known, &read);
-		if(!result.ok)
-			logWarning("NOVA Bridge: free space: " + result.code + ": " + result.message);
-		life->post([this, generation, ok = result.ok, read]() {
-			if(generation != disksGeneration_)
-				return;
-			readingDisks_ = false;
-			disksFailed_ = !ok;
-			disks_.clear(); // a failure leaves no old number standing
-			for(const NovaDisk &disk : read)
-			{
-				QVariantMap row;
-				row[QStringLiteral("disk")] = QString::fromStdString(disk.name);
-				row[QStringLiteral("state")] = disk.state == NovaDisk::State::Space ? QStringLiteral("space")
-					: disk.state == NovaDisk::State::Absent                         ? QStringLiteral("absent")
-																					: QStringLiteral("failed");
-				if(disk.state == NovaDisk::State::Space)
-				{
-					row[QStringLiteral("free")] = static_cast<qint64>(disk.freeBytes);
-					row[QStringLiteral("total")] = static_cast<qint64>(disk.totalBytes);
-				}
-				disks_.append(row);
-			}
-			emit changed();
-		});
-	}).detach();
+	stopDisks();
+	// Shown again soon: what there was, at once. Later: as the first time.
+	if(std::none_of(disks_.cbegin(), disks_.cend(),
+		   [this](const QVariant &row) { return diskFresh(row.toMap().value(QStringLiteral("disk")).toString()); }))
+		setDisks({});
+	if(disksAddress_ != address)
+		disksFailing_.clear();
+	disksId_ = consoleId;
+	disksAddress_ = address;
+	disksPort_ = port;
+	disksFailures_ = 0;
+	disksPause_ = std::min(disksPause_, kDisksEveryMs);
+	disksTimer_->start(kDisksTickMs);
+	// Once the window has settled: another console in use changes its id, its address and its port one after the other.
+	QMetaObject::invokeMethod(this, &NovaController::tickDisks, Qt::QueuedConnection);
 #else
 	Q_UNUSED(consoleId)
 	Q_UNUSED(address)
 	Q_UNUSED(port)
-	Q_UNUSED(fresh)
 #endif
 }
+
+void NovaController::stopDisks()
+{
+	disksTimer_->stop();
+	readingDisks_ = false;
+	++disksGeneration_; // one still being read is answered into the void
+	letGo(disksLink_);
+}
+
+void NovaController::setDisks(const QVariantList &disks)
+{
+	if(disks == disks_)
+		return;
+	disks_ = disks;
+	emit disksChanged();
+}
+
+void NovaController::tickDisks()
+{
+#ifdef ORBISLINK_HAS_NOVA
+	if(!disksTimer_->isActive())
+		return;
+	// No old number stays, whatever the console does. An empty USB place that is not read is still no news.
+	QVariantList disks = disks_;
+	for(QVariant &row : disks)
+	{
+		const QVariantMap disk = row.toMap();
+		const QString name = disk.value(QStringLiteral("disk")).toString();
+		if(!diskFresh(name)
+			&& !(name.startsWith(QLatin1String("usb")) && disk.value(QStringLiteral("state")) == QLatin1String("absent")))
+			row = diskRow(name, NovaDisk());
+	}
+	setDisks(disks);
+
+	const qint64 now = host_.now();
+	// A clock set back does not hold the next reading.
+	if(readingDisks_ || spaceState() != QLatin1String("ready") || (now >= disksAskedAt_ && now - disksAskedAt_ < disksPause_))
+		return;
+	readingDisks_ = true;
+	disksAskedAt_ = now;
+	if(!disksLink_)
+		disksLink_ = std::make_shared<NovaLink>();
+	std::thread([this, life = lifeline_, link = disksLink_, generation = disksGeneration_, id = disksId_.toStdString(),
+					host = disksAddress_.toStdString(), port = disksPort_, now,
+					known = identities_.value(disksId_ + QLatin1Char('|') + disksAddress_)]() {
+		std::vector<NovaDisk> read;
+		const NovaLinkResult result =
+			link->readDisks(host, static_cast<uint16_t>(port), store().load(id, host), known, &read);
+		life->post([this, generation, now, result, read]() {
+			if(generation != disksGeneration_)
+				return;
+			readingDisks_ = false;
+			sayDiskFailure(QString(), result.ok ? std::string() : result.code + ": " + result.message);
+			disksFailures_ = result.ok ? 0 : disksFailures_ + 1;
+			// No answer, or the session over: soon again, then less and less. A refusal is not taken back in seconds.
+			disksPause_ = result.ok ? kDisksEveryMs
+				: result.code == "TRANSPORT_ERROR" || result.code == "DEADLINE_EXCEEDED" || result.code == "SESSION_EXPIRED"
+				? std::min(kDisksEveryMs << std::min(disksFailures_ - 1, 4), kDisksLongestPauseMs)
+				: kDisksLongestPauseMs;
+			disksPause_ = std::max<qint64>(disksPause_, result.retryAfterMs);
+			QVariantList disks;
+			for(const NovaDisk &disk : read)
+			{
+				const QString name = QString::fromStdString(disk.name);
+				const bool failed = disk.state == NovaDisk::State::Failed;
+				sayDiskFailure(name, failed ? disk.error : std::string());
+				// One failure is not worth a flicker: what it said stays for its 15 s.
+				const auto before = std::find_if(disks_.cbegin(), disks_.cend(),
+					[&name](const QVariant &row) { return row.toMap().value(QStringLiteral("disk")) == name; });
+				if(!failed)
+					diskReadAt_[name] = now;
+				disks.append(failed && diskFresh(name) && before != disks_.cend() ? *before : diskRow(name, disk));
+			}
+			if(!read.empty())
+				setDisks(disks);
+			else if(disks_.isEmpty()) // never read: the two that are always listed say so
+				setDisks({ diskRow(QStringLiteral("internal"), NovaDisk()), diskRow(QStringLiteral("external"), NovaDisk()) });
+		});
+	}).detach();
+#endif
+}
+
+#ifdef ORBISLINK_HAS_NOVA
+bool NovaController::diskFresh(const QString &disk) const
+{
+	const auto readAt = diskReadAt_.constFind(disk);
+	if(readAt == diskReadAt_.constEnd())
+		return false;
+	const qint64 age = host_.now() - *readAt;
+	return age >= 0 && age <= kDisksOldestMs - kDisksTickMs; // the next look is a tick away
+}
+
+void NovaController::sayDiskFailure(const QString &disk, const std::string &why)
+{
+	const std::string what = "NOVA Bridge: free space" + (disk.isEmpty() ? std::string() : " of " + disk.toStdString());
+	if(why.empty())
+	{
+		if(disksFailing_.remove(disk))
+			logInfo(what + " is read again.");
+	}
+	else if(!disksFailing_.contains(disk))
+	{
+		disksFailing_.insert(disk);
+		logWarning(what + ": " + why);
+	}
+}
+#endif
 
 bool NovaController::noticesOn(const QString &consoleId, const QString &address) const
 {

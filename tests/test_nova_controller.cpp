@@ -4,6 +4,7 @@
 // mock Bridge on 127.0.0.1 when built with NOVA; without it, the controller
 // must say so and never pair.
 
+#include "orbislink/common/log.h"
 #include "orbislink/nova/nova_credentials.h"
 #include "orbislink/qt/nova_controller.h"
 #include "test_support.h"
@@ -53,11 +54,15 @@ bool waitFor(const std::function<bool()> &done)
 // The app's settings, in memory; no test reaches the network.
 Settings settings;
 
+// The clock of the free space's readings: it stands still until a test moves it.
+qint64 clockMs = 1000000;
+
 NovaController::Host host()
 {
 	return { []() -> const Settings & { return settings; },
 		[](const std::function<void(Settings &)> &change) { change(settings); },
-		[](const std::string &, size_t, const std::atomic<bool> *) { return HttpResponse(); } };
+		[](const std::string &, size_t, const std::atomic<bool> *) { return HttpResponse(); },
+		[]() { return clockMs; } };
 }
 
 // Each test starts with no pairing stored.
@@ -435,10 +440,12 @@ struct PairedConsole
 	std::mutex mutex;
 	std::vector<std::string> shown;
 	std::atomic<int> lines { 0 }; // each login, pairing and notice writes one
+	std::atomic<int> logins { 0 };
 	std::unique_ptr<nova::mock::MockBridge> bridge;
 	int port = 0;
 
-	explicit PairedConsole(const std::string &fixtures = NOVA_SDK_FIXTURES, bool limits = false)
+	explicit PairedConsole(const std::string &fixtures = NOVA_SDK_FIXTURES, bool limits = false,
+		std::chrono::milliseconds session = std::chrono::hours(1))
 	{
 		freshStore();
 		ConsoleEntry console;
@@ -450,7 +457,11 @@ struct PairedConsole
 		config.fixtures_dir = fixtures;
 		config.pairing_code = "246810";
 		config.rate_limits = limits;
-		config.log = [this](const std::string &) { ++lines; };
+		config.session_ttl = session;
+		config.log = [this](const std::string &line) {
+			++lines;
+			logins += line.rfind("login ok", 0) == 0;
+		};
 		config.on_notice = [this](const std::string &text) {
 			std::lock_guard<std::mutex> lock(mutex);
 			shown.push_back(text);
@@ -494,53 +505,277 @@ struct PairedConsole
 		std::lock_guard<std::mutex> lock(mutex);
 		return shown;
 	}
+	// The card on the screen, once it has read.
+	void watch(NovaController &nova)
+	{
+		nova.watchDisks(kHostId, kConsole, port);
+		nova.tickDisks();
+		CHECK(waitFor([&]() { return !nova.readingDisks(); }));
+	}
+	size_t connections() const { return bridge->connection_count(); }
 	static std::string device()
 	{
 		return NovaCredentialStore(NovaCredentialStore::defaultPath()).load(kHostId, kConsole).deviceId;
 	}
 };
 
+// A disk as the card has it: its state and, with "space", its free bytes. "" when it has none.
+QString disk(const NovaController &nova, const char *name)
+{
+	for(const QVariant &entry : nova.disks())
+	{
+		const QVariantMap row = entry.toMap();
+		if(row.value("disk") == QLatin1String(name))
+			return row.value("state").toString() + ":"
+				+ (row.contains("free") ? QString::number(row.value("free").toLongLong()) : QString("-"));
+	}
+	return QString();
+}
+
+// `ms` later: what is due then, done. Whether a reading was.
+bool later(NovaController &nova, qint64 ms)
+{
+	clockMs += ms;
+	nova.tickDisks();
+	const bool read = nova.readingDisks();
+	CHECK(waitFor([&]() { return !nova.readingDisks(); }));
+	return read;
+}
+
+int logged(const char *text)
+{
+	int count = 0;
+	for(const std::string &line : Logger::instance().recent())
+		count += line.find(text) != std::string::npos;
+	return count;
+}
+
 } // namespace
 
-ORBISLINK_TEST(free_space_is_shown_as_read_and_never_as_an_old_number)
+ORBISLINK_TEST(the_free_space_is_read_every_5_s_with_one_login)
 {
 	PairedConsole console;
 	NovaController nova(host());
-	int logins = 0;
-	QObject::connect(&nova, &NovaController::loggedIn, [&logins]() { ++logins; });
+	int changed = 0, disksChanged = 0;
+	QObject::connect(&nova, &NovaController::changed, [&changed]() { ++changed; });
+	QObject::connect(&nova, &NovaController::disksChanged, [&disksChanged]() { ++disksChanged; });
 	// Not logged in: not asked.
-	nova.readDisks(kHostId, kConsole, console.port, true);
+	nova.watchDisks(kHostId, kConsole, console.port);
 	CHECK(!nova.readingDisks() && nova.spaceState().isEmpty() && nova.spaceNote().isEmpty());
 
 	console.login(nova);
-	CHECK_EQ(logins, 1);
 	CHECK(nova.spaceState() == "ready" && nova.spaceNote().isEmpty());
-	const auto read = [&](bool fresh) {
-		nova.readDisks(kHostId, kConsole, console.port, fresh);
-		CHECK(nova.readingDisks());
-		CHECK(!fresh || nova.disks().isEmpty());
-		CHECK(waitFor([&]() { return !nova.readingDisks(); }));
-	};
-	read(true);
-	CHECK(!nova.disksFailed());
-	QStringList seen;
-	for(const QVariant &entry : nova.disks())
-	{
-		const QVariantMap disk = entry.toMap();
-		seen << disk.value("disk").toString() + ":" + disk.value("state").toString() + ":"
-				+ (disk.contains("free") ? QString::number(disk.value("free").toLongLong()) : QString("-"));
-	}
-	CHECK(seen.mid(0, 5) == QStringList({ "internal:space:123456789012", "external:space:0", "usb0:space:1048576",
-		"usb1:failed:-", "usb2:absent:-" }));
+	CHECK_EQ(console.logins.load(), 1);
+	changed = 0;
+	console.watch(nova);
+	CHECK(disk(nova, "internal") == "space:123456789012" && disk(nova, "external") == "space:0");
+	CHECK(disk(nova, "usb0") == "space:1048576" && disk(nova, "usb1") == "failed:-" && disk(nova, "usb2") == "absent:-");
+	CHECK_EQ(disksChanged, 1);
 
-	// The console goes away: no number is left standing.
+	for(int i = 0; i < 10; ++i)
+	{
+		CHECK(!later(nova, 4500));
+		CHECK(later(nova, 500));
+	}
+	CHECK_EQ(console.logins.load(), 2);
+	CHECK_EQ(console.connections(), size_t(1));
+	// The same numbers: nothing is told to the window; other ones: only the disks are.
+	CHECK_EQ(disksChanged, 1);
+	console.bridge->set_disks({ { "internal", { { "free_bytes", 5 }, { "total_bytes", 10 } } } });
+	CHECK(later(nova, 5000));
+	CHECK(disk(nova, "internal") == "space:5" && disk(nova, "external") == "absent:-" && disk(nova, "usb0") == "absent:-");
+	CHECK_EQ(disksChanged, 2);
+	CHECK_EQ(changed, 0);
+	// "Check again" reads at once, over the same connection.
+	console.login(nova);
+	CHECK(waitFor([&]() { return !nova.readingDisks(); }));
+	CHECK(!later(nova, 4500));
+	CHECK_EQ(console.logins.load(), 3);
+	CHECK(waitFor([&]() { return console.connections() == 1; }));
+}
+
+ORBISLINK_TEST(the_connection_is_closed_with_the_card_and_with_the_session)
+{
+	PairedConsole console;
+	const auto closed = [&]() { return waitFor([&]() { return console.connections() == 0; }); };
+	{
+		NovaController nova(host());
+		console.login(nova);
+		console.watch(nova);
+		CHECK_EQ(console.connections(), size_t(1));
+		// Hidden: closed, and nothing is asked.
+		nova.stopDisks();
+		CHECK(closed());
+		CHECK(!later(nova, 5000));
+		CHECK_EQ(console.logins.load(), 2);
+		// Shown again soon: the numbers at once, and at most one login every 5 s.
+		console.watch(nova);
+		nova.stopDisks();
+		clockMs += 1000;
+		nova.watchDisks(kHostId, kConsole, console.port);
+		nova.tickDisks();
+		CHECK(!nova.readingDisks() && disk(nova, "internal") == "space:123456789012");
+		CHECK_EQ(console.logins.load(), 3);
+		nova.stopDisks();
+		// Later: none, until they are read.
+		clockMs += 15000;
+		nova.watchDisks(kHostId, kConsole, console.port);
+		nova.tickDisks();
+		CHECK(nova.readingDisks() && nova.disks().isEmpty());
+		CHECK(waitFor([&]() { return !nova.readingDisks(); }));
+		CHECK_EQ(console.connections(), size_t(1));
+
+		// Another console being put in use, its id first: that one is never logged in to here.
+		NovaDeviceCredential other = NovaCredentialStore(NovaCredentialStore::defaultPath()).load(kHostId, kConsole);
+		other.consoleId = "test-host-b";
+		other.address = "localhost";
+		CHECK(NovaCredentialStore(NovaCredentialStore::defaultPath()).save(other));
+		clockMs += 5000;
+		const int logins = console.logins;
+		nova.watchDisks("test-host-b", kConsole, console.port);
+		nova.stopDisks();
+		std::this_thread::sleep_for(std::chrono::milliseconds(200));
+		CHECK(closed());
+		CHECK_EQ(console.logins.load(), logins);
+		console.watch(nova);
+
+		// The Bridge went away; another console; the pairing forgotten.
+		nova.noticeBridge(kHostId, kConsole, 0);
+		CHECK(closed() && nova.disks().isEmpty() && !later(nova, 5000));
+		console.login(nova);
+		console.watch(nova);
+		{
+			NovaController both(host());
+			console.login(both);
+			console.watch(both);
+			both.refresh("test-host-b", "localhost", console.port);
+			CHECK(waitFor([&]() { return !both.busy(); }));
+			CHECK(both.sessionAddress() == "localhost" && both.disks().isEmpty() && !later(both, 5000));
+			CHECK(waitFor([&]() { return console.connections() == 1; }));
+			// Still watching as it goes: the app closing.
+			both.watchDisks("test-host-b", "localhost", console.port);
+			both.tickDisks();
+			CHECK(waitFor([&]() { return !both.readingDisks(); }));
+			CHECK_EQ(console.connections(), size_t(2));
+		}
+		CHECK(waitFor([&]() { return console.connections() == 1; }));
+		nova.forget(kHostId, kConsole);
+		CHECK(closed() && nova.disks().isEmpty() && !later(nova, 5000));
+	}
+}
+
+ORBISLINK_TEST(a_lost_connection_and_an_ended_session_log_in_again)
+{
+	PairedConsole console(NOVA_SDK_FIXTURES, false, std::chrono::milliseconds(1500));
+	NovaController nova(host());
+	console.login(nova);
+	console.watch(nova);
+	const int before = console.logins;
+	const auto again = [&](int logins) {
+		CHECK(waitFor([&]() { return console.connections() == 0; }));
+		std::this_thread::sleep_for(std::chrono::milliseconds(300)); // the client sees it too
+		clockMs += 60000; // none of the numbers before is left
+		CHECK(later(nova, 0));
+		CHECK(disk(nova, "internal") == "space:123456789012");
+		CHECK_EQ(console.logins.load(), logins);
+	};
+	console.bridge->drop_connections();
+	again(before + 1);
+	again(before + 2); // NOVA ends the session by itself
+}
+
+ORBISLINK_TEST(while_it_fails_the_pause_grows_and_the_log_says_it_once)
+{
+	Logger::instance().setLevel(LogLevel::Info); // off in the tests
+	Logger::instance().setConsoleOutput(false);
+	PairedConsole console;
+	NovaController nova(host());
+	console.login(nova);
+	console.watch(nova);
+	const char *starts = "NOVA Bridge: free space: ", *ends = "NOVA Bridge: free space is read again.";
+	CHECK_EQ(logged("free space of usb1"), 1);
 	console.bridge->stop();
-	read(false);
-	CHECK(nova.disksFailed() && nova.disks().isEmpty());
-	// The Bridge went away while it was read: that answer is dropped with the session.
-	nova.readDisks(kHostId, kConsole, console.port, true);
-	nova.noticeBridge(kHostId, kConsole, 0);
-	CHECK(!nova.readingDisks() && !nova.disksFailed() && nova.spaceState().isEmpty());
+	const auto pauses = [&](int count) {
+		std::vector<int> found;
+		for(int waited = 1; static_cast<int>(found.size()) < count && waited < 1000; ++waited)
+			if(later(nova, 500))
+			{
+				found.push_back(waited / 2);
+				waited = 0;
+			}
+		return found;
+	};
+	CHECK(pauses(7) == std::vector<int>({ 5, 5, 10, 20, 40, 60, 60 }));
+	CHECK_EQ(logged(starts), 1);
+	CHECK(disk(nova, "internal") == "failed:-");
+	// Shown again, it does not wait that long.
+	nova.stopDisks();
+	console.watch(nova);
+	CHECK(pauses(1) == std::vector<int>({ 5 }));
+
+	CHECK(console.bridge->listen(kConsole, static_cast<uint16_t>(console.port)).ok());
+	CHECK(later(nova, 60000));
+	CHECK(disk(nova, "internal") == "space:123456789012");
+	CHECK(pauses(2) == std::vector<int>({ 5, 5 }));
+	CHECK_EQ(logged(starts), 1);
+	CHECK_EQ(logged(ends), 1);
+	// A drive that fails is in the log once too, however often it is read.
+	CHECK_EQ(logged("free space of usb1"), 1);
+	console.bridge->set_disks({ { "internal", { { "free_bytes", 5 }, { "total_bytes", 10 } } } });
+	CHECK(later(nova, 5000) && later(nova, 5000));
+	CHECK_EQ(logged("free space of usb1 is read again."), 1);
+
+	// Refused: it is not asked again in seconds.
+	NovaCredentialStore store(NovaCredentialStore::defaultPath());
+	NovaDeviceCredential stranger = store.load(kHostId, kConsole);
+	stranger.deviceSecret = std::string(64, 'c');
+	CHECK(store.save(stranger));
+	console.bridge->drop_connections();
+	CHECK(waitFor([&]() { return console.connections() == 0; }));
+	for(int i = 0; i < 2 && logged("UNAUTHENTICATED") == 0; ++i)
+		CHECK(later(nova, 5000));
+	CHECK(pauses(1) == std::vector<int>({ 60 }));
+}
+
+ORBISLINK_TEST(no_number_is_older_than_15_s_and_one_failure_changes_nothing)
+{
+	PairedConsole console;
+	const nlohmann::json space = { { "free_bytes", 5 }, { "total_bytes", 10 } };
+	console.bridge->set_disks({ { "internal", space }, { "external", space }, { "usb0", space } });
+	NovaController nova(host());
+	int disksChanged = 0;
+	QObject::connect(&nova, &NovaController::disksChanged, [&disksChanged]() { ++disksChanged; });
+	console.login(nova);
+	console.watch(nova);
+	CHECK_EQ(disksChanged, 1);
+
+	// One disk that fails keeps its number for its 15 s; one that is not there goes at once.
+	console.bridge->set_disks({ { "internal", space }, { "usb0", { { "fails", true } } } });
+	CHECK(later(nova, 5000));
+	CHECK(disk(nova, "internal") == "space:5" && disk(nova, "external") == "absent:-" && disk(nova, "usb0") == "space:5");
+	CHECK(later(nova, 5000));
+	CHECK(disk(nova, "usb0") == "space:5");
+	CHECK(later(nova, 5000));
+	CHECK(disk(nova, "usb0") == "failed:-" && disk(nova, "internal") == "space:5");
+
+	// So does all of it when the console goes away.
+	console.bridge->stop();
+	disksChanged = 0;
+	CHECK(later(nova, 5000));
+	later(nova, 9000);
+	CHECK_EQ(disksChanged, 0);
+	CHECK(disk(nova, "internal") == "space:5");
+	later(nova, 1000); // 15 s
+	CHECK(disk(nova, "internal") == "failed:-" && disk(nova, "external") == "failed:-");
+	CHECK(disk(nova, "usb1") == "absent:-"); // an empty USB place: still nothing to say
+
+	// The PC's clock set back: nothing is held, and nothing is taken for new.
+	CHECK(console.bridge->listen(kConsole, static_cast<uint16_t>(console.port)).ok());
+	CHECK(later(nova, 60000));
+	CHECK(disk(nova, "internal") == "space:5");
+	console.bridge->stop();
+	CHECK(later(nova, -3600000));
+	CHECK(disk(nova, "internal") == "failed:-");
 }
 
 ORBISLINK_TEST(not_there_turned_off_and_not_allowed_are_told_apart)
@@ -571,7 +806,7 @@ ORBISLINK_TEST(not_there_turned_off_and_not_allowed_are_told_apart)
 		CHECK(nova.noticeNote().contains("does not have this function"));
 		// Nothing is asked of it, and the switch stays off.
 		const int before = console.lines;
-		nova.readDisks(kHostId, kConsole, console.port, true);
+		nova.watchDisks(kHostId, kConsole, console.port);
 		CHECK(!nova.readingDisks());
 		nova.setNotices(kHostId, kConsole, true);
 		CHECK(!nova.noticesOn(kHostId, kConsole));
@@ -622,9 +857,9 @@ ORBISLINK_TEST(giving_up_the_new_pairing_leaves_the_one_there_is_and_the_switch_
 		CHECK_EQ(PairedConsole::device(), first);
 		CHECK(nova.sessionAddress() == kConsole && nova.noticeState() == "refused");
 		console.login(nova);
-		nova.readDisks(kHostId, kConsole, console.port, true);
-		CHECK(waitFor([&]() { return !nova.readingDisks(); }));
-		CHECK(!nova.disksFailed());
+		console.watch(nova);
+		CHECK(disk(nova, "internal") == "space:123456789012");
+		nova.stopDisks();
 	};
 	// Cancelled or closed.
 	ask();
@@ -750,7 +985,7 @@ struct StuckRequests
 		windows->typing.beginPairing(kHostId, kConsole, complete.port());
 		CHECK(waitFor([&]() { return windows->typing.waitingForCode(); }));
 
-		windows->panel.readDisks(kHostId, kConsole, space.port(), true);
+		windows->panel.watchDisks(kHostId, kConsole, space.port());
 		windows->panel.sendTestNotice(kHostId, kConsole, notice.port());
 		windows->checking.refresh(kHostId, kConsole, login.port());
 		windows->asking.beginPairing(kHostId, kConsole, begin.port());
@@ -796,18 +1031,17 @@ ORBISLINK_TEST(a_console_that_only_pings_is_one_that_does_not_answer)
 		QStringList texts = { checking.message(), asking.message(), typing.message(), panel.noticeMessage() };
 		CHECK(checking.messageIsError() && asking.messageIsError() && typing.messageIsError()
 			&& panel.noticeMessageIsError());
-		CHECK_EQ(panel.disks().size(), qsizetype(10));
-		for(const QVariant &disk : panel.disks())
-			CHECK(disk.toMap().value("state") == "failed" && !disk.toMap().contains("free"));
+		CHECK(disk(panel, "internal") == "failed:-" && disk(panel, "external") == "failed:-");
+		CHECK_EQ(panel.disks().size(), qsizetype(2)); // no line for every USB place there could be
 
 		// Nothing is left busy: the next ones go out.
 		const size_t before = console.notices().size();
 		panel.sendTestNotice("test-host-b", "localhost", console.port);
 		CHECK(waitFor([&]() { return !panel.sendingNotice(); }));
 		CHECK_EQ(console.notices().size(), before + 1);
-		panel.readDisks(kHostId, kConsole, console.port, true);
-		CHECK(waitFor([&]() { return !panel.readingDisks(); }));
-		CHECK(panel.disks().first().toMap().value("state") == "space");
+		clockMs += 5000;
+		console.watch(panel);
+		CHECK(disk(panel, "internal") == "space:123456789012");
 		console.login(checking);
 		return texts;
 	};
@@ -818,6 +1052,25 @@ ORBISLINK_TEST(a_console_that_only_pings_is_one_that_does_not_answer)
 	for(int i = 0; i < 3; ++i)
 		CHECK(pinged[i].contains("The NOVA Bridge did not answer"));
 	CHECK(pinged[3].contains("The notice was not sent"));
+}
+
+ORBISLINK_TEST(readings_do_not_pile_up_behind_one_that_waits)
+{
+	PairedConsole console;
+	test::StuckBridge silent(console.port, "auth.login", true);
+	NovaController nova(host());
+	console.login(nova);
+	nova.watchDisks(kHostId, kConsole, silent.port());
+	nova.tickDisks();
+	CHECK(waitFor([&]() { return silent.asked() == 1; }));
+	for(int i = 0; i < 4; ++i)
+	{
+		clockMs += 5000;
+		nova.tickDisks();
+	}
+	std::this_thread::sleep_for(std::chrono::milliseconds(500)); // less than the reading's own time limit
+	CHECK(nova.readingDisks());
+	CHECK_EQ(silent.asked(), 1);
 }
 
 ORBISLINK_TEST(the_app_closes_while_a_console_only_pings)
@@ -862,7 +1115,7 @@ ORBISLINK_TEST(a_build_without_nova_says_so)
 	CHECK(!nova.noticesOn("", "192.0.2.10"));
 	nova.jobEnded("192.0.2.10", true);
 	nova.sendTestNotice("", "192.0.2.10", 7710);
-	nova.readDisks("", "192.0.2.10", 7710, true);
+	nova.watchDisks("", "192.0.2.10", 7710);
 	CHECK(!nova.sendingNotice() && !nova.readingDisks());
 	CHECK(nova.spaceState().isEmpty() && nova.noticeNote().isEmpty());
 }

@@ -20,12 +20,14 @@ Plate {
     // Remote Play's discovery is about this console only when its console is
     // the one in use (a session can be on another).
     readonly property bool discoveryHere: hasStream && stream.address === address
-    readonly property bool ps5: {
+    // "ps4", "ps5" or "" while it is not known.
+    readonly property string type: {
         for (var i = 0; i < app.consoles.length; ++i)
             if (app.consoles[i].address === address)
-                return app.consoles[i].type === "ps5"
-        return false
+                return app.consoles[i].type
+        return ""
     }
+    readonly property bool ps5: type === "ps5"
     // Read again whenever a service or the file list's totals change.
     readonly property var details: {
         app.ftpState; app.installerState; app.remotePlayState; app.ftpSpace; app.jailbreaks
@@ -45,6 +47,9 @@ Plate {
     readonly property int ftpPort: details.ftpPort || app.settingsMap().ftpPort || 2121
     readonly property bool novaPairable: novaPort > 0 && hasNova && nova.built
     readonly property bool novaPaired: hasNova && (nova.pairedConsoles, nova.pairedWith(consoleId, address))
+    // The free space NOVA says, as its card below shows it ("" when it does not).
+    readonly property string novaSpace: !novaFunctions.item ? "" : novaFunctions.item.reading ? qsTr("Reading…")
+                                                                 : novaFunctions.item.spaceText
     // Logs in once the Bridge answers on a paired console, to show what it grants.
     function noticeBridge() {
         if (hasNova)
@@ -232,12 +237,13 @@ Plate {
             out.push({ label: qsTr("Jailbreak"), state: "",
                        value: qsTr("not known: it is read through FTP"), note: "" })
         }
-        // Free space: AVBL, where the server says it.
+        // Free space: AVBL, where the server says it (NOVA's, when there is one, takes its place in the line itself:
+        // these rows are made again whenever they change).
         var disks = details.freeSpace
         var free = []
         for (var i = 0; i < disks.length; ++i)
             free.push(qsTr("%1 free on %2").arg(sizeText(disks[i].bytes)).arg(disks[i].disk))
-        out.push({ label: qsTr("Free space"), state: "",
+        out.push({ label: qsTr("Free space"), state: "", space: true,
                    value: free.length > 0 ? free.join("  ·  ")
                         : !ftpUp ? qsTr("not known: it is read through FTP")
                         : details.freeSpaceRefused ? qsTr("not available on this console: its FTP server does not say it (AVBL)")
@@ -301,6 +307,7 @@ Plate {
             delegate: Item {
                 id: line
                 required property var modelData
+                readonly property bool byNova: modelData.space === true && panel.novaSpace.length > 0
                 width: body.width
                 height: Math.max(labelText.implicitHeight, values.height)
 
@@ -333,16 +340,16 @@ Plate {
                         width: values.width
                         wrapMode: Text.Wrap
                         textFormat: Text.PlainText
-                        text: line.modelData.value
+                        text: line.byNova ? panel.novaSpace : line.modelData.value
                         color: Theme.text
                         font.pixelSize: Theme.fontSmall
                     }
                     Text {
                         width: values.width
-                        visible: line.modelData.note.length > 0
+                        visible: text.length > 0
                         wrapMode: Text.Wrap
                         textFormat: Text.PlainText
-                        text: line.modelData.note
+                        text: line.byNova ? qsTr("Said by NOVA") : line.modelData.note
                         color: Theme.textSecondary
                         font.family: line.modelData.mono === true ? Theme.fontMono : Theme.fontSans
                         font.pixelSize: 11
@@ -557,6 +564,7 @@ Plate {
                 consoleId: panel.consoleId
                 address: panel.address
                 port: panel.novaPort
+                ps4: panel.type === "ps4"
                 onPairAgain: pairDialog.startForNotices(consoleId, address, port)
                 onLoadAgain: connectDialog.start("notices", consoleId, address, panel.ps5, panel.ftpPort)
             }

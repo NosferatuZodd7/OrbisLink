@@ -9,6 +9,7 @@
 
 #include <QHash>
 #include <QObject>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
@@ -18,6 +19,8 @@
 #include <functional>
 #include <memory>
 #include <vector>
+
+class QTimer;
 
 namespace orbislink {
 
@@ -65,11 +68,11 @@ class NovaController : public QObject
 	Q_PROPERTY(QString spaceNote READ spaceNote NOTIFY changed)
 	Q_PROPERTY(QString noticeState READ noticeState NOTIFY changed)
 	Q_PROPERTY(QString noticeNote READ noticeNote NOTIFY changed)
-	// The last readDisks(): {disk, state: "space", "absent" or "failed", free,
-	// total} each; empty before one, and when it failed as a whole (disksFailed).
-	Q_PROPERTY(QVariantList disks READ disks NOTIFY changed)
-	Q_PROPERTY(bool disksFailed READ disksFailed NOTIFY changed)
-	Q_PROPERTY(bool readingDisks READ readingDisks NOTIFY changed)
+	// While watchDisks() reads them: {disk, state: "space", "absent" or
+	// "failed", free, total} each, no number older than 15 s; empty before the
+	// first reading ended. It has a signal of its own, sent only when something
+	// in it changed: a reading touches nothing else on the screen.
+	Q_PROPERTY(QVariantList disks READ disks NOTIFY disksChanged)
 	// How the test notice went.
 	Q_PROPERTY(bool sendingNotice READ sendingNotice NOTIFY changed)
 	Q_PROPERTY(QString noticeMessage READ noticeMessage NOTIFY changed)
@@ -87,6 +90,8 @@ public:
 		std::function<void(const std::function<void(Settings &)> &)> updateSettings;
 		// Instead of the real download, for the tests.
 		std::function<HttpResponse(const std::string &url, size_t maxBytes, const std::atomic<bool> *cancel)> download;
+		// Instead of the PC's clock (ms), for the tests.
+		std::function<qint64()> now = nullptr;
 	};
 	explicit NovaController(Host host, QObject *parent = nullptr);
 	~NovaController() override;
@@ -108,7 +113,6 @@ public:
 	QString noticeState() const { return functionState(true); }
 	QString noticeNote() const { return functionNote(noticeState(), true); }
 	QVariantList disks() const { return disks_; }
-	bool disksFailed() const { return disksFailed_; }
 	bool readingDisks() const { return readingDisks_; }
 	bool sendingNotice() const { return sendingNotice_; }
 	QString noticeMessage() const { return noticeMessage_; }
@@ -134,9 +138,14 @@ public:
 	// per console and port when it is paired; refresh() asks again.
 	Q_INVOKABLE void noticeBridge(const QString &consoleId, const QString &address, int port);
 
-	// Reads the free space of that console's disks, when the login says it
-	// may. `fresh` drops what was read before at once (it may be old).
-	Q_INVOKABLE void readDisks(const QString &consoleId, const QString &address, int port, bool fresh);
+	// Reads the free space of that console's disks now and every 5 s, when the
+	// login says it may, over one connection kept open until stopDisks() (or the
+	// end of the session: forgotten, another console, no Bridge). While that
+	// fails it logs in again after a pause that grows from 5 to 60 s.
+	Q_INVOKABLE void watchDisks(const QString &consoleId, const QString &address, int port);
+	Q_INVOKABLE void stopDisks();
+	// What is due now; a timer calls it twice a second while it watches.
+	void tickDisks();
 	// The notices switch, per console, off by default. Off, nothing is sent.
 	// On only where noticeState is "ready".
 	Q_INVOKABLE bool noticesOn(const QString &consoleId, const QString &address) const;
@@ -171,6 +180,7 @@ public:
 
 signals:
 	void changed();
+	void disksChanged();
 	// Every login that worked: refresh(), Connect NOVA, a new pairing.
 	void loggedIn();
 	void releaseAsked(const QString &tag, const QString &origin, const QString &licence);
@@ -186,8 +196,11 @@ private:
 	void sendNotice(const QString &consoleId, const QString &address, int port, NovaNotice notice);
 	// After a pairing that asked for them: on, if the console granted them.
 	void turnNoticesOn(const QString &consoleId, const QString &address);
+	bool diskFresh(const QString &disk) const;
+	void sayDiskFailure(const QString &disk, const std::string &why);
 #endif
 	const ConsoleEntry *consoleEntry(const QString &consoleId, const QString &address) const;
+	void setDisks(const QVariantList &disks);
 	void storeNotices(const QString &consoleId, const QString &address, bool on);
 	QString functionState(bool notices) const;
 	QString functionNote(const QString &state, bool notices) const;
@@ -220,10 +233,20 @@ private:
 	QStringList grantedScopes_;
 	QVariantList capabilities_;
 	QVariantMap providerSupport_;
+	// The watched console, "" while none is.
+	QString disksAddress_;
+	QString disksId_;
+	int disksPort_ = 0;
+	QTimer *disksTimer_;
+	std::shared_ptr<NovaLink> disksLink_; // one reading at a time uses it
 	QVariantList disks_;
-	bool disksFailed_ = false;
+	QHash<QString, qint64> diskReadAt_; // when each one's answer was asked for
 	bool readingDisks_ = false;
 	int disksGeneration_ = 0;
+	qint64 disksAskedAt_ = 0;
+	qint64 disksPause_ = 0; // from one reading's start to the next one's
+	int disksFailures_ = 0; // readings that failed in a row
+	QSet<QString> disksFailing_; // what the log already said; "" for the whole reading
 	bool sendingNotice_ = false;
 	QString noticeMessage_;
 	bool noticeMessageIsError_ = false;

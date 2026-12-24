@@ -44,7 +44,8 @@ struct NovaSessionInfo
 };
 
 // One disk's room as storage.getSpace answered it (PROTOCOL.md §10.6): there
-// with both numbers, not there, or not read. A failed read has no numbers.
+// with both numbers, not there, or not read. A failed read has no numbers,
+// and says why in `error` (English, for the log).
 struct NovaDisk
 {
 	enum class State { Space, Absent, Failed };
@@ -52,6 +53,7 @@ struct NovaDisk
 	State state = State::Failed;
 	int64_t freeBytes = 0;
 	int64_t totalBytes = 0;
+	std::string error;
 };
 
 // The notices this app may show on a console's screen: these and no others.
@@ -88,13 +90,16 @@ public:
 	NovaLinkResult login(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 		NovaSessionInfo *out, int timeoutMs = 5000);
 
-	// Each logs in, does its one thing and closes. CAPABILITY_UNSUPPORTED,
-	// with nothing asked, when the manifest does not offer it to this PC;
-	// PROTOCOL_ERROR when another provider than `known` (empty: any) answers.
+	// Both log in first: CAPABILITY_UNSUPPORTED, with nothing asked, when the
+	// manifest does not offer it to this PC; PROTOCOL_ERROR when another
+	// provider than `known` (empty: any) answers.
 	// readDisks: every disk by name; one that fails is Failed in its own row.
+	// The connection stays open for the next reading, which logs in again only
+	// if it was lost or its session ended: a login makes NOVA write to the
+	// console's disk. When no disk is answered at all it fails, and closes.
 	NovaLinkResult readDisks(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 		const provider::NovaIdentity &known, std::vector<NovaDisk> *out, int timeoutMs = 5000);
-	// ok: NOVA took the notice; whether anyone saw it is not known.
+	// Does its one thing and closes. ok: NOVA took the notice; whether anyone saw it is not known.
 	NovaLinkResult sendNotice(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 		const provider::NovaIdentity &known, NovaNotice notice, bool portuguese, int timeoutMs = 5000);
 
