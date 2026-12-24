@@ -248,7 +248,7 @@ Last review: v1.1.0.
 | ✅ | Cheats and game patches: the repositories' lists (and the oddly named files in them), the cheat files of each format, a patch XML, etaHEN's lists and GoldHEN's patch switch hash (against values from game_patch's own code) |
 | ✅ | Homebrew stores: a store's addresses, its MD5 answer, versions as the stores write them, which console an app is for, how many times an app was downloaded (the store's answer), and reading a `store.db` laid out as PKG-Zone's |
 | ✅ | orbislink-transfer/1, the PC side: every PC section of NOVA-SDK's `transfer-v1.json` (names, announcements, codes, payload names and rules, address hints, the five sessions byte for byte, the PC's negative cases) and whole sessions over TCP on loopback against a test double of the TV (saved, declined, wrong code, cancel, timeouts, a busy TV, the TV aborting) |
-| ⬜ | Remote Play session with synthetic video — a test that does not need a console is missing |
+| 🟡 | Remote Play session with synthetic video, no console (`tests/test_stream_video.cpp`, Linux): a moving pattern encoded by the test in H.264 and H.265, and an Opus tone beside it, handed to the callbacks the app registers with chiaki; decoded on the processor, with every picture's size, colours and order checked up to the window's own frames; a lost frame, broken samples, a change of size, another codec, stopping in the middle and starting again. Not covered: the network, the handshake, the decryption and the joining of packets (chiaki's), decoding on the graphics card, Windows, and what a console's encoder really sends (the app asks it only for H.264 today) |
 
 ---
 
@@ -259,7 +259,9 @@ In order of importance:
 1. **What still needs a real console** (marked 🟡): rumble, waking from
    rest mode, and FTP/installing on a PS5 with etaHEN. It is the step no CI
    machine can take.
-2. **A session test with synthetic video.** Without it, every change to the
-   decoder only shows with a console in front of you.
+2. **A stand-in for the console's side of a Remote Play session.** The test
+   with synthetic video starts where chiaki hands over a whole frame. The part
+   before it (handshake, encryption, packets, loss and its repair) and the
+   decoder of the graphics card still only show with a console in front of you.
 3. **AppImage — only if Linux matters.** Today the Linux package only has
    the command line. Still to decide whether it is worth it.
