@@ -299,12 +299,17 @@ ORBISLINK_TEST(connect_nova_that_finds_it_running_asks_for_the_code_by_itself)
 		if(child->metaObject()->indexOfSignal("pairInstead(int)") >= 0)
 			own = child;
 	CHECK(own);
-	QMetaObject::invokeMethod(own, "start", Q_ARG(QVariant, "connect"), Q_ARG(QVariant, ""), Q_ARG(QVariant, "192.0.2.10"),
-		Q_ARG(QVariant, false), Q_ARG(QVariant, 2121));
-	settle();
-	found(false);
-	CHECK(!own->property("visible").toBool());
-	CHECK_EQ(nova->property("pairings").toInt(), before + 1);
+	const int forNotices = nova->property("pairingsForNotices").toInt();
+	for(const bool notices : { false, true })
+	{
+		QMetaObject::invokeMethod(own, "start", Q_ARG(QVariant, notices ? "notices" : "connect"), Q_ARG(QVariant, ""),
+			Q_ARG(QVariant, "192.0.2.10"), Q_ARG(QVariant, false), Q_ARG(QVariant, 2121));
+		settle();
+		found(notices);
+		CHECK(!own->property("visible").toBool());
+		CHECK_EQ(nova->property("pairings").toInt(), before + (notices ? 2 : 1));
+		CHECK_EQ(nova->property("pairingsForNotices").toInt(), forNotices + (notices ? 1 : 0));
+	}
 }
 
 ORBISLINK_TEST(the_card_reads_while_seen_and_pairing_again_is_explained_first)

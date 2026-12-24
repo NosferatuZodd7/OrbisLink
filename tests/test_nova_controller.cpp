@@ -97,6 +97,9 @@ ORBISLINK_TEST(pairs_logs_in_and_forgets)
 	nova.beginPairing("test-host-a", "127.0.0.1", port);
 	CHECK(nova.busy());
 	CHECK(waitFor([&]() { return nova.waitingForCode(); }));
+	// The answer of a NOVA before v0.1.0-dev.3 too, when the app that loaded it has just hung up: the way out is said.
+	CHECK(nova.message().contains("output of the tool") && nova.message().contains("restart the console"));
+	CHECK(!nova.message().contains("screen"));
 
 	// Not six digits: refused here, the console's three tries stay.
 	nova.completePairing("12345");
@@ -331,6 +334,55 @@ ORBISLINK_TEST(connect_nova_that_finds_one_running_goes_on_to_the_code)
 	CHECK_EQ(codes().size(), size_t(2));
 	CHECK_EQ(downloads, 0);
 	settings.consoles.clear();
+}
+
+// The loader hung up before the code: it is on the screen, and what to press for it is a button that is there.
+ORBISLINK_TEST(connect_nova_without_a_code_points_to_what_is_on_the_page)
+{
+	freshStore();
+	initSocketsOnce();
+	test::FakeFtpServer ftp;
+	CHECK(ftp.start("127.0.0.2"));
+	ftp.makeFolder("/data");
+	nova::mock::MockBridgeConfig config;
+	config.fixtures_dir = NOVA_SDK_FIXTURES;
+	config.output_closed = true;
+	config.on_screen_code = [](const std::string &, const std::string &, const std::vector<std::string> &) {};
+	nova::mock::MockBridge bridge(config);
+	const socket_t loader = socket(AF_INET, SOCK_STREAM, 0);
+	int yes = 1;
+	setsockopt(loader, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char *>(&yes), sizeof(yes));
+	struct sockaddr_in addr {};
+	addr.sin_family = AF_INET;
+	addr.sin_port = htons(9021);
+	inet_pton(AF_INET, "127.0.0.2", &addr.sin_addr);
+	CHECK(bind(loader, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) == 0 && ::listen(loader, 4) == 0);
+	QTemporaryDir folder;
+	QFile elf(folder.filePath("nova.elf"));
+	CHECK(elf.open(QIODevice::WriteOnly) && elf.write("\x7f" "ELF") == 4);
+	elf.close();
+	NovaController nova(host());
+	for(const bool notices : { false, true })
+	{
+		std::thread console([&]() {
+			const socket_t client = accept(loader, nullptr, nullptr);
+			char bytes[16];
+			recv(client, bytes, sizeof(bytes), 0);
+			bridge.listen("127.0.0.2", kNovaBridgePort);
+			closeSocketHandle(client);
+		});
+		nova.connectNova("", "127.0.0.2", ftp.port(), true, elf.fileName(), notices);
+		const bool ended = waitFor([&]() { return !nova.busy(); });
+		const QString said = nova.message();
+		if(!said.contains("pairing code")) // it may have sent nothing: let the thread end
+			closeSocketHandle(connectTcp("127.0.0.2", 9021, 1000));
+		console.join();
+		bridge.stop();
+		CHECK(ended && nova.messageIsError() && said.contains("did not hand this app a pairing code"));
+		CHECK_EQ(said.contains("Pair with NOVA"), !notices);
+		CHECK_EQ(said.contains("the switch on again"), notices);
+	}
+	closeSocketHandle(loader);
 }
 
 ORBISLINK_TEST(a_nova_that_cannot_show_a_code_says_what_to_do)

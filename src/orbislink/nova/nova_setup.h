@@ -18,8 +18,9 @@ namespace orbislink {
 // - L3: the ELF goes to the jailbreak's ELF loader, which hands the payload's
 //   stdout back on the same connection; the pairing code is read there.
 // - One NOVA for every app: a Bridge that already answers is used, never sent
-//   a second one. This PC, if not paired with it, pairs by the code that NOVA
-//   shows on the console's screen (NovaLink::codeOnScreen()).
+//   a second one; it is looked for first and again right before sending. This
+//   PC, if not paired with it, pairs by the code that NOVA shows on the
+//   console's screen (NovaLink::codeOnScreen()).
 // - The ELF is NOVA-HEN's newest pre-release for that console, found, checked
 //   and kept by nova_release.h, or a file the user picks on this PC: that one
 //   must start like an ELF, is sent as it is, and its SHA-256 goes to the log.

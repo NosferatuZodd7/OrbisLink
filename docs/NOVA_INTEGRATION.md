@@ -110,9 +110,9 @@ a Bridge said hello. Never a pairing that did not happen.
   (not paired / paired, the Bridge version, what is granted, usable, not
   granted with the scope it needs, and not usable) with **Pair with NOVA…**,
   **Check again** and **Forget the pairing**. The pairing dialog asks for the
-  6-digit code the NOVA Runtime prints: with NOVA Runtime v1 it goes only to
-  the payload's output (the loader's terminal on the PC that sent the ELF),
-  never to the TV screen. It says when the code is wrong, when the
+  6-digit code, which is on the console's screen, or in the output of the tool
+  that loaded NOVA while that tool still listens (the only place with NOVA-HEN
+  v0.1.0-dev.2 and before). It says when the code is wrong, when the
   console asks to wait (`retry_after_ms`), and when the pairing expired.
   Forgetting only drops this PC's copy: the device is removed on the console.
 - `orbislink-cli nova-pair --host <ip> [--nova-port <n>] [--nova-store <file>]`
@@ -178,13 +178,19 @@ already has a jailbreak and pairs this PC with it in one go
   (nexHEN's `elfldr`, port 9021), which hands the payload's stdout back on the
   same connection; the app reads `NOVA pairing code for 'OrbisLink': <code>`
   there, completes the pairing and closes that connection.
-- One NOVA for every app: before it sends anything, the app looks whether a
-  Bridge answers. One that does is used, whoever loaded it (this PC, another, or
-  OrbisLink TV), and no second one is sent. A PC that is not paired with it goes
-  on to **Pair with NOVA…** by itself, and asks once: NOVA shows a 6-digit code on the console's screen, with
-  the app's name, and it is typed in the dialog (PROTOCOL.md §10.7, from
-  NOVA-HEN v0.1.0-dev.3 on). An older NOVA cannot (`CAPABILITY_UNAVAILABLE`): the
-  dialog says to restart the console and connect NOVA from the app. The console
+- One NOVA for every app: the app looks whether a Bridge answers before it
+  downloads anything, before it changes `config.json` and again right before it
+  sends. One that does is used, whoever loaded it (this PC, another, or
+  OrbisLink TV), and no second one is sent. Two apps that send within the same
+  seconds, before either NOVA answers, are not seen by each other: NOVA-HEN
+  v0.1.0-dev.3 and newer refuse the second copy themselves. A PC that
+  is not paired with the one that runs goes on to **Pair with NOVA…** by itself,
+  and asks once: NOVA shows a 6-digit code on the console's screen, with the
+  app's name, and it is typed in the dialog (PROTOCOL.md §10.7, from
+  NOVA-HEN v0.1.0-dev.3 on). An older NOVA cannot (`CAPABILITY_UNAVAILABLE`), or
+  first answers that the code is in the output of the tool that loaded it, when
+  it has not noticed yet that this tool is gone: in both cases the dialog says
+  to restart the console and connect NOVA from the app. The console
   shows at most 3 codes a minute to one address and lets one app pair at a time;
   the dialog says how long to wait. **Build verified and tested against
   NOVA-SDK's mock Bridge only**: not tried on a console.
@@ -234,9 +240,10 @@ already has a jailbreak and pairs this PC with it in one go
 
 Tested in `tests/test_nova_setup.cpp` against NOVA-SDK's mock Bridge behind a
 fake ELF loader, with the console's files in memory and NOVA-HEN's releases
-from a made-up GitHub (`tests/nova_github.h`); of the FTP code path only the
-reading of `config.json` runs in a test (`tests/test_nova_controller.cpp`, a
-fake server on this machine). Both files of NOVA-HEN's `v0.1.0-dev.1` were
+from a made-up GitHub (`tests/nova_github.h`). The FTP code (`novaFtpFiles()`)
+runs there too, against a fake server on this machine
+(`tests/fake_ftp_server.h`): reading, writing, renaming, a full disk and a
+connection lost halfway. Both files of NOVA-HEN's `v0.1.0-dev.1` were
 downloaded from GitHub and accepted by this code on a PC
 (`ORBISLINK_LIVE_NOVA=1 test_nova_setup`; a normal run does not go out to the
 internet). On a console it has run on one PS4 only: the two tests below.

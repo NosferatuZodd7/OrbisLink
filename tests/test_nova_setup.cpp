@@ -6,6 +6,7 @@
 // in memory, with NOVA-HEN's releases from a made-up GitHub (nova_github.h).
 // No console and no network: the mock Bridge is fixtures, the ELFs made-up bytes.
 
+#include "orbislink/nova/nova_link.h"
 #include "orbislink/nova/nova_setup.h"
 #include "fake_http_server.h"
 #include "fake_ftp_server.h"
@@ -897,6 +898,49 @@ ORBISLINK_TEST(a_bridge_that_already_runs_is_not_sent_a_second_one)
 	CHECK(result.error == NovaSetupError::StartedElsewhere);
 	CHECK(setup.github.asked.empty());
 	CHECK_EQ(loader.connections(), 0);
+}
+
+ORBISLINK_TEST(a_nova_another_app_loads_meanwhile_is_not_sent_a_second_one)
+{
+	for(const bool duringDownload : { true, false })
+	{
+		Setup setup;
+		nova::mock::MockBridge other(bridgeConfig());
+		bool loaded = false;
+		const auto load = [&]() { loaded = other.listen("127.0.0.1", setup.target.bridgePort).ok(); };
+		FakeLoader loader(freePort(), true);
+		setup.target.loaderPort = loader.port;
+		NovaSetupDeps deps = setup.deps();
+		if(duringDownload)
+			deps.release.download = [&](const std::string &url, size_t maxBytes) {
+				if(url.compare(url.size() - 4, 4, ".elf") == 0)
+					load();
+				return setup.github.answer(url, maxBytes);
+			};
+		else
+			setup.console.afterConfig = load;
+		CHECK(connectNova(setup.target, "", true, deps).error == NovaSetupError::StartedElsewhere);
+		CHECK(loaded);
+		CHECK_EQ(loader.connections(), 0);
+		if(duringDownload)
+			CHECK_EQ(setup.console.writes, 0);
+	}
+}
+
+ORBISLINK_TEST(a_nova_busy_pairing_another_app_gives_no_code_and_has_not_refused_this_pc)
+{
+	Setup setup;
+	FakeLoader loader(setup.target.bridgePort, true);
+	setup.target.loaderPort = loader.port;
+	NovaLink tv;
+	NovaSetupDeps deps = setup.deps();
+	deps.stage = [&](NovaSetupStage stage) {
+		if(stage == NovaSetupStage::Pairing)
+			CHECK(tv.beginPairing("127.0.0.1", setup.target.bridgePort, "OrbisLink TV").ok);
+	};
+	const NovaSetupResult result = connectNova(setup.target, "", true, deps);
+	CHECK(result.detail.find("CONFLICT") != std::string::npos);
+	CHECK(result.error == NovaSetupError::NoCode); // not Pairing, whose advice removes every app's pairing
 }
 
 ORBISLINK_TEST(an_older_bridge_than_the_release_is_an_old_elf)

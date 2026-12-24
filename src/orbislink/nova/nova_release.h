@@ -46,7 +46,7 @@ enum class NovaSetupError
 	StartedElsewhere, // a Bridge answers that this PC is not paired with: nothing was sent
 	StillRunning,     // to pair again, and a Bridge answers: nothing was sent
 	OldElf,           // the Bridge running is older than the release sent
-	NoCode,           // NOVA did not print a pairing code on the loader connection
+	NoCode,           // NOVA gave no pairing code: refused to, or not on the loader connection
 	Pairing,          // the Bridge refused the pairing or the login
 	NotConfirmed,     // removing NOVA needs the user's confirmation
 };

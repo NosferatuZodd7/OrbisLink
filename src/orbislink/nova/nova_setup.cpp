@@ -268,11 +268,10 @@ NovaSetupResult loginWith(const NovaSetupTarget &target, const NovaDeviceCredent
 	return result;
 }
 
-// What is running there now, before anything is sent.
+// What is running there now. Looked at again before anything is sent: another app may have loaded NOVA meanwhile.
 NovaSetupResult checkRunning(const NovaSetupTarget &target, const NovaDeviceCredential &saved,
 	const NovaSetupDeps &deps, bool *answered)
 {
-	stage(deps, NovaSetupStage::Checking);
 	const NovaHello hello = probeNovaBridge(target.host, target.bridgePort, 1500);
 	*answered = hello.found;
 	if(!hello.found)
@@ -516,12 +515,19 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 	const NovaCredentialStore store(deps.credentialsPath);
 	const NovaDeviceCredential saved = store.load(target.consoleId, target.host);
 	bool answered = false;
+	stage(deps, NovaSetupStage::Checking);
 	NovaSetupResult running = checkRunning(target, saved, deps, &answered);
 	if(answered)
 		return running;
 
 	std::vector<uint8_t> elf;
 	NovaSetupResult fetched = fetchElf(target, pickedFile, deps, &elf);
+	if(fetched.ok() && !cancelled(deps))
+	{
+		running = checkRunning(target, saved, deps, &answered);
+		if(answered)
+			return running;
+	}
 	if(cancelled(deps))
 		return fail(NovaSetupError::Cancelled, "cancelled before anything on the console was changed");
 	if(!fetched.ok())
@@ -530,6 +536,9 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 	NovaSetupResult lan = setLan(deps, true);
 	if(!lan.ok())
 		return lan;
+	running = checkRunning(target, saved, deps, &answered); // FTP takes its time too
+	if(answered)
+		return running;
 
 	stage(deps, NovaSetupStage::Sending);
 	LoaderSession loader(target, std::move(elf));
@@ -556,7 +565,7 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 	const NovaLinkResult begun = link.beginPairing(target.host, target.bridgePort, target.clientName, 5000,
 		target.notices);
 	if(!begun.ok)
-		return fail(NovaSetupError::Pairing, "pair.begin: " + begun.code + " " + begun.message);
+		return fail(NovaSetupError::NoCode, "pair.begin: " + begun.code + " " + begun.message);
 	// On the screen: the loader closed the connection it was to be read from, and only a person can read it.
 	const std::string code = link.codeOnScreen() ? std::string() : loader.waitForCode(target.codeWaitMs);
 	if(code.empty())
@@ -579,12 +588,13 @@ NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaSetupDeps
 	const NovaDeviceCredential saved = NovaCredentialStore(deps.credentialsPath).load(target.consoleId, target.host);
 	if(!saved.valid())
 		return fail(NovaSetupError::Pairing, "this PC is not paired with NOVA on that console");
+	stage(deps, NovaSetupStage::Checking);
+	std::string elf;
+	NovaSetupResult fetched = keptNovaElf(target.console, deps.release, &elf);
 	bool answered = false;
 	NovaSetupResult running = checkRunning(target, saved, deps, &answered);
 	if(answered)
 		return running;
-	std::string elf;
-	NovaSetupResult fetched = keptNovaElf(target.console, deps.release, &elf);
 	if(cancelled(deps))
 		return fail(NovaSetupError::Cancelled, "cancelled before anything was sent to the console");
 	if(!fetched.ok())

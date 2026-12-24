@@ -79,8 +79,9 @@ public:
 	}
 	~FakeFtpServer() { stop(); }
 
-	bool start()
+	bool start(const char *address = "127.0.0.1")
 	{
+		address_ = address;
 		listen_ = listenOn(&port_);
 		if(listen_ == ORBISLINK_INVALID_SOCKET)
 			return false;
@@ -201,7 +202,7 @@ public:
 	int64_t received() const { return received_.load(); }
 
 private:
-	static socket_t listenOn(uint16_t *port)
+	socket_t listenOn(uint16_t *port)
 	{
 		socket_t sock = socket(AF_INET, SOCK_STREAM, 0);
 		if(sock == ORBISLINK_INVALID_SOCKET)
@@ -209,7 +210,7 @@ private:
 		struct sockaddr_in addr {};
 		addr.sin_family = AF_INET;
 		addr.sin_port = 0;
-		inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+		inet_pton(AF_INET, address_, &addr.sin_addr);
 		if(bind(sock, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0 || ::listen(sock, 4) != 0)
 		{
 			closeSocketHandle(sock);
@@ -221,7 +222,7 @@ private:
 		return sock;
 	}
 
-	static void wake(uint16_t port)
+	void wake(uint16_t port)
 	{
 		socket_t waker = socket(AF_INET, SOCK_STREAM, 0);
 		if(waker == ORBISLINK_INVALID_SOCKET)
@@ -229,7 +230,7 @@ private:
 		struct sockaddr_in addr {};
 		addr.sin_family = AF_INET;
 		addr.sin_port = htons(port);
-		inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+		inet_pton(AF_INET, address_, &addr.sin_addr);
 		connect(waker, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr));
 		closeSocketHandle(waker);
 	}
@@ -705,6 +706,7 @@ private:
 	}
 
 	socket_t listen_ = ORBISLINK_INVALID_SOCKET;
+	const char *address_ = "127.0.0.1";
 	uint16_t port_ = 0;
 	std::atomic<bool> running_ { false };
 	std::atomic<int64_t> received_ { 0 };

@@ -80,7 +80,7 @@ QString explain(const NovaLinkResult &result, bool pairing)
 }
 
 // Connect NOVA's outcomes, in plain words (the detail goes to the log only).
-QString explainSetup(const NovaSetupResult &result, int loaderPort)
+QString explainSetup(const NovaSetupResult &result, int loaderPort, bool notices)
 {
 	switch(result.error)
 	{
@@ -157,6 +157,11 @@ QString explainSetup(const NovaSetupResult &result, int loaderPort)
 		return NovaController::tr("The NOVA running on the console is older than this app's. Restart the console, "
 								  "then connect NOVA again so the app sends the current version.");
 	case NovaSetupError::NoCode:
+		// Paired already: there is no "Pair with NOVA…" then.
+		if(notices)
+			return NovaController::tr("NOVA started but did not hand this app a pairing code. Close this window and turn "
+									  "the switch on again: the code appears on the console's screen. The pairing this "
+									  "PC has goes on working.");
 		return NovaController::tr("NOVA started but did not hand this app a pairing code. Close this window and use "
 								  "\"Pair with NOVA…\": the code appears on the console's screen.");
 	case NovaSetupError::Pairing:
@@ -287,7 +292,10 @@ void NovaController::beginPairing(const QString &consoleId, const QString &addre
 				pairLink_ = link;
 				say(link->codeOnScreen()
 						? tr("Type the code that is on the console's screen.")
-						: tr("The code is in the output of the tool you used to load NOVA."),
+						// A NOVA before §10.7 says so too, for a moment, when the app that loaded it has hung up.
+						: tr("The code is in the output of the tool you used to load NOVA. If another app loaded it, or "
+							 "you have no such output: close this window, restart the console, run the jailbreak again "
+							 "and connect NOVA from this app."),
 					false);
 			}
 			// A NOVA before PROTOCOL.md §10.7 gives a code only on the connection that loaded it.
@@ -552,7 +560,7 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 			{
 				// Not a failure: a question.
 				askedTag_ = QString::fromStdString(result.release.tag);
-				say(explainSetup(result, 0), false);
+				say(explainSetup(result, 0, notices), false);
 				emit releaseAsked(askedTag_, QString::fromStdString(result.release.origin),
 					QString::fromStdString(result.release.licence));
 				return;
@@ -563,7 +571,7 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 				if(busy_) // asking for the code
 					return;
 			}
-			say(!result.ok() ? explainSetup(result, NovaSetupTarget().loaderPort)
+			say(!result.ok() ? explainSetup(result, NovaSetupTarget().loaderPort, notices)
 					: result.kept ? tr("GitHub could not be reached, so NOVA was connected with the version kept on this "
 									   "PC: %1.").arg(QString::fromStdString(result.release.tag))
 								  : success,
