@@ -131,12 +131,14 @@ So is an install answered `{"status":"success"}` with no `task_id`, as nexHEN's
 package server does (`POST /api/install`, of which it reads the first address
 only; the app sends one package per request). It installs one package at a time.
 
-For both, a package the console has not asked for after 20 s ends its card with a
-message that says so, and its address stays for the console to read later: until
-the window closes, the settings are saved, or another console becomes the one in
-use (each starts the HTTP server again). One the console started to read and then
-left alone for 60 s is withdrawn, with a message. `orbislink-cli install` ends
-after its last package, and the addresses end with it.
+For these, and for Prospero Manager, a package the console has not asked for after
+20 s ends its card with a message that says so, and its address stays for the
+console to read later: until it is sent again or taken off the list, the window
+closes, the settings are saved, or the console in use or its address changes (the
+last three start the HTTP server again). After that message the app no longer
+follows it. One the console starts to read within those 20 s and then leaves alone
+for 60 s is withdrawn, with a message. `orbislink-cli install` ends after its last
+package, and the addresses end with it.
 
 ### 5.5 FtpClient
 
