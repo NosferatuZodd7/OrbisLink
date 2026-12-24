@@ -655,9 +655,20 @@ ORBISLINK_TEST(an_install_not_asked_for_yet_keeps_its_address)
 	CHECK(waitFor([&]() { return queue.task(id, &task) && task.isTerminal(); }));
 	CHECK(task.state == TaskState::Error);
 	CHECK_EQ(task.message.find("The console's installer took the package but has not asked"), static_cast<size_t>(0));
-	const HttpResponse taken = HttpClient(4000).get(installer.lastUrls.at(0));
+	const std::string first = installer.lastUrls.at(0);
+	const HttpResponse taken = HttpClient(4000).get(first);
 	CHECK_EQ(taken.status, 200);
 	CHECK_EQ(static_cast<int64_t>(taken.body.size()), fileSize(game.path));
+
+	// Sent again, or taken off the list, it is no longer offered.
+	CHECK(queue.retry(id));
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.isTerminal(); }));
+	const std::string second = installer.lastUrls.at(0);
+	CHECK(second != first);
+	CHECK_EQ(HttpClient(4000).get(first).status, 404);
+	CHECK_EQ(HttpClient(4000).get(second).status, 200);
+	CHECK(queue.remove(id));
+	CHECK_EQ(HttpClient(4000).get(second).status, 404);
 	queue.stop();
 	server.stop();
 }

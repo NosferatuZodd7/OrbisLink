@@ -3033,36 +3033,36 @@
 <context>
     <name>Messages</name>
     <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="341"/>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="515"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="342"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="516"/>
         <source>FTP unavailable — check that GoldHEN is loaded and FTP is enabled.</source>
         <translation>FTP indisponível — confirma que o GoldHEN está carregado e o FTP ativo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="344"/>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="534"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="345"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="535"/>
         <location filename="../src/orbislink/installer/rpi_client.cpp" line="144"/>
         <location filename="../src/orbislink/installer/rpi_client.cpp" line="274"/>
         <source>Remote installer unavailable. Open Remote Package Installer on the console.</source>
         <translation>Instalador remoto indisponível. Abre o Remote Package Installer na consola.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="346"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="347"/>
         <source>Remote Play unavailable — turn the console on and check the registration.</source>
         <translation>Remote Play indisponível — liga a consola e confirma o registo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="401"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="402"/>
         <source>The console is in rest mode — click its box to wake it.</source>
         <translation>A consola está em repouso — clica na caixa dela para a acordar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="406"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="407"/>
         <source>The console is off or not on the network.</source>
         <translation>A consola está desligada ou fora da rede.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="411"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="412"/>
         <source>It does not answer the network search, but takes a direct connection: Remote Play connects all the same.</source>
         <translation>Não responde à pesquisa na rede, mas aceita ligação direta: o Remote Play liga na mesma.</translation>
     </message>
@@ -3518,106 +3518,106 @@
     </message>
     <message>
         <location filename="../src/orbislink/queue/install_queue.cpp" line="326"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="747"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="754"/>
         <source>This file is not a valid PS4 pkg.</source>
         <translation>Este ficheiro não é um pkg PS4 válido.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/queue/install_queue.cpp" line="338"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="754"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="761"/>
         <source>A PS5 package: only a PS5 installs it, and the console in use is a PS4.</source>
         <translation>Um pacote PS5: só uma PS5 o instala, e a consola em uso é uma PS4.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/queue/install_queue.cpp" line="451"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="789"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="860"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1054"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1140"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1246"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="796"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="867"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1061"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1147"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1254"/>
         <source>Cancelled by the user.</source>
         <translation>Cancelado pelo utilizador.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="654"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="656"/>
         <source>Waiting for an installer on the console: in Payloads, press ▶ on Prospero Manager, or turn on etaHEN&apos;s DPI v2 (DPI_v2=1 in config.ini). The install goes on by itself once one answers.</source>
         <translation>À espera de um instalador na consola: em Payloads, carrega em ▶ no Prospero Manager, ou liga o DPI v2 do etaHEN (DPI_v2=1 no config.ini). A instalação continua sozinha quando um deles responder.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="736"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1003"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="743"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1010"/>
         <source>Direct install unavailable (HTTP server or installer missing).</source>
         <translation>Instalação direta indisponível (servidor HTTP ou instalador em falta).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="778"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="785"/>
         <source>Already on the console — skipped.</source>
         <translation>Já existe na consola — saltado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="798"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="805"/>
         <source>Could not expose the file to the local HTTP server.</source>
         <translation>Não foi possível expor o ficheiro ao servidor HTTP local.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="880"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="948"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1105"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="887"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="955"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1112"/>
         <source>Installation complete.</source>
         <translation>Instalação concluída.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="937"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="944"/>
         <source>The console could not download from the PC. Check the Windows firewall and that both are on the same network.</source>
         <translation>A consola não conseguiu descarregar do PC. Verifica a firewall do Windows e se estão na mesma rede.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="983"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="990"/>
         <source>This package is already installed on the console, and the console will not install it over itself (BGFT TASK_DUPLICATED). To reinstall it, delete it on the console first, then install again.</source>
         <translation>Este pacote já está instalado na consola, e a consola não o instala por cima de si mesmo (BGFT TASK_DUPLICATED). Para o reinstalar, apaga-o primeiro na consola e depois instala de novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1114"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1121"/>
         <source>The console is installing it: follow it in its notifications.</source>
         <translation>A consola está a instalá-lo: acompanha nas notificações dela.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1158"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1165"/>
         <source>Sent: the console finishes installing it (see its notifications).</source>
         <translation>Enviado: a consola acaba de o instalar (vê as notificações dela).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1170"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1177"/>
         <source>The console&apos;s installer took the package but has not asked this PC for it yet: it may be busy with another. Keep the app open and see the console. If it never starts, check the Windows firewall.</source>
         <translation>O instalador da consola aceitou o pacote, mas ainda não o pediu a este PC: pode estar ocupado com outro. Mantém a app aberta e vê a consola. Se nunca começar, verifica a firewall do Windows.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1175"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1183"/>
         <source>The console stopped downloading the package. See its Downloads list.</source>
         <translation>A consola parou de transferir o pacote. Vê a lista de Transferências dela.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1190"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1198"/>
         <source>FTP client unavailable.</source>
         <translation>Cliente FTP indisponível.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1263"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1271"/>
         <source>Copied to the console (not a PS4 package, so not installed)</source>
         <translation>Copiado para a consola (não é um pacote de PS4, por isso não foi instalado)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1266"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1274"/>
         <source>Copied to the console (a PS5 package: a PS4 does not install it)</source>
         <translation>Copiado para a consola (um pacote PS5: uma PS4 não o instala)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1268"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1276"/>
         <source>Sent to the console</source>
         <translation>Enviado para a consola</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1291"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1299"/>
         <source>Sent; the console is installing it (see its notifications)</source>
         <translation>Enviado; a consola está a instalá-lo (vê as notificações dela)</translation>
     </message>

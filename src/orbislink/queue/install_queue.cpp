@@ -501,7 +501,7 @@ bool InstallQueue::retry(const std::string &id)
 			task.errorCode = 0;
 			task.doneBytes = 0;
 			task.consoleTaskId = -1;
-			task.httpToken.clear();
+			withdrawAddress(task); // still kept for a console that had not asked: never two at once
 			task.finishedAtUnix = 0;
 			tasks_.push_back(task);
 		}
@@ -525,11 +525,13 @@ bool InstallQueue::remove(const std::string &id)
 		tasks_.end());
 	if(tasks_.size() != before)
 		return true;
-	const size_t historyBefore = history_.size();
-	history_.erase(std::remove_if(history_.begin(), history_.end(),
-					   [&](const QueueTask &task) { return task.id == id; }),
-		history_.end());
-	return history_.size() != historyBefore;
+	const auto finished =
+		std::find_if(history_.begin(), history_.end(), [&](const QueueTask &task) { return task.id == id; });
+	if(finished == history_.end())
+		return false;
+	withdrawAddress(*finished);
+	history_.erase(finished);
+	return true;
 }
 
 bool InstallQueue::moveUp(const std::string &id)
@@ -657,15 +659,20 @@ std::string InstallQueue::waitingReason(const InstallerResult &result) const
 	return result.message;
 }
 
+void InstallQueue::withdrawAddress(QueueTask &task)
+{
+	if(deps_.httpServer && !task.httpToken.empty())
+		deps_.httpServer->unregisterFile(task.httpToken);
+	task.httpToken.clear();
+}
+
 void InstallQueue::requeueForServiceLoss(QueueTask task, const std::string &reason)
 {
 	task.state = TaskState::Pending;
 	task.message = reason;
 	task.doneBytes = 0;
 	task.consoleTaskId = -1;
-	if(deps_.httpServer && !task.httpToken.empty())
-		deps_.httpServer->unregisterFile(task.httpToken);
-	task.httpToken.clear();
+	withdrawAddress(task);
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		for(QueueTask &queued : tasks_)
@@ -1165,11 +1172,12 @@ void InstallQueue::followServedInstall(QueueTask task)
 		if(sent == 0 && nowMs - startedMs > tuning_.stallTimeoutMs)
 		{
 			// It took the install: it may do one at a time, and ask for this package
-			// after another. The address stays for it.
-			task.httpToken.clear();
-			return stop(TaskState::Error, QT_TRANSLATE_NOOP("Messages", "The console's installer took the "
+			// after another. The address stays for it, until it is sent again or removed.
+			task.state = TaskState::Error;
+			task.message = QT_TRANSLATE_NOOP("Messages", "The console's installer took the "
 				"package but has not asked this PC for it yet: it may be busy with another. Keep the app open and "
-				"see the console. If it never starts, check the Windows firewall."));
+				"see the console. If it never starts, check the Windows firewall.");
+			return finishTask(task);
 		}
 		if(sent > 0 && nowMs - lastMoveMs > 3 * static_cast<int64_t>(tuning_.stallTimeoutMs))
 			return stop(TaskState::Error, QT_TRANSLATE_NOOP("Messages", "The console stopped downloading "

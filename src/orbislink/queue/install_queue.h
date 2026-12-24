@@ -190,6 +190,7 @@ private:
 	// What the card says while the queue waits for it.
 	std::string waitingReason(const InstallerResult &result) const;
 	void requeueForServiceLoss(QueueTask task, const std::string &reason);
+	void withdrawAddress(QueueTask &task);
 	static void sortBatch(std::vector<QueueTask> &batch);
 
 	Dependencies deps_;
