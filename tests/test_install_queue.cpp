@@ -47,6 +47,7 @@ public:
 	// Like nexHEN: an error in words, or only a percentage (set before start).
 	std::string errorText;
 	std::atomic<bool> percentOnly { false };
+	std::atomic<bool> waiting { false }; // its turn has not come: nothing moves
 
 	// Like a PS5's installer (etaHEN, Prospero Manager).
 	std::atomic<bool> ps5 { false };
@@ -111,7 +112,7 @@ public:
 		if(!available.load())
 			return InstallerResult::error(provider::ErrorKind::Unreachable, "Remote installer unavailable. Open Remote Package Installer on the console.");
 		const int64_t total = totalBytes.load();
-		int64_t done = transferred.load() + stepBytes.load();
+		int64_t done = waiting ? 0 : transferred.load() + stepBytes.load();
 		if(done > total)
 			done = total;
 		transferred.store(done);
@@ -123,6 +124,7 @@ public:
 			progress->transferred = done;
 			progress->restSecTotal = done >= total ? 0 : 5;
 			progress->errorText = errorText;
+			progress->waiting = waiting;
 			if(percentOnly)
 			{
 				progress->lengthTotal = progress->length = progress->transferredTotal = progress->transferred = 0;
@@ -752,6 +754,46 @@ ORBISLINK_TEST(an_install_not_asked_for_yet_keeps_its_address)
 	CHECK_EQ(HttpClient(4000).get(second).status, 200);
 	CHECK(queue.remove(id));
 	CHECK_EQ(HttpClient(4000).get(second).status, 404);
+	queue.stop();
+	server.stop();
+}
+
+// nexHEN does one at a time, and its list says which wait: a good install is not
+// taken out of it, nor the firewall blamed, because another came first.
+ORBISLINK_TEST(an_install_that_waits_its_turn_is_not_cancelled)
+{
+	PkgFile game("queued-game.pkg", gameOptions("CUSA00019", "Queued Game"));
+
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+
+	FakeInstaller installer;
+	installer.waiting = true;
+	installer.totalBytes.store(fileSize(game.path));
+	InstallQueue::Dependencies deps;
+	deps.httpServer = &server;
+	deps.installer = &installer;
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+
+	InstallQueue queue(deps, settings, fastTuning());
+	const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+	queue.start();
+	QueueTask task;
+	const auto ended = [&]() { return queue.task(id, &task) && task.isTerminal(); };
+	CHECK(waitFor([&]() { return installer.installCalls.load() == 1; }));
+	CHECK(!waitFor(ended, 3 * fastTuning().stallTimeoutMs));
+	CHECK_EQ(installer.stopCalls.load(), 0);
+
+	// Its turn came: from now on the 20 s count, and it goes on to the end.
+	installer.waiting = false;
+	CHECK(waitFor(ended));
+	CHECK(task.state == TaskState::Completed);
+	CHECK_EQ(installer.stopCalls.load(), 0);
 	queue.stop();
 	server.stop();
 }

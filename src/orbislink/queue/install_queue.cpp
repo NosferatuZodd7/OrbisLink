@@ -932,7 +932,7 @@ void InstallQueue::runDirectInstall(QueueTask task)
 	}
 
 	// Poll progress every second, with stall detection.
-	const int64_t startedMs = monotonicMillis();
+	int64_t startedMs = monotonicMillis();
 	int64_t lastBytes = 0;
 	int64_t lastSampleMs = startedMs;
 	int consecutiveProgressFailures = 0;
@@ -1016,6 +1016,10 @@ void InstallQueue::runDirectInstall(QueueTask task)
 		samplePace(task, nowMs, &lastBytes, &lastSampleMs);
 		task.etaSeconds = progress.restSecTotal > 0 ? static_cast<int64_t>(progress.restSecTotal) : etaFromPace(task);
 		updateTask(task);
+
+		// Its turn has not come: the 20 s below are counted from when it does.
+		if(progress.waiting)
+			startedMs = nowMs;
 
 		// §7: task created but 0 bytes after 20 s = the console cannot reach the PC.
 		const bool nothingServed = !haveStats || stats.bytesSent == 0;

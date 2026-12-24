@@ -170,6 +170,7 @@ public:
 		progress->transferredTotal = progress->transferred = item->sent;
 		// Finished when it says so, whatever the figures say before.
 		progress->reportedPercent = item->state == "done" ? 100 : std::clamp(item->pct, 0.0, 99.9);
+		progress->waiting = item->state == "waiting" || item->state == "paused";
 		if(item->state == "done")
 			progress->transferredTotal = progress->transferred = item->size;
 		else if(item->state == "error")

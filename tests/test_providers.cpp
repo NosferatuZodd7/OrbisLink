@@ -528,6 +528,21 @@ ORBISLINK_TEST(nexhen_install_error_reaches_the_progress)
 	CHECK(contains(progress.errorText, "install failed 0x80990085"));
 }
 
+ORBISLINK_TEST(nexhen_says_which_installs_wait)
+{
+	for(const std::string state : { "waiting", "paused", "installing", "done" })
+	{
+		FakeHttpServer server;
+		server.setHandler([state](const std::string &, const std::string &, const std::string &) {
+			return FakeHttpServer::Answer { 200, R"({"items":[{"id":7,"state":")" + state + R"("}]})", "application/json", false };
+		});
+		CHECK(server.start());
+		TaskProgress progress;
+		CHECK(makeNexHenProvider(targetAt(server.port()))->installer()->taskProgress(7, &progress).ok);
+		CHECK_EQ(progress.waiting, state == "waiting" || state == "paused");
+	}
+}
+
 ORBISLINK_TEST(nexhen_queue_in_another_shape_is_another_provider)
 {
 	FakeHttpServer server;
