@@ -400,7 +400,9 @@ public:
 	void setVideoProbe(std::function<QString()> probe);
 	QString videoProbe() const;
 	Q_INVOKABLE void cancelTask(const QString &id);
-	Q_INVOKABLE void retryTask(const QString &id);
+	// One the console refused for a task this app did not start asks first
+	// (foreignTaskAsked), and goes on only with `clearForeignTask`.
+	Q_INVOKABLE void retryTask(const QString &id, bool clearForeignTask = false);
 	Q_INVOKABLE void removeTask(const QString &id);
 	QVariantList nexHenQueue() const { return nexHenQueue_; }
 	// nexHEN's package server answered at the last check.
@@ -700,6 +702,9 @@ signals:
 	// window looks for PS1/PS2 discs in them (games.findDiscs) and asks.
 	// `nothingElse`: no package came with them.
 	void discsDropped(const QStringList &paths, bool nothingElse);
+	// Trying the job again would remove a task of the console that this app
+	// did not start: for a window to ask (see retryTask).
+	void foreignTaskAsked(const QString &id, const QString &title);
 	// `ftpPort` is where FTP answered (0 when it did not): another port
 	// than the one asked for when FTP turned up there.
 	void consoleProbed(const QString &address, bool ftpOk, bool installerOk,

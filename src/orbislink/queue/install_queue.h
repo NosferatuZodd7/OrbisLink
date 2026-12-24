@@ -49,6 +49,15 @@ struct QueueTask
 	int64_t etaSeconds = -1;
 
 	int consoleTaskId = -1;
+	// The last number a console gave this job, with that console's address
+	// ("<address> <number>"): kept through a retry and a restart, it says
+	// which of the console's tasks is this app's own.
+	std::string consoleTask;
+	// The install was refused for a task this app did not start: its number.
+	// It is only cleared by a retry() that says so. Not kept in the file.
+	int foreignTaskId = -1;
+	// The number that retry() was told to clear.
+	int clearTaskId = -1;
 	std::string httpToken;
 	std::string remotePath; // where it goes on the console (FTP upload)
 	// The file name to give it on the console; empty keeps the local name.
@@ -165,7 +174,9 @@ public:
 	std::string pauseReason() const;
 
 	bool cancel(const std::string &id);
-	bool retry(const std::string &id);
+	// `clearForeignTask`: the person said the console's task that refused it
+	// (foreignTaskId) may go.
+	bool retry(const std::string &id, bool clearForeignTask = false);
 	// A file of a staged folder that did not arrive takes the others with it:
 	// without all of them the folder cannot be put in place.
 	bool remove(const std::string &id);
@@ -194,8 +205,10 @@ private:
 	bool takeNextTask(QueueTask *task);
 	void runDirectInstall(QueueTask task);
 	// Asks the console to install `uri` (an http:// address, or on a PS5 a
-	// path there); a task left by an earlier try is cleared first.
-	InstallerResult startInstall(const QueueTask &task, const std::string &uri, InstallTaskHandle *handle);
+	// path there); a task left by an earlier try of this app is cleared first.
+	InstallerResult startInstall(QueueTask &task, const std::string &uri, InstallTaskHandle *handle);
+	// How consoleTask names one of the console's tasks.
+	std::string consoleTaskName(int number) const;
 	// An install the installer cannot report on (etaHEN's DPI v2): followed
 	// by what the console takes from the PC.
 	void followServedInstall(QueueTask task);

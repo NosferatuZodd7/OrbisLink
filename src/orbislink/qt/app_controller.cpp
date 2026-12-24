@@ -3080,9 +3080,16 @@ void AppController::cancelTask(const QString &id)
 		refreshQueueModel();
 }
 
-void AppController::retryTask(const QString &id)
+void AppController::retryTask(const QString &id, bool clearForeignTask)
 {
-	if(queue_ && queue_->retry(id.toStdString()))
+	QueueTask task;
+	if(queue_ && !clearForeignTask && queue_->task(id.toStdString(), &task) && task.state == TaskState::Error
+		&& task.foreignTaskId >= 0)
+	{
+		emit foreignTaskAsked(id, QString::fromStdString(task.title));
+		return;
+	}
+	if(queue_ && queue_->retry(id.toStdString(), clearForeignTask))
 		refreshQueueModel();
 }
 

@@ -142,6 +142,7 @@ Json taskToJson(const QueueTask &task)
 	json.set("content_id", Json::fromString(task.contentId));
 	json.set("app_version", Json::fromString(task.appVersion));
 	json.set("category", Json::fromString(pkgCategoryCode(task.category)));
+	json.set("console_task", Json::fromString(task.consoleTask));
 	json.set("total_bytes", Json::fromInt(task.totalBytes));
 	json.set("done_bytes", Json::fromInt(task.doneBytes));
 	json.set("remote_path", Json::fromString(task.remotePath));
@@ -177,6 +178,7 @@ QueueTask taskFromJson(const Json &json)
 	task.contentId = json["content_id"].toString();
 	task.appVersion = json["app_version"].toString();
 	task.category = categoryFromCode(json["category"].toString());
+	task.consoleTask = json["console_task"].toString();
 	task.totalBytes = json["total_bytes"].toInt();
 	task.doneBytes = json["done_bytes"].toInt();
 	task.remotePath = json["remote_path"].toString();
@@ -558,7 +560,7 @@ bool InstallQueue::cancel(const std::string &id)
 	return found;
 }
 
-bool InstallQueue::retry(const std::string &id)
+bool InstallQueue::retry(const std::string &id, bool clearForeignTask)
 {
 	QueueTask task;
 	bool found = false;
@@ -598,6 +600,8 @@ bool InstallQueue::retry(const std::string &id)
 			task.errorCode = 0;
 			task.doneBytes = 0;
 			task.consoleTaskId = -1;
+			task.clearTaskId = clearForeignTask ? task.foreignTaskId : -1;
+			task.foreignTaskId = -1;
 			withdrawAddress(task); // still kept for a console that had not asked: never two at once
 			task.finishedAtUnix = 0;
 			tasks_.push_back(task);
@@ -1103,16 +1107,40 @@ void InstallQueue::runDirectInstall(QueueTask task)
 	}
 }
 
-InstallerResult InstallQueue::startInstall(const QueueTask &task, const std::string &uri, InstallTaskHandle *handle)
+std::string InstallQueue::consoleTaskName(int number) const
+{
+	return settings().consoleAddress + " " + std::to_string(number);
+}
+
+InstallerResult InstallQueue::startInstall(QueueTask &task, const std::string &uri, InstallTaskHandle *handle)
 {
 	InstallerResult install = deps_.installer->installDirect({ uri }, handle);
-	// An earlier try left its task in the console's downloads (BGFT "task
-	// duplicated"): that task goes, and the install is asked for once more.
+	// The console has a task for it in its downloads already (BGFT "task
+	// duplicated"). One that an earlier try of this app left goes, and the
+	// install is asked for once more; another may be another device's install,
+	// and goes only when the person says so.
 	if(!install.ok && install.errorCode == kBgftTaskDuplicated && !task.contentId.empty())
 	{
 		int stale = -1;
 		if(deps_.installer->findTask(task.contentId, taskSubTypeOf(task.category), &stale).ok && stale >= 0)
 		{
+			const std::string name = consoleTaskName(stale);
+			bool own = task.consoleTask == name;
+			{
+				std::lock_guard<std::mutex> lock(mutex_);
+				for(const auto *jobs : { &tasks_, &history_ })
+					for(const QueueTask &job : *jobs)
+						own = own || (job.consoleTask == name && job.contentId == task.contentId);
+			}
+			if(!own && task.clearTaskId != stale)
+			{
+				logWarning("The console has a task for " + task.contentId + " (" + std::to_string(stale)
+					+ ") that this app did not start: left as it is.");
+				task.foreignTaskId = stale;
+				install.message = QT_TRANSLATE_NOOP("Messages", "The console already has a task for this that this "
+					"app did not start, so nothing was changed. Try again to choose whether to remove it.");
+				return install;
+			}
 			logInfo("The console still had a task for " + task.contentId + " (" + std::to_string(stale)
 				+ "); removing it and asking again.");
 			deps_.installer->stopTask(stale);
@@ -1137,6 +1165,8 @@ InstallerResult InstallQueue::startInstall(const QueueTask &task, const std::str
 				logWarning("The console has a task for " + task.contentId + " that could not be found to remove.");
 		}
 	}
+	if(install.ok && handle->taskId >= 0)
+		task.consoleTask = consoleTaskName(handle->taskId);
 	return install;
 }
 

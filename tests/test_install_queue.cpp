@@ -611,44 +611,123 @@ ORBISLINK_TEST(pauses_the_queue_when_the_installer_goes_down)
 	server.stop();
 }
 
-ORBISLINK_TEST(removes_a_task_left_on_the_console_and_tries_again)
+namespace {
+
+// A queue whose installs always find a task on the console first.
+struct DuplicatedRig
+{
+	LocalHttpServer server;
+	FakeInstaller installer;
+	InstallQueue::Dependencies deps;
+	Settings settings;
+	std::unique_ptr<InstallQueue> queue;
+
+	explicit DuplicatedRig(int64_t bytes)
+	{
+		LocalHttpServer::Config config;
+		config.bindAddress = "127.0.0.1";
+		config.port = 0;
+		config.autoSelectPort = false;
+		CHECK(server.start(config, nullptr));
+		installer.totalBytes.store(bytes);
+		deps.httpServer = &server;
+		deps.installer = &installer;
+		settings.checkAlreadyInstalled = false;
+		settings.consoleAddress = "192.0.2.10";
+		open({});
+	}
+	~DuplicatedRig()
+	{
+		queue->stop();
+		server.stop();
+	}
+	// The app closed and opened again, with what was saved.
+	void open(const std::string &saved)
+	{
+		queue = std::make_unique<InstallQueue>(deps, settings, fastTuning());
+		CHECK(saved.empty() || queue->fromJson(saved));
+		queue->start();
+	}
+	void reopen()
+	{
+		const std::string saved = queue->toJson();
+		queue->stop();
+		open(saved);
+	}
+	QueueTask ended(const std::string &id)
+	{
+		QueueTask task;
+		CHECK(waitFor([&]() { return queue->task(id, &task) && task.isTerminal(); }));
+		return task;
+	}
+};
+
+} // namespace
+
+ORBISLINK_TEST(clears_the_consoles_task_that_this_app_left)
 {
 	PkgFile game("duplicated-game.pkg", gameOptions("CUSA00014", "Left Behind"));
+	for(const bool reopened : { false, true })
+	{
+		DuplicatedRig rig(fileSize(game.path));
+		rig.installer.task.store(7);
+		CHECK(rig.ended(rig.queue->enqueueOne(game.path, TransferMode::DirectInstall)).state == TaskState::Completed);
+		const int before = rig.installer.unregisterCalls.load();
+		if(reopened)
+			rig.reopen();
+		rig.installer.duplicatedTimes.store(1);
+		rig.installer.staleTask.store(7);
+		rig.installer.task.store(8);
+		CHECK(rig.ended(rig.queue->enqueueOne(game.path, TransferMode::DirectInstall)).state == TaskState::Completed);
+		CHECK_EQ(rig.installer.foundFor, std::string("UP0001-CUSA00014_00-ORBISLINKTEST001"));
+		CHECK_EQ(rig.installer.unregisterCalls.load(), before + 1);
+		CHECK_EQ(rig.installer.installCalls.load(), 2);
+	}
+}
 
-	LocalHttpServer server;
-	LocalHttpServer::Config config;
-	config.bindAddress = "127.0.0.1";
-	config.port = 0;
-	config.autoSelectPort = false;
-	CHECK(server.start(config, nullptr));
+ORBISLINK_TEST(a_task_this_app_did_not_start_goes_only_when_the_person_says_so)
+{
+	PkgFile game("duplicated1-game.pkg", gameOptions("CUSA00016", "Someone Elses"));
+	DuplicatedRig rig(fileSize(game.path));
+	rig.installer.duplicatedTimes.store(1000);
+	rig.installer.staleTask.store(7);
+	const std::string id = rig.queue->enqueueOne(game.path, TransferMode::DirectInstall);
+	QueueTask task = rig.ended(id);
+	CHECK(task.state == TaskState::Error);
+	CHECK_EQ(task.foreignTaskId, 7);
+	CHECK(task.message.find("this app did not start") != std::string::npos);
+	// Trying again is not a yes.
+	CHECK(rig.queue->retry(id));
+	CHECK_EQ(rig.ended(id).foreignTaskId, 7);
+	// Nor is a yes about one task a yes about the one that is there now.
+	rig.installer.staleTask.store(9);
+	CHECK(rig.queue->retry(id, true));
+	CHECK_EQ(rig.ended(id).foreignTaskId, 9);
+	CHECK_EQ(rig.installer.stopCalls.load(), 0);
+	CHECK_EQ(rig.installer.unregisterCalls.load(), 0);
 
-	FakeInstaller installer;
-	installer.duplicatedTimes.store(1);
-	installer.staleTask.store(7);
-	installer.totalBytes.store(fileSize(game.path));
+	rig.installer.duplicatedTimes.store(1);
+	CHECK(rig.queue->retry(id, true));
+	CHECK(rig.ended(id).state == TaskState::Completed);
+	CHECK_EQ(rig.installer.unregisterCalls.load(), 1);
+	CHECK_EQ(rig.installer.installCalls.load(), 1);
+}
 
-	InstallQueue::Dependencies deps;
-	deps.httpServer = &server;
-	deps.installer = &installer;
-	Settings settings;
-	settings.checkAlreadyInstalled = false;
-
-	InstallQueue queue(deps, settings, fastTuning());
-	const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
-	queue.start();
-	CHECK(waitFor([&]() {
-		QueueTask task;
-		return queue.task(id, &task) && task.isTerminal();
-	}));
-	queue.stop();
-
-	QueueTask task;
-	CHECK(queue.task(id, &task));
-	CHECK(task.state == TaskState::Completed);
-	CHECK_EQ(installer.foundFor, std::string("UP0001-CUSA00014_00-ORBISLINKTEST001"));
-	CHECK_EQ(installer.unregisterCalls.load(), 1);
-	CHECK_EQ(installer.installCalls.load(), 1);
-	server.stop();
+ORBISLINK_TEST(a_task_number_is_this_apps_own_on_one_console_and_for_one_package_only)
+{
+	PkgFile game("duplicated4-game.pkg", gameOptions("CUSA00018", "Two Consoles"));
+	PkgFile other("duplicated5-game.pkg", gameOptions("CUSA00019", "Another Game"));
+	DuplicatedRig rig(fileSize(game.path));
+	rig.installer.task.store(7);
+	CHECK(rig.ended(rig.queue->enqueueOne(game.path, TransferMode::DirectInstall)).state == TaskState::Completed);
+	const int before = rig.installer.unregisterCalls.load();
+	rig.installer.duplicatedTimes.store(1000);
+	rig.installer.staleTask.store(7);
+	CHECK_EQ(rig.ended(rig.queue->enqueueOne(other.path, TransferMode::DirectInstall)).foreignTaskId, 7);
+	rig.settings.consoleAddress = "192.0.2.11";
+	rig.reopen();
+	CHECK_EQ(rig.ended(rig.queue->enqueueOne(game.path, TransferMode::DirectInstall)).foreignTaskId, 7);
+	CHECK_EQ(rig.installer.unregisterCalls.load(), before);
 }
 
 ORBISLINK_TEST(says_what_to_do_when_the_left_task_cannot_be_found)
