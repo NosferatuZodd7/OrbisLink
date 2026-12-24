@@ -16097,8 +16097,8 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="823"/>
-        <source>%1 is not offered: its release could not be checked (%2).</source>
-        <translation>%1 is not offered: its release could not be checked (%2).</translation>
+        <source>%1 is not offered: its release could not be checked. The log says why.</source>
+        <translation>%1 is not offered: its release could not be checked. The log says why.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="165"/>

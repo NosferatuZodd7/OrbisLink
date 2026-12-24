@@ -16097,8 +16097,8 @@ O OrbisLink encontra-o sozinho nas portas habituais (1337, 2121, 21).</translati
     </message>
     <message>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="823"/>
-        <source>%1 is not offered: its release could not be checked (%2).</source>
-        <translation>O %1 não é oferecido: não foi possível verificar a versão publicada (%2).</translation>
+        <source>%1 is not offered: its release could not be checked. The log says why.</source>
+        <translation>O %1 não é oferecido: não foi possível verificar a versão publicada. O registo diz porquê.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="165"/>
