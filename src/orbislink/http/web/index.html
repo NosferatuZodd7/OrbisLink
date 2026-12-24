@@ -34,13 +34,18 @@
 </main>
 
 <main id="app" class="view" hidden>
+	<!-- The console and who this page is connected to, still there when the list is scrolled. -->
+	<div class="mini" id="mini"><button type="button" class="which"><b></b><span class="soft"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button><div class="soft linked"></div></div>
 	<div class="display">
 		<header class="top">
 			<div class="who">
-				<h1 id="console-name"></h1>
-				<div id="console-address" class="soft"></div>
+				<h1><button type="button" class="which"><span id="console-name"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button></h1>
+				<div id="console-address" class="soft facts"></div>
 			</div>
-			<button id="logout" class="button plain" data-t="signOut"></button>
+			<div class="to">
+				<button id="logout" class="button plain" data-t="signOut"></button>
+				<div id="linked" class="soft linked"></div>
+			</div>
 		</header>
 		<div class="stage" id="app-stage"></div>
 		<ul class="services" id="services">
@@ -63,6 +68,7 @@
 			<div class="tabs" id="tabs" role="tablist">
 				<span class="thumb" aria-hidden="true"></span>
 				<button type="button" role="tab" id="tab-0" aria-controls="panel-0"><span data-t="library"></span></button>
+				<button type="button" role="tab" id="tab-3" aria-controls="panel-3"><span data-t="captures"></span></button>
 				<button type="button" role="tab" id="tab-1" aria-controls="panel-1"><span data-t="queue"></span> <i id="queue-count"></i></button>
 				<button type="button" role="tab" id="tab-2" aria-controls="panel-2"><span data-t="received"></span> <i id="uploads-count"></i></button>
 			</div>
@@ -73,16 +79,41 @@
 				<input id="search" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" hidden>
 				<button type="button" id="search-close" class="button plain" data-t="closeSearch" hidden></button>
 			</div>
+			<div class="places" id="kinds" hidden>
+				<button type="button" id="kind-all" aria-pressed="true"><span data-t="everything"></span> <i></i></button>
+				<button type="button" id="kind-photo" aria-pressed="false"><span data-t="photos"></span> <i></i></button>
+				<button type="button" id="kind-video" aria-pressed="false"><span data-t="videos"></span> <i></i></button>
+				<button type="button" id="reread" class="round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4v5h-5"/></svg></button>
+			</div>
+			<div class="places" id="scope" hidden>
+				<button type="button" id="scope-all" aria-pressed="true"><span data-t="allConsoles"></span></button>
+				<button type="button" id="scope-one" aria-pressed="false"><span></span></button>
+			</div>
 		</div>
 		<div class="panel" id="panel-0" role="tabpanel" aria-labelledby="tab-0">
 			<ul id="games" class="games"></ul>
 			<div id="games-empty" class="empty" hidden><h3></h3><p></p></div>
 		</div>
 		<div class="panel" id="panel-1" role="tabpanel" aria-labelledby="tab-1" hidden>
+			<ul id="batches" class="rows"></ul>
+			<div id="groups"></div>
 			<ul id="queue" class="rows"></ul>
 			<p id="queue-empty" class="empty" data-t="queueEmpty" hidden></p>
+			<section id="others" hidden>
+				<h3 class="over" data-t="elsewhere"></h3>
+				<p class="soft" data-t="elsewhereMore"></p>
+				<ul id="others-now" class="rows"></ul>
+				<div class="told" id="others-last"><h3 data-t="lastOnes"></h3><button type="button" id="others-clear" class="button plain" data-t="clearHistory"></button></div>
+				<ul id="others-past" class="rows"></ul>
+				<p class="soft unsure" id="others-unsure"></p>
+			</section>
 			<h3 id="history-title" class="over" data-t="finished" hidden></h3>
 			<ul id="history" class="rows"></ul>
+		</div>
+		<div class="panel" id="panel-3" role="tabpanel" aria-labelledby="tab-3" hidden>
+			<p id="captures-say" class="soft" hidden></p>
+			<div id="captures"></div>
+			<div id="captures-empty" class="empty" hidden><h3></h3><p></p></div>
 		</div>
 		<div class="panel" id="panel-2" role="tabpanel" aria-labelledby="tab-2" hidden>
 			<ul id="transfers" class="rows"></ul>
@@ -97,6 +128,7 @@
 		<div id="install-box" class="box" hidden>
 			<div class="told"><p id="picked" class="chosen"></p><button type="button" id="unpick" class="button plain" data-t="clear"></button></div>
 			<button type="button" id="install" class="button primary"></button>
+			<button type="button" id="several" class="button" data-t="chooseConsoles"></button>
 			<p id="first" class="note"></p>
 		</div>
 		<div id="pickers">
@@ -121,15 +153,53 @@
 </main>
 
 <!-- What the PC app asks before it starts, asked here. -->
-<dialog id="ask" aria-labelledby="ask-title">
+<dialog id="ask" class="ask" aria-labelledby="ask-title">
 	<form method="dialog" id="ask-form">
 		<div class="about"><span class="cover"></span><div><div class="title" id="ask-game"></div><div class="task-meta" id="ask-facts"></div></div></div>
 		<h2 id="ask-title"></h2>
 		<p id="ask-more" class="soft"></p>
 		<div id="ask-choices"></div>
 		<button type="button" id="ask-go" class="button primary"></button>
+		<button type="submit" class="button" id="ask-no"></button>
+	</form>
+</dialog>
+
+<!-- One installation on several consoles, and what is known of each before it starts. -->
+<dialog id="where" class="ask" aria-labelledby="where-title">
+	<form method="dialog">
+		<div class="about"><span class="cover"></span><div><div class="title" id="where-game"></div><div class="task-meta" id="where-facts"></div></div></div>
+		<h2 id="where-title" data-t="whereTitle"></h2>
+		<div id="where-list" class="consoles"></div>
+		<button type="button" id="where-go" class="button primary"></button>
 		<button type="submit" class="button" data-t="cancel"></button>
 	</form>
+</dialog>
+
+<!-- The console this page shows. -->
+<dialog id="which" class="ask" aria-labelledby="which-title">
+	<form method="dialog">
+		<h2 id="which-title" data-t="whichTitle"></h2>
+		<p class="soft" data-t="whichMore"></p>
+		<div id="which-list" class="consoles"></div>
+		<button type="submit" class="button" data-t="closeSearch"></button>
+	</form>
+</dialog>
+
+<!-- One capture, the whole screen. -->
+<dialog id="viewer" aria-labelledby="viewer-game">
+	<header class="top"><div class="who"><h2 id="viewer-game"></h2><div id="viewer-facts" class="soft facts"></div></div><button type="button" id="viewer-close" class="button plain" data-t="closeSearch"></button></header>
+	<div class="picture"><canvas aria-hidden="true"></canvas><img alt=""></div>
+	<div class="play" id="play">
+		<div class="line"><time id="play-at"></time><div class="track" role="slider" tabindex="0" id="play-track"><span class="read"></span><span class="gone"></span><span class="knob"></span></div><time id="play-of"></time></div>
+		<div class="keys">
+			<button type="button" class="round" id="play-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 12.5a7.6 7.6 0 1 0 2.5-5.6L4.5 9.3M4.5 4.4v4.9h4.9"/><text x="12.2" y="15.6">10</text></svg></button>
+			<button type="button" class="round big" id="play-go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg></button>
+			<button type="button" class="round" id="play-on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 12.5a7.6 7.6 0 1 1-2.5-5.6l2.6 2.4M19.5 4.4v4.9h-4.9"/><text x="11.8" y="15.6">10</text></svg></button>
+		</div>
+		<p id="play-note" class="note" hidden></p>
+	</div>
+	<div class="pager"><button type="button" id="viewer-prev" class="button"></button><span id="viewer-at" class="soft"></span><button type="button" id="viewer-next" class="button"></button></div>
+	<div class="foot"><button type="button" id="viewer-save" class="button primary"></button><p class="note" id="viewer-note"></p></div>
 </dialog>
 <p id="notice" role="alert" hidden></p>
 </body>
