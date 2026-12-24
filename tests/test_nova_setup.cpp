@@ -6,6 +6,7 @@
 // in memory, with NOVA-HEN's releases from a made-up GitHub (nova_github.h).
 // No console and no network: the mock Bridge is fixtures, the ELFs made-up bytes.
 
+#include "orbislink/common/installation.h"
 #include "orbislink/nova/nova_link.h"
 #include "orbislink/nova/nova_setup.h"
 #include "fake_http_server.h"
@@ -253,6 +254,7 @@ struct Setup
 	{
 		NovaSetupDeps deps;
 		deps.files = console.io();
+		deps.settleMs = 10;
 		deps.release.download = [this](const std::string &url, size_t maxBytes) { return github.answer(url, maxBytes); };
 		deps.release.agreedTag = agreed;
 		deps.release.autoUpdate = autoUpdate;
@@ -1123,6 +1125,63 @@ ORBISLINK_TEST(config_is_made_again_from_its_backup_and_shared_with_other_apps)
 	CHECK(configOf(shared.console)["features"]["notify"] == true && configOf(shared.console)["bridge"]["lan_enabled"] == false);
 }
 
+// NOVA writes its defaults over a file it cannot read: what the person had is only in the backup, which no app writes over
+// before the person says which settings stay.
+ORBISLINK_TEST(settings_that_are_not_the_ones_last_saved_are_asked_about_first)
+{
+	const std::string defaults = "{\"schema_version\": 2, \"bridge\": {\"lan_enabled\": true, \"port\": 7710}, \"features\": {\"notify\": false}}";
+	const std::string mine = "{\"schema_version\": 2, \"bridge\": {\"lan_enabled\": true, \"port\": 7711}, \"features\": {\"notify\": true}}";
+	for(const NovaSettingsChoice choice : { NovaSettingsChoice::KeepThere, NovaSettingsChoice::BringBack })
+	{
+		Setup setup;
+		setup.console.files = { { kNovaConfigPath, defaults }, { kNovaConfigBackupPath, mine }, { kNovaDevicesPath, "[]" } };
+		const std::map<std::string, std::string> before = setup.console.files;
+		NovaSetupDeps deps = setup.deps();
+		CHECK(removeNova(setup.target, true, deps).error == NovaSetupError::SettingsDiffer);
+		CHECK(setup.console.files == before);
+		deps.settings = choice;
+		CHECK(removeNova(setup.target, true, deps).ok());
+		const bool back = choice == NovaSettingsChoice::BringBack;
+		const nlohmann::json now = configOf(setup.console);
+		CHECK_EQ(now["bridge"]["port"].get<int>(), back ? 7711 : 7710);
+		CHECK_EQ(now["features"]["notify"].get<bool>(), back);
+		CHECK(now["bridge"]["lan_enabled"] == false);
+		CHECK_EQ(setup.console.files[kNovaConfigBackupPath], back ? mine : defaults);
+		// Settled: not asked again.
+		CHECK(removeNova(setup.target, true, setup.deps()).ok());
+	}
+	// What the apps themselves set, and what a newer NOVA adds, is no difference.
+	Setup same;
+	same.console.files = { { kNovaConfigPath, mine }, { kNovaConfigBackupPath,
+		"{\"schema_version\": 2, \"bridge\": {\"lan_enabled\": false, \"port\": 7711}, \"features\": {\"notify\": false, \"disk_space\": true}}" } };
+	CHECK(removeNova(same.target, true, same.deps()).ok());
+	CHECK_EQ(same.console.files[kNovaConfigBackupPath], mine);
+}
+
+// "Done" is said only once the change is still there some seconds later.
+ORBISLINK_TEST(a_change_undone_after_it_was_seen_is_made_again_or_said)
+{
+	for(const int undone : { 1, 2, 9 })
+	{
+		Setup setup;
+		setup.console.files[kNovaConfigPath] = kMine;
+		int looks = 0;
+		NovaSetupDeps deps = setup.deps();
+		deps.stage = [&](NovaSetupStage stage) {
+			if(stage != NovaSetupStage::Confirming || looks++ >= undone)
+				return;
+			nlohmann::json theirs = configOf(setup.console); // another app's change, from a file it read before
+			theirs["bridge"]["lan_enabled"] = true;
+			theirs["features"]["notify"] = true;
+			setup.console.files[kNovaConfigPath] = theirs.dump();
+		};
+		const NovaSetupError error = removeNova(setup.target, true, deps).error;
+		CHECK(error == (undone < 3 ? NovaSetupError::None : NovaSetupError::SettingsNotKept));
+		CHECK_EQ(configOf(setup.console)["bridge"]["lan_enabled"].get<bool>(), undone >= 3);
+		CHECK(configOf(setup.console)["features"]["notify"] == true);
+	}
+}
+
 // The same over a real FTP connection (to a fake server).
 struct FtpConsole
 {
@@ -1244,7 +1303,7 @@ ORBISLINK_TEST(config_changed_by_another_app_before_ours_takes_its_place_is_merg
 	const auto uploads = std::make_shared<std::atomic<int>>(0);
 	test::FakeFtpServer::Faults faults;
 	faults.instead = [&, uploads](const std::string &line) {
-		if(line == "STOR config.json.orbislink-new" && (*uploads)++ == 0)
+		if(line == "STOR config.json.orbislink-" + installationId() + "-new" && (*uploads)++ == 0)
 			console.ftp.putFile(kNovaConfigPath, theirs);
 		return std::string();
 	};
@@ -1253,7 +1312,7 @@ ORBISLINK_TEST(config_changed_by_another_app_before_ours_takes_its_place_is_merg
 	nlohmann::json expected = nlohmann::json::parse(theirs);
 	expected["bridge"]["lan_enabled"] = false;
 	CHECK(console.json(kNovaConfigPath) == expected);
-	CHECK_EQ(console.ftp.file(kNovaConfigBackupPath), theirs);
+	CHECK_EQ(console.ftp.file(kNovaConfigBackupPath), kMine); // theirs lacks what it has
 
 	// Refused once, and a listing that leaves it out: not taken for a console with none.
 	FtpConsole hidden;
@@ -1267,6 +1326,25 @@ ORBISLINK_TEST(config_changed_by_another_app_before_ours_takes_its_place_is_merg
 	CHECK(hidden.turnLanOff() == NovaSetupError::None);
 	CHECK(*reads > 1);
 	CHECK(hidden.json(kNovaConfigPath) == kMineLanOff && hidden.kept());
+}
+
+// Stopped between two renames, config.json is only aside, whichever app and version did it: newer than the backup.
+ORBISLINK_TEST(config_left_aside_is_the_one_that_is_used)
+{
+	const std::string old = "{\"schema_version\": 2, \"bridge\": {\"lan_enabled\": true}}";
+	for(const std::string mark : { installationId() + "-old", std::string("0a1b2c3d-old"), std::string("old"), std::string("tv-old"), std::string("tv-backup") })
+	{
+		FtpConsole console;
+		std::string why;
+		CHECK(novaFtpFiles("127.0.0.1", console.ftp.port()).remove(kNovaConfigPath, &why));
+		console.ftp.putFile(std::string(kNovaConfigPath) + ".orbislink-" + mark, kMine);
+		if(mark != "tv-backup")
+			console.ftp.putFile(kNovaConfigBackupPath, old);
+		if(mark != installationId() + "-old" && mark != "tv-backup") // cut short: passed over
+			console.ftp.putFile(std::string(kNovaConfigPath) + ".orbislink-" + installationId() + "-old", kMine.substr(0, 20));
+		CHECK(console.turnLanOff() == NovaSetupError::None);
+		CHECK(console.json(kNovaConfigPath) == kMineLanOff);
+	}
 }
 
 // A read that ends at once with a 226, from a server that does not say the size: the listing does.
@@ -1310,13 +1388,13 @@ ORBISLINK_TEST(a_file_on_the_console_is_replaced_whole_and_never_taken_for_missi
 		faults.noRenameOver = noRenameOver;
 		ftp.setFaults(faults);
 		if(noRenameOver) // left by a run that stopped halfway
-			ftp.putFile(std::string(kNovaConfigPath) + ".orbislink-old", "old");
+			ftp.putFile(std::string(kNovaConfigPath) + ".orbislink-" + installationId() + "-old", "old");
 		CHECK(files.write(kNovaConfigPath, before + "\n", nullptr, &why));
 		CHECK_EQ(ftp.file(kNovaConfigPath), before + "\n");
 		CHECK(files.write(kNovaConfigPath, before, nullptr, &why));
 		CHECK_EQ(ftp.under("/data/nova").size(), size_t(1));
 	}
-	CHECK_EQ(ftp.count("STOR config.json.orbislink-new"), 5);
+	CHECK_EQ(ftp.count("STOR config.json.orbislink-" + installationId() + "-new"), 5);
 	CHECK_EQ(ftp.count("STOR"), 5);
 	// No room: the file there is untouched and nothing is left beside it.
 	faults = {};

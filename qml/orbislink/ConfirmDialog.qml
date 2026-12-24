@@ -25,6 +25,8 @@ Dialog {
     property string warning: ""
     property string confirmText: qsTr("Confirm")
     property string checkText: ""
+    // A second way to say yes, between Cancel and the confirm button; "" for none.
+    property string otherText: ""
     // Whatever the caller wants back when it is confirmed.
     property var payload: undefined
     // Where the keyboard goes back to once it closes: what had it when it
@@ -32,6 +34,7 @@ Dialog {
     property Item opener: null
 
     signal confirmed(var payload)
+    signal otherChosen(var payload)
 
     onAboutToShow: if (!opener && parent && parent.Window.window) opener = parent.Window.window.activeFocusItem
     onOpened: {
@@ -108,10 +111,25 @@ Dialog {
                 id: cancelButton
                 objectName: "confirmCancel"
                 text: qsTr("Cancel")
-                KeyNavigation.tab: consent.visible ? consent : confirmButton
+                KeyNavigation.tab: consent.visible ? consent : otherButton.visible ? otherButton : confirmButton
                 Keys.onReturnPressed: clicked()
                 Keys.onEnterPressed: clicked()
                 onClicked: dialog.close()
+            }
+            StyledButton {
+                id: otherButton
+                objectName: "confirmOther"
+                visible: dialog.otherText.length > 0
+                text: dialog.otherText
+                KeyNavigation.tab: confirmButton
+                KeyNavigation.backtab: cancelButton
+                Keys.onReturnPressed: clicked()
+                Keys.onEnterPressed: clicked()
+                onClicked: {
+                    const value = dialog.payload
+                    dialog.close()
+                    dialog.otherChosen(value)
+                }
             }
             StyledButton {
                 id: confirmButton
@@ -121,7 +139,7 @@ Dialog {
                 solid: true
                 enabled: dialog.checkText.length === 0 || consent.checked
                 KeyNavigation.tab: cancelButton
-                KeyNavigation.backtab: consent.visible ? consent : cancelButton
+                KeyNavigation.backtab: otherButton.visible ? otherButton : consent.visible ? consent : cancelButton
                 Keys.onReturnPressed: clicked()
                 Keys.onEnterPressed: clicked()
                 onClicked: {

@@ -40,6 +40,8 @@ enum class NovaSetupError
 	LanNotConfirmed,  // the unencrypted-traffic warning was not accepted
 	JailbreakInactive,// the console's FTP server does not answer
 	ConfigRefused,    // /data/nova/config.json is not one the app may merge into
+	SettingsDiffer,   // config.json has not the values last saved: nothing changed, the user says which stay
+	SettingsNotKept,  // it was changed, and something else changed it back each time
 	Files,            // FTP read, backup or upload failed
 	PortClosed,       // the ELF loader's port is closed or the console does not answer
 	WrongLoader,      // the loader took the file but NOVA did not start

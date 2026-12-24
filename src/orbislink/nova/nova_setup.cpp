@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/nova/nova_setup.h"
 
+#include "orbislink/common/installation.h"
 #include "orbislink/common/log.h"
+#include "orbislink/common/util.h"
 #include "orbislink/ftp/ftp_client.h"
 #include "orbislink/net/payload_sender.h"
 #include "orbislink/nova/nova_link.h"
@@ -95,14 +97,32 @@ bool isBlank(const std::string &text)
 	return std::all_of(text.begin(), text.end(), [](unsigned char c) { return std::isspace(c); });
 }
 
-// Reads config.json, merges, writes, and reads again until what is there has what was asked for. So what another app wrote
-// meanwhile is merged into, not undone, and at every moment the file or its backup is whole on the console.
-NovaSetupResult setLan(const NovaSetupDeps &deps, bool enabled)
+// A value of the saved copy, but for those the apps themselves set, is another in the file, or missing: NOVA writes its
+// defaults over a file it cannot read, with every key.
+bool settingsLost(const std::string &current, const std::string &saved)
+{
+	const nlohmann::json now = nlohmann::json::parse(current, nullptr, false), copy = nlohmann::json::parse(saved, nullptr, false);
+	if(!now.is_object() || !copy.is_object())
+		return false;
+	const nlohmann::json there = now.flatten(), kept = copy.flatten();
+	for(const auto &one : kept.items())
+		if(one.key() != "/bridge/lan_enabled" && one.key() != "/features/disk_space" && one.key() != "/features/notify"
+			&& (!there.contains(one.key()) || there[one.key()] != one.value()))
+			return true;
+	return false;
+}
+
+// Reads config.json, merges, writes, and reads again, at once and some seconds later, until what is there has what was
+// asked for. So what another app wrote meanwhile is merged into, not undone, and at every moment the file or its backup is
+// whole on the console. `look`: only whether it would have to ask, or fail; nothing is written.
+NovaSetupResult setLan(const NovaSetupDeps &deps, bool enabled, bool look = false)
 {
 	std::string before; // the last whole file seen there; "" for none
 	std::string why;
+	NovaSetupError failure = NovaSetupError::Files;
 	NovaSetupResult done;
-	for(int tries = 0;; ++tries)
+	bool settled = false;
+	for(int tries = 0;;)
 	{
 		std::string current, reason;
 		bool exists = false;
@@ -113,34 +133,66 @@ NovaSetupResult setLan(const NovaSetupDeps &deps, bool enabled)
 		const bool lost = !exists || isBlank(current) || (tries > 0 && !wholeJson(current));
 		if(lost && tries == 0)
 		{
-			std::string backup;
-			bool kept = false;
-			if(!deps.files.read(kNovaConfigBackupPath, &backup, &kept, &reason))
-				return fail(NovaSetupError::Files, "no config.json, and its backup could not be read: " + reason);
-			before = kept && wholeJson(backup) ? backup : std::string();
+			std::vector<std::string> copies = deps.files.leftAside ? deps.files.leftAside(kNovaConfigPath) : std::vector<std::string>();
+			copies.insert(copies.end(), { kNovaConfigBackupPath, kNovaConfigTvBackupPath });
+			for(const std::string &path : copies)
+			{
+				std::string copy;
+				bool kept = false;
+				if(!deps.files.read(path, &copy, &kept, &reason))
+					return fail(NovaSetupError::Files, "no config.json, and " + path + " could not be read: " + reason);
+				if(kept && wholeJson(copy))
+				{
+					before = copy;
+					break;
+				}
+			}
 		}
 		if(!lost)
 			before = current;
+		std::string backup;
+		bool kept = false;
+		if(!lost && !deps.files.read(kNovaConfigBackupPath, &backup, &kept, &reason))
+			return fail(NovaSetupError::Files, "could not read the backup of config.json: " + reason);
+		const bool differs = !lost && kept && settingsLost(current, backup);
+		if(differs && deps.settings == NovaSettingsChoice::BringBack)
+			before = backup;
 		std::string merged;
 		if(!mergeNovaLanSetting(before, enabled, &merged, &reason))
 			return fail(NovaSetupError::ConfigRefused, reason);
 		if(!lost && nlohmann::json::parse(current, nullptr, false) == nlohmann::json::parse(merged, nullptr, false))
+		{
+			if(tries == 0 || settled)
+				return done;
+			stage(deps, NovaSetupStage::Confirming);
+			std::this_thread::sleep_for(std::chrono::milliseconds(deps.settleMs));
+			settled = true;
+			continue;
+		}
+		if(differs && tries == 0 && deps.settings == NovaSettingsChoice::Ask)
+			return fail(NovaSetupError::SettingsDiffer, "config.json has not the values last saved");
+		if(look)
 			return done;
 		if(tries == 3)
 		{
 			if(lost && !before.empty() && !deps.files.write(kNovaConfigPath, before, &current, &reason))
 				why += "; putting back what was there failed too: " + reason + " (it is in " + kNovaConfigBackupPath + ")";
-			return fail(NovaSetupError::Files, why);
+			return fail(failure, why);
 		}
-		// Only a whole file replaces the backup.
-		if(!lost && !deps.files.write(kNovaConfigBackupPath, current, nullptr, &reason))
+		// Only a whole file replaces the backup, and one that lost what the backup has, only when the user keeps it.
+		if(!lost && backup != current && (!differs || (tries == 0 && deps.settings == NovaSettingsChoice::KeepThere))
+			&& !deps.files.write(kNovaConfigBackupPath, current, nullptr, &reason))
 			return fail(NovaSetupError::Files, "could not back up config.json: " + reason);
+		++tries;
+		settled = false;
 		if(deps.files.write(kNovaConfigPath, merged, &current, &reason))
 		{
 			done.wroteConfig = true;
+			failure = NovaSetupError::SettingsNotKept;
 			why = "config.json did not keep what was sent";
 			continue;
 		}
+		failure = NovaSetupError::Files;
 		why = "could not write config.json: " + reason;
 		std::this_thread::sleep_for(std::chrono::milliseconds(200)); // a refusal of a moment
 	}
@@ -452,9 +504,8 @@ NovaConsoleFiles novaFtpFiles(const std::string &host, uint16_t ftpPort)
 	files.write = [ftp, scratch, read = files.read](const std::string &path, const std::string &text, const std::string *was,
 					  std::string *why) {
 		ftp->makeDirectory(path.substr(0, path.rfind('/'))); // there already: fine
-		// shortcut: the same names for every app; two that write in the same second can undo each other's change, a name
-		// for each when that is ever seen.
-		const std::string local = scratch(), part = path + ".orbislink-new", aside = path + ".orbislink-old";
+		// A name of this installation's: another app that writes in the same second never sends into this one's.
+		const std::string local = scratch(), part = path + ".orbislink-" + installationId() + "-new";
 		std::ofstream out(std::filesystem::u8path(local), std::ios::binary);
 		out << text;
 		out.close();
@@ -472,20 +523,7 @@ NovaConsoleFiles novaFtpFiles(const std::string &host, uint16_t ftpPort)
 		std::filesystem::remove(std::filesystem::u8path(local), ignored);
 		if(reason.empty())
 		{
-			FtpResult put = ftp->rename(part, path);
-			// Refused: perhaps over a file that is there. That one aside, as save_vault.cpp does.
-			if(!put.ok && put.final)
-			{
-				ftp->removeFile(aside); // one a run that stopped here left, in the way
-				if(ftp->rename(path, aside).ok)
-				{
-					put = ftp->rename(part, path);
-					if(put.ok)
-						ftp->removeFile(aside);
-					else
-						ftp->rename(aside, path);
-				}
-			}
+			const FtpResult put = ftp->renameOver(part, path);
 			if(put.ok)
 				return true;
 			reason = put.message;
@@ -504,6 +542,17 @@ NovaConsoleFiles novaFtpFiles(const std::string &host, uint16_t ftpPort)
 		if(why && size >= 0)
 			*why = gone.message;
 		return false;
+	};
+	files.leftAside = [ftp](const std::string &path) {
+		const std::string folder = path.substr(0, path.rfind('/') + 1), name = path.substr(folder.size()) + ".orbislink-";
+		const std::string own = name + installationId() + "-old";
+		std::vector<FtpEntry> entries;
+		ftp->list(folder, &entries); // not listed: the backup stands in
+		std::vector<std::string> found;
+		for(const FtpEntry &entry : entries)
+			if(!entry.isDirectory && startsWith(entry.name, name) && endsWith(entry.name, "-old"))
+				found.insert(entry.name == own ? found.begin() : found.end(), folder + entry.name);
+		return found;
 	};
 	return files;
 }
@@ -618,6 +667,9 @@ NovaSetupResult removeNova(const NovaSetupTarget &target, bool confirmed, const 
 	if(!confirmed)
 		return fail(NovaSetupError::NotConfirmed, "removing NOVA was not confirmed");
 	stage(deps, NovaSetupStage::Removing);
+	// Its question comes before anything is removed.
+	if(NovaSetupResult lan = setLan(deps, false, true); lan.error == NovaSetupError::SettingsDiffer)
+		return lan;
 	std::string why;
 	if(!deps.files.remove || !deps.files.remove(kNovaDevicesPath, &why))
 		return fail(NovaSetupError::JailbreakInactive, "could not delete devices.json: " + why);

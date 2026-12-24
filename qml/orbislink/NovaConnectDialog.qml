@@ -53,9 +53,13 @@ Dialog {
             nova.cancelSetup()
     }
 
-    function send() {
+    // `settings`: which of NOVA's settings stay, once asked ("keep", "saved").
+    function send(settings) {
         started = true
-        nova.connectNova(consoleId, address, ftpPort, lanBox.checked, elfFile, notices)
+        if (removing)
+            nova.removeNova(consoleId, address, ftpPort, true, settings || "")
+        else
+            nova.connectNova(consoleId, address, ftpPort, lanBox.checked, elfFile, notices, settings || "")
     }
 
     parent: Overlay.overlay
@@ -221,10 +225,7 @@ Dialog {
                 text: qsTr("Remove")
                 danger: true
                 enabled: dialog.ready && !nova.busy && !(dialog.started && !nova.messageIsError)
-                onClicked: {
-                    dialog.started = true
-                    nova.removeNova(dialog.consoleId, dialog.address, dialog.ftpPort, true)
-                }
+                onClicked: dialog.send()
             }
         }
     }
@@ -245,6 +246,10 @@ Dialog {
                                                 + "\"Download newer versions without asking again\".")
             fetchConsent.open()
         }
+        function onSettingsAsked() {
+            if (dialog.opened)
+                settingsQuestion.open()
+        }
         function onRunsAlready(port) {
             if (!dialog.opened)
                 return
@@ -259,6 +264,17 @@ Dialog {
             nova.agreeToFetch(tag)
             dialog.send()
         }
+    }
+
+    ConfirmDialog {
+        id: settingsQuestion
+        objectName: "novaSettingsQuestion"
+        heading: qsTr("NOVA's settings changed")
+        body: qsTr("NOVA's settings are not the ones last saved. Keep the ones there now, or bring the saved ones back?")
+        otherText: qsTr("Bring back the saved ones")
+        confirmText: qsTr("Keep these")
+        onConfirmed: dialog.send("keep")
+        onOtherChosen: dialog.send("saved")
     }
 
     FileDialog {
