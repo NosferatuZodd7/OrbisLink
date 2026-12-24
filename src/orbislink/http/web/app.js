@@ -26,40 +26,42 @@
 		noConsole: ['Sem consola', 'No console'],
 		available: ['Pronto', 'Ready'], checking: ['A verificar', 'Checking'], unavailable: ['Não responde', 'No answer'], unknown: ['Desconhecido', 'Unknown'], 'not-applicable': ['Não se aplica', 'Not used'],
 		sayReady: ['Tudo pronto', 'All ready'], sayPartly: ['Falta um serviço', 'A service is missing'], sayChecking: ['A procurar a consola', 'Looking for the console'],
-		sayOff: ['A consola não responde', 'The console does not answer'], sayOffMore: ['Confirma que está ligada e na mesma rede.', 'Check that it is on, on the same network.'],
+		sayOff: ['A consola não responde', 'The console does not answer'], sayOffMore: ['Vê se está ligada e na mesma rede.', 'Check that it is on, on the same network.'],
 		sayNone: ['Escolhe uma consola no PC', 'Choose a console on the PC'],
 		sayLost: ['Sem ligação ao PC', 'No connection to the PC'], sayLostMore: ['Confirma que o OrbisLink está aberto e que estás na rede de casa.', 'Check that OrbisLink is open and that you are on the home network.'],
 		sayUpload: ['A enviar para o PC', 'Sending to the PC'], saySaving: ['A guardar no PC', 'Saving on the PC'], sayRefused: ['O ficheiro não chegou', 'The file did not arrive'],
 		saySending: ['A enviar para a consola', 'Sending to the console'], sayInstalling: ['A instalar na consola', 'Installing on the console'], sayValidating: ['A verificar o ficheiro', 'Checking the file'],
 		sayPending: ['À espera na fila', 'Waiting in the queue'], sayPaused: ['Fila em pausa', 'Queue paused'], sayInstaller: ['À espera do instalador', 'Waiting for the installer'], sayDone: ['Concluído', 'Done'],
-		pause: ['Pausar', 'Pause'], resume: ['Retomar', 'Resume'], pauseSends: ['Pausar envios', 'Pause sending'], resumeSends: ['Retomar envios', 'Resume sending'], sendsWait: ['Os envios esperam; a\u00a0conversão continua.', 'Sending waits; the conversion goes on.'], cancel: ['Cancelar', 'Cancel'], retry: ['Repetir', 'Retry'],
+		pause: ['Pausar', 'Pause'], resume: ['Retomar', 'Resume'], pauseSends: ['Pausar envios', 'Pause sending'], resumeSends: ['Retomar envios', 'Resume sending'], sends: ['Envios', 'Sending'], sendsWait: ['Os envios esperam.', 'Sending waits.'], cancel: ['Cancelar', 'Cancel'], retry: ['Repetir', 'Retry'],
 		queue: ['Fila', 'Queue'], received: ['Recebidos', 'Received'], finished: ['Terminados', 'Finished'],
 		queueEmpty: ['Nada à espera nem a decorrer.', 'Nothing waiting or under way.'],
-		uploadsEmpty: ['Ainda não chegou nada deste telemóvel. O que enviares aparece aqui.', 'Nothing received from this phone yet. What you send appears here.'],
+		uploadsEmpty: ['O que enviares deste telemóvel fica no PC. Depois, aqui, escolhes o que vai para a consola.', 'What you send from this phone stays on the PC. Then, here, you choose what goes to the console.'],
 		historyEmpty: ['Ainda não acabou nenhum envio.', 'No finished jobs.'],
 		pending: ['À espera', 'Waiting'], validating: ['A verificar', 'Checking'], sending: ['A enviar', 'Sending'], installing: ['A instalar', 'Installing'], completed: ['Concluído', 'Done'], error: ['Falhou', 'Failed'], cancelled: ['Cancelado', 'Cancelled'],
 		toInstall: ['Instalação', 'Install'], overFtp: ['FTP', 'FTP'], left: ['faltam {n}', '{n} left'],
-		sendFiles: ['Enviar ficheiros', 'Send files'], folder: ['Pasta', 'Folder'], sendFolder: ['Enviar uma pasta', 'Send a folder'],
-		limit: ['Vão primeiro para o PC. Até {n} por ficheiro.', 'They go to the PC first. Up to {n} per file.'],
-		files: ['{n} ficheiros', '{n} files'], inFolder: ['Pasta', 'Folder'],
-		chosen: ['{n} escolhidos, {size}', '{n} chosen, {size}'], chosenOne: ['1 escolhido, {size}', '1 chosen, {size}'],
-		install: ['Instalar na consola', 'Install on the console'], ftpDir: ['Pasta na consola', 'Folder on the console'], sendFtp: ['Enviar por FTP', 'Send over FTP'],
+		sendFiles: ['Enviar para o PC', 'Send to the PC'], folder: ['Pasta', 'Folder'], sendFolder: ['Enviar uma pasta para o PC', 'Send a folder to the PC'],
+		limit: ['Até {n} por ficheiro.', 'Up to {n} per file.'], staysOnPc: ['Estão no PC. Escolhe o que vai para a consola.', 'They are on the PC. Choose what goes to the console.'],
+		files: ['{n} ficheiros', '{n} files'],
+		chosen: ['{n} escolhidos, {size}', '{n} chosen, {size}'],
+		install: ['Instalar na consola', 'Install on the console'], ftpDir: ['Pasta na consola', 'Folder on the console'], sendFtp: ['Copiar para uma pasta da consola', 'Copy to a folder on the console'],
 		onlyPkg: ['Só se instalam ficheiros pkg.', 'Only pkg files can be installed.'], noFtp: ['O FTP da consola não responde.', 'FTP on the console does not answer.'],
 		queued: ['{n} na fila do PC', '{n} in the queue on the PC'], notSent: ['Não foi possível enviar.', 'Could not send.'],
 		noAnswer: ['O PC não respondeu.', 'The PC did not answer.'],
 		waiting: ['À espera', 'Waiting'], arrived: ['Chegou ao PC', 'On the PC'], arrivedAs: ['Chegou ao PC como {n}', 'On the PC as {n}'], goesNext: ['Vai a seguir ao envio que está a decorrer.', 'It goes after the upload under way.'], andMore: ['{name}, mais {n} à espera', '{name}, {n} more waiting'],
+		allCaptures: ['Todas as capturas', 'All captures'],
+		and: ['e', 'and'], olderOnes: ['Versões anteriores', 'Earlier versions'], every: ['Todos', 'All'], none: ['Nenhum', 'None'], pick: ['Escolher', 'Choose'],
+		toGo: ['{n} para instalar', '{n} to install'], nothingPicked: ['Nada escolhido', 'Nothing chosen'], allThere: ['Está tudo instalado.', 'Everything is installed.'],
+		gameNotOnPc: ['O jogo não está nas pastas do PC.', 'The game is not in the folders on the PC.'], gameNotOnConsole: ['O pacote do jogo não está na consola.', 'The package of the game is not on the console.'], gameFirst: ['Instala primeiro o jogo.', 'Install the game first.'],
+		whatToSee: ['O que queres ver?', 'What do you want to see?'], byFtp: ['Copiar', 'Copy'],
 		library: ['Biblioteca', 'Library'], onThisPc: ['No PC', 'On the PC'], onConsole: ['Na consola', 'On the console'],
 		search: ['Procurar', 'Search'], closeSearch: ['Fechar', 'Close'], searchPc: ['Procurar neste PC', 'Search this PC'], searchConsole: ['Procurar na consola', 'Search the console'],
-		game: ['Jogo', 'Game'], update: ['Atualização', 'Update'], addon: ['Extra', 'Add-on'], ps1: ['Disco PS1', 'PS1 disc'], ps2: ['Disco PS2', 'PS2 disc'],
+		game: ['Jogo', 'Game'], update: ['Atualização', 'Update'], addon: ['DLC', 'DLC'], ps1: ['Disco PS1', 'PS1 disc'], ps2: ['Disco PS2', 'PS2 disc'],
 		archive: ['Arquivo {n}', '{n} archive'], volumes: ['{n} volumes', '{n} volumes'], parts: ['Pacote em {n} partes', 'Package in {n} parts'], folderPs5: ['Pasta de jogo PS5', 'PS5 game folder'],
 		installed: ['Instalado', 'Installed'], onlyPs5: ['Só PS5', 'PS5 only'], unreadable: ['Não se consegue ler', 'Cannot be read'],
 		inTheApp: ['Instalam-se na app do PC', 'Installed in the PC app'], inTheAppMore: ['Arquivos, pacotes em partes e pastas de PS5.', 'Archives, packages in parts and PS5 folders.'],
-		goesTo: ['O que escolheres vai para a {n}.', 'What you choose goes to {n}.'], alreadyThere: ['Instalam-se na {n}, sem enviar nada.', 'They install on {n}, with nothing to send.'],
 		installOn: ['Instalar na {n}', 'Install on {n}'], convertInstall: ['Converter e instalar', 'Convert and install'], sendInstall: ['Enviar e instalar', 'Send and install'], clear: ['Limpar', 'Clear'],
-		orderAll: ['Por esta ordem: jogo, atualização, extras.', 'In this order: game, update, add-ons.'],
-		orderHere: ['Já lá estão: o PC não envia nada.', 'Already there: the PC sends nothing.'],
-		orderOne: ['O PC envia e instala. Vês o progresso na fila.', 'The PC sends and installs. The queue shows how far it is.'],
-		orderDisc: ['O PC converte o disco e instala-o na {n}. Pode demorar; a fila mostra em que ponto está.', 'The PC converts the disc and installs it on {n}. It can take a while; the queue shows how far it is.'],
+
+		orderDisc: ['Vai para a {n}. Converter pode demorar.', 'It goes to {n}. Converting can take a while.'],
 		orderFirst: ['O PC converte o disco e instala-o na {n}. A primeira conversão também descarrega os ficheiros do emulador (cerca de 109 MB, só uma vez).', 'The PC converts the disc and installs it on {n}. The first conversion also downloads the emulator files (about 109 MB, only once).'],
 		noFolders: ['Escolhe no PC as pastas dos jogos', 'Choose your game folders on the PC'],
 		noFoldersMore: ['Em Definições, Telemóvel e TV, carrega em Adicionar pasta. Os jogos aparecem aqui logo a seguir.', 'In Settings, Phone and TV, press Add folder. The games appear here right away.'],
@@ -75,7 +77,7 @@
 		sayLostTv: ['A TV deixou de responder', 'The TV stopped answering'], sayLostMoreTv: ['Abre a app OrbisLink na TV: esta página volta a ligar-se sozinha.', 'Open the OrbisLink app on the TV: this page connects again by itself.'],
 		sayUploadTv: ['A enviar pela TV', 'Sending through the TV'], passing: ['Deixa abertas a app da TV e esta página até acabar.', 'Leave the TV app and this page open until it ends.'],
 		sendFilesTv: ['Enviar um .pkg', 'Send a .pkg'], limitTv: ['Vai pela TV para a consola. A TV não guarda cópia.', 'It goes through the TV to the console. The TV keeps no copy.'],
-		orderHereTv: ['Já lá estão: a TV não envia nada.', 'Already there: the TV sends nothing.'], noAnswerTv: ['A TV não respondeu.', 'The TV did not answer.'], queuedTv: ['{n} na fila da TV', '{n} in the queue on the TV'],
+ noAnswerTv: ['A TV não respondeu.', 'The TV did not answer.'], queuedTv: ['{n} na fila da TV', '{n} in the queue on the TV'],
 		needsPc: ['As pastas do PC e a conversão de discos estão na página do PC, com ele ligado.', 'The folders on the PC and converting discs are in the page of the PC, while it is on.'],
 		stopped: ['O envio parou e nada foi instalado. Quando a TV voltar, envia o ficheiro outra vez.', 'Sending stopped and nothing was installed. When the TV is back, send the file again.'],
 		linkedPc: ['Ligado ao PC', 'Linked to the PC'], linkedTv: ['Ligado à TV', 'Linked to the TV'], unlinkedPc: ['PC sem resposta', 'PC not answering'], unlinkedTv: ['TV sem resposta', 'TV not answering'],
@@ -83,7 +85,6 @@
 		answers: ['Responde', 'Answers'], isOff: ['Desligada', 'Off'], jobs: ['{n} na fila', '{n} in the queue'],
 		captures: ['Capturas', 'Captures'], everything: ['Tudo', 'All'], photos: ['Imagens', 'Pictures'], videos: ['Vídeos', 'Videos'], reread: ['Ler a consola outra vez', 'Read the console again'],
 		today: ['Hoje', 'Today'], yesterday: ['Ontem', 'Yesterday'], noGame: ['Outras', 'Others'], photo: ['Imagem', 'Picture'], video: ['Vídeo', 'Video'],
-		capturesHere: ['Estão na consola. O PC não guarda cópia.', 'They are on the console. The PC keeps no copy.'], capturesHereTv: ['Estão na consola. A TV não guarda cópia.', 'They are on the console. The TV keeps no copy.'],
 		ps5Captures: ['A PS5 cifra os originais. O que se consegue ver são as imagens pequenas que ela própria faz.', 'A PS5 encrypts the originals. What can be seen are the small pictures it makes itself.'],
 		ps5Originals: ['Para teres os originais, copia-os na consola para uma pen USB, na Galeria multimédia.', 'To have the originals, copy them to a USB drive on the console, in Media Gallery.'],
 		capturesOff: ['Liga as Capturas no PC', 'Turn on Captures on the PC'], capturesOffMore: ['No OrbisLink do PC, em Definições, Telemóvel e TV, abre as Permissões de «{n}» e liga Capturas.', 'In OrbisLink on the PC, in Settings, Phone and TV, open the Permissions of “{n}” and turn on Captures.'],
@@ -141,9 +142,8 @@
 	const translate = () => { for (const node of document.querySelectorAll('[data-t]')) node.textContent = say(node.dataset.t); };
 	let lastState = null; translate();
 	$('code').setAttribute('aria-label', say('code'));
-	$('pick-folder').setAttribute('aria-label', say('sendFolder'));
 	$('search-open').setAttribute('aria-label', say('search'));
-	for (const [id, key] of [['reread', 'reread'], ['play-back', 'playBack'], ['play-on', 'playOn'], ['play-go', 'playPause'], ['play-track', 'playTime']]) $(id).setAttribute('aria-label', say(key));
+	for (const [id, key] of [['reread', 'reread'], ['several', 'chooseConsoles'], ['play-back', 'playBack'], ['play-on', 'playOn'], ['play-go', 'playPause'], ['play-track', 'playTime']]) $(id).setAttribute('aria-label', say(key));
 
 	// A short screen is told once for each width: the browser's bars come and go while scrolling, and the page must not jump with them.
 	// Growing by more than those bars is another window: a split screen that was left.
@@ -705,6 +705,7 @@
 		tell(done || status === 401 ? '' : busy(status, data) || wrong(data, 'noAnswer'));
 		return done;
 	}
+	let had = -1; // how many jobs there were when more were asked for: the first new one is brought into sight
 	const order = (body) => act('/api/queue', body).then(refresh);
 
 	// ---- Pairing ---------------------------------------------------------------
@@ -821,27 +822,60 @@
 	document.addEventListener('touchstart', () => {}, { passive: true }); // Safari shows a button pressed only on a page that listens
 	function startLater() { again = setTimeout(() => { if (!document.hidden) start(); }, 2000); }
 
-	const tabs = [0, 1, 2, 3].map((i) => $('tab-' + i)); // 3, the captures, stands second
-	// The mark under the open tab is as wide as its word: the words are not of one length, the room between them is.
-	function placeThumb() { const at = tabs[Math.max(0, tab)], bar = $('tabs'); bar.style.setProperty('--tabs', tabs.filter((b) => !b.hidden).length); bar.style.setProperty('--wide', at.offsetWidth + 'px'); document.querySelector('.thumb').style.transform = `translateX(${at.offsetLeft}px)`; }
+	const tabs = [0, 1, 2, 3].map((i) => $('tab-' + i)), ORDER = [0, 3, 1, 2]; // 3, the captures, stands second
+	// Drawn in lights, like the glass: # is a light.
+	const ICONS = [
+		'####.#### ####.#### ####.#### ####.#### ......... ####.#### ####.#### ####.#### ####.####',
+		'##.###### ##.###### ......... ##.###### ##.###### ......... ##.###### ##.######',
+		'....#.... ....#.... ....#.... ..#.#.#.. ...###... #...#...# #.......# #########',
+		'..#####.. ######### #.......# #..###..# #..#.#..# #..###..# #.......# #########'];
+	tabs.forEach((button, i) => {
+		const lines = ICONS[i].split(' '), top = (9 - lines.length) / 2 + 0.5;
+		button.querySelector('path').setAttribute('d', lines.flatMap((line, y) => [...line].map((dot, x) => dot === '#' ? `M${x + 0.5} ${y + top}h.001` : '')).join(''));
+	});
 	let tab = -1;
+	const places = [0, 0, 0, 0]; // where each list was left
 	function openTab(n, focus) {
-		if (n === tab) return;
-		const from = tab; tab = n;
+		if (n !== tab && choosing) choosing = false;
+		if (n === tab) { scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return; }
+		const from = tab; if (from >= 0) places[from] = scrollY; tab = n;
 		tabs.forEach((button, i) => { button.setAttribute('aria-selected', i === n); button.tabIndex = i === n ? 0 : -1; $('panel-' + i).hidden = i !== n; });
-		const sheet = document.querySelector('#app .sheet'), was = sheet.offsetTop;
-		$('app').classList.toggle('library', n === 0 || n === 3); $('places').hidden = n !== 0; $('kinds').hidden = n !== 3; $('scope').hidden = n !== 1 || !apart();
-		if (!roomy() !== !$('app').classList.contains('roomy')) $('app').classList.toggle('roomy');
-		if (from >= 0 && was !== sheet.offsetTop) { scrollTo(0, 0); move(sheet, { y: was - sheet.offsetTop }, 620); }
-		placeThumb();
-		if (from >= 0) move($('panel-' + n), { x: n > from ? 44 : -44, fade: 0 }, 520);
+		showLibrary(); showCaptures(); updateSendBox(); drawHead();
+		scrollTo(0, places[n]);
+		if (from >= 0) for (const node of [$('panel-' + n), $('list-title')]) move(node, { x: ORDER.indexOf(n) > ORDER.indexOf(from) ? 32 : -32, fade: 0 }, 480);
 		if (focus) tabs[n].focus();
-		showLibrary(); showCaptures(); stuck();
+		stuck(); if (lastState) { readShelf(); readCaptures(); }
 	}
 	tabs.forEach((button, i) => {
 		button.addEventListener('click', () => openTab(i));
-		button.addEventListener('keydown', (event) => { const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key]; if (by) { event.preventDefault(); const seen = [...$('tabs').querySelectorAll('[role=tab]:not([hidden])')]; openTab(tabs.indexOf(seen[(seen.indexOf(tabs[i]) + by + seen.length) % seen.length]), true); } });
+		button.addEventListener('keydown', (event) => { const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key], all = ORDER.filter((one) => !tabs[one].hidden); if (by) { event.preventDefault(); openTab(all[(all.indexOf(i) + by + all.length) % all.length], true); } });
 	});
+
+	// The line over the list. Its name says which part is shown; where there are others, a tap on it offers them.
+	const parts = () => [
+		byTv() ? [] : ['pc', 'console'].map((value) => ({ value, name: say(value === 'pc' ? 'onThisPc' : 'onConsole'), on: shelf.place === value })),
+		apart() ? ['all', 'one'].map((value) => ({ value, name: say(value === 'all' ? 'allConsoles' : 'onlyOne', { n: unitName() }), on: scope === value })) : [],
+		[],
+		allowed() && unit().type !== 'ps5' ? [['all', 'everything'], ['photo', 'photos'], ['video', 'videos']].map(([value, key]) => ({ value, name: say(key), n: value === 'all' ? album.items.length : album.items.filter((one) => one.kind === value).length, on: album.kind === value })) : [],
+	][tab];
+	function drawHead() {
+		if (tab < 0) return;
+		const finding = tab === 0 && searching, sends = tab === 2 || tab === 1 && byTv() && misses < 2;
+		const name = [shelf.place === 'pc' ? 'onThisPc' : 'onConsole', !apart() ? 'queue' : scope === 'all' ? 'allConsoles' : 'onlyOne', 'received', unit().type === 'ps5' ? 'photos' : { all: 'allCaptures', photo: 'photos', video: 'videos' }[album.kind]][tab];
+		for (const node of [$('list-plain'), $('list-name').firstElementChild]) put(node, say(name, { n: unitName() }));
+		$('list-name').hidden = !parts().length; $('list-plain').hidden = !$('list-name').hidden;
+		$('list-title').hidden = finding; $('search').hidden = $('search-close').hidden = !finding;
+		$('choose').hidden = tab !== 0 || finding || !shelf.games.some((game) => game.lacks.length); put($('choose'), say(choosing ? 'cancel' : 'pick'));
+		$('search-open').hidden = tab !== 0 || finding || !shelf.items.length;
+		$('reread').hidden = tab !== 3 || !allowed();
+		$('files-label').hidden = !sends || !$('send-box').hidden; $('pickers').hidden = !sends;
+	}
+	$('list-name').addEventListener('click', () => choose(say('whatToSee'), '', parts().map((one) => {
+		const row = el('label', 'choice'), words = el('span', 'named'), box = row.box = el('input', 'tick');
+		words.append(el('b', 'title', one.name), ...spans([one.n], 'soft')); box.type = 'radio'; box.name = 'part'; box.value = one.value; box.checked = one.on; row.append(words, box); return row;
+	}), (value) => {
+		if (tab === 0) setPlace(value); else if (tab === 1) { scope = value; render(lastState); } else { album.kind = value; showCaptures(); drawHead(); }
+	}));
 
 	// Something that has just happened holds the glass for a moment, then the work goes on.
 	function hold(kind) {
@@ -857,10 +891,13 @@
 	let linkedAs = '';
 	const still = () => upload ? performance.now() - upload.moved : 0;
 
+	// The one job whose number is on the glass: no row repeats it.
+	const leading = (queue) => queue.find((t) => t.active) || queue.find((t) => t.percent > 0);
+	const onGlass = (task) => !upload && task === leading(lastState.app.queue);
 	// What is happening now: said in the heading, drawn in the lights. The same facts for both.
 	function now() {
 		if ($('app').hidden || !lastState && !misses) return;
-		const app = (lastState && lastState.app) || {}, queue = app.queue || [], active = queue.find((t) => t.active) || queue.find((t) => t.percent > 0);
+		const app = (lastState && lastState.app) || {}, queue = app.queue || [], active = leading(queue);
 		const lamps = ['remotePlay', 'ftp', 'installer'].map((key) => ((app.services || {})[key] || {}).state || 'unknown');
 		const lost = misses > 1, none = !(app.console || {}).name && !(app.console || {}).address;
 		const working = queue.filter((t) => t.active), converting = working.length > 0 && working.every((t) => t.convert && ['fetching', 'converting'].includes(t.state));
@@ -883,9 +920,13 @@
 		else if (lamps.includes('checking')) { key = 'sayChecking'; view = { kind: 'search' }; }
 		else if (!lamps.includes('available')) { key = 'sayOff'; more = say('sayOffMore'); view = { kind: 'off' }; }
 		else { const partly = lamps.includes('unavailable'); key = partly ? 'sayPartly' : 'sayReady'; view = { kind: partly ? 'partly' : 'ready' }; }
+		// The lamps say which one is missing. All alike, the sentence under the glass says it.
+		$('services').hidden = lost || new Set(lamps.filter((one) => one !== 'not-applicable')).size < 2;
 		field.show({ ...view, lamps: lost ? ['unknown', 'unknown', 'unknown'] : lamps });
 
 		if (!more && ['sayPartly', 'sayOff'].includes(key)) more = [...new Set(['remotePlay', 'ftp', 'installer'].map((k) => (app.services || {})[k]).filter((s) => s && s.state === 'unavailable' && s.hint).map((s) => own(s.hint)))].join(' ');
+		const installer = (app.services || {}).installer || {}, reason = app.waitingForInstaller && installer.state !== 'available' && installer.hint || (converting && app.queuePaused ? say('sendsWait') : app.pauseReason), why = reason && (app.queuePaused || app.waitingForInstaller) && !upload;
+		if (!more && !why && active && view.id === active.id) more = [apart() ? unitName(units().find((u) => u.id === active.console)) : '', left(active)].filter(Boolean).join(', ');
 		if ($('status').textContent !== say(key)) {
 			$('status').textContent = say(key);
 			if ($('status').said) move($('status'), { y: 14, fade: 0 }, 480);
@@ -895,70 +936,87 @@
 		}
 		put($('status-more'), more); $('status-more').hidden = !more;
 		// While it waits, how to turn the installer on says more than the queue's own reason, and often the same.
-		const installer = (app.services || {}).installer || {}, reason = app.waitingForInstaller && installer.state !== 'available' && installer.hint || (converting && app.queuePaused ? say('sendsWait') : app.pauseReason);
-		put($('pause-reason'), own(reason)); $('pause-reason').hidden = !reason || !app.queuePaused && !app.waitingForInstaller || !!upload;
-		put($('pause'), say((app.queuePaused ? 'resume' : 'pause') + (converting ? 'Sends' : '')));
-		$('pause').classList.toggle('plain', !app.queuePaused && (!queue.length || converting)); // a conversion is not paused, only what is sent after it: the button says so
-		$('pause').classList.toggle('sends', converting);
+		put($('pause-reason'), own(reason)); $('pause-reason').hidden = !why;
+		put($('percent'), view.percent === undefined ? '' : Math.round(view.percent) + '%');
+		const does = say((app.queuePaused ? 'resume' : 'pause') + (converting ? 'Sends' : ''));
+		$('pause').setAttribute('aria-label', does); $('pause').title = does;
+		$('pause').querySelector('path').setAttribute('d', app.queuePaused ? 'M8.5 5.8v12.4l10-6.2z' : 'M8.5 6v12M15.5 6v12');
+		put($('pause').lastElementChild, converting ? say('sends') : ''); // a conversion is not paused, only what is sent after it: the button says so
+		$('pause').classList.toggle('held', !!app.queuePaused); $('pause').classList.toggle('plain', !app.queuePaused && !queue.length);
 		$('app').classList.toggle('lost', lost);
 		if (lost && !linkedAs) { linkedAs = 'un'; } else if (!lost) linkedAs = '';
 		for (const node of document.querySelectorAll('.linked')) put(node, say(linkedAs + 'linked' + (byTv() ? 'Tv' : 'Pc')));
-		$('pause').hidden = lost && byTv(); if (byTv() && tab === 1) $('pickers').hidden = lost; // nothing to press until it is back
+		$('pause').hidden = lost && byTv(); // nothing to press until it is back
+		// Over the list the glass is out of sight: there its number is said small.
+		put($('mini-now'), view.percent === undefined ? $('linked').textContent : Math.round(view.percent) + '%'); $('mini-now').classList.toggle('linked', view.percent === undefined);
+		$('uploads-busy').hidden = !upload; drawHead();
 		if (lost) for (const li of $('services').children) { li.className = 'unknown'; put(li.lastElementChild, say('unknown')); }
 	}
 
 	$('pause').addEventListener('click', () => order({ action: lastState && lastState.app && lastState.app.queuePaused ? 'resume' : 'pause' }));
 
-	function bar() {
-		const node = el('div', 'bar'), fill = el('span');
-		node.setAttribute('role', 'progressbar'); node.setAttribute('aria-valuemin', 0); node.setAttribute('aria-valuemax', 100);
-		node.append(fill);
-		node.set = (percent, name) => { const p = Math.max(0, Math.min(100, percent || 0)); node.setAttribute('aria-valuenow', Math.round(p)); node.setAttribute('aria-label', name); fill.style.transform = `scaleX(${p / 100})`; };
-		return node;
+	// A row says two things at most. A tap opens it: the rest, and what can be done about it.
+	let opened = '';
+	function makeRow(id) {
+		const li = el('li'), row = el('button', 'row'), words = el('span'), more = el('div', 'more');
+		const p = li.parts = { row, more, lamp: el('span', 'lamp'), title: el('span', 'title'), facts: el('span', 'task-meta'), message: el('p', 'message'), rest: el('div', 'task-meta'), steps: el('div', 'steps'), acts: el('div', 'acts') };
+		row.type = 'button'; more.id = 'more-' + id; row.setAttribute('aria-controls', more.id);
+		words.append(p.title, p.facts); row.append(p.lamp, words); row.insertAdjacentHTML('beforeend', CHEVRON);
+		more.append(p.message, p.rest, p.steps, p.acts); li.append(row, more);
+		row.addEventListener('click', () => {
+			opened = opened === id ? '' : id; render(lastState);
+			if (opened) { move(more, { y: -10, fade: 0 }, 360); li.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
+		});
+		return li;
 	}
+	const CHEVRON = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg>';
+	// What a row says is put in again only when it changed: a finger may be on it.
+	function sayFacts(node, list) { const text = list.filter(Boolean); if (node.said !== text.join('|')) { node.said = text.join('|'); node.replaceChildren(...spans(text)); } node.hidden = !text.length; }
+	function updateRow(li, id, cls, lamp, title, facts, message, rest) {
+		const p = li.parts, open = opened === id;
+		li.className = 'task ' + cls + (open ? ' open' : ''); p.lamp.className = 'lamp' + lamp;
+		put(p.title, title); sayFacts(p.facts, facts); sayFacts(p.rest, rest);
+		put(p.message, message); p.message.hidden = !message;
+		p.more.hidden = !open; p.row.setAttribute('aria-expanded', open);
+	}
+	const left = (task) => figure(task.etaText) ? say('left', { n: task.etaText.replace(/( min) \d+ s$/, '$1') }) : ''; // seconds only when they are all there is
+	const whereIs = (id) => units().find((u) => u.id === id);
 	let ordered = 0; // when a row goes, the next slides under the finger: a second tap at once is not for it
 	function makeTask(task) {
-		const li = el('li'), words = el('div'), meta = el('div', 'task-meta'), button = el('button', 'button plain');
-		li.parts = { lamp: el('span', 'lamp'), title: el('div', 'title'), state: el('span', 'state'), size: el('span'), way: el('span'), speed: el('span'), eta: el('span'), message: el('div', 'task-meta message'), button, progress: el('div', 'progress'), bar: bar(), percent: el('b') };
-		const p = li.parts;
-		const pace = el('span', 'pace'); pace.append(p.speed, p.eta);
-		meta.append(p.state, p.way, p.size, pace);
-		words.append(p.title, meta, p.message);
-		p.progress.append(p.bar, p.percent);
-		p.steps = el('div', 'steps'); p.steps.append(...(task.fromPhone ? ['stepSend', 'stepInstall'] : ['stepConvert', 'stepSend', 'stepInstall']).map((key) => el('span', '', say(key))));
-		li.append(p.lamp, words, button, p.progress, p.steps);
-		button.addEventListener('click', () => { if (performance.now() - ordered < 700) return; ordered = performance.now(); button.disabled = true; order({ action: button.action, id: task.id }).then(() => { button.disabled = false; }); });
+		const li = makeRow(task.id), p = li.parts;
+		const act = (cls, does) => { const button = el('button', 'button ' + cls); button.type = 'button'; button.addEventListener('click', () => { if (performance.now() - ordered < 700) return; ordered = performance.now(); button.disabled = true; does().then(() => { button.disabled = false; }); }); p.acts.append(button); return button; };
+		p.steps.append(...(task.fromPhone ? ['stepSend', 'stepInstall'] : ['stepConvert', 'stepSend', 'stepInstall']).map((key) => el('span', '', say(key))));
+		p.hold = act('', () => order({ action: (whereIs(task.console) || {}).paused ? 'resume' : 'pause', console: task.console }));
+		p.button = act('', () => order({ action: p.button.action, id: task.id }));
+		p.all = act('', () => order({ action: 'cancel', set: task.set }));
 		return li;
 	}
 	function updateTask(li, task) {
 		const p = li.parts, paused = (lastState.app.queuePaused || task.paused) && !['fetching', 'converting'].includes(task.state), finished = ['completed', 'error', 'cancelled'].includes(task.state), moving = task.active && !paused;
-		li.className = `task state-${task.state}${task.active ? ' active' : ''}${moving ? ' moving' : ''}${task.active && paused ? ' is-paused' : ''}`;
-		p.lamp.className = 'lamp' + (task.active || task.state === 'completed' ? ' on' : task.state === 'error' || task.state === 'cancelled' ? ' no' : '');
-		put(p.title, task.title || task.id);
-		put(p.state, say(paused && !finished && (task.paused || task.active) ? 'inPause' : task.state)); p.state.hidden = task.convert && task.active; // its steps say it
-		put(p.way, ['installing', 'fetching', 'converting'].includes(task.state) ? '' : say(task.convert ? 'toConvert' : task.install ? 'toInstall' : 'overFtp'));
-		put(p.size, number((task.sizeText || '').replace(/\b(\d+)\.0(?= \w+$)/, '$1')));
-		const gone = finished || misses > 1; // what was under way when it was last heard
-		put(p.speed, gone ? '' : number(figure(task.speedText)));
-		put(p.eta, gone || !figure(task.etaText) ? '' : say('left', { n: task.etaText }));
-		for (const name of ['way', 'size', 'speed', 'eta']) p[name].hidden = !p[name].textContent;
-		if (task.fromPhone && misses > 1) { li.className = 'task state-error failed active'; p.lamp.className = 'lamp no'; put(p.state, say('error')); put(p.message, say('stopped')); p.steps.hidden = true; p.button.hidden = true; put(p.speed, ''); put(p.eta, ''); p.speed.hidden = p.eta.hidden = true; return; }
-		put(p.message, !$('pause-reason').hidden && $('pause-reason').textContent === own(task.message) ? '' : own(task.message)); // said once
+		const stopped = task.fromPhone && misses > 1, one = whereIs(task.console), glass = !finished && onGlass(task);
+		const state = say(stopped ? 'error' : task.paused || paused && task.active ? 'inPause' : task.state);
+		const message = stopped ? say('stopped') : !$('pause-reason').hidden && $('pause-reason').textContent === own(task.message) ? '' : own(task.message); // said once
+		updateRow(li, task.id,
+			stopped ? 'state-error failed' : `state-${task.state}${moving ? ' moving' : ''}${task.active && paused ? ' is-paused' : ''}`,
+			stopped ? ' no' : task.active || task.state === 'completed' ? ' on' : task.state === 'error' || task.state === 'cancelled' ? ' no' : '',
+			task.title || task.id,
+			[one && apart() && scope === 'all' ? unitName(one) : '', moving && !glass && !stopped ? Math.round(task.percent) + '%' : state],
+			message,
+			[one && apart() ? one.address : '', moving && !glass ? say(task.state) : '', ['installing', 'fetching', 'converting'].includes(task.state) ? '' : say(task.convert ? 'toConvert' : task.install ? 'toInstall' : 'overFtp'),
+				number((task.sizeText || '').replace(/\b(\d+)\.0(?= \w+$)/, '$1')), finished || stopped ? '' : number(figure(task.speedText)), glass || finished || stopped ? '' : left(task)]);
 		const at = task.fromPhone && task.active ? ['sending', 'installing'].indexOf(task.state) : task.convert ? ['converting', 'sending', 'installing'].indexOf(task.state === 'fetching' ? 'converting' : task.state) : -1;
-		p.steps.hidden = at < 0;
+		p.steps.hidden = at < 0 || stopped;
 		[...p.steps.children].forEach((node, i) => { node.className = i < at ? 'past' : i === at ? 'now-step' : ''; if (i === at) node.setAttribute('aria-current', 'step'); else node.removeAttribute('aria-current'); });
-		p.progress.hidden = finished || !(task.active || task.percent > 0);
-		p.bar.set(task.percent, task.title);
-		put(p.percent, Math.round(task.percent || 0) + '%');
-		p.button.hidden = task.state === 'completed';
-		p.button.action = finished ? 'retry' : 'cancel';
-		put(p.button, say(p.button.action));
-		p.button.setAttribute('aria-label', say(p.button.action) + ' ' + (task.title || ''));
+		p.acts.hidden = task.state === 'completed' || stopped;
+		p.button.action = finished ? 'retry' : 'cancel'; put(p.button, say(p.button.action)); p.button.setAttribute('aria-label', say(p.button.action) + ' ' + (task.title || ''));
+		p.all.hidden = finished || !task.set || lastState.app.queue.filter((t) => t.set === task.set).length < 2; put(p.all, say('cancelAll'));
+		p.hold.hidden = finished || !one || !apart(); put(p.hold, say(one && one.paused ? 'resume' : 'pause'));
+		if (one) p.hold.setAttribute('aria-label', p.hold.textContent + ' ' + unitName(one));
 	}
 	function makeUpload(item) {
 		const li = el('li'), label = el('label', 'pick'), box = el('input'), words = el('span'), meta = el('span', 'task-meta');
 		box.type = 'checkbox';
-		box.addEventListener('change', () => { if (box.checked) chosen.add(item.id); else chosen.delete(item.id); updateSendBox(); });
+		box.addEventListener('change', () => { if (box.checked) chosen.add(item.id); else chosen.delete(item.id); updateSendBox(); if (box.checked) li.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); });
 		words.append(el('span', 'title', item.name), meta);
 		label.append(box, words);
 		li.append(label);
@@ -968,32 +1026,18 @@
 	// A folder is in the list from its first file and grows with the others.
 	function updateUpload(li, item) {
 		li.box.checked = chosen.has(item.id);
-		const facts = [...(item.folder ? [say('inFolder'), say('files', { n: item.files })] : []), bytes(item.bytes), ...(item.hasPkg ? ['pkg'] : [])];
+		const facts = [...(item.folder ? [say('files', { n: item.files })] : []), bytes(item.bytes)];
 		if (li.meta.textContent !== facts.join('')) li.meta.replaceChildren(...facts.map((fact) => el('span', '', fact)));
 	}
 
-	// Short lists leave room under them: the glass takes it. A file that has arrived is in the list already, one about to be sent counts before it shows.
-	function roomy() {
-		const { app = {}, uploads = [] } = lastState || {};
-		if ((app.queue || []).some((t) => t.fromPhone && t.active) && misses < 2) return false;
-		if (tab === 3) return !allowed() || !!album.read && !album.items.length;
-		if (tab === 0) return !searching && (!shelf.read ? !(((lastState || {}).library || {}).folders) : !shelf.items.length);
-		return Math.max((app.queue || []).length + (app.history || []).length + ((app.queue || []).some((t) => t.convert && t.active) ? 1 : 0), uploads.length + $('transfers').querySelectorAll('li:not(.state-completed)').length + soon) < (short ? 1 : 2);
-	}
-	function fit() {
-		const sheet = document.querySelector('#app .sheet'), was = sheet.offsetTop, wide = roomy();
-		if (wide === $('app').classList.contains('roomy')) return;
-		$('app').classList.toggle('roomy', wide);
-		if (tab >= 0) move(sheet, { y: was - sheet.offsetTop }, 620);
-	}
 	function render(state) {
 		const app = state.app || {}, unit = app.console || {}, services = app.services || {}, uploads = state.uploads || [], queue = app.queue || [], history = app.history || [];
 		put($('console-name'), unit.name || unit.address || say('noConsole'));
 		const facts = [unitType(unit), unit.name ? unit.address || '' : ''].filter(Boolean);
 		if ($('console-address').dataset.of !== facts.join()) { $('console-address').dataset.of = facts.join(); $('console-address').replaceChildren(...facts.map((fact) => el('span', '', fact))); }
-		put($('mini').querySelector('b'), unit.name || unit.address || say('noConsole')); put($('mini').querySelector('.soft'), unit.name ? unit.address : '');
+		put($('mini').querySelector('b'), unit.name || unit.address || say('noConsole'));
 		if (state.server && $('app').dataset.by !== state.server.kind) { $('app').dataset.by = state.server.kind; translate(); }
-		$('tab-2').hidden = byTv(); $('place-pc').hidden = searching || byTv(); if (byTv() && shelf.place === 'pc') shelf.place = 'console';
+		$('tab-2').hidden = byTv(); if (byTv() && shelf.place === 'pc') shelf.place = 'console';
 		$('folder-label').hidden = byTv() || $('folder-label').hidden;
 		for (const key of ['remotePlay', 'ftp', 'installer']) {
 			const node = $('svc-' + key), service = services[key] || {};
@@ -1001,27 +1045,23 @@
 			node.title = own(service.hint);
 			put(node.lastElementChild, say(service.state in WORDS ? service.state : 'unknown'));
 		}
-		for (const button of document.querySelectorAll('.which')) { button.disabled = units().length < 2; button.lastElementChild.style.display = button.disabled ? 'none' : ''; }
-		fit();
 		if (tab < 0) openTab(queue.length ? 1 : 0);
+		for (const button of document.querySelectorAll('.which')) { button.disabled = units().length < 2; button.lastElementChild.style.display = button.disabled ? 'none' : ''; }
 		readShelf();
-		const placed = queue.filter((t) => units().some((one) => one.id === t.console));
-		fillList($('queue'), $('queue-empty'), queue.filter((t) => !placed.includes(t)), makeTask, updateTask);
-		drawGroups(placed); drawOthers(state.others); readCaptures(); showCaptures(); placeThumb();
+		fillList($('queue'), null, queue.filter((t) => scope === 'all' || !t.console || t.console === unit.id), makeTask, updateTask);
+		if (had >= 0 && queue.length > had && tab === 1) { const row = $('queue').children[had]; had = -1; if (row) row.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
+		drawOthers(state.others); readCaptures(); showCaptures();
 		fillList($('history'), null, history, makeTask, updateTask);
 		$('history-title').hidden = !history.length;
-		$('queue-empty').hidden = queue.length > 0 || history.length > 0 && !queue.length;
+		$('queue-empty').hidden = queue.length > 0 || history.length > 0;
 
-		$('scope').hidden = tab !== 1 || !apart();
 		put($('limit'), say('limit', { n: bytes(state.maxUploadBytes || 0) }));
 		if (!ftpDirTouched && app.uploadDirectory) $('ftp-dir').value = app.uploadDirectory;
 		for (const id of [...chosen]) if (!uploads.some((u) => u.id === id)) chosen.delete(id);
 		fillList($('uploads'), $('uploads-empty'), uploads, makeUpload, updateUpload);
-		$('uploads-empty').hidden = uploads.length > 0 || $('transfers').children.length > 0;
-		for (const [id, n] of [['queue-count', queue.length], ['uploads-count', uploads.length]]) {
-			const text = n ? String(n) : '';
-			if ($(id).textContent !== text) { const first = $(id).seen === undefined; $(id).textContent = text; $(id).seen = true; placeThumb(); if (text && !first) move($(id), { scale: 1.7 }, 600); }
-		}
+		$('uploads-say').hidden = !uploads.length; $('uploads-empty').hidden = uploads.length > 0 || $('transfers').children.length > 0;
+		const waits = queue.length ? String(queue.length) : '', count = $('queue-count');
+		if (count.textContent !== waits) { const first = count.seen === undefined; put(count, waits); count.seen = true; if (waits && !first) move(count, { scale: 1.7 }, 600); }
 		updateSendBox();
 
 		// The job that was under way has ended well: say so on the glass.
@@ -1034,13 +1074,12 @@
 	// ---- The library -------------------------------------------------------------
 	// The list comes once and again only when its number (rev) in the state changes. Of a thousand rows only the ones near the
 	// window exist; every row is --row high, so the place of each is known without drawing it. Search never asks the PC.
-	const shelf = { place: 'pc', items: [], shown: [], drawn: new Map(), read: '', reading: false, picked: new Map() };
+	const shelf = { place: 'pc', items: [], games: [], shown: [], drawn: new Map(), read: '', reading: false, picked: new Map() };
 	let searching = false;
 	const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 	const RANK = { game: 0, ps1: 0, ps2: 0, update: 1, addon: 2 };
 	const unit = () => ((lastState || {}).app || {}).console || {};
-	// A long name of a console would not fit in the button: there it is only the console, and the line under it has the name.
-	const unitName = (most) => { const one = unit(), twin = one.name && units().filter((u) => u.name === one.name).length > 1, name = (one.name || one.address || '') + (twin ? ' ' + one.address.slice(one.address.lastIndexOf('.')) : ''); /* two of the same name: the end of the address too */ return most && name.length > most ? portuguese ? 'consola' : 'the console' : name; };
+	const unitName = (one = unit()) => { const twin = one.name && units().filter((u) => u.name === one.name).length > 1, name = (one.name || one.address || '') + (twin ? ' ' + one.address.slice(one.address.lastIndexOf('.')) : ''); /* two of the same name: the end of the address too */ return name; };
 
 	async function readShelf(again) {
 		const { rev = {}, folders = 0 } = (lastState || {}).library || {}, place = shelf.place, key = unit().id + '/' + place + '/' + rev[place] + '/' + folders;
@@ -1052,39 +1091,101 @@
 		shelf.failed = status !== 200;
 		if (status !== 200) { showLibrary(); return; } // the next state asks again
 		shelf.read = key;
-		shelf.items = data.items.map((item) => ({ ...item, find: plain(item.title + ' ' + (item.titleId || '')) }));
-		const ids = new Set(shelf.items.map((item) => item.id));
-		for (const id of [...shelf.picked.keys()]) if (!ids.has(id)) shelf.picked.delete(id);
+		shelf.items = data.items; shelf.games = gather(data.items);
+		for (const [id] of [...shelf.picked]) { const game = shelf.games.find((one) => one.id === id); if (game && game.lacks.length) shelf.picked.set(id, game); else shelf.picked.delete(id); }
 		showLibrary();
 	}
-	// What can be chosen here first, by name, a game with its update and add-ons after it; then what only the PC app installs.
+	// A game is one entry: with it go its updates, the newest first, and its DLC. A disc, or what only the PC app installs, stands alone.
+	const can = (item) => item.way === 'install' || item.way === 'convert', isDisc = (item) => /^ps[12]$/.test(item.type);
+	function gather(items) {
+		const all = new Map();
+		for (const item of items) { const key = item.way === 'app' || !item.titleId ? item.id : item.titleId + (isDisc(item) ? item.type : ''); if (all.has(key)) all.get(key).push(item); else all.set(key, [item]); }
+		return [...all].map(([id, list]) => {
+			const updates = list.filter((one) => one.type === 'update').sort((a, b) => String(b.version).localeCompare(String(a.version), undefined, { numeric: true })), dlc = list.filter((one) => one.type === 'addon'), games = list.filter((one) => !updates.includes(one) && !dlc.includes(one));
+			const lead = games[0] || updates[0] || dlc[0], there = games[0] ? games[0].installed : list.some((one) => one.installed), wants = [games[0], updates[0], ...dlc].filter(Boolean);
+			return { id, lead, games, updates, dlc, there, title: lead === dlc[0] ? lead.title.split(':')[0] : lead.title, art: list.find((one) => one.cover), away: lead.way === 'app', any: list.some(can), full: wants.every((one) => one.installed),
+				// What the console lacks. Without the game, there or here, nothing of it is of use.
+				lacks: games[0] || there ? wants.filter((one) => can(one) && !one.installed) : [], find: plain(list.map((one) => one.title + ' ' + (one.titleId || '')).join(' ')) };
+		});
+	}
+	function kindOf(item) { return item.type === 'archive' ? say('archive', { n: item.format }) : item.type === 'parts' ? say('parts', { n: item.count }) : say(item.type) + (item.type === 'update' && item.version ? ' ' + item.version : ''); }
+	// What can be installed from here first, by name; then what only the PC app installs.
 	function sift() {
 		const words = searching ? plain($('search').value).split(/\s+/).filter(Boolean) : [];
-		const found = shelf.items.filter((item) => words.every((word) => item.find.includes(word)));
-		const away = found.filter((item) => item.way === 'app');
-		shelf.shown = found.filter((item) => item.way !== 'app');
+		const found = shelf.games.filter((game) => words.every((word) => game.find.includes(word))), away = found.filter((game) => game.away);
+		shelf.shown = found.filter((game) => !game.away);
 		if (away.length) shelf.shown.push({ id: 'away', head: say('inTheApp'), more: say('inTheAppMore') }, ...away);
 	}
-	function makeGame(item) {
+	const coverOf = (item) => '/api/library/cover?id=' + encodeURIComponent(item.id) + '&v=' + item.cover;
+	function makeGame(game) {
 		const li = el('li');
-		if (item.head) { const box = el('div', 'note-row'); box.append(el('h3', '', item.head), el('p', 'soft', item.more)); li.append(box); return li; }
-		const can = item.way === 'install' || item.way === 'convert', row = el(can ? 'label' : 'div', 'game' + (can ? '' : ' elsewhere')), words = el('span', 'words' + (item.type === 'update' && item.installed ? ' tight' : '')), meta = el('span', 'task-meta'), cover = el('span', 'cover' + (/^ps[12]$/.test(item.type) && !item.cover ? ' disc' : ''));
-		const kind = item.type === 'archive' ? say('archive', { n: item.format }) : item.type === 'parts' ? say('parts', { n: item.count }) : say(item.type) + (item.type === 'update' && item.version ? ' ' + item.version : '');
-		meta.append(el('span', '', kind), el('span', '', bytes(item.bytes)));
-		if (item.installed) meta.append(el('span', 'yes', say('installed')));
-		if (item.why) meta.append(el('span', '', say(item.why)));
-		words.append(el('span', 'title', item.title), meta);
-		row.append(cover, words);
-		if (item.cover) li.want = { cover, url: '/api/library/cover?id=' + encodeURIComponent(item.id) + '&v=' + item.cover };
-		if (can) {
-			const box = li.box = el('input', 'tick'); box.type = 'checkbox';
-			box.addEventListener('change', () => { if (box.checked) shelf.picked.set(item.id, item); else shelf.picked.delete(item.id); li.classList.toggle('chosen-row', box.checked); updateInstallBox(); });
-			row.append(box);
-		}
+		if (game.head) { const box = el('div', 'note-row'); box.append(el('h3', '', game.head), el('p', 'soft', game.more)); li.append(box); return li; }
+		const { lead } = game, row = li.row = el('button', 'game' + (game.any ? '' : ' elsewhere')), words = el('span', 'words'), meta = el('span', 'task-meta'), cover = el('span', 'cover' + (isDisc(lead) && !game.art ? ' disc' : ''));
+		const brings = [game.games[0] && game.updates[0] || lead === game.updates[0] ? kindOf(game.updates[0]) : '', game.dlc.length ? game.dlc.length + ' DLC' : ''].filter(Boolean).join(' ' + say('and') + ' ');
+		// Two facts at most: is it there, and what comes with it. A game alone has only its size.
+		meta.append(...[[(game.away || isDisc(lead)) && kindOf(lead)], [lead.why && say(lead.why)], [game.there && say('installed'), 'yes'], [brings || bytes(lead.bytes)]].filter(([text]) => text).slice(0, 2).map(([text, cls]) => el('span', cls || '', text)));
+		words.append(el('span', 'title', game.title), meta); row.type = 'button'; row.append(cover, words);
+		if (game.lacks.length) { li.tick = el('span', 'tick'); li.tick.hidden = true; row.append(li.tick); }
+		if (game.art) li.want = { cover, url: coverOf(game.art) };
+		row.addEventListener('click', () => {
+			if (!choosing) { openGame(game); return; }
+			if (!game.lacks.length) return;
+			if (!shelf.picked.delete(game.id)) shelf.picked.set(game.id, game);
+			drawGames(); updateInstallBox(); if (shelf.picked.has(game.id)) li.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
+		});
 		li.append(row);
 		return li;
 	}
-	const ROW = 80, PEEK = 8; // over the cover of the row that comes next
+	// Several at once: a circle on each game that lacks something there, and of each goes what it lacks.
+	let choosing = false;
+	function chooseGames(on) { choosing = on; shelf.picked.clear(); showLibrary(); }
+	$('choose').addEventListener('click', () => chooseGames(!choosing));
+
+	// The game's own sheet: what there is of it, ticked what the console lacks.
+	let basket = []; // what goes when the button is pressed, there or in the bar
+	const boxes = new Map();
+	function openGame(game) {
+		const { lead, games, updates, dlc } = game, alone = games.length + updates.length + dlc.length === 1, plainly = alone && can(lead) && !lead.installed && lead === games[0];
+		const cover = document.querySelector('#game .cover'); cover.replaceChildren(); cover.classList.toggle('disc', isDisc(lead) && !game.art);
+		if (game.art) { const img = el('img'); img.alt = ''; img.src = coverOf(game.art); cover.append(img); }
+		put($('game-name'), game.title); boxes.clear();
+		const line = (item, name) => {
+			const row = el(can(item) ? 'label' : 'div', 'part'), words = el('span'); words.append(el('span', 'title', name));
+			if (item.installed) { const meta = el('span', 'task-meta'); meta.append(el('span', 'yes', say('installed'))); words.append(meta); }
+			row.append(words, el('span', 'soft', bytes(item.bytes)));
+			if (can(item)) {
+				const box = el('input', 'tick'); box.type = 'checkbox'; box.checked = game.lacks.includes(item); boxes.set(item, box); row.append(box);
+				box.addEventListener('change', () => { if (box.checked && item.type === 'update') for (const one of updates) if (one !== item) boxes.get(one).checked = false; tally(); }); // one update is enough
+			}
+			return row;
+		};
+		const nodes = [...games.map((item) => line(item, kindOf(item))), ...updates.slice(0, 1).map((item) => line(item, kindOf(item)))];
+		if (updates.length > 1) { const more = el('details', 'older'); more.append(el('summary', '', say('olderOnes')), ...updates.slice(1).map((item) => line(item, kindOf(item)))); nodes.push(more); }
+		if (dlc.length) {
+			const head = el('div', 'told'), all = $('game').all = el('button', 'button plain'); all.type = 'button'; head.append(el('h3', '', say('addon')));
+			if (dlc.length > 1 && dlc.some(can)) head.append(all); else $('game').all = null;
+			all.addEventListener('click', () => { const on = !dlc.filter(can).every((item) => boxes.get(item).checked); for (const item of dlc.filter(can)) boxes.get(item).checked = on; tally(); });
+			nodes.push(head, ...dlc.map((item) => line(item, item.title.startsWith(game.title) ? item.title.slice(game.title.length).replace(/^[\s:–—-]+/, '') || item.title : item.title)));
+		} else $('game').all = null;
+		$('game-list').replaceChildren(...(plainly || game.away ? [] : nodes)); $('game-list').hidden = plainly || game.away;
+		const pc = shelf.place === 'pc', missing = !games.length;
+		const word = [game.away && say('inTheApp') + '.', lead.why && say(lead.why) + '.', missing && say(pc ? 'gameNotOnPc' : 'gameNotOnConsole'), missing && !game.there && say('gameFirst'), !game.away && !game.any && !lead.why && say('ps4Here'), game.any && game.full && say('allThere')].filter(Boolean).join(' ');
+		put($('game-say'), word); $('game-say').hidden = !word;
+		$('game-go').parentNode.hidden = !game.any;
+		function tally() {
+			basket = plainly ? [lead] : [...boxes].filter(([, box]) => box.checked).map(([item]) => item);
+			const disc = basket.some((item) => item.way === 'convert') || isDisc(lead) && can(lead), size = bytes(basket.reduce((sum, item) => sum + item.bytes, 0));
+			$('game-facts').replaceChildren(...spans([(game.away || isDisc(lead)) && kindOf(lead), !game.any || plainly ? bytes(lead.bytes) : basket.length ? say('toGo', { n: size }) : say('nothingPicked')]));
+			if ($('game').all) put($('game').all, say(dlc.filter(can).every((item) => boxes.get(item).checked) ? 'none' : 'every'));
+			$('game-go').disabled = $('game-several').disabled = !basket.length; $('game-several').hidden = units().length < 2;
+			put($('game-go'), say(disc ? 'convertInstall' : 'installOn', { n: unitName() }));
+			$('game-first').hidden = !disc; if (disc) put($('game-first'), say(((lastState || {}).library || {}).emulator === false ? 'orderFirst' : 'orderDisc', { n: unitName() }));
+		}
+		tally(); pop($('game')); $('game-close').focus({ preventScroll: true }); $('game-list').scrollTop = 0;
+	}
+	$('game-go').addEventListener('click', () => { $('game').close(); install({}); });
+	$('game-several').addEventListener('click', () => { $('game').close(); where(); });
+	const ROW = 70;
 	function drawGames() {
 		if (tab !== 0 || $('app').hidden) return;
 		const list = $('games'), wide = list.clientWidth >= 620 ? 2 : 1, n = shelf.shown.length, top = list.getBoundingClientRect().top;
@@ -1095,7 +1196,12 @@
 			li.style.cssText = `top:${Math.floor(i / wide) * ROW}px;left:${i % wide * 100 / wide}%;width:calc(${100 / wide}% - ${wide > 1 ? 16 : 0}px)${i % wide ? ';margin-left:16px' : ''}`;
 			li.classList.toggle('start', i < wide);
 			li.setAttribute('aria-setsize', n); li.setAttribute('aria-posinset', i + 1);
-			if (li.box) { li.box.checked = shelf.picked.has(item.id); li.classList.toggle('chosen-row', li.box.checked); }
+			if (li.row) {
+				const on = choosing && shelf.picked.has(item.id); li.classList.toggle('chosen-row', on); li.classList.toggle('not-now', choosing && !li.tick);
+				if (li.tick) li.tick.hidden = !choosing;
+				if (choosing && li.tick) li.row.setAttribute('aria-pressed', on); else li.row.removeAttribute('aria-pressed');
+				li.row.disabled = choosing && !li.tick;
+			}
 			keep.set(item.id, li);
 		}
 		for (const [id, li] of shelf.drawn) if (keep.get(id) !== li) li.remove();
@@ -1118,80 +1224,75 @@
 	}
 	let library = ''; // what the lists are of: when it changes, the rows are made again
 	function showLibrary() {
-		if (tab !== 0) { for (const id of ['goes', 'install-box']) $(id).hidden = true; $('pickers').hidden = tab === 2 && chosen.size > 0 || tab === 3; $('app').style.removeProperty('--dock'); updateSendBox(); return; }
-		$('app').style.setProperty('--dock', $('dock').offsetHeight + 'px');
-		const counts = ((lastState || {}).library || {}).counts || {}, folders = ((lastState || {}).library || {}).folders, pc = shelf.place === 'pc';
-		put($('pc-count'), counts.pc ? String(counts.pc) : ''); put($('console-count'), counts.console ? String(counts.console) : '');
-		for (const place of ['pc', 'console']) { $('place-' + place).setAttribute('aria-pressed', place === shelf.place); $('place-' + place).hidden = searching || place === 'pc' && byTv(); }
-		$('search').hidden = $('search-close').hidden = !searching;
-		$('search-open').hidden = searching || !shelf.items.length;
+		if (tab !== 0) return;
+		const folders = ((lastState || {}).library || {}).folders, pc = shelf.place === 'pc';
+		drawHead();
 		$('search').placeholder = say(pc ? 'searchPc' : 'searchConsole'); $('search').setAttribute('aria-label', $('search').placeholder);
 		$('app').classList.toggle('searching', searching);
 		const now = shelf.read + '/' + shelf.place;
 		if (library !== now) { library = now; for (const li of shelf.drawn.values()) li.remove(); shelf.drawn = new Map(); }
+		const ps4 = !pc && unit().type === 'ps4' && !byTv() && shelf.items.length; $('games-say').hidden = !ps4 && !byTv() || searching; put($('games-say'), say(ps4 ? 'ps4Here' : 'needsPc'));
 		sift(); drawGames();
 		// Why there is nothing, and the one thing to do.
-		const ps4 = !pc && unit().type === 'ps4' && !byTv(), key = shelf.shown.length ? '' : searching && $('search').value.trim() ? 'nothingFound' : !shelf.read ? shelf.failed ? 'gamesFailed' : 'reading' : pc ? folders ? 'noGames' : 'noFolders' : !((lastState || {}).app || {}).canUseFtp ? 'noFtp' : 'noneOnConsole';
+		const key = shelf.shown.length ? '' : searching && $('search').value.trim() ? 'nothingFound' : !shelf.read ? 'reading' : pc ? folders ? 'noGames' : 'noFolders' : !((lastState || {}).app || {}).canUseFtp ? 'noFtp' : 'noneOnConsole';
 		const box = $('games-empty'); box.hidden = !key;
 		if (key) { put(box.firstElementChild, say(key, { n: $('search').value.trim() })); put(box.lastElementChild, key + 'More' in WORDS ? say(key + 'More') : ''); }
-		put($('goes'), byTv() ? say('needsPc') : key || !unitName() ? '' : ps4 ? say('ps4Here') : say(pc ? 'goesTo' : 'alreadyThere', { n: unitName() }));
-		updateInstallBox(); fit(); spare();
+		updateInstallBox();
 	}
-	// The first screen ends between two rows, never through a name: the glass takes what is over.
-	function spare() {
-		const list = $('games'), app = $('app'), had = parseFloat(app.style.getPropertyValue('--spare')) || 0;
-		if (scrollY > 0 || shelf.picked.size || searching || innerWidth >= 1000 || !shelf.shown.length) return;
-		let top = 0; for (let node = list; node; node = node.offsetParent) top += node.offsetTop; // where it will rest, whatever is still moving
-		const room = document.documentElement.clientHeight - $('dock').offsetHeight - top + had, over = Math.round((room - PEEK + ROW) % ROW);
-		if (over !== had) { app.style.setProperty('--spare', over + 'px'); drawGames(); }
+	// The bar at the thumb: where to go, or what to do with what was chosen. The last row ends above it.
+	// When the bar turns into something else, a second quick tap was meant for what stood there before.
+	let turned = -1e4;
+	$('dock').addEventListener('click', (event) => { if (performance.now() - turned < 450) { event.preventDefault(); event.stopPropagation(); } }, true);
+	function drawDock(box, open) {
+		const nav = $('tabs'), away = nav.hidden, shown = !box.hidden;
+		for (const one of [$('install-box'), $('send-box')]) one.hidden = !open || one !== box;
+		nav.hidden = open;
+		if (nav.hidden !== away || open && !shown) turned = performance.now();
+		if (open && !shown) { $('send-result').textContent = ''; move(box, { y: 60, fade: 0 }, 520); } else if (!open && away) move(nav, { y: 24, fade: 0 }, 480);
+		document.documentElement.style.setProperty('--dock', $('dock').offsetHeight + 'px');
 	}
 	function updateInstallBox() {
 		if (tab !== 0) return;
-		const picked = [...shelf.picked.values()], open = picked.length > 0, box = $('install-box');
-		$('pickers').hidden = $('send-box').hidden = true;
-		$('goes').hidden = open || !$('goes').textContent;
-		if (box.hidden === open) { box.hidden = !open; if (open) { const r = box.getBoundingClientRect(); move(box, { y: 70, scale: 0.86, fade: 0 }, 620, `${touched.x - r.left}px 100%`); } }
+		const picked = [...shelf.picked.values()], open = picked.length > 0;
 		if (open) {
-			const discs = picked.some((item) => item.way === 'convert'), kinds = new Set(picked.map((item) => RANK[item.type])), here = shelf.place === 'console';
-			put($('picked'), say(picked.length === 1 ? 'chosenOne' : 'chosen', { n: picked.length, size: bytes(picked.reduce((sum, item) => sum + item.bytes, 0)) }));
+			basket = picked.flatMap((game) => game.lacks);
+			const discs = basket.some((item) => item.way === 'convert'), size = bytes(basket.reduce((sum, item) => sum + item.bytes, 0));
+			put($('picked'), picked.length === 1 ? picked[0].title + ', ' + size : say('chosen', { n: picked.length, size }));
 			$('several').hidden = units().length < 2;
-			put($('install'), say(discs ? 'convertInstall' : 'installOn', { n: unitName(15) }));
-			put($('first'), say(discs ? ((lastState || {}).library || {}).emulator === false ? 'orderFirst' : 'orderDisc' : kinds.size > 1 ? 'orderAll' : here ? 'orderHere' : 'orderOne', { n: unitName() }));
+			put($('install'), say(discs ? 'convertInstall' : 'installOn', { n: unitName() }));
+			$('first').hidden = !discs; if (discs) put($('first'), say(((lastState || {}).library || {}).emulator === false ? 'orderFirst' : 'orderDisc', { n: unitName() }));
 		}
+		drawDock($('install-box'), open);
 	}
-	// The last row ends above whatever the dock holds.
-	new ResizeObserver(() => { if (tab === 0) $('app').style.setProperty('--dock', $('dock').offsetHeight + 'px'); }).observe($('dock'));
-	function stuck() { const on = !$('app').hidden && scrollY > 0 && $('head').getBoundingClientRect().top <= $('mini').offsetHeight + 1; $('head').classList.toggle('stuck', on); $('mini').classList.toggle('on', on); }
+	new ResizeObserver(() => document.documentElement.style.setProperty('--dock', $('dock').offsetHeight + 'px')).observe($('dock'));
+	function stuck() { const on = !$('app').hidden && scrollY > 0 && $('head').getBoundingClientRect().top <= 45; $('head').classList.toggle('stuck', on); $('mini').classList.toggle('on', on); }
 	addEventListener('scroll', () => { stuck(); drawGames(); }, { passive: true });
-	addEventListener('resize', () => { placeThumb(); stuck(); drawGames(); updateInstallBox(); if (tab === 0) spare(); });
+	addEventListener('resize', () => { if (searching) seekTop(); stuck(); drawGames(); });
 	document.querySelector('#app .sheet').addEventListener('scroll', drawGames, { passive: true }); // a wide window scrolls the sheet
-	for (const place of ['pc', 'console']) $('place-' + place).addEventListener('click', () => {
+	function setPlace(place) {
 		if (shelf.place === place) return;
-		const side = place === 'pc' ? -44 : 44;
-		Object.assign(shelf, { place, items: [], read: '' }); shelf.picked.clear();
-		scrollTo(0, Math.min(scrollY, $('head').offsetTop + document.querySelector('#app .sheet').offsetTop));
-		showLibrary(); readShelf(true); move($('panel-0'), { x: side, fade: 0 }, 520);
-	});
-	function search(on) { searching = on; $('search').value = ''; showLibrary(); if (on) $('search').focus({ preventScroll: true }); else $('search-open').focus({ preventScroll: true }); }
+		Object.assign(shelf, { place, items: [], games: [], read: '' }); shelf.picked.clear(); choosing = false;
+		scrollTo(0, 0); showLibrary(); readShelf(true); move($('panel-0'), { x: place === 'pc' ? -32 : 32, fade: 0 }, 480);
+	}
+	// The field goes to the top: what is found is seen over the keyboard.
+	const seekTop = () => scrollTo(0, document.querySelector('#app .sheet').offsetTop - 40);
+	function search(on) { searching = on; $('search').value = ''; showLibrary(); if (on) seekTop(); else scrollTo(0, 0); if (on) $('search').focus({ preventScroll: true }); else $('search-open').focus({ preventScroll: true }); }
 	$('search-open').addEventListener('click', () => search(true));
 	$('search-close').addEventListener('click', () => search(false));
 	$('search').addEventListener('input', showLibrary);
 	$('search').addEventListener('keydown', (event) => { if (event.key === 'Escape') search(false); if (event.key === 'Enter') $('search').blur(); });
-	// With the keyboard up the field goes to the top: what is found is seen over the keys.
-	if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (searching && innerHeight - visualViewport.height * visualViewport.scale > 120) $('head').scrollIntoView(); });
-	for (const box of document.querySelectorAll('dialog.ask')) box.addEventListener('click', (event) => { if (event.target === box || event.target.matches('.leave')) box.close(); }); // beside the sheet, or its own button: not by sending the form, which a page inside another may not do
 	$('unpick').addEventListener('click', () => { shelf.picked.clear(); showLibrary(); });
 
 	// The page sends what was chosen and the console it showed. Where the PC app would ask, the PC answers with the question
 	// instead of doing anything; the page asks it and sends the same again with what was said.
 	async function install(answers, consoles) {
-		const picked = [...shelf.picked.values()].sort((a, b) => RANK[a.type] - RANK[b.type]);
+		const picked = [...basket].sort((a, b) => RANK[a.type] - RANK[b.type]);
 		$('install').disabled = true;
 		const { status, data } = await api('/api/library/install', { place: shelf.place, console: unit().id, consoles, ids: picked.map((item) => item.id), answers }).catch(() => ({ status: 0, data: {} }));
 		$('install').disabled = false;
 		if (status === 409 && data.ask) { ask(data.ask, answers, consoles); return; }
 		if (status !== 202) { tell(busy(status, data) || wrong(data, 'noAnswer')); return; }
-		shelf.picked.clear(); if (searching) search(false); openTab(1); fly($('dock')); result(say('queued', { n: data.queued }));
+		had = lastState.app.queue.length; shelf.picked.clear(); choosing = searching = false; updateInstallBox(); openTab(1); fly($('dock')); put($('live'), say('queued', { n: data.queued })); // the row that arrives shows it
 		refresh();
 	}
 	$('install').addEventListener('click', () => install({}));
@@ -1214,10 +1315,10 @@
 			return row;
 		}));
 		// Another device is at the same game: what it does, then the two ways on. A warning, not a lock.
-		if (question.other) { const list = el('ul'), li = makeOther(question.other); updateOther(li, { ...question.other, title: say('doing_' + question.other.op) }); li.parts.meta.remove(); li.parts.more.remove(); list.append(li); $('ask-choices').append(list); if (!/Tv$/.test(question.other.from)) put($('ask-title'), say('askSameOther')); put($('ask-go'), say(/Tv$/.test(question.other.from) ? 'letItEnd' : 'letItEndOther')); put($('ask-more'), say(asked.more, { n: (unit().name || say('noName')) + ' (' + unit().address + ')' })); $('ask-no').onclick = () => install({ ...answers, [question.id]: 'go' }, consoles); }
+		if (question.other) { const list = el('ul'), li = makeOther(question.other); updateOther(li, question.other); li.parts.row.disabled = true; list.append(li); $('ask-choices').append(list); if (!/Tv$/.test(question.other.from)) put($('ask-title'), say('askSameOther')); put($('ask-go'), say(/Tv$/.test(question.other.from) ? 'letItEnd' : 'letItEndOther')); put($('ask-more'), say(asked.more, { n: (unit().name || say('noName')) + ' (' + unit().address + ')' })); $('ask-no').onclick = () => install({ ...answers, [question.id]: 'go' }, consoles); }
 		$('ask-go').onclick = () => {
 			if (question.other) { $('ask').close(); return; } const said = document.querySelector('#ask-choices :checked').value; $('ask').close(); install({ ...answers, [question.id]: said }, consoles); };
-		$('ask').showModal(); move($('ask-form'), { y: 80, fade: 0 }, 560);
+		pop($('ask'));
 	}
 
 	// ---- Several consoles ----------------------------------------------------------
@@ -1230,47 +1331,17 @@
 	let scope = 'all';
 	// Work on more than one console, of this device or of another: only then is there something to choose between.
 	const apart = () => scope === 'one' || new Set([...(((lastState || {}).app || {}).queue || []), ...(((lastState || {}).others || {}).jobs || [])].map((t) => t.console).filter(Boolean)).size > 1;
-	function drawGroups(queue) {
-		const here = unit().id, all = scope === 'all' || units().length < 2, shown = all ? queue : queue.filter((t) => t.console === here);
-		for (const name of ['all', 'one']) $('scope-' + name).setAttribute('aria-pressed', scope === name);
-		put($('scope-one').firstElementChild, say('onlyOne', { n: unitName(18) || say('noConsole') }));
-		// One choice on several consoles: a line over the groups, with the one way to stop them all.
-		const sets = new Map(); for (const t of all ? queue : []) if (t.set) sets.set(t.set, [...(sets.get(t.set) || []), t]);
-		fillList($('batches'), null, [...sets].filter(([, list]) => list.length > 1).map(([id, list]) => ({ id, title: list[0].title, n: list.length })), (one) => {
-			const li = el('li', 'batch'), words = el('div'), button = el('button', 'button plain', say('cancelAll'));
-			words.append(el('div', 'title', one.title), li.meta = el('div', 'task-meta')); button.addEventListener('click', () => order({ action: 'cancel', set: one.id })); li.append(words, button); return li;
-		}, (li, one) => put(li.meta, say('inSeveral', { n: one.n })));
-		const box = $('groups');
-		for (const group of [...box.children]) if (!units().some((one) => one.id === group.dataset.of)) group.remove();
-		for (const one of units()) {
-			let group = box.querySelector(`[data-of="${one.id}"]`); const mine = shown.filter((t) => t.console === one.id);
-			if (!group && !mine.length) continue;
-			if (!group) {
-				group = el('div'); group.dataset.of = one.id;
-				const head = el('div', 'unit'), words = el('div'), button = el('button', 'button plain');
-				button.addEventListener('click', () => order({ action: (units().find((u) => u.id === one.id) || {}).paused ? 'resume' : 'pause', console: one.id }));
-				words.append(el('h3', '', one.name || say('noName')), ...spans(known(one), 'soft')); head.append(words, button); group.append(head, el('ul', 'rows')); box.append(group);
-			}
-			group.hidden = !mine.length; group.firstChild.hidden = !all; put(group.querySelector('.unit .button'), say(one.paused ? 'resume' : 'pause'));
-			fillList(group.lastChild, null, mine, makeTask, updateTask);
-		}
-	}
-	for (const name of ['all', 'one']) $('scope-' + name).addEventListener('click', () => { scope = name; if (lastState) render(lastState); });
-
 	// What other devices do on the console, as each wrote it there: read, never commanded. Its text is only ever text.
 	function makeOther(job) {
-		const li = el('li'), words = el('div'), p = li.parts = { lamp: el('span', 'lamp'), title: el('div', 'title'), meta: el('div', 'task-meta'), more: el('div', 'task-meta'), progress: el('div', 'progress'), bar: bar(), percent: el('b') };
-		words.append(p.title, p.meta, p.more); p.progress.append(p.bar, p.percent); li.append(p.lamp, words, p.progress); return li;
+		const li = makeRow(job.id); li.parts.steps.remove(); li.parts.acts.remove(); return li;
 	}
 	function updateOther(li, job) {
-		const p = li.parts, one = units().find((u) => u.id === job.console), many = scope === 'all' && apart() && tab === 1;
-		li.className = `task state-${job.state}${job.state === 'running' ? ' moving' : job.state === 'error' ? ' failed' : ''}`;
-		p.lamp.className = 'lamp' + (['running', 'done'].includes(job.state) ? ' on' : job.state === 'error' ? ' no' : '');
-		put(p.title, job.title);
-		const what = job.state === 'running' ? say('doing_' + job.op) : job.state === 'silent' ? say('silent' + job.from) : job.state === 'done' ? say('did_' + job.op) : say('failed', { n: own(job.message) });
-		const state = el('span', 'state', what), more = [...(many && one ? [one.name || say('noName'), ...known(one)] : []), job.state === 'silent' ? say('stoppedAt', { n: job.percent }) : ''];
-		p.meta.replaceChildren(state, ...spans([say('from' + job.from)])); p.more.replaceChildren(...spans(more));
-		p.progress.hidden = job.state !== 'running'; p.bar.set(job.percent, job.title); put(p.percent, Math.round(job.percent) + '%');
+		const one = whereIs(job.console), now = ['running', 'silent'].includes(job.state);
+		const what = job.state === 'running' ? say('doing_' + job.op) : job.state === 'silent' ? say('silent' + job.from) : job.state === 'done' ? say('did_' + job.op) : say('error');
+		updateRow(li, job.id, `state-${job.state}${job.state === 'running' ? ' moving' : job.state === 'error' ? ' failed' : ''}`, ['running', 'done'].includes(job.state) ? ' on' : job.state === 'error' ? ' no' : '', job.title,
+			[what, job.state === 'running' ? Math.round(job.percent) + '%' : ''],
+			own(job.message || ''),
+			[say('from' + job.from), ...(one ? [one.name || say('noName'), ...known(one)] : []), job.state === 'silent' ? say('stoppedAt', { n: job.percent }) : '', now ? say('elsewhereMore') : '']);
 	}
 	function drawOthers(others) {
 		const jobs = ((others || {}).jobs || []).filter((job) => scope === 'all' || job.console === unit().id), now = jobs.filter((job) => ['running', 'silent'].includes(job.state)), past = jobs.filter((job) => !now.includes(job));
@@ -1280,8 +1351,14 @@
 		$('others-last').hidden = !past.length; put($('others-unsure'), unsure.join(' ')); $('others-unsure').hidden = !unsure.length;
 	}
 
-	$('others-clear').addEventListener('click', () => act('/api/others', { action: 'clear' }).then(refresh));
-
+	// A sheet comes up under the finger: a second quick tap was meant for what was there before. A tap beside it closes it.
+	function pop(node) { node.since = performance.now(); node.showModal(); move(node.firstElementChild, { y: 80, fade: 0 }, 560); }
+	for (const node of document.querySelectorAll('dialog.ask')) node.addEventListener('click', (event) => { if (performance.now() - node.since < 450) { event.preventDefault(); event.stopPropagation(); } else if (event.target === node || event.target.matches('.leave')) node.close(); }, true); // or its own button: not by sending the form, which a page inside another may not do
+	function choose(title, more, rows, then) {
+		put($('which-title'), title); put($('which-more'), more); $('which-more').hidden = !more;
+		for (const row of rows) row.box.addEventListener('click', () => { $('which').close(); then(row.box.value); });
+		$('which-list').replaceChildren(...rows); pop($('which'));
+	}
 	// The rows of both sheets: the console, what is known of it, and a circle only where it can be chosen.
 	function consoleRow(one, kind, facts, why, on) {
 		const row = el(why && kind === 'checkbox' ? 'div' : 'label', 'choice' + (why && kind === 'checkbox' ? ' no' : '')), words = el('span'), meta = el('span', 'task-meta'), more = el('span', 'task-meta');
@@ -1292,18 +1369,14 @@
 		if (!why || kind === 'radio') { const box = row.box = el('input', 'tick'); box.type = kind; box.name = kind; box.value = one.id; box.checked = on; row.append(box); }
 		return row;
 	}
-	for (const button of document.querySelectorAll('.which')) button.addEventListener('click', () => {
-		$('which-list').replaceChildren(...units().map((one) => {
-			const row = consoleRow(one, 'radio', one.on ? spans([say('answers')], 'yes') : [], one.on ? '' : say('isOff'), one.id === unit().id);
-			row.box.addEventListener('click', () => { $('which').close(); if (one.id !== unit().id) act('/api/console', { id: one.id }).then(refresh); }); return row;
-		}));
-		$('which').showModal(); move($('which').firstElementChild, { y: 80, fade: 0 }, 560);
-	});
-	$('several').addEventListener('click', async () => {
-		const picked = [...shelf.picked.values()], first = picked[0], { status, data } = await api('/api/library/check', { ids: picked.map((item) => item.id) }).catch(() => ({ status: 0, data: {} }));
+	for (const button of document.querySelectorAll('.which:not(#list-name)')) button.addEventListener('click', () => choose(say('whichTitle'), say('whichMore'),
+		units().map((one) => consoleRow(one, 'radio', one.on ? spans([say('answers')], 'yes') : [], one.on ? '' : say('isOff'), one.id === unit().id)),
+		(id) => { if (id !== unit().id) act('/api/console', { id }).then(refresh); }));
+	async function where() {
+		const picked = basket, first = picked[0], { status, data } = await api('/api/library/check', { ids: picked.map((item) => item.id) }).catch(() => ({ status: 0, data: {} }));
 		if (status !== 200) { tell(busy(status, data) || wrong(data, 'noAnswer')); return; }
 		const art = document.querySelector('#where .cover'); art.replaceChildren(); art.classList.toggle('disc', !first.cover);
-		if (first.cover) { const img = el('img'); img.alt = ''; img.src = '/api/library/cover?id=' + encodeURIComponent(first.id) + '&v=' + first.cover; art.append(img); }
+		if (first.cover) { const img = el('img'); img.alt = ''; img.src = coverOf(first); art.append(img); }
 		put($('where-game'), first.title); $('where-facts').replaceChildren(...spans([picked.length > 1 ? say('packages', { n: picked.length }) : say(first.type), bytes(picked.reduce((sum, item) => sum + item.bytes, 0))]));
 		const go = () => { const n = $('where').querySelectorAll('input:checked').length, only = data.consoles.find((c) => c.id === ($('where').querySelector('input:checked') || {}).value); $('where-go').disabled = !n; put($('where-go'), n === 1 ? say('installOn', { n: only.name || say('noName') }) : say('installOnN', { n })); };
 		$('where-list').replaceChildren(...data.consoles.map((one) => {
@@ -1312,8 +1385,10 @@
 			const row = consoleRow(one, 'checkbox', facts, why, one.picked); if (row.box) row.box.addEventListener('change', go); return row;
 		}));
 		$('where-go').onclick = () => { const to = [...$('where').querySelectorAll('input:checked')].map((box) => box.value); $('where').close(); install({}, to); };
-		go(); $('where').showModal(); move($('where').firstElementChild, { y: 80, fade: 0 }, 560);
-	});
+		go(); pop($('where'));
+	}
+	$('several').addEventListener('click', where);
+	$('others-clear').addEventListener('click', () => act('/api/others', { action: 'clear' }).then(refresh));
 
 	// ---- Captures ------------------------------------------------------------------
 	// The list comes once, newest first. A small picture is asked for only when its place comes on the screen, two at a time.
@@ -1339,6 +1414,7 @@
 		const key = unit().id + '/' + ((lastState.captures || {}).rev || 0);
 		if (tab !== 3 || !allowed() || album.read === key || album.reading) return;
 		if (album.of !== unit().id) { Object.assign(album, { of: unit().id, items: [], read: '', drawn: '', failed: false }); showCaptures(); } // another console's are not shown under this one's name
+		if (album.of !== unit().id) { Object.assign(album, { of: unit().id, items: [], read: '', drawn: '', failed: false }); showCaptures(); } // another console's are not shown under this one's name
 		album.reading = true; const { status, data } = await api('/api/captures?console=' + unit().id).catch(() => ({ status: 0, data: {} })); album.reading = false;
 		if (status !== 200) { album.failed = true; album.items = []; album.drawn = ''; showCaptures(); return; }
 		album.failed = false; album.read = key; album.items = data.items; album.drawn = ''; showCaptures();
@@ -1346,16 +1422,12 @@
 	const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 7.2v9.6l8-4.8z"/></svg>';
 	function showCaptures() {
 		if (tab !== 3) return;
-		const ps5 = unit().type === 'ps5', off = !allowed(), count = (kind) => album.items.filter((one) => one.kind === kind).length;
+		const ps5 = unit().type === 'ps5', off = !allowed();
 		if (ps5) album.kind = 'all';
 		const key = off ? 'capturesOff' : album.read ? album.items.length ? '' : 'noCaptures' : album.failed ? 'capturesFailed' : 'readingCaptures';
-		$('app').style.setProperty('--dock', $('dock').offsetHeight + 'px');
-		$('kinds').hidden = off; for (const kind of ['all', 'photo', 'video']) { const node = $('kind-' + kind); node.setAttribute('aria-pressed', album.kind === kind); node.hidden = ps5; put(node.lastElementChild, String(kind === 'all' ? album.items.length : count(kind))); }
-		if (ps5) { $('kind-photo').hidden = false; $('kind-photo').setAttribute('aria-pressed', true); } // nothing else to choose from there
 		$('captures-empty').hidden = !key; if (key) { put($('captures-empty').firstElementChild, say(key)); put($('captures-empty').lastElementChild, !(key + 'More' in WORDS) ? '' : say(key + 'More', { n: (lastState.captures || {}).device || '' })); }
 		$('captures-say').hidden = !ps5 || off; put($('captures-say'), say('ps5Captures'));
-		$('goes').hidden = off; put($('goes'), say(ps5 ? 'ps5Originals' : 'capturesHere'));
-		const now = off ? 'off' : album.read + album.kind; if (album.drawn === now) { fit(); return; } album.drawn = now;
+		const now = off ? 'off' : album.read + album.kind; if (album.drawn === now) return; album.drawn = now;
 		album.shown = off ? [] : album.items.filter((one) => album.kind === 'all' || one.kind === album.kind);
 		// Under its game and its day, newest first: the same game on another day is another heading.
 		const days = new Map(); for (const one of album.shown) { const day = dayOf(one.time), at = day + '/' + (one.game || ''); if (!days.has(at)) days.set(at, { day, game: one.game, list: [] }); days.get(at).list.push(one); }
@@ -1364,20 +1436,13 @@
 			const head = el('div', 'day'), grid = el('div', 'shots'); head.append(el('h3', '', game || (ps5 ? day : say('noGame')))); if (!ps5) head.append(el('span', 'soft', day));
 			grid.append(...list.map((one) => {
 				const node = el('button', 'shot'); node.type = 'button'; node.setAttribute('aria-label', [say(one.kind), one.game, day, clock(one.time)].filter(Boolean).join(', '));
-				if (one.kind === 'video') { node.insertAdjacentHTML('beforeend', PLAY); node.append(el('span', '', say('video'))); } else { node.want = '/api/captures/small?id=' + encodeURIComponent(one.id); eye.observe(node); }
+				if (one.kind === 'video') { node.insertAdjacentHTML('beforeend', PLAY); } else { node.want = '/api/captures/small?id=' + encodeURIComponent(one.id); eye.observe(node); }
 				node.addEventListener('click', () => view(album.shown.indexOf(one))); return node;
 			}));
 			nodes.push(head, grid);
 		}
-		$('captures').replaceChildren(...nodes); fit(); $('app').style.setProperty('--spare', '0px'); setTimeout(evenOut, 0);
+		$('captures').replaceChildren(...nodes); drawHead();
 	}
-	// The first screen ends under a row of pictures: the glass takes what is over.
-	function evenOut() {
-		if (tab !== 3 || scrollY > 0 || !album.shown.length) return;
-		const top = $('captures').offsetTop + document.querySelector('#panel-3').offsetTop + document.querySelector('#app .sheet').offsetTop - (parseFloat($('app').style.getPropertyValue('--spare')) || 0), end = document.documentElement.clientHeight - $('dock').offsetHeight;
-		const ends = [...document.querySelectorAll('.shot')].slice(0, 12).map((node) => top + node.offsetTop - $('captures').offsetTop + node.offsetHeight + 9).filter((y) => y <= end); $('app').style.setProperty('--spare', (ends.length ? end - Math.max(...ends) : 0) + 'px');
-	}
-	for (const kind of ['all', 'photo', 'video']) $('kind-' + kind).addEventListener('click', () => { album.kind = kind; showCaptures(); });
 	$('reread').addEventListener('click', () => { album.read = ''; readCaptures(); });
 
 	// One, whole. The lights around it are the picture itself: the small one stands there while the whole one comes.
@@ -1397,7 +1462,7 @@
 		if (!$('viewer').open) $('viewer').showModal();
 		put($('viewer-game'), one.game || say(one.kind)); $('viewer-facts').replaceChildren(...spans([dayOf(one.time) + ', ' + clock(one.time), bytes(one.bytes)]));
 		put($('viewer-prev'), say('prev')); put($('viewer-next'), say('next')); $('viewer-prev').disabled = at === 0; $('viewer-next').disabled = at === album.shown.length - 1; put($('viewer-at'), say('placeOf', { n: at + 1, of: album.shown.length }));
-		put($('viewer-save'), say('saveHere')); put($('viewer-note'), say('savesHere'));
+		put($('viewer-save'), say('saveHere')); put($('viewer-note'), say(unit().type === 'ps5' ? 'ps5Originals' : 'savesHere'));
 		$('play').hidden = !video; $('viewer').classList.toggle('is-video', video);
 		const url = '/api/captures/file?id=' + encodeURIComponent(one.id), canvas = document.querySelector('.picture canvas'); canvas.width = canvas.width;
 		$('viewer-save').href = url + '&save=1'; $('viewer-save').download = one.name || '';
@@ -1434,20 +1499,14 @@
 	$('viewer-prev').addEventListener('click', () => view(at - 1)); $('viewer-next').addEventListener('click', () => view(at + 1)); $('viewer-close').addEventListener('click', () => $('viewer').close());
 
 	function updateSendBox() {
-		if (tab !== 2) { $('send-box').hidden = true; $('app').classList.remove('choosing'); return; }
-		const picked = ((lastState && lastState.uploads) || []).filter((u) => chosen.has(u.id)), open = picked.length > 0, box = $('send-box'), app = (lastState && lastState.app) || {};
-		if (box.hidden === open) {
-			box.hidden = !open;
-			$('pickers').hidden = open;
-			$('app').classList.toggle('choosing', open);
-			if (open) { $('send-result').textContent = ''; const r = box.getBoundingClientRect(); move(box, { y: 70, scale: 0.86, fade: 0 }, 620, `${touched.x - r.left}px 100%`); }
-			else move($('pickers'), { y: 30, scale: 0.94, fade: 0 }, 520);
-		}
+		if (tab === 0) return; // the dock is the library's
+		const picked = tab !== (byTv() ? 1 : 2) ? [] : ((lastState && lastState.uploads) || []).filter((u) => chosen.has(u.id)), open = picked.length > 0, app = (lastState && lastState.app) || {};
+		drawDock($('send-box'), open); drawHead();
 		if (!open) return;
 		const size = bytes(picked.reduce((sum, u) => sum + u.bytes, 0)), can = picked.every((u) => u.hasPkg);
-		put($('chosen'), say(picked.length === 1 ? 'chosenOne' : 'chosen', { n: picked.length, size }));
-		$('send-install').disabled = !can;
-		$('send-ftp').disabled = !app.canUseFtp;
+		put($('chosen'), picked.length === 1 ? picked[0].name : say('chosen', { n: picked.length, size }));
+		put($('send-install'), say('installOn', { n: unitName() })); $('send-install').disabled = !can;
+		$('by-ftp').disabled = !app.canUseFtp;
 		const why = [can ? '' : say('onlyPkg'), app.canUseFtp ? '' : say('noFtp')].filter(Boolean).join(' ');
 		put($('why-not'), why); $('why-not').hidden = !why;
 	}
@@ -1488,12 +1547,14 @@
 		sendingOff = true;
 		const { status, data } = await api('/api/send', body).catch(() => ({ status: 0, data: { error: say('sayLost') } }));
 		sendingOff = false;
-		if (status === 202) { chosen.clear(); updateSendBox(); openTab(1); fly($('dock')); }
-		result(status === 202 ? say('queued', { n: data.queued }) : (busy(status, data) || wrong(data, 'notSent')), status !== 202);
+		if (status === 202) { had = lastState.app.queue.length; chosen.clear(); updateSendBox(); openTab(1); fly($('dock')); }
+		if (status === 202) put($('live'), say('queued', { n: data.queued })); else result((busy(status, data) || wrong(data, 'notSent')), true);
 		refresh();
 	}
 	$('send-install').addEventListener('click', () => send('install'));
-	$('send-ftp').addEventListener('click', () => send('ftp'));
+	$('ftp').addEventListener('close', () => { if ($('ftp').returnValue === 'go') send('ftp'); });
+	$('by-ftp').addEventListener('click', () => { $('ftp').returnValue = ''; pop($('ftp')); });
+	$('unchoose').addEventListener('click', () => { chosen.clear(); render(lastState); });
 	$('ftp-dir').addEventListener('input', () => { ftpDirTouched = true; });
 
 	// ---- Sending from this phone -------------------------------------------------
@@ -1519,8 +1580,7 @@
 			xhr.setRequestHeader('X-OrbisLink-CSRF', csrf);
 			xhr.upload.onprogress = (event) => {
 				if (!event.lengthComputable) return;
-				const percent = event.total ? 100 * event.loaded / event.total : 100;
-				row.set(percent);
+				const percent = 100 * event.loaded / event.total;
 				put(row.meta, percent < 100 ? say('sending') + ', ' + bytes(file.size) : say('saySaving'));
 				if (upload) { upload.percent = percent; upload.moved = performance.now(); now(); }
 			};
@@ -1532,7 +1592,6 @@
 				if (xhr.status !== 201) { fail(busy(xhr.status, data) || say('failed', { n: own(data.error) || xhr.status })); return; }
 				row.li.className = 'task quick state-completed';
 				row.meta.textContent = (data.renamed ? say('arrivedAs', { n: data.name }) : say('arrived')) + ', ' + bytes(data.bytes);
-				row.progress.hidden = true;
 				if (!many) field.ripple(0.5, 0, 'ok');
 				// It is in the list below by now: the row has said what it had to.
 				setTimeout(() => { if (many) { row.li.remove(); return; } const gone = () => { row.li.remove(); if (lastState) render(lastState); }; const out = !calm.matches && row.li.offsetParent && row.li.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }); if (out) out.onfinish = gone; else gone(); }, data.renamed ? 8000 : 2600);
@@ -1541,18 +1600,16 @@
 			xhr.send(file);
 		});
 	}
-	function fell(row, text) { row.progress.hidden = true; row.meta.textContent = text; row.li.className = 'task quick failed'; row.lamp.className = 'lamp no'; }
+	function fell(row, text) { row.meta.textContent = text; row.li.className = 'task quick failed'; row.lamp.className = 'lamp no'; }
 
 	function transferRow(name, size) {
-		const li = el('li', 'task quick'), words = el('div'), progress = el('div', 'progress'), line = bar(), lamp = el('span', 'lamp'), meta = el('div', 'task-meta', say('waiting') + ', ' + bytes(size)), percent = el('b', '', '0%');
+		const li = el('li', 'task quick'), words = el('div'), lamp = el('span', 'lamp'), meta = el('div', 'task-meta', say('waiting') + ', ' + bytes(size));
 		words.append(el('div', 'title', name), meta);
-		progress.append(line, percent);
-		li.append(lamp, words, progress);
-		line.set(0, name);
+		li.append(lamp, words);
 		$('transfers').prepend(li);
 		$('uploads-empty').hidden = true;
 		if (!crowd) move(li, { y: 60, fade: 0 });
-		return { li, meta, lamp, progress, set: (p) => { line.set(p, name); percent.textContent = Math.round(p) + '%'; } };
+		return { li, meta, lamp };
 	}
 
 	async function uploadAll(files, folder) {
@@ -1589,9 +1646,8 @@
 		event.target.value = '';
 		if (!files.length) return;
 		if (upload || soon) result(say('goesNext'));
-		openTab(byTv() ? 1 : 2);
+		if (tab !== (byTv() ? 1 : 2)) openTab(byTv() ? 1 : 2);
 		soon += files.length;
-		fit();
 		now();
 		fly(event.target.parentNode);
 		// One set after the other: the glass tells of one file, and the PC has few places.

@@ -7,11 +7,11 @@
 	--side: max(20px, env(safe-area-inset-left), env(safe-area-inset-right)); --type: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 	--spring: cubic-bezier(.3, 1.4, .5, 1);
 	/* Clear of the home indicator and of a browser bar that floats over the page. */
-	--foot: max(18px, calc(env(safe-area-inset-bottom) + 8px));
-	--dock: calc(120px + var(--foot));
+	--foot: max(10px, env(safe-area-inset-bottom));
+	--dock: calc(62px + var(--foot)); /* app.js keeps it true */
 }
 * { box-sizing: border-box; }
-html { background: var(--room); color: var(--text); font: 16px/1.4 var(--type); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+html { overscroll-behavior: none; scroll-padding: calc(112px + env(safe-area-inset-top)) 0 calc(var(--dock) + 16px); background: var(--room); color: var(--text); font: 16px/1.4 var(--type); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 body, h1, h2, p, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
 i { font-style: normal; }
@@ -19,7 +19,7 @@ i { font-style: normal; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: clip; clip-path: inset(50%); }
 .soft { color: var(--soft); font-size: 15px; }
 #status-more, #pause-reason { white-space: pre-line; } /* one way to turn an installer on per line */
-.note { color: var(--quiet); font-size: 13px; }
+.note { color: var(--quiet); font-size: 14px; }
 .error { color: var(--bad); font-size: 15px; font-weight: 500; min-height: 1.4em; }
 :focus-visible { outline: 3px solid #F2F4FF; outline-offset: 3px; }
 .button:has(input:focus-visible) { outline: 3px solid #F2F4FF; outline-offset: 3px; }
@@ -34,7 +34,7 @@ i { font-style: normal; }
 .brand { justify-content: flex-start; align-items: center; font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
 .stage { position: relative; height: clamp(196px, 30vh, 280px); height: clamp(196px, 30svh, 280px); }
 #field { position: absolute; inset: 0; width: 100%; height: 100%; }
-.services { display: grid; grid-template-columns: repeat(3, minmax(0, var(--col, 1fr))); justify-content: center; padding: 2px var(--side) 20px; text-align: center; }
+.services { display: grid; grid-template-columns: repeat(3, minmax(0, var(--col, 1fr))); justify-content: center; padding: 2px var(--side) 0; text-align: center; }
 .services b { display: block; font-size: 14px; font-weight: 600; }
 .services span { display: block; font-size: 13px; color: var(--soft); }
 .services .unavailable span { color: #F2D194; }
@@ -43,20 +43,16 @@ i { font-style: normal; }
 .now, .task-meta, #notice, #send-result { overflow-wrap: anywhere; }
 
 /* The sheet. */
-@media (max-width: 999px) { .roomy .stage { height: clamp(196px, 38vh, 380px); height: clamp(196px, 38svh, 380px); } }
 .sheet {
-	position: relative; flex: 1; padding: 16px var(--side) var(--dock); border-radius: 30px 30px 0 0;
+	position: relative; flex: 1; padding: 10px var(--side) calc(var(--dock) + 24px); border-radius: 30px 30px 0 0;
 	background: linear-gradient(#1A1636, #120F2A 420px); box-shadow: 0 -20px 50px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(196, 184, 255, .3);
 }
-.now { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 10px; min-height: 48px; }
+.now { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 0 var(--side); margin: 14px 0 18px; }
 .now > div { min-width: 0; }
-html { scroll-padding-bottom: 130px; }
-html:has(.choosing) { scroll-padding-bottom: 320px; }
-html:has(.library) { scroll-padding-top: 130px; }
+.now h2 { font-size: 20px; }
+.now p { margin-top: 1px; }
 h1, h2, .soft, .note { text-wrap: balance; }
-/* Its first line is level with the button beside it. */
-h2 { padding-top: calc(23px - .625em); font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -.015em; }
-.now p { margin-top: 3px; }
+h2 { font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -.015em; }
 
 .button {
 	position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; min-height: 46px; padding: 0 18px; border: 0; border-radius: 23px;
@@ -71,23 +67,38 @@ h2 { padding-top: calc(23px - .625em); font-size: 22px; line-height: 1.25; font-
 .button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
 .button input::file-selector-button { cursor: pointer; }
 
-.tabs { position: relative; display: grid; grid-auto-flow: column; grid-template-columns: repeat(var(--tabs, 3), auto); padding: 3px; border-radius: 25px; background: var(--sunk); }
-.tabs button { position: relative; min-height: 44px; padding: 0; white-space: nowrap; border: 0; border-radius: 22px; background: none; color: var(--soft); font: 600 15px/1 var(--type); cursor: pointer; touch-action: manipulation; }
-.tabs button[aria-selected=true] { color: var(--text); }
-.tabs i { display: inline-block; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--quiet); }
-.thumb { position: absolute; top: 3px; bottom: 3px; left: 0; width: var(--wide, 33%); border-radius: 22px; background: var(--lift); box-shadow: inset 0 1px 0 rgba(196, 184, 255, .22), 0 4px 12px rgba(0, 0, 0, .4); transition: transform .5s var(--spring); }
-.panel { position: relative; padding-top: 6px; }
-.empty { color: var(--soft); padding: 22px 0; max-width: 34ch; }
+/* Pausing, as on a tape deck. */
+#pause { min-width: 48px; min-height: 48px; padding: 0 12px; gap: 6px; border-radius: 24px; }
+#pause svg, .round svg { width: 24px; height: 24px; fill: none; stroke: var(--text); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#pause span:empty { display: none; }
+#pause span { padding-right: 6px; }
+#pause.plain { background: none; padding: 0; justify-content: flex-end; }
+#pause.plain svg { stroke: var(--soft); }
+#pause.held { background: var(--warn); color: #0B0919; }
+#pause.held svg { stroke: #0B0919; fill: #0B0919; }
+.panel { position: relative; }
+.empty { color: var(--soft); padding: 8px 0 16px; max-width: 34ch; }
 
-/* Rows. One light each: hollow waits, full is lit, a cross is a no. */
+/* Rows. One light each: hollow waits, full is lit, a cross is a no. The row is one button; what it opens is under it. */
 .rows { position: relative; }
-.task, .pick { position: relative; display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 14px; align-items: center; padding: 10px 0; min-height: 68px; }
-.rows li + li, .rows:not(:empty) + .rows:not(:empty) { box-shadow: 0 -1px 0 var(--line); }
+.row, .task.quick, .pick { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 16px; align-items: center; width: 100%; min-height: 68px; padding: 12px 0; }
+.row { border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.row > span { display: block; }
+.row .title { display: block; }
+.row > .lamp { align-self: start; margin-top: 5px; }
+.row:disabled { cursor: default; }
+.row:disabled .chev { display: none; }
+.rows li + li { box-shadow: 0 -1px 0 var(--line); }
+.chev { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--edge); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .4s var(--spring); }
+.open .chev { transform: rotate(180deg); }
+.more { display: grid; gap: 16px; padding: 0 0 20px 28px; }
+.more .task-meta { margin: 0; row-gap: 4px; }
+.message { color: var(--soft); font-size: 15px; text-wrap: pretty; }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.acts .button { font-size: 15px; }
+.pick .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .title { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.task-meta { display: flex; flex-wrap: wrap; column-gap: 12px; margin-top: 2px; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
-.pace { display: inline-flex; gap: 12px; white-space: nowrap; }
-.pace span:first-child { min-width: 5.6em; }
-.task-meta .state { color: var(--text); font-weight: 500; }
+.task-meta { display: flex; flex-wrap: wrap; column-gap: 14px; margin-top: 2px; font-size: 15px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .task-meta:empty { display: none; }
 .lamp { position: relative; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--edge); color: var(--edge); }
 .lamp.on { border: 0; background: currentColor; box-shadow: 0 0 10px -1px currentColor; }
@@ -98,144 +109,99 @@ h2 { padding-top: calc(23px - .625em); font-size: 22px; line-height: 1.25; font-
 .state-installing .lamp { color: var(--violet); }
 .state-completed .lamp { color: var(--ok); }
 .state-error .lamp, .failed .lamp { color: var(--bad); border-color: currentColor; }
-.state-error .message, .failed .task-meta { color: #F7B2C0; }
+.state-error .message, .quick.failed .task-meta { color: #F7B2C0; }
 .is-paused .lamp { color: var(--warn); }
 .moving .lamp { animation: breathe 1.6s ease-in-out infinite alternate; }
 @keyframes breathe { to { opacity: .45; } }
-.active { padding: 4px 0 14px; }
-.active > div:not(.progress, .steps) { display: contents; }
-.active > .lamp { grid-area: 1 / 1; }
-.active .title { grid-area: 1 / 2; }
-.active > .button { grid-area: 1 / 3; }
-.active .task-meta { grid-column: 2 / -1; }
-.active .title { font-size: 19px; letter-spacing: -.01em; }
-.progress { display: flex; align-items: center; gap: 12px; margin-top: 8px; grid-column: 2 / -1; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.progress b { min-width: 4ch; text-align: right; font-weight: 600; }
-.bar { flex: 1; height: 6px; overflow: hidden; background: #4A4572; -webkit-mask: radial-gradient(circle at 3px 3px, #000 2.4px, transparent 3px) 0 0 / 8px 6px; mask: radial-gradient(circle at 3px 3px, #000 2.4px, transparent 3px) 0 0 / 8px 6px; }
-.bar span { display: block; height: 100%; background: var(--cyan); transform: scaleX(0); transform-origin: 0 0; transition: transform 1s linear; }
-.quick .bar span { transition-duration: .25s; }
-.is-paused .bar span { background: var(--warn); }
-.failed .bar span { background: var(--bad); }
 .pick { grid-template-columns: 28px minmax(0, 1fr); cursor: pointer; }
 .pick input { appearance: none; -webkit-appearance: none; width: 28px; height: 28px; margin: 0; border: 2px solid var(--edge); border-radius: 50%; background: center / 16px no-repeat; cursor: pointer; transition: transform .4s var(--spring); }
-.pick input:checked, .tick:checked { border-color: var(--violet); background-color: var(--violet); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5 6.5 12 13 4.5' fill='none' stroke='%230B0919' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.pick input:checked, .tick:checked, .chosen-row .tick { border-color: var(--violet); background-color: var(--violet); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5 6.5 12 13 4.5' fill='none' stroke='%230B0919' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 
-/* The library. Its glass is low, so that the shelf has the room; tabs, places and search stay at the top while it scrolls. */
-.library:not(.roomy) .stage { height: calc(112px + var(--spare, 0px)); }
-.library .services { padding-bottom: 14px; }
-#app .head { position: sticky; top: 0; z-index: 1; margin: 0 calc(-1 * var(--side)); padding: 0 var(--side) 8px; }
-#app .head.stuck { top: calc(44px + env(safe-area-inset-top)); padding-top: 4px; background: #15112F; box-shadow: 0 1px 0 var(--line), 0 12px 24px rgba(8, 6, 20, .6); }
-.places { display: flex; align-items: center; gap: 22px; height: 46px; margin-top: 14px; }
-/* The first cover is as far from the search as the search is from the tabs. */
-#app.library .panel { padding-top: 0; }
-.library .games { margin-top: -4px; }
-.places button:not(.button, .round) { position: relative; top: 1px; } /* its capitals are level with the search and the tabs */
-.places button:not(.button) { flex: none; min-height: 46px; padding: 0; border: 0; background: none; color: var(--quiet); font: 600 17px/46px var(--type); letter-spacing: -.005em; cursor: pointer; touch-action: manipulation; }
-.places button[aria-pressed=true] { color: var(--text); }
-.places i { font-weight: 500; font-size: 15px; line-height: 0; font-variant-numeric: tabular-nums; color: var(--quiet); }
-.places .round { display: grid; place-items: center; width: 46px; margin-left: auto; border-radius: 23px; background: var(--lift) !important; }
-.round svg { width: 22px; height: 22px; fill: none; stroke: var(--text); stroke-width: 2.2; stroke-linecap: round; }
-#search { flex: 1; min-width: 0; height: 46px; padding: 0 18px; border: 1px solid var(--edge); border-radius: 23px; background: var(--sunk); color: var(--text); font: 16px var(--type); appearance: none; -webkit-appearance: none; }
+/* The line over every list: its name, and one thing to do. It stays while the list goes under it. */
+.head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; margin: 0 calc(-1 * var(--side)); padding: 2px var(--side) 6px; }
+.head.stuck { top: calc(44px + env(safe-area-inset-top)); background: #15112F; box-shadow: 0 1px 0 var(--line), 0 12px 24px rgba(8, 6, 20, .6); }
+.head h2 { flex: 1; min-width: 0; }
+#choose { min-height: 48px; }
+.head .which { margin: 0; min-height: 48px; }
+.head .which span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.which:disabled { cursor: default; }
+.which:disabled .chev { display: none; }
+.head .round { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 24px; background: var(--lift); cursor: pointer; touch-action: manipulation; }
+.lit { color: #0B0919; background: linear-gradient(#AE9CFF, #9C86FF 45%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45); }
+.say { padding: 0 0 16px; text-wrap: pretty; }
+#search { flex: 1; min-width: 0; height: 48px; padding: 0 18px; border: 1px solid var(--edge); border-radius: 23px; background: var(--sunk); color: var(--text); font: 16px var(--type); appearance: none; -webkit-appearance: none; }
 #search::placeholder { color: var(--quiet); }
 #search::-webkit-search-cancel-button { display: none; }
-.places .button { margin-left: -10px; }
 .searching .sheet { min-height: 100vh; min-height: 100dvh; }
 
 /* Every row has the same height, so that only the ones in sight are drawn (app.js). */
-.games { position: relative; --row: 80px; }
+.games { position: relative; --row: 70px; }
 .games li { position: absolute; left: 0; width: 100%; height: var(--row); box-shadow: 0 -1px 0 var(--line); }
 .games li.start { box-shadow: none; }
-.game { display: grid; grid-template-columns: 60px minmax(0, 1fr) 28px; column-gap: 14px; align-items: center; height: 100%; cursor: pointer; }
-.game .title { display: block; line-height: 1.25; text-wrap: balance; }
+.game { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; column-gap: 14px; align-items: center; width: 100%; height: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.game:active .cover { transform: scale(.94); }
+.game .cover { transition: transform .4s var(--spring); }
+.game .task-meta span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.not-now { opacity: .5; }
+.game .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.2; }
 .game .task-meta { flex-wrap: nowrap; column-gap: 10px; white-space: nowrap; }
-/* An update with everything to say takes a second line for it, and then its name has only one. */
-.tight .task-meta { flex-wrap: wrap; }
-.game .tight .title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .game .task-meta .yes { display: inline-flex; align-items: center; gap: 6px; color: #A9EFCF; }
 .yes::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px -1px var(--ok); }
-.cover { position: relative; display: block; width: 60px; height: 60px; border-radius: 14px; overflow: hidden; background: #0B0919 radial-gradient(circle, #35305C 1.4px, transparent 1.9px) 50% / 6px 6px; }
+.cover { position: relative; display: block; width: 54px; height: 54px; border-radius: 13px; overflow: hidden; background: #0B0919 radial-gradient(circle, #35305C 1.4px, transparent 1.9px) 50% / 6px 6px; }
 .cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cover::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
 /* A disc without a picture. */
 .cover.disc::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: radial-gradient(circle, #0B0919 0 4px, #EEF0FF 4.6px 6px, #6F62B8 6.6px 12px, #9C86FF 12.6px 13.4px, #5B4FA0 14px 20px, #9C86FF 20.6px); }
 .tick { appearance: none; -webkit-appearance: none; width: 28px; height: 28px; margin: 0; border: 2px solid var(--edge); border-radius: 50%; background: center / 16px no-repeat; cursor: pointer; transition: transform .4s var(--spring); }
 .chosen-row .cover::after { box-shadow: inset 0 0 0 3px var(--violet); }
-.elsewhere { cursor: default; }
 .elsewhere .cover { opacity: .6; }
-.elsewhere .words { grid-column: 2 / -1; }
 .elsewhere .title { color: var(--soft); }
 .note-row { display: flex; flex-direction: column; justify-content: center; height: 100%; }
 h3 { margin: 0; font-size: 17px; line-height: 1.3; font-weight: 650; letter-spacing: -.005em; }
-.over { padding: 22px 0 4px; }
-div.empty { max-width: 36ch; padding-top: 16px; }
+.over { padding: 24px 0 4px; }
+div.empty { max-width: 36ch; }
 div.empty h3 { color: var(--text); font-size: 19px; text-wrap: balance; }
 div.empty p { margin-top: 6px; text-wrap: pretty; }
 
-#goes { text-align: center; font-size: 14px; }
-/* The line under the list has a ground of its own, with the edge of the head: rows pass under it. */
-.dock:has(#goes:not([hidden])) { padding-top: 14px; background: #15112F; box-shadow: 0 -1px 0 var(--line), 0 -12px 24px rgba(8, 6, 20, .6); }
-/* What was chosen floats on a card with its own edge: rows pass behind that edge, and only under the card is the ground solid. */
-.library .dock:has(#install-box:not([hidden])) { padding-top: 8px; background: linear-gradient(transparent 60px, #120F2A 60px); }
-.told { display: flex; align-items: baseline; justify-content: space-between; min-height: 30px; }
-.told .plain { min-height: 44px; margin: -9px 0 -7px; }
+.told { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+
 
 /* The console, always in sight: large at the top, on a line of its own over the list. */
 .which { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 44px; margin: -6px 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
-.which .chev { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--soft); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.which .chev { width: 24px; height: 24px; stroke: var(--soft); stroke-width: 2.4; }
 .facts { display: flex; flex-wrap: wrap; column-gap: 10px; font-variant-numeric: tabular-nums; }
 .to { flex: none; display: flex; flex-direction: column; align-items: flex-end; }
 #logout { margin: -6px 0; min-height: 44px; min-width: 44px; justify-content: flex-end; }
-#kinds { gap: 14px; }
-#kinds i { letter-spacing: -.01em; }
 .title .yes { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; font-size: 14px; font-weight: 400; color: #A9EFCF; }
-[data-by=tv] .tabs { grid-template-columns: repeat(3, 1fr); }
 .linked { display: inline-flex; align-items: center; gap: 7px; margin-top: 2px; white-space: nowrap; }
 .linked::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px -1px var(--ok); }
 .lost .linked::before { background: none; border: 2px solid var(--edge); box-shadow: none; }
-.mini { position: fixed; z-index: 3; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: calc(44px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--side) 0; background: #15112F; visibility: hidden; }
-.mini.on { visibility: visible; }
+.mini { position: fixed; z-index: 3; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: calc(44px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--side) 0; background: #15112F; }
+.mini:not(.on) { display: none; }
 .mini .which { margin: 0; gap: 8px; min-width: 0; font-size: 17px; white-space: nowrap; }
 .mini .which b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; }
-.mini .which .soft, .mini .linked { font-size: 14px; margin: 0; }
+.mini .soft { font-variant-numeric: tabular-nums; font-weight: 600; }
+.mini .linked { font-size: 14px; font-weight: 400; margin: 0; }
 .mini .chev { width: 20px; height: 20px; margin-left: -2px; }
 
-/* A queue for each console. */
-.unit { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; margin-top: 10px; }
-.unit > div { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; min-width: 0; }
-.unit .soft { font-size: 14px; font-variant-numeric: tabular-nums; }
-#groups .rows, #others-past { box-shadow: 0 -1px 0 var(--line); }
-#groups > div:first-child .unit { margin-top: 0; }
-#batches:not(:empty) + #groups > div:first-child .unit { margin-top: 10px; }
-.batch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 16px; border-radius: 20px; background: #221C45; box-shadow: inset 0 1px 0 rgba(196, 184, 255, .2); margin-top: 4px; }
-.batch .button { min-height: 44px; }
-
 /* What other devices do: the same rows, only to look at. */
-#others { padding-bottom: 48px; }
-#others .over { padding: 16px 0 1px; }
-#others .failed .task-meta { color: var(--soft); }
-#others .failed .state { color: #F7B2C0; }
-#others-now { margin-top: 8px; box-shadow: 0 -1px 0 var(--line); }
-#others .task { padding: 8px 0; min-height: 60px; }
-#others .task > div:not(.progress) { grid-column: 2 / -1; }
 #others .state-running .lamp { color: var(--violet); }
 #others .state-silent .lamp { border-style: dashed; }
 #others .state-silent .title { color: var(--soft); }
 #others .state-done .lamp { color: var(--ok); }
-#others-last { min-height: 44px; align-items: center; margin-top: 6px; }
-#others-last .button { margin: 0; }
-.unsure { padding: 12px 0 0; font-size: 14px; text-wrap: pretty; box-shadow: 0 -1px 0 var(--line); }
+#others-last { margin-top: 16px; }
+.unsure { padding: 16px 0 0; font-size: 14px; text-wrap: pretty; }
 
 /* Captures: every picture the same size, under its game and day. */
-#captures-say { padding: 2px 0 6px; text-wrap: pretty; }
 .shots { display: grid; grid-template-columns: repeat(var(--across, 2), minmax(0, 1fr)); gap: 10px; }
-.day { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 40px; padding-top: 8px; }
+.day { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 0 12px; }
 .day .soft { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.day ~ .day { padding-top: 16px; min-height: 48px; }
+.day ~ .day { padding-top: 28px; }
 .shot { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 14px; overflow: hidden; cursor: pointer; background: #0B0919 radial-gradient(circle, #35305C 1.4px, transparent 1.9px) 50% / 6px 6px; }
 .shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .shot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
 .shot svg { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: var(--lift); fill: var(--text); box-shadow: 0 0 0 5px #0B0919; }
-.shot span { position: absolute; left: 12px; bottom: 8px; padding: 0 6px; margin-left: -6px; border-radius: 6px; background: #0B0919; color: var(--soft); font: 500 13px/20px var(--type); font-variant-numeric: tabular-nums; }
+
 
 /* One capture, on the dark glass: the lights around it are its own. */
 #viewer { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: env(safe-area-inset-top) 0 0; border: 0; background: var(--room); color: var(--text); }
@@ -268,6 +234,22 @@ div.empty p { margin-top: 6px; text-wrap: pretty; }
 .keys .big svg.solid { fill: #0B0919; stroke-width: 1.6; }
 #play-note { text-align: center; font-size: 14px; color: var(--soft); }
 
+/* One game. Plain lines: name, size, tick. */
+#game .about h2 { padding: 0; font-size: 20px; overflow-wrap: anywhere; }
+#game-list { max-height: calc(100dvh - 330px); overflow-y: auto; overscroll-behavior: contain; margin: 4px 0; }
+.part { display: grid; grid-template-columns: minmax(0, 1fr) auto 28px; column-gap: 14px; align-items: center; min-height: 54px; padding: 6px 0; }
+.part + .part, .part + .older summary { box-shadow: 0 -1px 0 var(--line); }
+div.part { grid-template-columns: minmax(0, 1fr) auto; }
+label.part { cursor: pointer; }
+.part .title { display: block; font-weight: 500; }
+.part .task-meta { margin: 0; }
+.part > .soft { font-variant-numeric: tabular-nums; }
+#game-list .told { margin-top: 12px; }
+#game-list h3 { font-size: 15px; color: var(--soft); }
+.older summary { display: flex; align-items: center; gap: 6px; min-height: 48px; color: var(--soft); font-size: 15px; cursor: pointer; }
+.older summary::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid var(--edge); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.older[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+
 /* Consoles to choose from: the ones that cannot take it say why, and have no circle. */
 .consoles .choice { min-height: 60px; padding: 10px 16px; }
 #which .choice { min-height: 64px; }
@@ -287,10 +269,12 @@ div.empty p { margin-top: 6px; text-wrap: pretty; }
 
 /* The question: one at a time, from below, over a dark page. */
 .ask { width: auto; max-width: 520px; margin: auto auto 0; padding: 0 12px max(12px, env(safe-area-inset-bottom)); border: 0; background: none; color: var(--text); }
+html:has(dialog[open]) { overflow: hidden; }
+.ask form { max-height: calc(100dvh - 24px); overflow: auto; overscroll-behavior: contain; }
 .ask::backdrop { background: rgba(6, 5, 13, .78); }
 .ask form { display: grid; gap: 10px; padding: 20px; border-radius: 30px; background: #221C45; box-shadow: 0 18px 48px rgba(0, 0, 0, .65), inset 0 1px 0 rgba(196, 184, 255, .35); }
 .ask h2 { padding-top: 6px; }
-.about { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 14px; align-items: center; }
+.about { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 14px; align-items: center; }
 #ask-choices, .consoles { display: grid; gap: 8px; margin: 4px 0 6px; }
 .choice { display: grid; grid-template-columns: minmax(0, 1fr) 28px; column-gap: 14px; align-items: center; padding: 12px 16px; border-radius: 20px; background: #1A1538; cursor: pointer; }
 .choice:has(:checked) { box-shadow: inset 0 0 0 2px var(--violet); }
@@ -298,40 +282,44 @@ div.empty p { margin-top: 6px; text-wrap: pretty; }
 .ask form > .button:not(.primary) { background: #372F66; min-height: 50px; border-radius: 25px; }
 
 /* The steps of a job with more than one: the same lights as the rows. */
-.steps { display: flex; gap: 20px; margin-top: 10px; grid-column: 2 / -1; font-size: 14px; color: var(--quiet); }
+.steps { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 15px; color: var(--quiet); }
 .steps span { display: inline-flex; align-items: center; gap: 8px; }
 .steps span::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--edge); }
-.steps .now-step { display: inline-flex; margin: 0; min-height: 0; color: var(--text); font-weight: 500; }
+.steps .now-step { color: var(--text); font-weight: 500; }
 .steps .now-step::before { border: 0; background: var(--cyan); box-shadow: 0 0 10px -1px var(--cyan); }
 .steps .past::before { border: 0; background: var(--ok); }
-.sends { padding: 0 14px; }
-.sends.plain { padding: 0 0 0 12px; }
-.now:has(.sends) { gap: 10px; }
-/* What pausing adds to say comes out of the glass, so that the list under it stays where it is. */
-@media (max-width: 999px) and (min-height: 431px) { #app:has(#pause.sends:not(.plain)) .stage { height: calc(clamp(196px, 30vh, 280px) - 34px); height: calc(clamp(196px, 30svh, 280px) - 34px); } }
 .state-fetching .lamp, .state-converting .lamp { color: var(--cyan); }
 
-/* The dock, at the thumb. */
-.dock { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; padding: 22px var(--side) var(--foot); background: linear-gradient(rgba(18, 15, 42, 0), #120F2A 16px); pointer-events: none; }
-.dock > * { pointer-events: auto; }
+/* The bar at the thumb. */
+.dock { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; padding: 0 var(--side) var(--foot); background: #100D25; box-shadow: 0 -1px 0 var(--line); }
+.tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0 calc(6px - var(--side)); }
+.tabs button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0; height: 62px; padding: 5px 0 0; border: 0; border-radius: 18px; background: none; color: var(--quiet); font: 500 13px/16px var(--type); cursor: pointer; touch-action: manipulation; }
+.tabs button:focus-visible { outline-offset: -4px; }
+.tabs svg { width: 27px; height: 27px; overflow: visible; fill: none; stroke: currentColor; stroke-width: .74; stroke-linecap: round; transition: transform .4s var(--spring); }
+.tabs button:active svg { transform: scale(.88); }
+.tabs [aria-selected=true] { color: var(--text); font-weight: 600; }
+.tabs [aria-selected=true] svg { filter: drop-shadow(0 0 5px rgba(156, 134, 255, .95)); }
+.tabs i { position: absolute; top: 4px; left: calc(50% + 10px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--cyan); color: #0B0919; box-shadow: 0 0 0 3px #100D25; font: 700 12px/18px var(--type); font-variant-numeric: tabular-nums; }
+.tabs i:empty { min-width: 0; width: 10px; height: 10px; padding: 0; animation: breathe 1.6s ease-in-out infinite alternate; }
+#queue-count:empty { display: none; }
 .pair { display: flex; gap: 10px; }
-.pair .primary { flex: 1; }
-#pickers .button { min-height: 58px; border-radius: 29px; }
-#limit { text-align: center; margin-top: 8px; font-variant-numeric: tabular-nums; }
-#send-result { width: fit-content; margin: 0 auto 10px; padding: 9px 16px; border-radius: 20px; background: var(--lift); font-size: 15px; font-weight: 500; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
+.pair .primary { flex: 1; min-width: 0; }
+.pair .button { min-height: 54px; border-radius: 27px; }
+.pair #several { flex: none; width: 54px; padding: 0; }
+#game-several { flex: none; width: 54px; padding: 0; }
+#several .chev, #game-several .chev { width: 26px; height: 26px; stroke: #0B0919; stroke-width: 2.6; }
+#pickers { display: grid; justify-items: start; gap: 4px; padding-top: 24px; }
+#pickers .plain { padding: 0; }
+/* What the PC refused, or took. The dock grows for it, so that it covers nothing: the list ends above. */
+#send-result, #notice { padding: 14px 0 6px; font-size: 15px; font-weight: 500; text-wrap: balance; }
+#notice { color: #FFD3DA; }
 #send-result:empty { display: none; }
 #send-result.bad { color: #F7B2C0; }
-.box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0 -8px; padding: 20px; border-radius: 30px; background: #221C45; box-shadow: 0 18px 48px rgba(0, 0, 0, .65), inset 0 1px 0 rgba(196, 184, 255, .35); }
-.box .button:not(.primary, .plain) { background: #372F66; }
-.chosen { font-weight: 600; font-variant-numeric: tabular-nums; }
-.box .note { margin-bottom: -4px; }
-#ftp-dir { flex: 1; min-width: 0; height: 46px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 23px; background: var(--sunk); color: var(--text); font: 16px var(--type); }
-.choosing { --dock: calc(290px + var(--foot)); }
+.box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 6px 0 8px; }
+.chosen { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; font-variant-numeric: tabular-nums; }
+#ftp-dir { width: 100%; height: 50px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 25px; background: var(--sunk); color: var(--text); font: 16px var(--type); }
 .spark { position: fixed; z-index: 3; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #D8F5FF; box-shadow: 0 0 18px 5px var(--cyan); pointer-events: none; }
 .lost .panel, .lost .services { opacity: .78; }
-
-/* What the PC refused, over everything for a few seconds. Its ground hides the row that would show between it and the buttons. */
-#notice { position: fixed; z-index: 4; left: var(--side); right: var(--side); bottom: calc(var(--dock) - 22px); width: fit-content; max-width: 460px; margin: 0 auto; padding: 13px 18px; border-radius: 22px; background: #3A1F3D; color: #FFD3DA; font-size: 15px; font-weight: 500; text-align: center; text-wrap: balance; box-shadow: 0 8px 0 4px #120F2A, 0 -6px 30px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 127, 141, .55); pointer-events: none; }
 
 /* Pairing: the glass takes the room there is, the sheet keeps the button at the thumb. The typed digits are drawn in light. */
 #login .display { flex: 1; }
@@ -340,10 +328,11 @@ div.empty p { margin-top: 6px; text-wrap: pretty; }
 #login .sheet h1 { font-size: 28px; line-height: 1.15; letter-spacing: -.02em; margin-bottom: 8px; }
 #login-form { margin: 10px 0 14px; }
 #login-form .button { width: 100%; margin-top: 8px; }
-#code { position: absolute; inset: 0 8px; width: calc(100% - 16px); height: 100%; border: 0; border-radius: 24px; background: none; color: transparent; -webkit-text-fill-color: transparent; caret-color: transparent; font-size: 16px; text-align: center; cursor: text; }
+/* The field has an edge, so that it is seen to be one; the glass draws in its middle. */
+#code { position: absolute; inset: 0 6px; margin: auto 0; width: calc(100% - 12px); height: min(150px, 100%); border: 1.5px solid var(--edge); border-radius: 26px; background: none; color: transparent; -webkit-text-fill-color: transparent; caret-color: transparent; font-size: 16px; text-align: center; cursor: text; }
 #code::selection { background: transparent; }
 #code:-webkit-autofill { transition: background-color 99999s; }
-#code:focus-visible { outline: none; }
+#code:focus { outline: none; border: 2px solid var(--violet); }
 #code:focus-visible::after { content: none; }
 
 /* Little room over the keyboard: the code, what went wrong and the button. */
@@ -354,85 +343,34 @@ div.empty p { margin-top: 6px; text-wrap: pretty; }
 .typing #login-form { margin: 4px 0 0; }
 .typing #login-form .button { margin-top: 6px; }
 
-/* A short screen, such as a phone with the browser's own bars (app.js tells): the job under way stays above the dock. */
+/* A short screen, such as a phone with the browser's own bars (app.js tells): the list has the room. */
 @media (max-width: 999px) {
-	.short { --dock: calc(110px + var(--foot)); }
 	.short .top { padding-top: 8px; padding-bottom: 4px; }
-	.short .stage { height: clamp(168px, 27vh, 280px); height: clamp(168px, 27svh, 280px); }
-	.short .roomy .stage { height: clamp(168px, 34vh, 280px); height: clamp(168px, 34svh, 280px); }
-	.short .services { padding-bottom: 10px; }
-	.short .sheet { padding-top: 12px; }
-	.short .panel { padding-top: 4px; }
-	.short .now { margin-bottom: 8px; }
-	.short h2 { font-size: 20px; }
-	.short #pickers .button { min-height: 52px; }
-	.short #limit { margin-top: 6px; }
-	/* The smallest phones: the first row is worth more than the note under the buttons. */
-	.tiny { --dock: calc(88px + var(--foot)); }
-	.tiny #limit { display: none; }
-	.tiny .roomy .stage { height: 168px; }
-	.short .task:not(.active) .title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	.short #app .stage { height: clamp(150px, 24vh, 280px); height: clamp(150px, 24svh, 280px); }
+	.short .now { margin: 10px 0 14px; }
+	.short .sheet { padding-top: 6px; }
 }
-/* A phone on its side: name, state and buttons, each on one line, so that the words about the state are seen without scrolling. */
-@media (min-width: 480px) and (max-width: 999px) and (max-height: 430px) {
+/* A phone on its side: name, state and buttons, each on one line. */
+@media (max-width: 999px) and (min-width: 480px) and (max-height: 430px) {
 	.who { display: flex; align-items: baseline; gap: 12px; }
-	#app .stage { height: clamp(108px, 38vh, 150px); height: clamp(108px, 38svh, 150px); }
-	.services b, .services span { display: inline; }
-	.services span { margin-left: 5px; }
-	.services { padding-bottom: 6px; }
-	.dock { padding-top: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
-	#app #pickers .button { min-height: 46px; }
-	#limit { display: none; }
-	#app .sheet { padding-top: 10px; }
-	.library .stage, .library .services { display: none; } /* two rows of games are worth more here; the line under it says how the console is */
-	.library .head { display: grid; grid-template-columns: 5fr 6fr; gap: 24px; align-items: center; }
-	.places { margin-top: 0; }
-	.places button:not(.button), .places i { font-size: 15px; } /* on one line with the tabs */
-	.library .sheet { box-shadow: inset 0 1px 0 rgba(196, 184, 255, .3); } /* no glass there for a shadow to fall on, only the name */
-	.library .games { margin-top: 0; }
-	#app .dock:has(#goes:not([hidden])) { padding-top: 14px; }
-	#app .dock:has(#install-box:not([hidden])) { padding-top: 6px; background: linear-gradient(transparent 45px, #120F2A 45px); }
+	#app .stage { height: 96px; }
+	#app .now { margin: 6px 0; }
+	.tabs button { flex-direction: row; height: 48px; gap: 10px; padding: 0; }
+	.tabs i { position: static; }
 	#ask form { grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: 14px; }
 	#ask form > :not(.button, #ask-choices > *) { grid-column: 1 / -1; }
 	#ask-choices { grid-template-columns: 1fr 1fr; }
 	#ask .primary { min-height: 50px; order: 1; }
 }
-/* There, what to do with the chosen files is one line too. */
-@media (min-width: 560px) and (max-width: 999px) and (max-height: 430px) {
-	html:has(.choosing) { scroll-padding-bottom: 130px; }
-	.choosing { --dock: 130px; }
-	.box { grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; padding: 10px 20px; }
-	#send-box .primary { grid-area: 2 / 1; min-height: 46px; font-size: 16px; }
-	#send-box .pair { grid-area: 2 / 2; }
-	#ftp-label { align-self: center; }
-	#why-not { grid-column: 1 / -1; }
-	#install-box { grid-template-columns: minmax(0, 1fr) auto; }
-	#install-box .told { gap: 12px; justify-content: flex-start; grid-area: 1 / 1; }
-	#install-box .primary { grid-area: 1 / 2 / 3 / 3; align-self: center; min-width: 270px; }
-	#install-box .note { grid-area: 2 / 1; margin: 0; }
-	.dock > .box { max-width: none; }
-}
+@media (max-width: 340px) { .tabs button { font-size: 12px; } }
 @media (max-width: 380px) {
-	.batch { padding: 11px 14px; gap: 8px; }
-	.batch .button { padding: 0; }
 	.consoles .choice { column-gap: 8px; }
-	#groups .active { padding-bottom: 8px; }
-	#groups > div + div .unit { margin-top: 4px; }
-	.tabs { --gap: 9px; }
 	.which .chev { width: 20px; }
-	#app #kinds { gap: 11px; }
-	#app #kinds button:not(.round) { font-size: 15px; }
-	#kinds i { font-size: 14px; }
-	.tabs button { font-size: 14px; }
-	.game { grid-template-columns: 56px minmax(0, 1fr) 28px; column-gap: 12px; }
-	.game .cover { width: 56px; height: 56px; }
-	.library .games { margin-top: -6px; }
-	.places { gap: 14px; }
-	.places button:not(.button) { font-size: 16px; }
-	h2, .short h2 { font-size: 18px; }
-	.task:not(.active) .title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	h2 { font-size: 20px; }
+	.now h2 { font-size: 18px; }
+
 }
-@media (min-width: 600px) { :root { --side: max(32px, env(safe-area-inset-left), env(safe-area-inset-right)); } .dock > *, .box { max-width: 560px; margin-inline: auto; } }
+@media (min-width: 600px) { :root { --side: 32px; } .dock > * { max-width: 560px; margin-inline: auto; } }
 /* A wide window: glass on the left with the button under it, the sheet standing on the right. */
 @media (min-width: 1000px) {
 	.view { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) clamp(420px, 38vw, 540px); height: 100dvh; }
@@ -440,20 +378,17 @@ div.empty p { margin-top: 6px; text-wrap: pretty; }
 	.view .stage { flex: 1; height: auto; min-height: 0; }
 	.top { padding: 32px 40px 12px; }
 	.top h1 { font-size: 40px; }
-	.services { padding: 6px 40px 28px; }
+	.services { padding: 6px 40px 0; }
+	.now { padding: 0 40px; margin: 24px 0; }
 	.services b { font-size: 16px; }
 	.services span { font-size: 14px; }
-	.view .sheet { grid-area: 1 / 2 / 3 / 3; margin: 20px 20px 20px 0; padding: 28px; border-radius: 32px; overflow-y: auto; }
+	.view .sheet { grid-area: 1 / 2 / 3 / 3; margin: 20px 20px 20px 0; padding: 20px 28px 28px; border-radius: 32px; overflow-y: auto; }
 	/* Pairing: the glass is the whole window, the sheet floats on it. */
 	#login .display { grid-area: 1 / 1 / 3 / 3; }
 	#login .sheet { grid-area: 2 / 1 / 3 / 3; justify-self: center; width: 460px; margin: 0 0 7vh; padding: 32px; }
 	#login #code { inset: 6vh 25% auto; width: 50%; height: 30vh; }
-	.dock { position: static; padding: 0 40px 28px; background: none; }
+	.dock { position: static; padding: 0 40px 24px; background: none; box-shadow: none; }
 	.dock > * { max-width: 520px; margin-inline: 0; }
-	.box { max-width: 536px; margin-inline: -8px; }
-	#limit { text-align: left; padding-left: 4px; }
-	#send-result { margin-inline: 0; }
-	#notice { left: auto; right: 48px; bottom: 48px; width: calc(clamp(420px, 38vw, 540px) - 76px); max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) {
 	*, *::before, *::after { animation: none !important; transition: none !important; }
