@@ -27,6 +27,10 @@ set(ORBISLINK_TESTS
 if(ORBISLINK_ENABLE_STREAM AND TARGET orbislink_stream)
 	list(APPEND ORBISLINK_STREAM_TESTS test_stream_discovery test_stream_credentials
 		test_account_id)
+	# A console that hangs up: a signal ends a program only outside Windows.
+	if(NOT WIN32)
+		list(APPEND ORBISLINK_STREAM_TESTS test_stream_dropped)
+	endif()
 	foreach(test_name ${ORBISLINK_STREAM_TESTS})
 		add_executable(${test_name} ${test_name}.cpp)
 		target_link_libraries(${test_name} PRIVATE orbislink_stream)

@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cctype>
 #include <chrono>
+#include <csignal>
 #include <cstdlib>
 #include <cstring>
 #include <map>
@@ -172,5 +173,12 @@ void setChiakiVerbose(bool verbose)
 }
 
 uint32_t takeApplicationReason() { return reason.exchange(0); }
+
+void surviveDroppedConnections()
+{
+#ifndef _WIN32
+	std::signal(SIGPIPE, SIG_IGN);
+#endif
+}
 
 } // namespace orbislink

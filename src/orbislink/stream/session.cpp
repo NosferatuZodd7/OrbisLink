@@ -552,6 +552,7 @@ bool StreamSession::start(const Config &config, std::string *error)
 		std::string(config.credentials.ps5 ? "9302" : "987")
 			+ "/UDP discovery, 9295/TCP control, 9296-9297/UDP stream");
 	impl_->publish(SessionState::Connecting, QT_TRANSLATE_NOOP("Messages", "Connecting to the console…"));
+	surviveDroppedConnections();
 	const ChiakiErrorCode started = chiaki_session_start(&impl_->session);
 	if(started != CHIAKI_ERR_SUCCESS)
 	{
