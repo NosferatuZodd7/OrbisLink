@@ -151,10 +151,12 @@ public:
 	std::atomic<int> uninstallGameCalls { 0 };
 	std::atomic<int> uninstallPatchCalls { 0 };
 	std::atomic<bool> uninstallFails { false };
+	std::atomic<provider::ErrorKind> uninstallKind { provider::ErrorKind::Failed };
 	InstallerResult uninstallGame(const std::string &) override
 	{
 		++uninstallGameCalls;
-		return uninstallFails.load() ? InstallerResult::failure("simulated uninstall error") : InstallerResult::success();
+		return uninstallFails.load() ? InstallerResult::error(uninstallKind.load(), "simulated uninstall error")
+									 : InstallerResult::success();
 	}
 	InstallerResult uninstallPatch(const std::string &) override
 	{
@@ -249,6 +251,14 @@ ORBISLINK_TEST(an_installed_title_is_removed_before_its_new_version_and_only_the
 	CHECK(!removeInstalledTitle(installer, "CUSA00001", &removed, true).ok);
 	CHECK_EQ(installer.uninstallGameCalls.load(), 3);
 	CHECK(!removed);
+	// Nobody there uninstalls (a PS5, nexHEN alone), or nothing answers: the new
+	// version goes on, and the console decides.
+	for(const provider::ErrorKind kind : { provider::ErrorKind::NotSupported, provider::ErrorKind::Unreachable })
+	{
+		installer.uninstallKind = kind;
+		CHECK(removeInstalledTitle(installer, "CUSA00001", &removed, true).ok);
+		CHECK(!removed);
+	}
 }
 
 ORBISLINK_TEST(orders_game_patch_dlc_of_the_same_title_id)

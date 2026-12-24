@@ -73,7 +73,7 @@ public:
 
 private:
 	using Action = std::function<InstallerResult(IInstallerBackend &)>;
-	void ensureDetected();
+	bool ensureDetected(); // whether it had to ask the console
 	// Indices to try for an action, in order.
 	std::vector<size_t> order() const;
 	InstallerResult route(Capability capability, const Action &action, bool starts = false);

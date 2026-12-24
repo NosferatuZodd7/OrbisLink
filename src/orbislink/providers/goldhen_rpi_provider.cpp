@@ -31,7 +31,7 @@ public:
 	std::string name() const override { return "Remote Package Installer"; }
 	std::string endpoint() const override
 	{
-		return "http://" + target_.host + ":" + std::to_string(target_.installerPort);
+		return "http://" + target_.host + ":" + std::to_string(target_.askedPort());
 	}
 
 	bool probe(std::string *detail) override
@@ -267,30 +267,33 @@ public:
 	{
 		ProviderReport report = emptyReport(id(), displayName());
 		const bool api = facts.jailbreak.installer == id();
+		// It may answer where nexHEN's queue takes the installs: it uninstalls there.
+		const auto asked = facts.installers.find(id());
+		const bool answers = api || (asked != facts.installers.end() && asked->second.ok);
 		const bool goldHen = facts.jailbreak.name == "GoldHEN";
-		report.present = api || goldHen;
+		report.present = answers || goldHen;
 		if(!report.present)
 			return report;
 		if(!goldHen)
 			report.name = "Remote Package Installer";
 		report.version = goldHen ? facts.jailbreak.version : std::string();
-		report.detectedBy = api ? QT_TRANSLATE_NOOP("Messages", "Its installer's API answered.")
+		report.detectedBy = answers ? QT_TRANSLATE_NOOP("Messages", "Its installer's API answered.")
 			: facts.jailbreak.answered() ? QT_TRANSLATE_NOOP("Messages", "Its FTP server's greeting.")
 										 : QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.");
 
 		// No version to check: the API answering with its own JSON is what
 		// was checked (tests/fixtures/providers/goldhen_rpi.json).
-		const auto asked = facts.installers.find(id());
 		const char *silent = asked != facts.installers.end() && asked->second.detail.rfind("HTTP ", 0) == 0
 			? QT_TRANSLATE_NOOP("Messages", "Another installer answers on its port.")
 			: QT_TRANSLATE_NOOP("Messages", "The Remote Package Installer did not answer: open it on the console.");
 		for(Capability capability : { Capability::Install, Capability::Uninstall, Capability::InstallQueue })
 		{
 			CapabilityInfo &item = report.capabilities[capability];
+			const bool here = capability == Capability::Uninstall ? answers : api;
 			item.support = Support::Supported;
-			item.port = target_.installerPort;
-			item.reach = api ? Reach::Answered : Reach::Silent;
-			item.note = api ? std::string() : silent;
+			item.port = target_.askedPort();
+			item.reach = here ? Reach::Answered : Reach::Silent;
+			item.note = here ? std::string() : silent;
 		}
 		// A folder may be left from before: it does not say what runs now.
 		if(goldHen && facts.jailbreak.answered())

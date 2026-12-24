@@ -389,63 +389,18 @@ ORBISLINK_TEST(reads_the_counters_of_the_interface_towards_an_address)
 	CHECK(!linkCountersForConsole("203.0.113.7").ok);
 }
 
-// The setting is one for every console: a PS4's 9090 is a payload loader's. A
-// console of unknown kind may be a PS5 with nexHEN's installer there.
-ORBISLINK_TEST(a_ps4_is_never_asked_on_9090)
+// The setting is one for every console: a PS4's 9090 is a payload loader's, and
+// a console of unknown kind may be a PS4.
+ORBISLINK_TEST(only_a_ps5_is_asked_on_9090)
 {
-	Settings settings;
-	settings.consoleAddress = "192.0.2.10";
-	settings.installerPort = 9090;
-	settings.consoles.resize(1);
-	settings.consoles[0].address = "192.0.2.10";
-	const auto port = [&settings](const std::string &type) {
-		settings.consoles[0].type = type;
-		return installerPortInUse(settings);
-	};
-	CHECK_EQ(port("ps4"), 12800);
-	CHECK_EQ(port("ps5"), 9090);
-	CHECK_EQ(port(""), 9090);
-	settings.installerPort = 12801;
-	CHECK_EQ(port("ps4"), 12801);
-}
-
-// The kind of a console that never said it: the payloads and store packages
-// offered go by it. When nexHEN answers, the folders in /data are not read.
-ORBISLINK_TEST(nexhen_on_9090_is_a_ps5)
-{
-	const auto kind = [](const std::string &name, const std::string &installer, uint16_t port,
-		const std::vector<std::string> &folders) {
-		provider::Jailbreak jailbreak;
-		jailbreak.name = name;
-		jailbreak.installer = installer;
-		jailbreak.installerPort = port;
-		jailbreak.folders = folders;
-		return kindFromJailbreak(jailbreak);
-	};
-	CHECK_EQ(kind("nexHEN", "nexhen", 9090, {}), std::string("ps5"));
-	CHECK_EQ(kind("nexHEN", "nexhen", 12800, {}), std::string("ps4"));
-	CHECK_EQ(kind("", "", 9090, {}), std::string("ps4"));
-	CHECK_EQ(kind("etaHEN", "", 12800, {}), std::string("ps5"));
-	CHECK_EQ(kind("", "", 12800, { "etaHEN", "nexHEN" }), std::string("ps5"));
-	CHECK_EQ(kind("GoldHEN", "goldhen", 12800, {}), std::string("ps4"));
-}
-
-// The port that answered, not the one in the settings: with 9090 set for a PS5,
-// a console of unknown kind is asked on 12800, and nexHEN there is a PS4's.
-ORBISLINK_TEST(the_port_nexhen_answered_on_goes_with_the_jailbreak)
-{
-	const std::string body = R"({"deleteAfter":false,"items":[]})";
-	FakeService nexhen("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
-			+ std::to_string(body.size()) + "\r\nConnection: close\r\n\r\n" + body,
-		true);
-	CHECK(nexhen.start());
-	ProbeResult probe;
-	detectProviders(probe, "127.0.0.1", nexhen.port(), 1500, false, {});
-	CHECK_EQ(probe.jailbreak.installer, std::string("nexhen"));
-	CHECK_EQ(probe.jailbreak.installerPort, nexhen.port());
-	CHECK_EQ(kindFromJailbreak(probe.jailbreak), std::string("ps4"));
-	detectProviders(probe, "127.0.0.1", closedPort(), 500, false, {});
-	CHECK_EQ(probe.jailbreak.installerPort, 0);
+	provider::ProviderTarget target;
+	target.installerPort = 9090;
+	CHECK_EQ(target.askedPort(), 12800);
+	target.ps5 = true;
+	CHECK_EQ(target.askedPort(), 9090);
+	target.ps5 = false;
+	target.installerPort = 12801;
+	CHECK_EQ(target.askedPort(), 12801);
 }
 
 TEST_MAIN()
