@@ -42,7 +42,8 @@ public:
 		std::string refusedName;   // STOR/APPE of a file of that name: 550
 		int64_t fullAfter = -1;    // once this many bytes were taken: 552
 		int blockDelayMs = 0;      // a pause after each block received
-		bool brokenRead = false;   // RETR of a file that is there: 451
+		bool brokenRead = false;   // RETR of a file that is there: `readRefusal`
+		std::string readRefusal = "451 read error";
 		bool cutRead = false;      // 451 only after its data: the server could not read the rest
 		bool machine = false;      // offers MLSD, and is then asked it instead of LIST
 		// ftpsrv lists with stat(): a link to a folder is a folder like any
@@ -517,7 +518,7 @@ private:
 				rest = 0;
 				if(!found || faults.brokenRead)
 				{
-					reply(client, found ? "451 read error" : "550 no such file");
+					reply(client, found ? faults.readRefusal : "550 no such file");
 					closeSocketHandle(passive);
 					passive = ORBISLINK_INVALID_SOCKET;
 					continue;

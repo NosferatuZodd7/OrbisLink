@@ -1126,6 +1126,60 @@ FtpResult FtpClient::read(const std::string &remotePath, int64_t offset, size_t 
 	});
 }
 
+bool FtpClient::isMissing(const std::string &path)
+{
+	for(std::string at = path; at.size() > 1;)
+	{
+		const size_t slash = at.find_last_of('/');
+		const std::string name = at.substr(slash + 1);
+		at.resize(std::max<size_t>(slash, 1));
+		std::vector<FtpEntry> entries;
+		const FtpResult listed = list(at, &entries);
+		if(listed.ok)
+			return std::none_of(entries.begin(), entries.end(), [&name](const FtpEntry &e) { return e.name == name; });
+		if(!listed.final)
+			return false;
+	}
+	return false;
+}
+
+FtpResult FtpClient::readText(const std::string &remotePath, std::string *text)
+{
+	constexpr size_t kMost = size_t(8) << 20;
+	const std::string path = normalizeRemotePath(remotePath);
+	text->clear();
+	std::vector<uint8_t> bytes;
+	FtpResult result = read(path, 0, kMost, &bytes);
+	// A refusal alone does not say that the file is not there.
+	if(result.final && isMissing(path))
+		return FtpResult::success();
+	if(result.ok && bytes.size() >= kMost)
+		result = FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "The file is too big to be changed here."));
+	if(result.ok)
+		text->assign(bytes.begin(), bytes.end());
+	return result;
+}
+
+FtpResult FtpClient::editText(const std::string &remotePath,
+	const std::function<std::string(const std::string &)> &change)
+{
+	std::string text;
+	FtpResult result = readText(remotePath, &text);
+	if(!result.ok)
+		return result;
+	const std::string changed = change(text);
+	if(changed == text)
+		return result;
+	std::error_code ignored;
+	const std::filesystem::path local = std::filesystem::temp_directory_path(ignored) / ("orbislink-" + randomToken() + ".txt");
+	if(writeFileReplacing(local.u8string(), changed))
+		result = upload(local.u8string(), remotePath);
+	else
+		result = FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "Could not write a file on this PC."));
+	std::filesystem::remove(local, ignored);
+	return result;
+}
+
 FtpResult FtpClient::runCommands(const std::vector<std::string> &commands, std::string *replies)
 {
 	// A line break in a path would end the command there and send the rest
