@@ -40,6 +40,8 @@ constexpr size_t kMaxRememberedBatches = 1000;
 // Addresses whose wrong codes are remembered at once.
 constexpr size_t kMaxLoginGuards = 4096;
 constexpr size_t kMaxLibraryItems = 100;
+// Covers are read from the disk one at a time; one that waited this long is refused.
+constexpr int kCoverWaitMs = 3000;
 constexpr const char *kLibraryOff = "seeing and installing files is turned off in OrbisLink";
 // The same install asked for again this soon after it was accepted is a second tap.
 constexpr int64_t kSameInstallMs = 2000;
@@ -235,6 +237,15 @@ bool simpleId(const std::string &text, size_t maxSize)
 	return true;
 }
 
+// What a browser is told a picture is, from its first bytes; null when it is
+// neither a PNG nor a JPEG.
+const char *pictureType(const std::string &bytes)
+{
+	if(startsWith(bytes, "\x89PNG\r\n\x1A\n"))
+		return "image/png";
+	return startsWith(bytes, "\xFF\xD8\xFF") ? "image/jpeg" : nullptr;
+}
+
 bool isReservedDeviceName(const std::string &segment)
 {
 	// Windows will not make files with these names, with any extension.
@@ -371,6 +382,7 @@ struct WebRemoteServer::Response
 	std::string contentType;
 	std::string body;
 	std::vector<std::string> headers;
+	std::string cache = "no-store";
 	bool headOnly = false;
 
 	void json(int code, const Json &value)
@@ -390,14 +402,14 @@ struct WebRemoteServer::Response
 namespace {
 
 std::string renderResponse(int status, const std::string &contentType,
-	const std::string &body, const std::vector<std::string> &extra, bool headOnly)
+	const std::string &body, const std::vector<std::string> &extra, bool headOnly, const std::string &cache = "no-store")
 {
 	std::ostringstream os;
 	os << "HTTP/1.1 " << status << ' ' << reasonPhrase(status) << "\r\n"
 	   << "Server: OrbisLink\r\n"
 	   << "Content-Length: " << body.size() << "\r\n"
 	   << "Connection: close\r\n"
-	   << "Cache-Control: no-store\r\n"
+	   << "Cache-Control: " << cache << "\r\n"
 	   << "X-Content-Type-Options: nosniff\r\n"
 	   << "X-Frame-Options: DENY\r\n"
 	   << "Referrer-Policy: no-referrer\r\n"
@@ -1121,7 +1133,8 @@ bool WebRemoteServer::handleConnection(socket_t client, const std::string &peerA
 	if(response.status == 0)
 		return false; // the other side went away; nothing to answer
 	const std::string text =
-		renderResponse(response.status, response.contentType, response.body, response.headers, response.headOnly);
+		renderResponse(response.status, response.contentType, response.body, response.headers, response.headOnly,
+			response.cache);
 	sendAll(client, text.data(), text.size(), config_.bodyIdleTimeoutMs);
 	return request.bodyUnread;
 }
@@ -1282,6 +1295,7 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 		{ "/api/session", false, false }, { "/api/state", false, false }, { "/api/logout", true, false },
 		{ "/api/queue", true, true }, { "/api/upload", true, true }, { "/api/send", true, true },
 		{ "/api/library", false, true }, { "/api/library/install", true, true },
+		{ "/api/library/cover", false, true },
 	};
 	const Route *match = nullptr;
 	for(const Route &candidate : routes)
@@ -1404,6 +1418,8 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 			app.set("statusMessage", Json::fromString(std::string()));
 		}
 		value.set("app", app);
+		if(allowed && backend.librarySummary)
+			value.set("library", backend.librarySummary());
 		Json list = Json::makeArray();
 		for(auto it = uploads.rbegin(); it != uploads.rend(); ++it)
 		{
@@ -1457,7 +1473,7 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 		handleSend(body, response);
 		return;
 	}
-	if(request.path == "/api/library" || request.path == "/api/library/install")
+	if(request.path == "/api/library" || request.path == "/api/library/install" || request.path == "/api/library/cover")
 	{
 		handleLibrary(request, body, response);
 		return;
@@ -2040,6 +2056,39 @@ void WebRemoteServer::handleLibrary(const Request &request, const Json &body, Re
 			response->json(200, backend.library());
 		else
 			response->error(409, "not possible now");
+		return;
+	}
+	if(request.path == "/api/library/cover")
+	{
+		const std::string id = request.param("id");
+		if(!simpleId(id, 128))
+		{
+			response->error(400, "bad item id");
+			return;
+		}
+		std::string bytes, version;
+		bool found = false;
+		{
+			const std::unique_lock<std::timed_mutex> reading(coverReading_, std::chrono::milliseconds(kCoverWaitMs));
+			if(!reading)
+			{
+				response->error(503, "the disk is busy");
+				return;
+			}
+			found = backend.libraryCover && backend.libraryCover(id, &bytes, &version);
+		}
+		const char *type = found ? pictureType(bytes) : nullptr;
+		if(!type)
+		{
+			response->error(404, "no cover");
+			return;
+		}
+		response->status = 200;
+		response->contentType = type;
+		response->body = std::move(bytes);
+		// Kept for good only under the name of what it is now.
+		if(!version.empty() && version == request.param("v"))
+			response->cache = "private, max-age=31536000, immutable";
 		return;
 	}
 

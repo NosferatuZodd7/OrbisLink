@@ -33,6 +33,7 @@ struct SharedItem
 	std::string action;   // "install"; "convert" for a disc, which only this PC converts
 	int64_t size = 0;
 	int64_t modified = 0; // as the file system gives it, only to see a change
+	std::string cover;    // its picture's version, another when the picture changes; empty: it has none
 };
 
 class SharedFolders
@@ -46,6 +47,8 @@ public:
 	// `mostEntries`: how many files and folders of each chosen folder are looked
 	// at, so that a whole disk chosen by mistake still ends.
 	explicit SharedFolders(DiscReader discs = {}, size_t mostEntries = 50000);
+	// A bigger picture is no cover.
+	static constexpr int64_t kMostCoverBytes = 2 * 1024 * 1024;
 
 	// The chosen folders. What was found in one no longer chosen is gone at once.
 	void setFolders(const std::vector<std::string> &folders);
@@ -60,10 +63,19 @@ public:
 		TooMany, // it has more than is looked at
 	};
 	std::map<std::string, Seen> notWhole() const;
-	// Both, as GET /api/library gives them: { "items": [{ id, name, title,
-	// titleId, version, platform, kind, action, size }], "notWhole": [{ "folder":
+	// Both, as GET /api/library gives them: { "rev", "items": [{ id, name, title,
+	// titleId, version, platform, kind, action, size, cover }], "notWhole": [{ "folder":
 	// its own name, "why": "unreadable" or "too_many" }] }. No path in it.
+	// `rev` is another text whenever the rest of it is.
 	Json listing() const;
+	// What GET /api/state says of it, every second, with the disk left alone:
+	// { "folders": how many are chosen, "rev", "counts": { "pc" } }.
+	Json summary() const;
+	// The picture of the thing with that identifier, as its file is now: an image
+	// beside it, or its package's own. Read from the disk; false when there is
+	// none, it is over kMostCoverBytes or a link is on the way. The bytes may be
+	// anything: who sends them on looks at what they are.
+	bool cover(const std::string &id, std::string *bytes, std::string *version) const;
 	// The thing with that identifier, looked at again now: still in a chosen
 	// folder, through no link, and the same file. Else false, and `error` says why.
 	bool resolve(const std::string &id, SharedItem *item, std::string *error) const;
@@ -80,9 +92,13 @@ private:
 		int64_t listedModified = 0;
 		std::string real;     // `listed` with no links, to know the same file again
 		std::string realPath; // the same of item.path
+		std::string picture;  // the image beside `listed`; empty when the cover is the package's own
 	};
+	using Pictures = std::map<std::string, std::string>; // images seen, by folder and name in lower case
 	bool chosen(const std::string &folder) const; // with mutex_ held
-	bool identify(Entry *entry) const;
+	std::vector<SharedItem> current() const; // items(), with mutex_ held
+	void relist(); // after any change to the list, with mutex_ held
+	bool identify(Entry *entry, const Pictures &pictures) const;
 
 	const DiscReader discs_;
 	const size_t mostEntries_;
@@ -90,6 +106,7 @@ private:
 	std::vector<std::string> folders_;
 	std::vector<Entry> entries_;
 	std::map<std::string, Seen> notWhole_;
+	Json listing_; // made once for each change, not for each device that asks
 };
 
 } // namespace library

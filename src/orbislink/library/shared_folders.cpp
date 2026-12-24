@@ -2,8 +2,10 @@
 #include "orbislink/library/shared_folders.h"
 
 #include "orbislink/common/util.h"
+#include "orbislink/library/shelf.h"
 #include "orbislink/pkg/pkg_inspector.h"
 #include "orbislink/pkg/pkg_parts.h"
+#include "orbislink/update/sha256.h"
 
 #include <algorithm>
 #include <deque>
@@ -124,10 +126,24 @@ bool isSystemFolder(const fs::path &path)
 #endif
 }
 
+// How an image is found by its folder and its name in lower case.
+std::string pictureKey(const fs::path &folder, const std::string &lowerName)
+{
+	return folder.u8string() + '/' + lowerName;
+}
+
+// Says nothing but that another picture is another one: what it is made of is
+// the size and time of the file.
+std::string coverVersion(int64_t size, int64_t modified)
+{
+	return sha256Hex(std::to_string(size) + "/" + std::to_string(modified)).substr(0, 16);
+}
+
 // The .pkg, .iso and .cue files of `folder`, the ones nearest to it first;
-// `unreadable` and `tooMany` say what kept it from seeing them all.
+// `pictures` gets the images on the way, by pictureKey(), and `unreadable` and
+// `tooMany` say what kept it from seeing them all.
 std::vector<std::string> collect(const std::string &folder, size_t mostEntries, const std::atomic<bool> *cancel,
-	bool *unreadable, bool *tooMany)
+	std::map<std::string, std::string> *pictures, bool *unreadable, bool *tooMany)
 {
 	std::vector<std::string> found;
 	std::deque<std::pair<fs::path, int>> dirs = { { fs::u8path(folder), 0 } };
@@ -161,6 +177,8 @@ std::vector<std::string> collect(const std::string &folder, size_t mostEntries, 
 				const std::string extension = toLower(path.extension().u8string());
 				if(extension == ".pkg" || extension == ".iso" || extension == ".cue")
 					found.push_back(path.u8string());
+				else if(extension == ".png" || extension == ".jpg" || extension == ".jpeg")
+					(*pictures)[pictureKey(path.parent_path(), toLower(path.filename().u8string()))] = path.u8string();
 			}
 			catch(const std::exception &)
 			{
@@ -175,10 +193,11 @@ std::vector<std::string> collect(const std::string &folder, size_t mostEntries, 
 
 // Opened here, not by the inspector: on Windows its narrow path would be
 // read in the ANSI code page.
-PkgInfo inspectPackage(const std::string &path, int64_t size)
+PkgInfo inspectPackage(const std::string &path, int64_t size, bool icon = false)
 {
 	PkgInspector::Options options;
-	options.extractIcon = false;
+	options.extractIcon = icon;
+	options.maxIconBytes = static_cast<size_t>(SharedFolders::kMostCoverBytes);
 	std::ifstream file(fs::u8path(path), std::ios::binary);
 	return PkgInspector(options).inspect(path, size, [&file](int64_t offset, void *buffer, size_t length) {
 		file.clear();
@@ -226,6 +245,7 @@ const char *kindOf(PkgCategory category)
 SharedFolders::SharedFolders(DiscReader discs, size_t mostEntries)
 	: discs_(std::move(discs)), mostEntries_(mostEntries)
 {
+	relist();
 }
 
 bool SharedFolders::chosen(const std::string &folder) const
@@ -242,17 +262,19 @@ void SharedFolders::setFolders(const std::vector<std::string> &folders)
 			folders_.push_back(folder);
 	entries_.erase(std::remove_if(entries_.begin(), entries_.end(),
 		[this](const Entry &entry) { return !chosen(entry.item.folder); }), entries_.end());
+	relist();
 }
 
 // Fills the entry of the file `listed` in `item.folder`; false when it is
 // nothing to install.
-bool SharedFolders::identify(Entry *entry) const
+bool SharedFolders::identify(Entry *entry, const Pictures &pictures) const
 {
 	SharedItem &item = entry->item;
 	const std::string folder = item.folder;
 	if(!lookAt(folder, entry->listed, &entry->listedSize, &entry->listedModified, &entry->real))
 		return false;
 	const fs::path path = fs::u8path(entry->listed);
+	int64_t iconSize = 0;
 	if(toLower(path.extension().u8string()) == ".pkg")
 	{
 		const PkgInfo info = inspectPackage(entry->listed, entry->listedSize);
@@ -265,6 +287,7 @@ bool SharedFolders::identify(Entry *entry) const
 		item.kind = kindOf(info.kind);
 		item.action = "install";
 		item.path = entry->listed;
+		iconSize = info.iconSize;
 	}
 	else
 	{
@@ -280,6 +303,22 @@ bool SharedFolders::identify(Entry *entry) const
 	item.name = path.filename().u8string();
 	if(item.title.empty())
 		item.title = item.name;
+	// The picture, as the shelf picks it, without opening it: the folder's names
+	// and the package's header were already read, so an item with an image beside
+	// it costs one more look at a file, and any other nothing.
+	if(iconSize > 0 && iconSize <= kMostCoverBytes)
+		item.cover = coverVersion(entry->listedSize, entry->listedModified);
+	for(const std::string &name : pictureNames(path.stem().u8string(), item.titleId))
+	{
+		const auto beside = pictures.find(pictureKey(path.parent_path(), name));
+		int64_t size = 0, modified = 0;
+		if(beside == pictures.end() || !lookAt(folder, beside->second, &size, &modified, nullptr) || size <= 0
+			|| size > kMostCoverBytes)
+			continue;
+		entry->picture = beside->second;
+		item.cover = coverVersion(size, modified);
+		break;
+	}
 	return lookAt(folder, item.path, &item.size, &item.modified, &entry->realPath);
 }
 
@@ -297,10 +336,11 @@ bool SharedFolders::scan(const std::atomic<bool> *cancel)
 	for(const std::string &folder : folders)
 	{
 		std::vector<std::string> files;
+		Pictures pictures;
 		bool unreadable = false, tooMany = false;
 		try
 		{
-			files = collect(folder, mostEntries_, cancel, &unreadable, &tooMany);
+			files = collect(folder, mostEntries_, cancel, &pictures, &unreadable, &tooMany);
 		}
 		catch(const std::exception &)
 		{
@@ -317,7 +357,7 @@ bool SharedFolders::scan(const std::atomic<bool> *cancel)
 			entry.listed = file;
 			try
 			{
-				if(!identify(&entry))
+				if(!identify(&entry, pictures))
 					continue;
 			}
 			catch(const std::exception &)
@@ -354,6 +394,7 @@ bool SharedFolders::scan(const std::atomic<bool> *cancel)
 	}
 	entries_ = std::move(found);
 	notWhole_ = std::move(notWhole);
+	relist();
 	return true;
 }
 
@@ -370,6 +411,11 @@ std::map<std::string, SharedFolders::Seen> SharedFolders::notWhole() const
 std::vector<SharedItem> SharedFolders::items() const
 {
 	const std::lock_guard<std::mutex> lock(mutex_);
+	return current();
+}
+
+std::vector<SharedItem> SharedFolders::current() const
+{
 	std::vector<SharedItem> items;
 	std::set<std::string> listed;
 	for(const Entry &entry : entries_)
@@ -380,7 +426,25 @@ std::vector<SharedItem> SharedFolders::items() const
 
 Json SharedFolders::listing() const
 {
-	std::vector<SharedItem> found = items();
+	const std::lock_guard<std::mutex> lock(mutex_);
+	return listing_;
+}
+
+Json SharedFolders::summary() const
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	Json counts = Json::makeObject();
+	counts.set("pc", Json::fromInt(static_cast<int64_t>(listing_["items"].size())));
+	Json value = Json::makeObject();
+	value.set("folders", Json::fromInt(static_cast<int64_t>(folders_.size())));
+	value.set("rev", listing_["rev"]);
+	value.set("counts", counts);
+	return value;
+}
+
+void SharedFolders::relist()
+{
+	std::vector<SharedItem> found = current();
 	std::sort(found.begin(), found.end(), [](const SharedItem &a, const SharedItem &b) {
 		return std::make_pair(toLower(a.title), a.name) < std::make_pair(toLower(b.title), b.name);
 	});
@@ -391,26 +455,79 @@ Json SharedFolders::listing() const
 		for(const auto &[key, value] : { std::make_pair("id", &item.id), std::make_pair("name", &item.name),
 				std::make_pair("title", &item.title), std::make_pair("titleId", &item.titleId),
 				std::make_pair("version", &item.version), std::make_pair("platform", &item.platform),
-				std::make_pair("kind", &item.kind), std::make_pair("action", &item.action) })
+				std::make_pair("kind", &item.kind), std::make_pair("action", &item.action),
+				std::make_pair("cover", &item.cover) })
 			one.set(key, Json::fromString(*value));
 		one.set("size", Json::fromInt(item.size));
 		list.push(one);
 	}
 	Json partial = Json::makeArray();
-	for(const auto &[folder, why] : notWhole())
+	for(const auto &[folder, why] : notWhole_)
 	{
-		fs::path path = fs::u8path(folder);
-		if(!path.has_filename()) // it ends in a slash
-			path = path.parent_path();
+		if(!chosen(folder))
+			continue;
+		std::string name;
+		try
+		{
+			fs::path path = fs::u8path(folder);
+			if(!path.has_filename()) // it ends in a slash
+				path = path.parent_path();
+			name = path.filename().u8string();
+		}
+		catch(const std::exception &)
+		{
+			// It is no path here.
+		}
 		Json one = Json::makeObject();
-		one.set("folder", Json::fromString(path.filename().u8string()));
+		one.set("folder", Json::fromString(name));
 		one.set("why", Json::fromString(why == Seen::Unreadable ? "unreadable" : "too_many"));
 		partial.push(one);
 	}
 	Json value = Json::makeObject();
 	value.set("items", list);
 	value.set("notWhole", partial);
-	return value;
+	// Of what the list says, so that looking again and finding the same changes nothing.
+	value.set("rev", Json::fromString(sha256Hex(value.dump()).substr(0, 16)));
+	listing_ = std::move(value);
+}
+
+bool SharedFolders::cover(const std::string &id, std::string *bytes, std::string *version) const
+{
+	Entry entry;
+	{
+		const std::lock_guard<std::mutex> lock(mutex_);
+		const auto known = std::find_if(entries_.begin(), entries_.end(),
+			[&id](const Entry &one) { return one.item.id == id; });
+		if(known == entries_.end() || known->item.cover.empty())
+			return false;
+		entry = *known;
+	}
+	try
+	{
+		const bool own = entry.picture.empty();
+		const std::string &file = own ? entry.listed : entry.picture;
+		int64_t size = 0, modified = 0;
+		if(!lookAt(entry.item.folder, file, &size, &modified, nullptr))
+			return false;
+		*version = coverVersion(size, modified);
+		if(own)
+		{
+			if(*version != entry.item.cover) // another package by now
+				return false;
+			const PkgInfo info = inspectPackage(file, size, true);
+			bytes->assign(info.iconPng.begin(), info.iconPng.end());
+			return !bytes->empty();
+		}
+		if(size <= 0 || size > kMostCoverBytes)
+			return false;
+		bytes->resize(static_cast<size_t>(size));
+		std::ifstream in(fs::u8path(file), std::ios::binary);
+		return static_cast<bool>(in.read(&(*bytes)[0], static_cast<std::streamsize>(size)));
+	}
+	catch(const std::exception &)
+	{
+		return false;
+	}
 }
 
 bool SharedFolders::resolve(const std::string &id, SharedItem *item, std::string *error) const

@@ -2,6 +2,7 @@
 #include "orbislink/common/json.h"
 #include "orbislink/common/util.h"
 #include "orbislink/http/web_remote_server.h"
+#include "orbislink/library/shared_folders.h"
 #include "orbislink/net/socket_compat.h"
 #include "orbislink/settings/settings_store.h"
 #include "orbislink/update/sha256.h"
@@ -14,6 +15,7 @@
 #include <filesystem>
 #include <fstream>
 #include <future>
+#include <map>
 #include <mutex>
 #include <random>
 #include <sstream>
@@ -1761,6 +1763,153 @@ ORBISLINK_TEST(a_permission_counts_from_the_next_request)
 	CHECK_EQ(without.post("/api/library/install", kInstall).status, 409);
 	without.server.setPermissions({});
 	CHECK_EQ(without.post("/api/library/install", kInstall).status, 403);
+}
+
+// The real folders behind the server: what a phone gets of a picture.
+ORBISLINK_TEST(a_cover_is_a_png_or_a_jpeg_of_the_list_and_nothing_else)
+{
+	Fixture fixture("cover");
+	const fs::path games = fs::u8path(testDirectory("covergames"));
+	const auto put = [](const fs::path &file, const std::string &text) {
+		fs::create_directories(file.parent_path());
+		std::ofstream(file, std::ios::binary) << text;
+	};
+	const std::string png = "\x89PNG\r\n\x1A\n" + std::string("\0binary", 7), jpeg = "\xFF\xD8\xFF\xE0picture";
+	put(games / "in/png.iso", "disc");
+	put(games / "in/png.jpg", png); // what it is, not what it is called
+	put(games / "in/jpeg.iso", "disc");
+	put(games / "in/jpeg.jpg", jpeg);
+	put(games / "in/text.iso", "disc");
+	put(games / "in/text.png", "<svg onload=alert(1)>");
+	put(games / "in/huge.iso", "disc");
+	put(games / "in/huge.jpg", jpeg);
+	put(games / "in/bare.iso", "disc");
+	put(games / "in/linked.iso", "disc");
+	put(games / "in/linked.jpg", jpeg);
+	put(games / "out.jpg", jpeg);
+	library::SharedFolders shared([](const std::string &path, library::SharedItem *item) {
+		item->path = path;
+		return true;
+	});
+	shared.setFolders({ (games / "in").u8string() });
+	CHECK(shared.scan());
+	WebRemoteServer::Backend backend;
+	backend.library = [&]() { return shared.listing(); };
+	backend.librarySummary = [&]() { return shared.summary(); };
+	std::atomic<int> asked { 0 };
+	backend.libraryCover = [&](const std::string &id, std::string *bytes, std::string *version) {
+		++asked;
+		return shared.cover(id, bytes, version);
+	};
+	fixture.server.setBackend(backend);
+	fixture.pair();
+	const auto get = [&](const std::string &target, const std::string &headers) {
+		return rawRequest(fixture.server.port(), fixture.request("GET", target, headers));
+	};
+	const RawResponse listed = get("/api/library", fixture.authHeaders());
+	CHECK_EQ(listed.status, 200);
+	std::map<std::string, std::string> links; // by name, as the page writes them
+	const Json items = listed.json()["items"];
+	for(size_t i = 0; i < items.size(); ++i)
+		links[items.at(i)["title"].toString()] =
+			"/api/library/cover?id=" + items.at(i)["id"].toString() + "&v=" + items.at(i)["cover"].toString();
+	const auto cover = [&](const std::string &name) { return get(links.at(name), fixture.authHeaders()); };
+
+	RawResponse response = cover("png.iso");
+	CHECK_EQ(response.status, 200);
+	CHECK_EQ(response.header("Content-Type"), std::string("image/png"));
+	CHECK_EQ(response.header("Cache-Control"), std::string("private, max-age=31536000, immutable"));
+	CHECK_EQ(response.header("X-Content-Type-Options"), std::string("nosniff"));
+	CHECK(response.body == png);
+	response = cover("jpeg.iso");
+	CHECK_EQ(response.status, 200);
+	CHECK_EQ(response.header("Content-Type"), std::string("image/jpeg"));
+	CHECK(response.body == jpeg);
+	// Any other version, or none, is not kept.
+	const std::string bare = links.at("jpeg.iso").substr(0, links.at("jpeg.iso").find("&v="));
+	for(const char *version : { "", "&v=", "&v=0" })
+	{
+		response = get(bare + version, fixture.authHeaders());
+		CHECK_EQ(response.status, 200);
+		CHECK_EQ(response.header("Cache-Control"), std::string("no-store"));
+	}
+	response = cover("text.iso");
+	CHECK_EQ(response.status, 404);
+	CHECK(response.body.find("svg") == std::string::npos);
+	CHECK_EQ(cover("bare.iso").status, 404);
+
+	// Grown, or turned into a link, since the list was made.
+	put(games / "in/huge.jpg", jpeg + std::string(library::SharedFolders::kMostCoverBytes, 'x'));
+	CHECK_EQ(cover("huge.iso").status, 404);
+	CHECK_EQ(cover("linked.iso").status, 200);
+	fs::remove(games / "in/linked.jpg");
+	std::error_code ec;
+	fs::create_symlink(games / "out.jpg", games / "in/linked.jpg", ec);
+	if(ec)
+		std::cout << "[skip] no symbolic links here" << std::endl;
+	CHECK_EQ(cover("linked.iso").status, 404);
+
+	const int before = asked.load();
+	for(const char *id : { "", "../in/jpeg.jpg", "%2e%2e%2fout.jpg", "C:/out.jpg", "a%00b" })
+		CHECK_EQ(get(std::string("/api/library/cover?id=") + id, fixture.authHeaders()).status, 400);
+	CHECK_EQ(get("/api/library/cover", fixture.authHeaders()).status, 400);
+	CHECK_EQ(get(links.at("jpeg.iso"), "").status, 401);
+	CHECK_EQ(fixture.post("/api/library/cover", "{}").status, 405);
+	const std::string state = fixture.getState().json()["library"].dump();
+	CHECK_EQ(state, shared.summary().dump());
+	CHECK_EQ(fixture.getState().json()["library"]["rev"].toString(), listed.json()["rev"].toString());
+	CHECK_EQ(fixture.getState().json()["library"]["counts"]["pc"].toInt(), int64_t(6));
+	fixture.server.setPermissions({ WebRemoteServer::Permission::Captures });
+	CHECK_EQ(cover("jpeg.iso").status, 403);
+	CHECK(!fixture.getState().json().contains("library"));
+	CHECK_EQ(asked.load(), before);
+	fixture.server.setPermissions({ WebRemoteServer::Permission::Library });
+	CHECK_EQ(cover("jpeg.iso").status, 200);
+	CHECK_EQ(get("/api/library/cover?id=" + std::string(32, '0'), fixture.authHeaders()).status, 404);
+
+	// An app without covers, as today's.
+	fixture.server.setBackend({});
+	CHECK_EQ(cover("jpeg.iso").status, 404);
+	CHECK(!fixture.getState().json().contains("library"));
+	fixture.server.stop();
+	fs::remove_all(games, ec);
+}
+
+ORBISLINK_TEST(covers_are_read_one_at_a_time_and_hold_nothing_else_up)
+{
+	Fixture fixture("coveronce");
+	std::promise<void> release;
+	const std::shared_future<void> released = release.get_future().share();
+	std::atomic<int> now { 0 }, most { 0 }, asked { 0 };
+	WebRemoteServer::Backend backend;
+	backend.library = []() { return Json::makeObject(); };
+	backend.libraryCover = [&](const std::string &, std::string *bytes, std::string *) {
+		most = std::max(most.load(), ++now);
+		++asked;
+		released.wait();
+		--now;
+		*bytes = "\xFF\xD8\xFF";
+		return true;
+	};
+	fixture.server.setBackend(backend);
+	fixture.pair();
+	const auto cover = [&]() {
+		return rawRequest(fixture.server.port(), fixture.request("GET", "/api/library/cover?id=a1", fixture.authHeaders())).status;
+	};
+	std::future<int> one = std::async(std::launch::async, cover), two = std::async(std::launch::async, cover);
+	for(int i = 0; i < 500 && asked.load() == 0; ++i)
+		std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	const RawResponse listed =
+		rawRequest(fixture.server.port(), fixture.request("GET", "/api/library", fixture.authHeaders()));
+	CHECK_EQ(listed.status, 200);
+	CHECK_EQ(fixture.getState().status, 200);
+	const int refused = cover(); // the disk does not answer: it is told, not left waiting
+	release.set_value();
+	CHECK_EQ(refused, 503);
+	const int first = one.get(), second = two.get(); // one was being read, the other waited too long as well
+	CHECK(first == 200 || second == 200);
+	CHECK_EQ(most.load(), 1);
+	CHECK_EQ(cover(), 200);
 }
 
 ORBISLINK_TEST(an_upload_ends_when_it_is_no_longer_allowed)

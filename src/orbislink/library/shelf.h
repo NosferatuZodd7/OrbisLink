@@ -192,6 +192,10 @@ private:
 std::set<std::string> cueTracks(FileSource &source, const std::vector<ShelfEntry> &entries, const DiscProbe &probe,
 	std::map<std::string, std::string> *trackOf);
 
+// The names (in lower case) of an image beside a file or folder that is its
+// picture, the first one wanted most: named after it, or after its title ID.
+std::vector<std::string> pictureNames(const std::string &stem, const std::string &titleId);
+
 // The things worth showing in a listing, told apart and named, in the order
 // they came: a cue sheet's track is folded into it, images and anything the
 // app has no use for are left out. Reads what each one needs to be named

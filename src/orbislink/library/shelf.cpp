@@ -102,23 +102,29 @@ bool takePicture(FileSource &source, const ShelfEntry &file, const char *from, S
 // Step 2: an image beside it, named after it (or after its title ID).
 bool pictureBeside(FileSource &source, const FolderIndex &folder, const ShelfItem &item, ShelfItem *out)
 {
-	std::vector<std::string> stems { stemOf(item.name) };
-	if(item.directory)
-		stems = { item.name };
-	if(!item.titleId.empty())
-		stems.push_back(item.titleId);
-	for(const std::string &stem : stems)
-		for(const char *suffix : { "", "-cover", "_cover", " cover" })
-			for(const char *ext : { ".jpg", ".png", ".jpeg" })
-			{
-				const ShelfEntry *found = folder.find(toLower(stem + suffix + ext));
-				if(found && !found->directory && takePicture(source, *found, "folder", out))
-					return true;
-			}
+	for(const std::string &name : pictureNames(item.directory ? item.name : stemOf(item.name), item.titleId))
+	{
+		const ShelfEntry *found = folder.find(name);
+		if(found && !found->directory && takePicture(source, *found, "folder", out))
+			return true;
+	}
 	return false;
 }
 
 } // namespace
+
+std::vector<std::string> pictureNames(const std::string &stem, const std::string &titleId)
+{
+	std::vector<std::string> stems { stem };
+	if(!titleId.empty())
+		stems.push_back(titleId);
+	std::vector<std::string> names;
+	for(const std::string &one : stems)
+		for(const char *suffix : { "", "-cover", "_cover", " cover" })
+			for(const char *ext : { ".jpg", ".png", ".jpeg" })
+				names.push_back(toLower(one + suffix + ext));
+	return names;
+}
 
 // ── sources ──────────────────────────────────────────────────────────────
 

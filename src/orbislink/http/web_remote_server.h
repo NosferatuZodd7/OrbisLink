@@ -56,7 +56,9 @@ namespace orbislink {
 //   in GET /api/state, which names no game while Library is off);
 // - GET /api/library and POST /api/library/install ({"console", "items"}) need
 //   the Library permission: things are named by identifiers, never by a path,
-//   and a request that does not name its console is refused.
+//   and a request that does not name its console is refused;
+// - GET /api/library/cover?id=&v= needs it too: a PNG or a JPEG by its first
+//   bytes, whatever the file is called, or nothing.
 //
 // The app's side (what the queue holds, what a button does) comes through the
 // callbacks in Backend, called from the server's threads.
@@ -166,6 +168,12 @@ public:
 			send;
 		// What of this PC can be installed.
 		std::function<Json()> library;
+		// `library` in GET /api/state: how much there is and whether it changed.
+		// Asked every second by every device: it must not touch the disk.
+		std::function<Json()> librarySummary;
+		// The picture of one of them and the version it has now; false when it
+		// has none. One at a time, and never more than a cover's bytes.
+		std::function<bool(const std::string &id, std::string *bytes, std::string *version)> libraryCover;
 		// Installs some of it on that console (its identifier: 8 lowercase hex digits).
 		std::function<LibraryAnswer(const std::string &console, const std::vector<std::string> &items)> installShared;
 	};
@@ -274,6 +282,7 @@ private:
 	uint16_t boundPort_ = 0;
 	std::thread acceptThread_;
 
+	std::timed_mutex coverReading_; // held while the disk is read for a cover
 	mutable std::mutex mutex_;
 	std::condition_variable workersDone_;
 	std::set<socket_t> clients_;
