@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/ftp/ftp_client.h"
 
+#include "orbislink/common/installation.h"
 #include "orbislink/common/log.h"
 #include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
@@ -1450,6 +1451,62 @@ FtpResult FtpClient::rename(const std::string &fromPath, const std::string &toPa
 	return withRetries("rename " + from, [&]() -> FtpResult {
 		return runCommands({ "RNFR " + from, "RNTO " + to });
 	});
+}
+
+namespace {
+
+std::string asideOf(const std::string &path)
+{
+	return path + ".orbislink-" + installationId() + "-old";
+}
+
+} // namespace
+
+FtpResult FtpClient::renameOver(const std::string &fromPath, const std::string &toPath)
+{
+	const std::string to = normalizeRemotePath(toPath), aside = asideOf(to);
+	FtpResult put = rename(fromPath, to);
+	if(put.ok || !put.final)
+		return put;
+	// Refused: perhaps over the file that is there.
+	std::vector<FtpEntry> entries;
+	const auto listed = [&](const std::string &path) {
+		return std::any_of(entries.begin(), entries.end(), [&](const FtpEntry &entry) { return entry.path == path; });
+	};
+	const std::string folder = to.substr(0, std::max<size_t>(to.find_last_of('/'), 1));
+	if(!list(folder, &entries).ok || !listed(to))
+		return put;
+	if(listed(aside))
+		removeFile(aside); // the file itself is there: this one was no longer needed
+	if(!rename(to, aside).ok)
+		return put;
+	put = rename(fromPath, to);
+	if(!put.ok && !rename(aside, to).ok)
+		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "The new file did not take the old one's "
+			"place, and the old one could not go back to it. It is in")) + ": " + aside);
+	entries.clear();
+	if(put.ok && list(folder, &entries).ok && listed(to))
+		removeFile(aside);
+	return put;
+}
+
+FtpResult FtpClient::replaceFile(const std::string &localPath, const std::string &remotePath)
+{
+	const std::string path = normalizeRemotePath(remotePath), part = path + ".orbislink-" + installationId() + "-new";
+	putBackAside(path);
+	FtpResult put = upload(localPath, part);
+	if(put.ok)
+		put = renameOver(part, path);
+	if(!put.ok)
+		removeFile(part);
+	return put;
+}
+
+bool FtpClient::putBackAside(const std::string &path)
+{
+	const std::string to = normalizeRemotePath(path);
+	// Asked first whether it is there: a rename may go over it.
+	return isMissing(to) && rename(asideOf(to), to).ok;
 }
 
 FtpResult FtpClient::setPermissions(const std::string &remotePath, const std::string &mode)

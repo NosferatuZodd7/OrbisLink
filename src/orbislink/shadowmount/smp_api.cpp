@@ -41,7 +41,7 @@ bool isImageName(const std::string &name)
 
 UploadRefusal uploadRefusal(const Destination &destination, const std::string &name, int64_t size)
 {
-	// The queue's staging suffix (library/console_library.cpp, imageStagingPath).
+	// The queue's staging suffix (library/console_library.cpp, stagingPath).
 	const size_t staged = isImageName(name) ? std::string(".orbislink-part").size() : 0;
 	if(name.size() + staged > 255)
 		return UploadRefusal::NameTooLong;

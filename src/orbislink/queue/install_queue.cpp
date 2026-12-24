@@ -2,6 +2,7 @@
 #include "orbislink/queue/install_queue.h"
 
 #include "orbislink/common/json.h"
+#include "orbislink/common/installation.h"
 #include "orbislink/common/log.h"
 #include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
@@ -72,13 +73,35 @@ int64_t etaFromPace(const QueueTask &task)
 		: -1;
 }
 
+// The folders of the job that sent `path` (library::jobStagingFolder), once
+// nothing is in them. No other folder is ever touched.
+void dropJobFolder(FtpClient &ftp, const std::string &path)
+{
+	const auto parentOf = [](const std::string &p) { return p.substr(0, std::min(p.size(), p.find_last_of('/'))); };
+	const std::string job = parentOf(path), own = parentOf(job);
+	const bool mine = endsWith(own, "/orbislink/staging/" + installationId());
+	if(mine || endsWith(own, "/orbislink/staging")) // up to 1.4.5 a job's folder was in there
+		ftp.removeDirectory(job);
+	if(mine)
+		ftp.removeDirectory(own); // refused while another job is in it
+}
+
+// The copy a job left on the console to be installed, and its folder.
+FtpResult removeCopy(FtpClient &ftp, const std::string &path)
+{
+	const FtpResult removed = ftp.removeFile(path);
+	if(removed.ok)
+		dropJobFolder(ftp, path);
+	return removed;
+}
+
 // Installed from the PC: the copy left on the console is no longer useful
 // and takes up space.
 void removeCopyAfterInstall(QueueTask &task, FtpClient *ftp)
 {
 	if(task.cleanupRemotePath.empty() || !ftp)
 		return;
-	const FtpResult removed = ftp->removeFile(task.cleanupRemotePath);
+	const FtpResult removed = removeCopy(*ftp, task.cleanupRemotePath);
 	if(removed.ok)
 		task.message += " Copy deleted from the console.";
 	else
@@ -1256,7 +1279,7 @@ void InstallQueue::followServedInstall(QueueTask task)
 			task.doneBytes = task.totalBytes;
 			std::string message = QT_TRANSLATE_NOOP("Messages",
 				"Sent: the console finishes installing it (see its notifications).");
-			if(!task.cleanupRemotePath.empty() && deps_.ftp && deps_.ftp->removeFile(task.cleanupRemotePath).ok)
+			if(!task.cleanupRemotePath.empty() && deps_.ftp && removeCopy(*deps_.ftp, task.cleanupRemotePath).ok)
 				message += " Copy deleted from the console.";
 			return stop(TaskState::Completed, message);
 		}
@@ -1315,28 +1338,44 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		task.message = why;
 		finishTask(task);
 	};
-	const auto parentOf = [](const std::string &path) { return path.substr(0, path.find_last_of('/')); };
 	const auto makeFolders = [this](const std::string &path) {
 		for(size_t slash = path.find('/', 1); slash != std::string::npos; slash = path.find('/', slash + 1))
 			deps_.ftp->makeDirectory(path.substr(0, slash));
 	};
-	// A game image goes up under a staging name outside the folders
-	// ShadowMountPlus scans, and is renamed into place once whole and its
-	// size checked: it never sees half an image, and nothing already there is
-	// overwritten. The file is not read back (a console's FTP server can
+	// Every file goes up under a name of this job alone, outside the folders
+	// ShadowMountPlus scans, and is renamed into place once whole and its size
+	// checked: nobody sees half of one, and two devices that send the same name
+	// never write one file. The file is not read back (a console's FTP server can
 	// change what it sends back), so the size is the check. A game folder
 	// goes the same way as a whole (stagedFolder).
 	const bool inFolder = !task.stagedFolder.empty() && !task.finalFolder.empty();
-	const std::string staging = inFolder ? std::string() : library::imageStagingPath(task.remotePath, task.id);
-	if(!staging.empty())
+	const bool image = library::imageOnADrive(task.remotePath);
+	// A PS5 package sent to a PS4 is only a copy: a PS4 cannot install it.
+	const bool ps5OnPs4 = info.valid && info.ps5 && deps_.installer && !deps_.installer->installsFromConsole();
+	// Only a package installs; any other file was just a copy.
+	bool installAfter = info.valid && !ps5OnPs4 && !task.copyOnly && (cfg.installAfterUpload || task.installAfter);
+	const bool deleteAfter = task.installAfter ? task.deleteAfterInstall : cfg.deleteFromConsoleAfterInstall;
+	// Only there to be installed: it stays in the job's own folder, so that
+	// deleting it afterwards never takes a file of the same name of someone else.
+	const std::string own = library::jobStagingFolder(task.remotePath, task.id);
+	const bool passing = !inFolder && installAfter && deleteAfter && !own.empty();
+	if(passing)
+		task.remotePath = own + "/" + baseName(task.remotePath);
+	std::string staging;
+	bool replaces = false; // the person was asked already (UploadConflictDialog)
+	if(!inFolder)
 	{
+		staging = library::stagingPath(task.remotePath, task.id);
+		if(staging.empty()) // on none of the drives: beside it
+			staging = task.remotePath + ".orbislink-" + installationId() + "-new";
+		if(baseName(task.remotePath).size() > 255)
+			return fail(QT_TRANSLATE_NOOP("Messages", "The name is too long for the console's drive."));
 		// Both folders (one already there is fine): the rename needs the one
 		// it lands in, and the check below its listing.
 		makeFolders(staging);
 		makeFolders(task.remotePath);
-		if(staging.size() - staging.find_last_of('/') - 1 > 255)
-			return fail(QT_TRANSLATE_NOOP("Messages", "The name is too long for the console's drive."));
-		if(nameTaken(*deps_.ftp, task.remotePath))
+		replaces = !passing && nameTaken(*deps_.ftp, task.remotePath);
+		if(image && replaces)
 			return fail(QT_TRANSLATE_NOOP("Messages", "A file of that name is already there: nothing was overwritten. "
 				"Delete or rename the one on the console first."));
 	}
@@ -1369,11 +1408,9 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	}
 	// Best effort: a staging file left by a cancel is of no use. An error
 	// keeps it, for Retry to go on from.
-	const auto dropStaging = [this, &staging, &parentOf]() {
-		if(staging.empty())
-			return;
-		deps_.ftp->removeFile(staging);
-		deps_.ftp->removeDirectory(parentOf(staging));
+	const auto dropStaging = [this, &staging]() {
+		if(!staging.empty())
+			removeCopy(*deps_.ftp, staging);
 	};
 
 	task.state = TaskState::Sending;
@@ -1385,7 +1422,7 @@ void InstallQueue::runFtpUpload(QueueTask task)
 
 	// A retry goes on from what this task left in its own staging place
 	// (the bytes there can only be this file's); anything else starts over.
-	const bool resume = task.attempts > 1 && (!staging.empty() || inFolder);
+	const bool resume = task.attempts > 1;
 	const FtpResult result = deps_.ftp->upload(task.localPath, staging.empty() ? task.remotePath : staging,
 		[&](int64_t done, int64_t total) {
 			if(!running_.load() || cancelCurrent_.load())
@@ -1422,15 +1459,17 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		return fail(result.message);
 	if(!staging.empty())
 	{
-		if(nameTaken(*deps_.ftp, task.remotePath))
+		if(!replaces && !passing && nameTaken(*deps_.ftp, task.remotePath))
 		{
 			dropStaging();
 			return fail(QT_TRANSLATE_NOOP("Messages", "A file of that name appeared there meanwhile: nothing was overwritten."));
 		}
-		const FtpResult renamed = deps_.ftp->rename(staging, task.remotePath);
+		const FtpResult renamed = replaces ? deps_.ftp->renameOver(staging, task.remotePath)
+										   : deps_.ftp->rename(staging, task.remotePath);
 		if(!renamed.ok)
 			return fail(renamed.message);
-		deps_.ftp->removeDirectory(parentOf(staging));
+		if(!passing)
+			dropJobFolder(*deps_.ftp, staging);
 	}
 	// The folder's last file to arrive puts it in place, once what is there
 	// adds up to what was sent: as many files, as many bytes.
@@ -1458,15 +1497,13 @@ void InstallQueue::runFtpUpload(QueueTask task)
 			const FtpResult moved = deps_.ftp->rename(task.stagedFolder, task.finalFolder);
 			if(!moved.ok)
 				return fail(moved.message);
-			deps_.ftp->removeDirectory(parentOf(task.stagedFolder));
+			dropJobFolder(*deps_.ftp, task.stagedFolder);
 			placed = true;
 		}
 	}
 
 	task.doneBytes = task.totalBytes;
 	task.state = TaskState::Completed;
-	// A PS5 package sent to a PS4 is only a copy: a PS4 cannot install it.
-	const bool ps5OnPs4 = info.valid && info.ps5 && deps_.installer && !deps_.installer->installsFromConsole();
 	task.message = foreignPackage
 		? std::string(QT_TRANSLATE_NOOP("Messages", "Copied to the console (not a PS4 package, so not installed)"))
 			+ ": " + task.remotePath
@@ -1479,7 +1516,7 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		: inFolder
 		? std::string(QT_TRANSLATE_NOOP("Messages", "Sent. It waits outside where ShadowMountPlus looks until its "
 			"folder is whole")) + ": " + task.remotePath
-		: !staging.empty()
+		: image
 		? std::string(QT_TRANSLATE_NOOP("Messages", "Sent. Its size was checked; its contents were not read back"))
 			+ ": " + task.remotePath
 		: std::string(QT_TRANSLATE_NOOP("Messages", "Sent to the console")) + ": " + task.remotePath;
@@ -1491,10 +1528,6 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	// stored on the console and gets installed, which is what the option promises.
 	// The install is queued before the upload is marked done, so nothing
 	// sees the package as only "sent" in between.
-	// Only a package installs; any other file was just a copy.
-	const bool installable = info.valid && !ps5OnPs4;
-	bool installAfter = installable && !task.copyOnly && (cfg.installAfterUpload || task.installAfter);
-	const bool deleteAfter = task.installAfter ? task.deleteAfterInstall : cfg.deleteFromConsoleAfterInstall;
 	if(installAfter && deps_.installer && deps_.installer->installsFromConsole())
 	{
 		// A PS5 installs the copy just put there, by its path: nothing is

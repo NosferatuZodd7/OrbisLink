@@ -5,8 +5,10 @@
 // staging name and is renamed into place, a game folder is put in place
 // whole, nothing already there is written over (even when the server has no
 // SIZE), a retry goes on from the bytes its own staging file holds, and a
-// cancel leaves nothing behind.
+// cancel leaves nothing behind. And what two devices send at once, or an app
+// that stops halfway, never costs the console a file.
 #include "fake_ftp_server.h"
+#include "orbislink/common/installation.h"
 #include "orbislink/ftp/ftp_client.h"
 #include "orbislink/queue/install_queue.h"
 #include "test_fixtures.h"
@@ -105,7 +107,7 @@ struct Rig
 			inside[path] = slash == std::string::npos ? std::string() : "/" + relative.substr(0, slash);
 			bytes += static_cast<int64_t>(content.size());
 		}
-		const std::string staged = "/data/orbislink/staging/f00d/Jogo";
+		const std::string staged = "/data/orbislink/staging/" + installationId() + "/f00d/Jogo";
 		return queue->enqueue(paths, TransferMode::FtpUpload, nullptr, nullptr, [&](QueueTask &task) {
 			task.remoteDirectory = staged + inside[task.localPath];
 			task.stagedFolder = staged;
@@ -166,7 +168,7 @@ ORBISLINK_TEST(a_retry_goes_on_from_its_own_staging_file)
 	const std::string id = rig.send(writeLocal(rig.local / "Jogo.ffpkg", image));
 	const QueueTask failed = rig.ended(id);
 	CHECK(failed.state == TaskState::Error);
-	const std::string staging = "/data/orbislink/staging/" + id + "/Jogo.ffpkg.orbislink-part";
+	const std::string staging = "/data/orbislink/staging/" + installationId() + "/" + id + "/Jogo.ffpkg.orbislink-part";
 	// Kept for Retry, and nothing where ShadowMountPlus looks.
 	CHECK_EQ(rig.server.file(staging).size(), static_cast<size_t>(2600000));
 	CHECK(!rig.server.hasFile("/data/homebrew/Jogo.ffpkg"));
@@ -201,6 +203,90 @@ ORBISLINK_TEST(a_cancel_in_the_middle_of_a_file_leaves_nothing_behind)
 	CHECK(cancelled.state == TaskState::Cancelled);
 	CHECK(!rig.server.hasFile("/data/homebrew/Jogo.ffpkg"));
 	CHECK(rig.server.under("/data/orbislink/staging").empty());
+}
+
+// Two devices send files of one name to one place, in the same second.
+ORBISLINK_TEST(a_file_that_got_there_first_is_not_written_over)
+{
+	for(const std::string name : { "notas.txt", "Jogo.ffpkg" })
+	{
+		Rig rig;
+		const std::string there = "/data/homebrew/" + name;
+		test::FakeFtpServer::Faults faults;
+		faults.instead = [&](const std::string &line) {
+			if(line.rfind("STOR", 0) == 0 || line.rfind("APPE", 0) == 0)
+				rig.server.putFile(there, "the other device's");
+			return std::string();
+		};
+		rig.server.setFaults(faults);
+		const QueueTask task = rig.ended(rig.send(writeLocal(rig.local / name, bytesOf(300000, 'k'))));
+		CHECK(task.state == TaskState::Error);
+		CHECK(task.message.find("appeared there meanwhile") != std::string::npos);
+		CHECK_EQ(rig.server.file(there), std::string("the other device's"));
+		CHECK(rig.server.under("/data/orbislink/staging").empty());
+	}
+}
+
+// One there from the start is replaced, as was asked, only once the new one is
+// whole; on none of the drives, its own name is beside it.
+ORBISLINK_TEST(a_file_is_replaced_only_once_the_new_one_is_whole)
+{
+	for(const std::string folder : { "/data/pkg", "/user/extra" })
+		for(const bool refuses : { false, true })
+		{
+			Rig rig;
+			rig.server.makeFolder(folder);
+			rig.server.putFile(folder + "/notas.txt", "old");
+			const std::string content = bytesOf(300000, 'm');
+			test::FakeFtpServer::Faults faults;
+			faults.noRenameOver = refuses;
+			faults.fullAfter = 100000;
+			rig.server.setFaults(faults);
+			const std::string id = rig.send(writeLocal(rig.local / "notas.txt", content), folder);
+			CHECK(rig.ended(id).state == TaskState::Error);
+			CHECK_EQ(rig.server.file(folder + "/notas.txt"), std::string("old"));
+			faults.fullAfter = -1;
+			rig.server.setFaults(faults);
+			CHECK(rig.queue->retry(id));
+			CHECK(rig.ended(id).state == TaskState::Completed);
+			CHECK(rig.server.file(folder + "/notas.txt") == content);
+			CHECK_EQ(rig.server.under(folder).size(), static_cast<size_t>(1));
+			CHECK(rig.server.under("/data/orbislink/staging").empty());
+		}
+}
+
+// The connection goes at each command of a replacement, and the app stops
+// there: what was in the file is still on the console, and the next one ends it.
+ORBISLINK_TEST(a_replacement_cut_anywhere_loses_nothing)
+{
+	for(const bool refuses : { false, true })
+		for(int cut = 0, commands = 1; cut < commands; ++cut)
+		{
+			Rig rig;
+			const std::string path = "/data/pkg/autoload.txt", aside = path + ".orbislink-" + installationId() + "-old";
+			rig.server.makeFolder("/data/pkg");
+			rig.server.putFile(path, "old");
+			int seen = 0;
+			test::FakeFtpServer::Faults faults;
+			faults.noRenameOver = refuses;
+			faults.instead = [&](const std::string &) { return std::string(seen++ >= cut ? "close" : ""); };
+			rig.server.setFaults(faults);
+			const std::string local = writeLocal(rig.local / "autoload.txt", "new");
+			if(rig.ftp->replaceFile(local, path).ok) // only the clean-up was left
+				CHECK_EQ(rig.server.file(path), std::string("new"));
+			CHECK(rig.server.file(path) == "old" || rig.server.file(path) == "new" || rig.server.file(aside) == "old");
+
+			faults.instead = [&](const std::string &) { ++seen; return std::string(); };
+			rig.server.setFaults(faults);
+			const bool gone = !rig.server.hasFile(path);
+			CHECK_EQ(rig.ftp->putBackAside(path), gone);
+			CHECK(rig.server.hasFile(path));
+			seen = 0;
+			CHECK(rig.ftp->replaceFile(local, path).ok);
+			commands = std::max(commands, seen);
+			CHECK_EQ(rig.server.file(path), std::string("new"));
+			CHECK_EQ(rig.server.under("/data/pkg").size(), static_cast<size_t>(1));
+		}
 }
 
 ORBISLINK_TEST(a_game_folder_is_put_in_place_whole)

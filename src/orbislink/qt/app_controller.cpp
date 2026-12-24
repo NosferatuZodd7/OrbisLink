@@ -37,7 +37,6 @@ extern "C" {
 #	include "orbislink/transfer/transfer_names.h"
 #endif
 
-#include <QRandomGenerator>
 #include <QClipboard>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -2518,10 +2517,8 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 		// ShadowMountPlus looks and is put in place whole (the queue's
 		// stagedFolder): never half a game there, never one written over.
 		const std::string finalFolder = normalizeRemotePath(base + "/" + top.toStdString());
-		const std::string stagingRoot = game ? library::stagingFolderFor(finalFolder) : std::string();
-		const std::string staged = stagingRoot.empty() ? std::string()
-			: stagingRoot + "/" + QString::number(QRandomGenerator::global()->generate64(), 16).toStdString() + "/"
-				+ top.toStdString();
+		const std::string stagingFolder = game ? library::jobStagingFolder(finalFolder, randomToken(8)) : std::string();
+		const std::string staged = stagingFolder.empty() ? std::string() : stagingFolder + "/" + top.toStdString();
 		for(const auto &[local, inside] : insideOf)
 		{
 			into[local] = (staged.empty() ? finalFolder : staged) + inside;
@@ -2760,7 +2757,7 @@ void AppController::checkUploadConflicts(const QStringList &files, const QString
 					item[QStringLiteral("suggestion")] = QString::fromStdString(suggestion);
 					// An image where ShadowMountPlus looks is never written over (it may be mounted).
 					item[QStringLiteral("canReplace")] =
-						library::imageStagingPath(into.toStdString() + "/" + name, "check").empty();
+						!library::imageOnADrive(into.toStdString() + "/" + name);
 					conflicts << item;
 				}
 				if(conflicts.isEmpty())

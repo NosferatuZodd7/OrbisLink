@@ -142,6 +142,17 @@ public:
 	// what is in it, and ask again, with `emptied`.
 	FtpResult removeFolderOrLink(const std::string &remotePath, bool *full, bool emptied = false);
 	FtpResult rename(const std::string &fromPath, const std::string &toPath);
+	// Gives `fromPath` the name `toPath`, over the file that has it. A server that
+	// does not rename over a file gets that one moved aside first
+	// (<name>.orbislink-<installation>-old): deleted once the new one is seen in
+	// its place, and put back when it cannot go there.
+	FtpResult renameOver(const std::string &fromPath, const std::string &toPath);
+	// Puts a small file on the console without ever writing into the one that is
+	// there: up as <name>.orbislink-<installation>-new, then renamed over it.
+	FtpResult replaceFile(const std::string &localPath, const std::string &remotePath);
+	// The app stopped between those renames, and `path` is only aside: it goes
+	// back to its name. Asked by whoever reads the file to write it again.
+	bool putBackAside(const std::string &path);
 	// SITE CHMOD, once: a server without it says so at the first try. `mode`
 	// is octal, "777".
 	FtpResult setPermissions(const std::string &remotePath, const std::string &mode);
