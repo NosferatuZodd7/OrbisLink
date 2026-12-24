@@ -6,6 +6,7 @@
 // in memory, with NOVA-HEN's releases from a made-up GitHub (nova_github.h).
 // No console and no network: the mock Bridge is fixtures, the ELFs made-up bytes.
 
+#include "orbislink/nova/nova_panel.h"
 #include "orbislink/nova/nova_setup.h"
 #include "fake_http_server.h"
 #include "fake_ftp_server.h"
@@ -1036,6 +1037,52 @@ ORBISLINK_TEST(remove_nova_needs_confirmation_then_forgets_everything)
 	CHECK(!setup.paired());
 }
 
+ORBISLINK_TEST(novas_functions_are_turned_on_in_config_and_files_never_is)
+{
+	const auto functions = [](bool diskSpace, bool notices) {
+		NovaFunctions f;
+		f.diskSpace = diskSpace;
+		f.notices = notices;
+		return f;
+	};
+	Setup setup;
+	// Nothing asked for: the console is not even read.
+	setup.console.answering = false;
+	CHECK(setNovaFunctions(NovaFunctions(), setup.deps()).ok());
+	CHECK(setNovaFunctions(functions(true, true), setup.deps()).error == NovaSetupError::JailbreakInactive);
+	setup.console.answering = true;
+
+	// No file yet: only what was asked, and nothing about the LAN or the files.
+	CHECK(setNovaFunctions(functions(true, false), setup.deps()).ok());
+	CHECK(configOf(setup.console) == nlohmann::json::parse(R"({"schema_version":2,"features":{"disk_space":true}})"));
+	CHECK(setup.console.files.count(kNovaConfigBackupPath) == 0);
+
+	const std::string before = "{\"schema_version\": 2, \"bridge\": {\"lan_enabled\": true, \"port\": 7710}, \"features\": "
+							   "{\"notify\": false, \"files\": false, \"discovery\": true, \"later\": 3}, \"future\": [1, 2]}";
+	setup.console.files[kNovaConfigPath] = before;
+	CHECK(setNovaFunctions(functions(true, true), setup.deps()).ok());
+	nlohmann::json expected = nlohmann::json::parse(before);
+	expected["features"]["disk_space"] = true;
+	expected["features"]["notify"] = true;
+	CHECK(configOf(setup.console) == expected);
+	CHECK_EQ(setup.console.files[kNovaConfigBackupPath], before);
+	// Already so: nothing is written, and the backup stays the one before the change. False turns nothing off.
+	const int writes = setup.console.writes;
+	CHECK(setNovaFunctions(functions(true, true), setup.deps()).ok());
+	CHECK(setNovaFunctions(functions(false, true), setup.deps()).ok());
+	CHECK_EQ(setup.console.writes, writes);
+	CHECK(configOf(setup.console) == expected);
+
+	// One this app cannot merge into is left alone, and so is the backup.
+	for(const char *strange : { "{\"schema_version\":2,\"features\":[]}", "{\"features\":{}}", "{\"schema_version\":2" })
+	{
+		setup.console.files[kNovaConfigPath] = strange;
+		CHECK(setNovaFunctions(functions(true, false), setup.deps()).error == NovaSetupError::ConfigRefused);
+		CHECK_EQ(setup.console.files[kNovaConfigPath], std::string(strange));
+		CHECK_EQ(setup.console.files[kNovaConfigBackupPath], before);
+	}
+}
+
 // What the person had set, and what turning the LAN access off makes of it (the write every one of these does).
 const std::string kMine = "{\"schema_version\": 2, \"bridge\": {\"lan_enabled\": true, \"port\": 7711}, \"mine\": 1}";
 const nlohmann::json kMineLanOff = nlohmann::json::parse(R"({"schema_version":2,"bridge":{"lan_enabled":false,"port":7711},"mine":1})");
@@ -1297,9 +1344,132 @@ ORBISLINK_TEST(a_file_on_the_console_is_replaced_whole_and_never_taken_for_missi
 	CHECK(!files.read(kNovaConfigPath, &text, &exists, &why) && text.empty());
 }
 
+ORBISLINK_TEST(functions_chosen_before_connecting_are_there_when_nova_starts)
+{
+	Setup setup;
+	setup.target.functions.diskSpace = true;
+	FakeLoader loader(setup.target.bridgePort, true);
+	setup.target.loaderPort = loader.port;
+	CHECK_EQ(connectNova(setup.target, "", true, setup.deps()).detail, std::string());
+	CHECK(configOf(setup.console)
+		== nlohmann::json::parse(R"({"schema_version":2,"bridge":{"lan_enabled":true},"features":{"disk_space":true}})"));
+
+	// Reconnect writes only what was chosen, before it sends; a config it cannot merge into sends nothing.
+	loader.restart();
+	setup.target.functions = NovaFunctions();
+	setup.target.functions.notices = true;
+	setup.console.files[kNovaConfigPath] = "{\"schema_version\":2,\"features\":[]}";
+	CHECK(reconnectNova(setup.target, setup.deps()).error == NovaSetupError::ConfigRefused);
+	CHECK_EQ(loader.connections(), 1);
+	setup.console.files[kNovaConfigPath] = "{\"schema_version\":2,\"bridge\":{\"lan_enabled\":true}}";
+	CHECK_EQ(reconnectNova(setup.target, setup.deps()).detail, std::string());
+	CHECK(configOf(setup.console)
+		== nlohmann::json::parse(R"({"schema_version":2,"bridge":{"lan_enabled":true},"features":{"notify":true}})"));
+}
+
+ORBISLINK_TEST(the_newest_release_is_named_without_downloading_or_agreeing)
+{
+	Setup setup;
+	setup.agreed.clear();
+	setup.github.publish("0.1.0", 2, kPs4 + "2", kPs5 + "2");
+	NovaSetupResult newest = newestNovaRelease("ps5", setup.deps().release);
+	CHECK_EQ(newest.detail, std::string());
+	CHECK_EQ(newest.release.tag, std::string("v0.1.0-dev.2"));
+	CHECK_EQ(setup.github.elvesAsked(), 0);
+	CHECK(setup.pins.empty() && keptNovaTag("ps5", setup.kept).empty());
+	CHECK(newestNovaRelease("", setup.deps().release).error == NovaSetupError::UnknownConsole);
+	// The same checks as the download: a release whose file changed since is not offered.
+	setup.pins["nova-hen-ps5"]["v0.1.0-dev.2"] = sha256Hex(kPs5);
+	CHECK(newestNovaRelease("ps5", setup.deps().release).error == NovaSetupError::ReleaseChanged);
+	setup.github.offline = true;
+	CHECK(newestNovaRelease("ps5", setup.deps().release).error == NovaSetupError::Unreachable);
+}
+
+ORBISLINK_TEST(what_the_nova_panel_shows_and_offers)
+{
+	using State = NovaPanelState;
+	using Action = NovaPanelAction;
+	const auto is = [](const NovaPanelFacts &facts, State state, Action action, bool restartFirst = false) {
+		const NovaPanelView view = novaPanelView(facts);
+		return view.state == state && view.action == action && view.restartFirst == restartFirst;
+	};
+	NovaPanelFacts facts;
+	CHECK(is(facts, State::NotConnected, Action::Connect));
+	facts.failed = true;
+	CHECK(is(facts, State::Failed, Action::Connect));
+	facts.busy = true;
+	CHECK(is(facts, State::Working, Action::None));
+
+	// One that runs and does not know this PC: never a second one.
+	facts = NovaPanelFacts();
+	facts.answers = true;
+	facts.runningBase = "0.1.0";
+	facts.running = "0.1.0-dev.3";
+	facts.newest = "v0.1.0-dev.4";
+	CHECK(is(facts, State::NotConnected, Action::Pair));
+	facts.paired = true;
+	CHECK(is(facts, State::NotConnected, Action::CheckAgain)); // and no login on its way: that is `busy`
+	facts.failed = true;
+	CHECK(is(facts, State::Failed, Action::Update, true));
+	facts.refused = true; // the console forgot this PC: a login again changes nothing
+	CHECK(is(facts, State::Failed, Action::Pair));
+	facts.failed = facts.refused = false;
+	facts.session = true;
+	facts.needsPermission = true;
+	CHECK(is(facts, State::Connected, Action::Pair));
+	facts.needsPermission = false;
+	CHECK(is(facts, State::Connected, Action::Update, true));
+	CHECK(novaPanelView(facts).version == NovaReleaseKind::Release && !novaPanelView(facts).upToDev2);
+	// The same, a newer one than the published, a local build, or no answer from GitHub yet: no update.
+	for(const char *running : { "0.1.0-dev.4", "0.1.0-dev.5", "0.1.0", "0.1.0-local" })
+	{
+		facts.running = running;
+		CHECK(is(facts, State::Connected, Action::CheckAgain));
+	}
+	facts.running = "0.1.0-dev.3";
+	facts.newest.clear();
+	CHECK(is(facts, State::Connected, Action::CheckAgain));
+
+	// dev.2 and earlier do not say which they are: the newest is offered, not claimed to be newer.
+	facts.running.clear();
+	CHECK(is(facts, State::Connected, Action::CheckAgain));
+	CHECK(novaPanelView(facts).upToDev2);
+	facts.newest = "v0.1.0-dev.2";
+	CHECK(is(facts, State::Connected, Action::CheckAgain));
+	facts.newest = "v0.1.0-dev.3";
+	CHECK(is(facts, State::Connected, Action::InstallNewest, true));
+	facts.runningBase = "0.2.0"; // and any other that says nothing: unknown
+	CHECK(is(facts, State::Connected, Action::CheckAgain)); // the newest is older than this one
+	CHECK(!novaPanelView(facts).upToDev2);
+	facts.newest = "v0.3.0-dev.1";
+	CHECK(is(facts, State::Connected, Action::InstallNewest, true));
+
+	// Paired and silent: the kept file, or the newest one when it is newer or none is kept.
+	facts = NovaPanelFacts();
+	facts.paired = true;
+	facts.newest = "v0.1.0-dev.4";
+	CHECK(is(facts, State::NoAnswer, Action::Connect) && !novaPanelView(facts).orReconnect);
+	facts.kept = "v0.1.0-dev.4";
+	CHECK(is(facts, State::NoAnswer, Action::Reconnect));
+	CHECK(!novaPanelView(facts).orReconnect);
+	facts.kept = "v0.1.0-dev.3";
+	CHECK(is(facts, State::NoAnswer, Action::Update));
+	CHECK(novaPanelView(facts).orReconnect); // for who says no to the new one, or cannot get it
+	facts.newest.clear();
+	CHECK(is(facts, State::NoAnswer, Action::Reconnect));
+	facts.needsPermission = true;
+	CHECK(is(facts, State::NoAnswer, Action::Connect) && novaPanelView(facts).orReconnect);
+	facts.needsPermission = false;
+	facts.failed = true;
+	CHECK(is(facts, State::Failed, Action::Reconnect));
+}
+
 ORBISLINK_TEST(merging_the_lan_setting)
 {
 	std::string merged, why;
+	const auto mergeNovaLanSetting = [](const std::string &current, bool on, std::string *text, std::string *reason) {
+		return mergeNovaConfig(current, on, NovaFunctions(), text, reason);
+	};
 	CHECK(mergeNovaLanSetting("", true, &merged, &why));
 	CHECK(nlohmann::json::parse(merged) == nlohmann::json::parse(R"({"schema_version":2,"bridge":{"lan_enabled":true}})"));
 	CHECK(mergeNovaLanSetting("  \n", false, &merged, &why));

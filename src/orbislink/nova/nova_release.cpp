@@ -198,6 +198,59 @@ void keepElf(const std::string &console, const std::string &folder, const payloa
 		std::filesystem::remove(elfPath(console, folder, old.checksum), ignored);
 }
 
+// The newest release and what its manifest gives for this console's file, checked: all but the ELF itself.
+NovaSetupResult findNewest(const std::string &console, const NovaReleaseDeps &deps, ManifestFile *expected,
+	std::string *elfUrl)
+{
+	if(!knownConsole(console))
+		return fail(NovaSetupError::UnknownConsole, "the console's type (PS4 or PS5) is not known");
+	const std::string name = nameFor(console);
+	const std::string file = name + ".elf";
+
+	const HttpResponse list = deps.download(kReleasesApi, kMaxList);
+	if(list.unreachable)
+		return fail(NovaSetupError::Unreachable, "GitHub could not be reached: " + list.error);
+	if(list.transportOk && (list.status == 403 || list.status == 429))
+		return fail(NovaSetupError::RateLimited, "GitHub's rate limit: " + answerOf(list));
+	const Json releases = Json::parse(list.body);
+	if(!list.transportOk || (list.status != 200 && list.status != 404) || (list.status == 200 && !releases.isArray()))
+		return fail(NovaSetupError::Download, "NOVA-HEN's releases: " + answerOf(list));
+	const Json *newest = newestRelease(releases, file);
+	if(!newest)
+		return fail(NovaSetupError::NotPublished, "no NOVA-HEN pre-release has a manifest and " + file);
+	const std::string tag = (*newest)["tag_name"].toString();
+
+	payloads::OfficialTool tool = toolFor(name);
+	const std::string manifestUrl = assetOf(*newest, kManifest)["browser_download_url"].toString();
+	*elfUrl = assetOf(*newest, file)["browser_download_url"].toString();
+	if(!payloads::fromItsRepository(tool, tag, kManifest, manifestUrl)
+		|| !payloads::fromItsRepository(tool, tag, file, *elfUrl))
+		return fail(NovaSetupError::BadRelease, tag + "'s files are not at " + kRepository);
+	const HttpResponse manifest = deps.download(manifestUrl, kMaxManifest);
+	if(!manifest.transportOk || manifest.status != 200)
+		return fail(manifest.tooLarge ? NovaSetupError::BadRelease : NovaSetupError::Download,
+			tag + "'s manifest: " + answerOf(manifest));
+	NovaSetupResult result = readManifest(manifest.body, tag, console, expected);
+	if(!result.ok())
+		return result;
+
+	// The manifest's SHA-256 as the pinned one: GitHub's digest of the file,
+	// when it gives one, must agree with it.
+	const std::string sums = expected->sha256 + "  " + file;
+	tool.pinnedTag = tag.c_str();
+	tool.pinnedSums = sums.c_str();
+	Json only = *newest;
+	Json assets = Json::makeArray();
+	assets.push(assetOf(*newest, file));
+	only.set("assets", assets);
+	std::string why;
+	if(!payloads::fromRelease(tool, only.dump(), std::string(), &result.release, &why))
+		return fail(NovaSetupError::HashMismatch, why);
+	if(!payloads::keepsItsPin(deps.pins, result.release, &why))
+		return fail(NovaSetupError::ReleaseChanged, why);
+	return result;
+}
+
 } // namespace
 
 NovaSetupResult novaSetupFail(NovaSetupError error, const std::string &detail)
@@ -225,56 +278,23 @@ std::string defaultNovaKeptFolder()
 	return joinPath(SettingsStore::defaultDirectory(), "nova");
 }
 
+NovaSetupResult newestNovaRelease(const std::string &console, const NovaReleaseDeps &deps)
+{
+	ManifestFile expected;
+	std::string elfUrl;
+	return findNewest(console, deps, &expected, &elfUrl);
+}
+
 NovaSetupResult newestNovaElf(const std::string &console, const NovaReleaseDeps &deps, std::string *elf)
 {
-	if(!knownConsole(console))
-		return fail(NovaSetupError::UnknownConsole, "the console's type (PS4 or PS5) is not known");
-	const std::string name = nameFor(console);
-	const std::string file = name + ".elf";
-
-	const HttpResponse list = deps.download(kReleasesApi, kMaxList);
-	if(list.unreachable)
-		return fail(NovaSetupError::Unreachable, "GitHub could not be reached: " + list.error);
-	if(list.transportOk && (list.status == 403 || list.status == 429))
-		return fail(NovaSetupError::RateLimited, "GitHub's rate limit: " + answerOf(list));
-	const Json releases = Json::parse(list.body);
-	if(!list.transportOk || (list.status != 200 && list.status != 404) || (list.status == 200 && !releases.isArray()))
-		return fail(NovaSetupError::Download, "NOVA-HEN's releases: " + answerOf(list));
-	const Json *newest = newestRelease(releases, file);
-	if(!newest)
-		return fail(NovaSetupError::NotPublished, "no NOVA-HEN pre-release has a manifest and " + file);
-	const std::string tag = (*newest)["tag_name"].toString();
-
-	payloads::OfficialTool tool = toolFor(name);
-	const std::string manifestUrl = assetOf(*newest, kManifest)["browser_download_url"].toString();
-	const std::string elfUrl = assetOf(*newest, file)["browser_download_url"].toString();
-	if(!payloads::fromItsRepository(tool, tag, kManifest, manifestUrl)
-		|| !payloads::fromItsRepository(tool, tag, file, elfUrl))
-		return fail(NovaSetupError::BadRelease, tag + "'s files are not at " + kRepository);
-	const HttpResponse manifest = deps.download(manifestUrl, kMaxManifest);
-	if(!manifest.transportOk || manifest.status != 200)
-		return fail(manifest.tooLarge ? NovaSetupError::BadRelease : NovaSetupError::Download,
-			tag + "'s manifest: " + answerOf(manifest));
 	ManifestFile expected;
-	NovaSetupResult result = readManifest(manifest.body, tag, console, &expected);
+	std::string elfUrl, why;
+	NovaSetupResult result = findNewest(console, deps, &expected, &elfUrl);
 	if(!result.ok())
 		return result;
-
-	// The manifest's SHA-256 as the pinned one: GitHub's digest of the file,
-	// when it gives one, must agree with it.
-	const std::string sums = expected.sha256 + "  " + file;
-	tool.pinnedTag = tag.c_str();
-	tool.pinnedSums = sums.c_str();
-	Json only = *newest;
-	Json assets = Json::makeArray();
-	assets.push(assetOf(*newest, file));
-	only.set("assets", assets);
-	std::string why;
-	if(!payloads::fromRelease(tool, only.dump(), std::string(), &result.release, &why))
-		return fail(NovaSetupError::HashMismatch, why);
 	const payloads::CatalogPayload release = result.release;
-	if(!payloads::keepsItsPin(deps.pins, release, &why))
-		return fail(NovaSetupError::ReleaseChanged, why);
+	const std::string &tag = release.tag;
+	const std::string file = nameFor(console) + ".elf";
 	if(!payloads::fetchAgreed(deps.agreedTag, deps.autoUpdate, tag))
 	{
 		result = fail(NovaSetupError::NotAgreed, "the user has not agreed to download " + tag + " yet");
@@ -302,11 +322,16 @@ NovaSetupResult newestNovaElf(const std::string &console, const NovaReleaseDeps 
 	return result;
 }
 
-bool novaElfKept(const std::string &console, const std::string &folder)
+std::string keptNovaTag(const std::string &console, const std::string &folder)
 {
 	payloads::CatalogPayload release;
 	int64_t size = 0;
-	return readRecord(console, folder, &release, &size);
+	return readRecord(console, folder, &release, &size) ? release.tag : std::string();
+}
+
+bool novaElfKept(const std::string &console, const std::string &folder)
+{
+	return !keptNovaTag(console, folder).empty();
 }
 
 NovaSetupResult keptNovaElf(const std::string &console, const NovaReleaseDeps &deps, std::string *elf)

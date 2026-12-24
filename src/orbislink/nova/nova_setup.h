@@ -7,6 +7,7 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -29,7 +30,7 @@ namespace orbislink {
 //   accepted that the traffic is not encrypted (home network only).
 // Every call blocks: run it off the GUI thread.
 
-enum class NovaSetupStage { Checking, Downloading, EnablingLan, Sending, Starting, Pairing, LoggingIn, Removing };
+enum class NovaSetupStage { Checking, Downloading, EnablingLan, TurningOn, Sending, Starting, Pairing, LoggingIn, Removing };
 
 // Files on the console, over the jailbreak's FTP server. A missing file is
 // not an error: read() says *exists = false, remove() succeeds. A read() that
@@ -43,6 +44,16 @@ struct NovaConsoleFiles
 	std::function<bool(const std::string &path, std::string *why)> remove;
 };
 
+// NOVA's functions that are off on the console until its settings turn them
+// on: true turns one on, false leaves it as it is. This app never turns one
+// off there, as another app may use it. Reading the console's files
+// (features.files) is blocked by the maintainer: not here, and never written.
+struct NovaFunctions
+{
+	bool diskSpace = false; // features.disk_space: the disks' free space
+	bool notices = false;   // features.notify: notices on the console's screen
+};
+
 struct NovaSetupTarget
 {
 	std::string consoleId; // the console list's host-id, "" when not known
@@ -54,6 +65,8 @@ struct NovaSetupTarget
 	// Pair again, asking for the notices permission too, although this PC is
 	// paired: the pairing it has is replaced only once the new one is complete.
 	bool notices = false;
+	// Written with the LAN access just before NOVA is sent, so they work at once.
+	NovaFunctions functions;
 	int connectTimeoutMs = 3000;
 	int bridgeWaitMs = 20000; // for NOVA to answer once the ELF is in
 	int codeWaitMs = 10000;   // for the pairing code on the loader connection
@@ -79,11 +92,13 @@ constexpr const char *kNovaConfigPath = "/data/nova/config.json";
 constexpr const char *kNovaConfigBackupPath = "/data/nova/config.json.orbislink-backup";
 constexpr const char *kNovaDevicesPath = "/data/nova/devices.json";
 
-// Merges bridge.lan_enabled into a NOVA-HEN config (schema 2) and keeps
-// everything else as it was. `current` empty: no file yet, a minimal one is
-// made. False (and *why) when it is not a JSON object of schema 2, or when
-// the result does not read back as intended: nothing is uploaded then.
-bool mergeNovaLanSetting(const std::string &current, bool lanEnabled, std::string *merged, std::string *why);
+// Merges bridge.lan_enabled (when given) and `functions` into a NOVA-HEN config
+// (schema 2) and keeps everything else as it was. `current` empty: no file yet,
+// a minimal one is made. False (and *why) when it is not a JSON object of
+// schema 2, or when the result does not read back as intended: nothing is
+// uploaded then.
+bool mergeNovaConfig(const std::string &current, std::optional<bool> lanEnabled, const NovaFunctions &functions,
+	std::string *merged, std::string *why);
 
 // "NOVA pairing code for '<client>': 123456" (NOVA-HEN's ps4/ps5 platform),
 // only for this client's name. The code, or "".
@@ -105,8 +120,14 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 
 // Reconnect NOVA after the console restarted: sends the last good ELF kept on
 // this PC (when no Bridge answers) and logs in with the saved pairing; no new
-// pairing, no internet.
+// pairing, no internet. The console's files are touched only for `functions`.
 NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaSetupDeps &deps);
+
+// Turns NOVA's functions on in the console's config.json, whether NOVA
+// runs or not: a backup first, every other key kept, and read back. NOVA reads
+// its settings only as it starts, so one that runs changes nothing before the
+// console is restarted and NOVA connected again.
+NovaSetupResult setNovaFunctions(const NovaFunctions &functions, const NovaSetupDeps &deps);
 
 // Remove NOVA and forget devices: deletes the console's devices.json, turns
 // LAN access off (merged, with a backup) and forgets this PC's pairing.

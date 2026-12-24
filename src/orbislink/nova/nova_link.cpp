@@ -302,6 +302,34 @@ NovaLinkResult NovaLink::readDisks(const std::string &host, uint16_t port, const
 	return result;
 }
 
+NovaLinkResult NovaLink::readLog(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+	const provider::NovaIdentity &known, size_t most, std::vector<NovaLogLine> *out, int timeoutMs)
+{
+	out->clear();
+	NovaLinkResult result = openFor("diagnostics", host, port, credential, known, timeoutMs);
+	// Pages go from the oldest line on. NOVA keeps 2000 lines: ten pages, and room for what arrives meanwhile.
+	nova::PageRequest page;
+	page.limit = 200;
+	for(int pages = 0; result.ok && pages < 12; ++pages)
+	{
+		const nova::Result<nova::Page<nova::LogEntry>> got = await(impl_->client->diagnostics().get_logs(page), timeoutMs);
+		if(!got)
+		{
+			result = failure(got);
+			break;
+		}
+		for(const nova::LogEntry &entry : got->items)
+			out->push_back({ entry.ts, entry.level, entry.source, entry.message });
+		if(out->size() > most)
+			out->erase(out->begin(), out->end() - static_cast<std::ptrdiff_t>(most));
+		if(!got->next_cursor)
+			break;
+		page.cursor = got->next_cursor;
+	}
+	close();
+	return result;
+}
+
 const char *novaNoticeText(NovaNotice notice, bool portuguese)
 {
 	switch(notice)

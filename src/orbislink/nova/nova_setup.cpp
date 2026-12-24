@@ -97,7 +97,7 @@ bool isBlank(const std::string &text)
 
 // Reads config.json, merges, writes, and reads again until what is there has what was asked for. So what another app wrote
 // meanwhile is merged into, not undone, and at every moment the file or its backup is whole on the console.
-NovaSetupResult setLan(const NovaSetupDeps &deps, bool enabled)
+NovaSetupResult writeConfig(const NovaSetupDeps &deps, std::optional<bool> lanEnabled, const NovaFunctions &functions)
 {
 	std::string before; // the last whole file seen there; "" for none
 	std::string why;
@@ -122,7 +122,7 @@ NovaSetupResult setLan(const NovaSetupDeps &deps, bool enabled)
 		if(!lost)
 			before = current;
 		std::string merged;
-		if(!mergeNovaLanSetting(before, enabled, &merged, &reason))
+		if(!mergeNovaConfig(before, lanEnabled, functions, &merged, &reason))
 			return fail(NovaSetupError::ConfigRefused, reason);
 		if(!lost && nlohmann::json::parse(current, nullptr, false) == nlohmann::json::parse(merged, nullptr, false))
 			return done;
@@ -287,9 +287,20 @@ NovaSetupResult checkRunning(const NovaSetupTarget &target, const NovaDeviceCred
 
 } // namespace
 
-bool mergeNovaLanSetting(const std::string &current, bool lanEnabled, std::string *merged, std::string *why)
+bool mergeNovaConfig(const std::string &current, std::optional<bool> lanEnabled, const NovaFunctions &functions,
+	std::string *merged, std::string *why)
 {
 	using nlohmann::json;
+	// Every key this app writes there.
+	const struct
+	{
+		const char *section, *name;
+		std::optional<bool> value;
+	} keys[] = {
+		{ "bridge", "lan_enabled", lanEnabled },
+		{ "features", "disk_space", functions.diskSpace ? std::optional<bool>(true) : std::nullopt },
+		{ "features", "notify", functions.notices ? std::optional<bool>(true) : std::nullopt },
+	};
 	auto refuse = [why](const std::string &reason) {
 		if(why)
 			*why = reason;
@@ -305,29 +316,36 @@ bool mergeNovaLanSetting(const std::string &current, bool lanEnabled, std::strin
 		// here would be lost in that migration.
 		if(!config.contains("schema_version") || config["schema_version"] != 2)
 			return refuse("config.json on the console is not schema 2; start NOVA once so it updates it");
-		if(config.contains("bridge") && !config["bridge"].is_object())
-			return refuse("config.json on the console has a \"bridge\" that is not an object");
+		for(const auto &key : keys)
+			if(key.value && config.contains(key.section) && !config[key.section].is_object())
+				return refuse(std::string("config.json on the console has a \"") + key.section + "\" that is not an object");
 	}
-	const json before = config;
+	json was = config;
 	config["schema_version"] = 2;
-	config["bridge"]["lan_enabled"] = lanEnabled;
+	for(const auto &key : keys)
+		if(key.value)
+			config[key.section][key.name] = *key.value;
 	const std::string text = config.dump(2) + "\n";
 
 	// Validated before any upload: it reads back, says what was asked, and
 	// everything else is untouched.
-	json check = json::parse(text, nullptr, false);
-	if(check.is_discarded() || !check.is_object() || check["bridge"]["lan_enabled"] != lanEnabled)
+	json rest = json::parse(text, nullptr, false);
+	if(rest.is_discarded() || !rest.is_object())
 		return refuse("the merged config.json did not read back");
-	json rest = check;
-	rest["bridge"].erase("lan_enabled");
-	json was = before;
 	was["schema_version"] = 2;
-	if(was.contains("bridge"))
-		was["bridge"].erase("lan_enabled");
-	else
-		was["bridge"] = json::object();
+	for(const auto &key : keys)
+	{
+		if(!key.value)
+			continue;
+		if(!rest.contains(key.section) || rest[key.section].value(key.name, json()) != *key.value)
+			return refuse("the merged config.json did not read back");
+		rest[key.section].erase(key.name);
+		if(!was.contains(key.section))
+			was[key.section] = json::object();
+		was[key.section].erase(key.name);
+	}
 	if(rest != was)
-		return refuse("the merge would change more than bridge.lan_enabled");
+		return refuse("the merge would change more than what was asked");
 	if(merged)
 		*merged = text;
 	return true;
@@ -527,7 +545,7 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 	if(!fetched.ok())
 		return fetched;
 	stage(deps, NovaSetupStage::EnablingLan);
-	NovaSetupResult lan = setLan(deps, true);
+	NovaSetupResult lan = writeConfig(deps, true, target.functions);
 	if(!lan.ok())
 		return lan;
 
@@ -589,6 +607,9 @@ NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaSetupDeps
 		return fail(NovaSetupError::Cancelled, "cancelled before anything was sent to the console");
 	if(!fetched.ok())
 		return fetched;
+	const NovaSetupResult written = setNovaFunctions(target.functions, deps);
+	if(!written.ok())
+		return written;
 	stage(deps, NovaSetupStage::Sending);
 	LoaderSession loader(target, std::vector<uint8_t>(elf.begin(), elf.end()));
 	NovaHello hello;
@@ -601,6 +622,17 @@ NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaSetupDeps
 	return logged;
 }
 
+NovaSetupResult setNovaFunctions(const NovaFunctions &functions, const NovaSetupDeps &deps)
+{
+	if(!functions.diskSpace && !functions.notices)
+		return NovaSetupResult();
+	stage(deps, NovaSetupStage::TurningOn);
+	NovaSetupResult result = writeConfig(deps, std::nullopt, functions);
+	if(result.ok())
+		logInfo("Connect NOVA: its functions were set in config.json; NOVA reads them as it starts.");
+	return result;
+}
+
 NovaSetupResult removeNova(const NovaSetupTarget &target, bool confirmed, const NovaSetupDeps &deps)
 {
 	if(!confirmed)
@@ -609,7 +641,7 @@ NovaSetupResult removeNova(const NovaSetupTarget &target, bool confirmed, const 
 	std::string why;
 	if(!deps.files.remove || !deps.files.remove(kNovaDevicesPath, &why))
 		return fail(NovaSetupError::JailbreakInactive, "could not delete devices.json: " + why);
-	NovaSetupResult lan = setLan(deps, false);
+	NovaSetupResult lan = writeConfig(deps, false, NovaFunctions());
 	if(!lan.ok())
 		return lan;
 	NovaCredentialStore(deps.credentialsPath).forget(target.consoleId, target.host);

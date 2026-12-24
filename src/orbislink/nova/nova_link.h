@@ -56,6 +56,16 @@ struct NovaDisk
 	std::string error;
 };
 
+// One line of NOVA's own log (diagnostics.getLogs; NOVA leaves codes, secrets
+// and account ids out of it). To show on this PC only.
+struct NovaLogLine
+{
+	std::string time; // RFC 3339, "" when the console has no clock
+	std::string level; // "debug", "info", "warn" or "error"
+	std::string source;
+	std::string message;
+};
+
 // The notices this app may show on a console's screen: these and no others.
 // Everything that reaches console.notify is one of novaNoticeText()'s fixed
 // sentences, so no name of a game, file, account, address or console can.
@@ -102,6 +112,9 @@ public:
 	// it does when the connection is lost midway, with what was answered in `out`.
 	NovaLinkResult readDisks(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 		const provider::NovaIdentity &known, std::vector<NovaDisk> *out, int timeoutMs = 5000);
+	// The last lines of NOVA's log, oldest first, at most `most`; then closes.
+	NovaLinkResult readLog(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+		const provider::NovaIdentity &known, size_t most, std::vector<NovaLogLine> *out, int timeoutMs = 5000);
 	// Does its one thing and closes. ok: NOVA took the notice; whether anyone saw it is not known.
 	NovaLinkResult sendNotice(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 		const provider::NovaIdentity &known, NovaNotice notice, bool portuguese, int timeoutMs = 5000);

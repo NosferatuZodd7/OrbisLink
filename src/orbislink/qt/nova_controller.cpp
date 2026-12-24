@@ -175,6 +175,7 @@ QString stageText(NovaSetupStage stage)
 	case NovaSetupStage::Checking: return NovaController::tr("Checking what runs on the console…");
 	case NovaSetupStage::Downloading: return NovaController::tr("Downloading NOVA and checking it…");
 	case NovaSetupStage::EnablingLan: return NovaController::tr("Turning on NOVA's LAN access…");
+	case NovaSetupStage::TurningOn: return NovaController::tr("Changing NOVA's settings on the console…");
 	case NovaSetupStage::Sending: return NovaController::tr("Sending NOVA to the console's ELF loader…");
 	case NovaSetupStage::Starting: return NovaController::tr("Waiting for NOVA to start…");
 	case NovaSetupStage::Pairing: return NovaController::tr("Pairing this PC with NOVA…");

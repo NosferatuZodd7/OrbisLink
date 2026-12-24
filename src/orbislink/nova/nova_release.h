@@ -92,8 +92,13 @@ std::string defaultNovaKeptFolder();
 // agreed to, checked again, pinned and kept. Blocks: off the GUI thread.
 NovaSetupResult newestNovaElf(const std::string &console, const NovaReleaseDeps &deps, std::string *elf);
 
-// Whether a file this app can use is kept for that console type, without
-// reading the file itself.
+// That release, found and checked the same way, to say which one it is: the
+// ELF is not downloaded, so nothing has to be agreed to and nothing is kept.
+NovaSetupResult newestNovaRelease(const std::string &console, const NovaReleaseDeps &deps);
+
+// The tag of the file this app can use that is kept for that console type,
+// without reading the file itself; "" when none is.
+std::string keptNovaTag(const std::string &console, const std::string &folder);
 bool novaElfKept(const std::string &console, const std::string &folder);
 // That file, its size and SHA-256 checked again, and that SHA-256 against the one
 // pinned for its release (`deps.pins`). One that fails is forgotten.

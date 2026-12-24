@@ -211,6 +211,23 @@ ORBISLINK_TEST(free_space_is_read_disk_by_disk_and_an_absent_or_failed_one_has_n
 	CHECK(disks.empty());
 }
 
+ORBISLINK_TEST(novas_own_log_ends_with_its_last_lines)
+{
+	Bridge mock;
+	const NovaDeviceCredential credential = mock.device(nova::protocol::default_scopes(nova::ClientKind::Desktop));
+	NovaLink link;
+	std::vector<NovaLogLine> lines;
+	CHECK(link.readLog("127.0.0.1", mock.port, credential, {}, 200, &lines).ok);
+	CHECK(lines.size() > 2 && lines[0].message == "bridge started");
+	CHECK(lines[0].level == "info" && lines[0].source == "mock" && !lines[0].time.empty());
+	const std::string last = lines.back().message;
+	CHECK(link.readLog("127.0.0.1", mock.port, credential, {}, 2, &lines).ok);
+	CHECK(lines.size() == 2 && lines[1].message == last);
+	mock.turnOff("diagnostics");
+	CHECK_EQ(link.readLog("127.0.0.1", mock.port, credential, {}, 2, &lines).code, std::string("CAPABILITY_UNSUPPORTED"));
+	CHECK(lines.empty());
+}
+
 ORBISLINK_TEST(asking_for_the_notices_keeps_the_whole_default_set)
 {
 	Bridge mock;

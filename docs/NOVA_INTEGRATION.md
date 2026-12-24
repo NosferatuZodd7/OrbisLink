@@ -55,8 +55,9 @@ build (`X.Y.Z-local`). Any other value, or one over 32 characters, counts as abs
 informs: permissions, compatibility and security never depend on it (`tests/nova_release_only_informs.cmake`), and the
 check after loading still compares `bridge_version` with the manifest's `version`.
 
-`checkNovaRelease(bridgeRelease, tag)` compares it with a release's tag, for the NOVA panel to come. No screen uses it
-yet. What the panel may say:
+`checkNovaRelease(bridgeRelease, tag)` compares it with a release's tag; `newestNovaRelease()` finds that tag, with the
+same checks as Connect NOVA and without downloading the ELF (`NovaController::checkNewest()`, once an hour while the
+panel is open). No screen uses them yet. What the NOVA panel may say:
 
 | `kind` | `order` | The panel |
 |---|---|---|
@@ -64,6 +65,16 @@ yet. What the panel may say:
 | `Release` | `Same`, `Newer`, `Unknown` | that release; no update |
 | `Local` | `Unknown` | a local build: never out of date, never official |
 | `Absent` | `Unknown` | with `bridge_version` 0.1.0, "dev.2 or earlier" (v0.1.0-dev.1 and dev.2 do not send it), else an unknown release; it offers to install the newest after the console restarts, and does not say that there is an update |
+
+`novaPanelView()` (`src/orbislink/nova/nova_panel.h`) puts that together with what the app already knows (a Bridge
+answers, this PC is paired, it is logged in, something runs, the last try failed, the file kept here) into the panel's
+state, not connected, no answer, working, connected or failed, and its one button. With no NOVA running, the
+file kept here can also be reconnected, whatever the button is. An update never sends a second NOVA: the console is restarted and its jailbreak
+run again first. `NovaController::panel()` gives it to QML, and
+`chooseFunctions()` is behind the panel's two switches: on, it is written on the console and waits until a login sees
+NOVA running with it (one chosen while none answered is written after that login); off is this PC's own, since the TV app
+may use the same NOVA. Notices that this PC's pairing has no
+permission for wait too, and the button then pairs again with it.
 
 ## Where it shows
 
@@ -195,8 +206,8 @@ already has a jailbreak and pairs this PC with it in one go
 - LAN access (`bridge.lan_enabled`) is merged into `/data/nova/config.json`
   over the jailbreak's FTP server: the old file is copied to
   `config.json.orbislink-backup` first, the merge keeps every other key, the
-  result is validated before the upload (it reads back, schema 2, only that
-  key changed), and a file that is not a schema-2 JSON object is left alone.
+  result is validated before the upload (it reads back, schema 2, only what
+  was asked changed), and a file that is not a schema-2 JSON object is left alone.
   This happens only after the user accepts that the traffic is not encrypted
   (home network only).
 - Nothing takes the place of a file there before it was read back whole: the
@@ -214,6 +225,12 @@ already has a jailbreak and pairs this PC with it in one go
   it either. Missing or empty, it is made again from the backup, if there is one:
   a change that stopped halfway leaves it so. One that is not JSON, or not of
   schema 2, is left alone.
+- `features.disk_space` and `features.notify`, off on the console by default,
+  are turned on the same way (`setNovaFunctions()`), or in the same write as the
+  LAN access when they are chosen before connecting. NOVA reads them only as it
+  starts: with one running they work after the console restarts and NOVA is
+  connected again. This app never turns them off there, as another app may use
+  them, and never writes `features.files`.
 - **Reconnect NOVA** (paired, no Bridge answering, e.g. after a restart) sends
   the kept file again and logs in with the saved pairing: no new code, no
   internet. With no file kept it opens the dialog. **Connect NOVA…** stays there
