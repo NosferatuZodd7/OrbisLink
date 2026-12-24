@@ -49,7 +49,7 @@ bool RpiClient::probe(std::string *detail)
 InstallerForm RpiClient::answersAs() const
 {
 	// No installer's answer to these questions is anywhere near this long.
-	constexpr size_t kLongestAnswer = 4u << 20;
+	static constexpr size_t kLongestAnswer = 4u << 20;
 	const HttpClient client(config_.timeoutMs < 4000 ? config_.timeoutMs : 4000);
 	const auto taken = [](const HttpResponse &answer) { return answer.transportOk && answer.body.size() <= kLongestAnswer; };
 
