@@ -1747,7 +1747,29 @@ ORBISLINK_TEST(a_save_left_aside_goes_back_and_is_never_deleted)
 	CHECK(vault.restore(console, save, std::string(), &error));
 	CHECK_EQ(byteAt(image, 0), 'x');
 	CHECK_EQ(byteAt(aside, 0), 'c');
-	CHECK(!fs::exists(folder / ".orbislink-old-sdimg_SAVE0-2"));
+	const fs::path second = folder / ".orbislink-old2-sdimg_SAVE0";
+	CHECK(!fs::exists(second));
+
+	// Closed again half way, with that older one still aside: the newest goes
+	// back, and the older one stays.
+	writeBytes(image, 5000, 'm');
+	console.refuseRename = [&](const std::string &from, const std::string &) -> bool {
+		if(endsWithText(from, "/.orbislink-part-sdimg_SAVE0") && !fs::exists(image))
+			throw Closed();
+		return false;
+	};
+	try
+	{
+		vault.restore(console, save, std::string(), &error);
+	}
+	catch(const Closed &)
+	{
+	}
+	CHECK(!fs::exists(image) && byteAt(second, 0) == 'm');
+	console.refuseRename = nullptr;
+	console.cutUploads = true;
+	CHECK(!vault.restore(console, save, std::string(), &error));
+	CHECK(byteAt(image, 0) == 'm' && byteAt(aside, 0) == 'c' && !fs::exists(second));
 }
 
 // Only a title id ever becomes a folder of the vault.

@@ -745,9 +745,12 @@ std::string partPath(const std::string &remote)
 	return folderOf(remote) + "/.orbislink-part-" + nameOf(remote);
 }
 
-std::string asidePath(const std::string &remote)
+// The number, from 2 on, is before the save's own name: after it, it could be
+// the name of another save.
+std::string asidePath(const std::string &remote, int number)
 {
-	return folderOf(remote) + "/.orbislink-old-" + nameOf(remote);
+	return folderOf(remote) + "/.orbislink-old" + (number > 1 ? std::to_string(number) : std::string()) + "-"
+		+ nameOf(remote);
 }
 
 const FtpEntry *listedFile(const std::vector<FtpEntry> &entries, const std::string &name)
@@ -766,8 +769,8 @@ const FtpEntry *listedFile(const std::vector<FtpEntry> &entries, const std::stri
 // in its place (put back when it cannot be). A failed or cut upload leaves
 // the console's files as they were, and the temporary ones are deleted.
 // A file found aside is one an earlier try stopped at, and may be the only
-// copy of the save: it goes back to its name when that is free, and is never
-// deleted.
+// copy of the save: it goes back to its name when that is free (the newest,
+// when there are more), and is never deleted.
 bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, const std::string &what,
 	const SaveVault::Progress &progress, std::string *error)
 {
@@ -801,17 +804,20 @@ bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, con
 		std::string why;
 		if(listedFile(there, nameOf(partPath(file.remote))))
 			remote.removeFile(partPath(file.remote), &why);
-		std::string aside = asidePath(file.remote);
-		if(listedFile(there, nameOf(aside)) && !listedFile(there, nameOf(file.remote)))
+		// shortcut: 999 of them; more when a save is really cut that often.
+		int newest = 0;
+		for(int n = 1; n < 1000; ++n)
+			if(listedFile(there, nameOf(asidePath(file.remote, n))))
+				newest = n;
+		std::string aside = asidePath(file.remote, newest + 1);
+		if(newest > 0 && !listedFile(there, nameOf(file.remote)))
 		{
+			aside = asidePath(file.remote, newest);
 			if(!remote.rename(aside, file.remote, &why))
 				return fail(std::string(QT_TRANSLATE_NOOP("Messages", "The console's own file, which an earlier try "
 					"had moved aside, could not be put back")) + ": " + aside + (why.empty() ? "" : " (" + why + ")"));
 			logInfo("Saves: " + file.remote + " put back from " + nameOf(aside));
 		}
-		else
-			for(int n = 2; listedFile(there, nameOf(aside)); ++n)
-				aside = asidePath(file.remote) + "-" + std::to_string(n);
 		asides[file.remote] = aside;
 	}
 
