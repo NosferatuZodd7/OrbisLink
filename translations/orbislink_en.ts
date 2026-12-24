@@ -5230,6 +5230,11 @@
         <translation>You are on the latest stable version.</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/update/update_checker.cpp" line="189"/>
+        <source>You are on the latest test build, but a newer stable version is out (to get it, open Settings › General › Updates)</source>
+        <translation>You are on the latest test build, but a newer stable version is out (to get it, open Settings › General › Updates)</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/update/update_checker.cpp" line="188"/>
         <source>You are on the latest test build.</source>
         <translation>You are on the latest test build.</translation>
