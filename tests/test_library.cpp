@@ -86,6 +86,15 @@ ORBISLINK_TEST(an_image_is_staged_outside_where_shadowmount_looks)
 	CHECK(kindOf("Jogo.ffpkg.orbislink-part", false, 0) != Kind::Image);
 }
 
+ORBISLINK_TEST(only_a_known_ps4_takes_a_game_folder_without_staging)
+{
+	CHECK(gameFolderStaging("/data/homebrew/Jogo", "ps4").empty());
+	CHECK_EQ(gameFolderStaging("/data/homebrew/Jogo", "ps5"), std::string("/data/orbislink/staging"));
+	// Not known yet: the careful way.
+	CHECK_EQ(gameFolderStaging("/mnt/usb0/homebrew/Jogo", ""), std::string("/mnt/usb0/orbislink/staging"));
+	CHECK(gameFolderStaging("/user/app/Jogo", "ps5").empty());
+}
+
 ORBISLINK_TEST(a_game_folder_is_sent_with_its_executable_and_param_last)
 {
 	std::vector<std::string> files { "sce_sys/param.json", "eboot.bin", "sce_sys/icon0.png", "data/a.bin",
@@ -107,6 +116,11 @@ ORBISLINK_TEST(firmware_library_overrides_are_recognised)
 	CHECK(!firmwareLibraryPath("/data/homebrew/Jogo/sce_module/libc.prx"));
 	CHECK(!firmwareLibraryPath("/data/homebrew/fakelibrary/a"));
 	CHECK(!firmwareLibraryPath("/data/homebrew/mybackports/a"));
+	// A package is not a library, whatever its folder is called; a folder
+	// named like one does not let a library through.
+	CHECK(!firmwareLibraryPath("/data/pkg/backports/Update.PKG"));
+	CHECK(firmwareLibraryPath("backports/a.pkg/libSceAgc.sprx"));
+	CHECK(firmwareLibraryPath("backports/a.pkg.sprx"));
 }
 
 ORBISLINK_TEST(reads_what_an_app_says_about_itself)

@@ -229,6 +229,13 @@ bool countFiles(FtpClient &ftp, const std::string &folder, int64_t *files, int64
 	return true;
 }
 
+// A file of a folder sent through staging that is not there: Retry needs
+// every one of them to put the folder in place.
+bool missingFromFolder(const QueueTask &task)
+{
+	return !task.stagedFolder.empty() && (task.state == TaskState::Error || task.state == TaskState::Cancelled);
+}
+
 } // namespace
 
 InstallQueue::InstallQueue(Dependencies dependencies, Settings settings)
@@ -415,7 +422,8 @@ std::vector<std::string> InstallQueue::enqueue(const std::vector<std::string> &p
 			adjust(task);
 		// Firmware library overrides are never sent, wherever they come from.
 		if(mode == TransferMode::FtpUpload
-			&& library::firmwareLibraryPath(task.remoteDirectory + "/" + (task.remoteName.empty() ? baseName(path) : task.remoteName)))
+			&& library::firmwareLibraryPath((task.remoteDirectory.empty() ? settings().ftpUploadDirectory : task.remoteDirectory)
+				+ "/" + (task.remoteName.empty() ? baseName(path) : task.remoteName)))
 		{
 			const std::string reason = QT_TRANSLATE_NOOP("Messages", "Firmware library overrides are not sent by this app.");
 			logWarning("File rejected: " + path + " — " + reason);
@@ -517,8 +525,7 @@ bool InstallQueue::cancel(const std::string &id)
 			cancelled = *it;
 			tasks_.erase(it);
 			history_.push_front(cancelled);
-			while(history_.size() > tuning_.historyLimit)
-				history_.pop_back();
+			trimHistory();
 			found = true;
 			break;
 		}
@@ -571,9 +578,11 @@ bool InstallQueue::retry(const std::string &id)
 			withdrawAddress(task); // still kept for a console that had not asked: never two at once
 			task.finishedAtUnix = 0;
 			tasks_.push_back(task);
-			for(auto it = history_.rbegin(); !task.stagedFolder.empty() && it != history_.rend(); ++it)
-				if(it->stagedFolder == task.stagedFolder
-					&& (it->state == TaskState::Error || it->state == TaskState::Cancelled))
+			const auto goesToo = [&task](const QueueTask &other) {
+				return missingFromFolder(other) && other.stagedFolder == task.stagedFolder;
+			};
+			for(auto it = history_.rbegin(); it != history_.rend(); ++it)
+				if(goesToo(*it))
 				{
 					QueueTask again = *it;
 					again.state = TaskState::Pending;
@@ -583,13 +592,8 @@ bool InstallQueue::retry(const std::string &id)
 					again.finishedAtUnix = 0;
 					folder.push_back(again);
 				}
-			for(const QueueTask &again : folder)
-			{
-				history_.erase(std::remove_if(history_.begin(), history_.end(),
-								   [&](const QueueTask &t) { return t.id == again.id; }),
-					history_.end());
-				tasks_.push_back(again);
-			}
+			history_.erase(std::remove_if(history_.begin(), history_.end(), goesToo), history_.end());
+			tasks_.insert(tasks_.end(), folder.begin(), folder.end());
 		}
 	}
 	if(found)
@@ -618,7 +622,12 @@ bool InstallQueue::remove(const std::string &id)
 	if(finished == history_.end())
 		return false;
 	withdrawAddress(*finished);
+	const std::string folder = missingFromFolder(*finished) ? finished->stagedFolder : std::string();
 	history_.erase(finished);
+	if(!folder.empty())
+		history_.erase(std::remove_if(history_.begin(), history_.end(),
+						   [&folder](const QueueTask &task) { return missingFromFolder(task) && task.stagedFolder == folder; }),
+			history_.end());
 	return true;
 }
 
@@ -660,10 +669,11 @@ std::vector<QueueTask> InstallQueue::tasks() const
 	return std::vector<QueueTask>(tasks_.begin(), tasks_.end());
 }
 
-std::vector<QueueTask> InstallQueue::history() const
+std::vector<QueueTask> InstallQueue::history(size_t newest) const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
-	return std::vector<QueueTask>(history_.begin(), history_.end());
+	return std::vector<QueueTask>(history_.begin(),
+		history_.begin() + static_cast<std::ptrdiff_t>(std::min(newest, history_.size())));
 }
 
 bool InstallQueue::task(const std::string &id, QueueTask *out) const
@@ -724,11 +734,30 @@ void InstallQueue::finishTask(QueueTask task)
 						 [&](const QueueTask &queued) { return queued.id == task.id; }),
 			tasks_.end());
 		history_.push_front(task);
-		while(history_.size() > tuning_.historyLimit)
-			history_.pop_back();
+		trimHistory();
 		currentId_.clear();
 	}
 	notify(task);
+}
+
+void InstallQueue::trimHistory()
+{
+	if(history_.size() <= tuning_.historyLimit)
+		return;
+	std::vector<std::string> folders; // the newest ones to recover
+	size_t seen = 0;
+	history_.erase(std::remove_if(history_.begin(), history_.end(),
+					   [&](const QueueTask &task) {
+						   bool needed = missingFromFolder(task);
+						   if(needed && std::find(folders.begin(), folders.end(), task.stagedFolder) == folders.end())
+						   {
+							   needed = folders.size() < tuning_.recoverableFolders;
+							   if(needed)
+								   folders.push_back(task.stagedFolder);
+						   }
+						   return ++seen > tuning_.historyLimit && !needed;
+					   }),
+		history_.end());
 }
 
 bool InstallQueue::installerAway(const InstallerResult &result)
@@ -1588,8 +1617,7 @@ bool InstallQueue::fromJson(const std::string &text)
 		std::lock_guard<std::mutex> lock(mutex_);
 		tasks_ = std::move(tasks);
 		history_ = std::move(history);
-		while(history_.size() > tuning_.historyLimit)
-			history_.pop_back();
+		trimHistory();
 	}
 	wakeup_.notify_all();
 	return true;

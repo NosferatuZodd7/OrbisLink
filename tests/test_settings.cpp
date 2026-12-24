@@ -141,6 +141,14 @@ ORBISLINK_TEST(sibling_tip_is_on_by_default_and_its_dismissal_is_kept)
 	CHECK(!restored.showSiblingTip);
 }
 
+ORBISLINK_TEST(the_stable_version_told_from_the_test_builds_is_kept)
+{
+	Settings settings;
+	CHECK(settings.stableUpdateTold.empty());
+	settings.stableUpdateTold = "9.8.7";
+	CHECK_EQ(Settings::fromJson(settings.toJson()).stableUpdateTold, std::string("9.8.7"));
+}
+
 ORBISLINK_TEST(two_sessions_layout_is_kept_and_checked)
 {
 	Settings settings;

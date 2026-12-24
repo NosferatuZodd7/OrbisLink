@@ -1011,12 +1011,12 @@ std::string AppController::activeAccountId() const
 	return settings_.streamAccountId;
 }
 
-bool AppController::activeIsPs5() const
+std::string AppController::activeConsoleType() const
 {
 	for(const ConsoleEntry &console : settings_.consoles)
 		if(console.address == settings_.consoleAddress)
-			return console.type == "ps5";
-	return false;
+			return console.type;
+	return std::string();
 }
 
 uint16_t AppController::activeFtpPort() const
@@ -1655,7 +1655,8 @@ void AppController::refreshQueueModel()
 		return;
 	// Pending/running tasks first, then the recent history.
 	std::vector<QueueTask> combined = queue_->tasks();
-	const std::vector<QueueTask> history = queue_->history();
+	// Its newest only: with a big folder to recover it keeps thousands more.
+	const std::vector<QueueTask> history = queue_->history(100);
 	const size_t historyShown = 20;
 	for(size_t i = 0; i < history.size() && i < historyShown; ++i)
 		combined.push_back(history[i]);
@@ -1721,7 +1722,7 @@ void AppController::refreshQueueModel()
 			task.mode != TransferMode::FtpUpload ? QStringLiteral("install") : QStringLiteral("send");
 		transfers[key] = item;
 	}
-	for(const QueueTask &task : queue_->history())
+	for(const QueueTask &task : history)
 	{
 		const QString key = transferKey(QString::fromStdString(task.localPath));
 		if(transfers.contains(key))
@@ -2424,10 +2425,10 @@ void AppController::addPaths(const QStringList &paths, int mode, const QString &
 				rest << path;
 		}
 		loose = rest;
-		if(!discs.isEmpty())
-			emit discsDropped(discs);
 	}
 	const QStringList files = collectPkgFiles(loose);
+	if(!discs.isEmpty())
+		emit discsDropped(discs, files.isEmpty());
 	if(files.isEmpty())
 	{
 		if(discs.isEmpty())
@@ -2488,11 +2489,6 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 	};
 	std::map<std::string, Staged> stagedOf;
 	const std::string base = normalizeRemotePath(baseDir.toStdString());
-	if(library::firmwareLibraryPath(base))
-	{
-		setStatusMessage(translateMessage(QT_TRANSLATE_NOOP("Messages", "Firmware library overrides are not sent by this app.")));
-		return;
-	}
 	bool refused = false;
 	for(const QString &folder : folders)
 	{
@@ -2510,7 +2506,7 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 		{
 			const QString file = it.next();
 			const std::string relative = root.relativeFilePath(file).toStdString();
-			libraries = libraries || library::firmwareLibraryPath(relative);
+			libraries = libraries || library::firmwareLibraryPath(base + "/" + relative);
 			const QString inside = safePath(root.relativeFilePath(QFileInfo(file).path()));
 			const std::string local = QDir::toNativeSeparators(file).toStdString();
 			const int rank = library::folderUploadRank(relative);
@@ -2521,9 +2517,11 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 		}
 		// A game folder on one of the console's drives goes up outside where
 		// ShadowMountPlus looks and is put in place whole (the queue's
-		// stagedFolder): never half a game there, never one written over.
+		// stagedFolder): never half a game there, never one written over. A
+		// PS4 has no ShadowMountPlus: its files go into the folder itself.
 		const std::string finalFolder = normalizeRemotePath(base + "/" + top.toStdString());
-		const std::string stagingRoot = game ? library::stagingFolderFor(finalFolder) : std::string();
+		const std::string stagingRoot = game ? library::gameFolderStaging(finalFolder, activeConsoleType())
+			: std::string();
 		const std::string staged = stagingRoot.empty() ? std::string()
 			: stagingRoot + "/" + QString::number(QRandomGenerator::global()->generate64(), 16).toStdString() + "/"
 				+ top.toStdString();
@@ -4550,7 +4548,15 @@ void AppController::checkForUpdatesNow(bool silentWhenUpToDate)
 					updateVersion_.clear();
 					updateAssetUrl_.clear();
 					setUpdateState(QStringLiteral("up-to-date"), text);
-					if(!silentWhenUpToDate)
+					// At the start, a newer stable version is told once; asked for, always.
+					const std::string stable = stableUpdateVersion_.toStdString();
+					const bool toldNow = !stable.empty() && stable != settings_.stableUpdateTold;
+					if(toldNow)
+					{
+						settings_.stableUpdateTold = stable;
+						store_.save(settings_);
+					}
+					if(!silentWhenUpToDate || toldNow)
 						emit notify(tr("Updates"), text, false);
 					return;
 				}

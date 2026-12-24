@@ -413,12 +413,62 @@ ORBISLINK_TEST(firmware_library_overrides_are_never_queued)
 		CHECK_EQ(rejected.size(), static_cast<size_t>(1));
 		CHECK(rejected[0].find("Firmware library overrides are not sent by this app.") != std::string::npos);
 	}
+	// Nor by the folder that uploads go to when none is said.
+	Settings intoOverrides;
+	intoOverrides.ftpUploadDirectory = "/data/homebrew/Jogo/fakelib";
+	CHECK(InstallQueue(InstallQueue::Dependencies {}, intoOverrides).enqueue({ library }, TransferMode::FtpUpload).empty());
 	const std::string into = "/data/homebrew/Jogo/sce_module";
 	CHECK_EQ(queue.enqueue({ library }, TransferMode::FtpUpload, nullptr, nullptr,
 				 [&into](QueueTask &task) { task.remoteDirectory = into; })
 				 .size(),
 		static_cast<size_t>(1));
+	// A package is not a library, whatever its folder is called; only the
+	// name it gets on the console counts.
+	const std::string package = writeTempFile("update.pkg", std::vector<uint8_t>(64, 1));
+	const std::string backports = "/data/pkg/backports";
+	const auto intoBackports = [&backports](QueueTask &task) { task.remoteDirectory = backports; };
+	CHECK_EQ(queue.enqueue({ package }, TransferMode::FtpUpload, nullptr, nullptr, intoBackports).size(),
+		static_cast<size_t>(1));
+	const std::vector<std::string> renamed { "libSceAgc.sprx" };
+	CHECK(queue.enqueue({ package }, TransferMode::FtpUpload, nullptr, &renamed, intoBackports).empty());
+	removeTempFile(package);
 	removeTempFile(library);
+}
+
+ORBISLINK_TEST(history_keeps_whole_the_folders_that_can_still_be_retried)
+{
+	const std::string file = writeTempFile("data.bin", std::vector<uint8_t>(8, 1));
+	InstallQueue::Tuning tuning;
+	tuning.historyLimit = 1;
+	tuning.recoverableFolders = 2;
+	InstallQueue queue(InstallQueue::Dependencies {}, Settings {}, tuning);
+	const auto cancelFolder = [&](const std::string &staged) {
+		const auto ids = queue.enqueue({ file, file, file }, TransferMode::FtpUpload, nullptr, nullptr,
+			[&staged](QueueTask &task) { task.stagedFolder = staged; });
+		for(const std::string &id : ids)
+			CHECK(queue.cancel(id));
+	};
+	const auto kept = [&](const std::string &staged) {
+		size_t count = 0;
+		for(const QueueTask &task : queue.history())
+			count += task.stagedFolder == staged ? 1 : 0;
+		return count;
+	};
+	cancelFolder(""); // not part of any folder: the usual limit
+	CHECK_EQ(queue.history().size(), static_cast<size_t>(1));
+	for(const char *staged : { "/a", "/b", "/c" })
+		cancelFolder(staged);
+	// The newest folders, whole; the oldest goes, so the history has an end.
+	CHECK_EQ(kept("/a"), static_cast<size_t>(0));
+	CHECK_EQ(kept("/b"), static_cast<size_t>(3));
+	CHECK_EQ(kept("/c"), static_cast<size_t>(3));
+	CHECK_EQ(queue.history(2).size(), static_cast<size_t>(2));
+
+	// Without one of its files a folder cannot be made whole: they go together.
+	CHECK(queue.remove(queue.history().front().id));
+	CHECK_EQ(kept("/c"), static_cast<size_t>(0));
+	CHECK_EQ(kept("/b"), static_cast<size_t>(3));
+	removeTempFile(file);
 }
 
 ORBISLINK_TEST(direct_install_end_to_end)
