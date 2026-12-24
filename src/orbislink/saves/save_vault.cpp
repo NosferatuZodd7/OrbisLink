@@ -765,6 +765,9 @@ const FtpEntry *listedFile(const std::vector<FtpEntry> &entries, const std::stri
 // gets the old one moved aside first, and deleted only once the new one is
 // in its place (put back when it cannot be). A failed or cut upload leaves
 // the console's files as they were, and the temporary ones are deleted.
+// A file found aside is one an earlier try stopped at, and may be the only
+// copy of the save: it goes back to its name when that is free, and is never
+// deleted.
 bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, const std::string &what,
 	const SaveVault::Progress &progress, std::string *error)
 {
@@ -781,23 +784,35 @@ bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, con
 			remote.removeFile(partPath(files[i].remote), &ignored);
 		}
 	};
-	// Leftovers of an earlier try that stopped half way: out of the way.
+	// What an earlier try that stopped half way left: the part it was sending
+	// goes, and the console's own file goes back.
 	std::map<std::string, std::vector<FtpEntry>> listings;
+	std::map<std::string, std::string> asides; // the name for each file's own, when it has to move
 	for(const Placement &file : files)
 	{
 		const std::string folder = folderOf(file.remote);
 		if(!listings.count(folder))
 		{
 			std::string listError;
-			remote.list(folder, &listings[folder], &listError);
+			if(!remote.list(folder, &listings[folder], &listError))
+				return fail(listError);
 		}
 		const std::vector<FtpEntry> &there = listings[folder];
-		for(const std::string &stale : { partPath(file.remote), asidePath(file.remote) })
-			if(listedFile(there, nameOf(stale)))
-			{
-				std::string ignored;
-				remote.removeFile(stale, &ignored);
-			}
+		std::string why;
+		if(listedFile(there, nameOf(partPath(file.remote))))
+			remote.removeFile(partPath(file.remote), &why);
+		std::string aside = asidePath(file.remote);
+		if(listedFile(there, nameOf(aside)) && !listedFile(there, nameOf(file.remote)))
+		{
+			if(!remote.rename(aside, file.remote, &why))
+				return fail(std::string(QT_TRANSLATE_NOOP("Messages", "The console's own file, which an earlier try "
+					"had moved aside, could not be put back")) + ": " + aside + (why.empty() ? "" : " (" + why + ")"));
+			logInfo("Saves: " + file.remote + " put back from " + nameOf(aside));
+		}
+		else
+			for(int n = 2; listedFile(there, nameOf(aside)); ++n)
+				aside = asidePath(file.remote) + "-" + std::to_string(n);
+		asides[file.remote] = aside;
 	}
 
 	for(size_t i = 0; i < files.size(); ++i)
@@ -845,28 +860,23 @@ bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, con
 			continue;
 		// Refused: perhaps over a file that is there. That file aside, the
 		// new one in its place, and the old one deleted only then.
-		const std::string aside = asidePath(target);
-		std::string asideWhy;
-		bool placed = false;
-		if(remote.rename(target, aside, &asideWhy))
+		const std::string aside = asides[target];
+		std::string ignored;
+		if(remote.rename(target, aside, &ignored) && remote.rename(part, target, &why))
 		{
-			if(remote.rename(part, target, &why))
-			{
-				placed = true;
-				std::string ignored;
-				if(!remote.removeFile(aside, &ignored))
-					logWarning("Saves: " + aside + " could not be deleted: " + ignored);
-			}
-			else
-			{
-				std::string backWhy;
-				if(!remote.rename(aside, target, &backWhy))
-					logWarning("Saves: the console's own " + target + " could not be put back from " + aside + ": "
-						+ backWhy);
-			}
-		}
-		if(placed)
+			if(!remote.removeFile(aside, &ignored))
+				logWarning("Saves: " + aside + " could not be deleted: " + ignored);
 			continue;
+		}
+		// The console's own file back, also when only an answer was lost.
+		std::vector<FtpEntry> now;
+		if(!remote.list(folderOf(target), &now, &ignored)
+			|| (!listedFile(now, nameOf(target)) && listedFile(now, nameOf(aside)) && !remote.rename(aside, target, &ignored)))
+		{
+			logWarning("Saves: the console's own " + target + " may be in " + aside + ": " + ignored);
+			return fail(std::string(QT_TRANSLATE_NOOP("Messages", "The save was not put back, and the console's own "
+				"file may still be aside. Try again, and it goes back to its place")) + ": " + aside);
+		}
 		logWarning("Saves: putting back " + what + ": " + part + " could not become " + target + ": " + why);
 		dropParts(i, files.size());
 		// A save of two files with the first already in place is not whole:
