@@ -600,6 +600,8 @@ ORBISLINK_TEST(a_folder_moved_to_another_disk_leaves_what_its_links_lead_to)
 // An icon or a param.sfo is asked for with room to spare: a file shorter than
 // that is not an error. libcurl 8.11.1 fails a range whose end the file does not
 // reach; 8.5.0 does not, and passes either way.
+// With libcurl 8.11.1 this fails if the range asked has an end; 8.5.0 and 8.18.0
+// forgive it, so the next test holds the open range there.
 ORBISLINK_TEST(a_read_past_the_end_of_a_short_file_gives_what_there_is)
 {
 	Rig rig(false);
@@ -611,6 +613,17 @@ ORBISLINK_TEST(a_read_past_the_end_of_a_short_file_gives_what_there_is)
 	CHECK_EQ(read(0, 4096), std::string("other"));
 	CHECK_EQ(read(2, 4096), std::string("her"));
 	CHECK_EQ(read(1, 3), std::string("the"));
+}
+
+// libcurl looks at the server's last answer only when the range has no end: with
+// one, a file the console could not read to its end passed for a whole short one.
+ORBISLINK_TEST(a_read_the_console_cut_short_is_an_error)
+{
+	Rig rig(false);
+	rig.set(&test::FakeFtpServer::Faults::cutRead);
+	std::vector<uint8_t> bytes;
+	CHECK(!rig.ftp->read("/mnt/roms/sub/other.bin", 0, 4096, &bytes).ok);
+	CHECK(rig.ftp->read("/mnt/roms/sub/other.bin", 0, 5, &bytes).ok);
 }
 
 TEST_MAIN()

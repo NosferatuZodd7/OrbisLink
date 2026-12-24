@@ -43,6 +43,7 @@ public:
 		int64_t fullAfter = -1;    // once this many bytes were taken: 552
 		int blockDelayMs = 0;      // a pause after each block received
 		bool brokenRead = false;   // RETR of a file that is there: 451
+		bool cutRead = false;      // 451 only after its data: the server could not read the rest
 		bool machine = false;      // offers MLSD, and is then asked it instead of LIST
 		// ftpsrv lists with stat(): a link to a folder is a folder like any
 		// other. With this, as a server that uses lstat() lists it.
@@ -527,7 +528,7 @@ private:
 				passive = ORBISLINK_INVALID_SOCKET;
 				send(data, bytes.data(), static_cast<int>(bytes.size()), kFtpSendFlags);
 				closeSocketHandle(data);
-				reply(client, "226 done");
+				reply(client, faults.cutRead ? "451 read error" : "226 done");
 			}
 			else if(verb == "LIST" || verb == "NLST" || (verb == "MLSD" && faults.machine))
 			{
