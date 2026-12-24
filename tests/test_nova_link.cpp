@@ -86,6 +86,7 @@ ORBISLINK_TEST(pairs_with_the_code_then_logs_in_and_reads_the_manifest)
 	const NovaLinkResult begun = link.beginPairing("127.0.0.1", mock.port, "OrbisLink test");
 	CHECK(begun.ok);
 	CHECK(link.pairing());
+	CHECK(!link.codeOnScreen()); // in the output of the tool that loaded it
 
 	NovaDeviceCredential credential;
 	const NovaLinkResult paired = link.completePairing("246810", &credential);

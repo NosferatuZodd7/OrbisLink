@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Pairing this PC with the console's NOVA Bridge: the NOVA Runtime prints a
-// 6-digit code in its output (that of the tool that loaded it, not on the TV),
-// and the code is typed here. The console
+// Pairing this PC with the console's NOVA Bridge: NOVA shows a 6-digit code on
+// the console's screen, or prints it in the output of the tool that loaded it
+// while that tool still listens, and the code is typed here. The console
 // then trusts this PC for what it grants. What the pairing keeps (a device id
 // and its secret) stays in the controller: nothing of it reaches this page.
 import QtQuick
@@ -97,8 +97,8 @@ Dialog {
                          + "permissions cannot be changed: it has to pair again, asking for that one and the ones it "
                          + "has now. The current pairing goes on working until the new one is complete, and stays if "
                          + "you cancel.")
-                  : qsTr("Enter the 6-digit code printed by the NOVA Runtime on %1 (in the output of the tool you used to "
-                       + "load it). After three wrong codes the pairing is cancelled.").arg(dialog.address)
+                  : qsTr("Enter the 6-digit code that NOVA shows for %1. After three wrong codes the pairing is "
+                         + "cancelled.").arg(dialog.address)
         }
         StyledField {
             id: field

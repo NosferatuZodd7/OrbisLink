@@ -6681,8 +6681,8 @@
     </message>
     <message>
         <location filename="../qml/orbislink/NovaPairDialog.qml" line="100"/>
-        <source>Enter the 6-digit code printed by the NOVA Runtime on %1 (in the output of the tool you used to load it). After three wrong codes the pairing is cancelled.</source>
-        <translation>Enter the 6-digit code printed by the NOVA Runtime on %1 (in the output of the tool you used to load it). After three wrong codes the pairing is cancelled.</translation>
+        <source>Enter the 6-digit code that NOVA shows for %1. After three wrong codes the pairing is cancelled.</source>
+        <translation>Enter the 6-digit code that NOVA shows for %1. After three wrong codes the pairing is cancelled.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/NovaPairDialog.qml" line="113"/>
@@ -15584,11 +15584,6 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
 <context>
     <name>orbislink::NovaController</name>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="65"/>
-        <source>That is not the code the NOVA Runtime printed. Type it again.</source>
-        <translation>That is not the code the NOVA Runtime printed. Type it again.</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="66"/>
         <source>The console no longer knows this PC: pair it again.</source>
         <translation>The console no longer knows this PC: pair it again.</translation>
@@ -15712,157 +15707,137 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <translation>The console took the file but NOVA did not start. What listens on port %1 may not be an ELF loader: use your jailbreak&apos;s ELF loader (nexHEN: port 9021).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="149"/>
-        <source>NOVA is already running on the console, but it was not started by this app, so it cannot pair here. Restart the console, run the jailbreak again, then connect NOVA from this app.</source>
-        <translation>NOVA is already running on the console, but it was not started by this app, so it cannot pair here. Restart the console, run the jailbreak again, then connect NOVA from this app.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="153"/>
-        <source>NOVA is still running on the console, and it gives a pairing code only as it is loaded. Restart the console, run the jailbreak again, then try again. The pairing this PC has goes on working.</source>
-        <translation>NOVA is still running on the console, and it gives a pairing code only as it is loaded. Restart the console, run the jailbreak again, then try again. The pairing this PC has goes on working.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="157"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="156"/>
         <source>The NOVA running on the console is older than this app&apos;s. Restart the console, then connect NOVA again so the app sends the current version.</source>
         <translation>The NOVA running on the console is older than this app&apos;s. Restart the console, then connect NOVA again so the app sends the current version.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="160"/>
-        <source>NOVA started but did not hand this app a pairing code. Restart the console and try again.</source>
-        <translation>NOVA started but did not hand this app a pairing code. Restart the console and try again.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="163"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="162"/>
         <source>NOVA did not accept this PC. If it was removed on the console, use &quot;Remove NOVA and forget devices&quot;, then connect again.</source>
         <translation>NOVA did not accept this PC. If it was removed on the console, use &quot;Remove NOVA and forget devices&quot;, then connect again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="166"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="165"/>
         <source>First confirm that NOVA&apos;s devices should be removed from the console.</source>
         <translation>First confirm that NOVA&apos;s devices should be removed from the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="175"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="174"/>
         <source>Checking what runs on the console…</source>
         <translation>Checking what runs on the console…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="176"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="175"/>
         <source>Downloading NOVA and checking it…</source>
         <translation>Downloading NOVA and checking it…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="177"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="176"/>
         <source>Turning on NOVA&apos;s LAN access…</source>
         <translation>Turning on NOVA&apos;s LAN access…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="178"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="177"/>
         <source>Sending NOVA to the console&apos;s ELF loader…</source>
         <translation>Sending NOVA to the console&apos;s ELF loader…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="179"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="178"/>
         <source>Waiting for NOVA to start…</source>
         <translation>Waiting for NOVA to start…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="180"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="179"/>
         <source>Pairing this PC with NOVA…</source>
         <translation>Pairing this PC with NOVA…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="181"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="180"/>
         <source>Logging in to NOVA…</source>
         <translation>Logging in to NOVA…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="182"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="181"/>
         <source>Removing NOVA&apos;s devices from the console…</source>
         <translation>Removing NOVA&apos;s devices from the console…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="275"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="274"/>
         <source>Asking the console for a code…</source>
         <translation>Asking the console for a code…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="286"/>
-        <source>NOVA gives a pairing code only as it is loaded. Close this window, restart the console, run the jailbreak again and, once NOVA shows as not answering here, turn the switch on again: this app then loads NOVA and pairs with the permission. Until then the current pairing goes on working.</source>
-        <translation>NOVA gives a pairing code only as it is loaded. Close this window, restart the console, run the jailbreak again and, once NOVA shows as not answering here, turn the switch on again: this app then loads NOVA and pairs with the permission. Until then the current pairing goes on working.</translation>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="288"/>
+        <source>Type the code that is on the console&apos;s screen.</source>
+        <translation>Type the code that is on the console&apos;s screen.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="293"/>
-        <source>Enter the 6-digit code printed by the NOVA Runtime (in the output of the tool you used to load it).</source>
-        <translation>Enter the 6-digit code printed by the NOVA Runtime (in the output of the tool you used to load it).</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="351"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="364"/>
         <source>Paired, but the console did not give the permission for the notices.</source>
         <translation>Paired, but the console did not give the permission for the notices.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="522"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="535"/>
         <source>It goes on even if you close this window: keep OrbisLink open until it ends.</source>
         <translation>It goes on even if you close this window: keep OrbisLink open until it ends.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="547"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="560"/>
         <source>GitHub could not be reached, so NOVA was connected with the version kept on this PC: %1.</source>
         <translation>GitHub could not be reached, so NOVA was connected with the version kept on this PC: %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="575"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="588"/>
         <source>NOVA is connected. After the console restarts, use &quot;Reconnect NOVA&quot;.</source>
         <translation>NOVA is connected. After the console restarts, use &quot;Reconnect NOVA&quot;.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="592"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="605"/>
         <source>NOVA is connected again.</source>
         <translation>NOVA is connected again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="608"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="621"/>
         <source>NOVA&apos;s devices were removed from the console and its LAN access is off. Restart the console to finish.</source>
         <translation>NOVA&apos;s devices were removed from the console and its LAN access is off. Restart the console to finish.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="672"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="685"/>
         <source>What answers on the NOVA port of %1 is no longer what this PC logged in to (%2). Check again to detect it anew.</source>
         <translation>What answers on the NOVA port of %1 is no longer what this PC logged in to (%2). Check again to detect it anew.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="783"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="796"/>
         <source>The NOVA on this console does not have this function. It needs a newer NOVA-HEN.</source>
         <translation>The NOVA on this console does not have this function. It needs a newer NOVA-HEN.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="785"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="798"/>
         <source>This NOVA has the function, but it is turned off on the console. To turn it on, set &quot;%1&quot; to true under &quot;features&quot; in %2, then start NOVA again.</source>
         <translation>This NOVA has the function, but it is turned off on the console. To turn it on, set &quot;%1&quot; to true under &quot;features&quot; in %2, then start NOVA again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="789"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="802"/>
         <source>This NOVA has the function turned on, but this PC was paired without the permission for it (NOTIFY_CONSOLE). Turn the switch on to pair again with it.</source>
         <translation>This NOVA has the function turned on, but this PC was paired without the permission for it (NOTIFY_CONSOLE). Turn the switch on to pair again with it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="791"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="804"/>
         <source>This NOVA has the function turned on, but this PC was paired without the permission for it (READ_TELEMETRY). Forget the pairing and pair again.</source>
         <translation>This NOVA has the function turned on, but this PC was paired without the permission for it (READ_TELEMETRY). Forget the pairing and pair again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="794"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="807"/>
         <source>This NOVA has the function turned on, but cannot use it right now. Check again later.</source>
         <translation>This NOVA has the function turned on, but cannot use it right now. Check again later.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1013"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1026"/>
         <source>Sent. Look at the TV: NOVA does not say whether it showed.</source>
         <translation>Sent. Look at the TV: NOVA does not say whether it showed.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1015"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1028"/>
         <source>NOVA shows only a few notices a minute, and there were enough of them. Try again in %n second(s).</source>
         <translation>
             <numerusform>NOVA shows only a few notices a minute, and there were enough of them. Try again in %n second.</numerusform>
@@ -15870,17 +15845,22 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1017"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1030"/>
         <source>The notice was not sent. What NOVA said is in Log and diagnostics.</source>
         <translation>The notice was not sent. What NOVA said is in Log and diagnostics.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="304"/>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="583"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="317"/>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="596"/>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="615"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="609"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="628"/>
         <source>This build of OrbisLink has no NOVA support.</source>
         <translation>This build of OrbisLink has no NOVA support.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="65"/>
+        <source>That is not the right code. Type it again.</source>
+        <translation>That is not the right code. Type it again.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="128"/>
@@ -15888,32 +15868,78 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <translation>The chosen file could not be read or is not an ELF, so nothing was sent to the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="316"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="149"/>
+        <source>NOVA is already running on the console, so nothing was sent. Close this window and use &quot;Pair with NOVA…&quot;: the code appears on the console&apos;s screen.</source>
+        <translation>NOVA is already running on the console, so nothing was sent. Close this window and use &quot;Pair with NOVA…&quot;: the code appears on the console&apos;s screen.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="152"/>
+        <source>NOVA is running on the console, so nothing was sent. Close this window and turn the switch on again: the code appears on the console&apos;s screen. The pairing this PC has goes on working.</source>
+        <translation>NOVA is running on the console, so nothing was sent. Close this window and turn the switch on again: the code appears on the console&apos;s screen. The pairing this PC has goes on working.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="159"/>
+        <source>NOVA started but did not hand this app a pairing code. Close this window and use &quot;Pair with NOVA…&quot;: the code appears on the console&apos;s screen.</source>
+        <translation>NOVA started but did not hand this app a pairing code. Close this window and use &quot;Pair with NOVA…&quot;: the code appears on the console&apos;s screen.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="289"/>
+        <source>The code is in the output of the tool you used to load NOVA.</source>
+        <translation>The code is in the output of the tool you used to load NOVA.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="294"/>
+        <source>NOVA could not show a code on the console&apos;s screen. Ask for a new one. If it never does, that NOVA is an older version, which gives a code only as it is loaded: close this window, restart the console, run the jailbreak again and connect NOVA from this app.</source>
+        <translation>NOVA could not show a code on the console&apos;s screen. Ask for a new one. If it never does, that NOVA is an older version, which gives a code only as it is loaded: close this window, restart the console, run the jailbreak again and connect NOVA from this app.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="297"/>
+        <source>Until then the current pairing goes on working.</source>
+        <translation>Until then the current pairing goes on working.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="300"/>
+        <source>The console showed too many codes in the last minute. Wait %n second(s), then ask for a new one.</source>
+        <translation>
+            <numerusform>The console showed too many codes in the last minute. Wait %n second, then ask for a new one.</numerusform>
+            <numerusform>The console showed too many codes in the last minute. Wait %n seconds, then ask for a new one.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="304"/>
+        <source>Another app is pairing with this console now. Let it finish, or wait %n second(s), then ask for a new code.</source>
+        <translation>
+            <numerusform>Another app is pairing with this console now. Let it finish, or wait %n second, then ask for a new code.</numerusform>
+            <numerusform>Another app is pairing with this console now. Let it finish, or wait %n seconds, then ask for a new code.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="329"/>
         <source>The code has 6 digits.</source>
         <translation>The code has 6 digits.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="321"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="334"/>
         <source>Checking the code…</source>
         <translation>Checking the code…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="345"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="358"/>
         <source>Paired, but the pairing could not be stored on this PC.</source>
         <translation>Paired, but the pairing could not be stored on this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="353"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="366"/>
         <source>Paired.</source>
         <translation>Paired.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="368"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="381"/>
         <source>The console cancelled the pairing after three wrong codes. Ask for a new code.</source>
         <translation>The console cancelled the pairing after three wrong codes. Ask for a new code.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="407"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="420"/>
         <source>This PC no longer uses the pairing with %1. Remove the device on the console too.</source>
         <translation>This PC no longer uses the pairing with %1. Remove the device on the console too.</translation>
     </message>

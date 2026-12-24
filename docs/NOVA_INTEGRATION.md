@@ -174,13 +174,20 @@ already has a jailbreak and pairs this PC with it in one go
   its end, and the dialog says so (its button is then **Close**): stopping there
   would leave LAN access on, or a NOVA that no one is paired with. **Remove
   NOVA…** is never stopped halfway either.
-- Rule L3 (PROTOCOL.md §4.4): NOVA pairs only through the loader's output. The
-  ELF goes to the jailbreak's ELF loader (nexHEN's `elfldr`, port 9021),
-  which hands the payload's stdout back on the same connection; the app reads
-  `NOVA pairing code for 'OrbisLink': <code>` there, completes the pairing
-  and closes that connection. If a Bridge already answers that this PC is not
-  paired with, it was started some other way: the app says to restart the
-  console and connect NOVA from the app.
+- Rule L3 (PROTOCOL.md §4.4): the ELF goes to the jailbreak's ELF loader
+  (nexHEN's `elfldr`, port 9021), which hands the payload's stdout back on the
+  same connection; the app reads `NOVA pairing code for 'OrbisLink': <code>`
+  there, completes the pairing and closes that connection.
+- One NOVA for every app: before it sends anything, the app looks whether a
+  Bridge answers. One that does is used, whoever loaded it (this PC, another, or
+  OrbisLink TV), and no second one is sent. A PC that is not paired with it uses
+  **Pair with NOVA…**: NOVA shows a 6-digit code on the console's screen, with
+  the app's name, and it is typed in the dialog (PROTOCOL.md §10.7, from
+  NOVA-HEN v0.1.0-dev.3 on). An older NOVA cannot (`CAPABILITY_UNAVAILABLE`): the
+  dialog says to restart the console and connect NOVA from the app. The console
+  shows at most 3 codes a minute to one address and lets one app pair at a time;
+  the dialog says how long to wait. **Build verified and tested against
+  NOVA-SDK's mock Bridge only**: not tried on a console.
 - A Bridge that already answers and that this PC is paired with is only logged
   in to, whatever its version: nothing is downloaded or sent, so an older NOVA
   is not updated. To update it, restart the console, run the jailbreak and
@@ -307,11 +314,12 @@ apart, each with its own sentence and with no request sent:
   the dialog explains it first. The stored pairing is replaced only by the
   complete new one; given up, closed, a wrong code or a lost connection leave it
   working and the switch off.
-- A NOVA on a console prints the pairing code only on the connection that loaded
-  it, and Connect NOVA closes that one. So with a NOVA the app loaded, pairing
-  again means restarting the console, running the jailbreak, and turning the
-  switch on while the card says that the Bridge does not answer: the app then
-  loads NOVA and pairs with the permission in one go. The old device stays in
+- With a NOVA that runs, the new pairing is made by the code on the console's
+  screen (NOVA v0.1.0-dev.3 on). An older NOVA prints a code only on the
+  connection that loaded it, which Connect NOVA closes: there, pairing again
+  means restarting the console, running the jailbreak, and turning the switch on
+  while the card says that the Bridge does not answer; the app then loads NOVA
+  and pairs with the permission in one go. The old device stays in
   the console's list until it is removed there.
 
 #### Ten-step test: PS4 with nexHEN 1.10

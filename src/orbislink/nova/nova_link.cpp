@@ -93,6 +93,8 @@ void NovaLink::close()
 
 bool NovaLink::pairing() const { return impl_->pairing; }
 
+bool NovaLink::codeOnScreen() const { return impl_->pairing && impl_->ticket.code_shown_on == "screen"; }
+
 NovaLinkResult NovaLink::beginPairing(const std::string &host, uint16_t port, const std::string &clientName,
 	int timeoutMs, bool notices)
 {
@@ -124,7 +126,8 @@ NovaLinkResult NovaLink::beginPairing(const std::string &host, uint16_t port, co
 	impl_->clientName = clientName;
 	impl_->timeoutMs = timeoutMs;
 	impl_->pairing = true;
-	logInfo("NOVA Bridge: pairing started with " + host + ":" + std::to_string(port) + "; the NOVA Runtime prints a code.");
+	logInfo("NOVA Bridge: pairing started with " + host + ":" + std::to_string(port)
+		+ (codeOnScreen() ? "; the code is on the console's screen." : "; the NOVA Runtime prints a code."));
 	return success();
 }
 

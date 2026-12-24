@@ -62,11 +62,13 @@ uint16_t freePort()
 class FakeLoader
 {
 public:
-	FakeLoader(uint16_t bridgePort, bool startsNova, const std::string &fixtures = NOVA_SDK_FIXTURES)
+	FakeLoader(uint16_t bridgePort, bool startsNova, const std::string &fixtures = NOVA_SDK_FIXTURES, bool screen = false)
 		: bridgePort_(bridgePort), startsNova_(startsNova)
 	{
 		nova::mock::MockBridgeConfig config = bridgeConfig();
 		config.fixtures_dir = fixtures;
+		config.output_closed = screen; // the code is on the console's screen, not here
+		config.on_screen_code = [](const std::string &, const std::string &, const std::vector<std::string> &) {};
 		config.on_pairing_code = [this](const std::string &code, const std::string &client) {
 			const std::string line = "NOVA pairing code for '" + client + "': " + code + "\n";
 			std::lock_guard<std::mutex> lock(mutex_);
@@ -857,10 +859,22 @@ ORBISLINK_TEST(a_loader_that_does_not_start_nova_is_the_wrong_loader)
 	CHECK(!setup.paired());
 }
 
-ORBISLINK_TEST(a_bridge_started_another_way_asks_for_a_restart)
+ORBISLINK_TEST(a_code_on_the_screen_is_not_waited_for_on_the_loaders_connection)
 {
-	// Rule L3: its code went to some other loader connection; this PC is not
-	// paired with it, so nothing is downloaded or sent.
+	Setup setup;
+	setup.target.codeWaitMs = 60000;
+	FakeLoader loader(setup.target.bridgePort, true, NOVA_SDK_FIXTURES, true);
+	setup.target.loaderPort = loader.port;
+	const auto start = std::chrono::steady_clock::now();
+	CHECK(connectNova(setup.target, "", true, setup.deps()).error == NovaSetupError::NoCode);
+	CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(20));
+	CHECK(!setup.paired());
+}
+
+ORBISLINK_TEST(a_bridge_that_already_runs_is_not_sent_a_second_one)
+{
+	// This PC is not paired with it: that is done by the code on the
+	// console's screen, and nothing is downloaded or sent.
 	Setup setup;
 	nova::mock::MockBridge running(bridgeConfig());
 	CHECK(running.listen("127.0.0.1", setup.target.bridgePort).ok());

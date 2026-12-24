@@ -598,10 +598,10 @@ Plate {
             visible: panel.hasNova && nova.built
             spacing: 8
             topPadding: 4
-            // Connect NOVA (experimental, NOVA builds: the testing builds). Paired
-            // too, while no Bridge answers: it is how a newer NOVA-HEN gets there.
+            // Connect NOVA (experimental, NOVA builds: the testing builds), paired or
+            // not, while no Bridge answers: one that does is paired with, not sent again.
             StyledButton {
-                visible: !panel.novaPaired || panel.novaPort === 0
+                visible: panel.novaPort === 0
                 enabled: !nova.busy && nova.setupAvailable(panel.ps5)
                 text: qsTr("Connect NOVA…") + "  ·  " + qsTr("Experimental")
                 iconName: "link"

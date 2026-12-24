@@ -6,6 +6,7 @@
 
 #include "orbislink/common/log.h"
 #include "orbislink/nova/nova_credentials.h"
+#include "orbislink/nova/nova_link.h"
 #include "orbislink/qt/nova_controller.h"
 #include "test_support.h"
 
@@ -198,6 +199,90 @@ ORBISLINK_TEST(an_expired_pairing_asks_for_a_new_code)
 	CHECK(!nova.waitingForCode());
 	CHECK(nova.message().contains("expired"));
 	CHECK(nova.pairedConsoles().isEmpty());
+}
+
+// One NOVA for every app (PROTOCOL.md §10.7): loaded by another one, it shows this PC's code on the console's screen.
+ORBISLINK_TEST(a_nova_that_already_runs_pairs_by_the_code_on_the_screen_beside_another_app)
+{
+	freshStore();
+	std::mutex mutex;
+	std::string screen, names;
+	nova::mock::MockBridgeConfig config;
+	config.fixtures_dir = NOVA_SDK_FIXTURES;
+	config.output_closed = true;
+	config.on_screen_code = [&](const std::string &code, const std::string &client, const std::vector<std::string> &scopes) {
+		std::lock_guard<std::mutex> lock(mutex);
+		screen = code;
+		names += client + (scopes.empty() ? ";" : "!");
+	};
+	nova::mock::MockBridge bridge(config);
+	const nova::Result<std::uint16_t> bound = bridge.listen("127.0.0.1", 0);
+	CHECK(bound.ok());
+	const auto shown = [&]() {
+		std::lock_guard<std::mutex> lock(mutex);
+		return screen;
+	};
+	const auto ask = [&](NovaController &nova) {
+		nova.beginPairing("", "127.0.0.1", bound.value());
+		CHECK(waitFor([&]() { return !nova.busy(); }));
+	};
+
+	// The TV is at it: this PC waits its turn, and nothing more goes to the screen.
+	NovaLink tv;
+	CHECK(tv.beginPairing("127.0.0.1", bound.value(), "OrbisLink TV").ok);
+	CHECK(tv.codeOnScreen());
+	NovaController nova(host());
+	ask(nova);
+	CHECK(!nova.waitingForCode() && nova.messageIsError());
+	CHECK(nova.message().startsWith("Another app is pairing"));
+	NovaDeviceCredential tvDevice;
+	CHECK(tv.completePairing(shown(), &tvDevice).ok);
+	std::vector<NovaDisk> disks;
+	CHECK(tv.readDisks("127.0.0.1", bound.value(), tvDevice, {}, &disks).ok); // stays connected
+
+	ask(nova);
+	CHECK(nova.waitingForCode() && !nova.messageIsError());
+	CHECK(nova.message().contains("on the console's screen"));
+	CHECK(!nova.message().contains(QString::fromStdString(shown())));
+	nova.completePairing(QString::fromStdString(shown()));
+	CHECK(waitFor([&]() { return nova.sessionAddress() == "127.0.0.1" && !nova.busy(); }));
+	CHECK(!nova.grantedScopes().contains("ADMIN_OPERATIONS"));
+	CHECK(tv.readDisks("127.0.0.1", bound.value(), tvDevice, {}, &disks).ok);
+	// Forgetting it here is not forgetting it there.
+	nova.forget("", "127.0.0.1");
+	CHECK(tv.readDisks("127.0.0.1", bound.value(), tvDevice, {}, &disks).ok);
+
+	// Three codes a minute from one address, then a wait.
+	ask(nova);
+	CHECK(nova.waitingForCode());
+	nova.cancelPairing();
+	CHECK(waitFor([&]() { return !bridge.pending_pairing_code(); }));
+	ask(nova);
+	CHECK(!nova.waitingForCode() && nova.messageIsError());
+	CHECK(nova.message().startsWith("The console showed too many codes"));
+	std::lock_guard<std::mutex> lock(mutex);
+	CHECK_EQ(names, std::string("OrbisLink TV;OrbisLink;OrbisLink;"));
+}
+
+ORBISLINK_TEST(a_nova_that_cannot_show_a_code_says_what_to_do)
+{
+	// NOVA v0.1.0-dev.2 and before answer so too, once the loader's connection is closed.
+	freshStore();
+	nova::mock::MockBridgeConfig config;
+	config.fixtures_dir = NOVA_SDK_FIXTURES;
+	config.output_closed = true;
+	nova::mock::MockBridge bridge(config);
+	const nova::Result<std::uint16_t> bound = bridge.listen("127.0.0.1", 0);
+	CHECK(bound.ok());
+	NovaController nova(host());
+	for(bool notices : { false, true })
+	{
+		nova.beginPairing("", "127.0.0.1", bound.value(), notices);
+		CHECK(waitFor([&]() { return !nova.busy(); }));
+		CHECK(!nova.waitingForCode() && nova.messageIsError());
+		CHECK(nova.message().contains("restart the console"));
+		CHECK_EQ(nova.message().contains("current pairing"), notices);
+	}
 }
 
 ORBISLINK_TEST(too_many_tries_show_the_wait)

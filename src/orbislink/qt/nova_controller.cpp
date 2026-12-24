@@ -62,7 +62,7 @@ QString explain(const NovaLinkResult &result, bool pairing)
 {
 	const QString detail = QString::fromStdString(result.message);
 	if(result.code == "UNAUTHENTICATED")
-		return pairing ? NovaController::tr("That is not the code the NOVA Runtime printed. Type it again.")
+		return pairing ? NovaController::tr("That is not the right code. Type it again.")
 					   : NovaController::tr("The console no longer knows this PC: pair it again.");
 	if(result.code == "RATE_LIMITED")
 	{
@@ -146,19 +146,18 @@ QString explainSetup(const NovaSetupResult &result, int loaderPort)
 								  "not be an ELF loader: use your jailbreak's ELF loader (nexHEN: port 9021).")
 			.arg(loaderPort);
 	case NovaSetupError::StartedElsewhere:
-		return NovaController::tr("NOVA is already running on the console, but it was not started by this app, so "
-								  "it cannot pair here. Restart the console, run the jailbreak again, then connect "
-								  "NOVA from this app.");
+		return NovaController::tr("NOVA is already running on the console, so nothing was sent. Close this window and "
+								  "use \"Pair with NOVA…\": the code appears on the console's screen.");
 	case NovaSetupError::StillRunning:
-		return NovaController::tr("NOVA is still running on the console, and it gives a pairing code only as it is loaded. "
-								  "Restart the console, run the jailbreak again, then try again. The pairing this PC "
-								  "has goes on working.");
+		return NovaController::tr("NOVA is running on the console, so nothing was sent. Close this window and turn the "
+								  "switch on again: the code appears on the console's screen. The pairing this PC has "
+								  "goes on working.");
 	case NovaSetupError::OldElf:
 		return NovaController::tr("The NOVA running on the console is older than this app's. Restart the console, "
 								  "then connect NOVA again so the app sends the current version.");
 	case NovaSetupError::NoCode:
-		return NovaController::tr("NOVA started but did not hand this app a pairing code. Restart the console and "
-								  "try again.");
+		return NovaController::tr("NOVA started but did not hand this app a pairing code. Close this window and use "
+								  "\"Pair with NOVA…\": the code appears on the console's screen.");
 	case NovaSetupError::Pairing:
 		return NovaController::tr("NOVA did not accept this PC. If it was removed on the console, use \"Remove NOVA "
 								  "and forget devices\", then connect again.");
@@ -281,17 +280,31 @@ void NovaController::beginPairing(const QString &consoleId, const QString &addre
 			if(generation != generation_)
 				return;
 			busy_ = false;
-			// A console's NOVA prints the code only on the connection that loaded it, which Connect NOVA closed.
-			if(notices && result.code == "CAPABILITY_UNAVAILABLE")
-				say(tr("NOVA gives a pairing code only as it is loaded. Close this window, restart the console, run the "
-					   "jailbreak again and, once NOVA shows as not answering here, turn the switch on again: this app "
-					   "then loads NOVA and pairs with the permission. Until then the current pairing goes on working."),
-					true);
-			else if(result.ok)
+			const int seconds = static_cast<int>(std::max<int64_t>(1, (result.retryAfterMs + 999) / 1000));
+			if(result.ok)
 			{
 				pairLink_ = link;
-				say(tr("Enter the 6-digit code printed by the NOVA Runtime (in the output of the tool you used to load it)."), false);
+				say(link->codeOnScreen()
+						? tr("Type the code that is on the console's screen.")
+						: tr("The code is in the output of the tool you used to load NOVA."),
+					false);
 			}
+			// A NOVA before PROTOCOL.md §10.7 gives a code only on the connection that loaded it.
+			else if(result.code == "CAPABILITY_UNAVAILABLE")
+				say(tr("NOVA could not show a code on the console's screen. Ask for a new one. If it never does, that NOVA "
+					   "is an older version, which gives a code only as it is loaded: close this window, restart the "
+					   "console, run the jailbreak again and connect NOVA from this app.")
+						+ (notices ? QChar(' ') + tr("Until then the current pairing goes on working.") : QString()),
+					true);
+			else if(result.code == "RATE_LIMITED")
+				say(tr("The console showed too many codes in the last minute. Wait %n second(s), then ask for a new one.",
+						"", seconds),
+					true);
+			else if(result.code == "CONFLICT")
+				say(tr("Another app is pairing with this console now. Let it finish, or wait %n second(s), then ask for "
+					   "a new code.",
+						"", seconds),
+					true);
 			else
 				say(explain(result, false), true);
 		});

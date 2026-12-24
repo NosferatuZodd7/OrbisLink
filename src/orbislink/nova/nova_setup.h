@@ -15,11 +15,11 @@ namespace orbislink {
 // "Connect NOVA": puts the NOVA Runtime on a console that already has a
 // jailbreak (nexHEN, GoldHEN, etaHEN…) and pairs this PC with it, in one go
 // (docs/NOVA_INTEGRATION.md, "Connect NOVA"). The maintainer's rules:
-// - L3: NOVA pairs only through the loader's output. The ELF goes to the
-//   jailbreak's ELF loader, which hands the payload's stdout back on the same
-//   connection; the pairing code is read there. A Bridge started some other
-//   way cannot show this PC a code: the console has to be restarted and NOVA
-//   connected from the app.
+// - L3: the ELF goes to the jailbreak's ELF loader, which hands the payload's
+//   stdout back on the same connection; the pairing code is read there.
+// - One NOVA for every app: a Bridge that already answers is used, never sent
+//   a second one. This PC, if not paired with it, pairs by the code that NOVA
+//   shows on the console's screen (NovaLink::codeOnScreen()).
 // - The ELF is NOVA-HEN's newest pre-release for that console, found, checked
 //   and kept by nova_release.h, or a file the user picks on this PC: that one
 //   must start like an ELF, is sent as it is, and its SHA-256 goes to the log.
@@ -95,8 +95,8 @@ int compareNovaVersions(const std::string &a, const std::string &b);
 // `pickedFile` (a UTF-8 path on this PC) or, when that is "", the newest
 // release; the one kept on this PC stands in for it only when GitHub cannot
 // be reached (the result says so). Already paired and answering: logs in and
-// stops there (with target.notices: StillRunning, as NOVA hands out a code
-// only on the connection that loaded it).
+// stops there (with target.notices: StillRunning, as that pairing is made by
+// the code on the console's screen).
 NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pickedFile, bool lanConfirmed,
 	const NovaSetupDeps &deps);
 

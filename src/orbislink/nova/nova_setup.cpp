@@ -240,7 +240,7 @@ NovaSetupResult checkRunning(const NovaSetupTarget &target, const NovaDeviceCred
 		return fail(NovaSetupError::StartedElsewhere, "a NOVA Bridge " + hello.bridgeVersion
 			+ " already runs and this PC is not paired with it");
 	if(target.notices)
-		return fail(NovaSetupError::StillRunning, "NOVA has to be loaded again to pair again");
+		return fail(NovaSetupError::StillRunning, "a NOVA Bridge already runs: this PC pairs again by the code on the screen");
 	return loginWith(target, saved, deps, hello.bridgeVersion);
 }
 
@@ -465,7 +465,8 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 		target.notices);
 	if(!begun.ok)
 		return fail(NovaSetupError::Pairing, "pair.begin: " + begun.code + " " + begun.message);
-	const std::string code = loader.waitForCode(target.codeWaitMs);
+	// On the screen: the loader closed the connection it was to be read from, and only a person can read it.
+	const std::string code = link.codeOnScreen() ? std::string() : loader.waitForCode(target.codeWaitMs);
 	if(code.empty())
 		return fail(NovaSetupError::NoCode, "no pairing code on the loader connection");
 	NovaDeviceCredential credential;

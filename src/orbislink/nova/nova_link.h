@@ -73,17 +73,19 @@ public:
 	NovaLink(const NovaLink &) = delete;
 	NovaLink &operator=(const NovaLink &) = delete;
 
-	// Opens an anonymous connection and asks for a 6-digit code, which the
-	// NOVA Runtime prints in its output (that of the tool that loaded it).
+	// Opens an anonymous connection and asks for a 6-digit code. NOVA prints it
+	// in its output (that of the tool that loaded it) or, once nobody reads that,
+	// shows it on the console's screen only (PROTOCOL.md §10.7): codeOnScreen().
 	// The connection stays open for completePairing(). `notices` asks for
 	// NOTIFY_CONSOLE on top of the desktop's default permissions.
 	NovaLinkResult beginPairing(const std::string &host, uint16_t port, const std::string &clientName,
 		int timeoutMs = 5000, bool notices = false);
-	// The code the NOVA Runtime printed; on success `out` holds the credential (its
+	// The code the person typed; on success `out` holds the credential (its
 	// address is the host paired with) and the connection is closed. A wrong
 	// code or RATE_LIMITED keeps the pairing (it lives on this connection).
 	NovaLinkResult completePairing(const std::string &code, NovaDeviceCredential *out);
 	bool pairing() const;
+	bool codeOnScreen() const; // where beginPairing()'s code is; a NOVA before §10.7 always says its output
 
 	// Logs in with a stored credential, reads the manifest and who answered
 	// (system.getInfo when the pairing may call it), and closes.

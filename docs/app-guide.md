@@ -384,6 +384,11 @@ with the saved pairing, without internet. **Connect NOVA** gets the newest
 version; it uses the kept one only when GitHub cannot be reached, and says
 which version that is.
 
+**NOVA already running**, sent by another PC or by OrbisLink TV: nothing is sent
+again. Use **Pair with NOVA…** and type the 6-digit code that appears on the
+console's screen (NOVA v0.1.0-dev.3 or newer). The apps then use the same NOVA at
+the same time, and forgetting one leaves the others paired.
+
 **To update NOVA**, restart the console first, run the jailbreak again, then
 **Connect NOVA**. While a NOVA is running, **Connect NOVA** only logs in to it:
 an older one stays as it is, and nothing is downloaded or sent.

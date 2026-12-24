@@ -121,7 +121,8 @@ public:
 	bool autoUpdate() const;
 
 	Q_INVOKABLE bool pairedWith(const QString &consoleId, const QString &address) const;
-	// Asks for a 6-digit code (the NOVA Runtime prints it in its output).
+	// Asks for a 6-digit code: on the console's screen, or in the output of the
+	// tool that loaded NOVA (the message says which).
 	// `notices`: with the notices permission too, for a PC that may be paired
 	// already. That pairing goes on until the new one is complete and stored,
 	// and only then does setNotices() come on.
