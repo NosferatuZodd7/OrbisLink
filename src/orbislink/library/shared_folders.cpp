@@ -112,8 +112,22 @@ bool lookAt(const std::string &folder, const std::string &file, int64_t *size, i
 	return true;
 }
 
-// The .pkg, .iso and .cue files of `folder`, the ones nearest to it first.
-std::vector<std::string> collect(const std::string &folder, size_t mostEntries, const std::atomic<bool> *cancel)
+// A folder of the system's own, like the recycle bin: what was deleted is not offered.
+bool isSystemFolder(const fs::path &path)
+{
+#ifdef _WIN32
+	constexpr DWORD kBoth = FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM;
+	return (GetFileAttributesW(path.c_str()) & kBoth) == kBoth;
+#else
+	const std::string name = path.filename().string();
+	return name[0] == '.' || name == "lost+found";
+#endif
+}
+
+// The .pkg, .iso and .cue files of `folder`, the ones nearest to it first;
+// `unreadable` and `tooMany` say what kept it from seeing them all.
+std::vector<std::string> collect(const std::string &folder, size_t mostEntries, const std::atomic<bool> *cancel,
+	bool *unreadable, bool *tooMany)
 {
 	std::vector<std::string> found;
 	std::deque<std::pair<fs::path, int>> dirs = { { fs::u8path(folder), 0 } };
@@ -122,18 +136,23 @@ std::vector<std::string> collect(const std::string &folder, size_t mostEntries, 
 	{
 		const int depth = dirs.front().second;
 		std::error_code ec;
-		fs::directory_iterator it(dirs.front().first, fs::directory_options::skip_permission_denied, ec);
+		fs::directory_iterator it(dirs.front().first, ec);
 		for(; !ec && it != fs::directory_iterator(); it.increment(ec))
 		{
-			if(++seen > mostEntries || (cancel && cancel->load()))
+			if(cancel && cancel->load())
 				return found;
+			if(++seen > mostEntries)
+			{
+				*tooMany = true;
+				return found;
+			}
 			const fs::path &path = it->path();
 			std::error_code entryError;
 			if(isLink(path))
 				continue;
 			if(it->is_directory(entryError))
 			{
-				if(depth < kMaxDepth)
+				if(depth < kMaxDepth && !isSystemFolder(path))
 					dirs.push_back({ path, depth + 1 });
 				continue;
 			}
@@ -148,6 +167,8 @@ std::vector<std::string> collect(const std::string &folder, size_t mostEntries, 
 				// A Windows name that is not valid Unicode has no UTF-8 form.
 			}
 		}
+		if(ec)
+			*unreadable = true;
 	}
 	return found;
 }
@@ -271,18 +292,22 @@ bool SharedFolders::scan(const std::atomic<bool> *cancel)
 	}
 
 	std::vector<Entry> found;
+	std::map<std::string, Seen> notWhole;
 	std::set<std::string> images; // of the .cue files listed
 	for(const std::string &folder : folders)
 	{
 		std::vector<std::string> files;
+		bool unreadable = false, tooMany = false;
 		try
 		{
-			files = collect(folder, mostEntries_, cancel);
+			files = collect(folder, mostEntries_, cancel, &unreadable, &tooMany);
 		}
 		catch(const std::exception &)
 		{
-			// A folder that is no path here: nothing in it.
+			unreadable = true; // it is no path here
 		}
+		if(unreadable || tooMany)
+			notWhole[folder] = unreadable ? Seen::Unreadable : Seen::TooMany;
 		for(const std::string &file : files)
 		{
 			if(cancel && cancel->load())
@@ -328,7 +353,18 @@ bool SharedFolders::scan(const std::atomic<bool> *cancel)
 		entry.item.id = id;
 	}
 	entries_ = std::move(found);
+	notWhole_ = std::move(notWhole);
 	return true;
+}
+
+std::map<std::string, SharedFolders::Seen> SharedFolders::notWhole() const
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	std::map<std::string, Seen> now;
+	for(const auto &entry : notWhole_)
+		if(chosen(entry.first))
+			now.insert(entry);
+	return now;
 }
 
 std::vector<SharedItem> SharedFolders::items() const
@@ -349,18 +385,15 @@ bool SharedFolders::resolve(const std::string &id, SharedItem *item, std::string
 			*error = why;
 		return false;
 	};
-	auto find = [this, &id](Entry *entry) {
-		const std::lock_guard<std::mutex> lock(mutex_);
-		const auto it = std::find_if(entries_.begin(), entries_.end(),
-			[&id](const Entry &known) { return known.item.id == id; });
-		if(it == entries_.end())
-			return false;
-		*entry = *it;
-		return true;
-	};
 	Entry entry;
-	if(!find(&entry))
-		return fail(kNotShared);
+	{
+		const std::lock_guard<std::mutex> lock(mutex_);
+		const auto known = std::find_if(entries_.begin(), entries_.end(),
+			[&id](const Entry &one) { return one.item.id == id; });
+		if(known == entries_.end())
+			return fail(kNotShared);
+		entry = *known;
+	}
 	try
 	{
 		int64_t listedSize = 0, listedModified = 0, size = 0, modified = 0;
@@ -375,10 +408,6 @@ bool SharedFolders::resolve(const std::string &id, SharedItem *item, std::string
 	{
 		return fail(kGone);
 	}
-	// Its folder may have been taken away while the disk was read.
-	Entry now;
-	if(!find(&now) || now.item.folder != entry.item.folder)
-		return fail(kNotShared);
 	if(item)
 		*item = entry.item;
 	return true;

@@ -520,10 +520,48 @@ ORBISLINK_TEST(a_scan_has_an_end)
 	bounded.setFolders({ temp.dir("wide") });
 	CHECK(bounded.scan());
 	CHECK(lists(bounded, { "top.pkg" }));
+	CHECK(bounded.notWhole().at(temp.dir("wide")) == SharedFolders::Seen::TooMany);
 	shared.setFolders({ temp.dir("wide") });
 	CHECK(shared.scan());
 	CHECK(lists(shared, { "hidden.pkg", "top.pkg" }));
+	CHECK(shared.notWhole().empty());
 }
+
+ORBISLINK_TEST(a_folder_that_cannot_be_read_is_told)
+{
+	TempFolder temp("unreadable");
+	write(temp.path / "games/seen.pkg", package("Example Game"));
+	SharedFolders shared;
+	const std::vector<std::string> both = { temp.dir("games"), temp.dir("missing") };
+	shared.setFolders(both);
+	CHECK(shared.notWhole().empty()); // not looked at yet
+	CHECK(shared.scan());
+	CHECK(lists(shared, { "seen.pkg" }));
+	CHECK_EQ(shared.notWhole().size(), size_t(1));
+	CHECK(shared.notWhole().at(both[1]) == SharedFolders::Seen::Unreadable);
+
+	// One no longer chosen has nothing to tell, nor one that is back.
+	shared.setFolders({ both[0] });
+	CHECK(shared.notWhole().empty());
+	write(temp.path / "missing/back.pkg", package("Example Game"));
+	shared.setFolders(both);
+	CHECK(shared.scan());
+	CHECK(shared.notWhole().empty());
+	CHECK_EQ(shared.items().size(), size_t(2));
+}
+
+#ifndef _WIN32
+ORBISLINK_TEST(what_was_deleted_is_not_offered)
+{
+	TempFolder temp("trash");
+	write(temp.path / "games/.Trash-1000/files/deleted.pkg", package("Example Game"));
+	write(temp.path / "games/kept.pkg", package("Example Game"));
+	SharedFolders shared;
+	shared.setFolders({ temp.dir("games") });
+	CHECK(shared.scan());
+	CHECK(lists(shared, { "kept.pkg" }));
+}
+#endif
 
 ORBISLINK_TEST(asked_from_other_threads_during_scans)
 {

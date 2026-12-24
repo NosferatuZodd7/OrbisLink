@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -49,6 +50,14 @@ public:
 	// Looks in them again. False when stopped by `cancel`, and the list stays as it was.
 	bool scan(const std::atomic<bool> *cancel = nullptr);
 	std::vector<SharedItem> items() const;
+	// The chosen folders the last scan could not see whole, so that a short
+	// list does not pass for all there is.
+	enum class Seen
+	{
+		Unreadable, // it, or a folder in it, could not be opened or read to its end
+		TooMany, // it has more than is looked at
+	};
+	std::map<std::string, Seen> notWhole() const;
 	// The thing with that identifier, looked at again now: still in a chosen
 	// folder, through no link, and the same file. Else false, and `error` says why.
 	bool resolve(const std::string &id, SharedItem *item, std::string *error) const;
@@ -74,6 +83,7 @@ private:
 	mutable std::mutex mutex_; // never held while the disk is read
 	std::vector<std::string> folders_;
 	std::vector<Entry> entries_;
+	std::map<std::string, Seen> notWhole_;
 };
 
 } // namespace library
