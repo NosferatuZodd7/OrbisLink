@@ -276,6 +276,35 @@ ORBISLINK_TEST(parts_asked_again_are_not_counted_twice_as_covered)
 	CHECK_EQ(stats.bytesCovered, 20);
 }
 
+ORBISLINK_TEST(a_download_cut_half_way_does_not_end_the_app)
+{
+	// The console gives up on the file, or the app closes, while it is being
+	// sent. Without protection the next send ends the whole process (SIGPIPE).
+	for(int i = 0; i < 6; ++i)
+	{
+		const bool closing = i % 2 != 0;
+		ServerFixture fixture(std::string(8 * 1024 * 1024, 'x'));
+		const std::string target = "/f/" + fixture.token + "/x.pkg";
+		socket_t sock = socket(AF_INET, SOCK_STREAM, 0);
+		struct sockaddr_in addr {};
+		addr.sin_family = AF_INET;
+		addr.sin_port = htons(fixture.server.port());
+		inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+		CHECK_EQ(connect(sock, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)), 0);
+		const std::string request = fixture.get(target);
+		send(sock, request.data(), static_cast<int>(request.size()), 0);
+		char buffer[64];
+		CHECK(recv(sock, buffer, sizeof(buffer), 0) > 0);
+		if(closing)
+			fixture.server.stop();
+		else
+			shutdown(sock, 1); // nothing more to send (SHUT_WR, SD_SEND), then gone
+		closeSocketHandle(sock);
+		if(!closing)
+			CHECK_EQ(rawRequest(fixture.server.port(), fixture.get(target, "", "HEAD")).status, 200);
+	}
+}
+
 ORBISLINK_TEST(several_simultaneous_connections)
 {
 	ServerFixture fixture(kPayload);

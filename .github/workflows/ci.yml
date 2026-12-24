@@ -102,7 +102,7 @@ jobs:
       - name: The window against the fake console
         env:
           QT_QPA_PLATFORM: offscreen
-        run: ctest --test-dir build -R '^integration_jailbreak$' --no-tests=error --output-on-failure
+        run: ctest --test-dir build -R '^integration_(jailbreak|window_install)$' --no-tests=error --output-on-failure
       - uses: actions/upload-artifact@v4
         with:
           name: orbislink-screenshots

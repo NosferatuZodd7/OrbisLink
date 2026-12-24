@@ -500,10 +500,11 @@ class InstallerState:
     """Simulated install tasks."""
 
     def __init__(self, download_dir: str, chunk_size: int = 256 * 1024,
-                 chunk_delay: float = 0.0) -> None:
+                 chunk_delay: float = 0.0, hang_ups: int = 0) -> None:
         self.download_dir = download_dir
         self.chunk_size = chunk_size
         self.chunk_delay = chunk_delay
+        self.hang_ups = hang_ups
         self.lock = threading.Lock()
         self.tasks: dict[int, dict] = {}
         self.installed: dict[str, int] = {}
@@ -532,10 +533,21 @@ class InstallerState:
         threading.Thread(target=self._download, args=(task,), daemon=True).start()
         return task_id, task["title"]
 
+    @staticmethod
+    def _hang_up(url: str) -> None:
+        """Asks for the whole pkg and closes the connection a little into it."""
+        address = urllib.parse.urlsplit(url)
+        with socket.create_connection((address.hostname, address.port), timeout=10) as connection:
+            connection.sendall(f"GET {address.path} HTTP/1.1\r\nHost: {address.netloc}\r\n\r\n".encode("ascii"))
+            connection.recv(4096)
+            connection.shutdown(socket.SHUT_WR)
+
     def _download(self, task: dict) -> None:
         destination = os.path.join(self.download_dir, f"task{task['id']}.pkg")
         try:
             for url in task["urls"]:
+                for _ in range(self.hang_ups):
+                    self._hang_up(url)
                 # HEAD to learn the size, as the console does before pulling
                 # the parts of the pkg.
                 head = urllib.request.Request(url, method="HEAD")
@@ -1111,6 +1123,8 @@ def main() -> int:
                         help="delay per downloaded block (for demos)")
     parser.add_argument("--ftp-slow", type=float, default=0.0, metavar="SECONDS",
                         help="delay per uploaded block over FTP (to watch uploads in progress)")
+    parser.add_argument("--hang-up", type=int, default=0, metavar="TIMES",
+                        help="before each install, asks for the pkg and hangs up in the middle this many times")
     parser.add_argument("--ftp-slow-download", type=float, default=0.0, metavar="SECONDS",
                         help="delay per downloaded block over FTP (to watch copies to the PC in progress)")
     parser.add_argument("--ftp-drop-once", type=int, default=0, metavar="BYTES",
@@ -1168,7 +1182,7 @@ def main() -> int:
     ftp = FtpServer(arguments.ftp_port, root, arguments.host)
     ftp.start()
 
-    InstallerApiHandler.state = InstallerState(downloads, chunk_delay=arguments.slow)
+    InstallerApiHandler.state = InstallerState(downloads, chunk_delay=arguments.slow, hang_ups=arguments.hang_up)
     InstallerApiHandler.dpi_v2 = arguments.dpi_v2
     InstallerApiHandler.root = root
     NexHenHandler.state = InstallerApiHandler.state
