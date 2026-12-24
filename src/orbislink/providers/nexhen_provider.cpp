@@ -38,7 +38,7 @@ const char *const kNotOffered = QT_TRANSLATE_NOOP("Messages",
 
 std::string endpointOf(const ProviderTarget &target)
 {
-	return "http://" + target.host + ":" + std::to_string(target.installerPort);
+	return "http://" + target.host + ":" + std::to_string(target.askedPort());
 }
 
 InstallerResult away(const std::string &why)
@@ -268,17 +268,18 @@ public:
 	std::string displayName() const override { return "nexHEN"; }
 	std::string versionsChecked() const override { return "v1.05 (0b15de9), v1.10 (b27d091)"; }
 	IInstallerBackend *installer() override { return &installer_; }
+	bool tellsJailbreak() const override { return !target_.host.empty(); }
 
 	ProviderReport detect(const ProviderFacts &facts) override
 	{
 		ProviderReport report = emptyReport(id(), displayName());
+		report.present = facts.jailbreak.name == "nexHEN";
+		if(!report.present)
+			return report;
 		// Its queue in its shape is nexHEN's; anything else is not. The
 		// version is only shown: the package server's API is the same in
 		// the versions checked, so another one is not held back.
-		const bool answered = !target_.host.empty() && installer_.queue(target_.probeTimeoutMs, nullptr).ok;
-		report.present = answered || facts.henFolder == "nexHEN";
-		if(!report.present)
-			return report;
+		const bool answered = facts.jailbreak.installer == id();
 		report.detectedBy = answered ? QT_TRANSLATE_NOOP("Messages", "Its package server answered.")
 									 : QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.");
 		if(facts.ftpOk)
@@ -288,13 +289,16 @@ public:
 			CapabilityInfo &item = report.capabilities[capability];
 			item.support = Support::Supported;
 			item.reach = answered ? Reach::Answered : Reach::Silent;
-			item.port = target_.installerPort;
+			item.port = target_.askedPort();
 			// Its folder is there, its package server not on this port.
 			if(!answered)
 				item.note = QT_TRANSLATE_NOOP("Messages", "nexHEN's package server did not answer on the installer "
 					"port: set it to 12800 on a PS4 or 9090 on a PS5.");
 		}
 		report.capabilities[Capability::Uninstall].note = kNotOffered;
+		// A folder may be left from before: it does not say what runs now.
+		if(!facts.jailbreak.answered())
+			return report;
 		CapabilityInfo &klog = report.capabilities[Capability::Klog];
 		klog.support = Support::Supported;
 		klog.port = kNexHenKlogPort;

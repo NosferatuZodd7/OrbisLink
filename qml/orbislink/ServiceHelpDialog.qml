@@ -91,7 +91,8 @@ Dialog {
             Text {
                 id: bodyText
                 Layout.fillWidth: true
-                text: dialog.body
+                // It follows the jailbreak, which may be found after it opens.
+                text: dialog.kind === "ftp" ? dialog.body : app.installerHelpText
                 color: Theme.text
                 font.pixelSize: Theme.fontBody
                 lineHeight: 1.3

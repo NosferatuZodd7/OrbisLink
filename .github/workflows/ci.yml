@@ -67,6 +67,29 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
+  # Two threads using the same thing at once: ThreadSanitizer ends the test
+  # with an error on any warning, even when every check passes.
+  linux-threads:
+    name: Linux — HTTP servers with ThreadSanitizer
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          echo 'Acquire::Retries "5"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' \
+            | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build libcurl4-openssl-dev
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_FLAGS=-fsanitize=thread \
+            -DORBISLINK_BUILD_GUI=OFF -DORBISLINK_BUILD_CLI=OFF -DORBISLINK_ENABLE_STREAM=OFF
+      - name: Build
+        run: cmake --build build --target test_local_http_server test_web_remote_server
+      - name: Test
+        run: ctest --test-dir build -R '^test_(local_http|web_remote)_server$' --no-tests=error --output-on-failure --timeout 300
+
   linux-gui:
     name: Linux — graphical interface (Qt 6)
     runs-on: ubuntu-latest
@@ -126,7 +149,7 @@ jobs:
     name: Linux — NOVA pairing (NOVA-SDK)
     runs-on: ubuntu-latest
     env:
-      NOVA_SDK_REF: 1cf4a4fb9dee53acd00b4bc87dd0e7c7ace0d436
+      NOVA_SDK_REF: 9e601fe4eefd893da0f0964e87924345e74e19b5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -531,7 +554,7 @@ jobs:
 
   windows-mingw:
     name: Windows x64 — CLI e instalador (mingw-w64)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04 # the versions in scripts/ci-packages.sh are of this one
     needs: [windows-gui]
     # Needs the interface built by the previous job, so it
     # follows it.
@@ -543,21 +566,19 @@ jobs:
         with:
           name: orbislink-gui-windows-x64
           path: gui-payload
+      - name: Cache of the tools
+        uses: actions/cache@v4
+        with:
+          path: ~/ci-packages/mingw
+          key: ci-packages-mingw-${{ hashFiles('scripts/ci-packages.sh') }}
       - name: Install tools
-        run: |
-          # A slow or stuck package mirror once held this step for an hour:
-          # apt gives up on a connection silent for 30 s and tries again.
-          echo 'Acquire::Retries "5"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' \
-            | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
-          sudo apt-get update
-          # Only the 64-bit compilers (the builds are x86_64-w64-mingw32): half
-          # of what mingw-w64 brings, which also has the 32-bit ones.
-          sudo apt-get install -y gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 nsis cmake ninja-build
+        timeout-minutes: 10
+        run: ./scripts/ci-packages.sh mingw ~/ci-packages/mingw
       - name: libcurl cache for mingw
         uses: actions/cache@v4
         with:
           path: build-windows/curl-install
-          key: curl-mingw-8_11_1-${{ runner.os }}
+          key: curl-mingw-8_11_1-${{ hashFiles('scripts/ci-packages.sh') }} # the compiler that builds it
       - name: Build the .exe, the tests and the installer (with the interface)
         run: ORBISLINK_WINDOWS_TESTS=ON ORBISLINK_GUI_DIR="$PWD/gui-payload" ./scripts/build-windows.sh
       - name: Confirm the .exe only depends on system DLLs
@@ -571,8 +592,14 @@ jobs:
               *) echo "Unexpected DLL: $dll" >&2; exit 1 ;;
             esac
           done
+      - name: Cache of Wine
+        uses: actions/cache@v4
+        with:
+          path: ~/ci-packages/wine
+          key: ci-packages-wine-${{ hashFiles('scripts/ci-packages.sh') }}
       - name: Install Wine
-        run: sudo apt-get install -y wine64
+        timeout-minutes: 10
+        run: ./scripts/ci-packages.sh wine ~/ci-packages/wine
       - name: Run the Windows binary tests under Wine
         run: ./scripts/test-windows-wine.sh
       - uses: actions/upload-artifact@v4

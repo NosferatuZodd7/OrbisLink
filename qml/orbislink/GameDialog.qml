@@ -425,8 +425,8 @@ Dialog {
                     text: (games.assetsState === "ready" || dialog.reusing ? ""
                            : qsTr("The first conversion also downloads the emulator files (about 109 MB, "
                                   + "only once). ")) + (!dialog.ftpUp
-                        ? qsTr("The console has no FTP right now (it needs a jailbreak: GoldHEN or "
-                               + "etaHEN). Convert only, and install the package later.")
+                        ? qsTr("The console has no FTP right now (it needs a jailbreak: GoldHEN, "
+                               + "etaHEN or nexHEN). Convert only, and install the package later.")
                         : (dialog.reusing
                            ? qsTr("Send and install: the package already in the folder goes to %1 on the "
                                   + "console and is installed, without converting the disc again.")
@@ -437,11 +437,9 @@ Dialog {
                                    ? qsTr("The PS5 installs it from there; the copy stays until you delete it.")
                                    : qsTr("The copy there is deleted once installed."))
                           + (dialog.installerUp ? ""
-                             : " " + (app.installsFromConsole
-                                      ? qsTr("The installer is not answering: turn on DPI v2 in etaHEN (DPI_v2=1); "
-                                             + "the install waits in the queue until then.")
-                                      : qsTr("Open Remote Package Installer on the console for that last step (it "
-                                             + "waits in the queue until then)."))))
+                             : " " + qsTr("The console's installer is not answering: that last step waits in the "
+                                          + "queue until it does.")
+                                   + (dialog.parent.height < 760 ? "" : "\n" + app.installerWays)))
                 }
             }
         }

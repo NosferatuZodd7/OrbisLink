@@ -31,14 +31,18 @@ public:
 	std::string name() const override { return "Remote Package Installer"; }
 	std::string endpoint() const override
 	{
-		return "http://" + target_.host + ":" + std::to_string(target_.installerPort);
+		return "http://" + target_.host + ":" + std::to_string(target_.askedPort());
 	}
 
 	bool probe(std::string *detail) override
 	{
 		HttpClient client(target_.probeTimeoutMs);
 		const HttpResponse response = client.post(endpoint() + "/api/is_exists", R"({ "title_id": "CUSA00000" })");
-		const bool api = response.transportOk && Json::parse(response.body)["status"].isString();
+		// Its own form: "success" with whether it is installed, or "fail" with why.
+		const Json reply = Json::parse(response.body);
+		const std::string status = reply["status"].toString();
+		const bool api = response.transportOk && ((status == "success" && reply.contains("exists"))
+			|| (status == "fail" && (reply.contains("error_code") || reply.contains("error"))));
 		if(detail)
 			*detail = !response.transportOk ? response.error : "HTTP " + std::to_string(response.status);
 		return api;
@@ -257,39 +261,39 @@ public:
 		return "Remote Package Installer f128341 · GoldHEN 2.3";
 	}
 	IInstallerBackend *installer() override { return &installer_; }
+	bool tellsJailbreak() const override { return !target_.ps5 && !target_.host.empty(); }
 
 	ProviderReport detect(const ProviderFacts &facts) override
 	{
 		ProviderReport report = emptyReport(id(), displayName());
-		std::string detail;
-		const bool api = !target_.host.empty() && installer_.probe(&detail);
-		const FtpServerInfo server = ftpServerFromGreeting(facts.ftpGreeting);
-		const bool byGreeting = server.name == "GoldHEN";
-		const bool goldHen = byGreeting || facts.henFolder == "GoldHEN";
+		const bool api = facts.jailbreak.installer == id();
+		const bool goldHen = facts.jailbreak.name == "GoldHEN";
 		report.present = api || goldHen;
 		if(!report.present)
 			return report;
 		if(!goldHen)
 			report.name = "Remote Package Installer";
-		report.version = byGreeting ? server.version : std::string();
+		report.version = goldHen ? facts.jailbreak.version : std::string();
 		report.detectedBy = api ? QT_TRANSLATE_NOOP("Messages", "Its installer's API answered.")
-			: byGreeting ? QT_TRANSLATE_NOOP("Messages", "Its FTP server's greeting.")
-						 : QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.");
+			: facts.jailbreak.answered() ? QT_TRANSLATE_NOOP("Messages", "Its FTP server's greeting.")
+										 : QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.");
 
 		// No version to check: the API answering with its own JSON is what
 		// was checked (tests/fixtures/providers/goldhen_rpi.json).
-		const char *silent = detail.rfind("HTTP ", 0) == 0
+		const auto asked = facts.installers.find(id());
+		const char *silent = asked != facts.installers.end() && asked->second.detail.rfind("HTTP ", 0) == 0
 			? QT_TRANSLATE_NOOP("Messages", "Another installer answers on its port.")
 			: QT_TRANSLATE_NOOP("Messages", "The Remote Package Installer did not answer: open it on the console.");
 		for(Capability capability : { Capability::Install, Capability::Uninstall, Capability::InstallQueue })
 		{
 			CapabilityInfo &item = report.capabilities[capability];
 			item.support = Support::Supported;
-			item.port = target_.installerPort;
+			item.port = target_.askedPort();
 			item.reach = api ? Reach::Answered : Reach::Silent;
 			item.note = api ? std::string() : silent;
 		}
-		if(goldHen)
+		// A folder may be left from before: it does not say what runs now.
+		if(goldHen && facts.jailbreak.answered())
 		{
 			CapabilityInfo &klog = report.capabilities[Capability::Klog];
 			klog.support = Support::Supported;

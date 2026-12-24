@@ -202,11 +202,7 @@ QString StoreController::targetType() const
 		if(QString::fromStdString(console.address) == address && !console.type.empty())
 			return QString::fromStdString(console.type);
 	// Never answered Remote Play: the jailbreak it runs says which it is.
-	const QString jailbreak = app_->jailbreaks().value(address).toString();
-	if(jailbreak.isEmpty())
-		return QString();
-	return jailbreak.contains(QLatin1String("etaHEN"), Qt::CaseInsensitive) ? QStringLiteral("ps5")
-																		   : QStringLiteral("ps4");
+	return app_->kindFromJailbreak(address);
 }
 
 bool StoreController::canInstall() const

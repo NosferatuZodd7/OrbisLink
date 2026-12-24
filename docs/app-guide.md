@@ -27,9 +27,9 @@ Its jobs, around one PlayStation at a time — the **console in use**:
 |---|---|
 | Console in use | The one console every action goes to. Changing it is done from the toolbar's console selector, its card on the consoles page or Settings → Console in use. |
 | Saved consoles | Every console added; one of them is in use. |
-| Jailbreak | GoldHEN, etaHEN or HEN running on the console. Detected when its FTP server answers; shown in **gold**. |
+| Jailbreak | GoldHEN, etaHEN or nexHEN running on the console, or **HEN** when it is not known which. Looked for when its FTP server answers; shown in **gold**. What answers now decides (nexHEN's or etaHEN's installer, the name in the FTP greeting); a folder in `/data` counts only when none of them answers and it is the only one. The Remote Package Installer alone does not say which: other jailbreaks run it too ([PROVIDERS.md](PROVIDERS.md#which-jailbreak-runs)). |
 | FTP | The console's FTP server (jailbreak only). Needed to send files, browse, and to send converted games. |
-| Installer | Remote Package Installer (RPI) open on the console. Needed to install. |
+| Installer | What installs packages on the console: Remote Package Installer (RPI) open on a PS4, nexHEN's package server, or on a PS5 etaHEN's DPI v2 or Prospero Manager. Needed to install. |
 | Queue | Everything being sent or installed, one at a time, in order. |
 | Classics files | The PS1/PS2 emulator files a converted game needs; downloaded once by the app. |
 
@@ -141,7 +141,7 @@ Across the top of the page:
 
 | Item | What it shows | Click |
 |---|---|---|
-| **Console** selector | The console every action goes to: its kind (PS4, PS5) in a ring, its name, its address and firmware (as Remote Play's discovery reports it, "9.00"; the last one reported is kept with the console, so it shows while the console does not answer the search) and its jailbreak in champagne with its version when its FTP greeting gives one ("GoldHEN 2.4b18"). | A list of the saved consoles — one click makes another the console in use, also during a Remote Play session (the session's console is marked *Remote Play* and keeps streaming) — with **Check the services now**, **Show the consoles** (the cards; during a session, Settings → Consoles over the picture) and **Send the registration to a TV…** (below). |
+| **Console** selector | The console every action goes to: its kind (PS4, PS5) in a ring, its name, its address and firmware (as Remote Play's discovery reports it, "9.00"; the last one reported is kept with the console, so it shows while the console does not answer the search) and its jailbreak in champagne with its version when its FTP greeting gives one ("GoldHEN 2.4b18"); **HEN** when it is not known which. The tooltip says why, or that only its folder says it. | A list of the saved consoles — one click makes another the console in use, also during a Remote Play session (the session's console is marked *Remote Play* and keeps streaming) — with **Check the services now**, **Show the consoles** (the cards; during a session, Settings → Consoles over the picture) and **Send the registration to a TV…** (below). |
 | 🎮 · **FTP** · 📦 | Remote Play, FTP and the installer, each with a dot at the corner: green available, amber checking (it breathes), red not answering, grey not applicable. Hover: a small card with the name, the state in its colour and, when something is off, what to do. | — |
 | ⟳ | | Checks the three services now. |
 | 🗎 | | Log and diagnostics (Ctrl+L). |
@@ -196,7 +196,7 @@ jailbreak is warmed in bronze.
 | **FTP** | Makes it the console in use and opens the Files tab, without Remote Play. |
 | 🔗 | Registers this PC for Remote Play (the console shows an 8-digit PIN). |
 | ✕ | Removes the console from the list (asks first). |
-| Gold badge | The console has a jailbreak (FTP answers). |
+| Gold badge | The console has a jailbreak (FTP answers): its name, or **HEN** when it is not known which; the tooltip says why. |
 | 👤 Account ⌄ (console in use) | The account (PSID) Remote Play goes in with on this console. A click lists the saved accounts — the one in use ticked, the ones this PC is not registered with on this console marked — and **Manage accounts…** (Settings → Account IDs). The choice is kept for this console. |
 
 The state at the card's foot: **Ready**, **In rest mode**, **Checking…**,
@@ -542,9 +542,11 @@ Every upload and install is followed here, never in the Files tab: sending
 opens this tab, and the file list keeps showing the console's folders (a file
 still arriving is listed with "arriving…").
 
-When Remote Package Installer stops answering, the queue pauses and shows
-*Waiting for Remote Package Installer*: it checks every few seconds and goes
-on by itself when the installer is back (**Try now** forces it).
+When the console's installer stops answering, the queue pauses, says how to
+turn one on for the jailbreak that runs (or for each, when it is not known
+which), and checks every few seconds: it goes on by itself when the installer
+is back (**Try now** forces it). In a low window the lines are behind **How to
+turn it on**.
 
 A converted PS1/PS2 game shows as **one** card with a bar for each step
 asked for — Convert (or Pack), Send, Install; only Convert for *Convert
@@ -617,16 +619,18 @@ is done once Prospero Manager says the console has queued the install; a
 refusal comes back with the console's code.
 
 When the console's installer does not answer, an install is not lost: it
-waits in the queue — the bar at the top and the card say what to do — and
+waits in the queue — the bar at the top says what to do — and
 goes on by itself once the installer answers. As the queue starts waiting, a
-window says it in steps, for the console in use:
+window says it in steps, for the console in use and the jailbreak it runs
+(each one's way when it is not known which):
 
 - **PS4**: open **Remote Package Installer** on the console and keep it in
   the foreground while installs are sent (in the background it does not
-  answer).
+  answer); with nexHEN, its package server on.
 - **PS5**: **in Payloads, press ▶ on Prospero Manager**, or turn on etaHEN's
-  DPI v2; the window has **Open Payloads**, and tells how to have it every
-  time (its switch in Payloads: it then starts with each jailbreak).
+  DPI v2 or nexHEN's package server; the window has **Open Payloads**, and
+  tells how to have it every time (its switch in Payloads: it then starts
+  with each jailbreak).
 
 Using FTP while it does not answer (the Files tab, a drop on *Send over
 FTP*) opens the same kind of window. On a PS4: GoldHEN has to be loaded again
@@ -1331,6 +1335,10 @@ The apps of every store turned on, shown together:
 | **PKG-Zone** (built in) | PS4 homebrew packages, some for the PS5 too: the store the PS4's Homebrew Store reads | The MD5 the store gives for its database (`api.php?db_check_hash=true`), and a package's MD5 when the store has one; nothing signs them | A package, downloaded to this PC and installed through the queue on the console in use |
 | A store the user adds | Any Homebrew Store laid out as PKG-Zone's (`store.db`, `api.php`, the packages' addresses) | The same | The same |
 
+When no installer answers on the console in use, a line over the apps says so and
+how to turn one on, for its jailbreak or for each when it is not known which;
+packages can still be sent, and wait in the queue.
+
 An app in more than one store is one card with each store's name below it as
 a tag; installing it asks which store to take it from (only those whose copy
 goes on the console in use). When a store does not answer, the copy of it
@@ -1493,7 +1501,7 @@ not download or start them.
 
 | Section | Holds |
 |---|---|
-| Consoles | Saved consoles: name, IP, type; add / remove; **Use** makes one the console in use — also during a Remote Play session, which stays on its own console (that one is locked until the session ends). **Edit → Provider**: which console provider installs go through — **Automatic** (the default: the first one on the console that offers it, then the next, then FTP and installing by hand) or one only (NOVA Bridge, GoldHEN · Remote Package Installer, nexHEN, etaHEN, Prospero Manager, or FTP and install by hand), with the versions it was checked at. Kept per console and used at once, without restarting; an install under way keeps its provider. Under them, **Status of the console in use**: what its services already said (the providers found, what each offers and the versions checked, Remote Play, firmware, running title, FTP server and jailbreak from its greeting, free space where the server gives it, the installer and the provider installs go through, Titan Core), each unknown one with its reason. Read-only. **Health and safety** below it: *Check its settings* reads nexHEN's config.ini over FTP (never changing it) and lists the services it leaves open on the network, warning when the web, shell, debug or Discord RPC server is on; *Save a report to share* writes the diagnostics with addresses, MAC addresses, ids and names taken out. |
+| Consoles | Saved consoles: name, IP, type; add / remove; **Use** makes one the console in use — also during a Remote Play session, which stays on its own console (that one is locked until the session ends). **Edit → Provider**: which console provider installs go through — **Automatic** (the default: the first one on the console that offers it, then the next, then FTP and installing by hand) or one only (NOVA Bridge, GoldHEN · Remote Package Installer, nexHEN, etaHEN, Prospero Manager, or FTP and install by hand), with the versions it was checked at. Kept per console and used at once, without restarting; an install under way keeps its provider. Under them, **Status of the console in use**: what its services already said (the providers found, what each offers and the versions checked, Remote Play, firmware, running title, FTP server, jailbreak from what answers or, failing that, its folder in `/data`, free space where the server gives it, the installer and the provider installs go through, Titan Core), each unknown one with its reason. Read-only. **Health and safety** below it: *Check its settings* reads nexHEN's config.ini over FTP (never changing it) and lists the services it leaves open on the network, warning when the web, shell, debug or Discord RPC server is on; *Save a report to share* writes the diagnostics with addresses, MAC addresses, ids and names taken out. |
 | Account IDs (PSID) | PSN accounts for Remote Play: name, Account ID and its own **Remote Play PIN** (optional: 4 digits, the account's passcode, sent when the console asks for it; 8 digits, the pairing PIN, filled in when the account registers — the console shows a new one each time). Each row says which consoles the account is registered on. Editing one account's PIN never changes another's. |
 | Console in use | Which console; FTP port, user, upload folder, connections, advanced mode (protected system folders); installer port and install options (and the automatic backup of the saves, see Save vault); local HTTP server. While the address is typed the console is checked; when FTP answers on another port than the typed one, a line says which, with **Use port N**. **Phone page**: a web page on its own port (8800) for a phone on the same network, off until turned on; it shows the address and a pairing code the phone enters once, then the queue live (cancel, pause, retry) and files or folders sent from the phone, which land in a folder of this PC and are then installed or sent over FTP. **New code**, **Disconnect devices**, the folder and the largest file allowed. Nothing else can be done from the phone: no settings, payloads or deleting on the console. |
 | Remote Play | Resolution, frame rate, bitrate, hardware decoding, rumble, DualSense adaptive triggers and PS5 haptics as rumble (a PS5 only), touchpad from the mouse, full screen on connect, the folder for screenshots and recordings. |

@@ -50,6 +50,8 @@
 #include <QLocale>
 #include <QTranslator>
 #include <QIcon>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
@@ -215,6 +217,7 @@ int main(int argc, char **argv)
 	bool selfTestSiblingTip = false;
 	bool selfTestConfirm = false;
 	bool selfTestShadowMount = false;
+	bool selfTestJailbreak = false;
 	QStringList enqueuePaths;
 	QStringList uploadPaths;
 	QString ftpFolder;
@@ -273,6 +276,8 @@ int main(int argc, char **argv)
 			selfTestConfirm = true;
 		else if(argument == QStringLiteral("--selftest-shadowmount"))
 			selfTestShadowMount = true;
+		else if(argument == QStringLiteral("--selftest-jailbreak"))
+			selfTestJailbreak = true;
 		else if(argument == QStringLiteral("--enqueue") && i + 1 < arguments.size())
 			enqueuePaths << arguments[++i];
 		else if(argument == QStringLiteral("--enqueue-ftp") && i + 1 < arguments.size())
@@ -781,6 +786,52 @@ int main(int argc, char **argv)
 		return 1;
 	}
 #endif
+
+	// What the pages read about the consoles' jailbreaks, a JSON line each
+	// time it changes, until it is ended (tests/integration/run_jailbreak.py).
+	if(selfTestJailbreak)
+	{
+		const auto print = [&controller, &engine, last = QByteArray()]() mutable {
+			// Closed, the queue's panel has no height, and its text is not the one shown.
+			if(!engine.rootObjects().isEmpty())
+				engine.rootObjects().constFirst()->setProperty("panelVisible", true);
+			QJsonObject klog;
+			const QVariantMap details = controller->consoleStatusDetails();
+			for(const QVariant &entry : details.value(QStringLiteral("providers")).toList())
+			{
+				const QVariantMap provider = entry.toMap();
+				for(const QVariant &item : provider.value(QStringLiteral("capabilities")).toList())
+					if(provider.value(QStringLiteral("present")).toBool()
+						&& item.toMap().value(QStringLiteral("id")) == QLatin1String("klog"))
+						klog[provider.value(QStringLiteral("id")).toString()]
+							= item.toMap().value(QStringLiteral("support")).toString();
+			}
+			const auto shown = [&engine](const QString &name) {
+				const QObject *text = engine.rootObjects().isEmpty() ? nullptr
+					: engine.rootObjects().constFirst()->findChild<QObject *>(name);
+				return text ? text->property("text").toString() : QString();
+			};
+			const QJsonObject state { { QStringLiteral("ftp"), QJsonObject::fromVariantMap(controller->ftpReachable()) },
+				{ QStringLiteral("jailbreaks"), QJsonObject::fromVariantMap(controller->jailbreaks()) },
+				{ QStringLiteral("versions"), QJsonObject::fromVariantMap(controller->henVersions()) },
+				{ QStringLiteral("notes"), QJsonObject::fromVariantMap(controller->jailbreakNotes()) },
+				{ QStringLiteral("installer"), details.value(QStringLiteral("installVia")).toMap().value(QStringLiteral("id")).toString() },
+				{ QStringLiteral("ways"), controller->installerWays() },
+				{ QStringLiteral("hint"), controller->installerHint() },
+				{ QStringLiteral("queue"), shown(QStringLiteral("queueNotice")) },
+				{ QStringLiteral("probe"), shown(QStringLiteral("probeText")) },
+				{ QStringLiteral("klog"), klog } };
+			const QByteArray line = QJsonDocument(state).toJson(QJsonDocument::Compact);
+			if(line == last)
+				return;
+			last = line;
+			puts(line.constData());
+			fflush(stdout);
+		};
+		auto *watch = new QTimer(&app);
+		QObject::connect(watch, &QTimer::timeout, &app, print);
+		watch->start(250);
+	}
 
 	// The card about OrbisLink TV, clicked through (sibling_tip_selftest.h).
 	if(selfTestSiblingTip)

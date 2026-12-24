@@ -39,6 +39,7 @@ h2 { margin: 0 0 8px; font-size: 17px; font-weight: 600; }
 .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--champagne); }
 .console { font-size: 20px; font-weight: 600; }
 .muted { color: var(--muted); margin: 4px 0; }
+#pause-reason { white-space: pre-line; } /* one way to turn an installer on per line */
 .small-text { font-size: 12px; }
 .mono { font-family: var(--mono); }
 .error { color: var(--bad); min-height: 1.4em; }

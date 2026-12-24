@@ -13,6 +13,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <mutex>
 #include <random>
 #include <sstream>
@@ -1303,13 +1304,25 @@ ORBISLINK_TEST(stopping_during_an_answer_does_not_end_the_app)
 	sendRaw(slow, fixture.request("GET", "/", ""));
 	char first = 0;
 	CHECK(recv(slow, &first, 1, 0) > 0);
-	// Time for the answer to fill what the phone does not read.
-	std::this_thread::sleep_for(std::chrono::milliseconds(300));
-	const auto started = std::chrono::steady_clock::now();
-	fixture.server.stop();
-	CHECK(millisSince(started) < 2000);
+	// Until what the phone does not read has stood still for 3 s: before that,
+	// a waiting send on Windows may still end by itself and hide the fault.
+	std::string waiting(8 * 1024 * 1024, 0);
+	int before = -1;
+	for(int still = 0; still < 30; ++still)
+	{
+		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+		const int now = static_cast<int>(recv(slow, &waiting[0], static_cast<int>(waiting.size()), MSG_PEEK));
+		CHECK(now > 0);
+		if(now != before)
+			still = 0;
+		before = now;
+	}
+	auto stopping = std::async(std::launch::async, [&]() { fixture.server.stop(); });
+	const bool prompt = stopping.wait_for(std::chrono::seconds(2)) == std::future_status::ready;
+	closeSocketHandle(slow); // lets go a stop that does wait
+	stopping.wait();
+	CHECK(prompt);
 	CHECK(!fixture.server.running());
-	closeSocketHandle(slow);
 }
 
 ORBISLINK_TEST(a_phone_that_reads_nothing_gives_its_place_back)

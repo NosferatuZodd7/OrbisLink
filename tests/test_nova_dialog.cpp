@@ -91,6 +91,7 @@ QtObject {
 	property string consoleFirmware: ""
 	property var ftpSpace: ({})
 	property var jailbreaks: ({})
+	property var jailbreakNotes: ({})
 	property var henVersions: ({})
 	property var consoleSafety: ({})
 	property bool consoleEnvBuilt: false

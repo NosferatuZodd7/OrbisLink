@@ -96,10 +96,11 @@ Dialog {
                 : qsTr("Console found — the installer and FTP both answer.")
         if (probeState === "partial") {
             if (probeInstallerOk)
-                return qsTr("The remote installer answers, FTP does not. Check that GoldHEN's "
-                            + "FTP server is running.")
-            return qsTr("FTP answers, the remote installer does not. Open Remote Package "
-                        + "Installer on the console.")
+                return qsTr("The remote installer answers, FTP does not. Check that the "
+                            + "console's FTP server is running.")
+            // How to turn one on is only known for the console in use.
+            return qsTr("FTP answers, the remote installer does not.")
+                + (addressField.text.trim() === app.consoleAddress ? "\n" + app.installerWays : "")
         }
         if (probeState === "fail")
             return qsTr("No answer from %1. Check the IP, and that the console is on and on the "
@@ -770,6 +771,7 @@ Dialog {
                                         }
 
                                         Text {
+                                            objectName: "probeText"
                                             Layout.fillWidth: true
                                             text: dialog.probeText
                                             color: dialog.probeState === "idle" ? Theme.textSecondary

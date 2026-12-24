@@ -185,7 +185,9 @@
 		}
 		$('pause').textContent = app.queuePaused ? 'Resume' : 'Pause';
 		$('pause-reason').hidden = !app.queuePaused && !app.waitingForInstaller;
-		$('pause-reason').textContent = app.pauseReason || '';
+		// While it waits, how to turn the installer on says more than the queue's own reason, and often the same.
+		const installer = services.installer || {};
+		$('pause-reason').textContent = (app.waitingForInstaller && installer.state !== 'available' && installer.hint) || app.pauseReason || '';
 		fillList($('queue'), $('queue-empty'), app.queue || [], (t) => taskItem(t, false));
 		fillList($('history'), $('history-empty'), app.history || [], (t) => taskItem(t, true));
 
