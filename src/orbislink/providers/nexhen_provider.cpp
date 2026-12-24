@@ -296,7 +296,9 @@ public:
 				item.note = QT_TRANSLATE_NOOP("Messages", "nexHEN's package server did not answer on the installer "
 					"port: set it to 12800 on a PS4 or 9090 on a PS5.");
 		}
-		report.capabilities[Capability::Uninstall].note = kNotOffered;
+		report.capabilities[Capability::Uninstall].note = target_.ps5
+			? kNotOffered
+			: QT_TRANSLATE_NOOP("Messages", "Open the Remote Package Installer on the PS4 and try again.");
 		// A folder may be left from before: it does not say what runs now.
 		if(!facts.jailbreak.answered())
 			return report;

@@ -209,6 +209,12 @@ Used:
 | Queue commands | same | `POST /pause`, `/resume`, `/cancel`, `/retry`, `/remove` with `?id=<id>`, and `POST /clear` (the finished items) → 200 with the queue as `/state`; an unknown id is ignored, so the answer is what tells. The installs panel lists nexHEN's queue (whatever put the items there) with these commands; the queue's cancel and stop use `/cancel` and `/remove` |
 | Kernel log | klogsrv, 3232 | a plain text stream (read only) |
 
+Uninstalling goes by who answers, not by the jailbreak's name: where the Remote
+Package Installer's `is_exists` answers in its form on the same port (asked at
+each check, read only, and again right before each uninstall), it uninstalls,
+and nexHEN's queue still takes the installs. Where it does not, nothing is sent
+and the app says to open the Remote Package Installer.
+
 Refusals the adapter words for the user:
 
 - any other route with GET → 405 `{"status":"fail","error":"This request must be a POST"}` (OrbisLink sends

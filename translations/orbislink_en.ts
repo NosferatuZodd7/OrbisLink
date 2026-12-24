@@ -4669,6 +4669,11 @@
         <translation>nexHEN&apos;s package server did not answer on the installer port: set it to 12800 on a PS4 or 9090 on a PS5.</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="301"/>
+        <source>Open the Remote Package Installer on the PS4 and try again.</source>
+        <translation>Open the Remote Package Installer on the PS4 and try again.</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="178"/>
         <source>nexHEN could not install the package.</source>
         <translation>nexHEN could not install the package.</translation>
@@ -4731,12 +4736,12 @@
         <translation>What answers on the installer port does not offer the Remote Package Installer API. Load GoldHEN&apos;s or etaHEN&apos;s installer, or upload the package over FTP and install it on the console</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/goldhen_rpi_provider.cpp" line="277"/>
+        <location filename="../src/orbislink/providers/goldhen_rpi_provider.cpp" line="280"/>
         <source>Its installer&apos;s API answered.</source>
         <translation>Its installer&apos;s API answered.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/goldhen_rpi_provider.cpp" line="286"/>
+        <location filename="../src/orbislink/providers/goldhen_rpi_provider.cpp" line="288"/>
         <source>The Remote Package Installer did not answer: open it on the console.</source>
         <translation>The Remote Package Installer did not answer: open it on the console.</translation>
     </message>
@@ -6103,7 +6108,7 @@
         <translation>By hand: send the package over FTP and install it on the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/goldhen_rpi_provider.cpp" line="285"/>
+        <location filename="../src/orbislink/providers/goldhen_rpi_provider.cpp" line="287"/>
         <source>Another installer answers on its port.</source>
         <translation>Another installer answers on its port.</translation>
     </message>
@@ -6119,7 +6124,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/providers/etahen_provider.cpp" line="136"/>
-        <location filename="../src/orbislink/providers/goldhen_rpi_provider.cpp" line="278"/>
+        <location filename="../src/orbislink/providers/goldhen_rpi_provider.cpp" line="281"/>
         <source>Its FTP server&apos;s greeting.</source>
         <translation>Its FTP server&apos;s greeting.</translation>
     </message>
@@ -6130,7 +6135,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/providers/etahen_provider.cpp" line="138"/>
-        <location filename="../src/orbislink/providers/goldhen_rpi_provider.cpp" line="279"/>
+        <location filename="../src/orbislink/providers/goldhen_rpi_provider.cpp" line="282"/>
         <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="285"/>
         <source>Its folder in /data, over FTP.</source>
         <translation>Its folder in /data, over FTP.</translation>

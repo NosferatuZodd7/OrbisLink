@@ -158,7 +158,7 @@ InstallerResult ProviderRouter::route(Capability capability, const Action &actio
 	InstallerResult last;
 	std::vector<bool> tried(providers_.size());
 	bool any = false;
-	bool check = starts;
+	bool check = starts || capability == Capability::Uninstall;
 	for(;;)
 	{
 		// Asked again when one is found gone: another may answer in its place.
@@ -177,7 +177,8 @@ InstallerResult ProviderRouter::route(Capability capability, const Action &actio
 		}
 		// The console may have restarted with another jailbreak since the last
 		// check, and nexHEN takes part of the Remote Package Installer's
-		// request: an install goes only to one that still answers as itself.
+		// request: an install, or an uninstall, goes only to one that still answers
+		// as itself.
 		if(check)
 		{
 			check = false;

@@ -724,6 +724,19 @@ jobs:
             disco deste PC passa a falhar, com aviso, em vez de parecer um
             ficheiro completo.*
 
+            **Fixed in this build, uninstalling with nexHEN:** on a PS4 whose
+            nexHEN takes the installs, the Library uninstalls again while the
+            Remote Package Installer's API answers on the console too. When it
+            does not, nothing is sent and the app says to open it. And changing
+            console and then making the window lower no longer closes the app.
+            Tried with simulated consoles only.
+            *(pt) Desinstalar com o nexHEN: numa PS4 em que é o nexHEN a
+            receber as instalações, a Biblioteca volta a desinstalar enquanto a
+            API do Remote Package Installer também responde na consola. Quando
+            não responde, nada é enviado e a app diz para o abrires. E mudar de
+            consola e a seguir baixar a janela já não fecha a app.
+            Experimentado só com consolas simuladas.*
+
             **Fixed in this build, names with accents on Windows:** packages
             whose name or folder has accents, or letters of another alphabet,
             are read, sent and downloaded. With such letters in your Windows

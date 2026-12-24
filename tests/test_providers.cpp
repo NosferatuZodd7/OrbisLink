@@ -468,7 +468,7 @@ ORBISLINK_TEST(nexhen_installs_by_target_and_follows_its_queue)
 	CHECK(report.offers(Capability::Install));
 	CHECK(report.offers(Capability::InstallQueue));
 	CHECK(report.info(Capability::Uninstall).support == Support::Unsupported);
-	CHECK(contains(report.info(Capability::Uninstall).note, "does not offer the Remote Package Installer API"));
+	CHECK(contains(report.info(Capability::Uninstall).note, "Open the Remote Package Installer on the PS4"));
 
 	IInstallerBackend &nexHen = *provider->installer();
 	InstallTaskHandle handle;
@@ -1174,7 +1174,7 @@ ORBISLINK_TEST(router_on_a_nexhen_console_explains_what_it_lacks)
 	bool exists = true;
 	const InstallerResult result = router.isExists("CUSA00001", &exists, nullptr);
 	CHECK(result.kind == ErrorKind::NotSupported);
-	CHECK(contains(result.message, "nexHEN does not offer the Remote Package Installer API"));
+	CHECK(contains(result.message, "Open the Remote Package Installer on the PS4"));
 	CHECK(!contains(result.message, "invalid literal"));
 	InstallTaskHandle handle;
 	CHECK(router.installDirect({ "http://192.0.2.10:8765/f/abc/game.pkg" }, &handle).ok);
@@ -1182,6 +1182,66 @@ ORBISLINK_TEST(router_on_a_nexhen_console_explains_what_it_lacks)
 	TaskProgress progress;
 	CHECK(router.taskProgress(-1, &progress).ok);
 	CHECK(progress.finished());
+}
+
+// Who uninstalls is who answers is_exists as the Remote Package Installer does,
+// whatever the jailbreak; the installs stay with nexHEN's queue.
+ORBISLINK_TEST(a_nexhen_console_uninstalls_where_the_rpi_api_answers)
+{
+	std::mutex mutex;
+	bool api = true, queue = true;
+	std::vector<std::string> uninstalls;
+	FakeHttpServer server;
+	server.setHandler([&](const std::string &method, const std::string &path, const std::string &) {
+		std::lock_guard<std::mutex> lock(mutex);
+		if(path.rfind("/api/uninstall", 0) == 0)
+			uninstalls.push_back(path);
+		if(queue && path == "/state")
+			return FakeHttpServer::Answer { 200, R"({"deleteAfter":false,"items":[]})" };
+		if(queue && path == "/api/install")
+			return FakeHttpServer::Answer { 200, R"({"status":"success","message":"Queued","already_queued":false})" };
+		if(api && method == "POST")
+			return FakeHttpServer::Answer { 200, path == "/api/is_exists" ? R"({ "status": "success", "exists": "true" })"
+																		  : R"({ "status": "success" })" };
+		return FakeHttpServer::Answer { 404, "not found", "text/plain" };
+	});
+	CHECK(server.start());
+	const auto set = [&](bool withApi, bool withQueue) {
+		std::lock_guard<std::mutex> lock(mutex);
+		api = withApi;
+		queue = withQueue;
+	};
+	ProviderRouter router(targetAt(server.port()));
+	router.reports();
+	CHECK_EQ(router.jailbreak().installer, std::string("nexhen"));
+	CHECK_EQ(router.pick(Capability::Install), std::string("nexhen"));
+	CHECK_EQ(router.pick(Capability::Uninstall), std::string("goldhen"));
+	bool exists = false;
+	CHECK(router.isExists("CUSA00001", &exists, nullptr).ok && exists);
+	CHECK(router.uninstallPatch("CUSA00001").ok);
+	CHECK(router.uninstallGame("CUSA00001").ok);
+	CHECK_EQ(uninstalls.size(), static_cast<size_t>(2));
+
+	// Gone since it was asked: nothing is sent, and the message says what to open.
+	set(false, true);
+	const InstallerResult refused = router.uninstallGame("CUSA00001");
+	CHECK(!refused.ok);
+	CHECK(contains(refused.message, "Open the Remote Package Installer on the PS4"));
+	CHECK_EQ(uninstalls.size(), static_cast<size_t>(2));
+
+	// The queue alone from the start: the same.
+	ProviderRouter only(targetAt(server.port()));
+	CHECK(contains(only.uninstallGame("CUSA00001").message, "Open the Remote Package Installer on the PS4"));
+	CHECK_EQ(uninstalls.size(), static_cast<size_t>(2));
+
+	// Opened then: the next try finds it.
+	set(true, true);
+	ProviderRouter later(targetAt(server.port()));
+	CHECK(later.uninstallGame("CUSA00001").ok);
+	InstallTaskHandle handle;
+	CHECK(later.installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle).ok);
+	CHECK_EQ(later.pick(Capability::Install), std::string("nexhen"));
+	CHECK_EQ(uninstalls.size(), static_cast<size_t>(3));
 }
 
 ORBISLINK_TEST(router_follows_a_console_that_restarts_with_another_jailbreak)
