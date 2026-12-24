@@ -11,6 +11,7 @@ set(ORBISLINK_TESTS
 	test_upload_staging
 	test_ftp_listing
 	test_remote_move
+	test_title_groups
 	test_providers
 	test_settings
 	test_console_probe
@@ -434,6 +435,7 @@ foreach(test_name ${ORBISLINK_TESTS})
 	add_test(NAME ${test_name} COMMAND ${test_name})
 endforeach()
 # Each payload's recorded interface (anonymized).
+target_compile_definitions(test_title_groups PRIVATE GROUP_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_compile_definitions(test_providers PRIVATE PROVIDER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/providers")
 # The firmware table as shipped.
 target_compile_definitions(test_compat_table PRIVATE COMPAT_DIR="${CMAKE_SOURCE_DIR}/compat")
