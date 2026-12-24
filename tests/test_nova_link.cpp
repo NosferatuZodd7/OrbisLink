@@ -10,6 +10,7 @@
 #include <nova/mock_bridge.hpp>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <functional>
 #include <mutex>
@@ -23,6 +24,7 @@ struct Bridge
 {
 	std::mutex mutex;
 	std::vector<std::string> notices;
+	std::atomic<int> logins { 0 };
 	nova::mock::MockBridge bridge;
 	uint16_t port = 0;
 
@@ -62,6 +64,7 @@ struct Bridge
 			std::lock_guard<std::mutex> lock(mutex);
 			notices.push_back(text);
 		};
+		config.log = [this](const std::string &line) { logins += line.rfind("login ok", 0) == 0; };
 		config.fixtures_dir = NOVA_SDK_FIXTURES;
 		config.pairing_code = "246810";
 		config.rate_limits = false;
@@ -83,6 +86,7 @@ ORBISLINK_TEST(pairs_with_the_code_then_logs_in_and_reads_the_manifest)
 	const NovaLinkResult begun = link.beginPairing("127.0.0.1", mock.port, "OrbisLink test");
 	CHECK(begun.ok);
 	CHECK(link.pairing());
+	CHECK(!link.codeOnScreen()); // in the output of the tool that loaded it
 
 	NovaDeviceCredential credential;
 	const NovaLinkResult paired = link.completePairing("246810", &credential);
@@ -179,11 +183,24 @@ ORBISLINK_TEST(free_space_is_read_disk_by_disk_and_an_absent_or_failed_one_has_n
 	CHECK(disks[3].state == NovaDisk::State::Failed);
 	CHECK_EQ(disks[9].name, std::string("usb7"));
 	CHECK(disks[9].state == NovaDisk::State::Absent);
+	CHECK(!disks[3].error.empty() && disks[9].error.empty());
+
+	// Read again over the same connection: one login. Lost, or its session over, it logs in again.
+	CHECK_EQ(mock.logins.load(), 1);
+	CHECK(link.readDisks("127.0.0.1", mock.port, credential, {}, &disks).ok);
+	CHECK(disks.size() == 10 && disks[0].state == NovaDisk::State::Space);
+	CHECK_EQ(mock.logins.load(), 1);
+	CHECK_EQ(mock.bridge.connection_count(), size_t(1));
+	mock.bridge.drop_connections();
+	bool again = false; // the client may only see it as it asks
+	for(int i = 0; i < 3 && !again; ++i)
+		again = link.readDisks("127.0.0.1", mock.port, credential, {}, &disks).ok && mock.logins == 2;
+	CHECK(again && disks[0].state == NovaDisk::State::Space);
 
 	// Another provider than the one known: nothing is asked of it.
+	link.close();
 	provider::NovaIdentity known;
 	known.helloProvider = "another";
-	disks.clear();
 	CHECK_EQ(link.readDisks("127.0.0.1", mock.port, credential, known, &disks).code, std::string("PROTOCOL_ERROR"));
 	CHECK(disks.empty());
 
@@ -286,14 +303,9 @@ ORBISLINK_TEST(pings_without_end_end_every_call_in_its_time_as_silence_does)
 		const NovaLinkResult pinged = run(true);
 		CHECK_EQ(pinged.code, silent.code);
 		CHECK_EQ(pinged.message, silent.message);
-		// readDisks: each disk has its own answer, and says so in its own row.
-		const bool space = std::string(one.method) == "storage.getSpace";
-		CHECK_EQ(pinged.code, std::string(space ? "" : "DEADLINE_EXCEEDED"));
-		if(space)
-			CHECK(disks.size() == 10 && std::all_of(disks.begin(), disks.end(), [](const NovaDisk &disk) {
-				return disk.state == NovaDisk::State::Failed;
-			}));
+		CHECK_EQ(pinged.code, std::string("DEADLINE_EXCEEDED"));
 	}
+	CHECK(disks.empty());
 	CHECK(mock.shown().empty() && !paired.valid());
 }
 

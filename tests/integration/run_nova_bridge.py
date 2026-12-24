@@ -21,8 +21,8 @@ import threading
 import time
 
 
-def start_bridge(bridge: str, data_dir: str) -> tuple[subprocess.Popen, "queue.Queue[str]", int]:
-    process = subprocess.Popen([bridge, "--port", "0", "--data-dir", data_dir],
+def start_bridge(bridge: str, data_dir: str, *more: str) -> tuple[subprocess.Popen, "queue.Queue[str]", int]:
+    process = subprocess.Popen([bridge, "--port", "0", "--data-dir", data_dir, *more],
                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     lines: "queue.Queue[str]" = queue.Queue()
     threading.Thread(target=lambda: [lines.put(line) for line in process.stdout], daemon=True).start()
@@ -40,6 +40,14 @@ def wait_for(lines: "queue.Queue[str]", pattern: str, timeout: float = 10.0) -> 
         if match:
             return match
     raise TimeoutError("the Bridge never printed " + pattern)
+
+
+def stop_bridge(process: subprocess.Popen) -> None:
+    process.terminate()
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        process.kill()
 
 
 def main() -> int:
@@ -93,12 +101,31 @@ def main() -> int:
                                      "--nova-store", store], capture_output=True, text=True, timeout=20)
             check(closed.returncode == 1 and "TRANSPORT_ERROR" in closed.stderr,
                   "a closed port is a transport error, not a success")
+
+            # One NOVA for every app (NOVA-HEN v0.1.0-dev.3 on): started again, and nobody reads its output any more.
+            stop_bridge(bridge)
+            bridge, lines, port = start_bridge(args.bridge, os.path.join(scratch, "bridge-data"), "--output-closed")
+            second = os.path.join(scratch, "second-app.json")
+
+            def app(command: str, kept: str) -> list[str]:
+                return [args.cli, command, "--host", "127.0.0.1", "--nova-port", str(port), "--nova-store", kept]
+
+            def logs_in(kept: str) -> bool:
+                return subprocess.run(app("nova-status", kept), capture_output=True, text=True, timeout=20).returncode == 0
+
+            check(logs_in(store), "after NOVA starts again the first app logs in with no new code")
+            pair = subprocess.Popen(app("nova-pair", second), stdin=subprocess.PIPE,
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            code = wait_for(lines, r"SIMULATED SCREEN: .*?(\d{6})").group(1)
+            check(logs_in(store), "the first app is served while the second pairs")
+            out, err = pair.communicate(code + "\n", timeout=20)
+            check("on the console's screen" in out and code not in out + err,
+                  "the second app says that the code is on the console's screen, and never the code")
+            check(pair.returncode == 0 and "MANAGE_JOBS" in out and "ADMIN_OPERATIONS" not in out,
+                  "the second app pairs by that code, with the usual grant")
+            check(logs_in(second) and logs_in(store), "both apps log in to the same NOVA")
         finally:
-            bridge.terminate()
-            try:
-                bridge.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                bridge.kill()
+            stop_bridge(bridge)
 
     print("NOVA Bridge integration: " + ("FAILED" if failures else "passed"), flush=True)
     return 1 if failures else 0

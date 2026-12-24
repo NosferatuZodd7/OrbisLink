@@ -110,10 +110,11 @@ a Bridge said hello. Never a pairing that did not happen.
   (not paired / paired, the Bridge version, what is granted, usable, not
   granted with the scope it needs, and not usable) with **Pair with NOVA…**,
   **Check again** and **Forget the pairing**. The pairing dialog asks for the
-  6-digit code the NOVA Runtime prints: with NOVA Runtime v1 it goes only to
-  the payload's output (the loader's terminal on the PC that sent the ELF),
-  never to the TV screen. It says when the code is wrong, when the
-  console asks to wait (`retry_after_ms`), and when the pairing expired.
+  6-digit code, which is on the console's screen, or in the output of the tool
+  that loaded NOVA while that tool still listens. NOVA-HEN v0.1.0-dev.2 and
+  before give it through that output only, and may also show it for a moment on
+  the TV. The dialog says when the code is wrong, when the console asks to wait
+  (`retry_after_ms`), and when the pairing expired.
   Forgetting only drops this PC's copy: the device is removed on the console.
 - `orbislink-cli nova-pair --host <ip> [--nova-port <n>] [--nova-store <file>]`
   reads the code from standard input; `orbislink-cli nova-status` logs in and
@@ -174,13 +175,27 @@ already has a jailbreak and pairs this PC with it in one go
   its end, and the dialog says so (its button is then **Close**): stopping there
   would leave LAN access on, or a NOVA that no one is paired with. **Remove
   NOVA…** is never stopped halfway either.
-- Rule L3 (PROTOCOL.md §4.4): NOVA pairs only through the loader's output. The
-  ELF goes to the jailbreak's ELF loader (nexHEN's `elfldr`, port 9021),
-  which hands the payload's stdout back on the same connection; the app reads
-  `NOVA pairing code for 'OrbisLink': <code>` there, completes the pairing
-  and closes that connection. If a Bridge already answers that this PC is not
-  paired with, it was started some other way: the app says to restart the
-  console and connect NOVA from the app.
+- Rule L3 (PROTOCOL.md §4.4): the ELF goes to the jailbreak's ELF loader
+  (nexHEN's `elfldr`, port 9021), which hands the payload's stdout back on the
+  same connection; the app reads `NOVA pairing code for 'OrbisLink': <code>`
+  there, completes the pairing and closes that connection.
+- One NOVA for every app: the app looks whether a Bridge answers before it
+  downloads anything, before it changes `config.json` and again right before it
+  sends. One that does is used, whoever loaded it (this PC, another, or
+  OrbisLink TV), and no second one is sent. Two apps that send within the same
+  seconds, before either NOVA answers, are not seen by each other: NOVA-HEN
+  v0.1.0-dev.3 and newer refuse the second copy themselves. A PC that
+  is not paired with the one that runs goes on to **Pair with NOVA…** by itself,
+  and asks once: NOVA shows a 6-digit code on the console's screen, with the
+  app's name, and it is typed in the dialog (PROTOCOL.md §10.7, from
+  NOVA-HEN v0.1.0-dev.3 on). An older NOVA cannot (`CAPABILITY_UNAVAILABLE`), or
+  first answers that the code is in the output of the tool that loaded it, when
+  it has not noticed yet that this tool is gone. NOVA v0.1.0-dev.3 can give that
+  second answer once too, so the dialog says to ask once more first, and to
+  restart the console and connect NOVA from the app if no code comes. The console
+  shows at most 3 codes a minute to one address and lets one app pair at a time;
+  the dialog says how long to wait. **Build verified and tested against
+  NOVA-SDK's mock Bridge only**: not tried on a console.
 - A Bridge that already answers and that this PC is paired with is only logged
   in to, whatever its version: nothing is downloaded or sent, so an older NOVA
   is not updated. To update it, restart the console, run the jailbreak and
@@ -192,6 +207,22 @@ already has a jailbreak and pairs this PC with it in one go
   key changed), and a file that is not a schema-2 JSON object is left alone.
   This happens only after the user accepts that the traffic is not encrypted
   (home network only).
+- Nothing takes the place of a file there before it was read back whole: the
+  upload goes to `config.json.orbislink-new`, is downloaded and compared, and
+  only then renamed over `config.json`, which is never open for writing. The
+  backup is written the same way, before it, and only from a whole file, so at
+  every moment one of the two is whole on the console. **Not tried on a console
+  yet**: the builds tried on the PS4 below still wrote `config.json` in place.
+- `config.json` is read again just before that rename and just after it: what
+  another app wrote meanwhile is merged into, not undone. FTP has no lock, so a
+  write in the instant between the two is still lost.
+- A server that refuses to rename over a file (none is known on these consoles)
+  gets the old one moved aside first. If that stops halfway and NOVA is started
+  before the next change, its own defaults become the file, and then the backup.
+- It counts as missing only when the console refuses to send it and does not list
+  it either. Missing or empty, it is made again from the backup, if there is one:
+  a change that stopped halfway leaves it so. One that is not JSON, or not of
+  schema 2, is left alone.
 - **Reconnect NOVA** (paired, no Bridge answering, e.g. after a restart) sends
   the kept file again and logs in with the saved pairing: no new code, no
   internet. With no file kept it opens the dialog. **Connect NOVA…** stays there
@@ -212,12 +243,14 @@ already has a jailbreak and pairs this PC with it in one go
 
 Tested in `tests/test_nova_setup.cpp` against NOVA-SDK's mock Bridge behind a
 fake ELF loader, with the console's files in memory and NOVA-HEN's releases
-from a made-up GitHub (`tests/nova_github.h`); of the FTP code path only the
-reading of `config.json` runs in a test (`tests/test_nova_controller.cpp`, a
-fake server on this machine). Both files of NOVA-HEN's `v0.1.0-dev.1` were
+from a made-up GitHub (`tests/nova_github.h`). The FTP code (`novaFtpFiles()`)
+runs there too, against a fake server on this machine
+(`tests/fake_ftp_server.h`): reading, writing, renaming, a full disk and a
+connection lost halfway. Both files of NOVA-HEN's `v0.1.0-dev.1` were
 downloaded from GitHub and accepted by this code on a PC
 (`ORBISLINK_LIVE_NOVA=1 test_nova_setup`; a normal run does not go out to the
-internet). Nothing of it has run on a console.
+internet). On a console it has run on one PS4 only: the two tests below,
+with builds from before `config.json` was replaced whole.
 
 ### Five-minute test: PS4 with nexHEN 1.10
 
@@ -267,10 +300,30 @@ apart, each with its own sentence and with no request sent:
 
 - **Free space**: `NovaLink::readDisks()` asks for the internal disk, the
   external one and the eight USB places, all at once, off the interface thread:
-  as the card opens, after each login (*Check again*) and once a minute while it
-  is on the screen. An absent disk is *not available* (an empty USB place has no
-  line), one that failed *could not be read*. A reading that fails takes the old
-  numbers away.
+  as the card opens, after each login (*Check again*) and every 5 s while it is
+  on the screen (not while it or the window is hidden or minimised). An absent
+  disk is *not available* (an empty USB place has no line), one that failed
+  *could not be read*.
+  - **One login.** A login makes NOVA write `devices.json` to the console's disk,
+    so the readings share one connection (`NovaController::watchDisks()`), closed
+    when the card or the window is hidden, the console in use changes, the
+    pairing is forgotten or removed, and as the app closes. Lost, or its session
+    over (NOVA ends one after an hour), the next reading logs in again; while
+    that fails the pause goes 5, 10, 20, 40, 60 s (60 s at once when NOVA
+    refuses, or longer when it asks to). One reading at a time, whatever a drive
+    or the console takes to answer.
+  - **No old number.** A number stays at most 15 s after it was read: one failed
+    reading changes nothing on the screen, and after that the disk says that it
+    could not be read. A disk that says it is absent changes at once. The log has
+    a failure once as it starts and once as it ends.
+  - **In place.** The readings have a signal of their own (`disksChanged`), sent
+    only when something changed, and each disk's line is the same object all
+    along. The first reading shows blocks as high as the lines.
+  - The status row *Free space* shows the card's own text (*Said by NOVA*) while
+    there is a number; nothing more is asked for it.
+  - `f_bavail` is what NOVA answers with, and it counts what is in `/data`. The
+    PS4's own storage screen does not, so a PS4's card says so in a note (not on
+    a PS5, where it was not tried).
 - **Notices**: a switch per console (`nova_notices` in the console's entry), off
   by default. On, the app sends one when a transfer or an install it made itself
   ends well (files queued together count as one transfer), and with *Send a test
@@ -287,11 +340,12 @@ apart, each with its own sentence and with no request sent:
   the dialog explains it first. The stored pairing is replaced only by the
   complete new one; given up, closed, a wrong code or a lost connection leave it
   working and the switch off.
-- A NOVA on a console prints the pairing code only on the connection that loaded
-  it, and Connect NOVA closes that one. So with a NOVA the app loaded, pairing
-  again means restarting the console, running the jailbreak, and turning the
-  switch on while the card says that the Bridge does not answer: the app then
-  loads NOVA and pairs with the permission in one go. The old device stays in
+- With a NOVA that runs, the new pairing is made by the code on the console's
+  screen (NOVA v0.1.0-dev.3 on). An older NOVA prints a code only on the
+  connection that loaded it, which Connect NOVA closes: there, pairing again
+  means restarting the console, running the jailbreak, and turning the switch on
+  while the card says that the Bridge does not answer; the app then loads NOVA
+  and pairs with the permission in one go. The old device stays in
   the console's list until it is removed there.
 
 #### Ten-step test: PS4 with nexHEN 1.10
@@ -309,11 +363,13 @@ hand.
    *Connect NOVA*, then *Download* on the question that names v0.1.0-dev.2 or
    newer. Expected: "NOVA is connected", and lines *Internal disk* and *External
    disk* on the card.
-4. Compare the internal disk with the PS4's Settings → Storage. Expected: about
-   the same (the app counts 1 GB as 1024 MB). *not available* on *External disk*
-   is right when there is none.
-5. Plug in the USB drive, *Check again*: a *USB drive* line. Unplug it, *Check
-   again*: the line goes away.
+4. Send a large file (some GB) to `/data` in *Files*. Expected: the internal
+   disk's number goes down by its size while the card is open (the app counts 1 GB
+   as 1024 MB). The PS4's Settings → Storage does not count the files in `/data`:
+   it may show more free space, and the same before and after. *not available* on
+   *External disk* is right when there is none.
+5. Plug in the USB drive: a *USB drive* line within a few seconds. Unplug it: the
+   line goes away.
 6. Restart the PS4 and run nexHEN again. When the card says that the Bridge does
    not answer, turn on the notices switch, read why it pairs again, and connect
    with the same version. Expected: "NOVA is connected", and the switch stays on.
@@ -331,6 +387,24 @@ firmware, nexHEN's version and what the card said; *Log and diagnostics*
 (Ctrl+L) has the lines that start with "NOVA Bridge". It counts for that console
 and firmware only.
 
+Passed on one PS4 with nexHEN 1.10 build 75, OrbisLink v1.4.5-dev.173 and NOVA
+v0.1.0-dev.2. It counts for that console and those versions only; the PS5 has not
+been tried.
+
+- Updating from v0.1.0-dev.1 to v0.1.0-dev.2, and pairing again with
+  `NOTIFY_CONSOLE`.
+- Notices: the test one seen in the menu and during a game; "Transfer finished."
+  at the end of an upload; nothing with the switch off.
+- A 64 GB USB drive appears with 58.6 GB in total and goes away when it is taken
+  out. No external disk: *not available*.
+- Internal disk: 78.9 GB free, and 74.5 GB after a 4.4 GB file was sent to
+  `/data`. The PS4's own storage screen said 255.5 of 390.4 GB before and after,
+  so it does not count `/data`; the calculation with `f_bavail` stays.
+- Not seen yet: "Install finished.", and the number after the file is deleted.
+
+That version read the disks once a minute, with a login each time. Reading every
+5 s over one connection has not been tried on a console yet.
+
 After every login, the hello's `provider`, and `system.getInfo`'s
 `provider.id` and protocol major when the pairing may call it, must be those
 of the first login to that console since the app started (PROVIDER.md §6.5):
@@ -346,9 +420,9 @@ logs in and records it anew. A NOVA error code keeps its kind
 | Integration | `tests/integration/run_integration.py` with `tools/mock-console/mock_console.py --nexhen --nova-port 0`: the CLI lists the NOVA Bridge and nexHEN, routes the install to nexHEN's package server, and installs a package end to end through it |
 | Connect NOVA (NOVA builds) | `tests/test_nova_setup.cpp`: the checked ELF to a fake loader, pairing from the loader's output, LAN merge with backup, closed port, wrong loader, a Bridge started elsewhere, old ELF, removal with confirmation, a picked ELF sent without a download, a picked non-ELF never sent; the release: newest chosen, PS4 and PS5 never swapped, size, hash and digest, addresses, HTTPS redirects and limits, a changed release, consent, manifest and protocol, no internet, the kept file checked again and replaced whole, reconnect offline without a new code, cancelled before the console is touched; `tests/test_nova_controller.cpp`: the question, the agreement, the pin, the words of each outcome, and Cancel; `tests/test_nova_dialog.cpp`: the dialog's button and closing it; `gui_connect_nova`: offered exactly in NOVA builds; `gui_connect_nova_compiled_out`: the others hold no address of NOVA-HEN's releases |
 | Pairing (NOVA builds) | `tests/test_nova_credentials.cpp` (per console, host-id before address, 0600 from the start), `tests/test_nova_link.cpp` and `tests/test_nova_controller.cpp` against NOVA-SDK's mock Bridge (pairing, wrong code, three wrong codes, expiry, rate limit, login, address update, forgetting); `tests/integration/run_nova_bridge.py` pairs `orbislink-cli` with NOVA-HEN's `nova-bridge-host` on its simulated platform when `-DORBISLINK_NOVA_BRIDGE_HOST=<binary>` is given |
-| Free space and notices (NOVA builds) | `tests/test_nova_link.cpp`, `tests/test_nova_controller.cpp`, `tests/test_nova_setup.cpp` against NOVA-SDK's mock Bridge (each disk's state, the three cases, nothing sent while off, the fixed sentences, the rate limit, every way of giving up the new pairing; a console that sends pings without end is one that does not answer, for these, the login and the pairing, and the app closes), `tests/test_nova_dialog.cpp` (the card and its dialog), `tests/test_nova_gui.cpp` (the whole window: a file sent leaves no name in the notice), `tests/nova_notice_text.cmake`; `gui_connect_nova_compiled_out`: the other builds hold neither function's wire name nor the controller's texts (the QML, inert there, is in every build). **Needs a hardware test** |
+| Free space and notices (NOVA builds) | `tests/test_nova_link.cpp`, `tests/test_nova_controller.cpp`, `tests/test_nova_setup.cpp` against NOVA-SDK's mock Bridge (each disk's state, the three cases, nothing sent while off, the fixed sentences, the rate limit, many readings with one login, the connection closed with the card, the growing pause, the 15 s, every way of giving up the new pairing; a console that sends pings without end is one that does not answer, for these, the login and the pairing, and the app closes), `tests/test_nova_dialog.cpp` (the card and its dialog; the same lines from one reading to the next, the blocks of the first one, the PS4's note, the status row), `tests/test_nova_gui.cpp` (the whole window: a file sent leaves no name in the notice), `tests/nova_notice_text.cmake`; `gui_connect_nova_compiled_out`: the other builds hold neither function's wire name nor the controller's texts (the QML, inert there, is in every build). Tried on one PS4 (the ten-step test); not on a PS5 |
 | CI | the `linux-nova` job checks out NOVA-SDK beside the repository at the pinned commit (`NOVA_SDK_REF`, checked against `NOVA_SDK_COMMIT`), builds with NOVA on and warnings as errors, and runs every test; the other jobs build without NOVA |
-| Real hardware | **not tested**: no real PS4/PS5 with nexHEN or a NOVA Bridge was available. The nexHEN API was taken from its source code (read as a reference, not copied). |
+| Real hardware | NOVA on one PS4 with nexHEN 1.10 build 75: the five-minute and the ten-step tests above, for the versions they name. **Not tested** on a PS5. The nexHEN API was taken from its source code (read as a reference, not copied). |
 
 ## Not a NOVA matter: "not streaming this screen"
 

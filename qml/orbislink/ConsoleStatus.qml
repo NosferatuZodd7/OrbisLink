@@ -20,12 +20,14 @@ Plate {
     // Remote Play's discovery is about this console only when its console is
     // the one in use (a session can be on another).
     readonly property bool discoveryHere: hasStream && stream.address === address
-    readonly property bool ps5: {
+    // "ps4", "ps5" or "" while it is not known.
+    readonly property string type: {
         for (var i = 0; i < app.consoles.length; ++i)
             if (app.consoles[i].address === address)
-                return app.consoles[i].type === "ps5"
-        return false
+                return app.consoles[i].type
+        return ""
     }
+    readonly property bool ps5: type === "ps5"
     // Read again whenever a service or the file list's totals change.
     readonly property var details: {
         app.ftpState; app.installerState; app.remotePlayState; app.ftpSpace; app.jailbreaks
@@ -45,6 +47,11 @@ Plate {
     readonly property int ftpPort: details.ftpPort || app.settingsMap().ftpPort || 2121
     readonly property bool novaPairable: novaPort > 0 && hasNova && nova.built
     readonly property bool novaPaired: hasNova && (nova.pairedConsoles, nova.pairedWith(consoleId, address))
+    // The free space NOVA says, as its card below shows it: each disk's line there.
+    readonly property var novaDisks: novaFunctions.item ? novaFunctions.item.lines : []
+    readonly property bool novaReads: novaFunctions.item !== null && novaFunctions.item.session && nova.spaceState === "ready"
+    readonly property bool novaReading: novaReads && novaFunctions.item.reading
+    readonly property bool novaSpace: novaFunctions.item !== null && novaFunctions.item.hasNumbers
     // Logs in once the Bridge answers on a paired console, to show what it grants.
     function noticeBridge() {
         if (hasNova)
@@ -223,12 +230,13 @@ Plate {
                         : henVersion.length > 0 ? hen + " " + henVersion
                         : qsTr("%1 (its greeting gives no version)").arg(hen),
                    note: app.jailbreakNotes[address] || "" })
-        // Free space: AVBL, where the server says it.
+        // Free space: AVBL, where the server says it (NOVA's, when there is one, takes its place in the line itself:
+        // these rows are made again whenever they change).
         var disks = details.freeSpace
         var free = []
         for (var i = 0; i < disks.length; ++i)
             free.push(qsTr("%1 free on %2").arg(sizeText(disks[i].bytes)).arg(disks[i].disk))
-        out.push({ label: qsTr("Free space"), state: "",
+        out.push({ label: qsTr("Free space"), state: "", space: true,
                    value: free.length > 0 ? free.join("  ·  ")
                         : !ftpUp ? qsTr("not known: it is read through FTP")
                         : details.freeSpaceRefused ? qsTr("not available on this console: its FTP server does not say it (AVBL)")
@@ -292,6 +300,8 @@ Plate {
             delegate: Item {
                 id: line
                 required property var modelData
+                readonly property bool space: modelData.space === true
+                readonly property bool byNova: space && panel.novaSpace
                 width: body.width
                 height: Math.max(labelText.implicitHeight, values.height)
 
@@ -321,19 +331,48 @@ Plate {
                     // What the console's services said (its FTP greeting, a game's
                     // name): never read as rich text, which could load a remote picture.
                     Text {
+                        readonly property Item first: panel.novaDisks[0] || null
                         width: values.width
                         wrapMode: Text.Wrap
                         textFormat: Text.PlainText
-                        text: line.modelData.value
+                        text: line.byNova && first ? first.sentence || first.label + ": " + first.value
+                            : line.space && panel.novaReading ? qsTr("Reading…") : line.modelData.value
                         color: Theme.text
                         font.pixelSize: Theme.fontSmall
                     }
+                    // NOVA's other disks, a line each: a number that moves never wraps
+                    // another's, and one that comes or goes opens and closes its own.
+                    Repeater {
+                        model: line.space ? Math.max(0, panel.novaDisks.length - 1) : 0
+                        delegate: Text {
+                            objectName: "novaStatusDisk"
+                            required property int index
+                            readonly property Item disk: panel.novaDisks[index + 1] || null
+                            property real shown: disk && disk.hasNumber ? 1 : 0
+                            Behavior on shown {
+                                enabled: novaFunctions.item !== null && novaFunctions.item.motion
+                                NumberAnimation { duration: Theme.normal; easing.type: Theme.easeOut }
+                            }
+                            visible: shown > 0
+                            opacity: shown
+                            clip: shown < 1
+                            width: values.width
+                            height: implicitHeight * shown
+                            wrapMode: Text.Wrap
+                            textFormat: Text.PlainText
+                            text: disk ? disk.sentence : ""
+                            color: Theme.text
+                            font.pixelSize: Theme.fontSmall
+                        }
+                    }
                     Text {
                         width: values.width
-                        visible: line.modelData.note.length > 0
+                        visible: text.length > 0
                         wrapMode: Text.Wrap
                         textFormat: Text.PlainText
-                        text: line.modelData.note
+                        // Its height is there while NOVA is read, its words with a number.
+                        text: line.byNova ? qsTr("Said by NOVA")
+                            : line.space && panel.novaReads ? " " : line.modelData.note
                         color: Theme.textSecondary
                         font.family: line.modelData.mono === true ? Theme.fontMono : Theme.fontSans
                         font.pixelSize: 11
@@ -548,6 +587,7 @@ Plate {
                 consoleId: panel.consoleId
                 address: panel.address
                 port: panel.novaPort
+                ps4: panel.type === "ps4"
                 onPairAgain: pairDialog.startForNotices(consoleId, address, port)
                 onLoadAgain: connectDialog.start("notices", consoleId, address, panel.ps5, panel.ftpPort)
             }
@@ -558,10 +598,10 @@ Plate {
             visible: panel.hasNova && nova.built
             spacing: 8
             topPadding: 4
-            // Connect NOVA (experimental, NOVA builds: the testing builds). Paired
-            // too, while no Bridge answers: it is how a newer NOVA-HEN gets there.
+            // Connect NOVA (experimental, NOVA builds: the testing builds), paired or
+            // not, while no Bridge answers: one that does is paired with, not sent again.
             StyledButton {
-                visible: !panel.novaPaired || panel.novaPort === 0
+                visible: panel.novaPort === 0
                 enabled: !nova.busy && nova.setupAvailable(panel.ps5)
                 text: qsTr("Connect NOVA…") + "  ·  " + qsTr("Experimental")
                 iconName: "link"
@@ -607,5 +647,8 @@ Plate {
     }
 
     NovaPairDialog { id: pairDialog }
-    NovaConnectDialog { id: connectDialog }
+    NovaConnectDialog {
+        id: connectDialog
+        onPairInstead: (port) => pairDialog.start(consoleId, address, port, notices)
+    }
 }

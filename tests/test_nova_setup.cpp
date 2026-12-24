@@ -6,8 +6,10 @@
 // in memory, with NOVA-HEN's releases from a made-up GitHub (nova_github.h).
 // No console and no network: the mock Bridge is fixtures, the ELFs made-up bytes.
 
+#include "orbislink/nova/nova_link.h"
 #include "orbislink/nova/nova_setup.h"
 #include "fake_http_server.h"
+#include "fake_ftp_server.h"
 #include "nova_github.h"
 #include "orbislink/providers/nova_probe.h"
 #include "test_support.h"
@@ -17,11 +19,13 @@
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
+#include <sys/resource.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
 #include <algorithm>
 #include <atomic>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -30,6 +34,7 @@
 #include <memory>
 #include <mutex>
 #include <thread>
+#include <utility>
 
 using namespace orbislink;
 using orbislink::test::closedPort;
@@ -62,11 +67,13 @@ uint16_t freePort()
 class FakeLoader
 {
 public:
-	FakeLoader(uint16_t bridgePort, bool startsNova, const std::string &fixtures = NOVA_SDK_FIXTURES)
+	FakeLoader(uint16_t bridgePort, bool startsNova, const std::string &fixtures = NOVA_SDK_FIXTURES, bool screen = false)
 		: bridgePort_(bridgePort), startsNova_(startsNova)
 	{
 		nova::mock::MockBridgeConfig config = bridgeConfig();
 		config.fixtures_dir = fixtures;
+		config.output_closed = screen; // the code is on the console's screen, not here
+		config.on_screen_code = [](const std::string &, const std::string &, const std::vector<std::string> &) {};
 		config.on_pairing_code = [this](const std::string &code, const std::string &client) {
 			const std::string line = "NOVA pairing code for '" + client + "': " + code + "\n";
 			std::lock_guard<std::mutex> lock(mutex_);
@@ -166,6 +173,8 @@ struct Files
 	std::map<std::string, std::string> files;
 	bool answering = true;
 	int writes = 0;
+	int refusals = 0; // so many of the next writes of config.json are refused
+	std::function<void()> afterConfig; // once, right after one that is not
 
 	NovaConsoleFiles io()
 	{
@@ -179,11 +188,18 @@ struct Files
 				*text = it->second;
 			return true;
 		};
-		io.write = [this](const std::string &path, const std::string &text, std::string *why) {
+		io.write = [this](const std::string &path, const std::string &text, const std::string *was, std::string *why) {
 			if(!answering)
 				return *why = "connection refused", false;
+			const bool config = path == kNovaConfigPath;
+			if(config && refusals > 0)
+				return --refusals, *why = "not now", false;
+			if(was && *was != (files.count(path) ? files[path] : std::string()))
+				return *why = "changed", false;
 			files[path] = text;
 			++writes;
+			if(config && afterConfig)
+				std::exchange(afterConfig, nullptr)();
 			return true;
 		};
 		io.remove = [this](const std::string &path, std::string *why) {
@@ -227,9 +243,9 @@ struct Setup
 		std::filesystem::remove_all(kept);
 	}
 
-	static int &counter()
+	static std::atomic<int> &counter()
 	{
-		static int n = 0;
+		static std::atomic<int> n{0};
 		return n;
 	}
 
@@ -857,10 +873,22 @@ ORBISLINK_TEST(a_loader_that_does_not_start_nova_is_the_wrong_loader)
 	CHECK(!setup.paired());
 }
 
-ORBISLINK_TEST(a_bridge_started_another_way_asks_for_a_restart)
+ORBISLINK_TEST(a_code_on_the_screen_is_not_waited_for_on_the_loaders_connection)
 {
-	// Rule L3: its code went to some other loader connection; this PC is not
-	// paired with it, so nothing is downloaded or sent.
+	Setup setup;
+	setup.target.codeWaitMs = 60000;
+	FakeLoader loader(setup.target.bridgePort, true, NOVA_SDK_FIXTURES, true);
+	setup.target.loaderPort = loader.port;
+	const auto start = std::chrono::steady_clock::now();
+	CHECK(connectNova(setup.target, "", true, setup.deps()).error == NovaSetupError::NoCode);
+	CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(20));
+	CHECK(!setup.paired());
+}
+
+ORBISLINK_TEST(a_bridge_that_already_runs_is_not_sent_a_second_one)
+{
+	// This PC is not paired with it: that is done by the code on the
+	// console's screen, and nothing is downloaded or sent.
 	Setup setup;
 	nova::mock::MockBridge running(bridgeConfig());
 	CHECK(running.listen("127.0.0.1", setup.target.bridgePort).ok());
@@ -870,6 +898,49 @@ ORBISLINK_TEST(a_bridge_started_another_way_asks_for_a_restart)
 	CHECK(result.error == NovaSetupError::StartedElsewhere);
 	CHECK(setup.github.asked.empty());
 	CHECK_EQ(loader.connections(), 0);
+}
+
+ORBISLINK_TEST(a_nova_another_app_loads_meanwhile_is_not_sent_a_second_one)
+{
+	for(const bool duringDownload : { true, false })
+	{
+		Setup setup;
+		nova::mock::MockBridge other(bridgeConfig());
+		bool loaded = false;
+		const auto load = [&]() { loaded = other.listen("127.0.0.1", setup.target.bridgePort).ok(); };
+		FakeLoader loader(freePort(), true);
+		setup.target.loaderPort = loader.port;
+		NovaSetupDeps deps = setup.deps();
+		if(duringDownload)
+			deps.release.download = [&](const std::string &url, size_t maxBytes) {
+				if(url.compare(url.size() - 4, 4, ".elf") == 0)
+					load();
+				return setup.github.answer(url, maxBytes);
+			};
+		else
+			setup.console.afterConfig = load;
+		CHECK(connectNova(setup.target, "", true, deps).error == NovaSetupError::StartedElsewhere);
+		CHECK(loaded);
+		CHECK_EQ(loader.connections(), 0);
+		if(duringDownload)
+			CHECK_EQ(setup.console.writes, 0);
+	}
+}
+
+ORBISLINK_TEST(a_nova_busy_pairing_another_app_gives_no_code_and_has_not_refused_this_pc)
+{
+	Setup setup;
+	FakeLoader loader(setup.target.bridgePort, true);
+	setup.target.loaderPort = loader.port;
+	NovaLink tv;
+	NovaSetupDeps deps = setup.deps();
+	deps.stage = [&](NovaSetupStage stage) {
+		if(stage == NovaSetupStage::Pairing)
+			CHECK(tv.beginPairing("127.0.0.1", setup.target.bridgePort, "OrbisLink TV").ok);
+	};
+	const NovaSetupResult result = connectNova(setup.target, "", true, deps);
+	CHECK(result.detail.find("CONFLICT") != std::string::npos);
+	CHECK(result.error == NovaSetupError::NoCode); // not Pairing, whose advice removes every app's pairing
 }
 
 ORBISLINK_TEST(an_older_bridge_than_the_release_is_an_old_elf)
@@ -1009,6 +1080,267 @@ ORBISLINK_TEST(remove_nova_needs_confirmation_then_forgets_everything)
 	CHECK(!setup.paired());
 }
 
+// What the person had set, and what turning the LAN access off makes of it (the write every one of these does).
+const std::string kMine = "{\"schema_version\": 2, \"bridge\": {\"lan_enabled\": true, \"port\": 7711}, \"mine\": 1}";
+const nlohmann::json kMineLanOff = nlohmann::json::parse(R"({"schema_version":2,"bridge":{"lan_enabled":false,"port":7711},"mine":1})");
+
+ORBISLINK_TEST(config_is_made_again_from_its_backup_and_shared_with_other_apps)
+{
+	const auto turnLanOff = [](Setup &setup) { return removeNova(setup.target, true, setup.deps()); };
+	// Refused for a moment, then for good: tried again, and left as it was.
+	Setup refused;
+	refused.console.files[kNovaConfigPath] = kMine;
+	refused.console.refusals = 2;
+	CHECK(turnLanOff(refused).ok() && configOf(refused.console) == kMineLanOff);
+	refused.console.files[kNovaConfigPath] = kMine;
+	refused.console.refusals = 4;
+	CHECK(turnLanOff(refused).error == NovaSetupError::Files);
+	CHECK_EQ(refused.console.files[kNovaConfigPath], kMine);
+
+	// Missing or empty, which is how a change that stopped halfway leaves it: the backup is the file, and is kept.
+	for(const bool empty : { false, true })
+	{
+		Setup lost;
+		lost.console.files[kNovaConfigBackupPath] = kMine;
+		if(empty)
+			lost.console.files[kNovaConfigPath] = "";
+		CHECK(turnLanOff(lost).ok() && configOf(lost.console) == kMineLanOff);
+		CHECK_EQ(lost.console.files[kNovaConfigBackupPath], kMine);
+	}
+	// A backup that is not whole is no file.
+	Setup bad;
+	bad.console.files[kNovaConfigBackupPath] = kMine.substr(0, 20);
+	CHECK(turnLanOff(bad).ok());
+	CHECK(configOf(bad.console) == nlohmann::json::parse(R"({"schema_version":2,"bridge":{"lan_enabled":false}})"));
+
+	// Another app wrote its own right after: both stay.
+	Setup shared;
+	shared.console.files[kNovaConfigPath] = kMine;
+	shared.console.afterConfig = [&shared]() {
+		shared.console.files[kNovaConfigPath] = "{\"schema_version\": 2, \"bridge\": {\"lan_enabled\": true}, \"features\": {\"notify\": true}}";
+	};
+	CHECK_EQ(turnLanOff(shared).detail, std::string());
+	CHECK(configOf(shared.console)["features"]["notify"] == true && configOf(shared.console)["bridge"]["lan_enabled"] == false);
+}
+
+// The same over a real FTP connection (to a fake server).
+struct FtpConsole
+{
+	test::FakeFtpServer ftp;
+	Setup setup;
+
+	FtpConsole()
+	{
+		ftp.start();
+		ftp.makeFolder("/data/nova");
+		ftp.putFile(kNovaConfigPath, kMine);
+	}
+	NovaSetupError turnLanOff()
+	{
+		NovaSetupDeps deps = setup.deps();
+		deps.files = novaFtpFiles("127.0.0.1", ftp.port());
+		return removeNova(setup.target, true, deps).error;
+	}
+	nlohmann::json json(const char *path) const { return nlohmann::json::parse(ftp.file(path), nullptr, false); }
+	// What the person had is whole on the console, in one of the two.
+	bool kept() const { return ftp.file(kNovaConfigPath) == kMine || ftp.file(kNovaConfigBackupPath) == kMine; }
+};
+
+ORBISLINK_TEST(config_survives_a_connection_lost_at_every_single_command)
+{
+	std::mutex mutex;
+	std::string lost;
+	for(const bool noRenameOver : { false, true })
+	{
+		std::atomic<bool> reached { true }; // the cut: false once the whole change took fewer commands
+		for(int first = 0; reached; first += 32)
+		{
+			std::vector<std::thread> batch;
+			for(int cut = first; cut < first + 32; ++cut)
+				batch.emplace_back([&, cut]() {
+					FtpConsole console;
+					const auto commands = std::make_shared<std::atomic<int>>(0);
+					test::FakeFtpServer::Faults faults;
+					faults.noRenameOver = noRenameOver;
+					faults.instead = [commands, cut](const std::string &) { return std::string((*commands)++ < cut ? "" : "close"); };
+					console.ftp.setFaults(faults);
+					console.turnLanOff();
+					if(*commands <= cut)
+						reached = false;
+					bool fine = console.kept();
+					// It answers again: the next press ends it, and one more changes nothing.
+					faults.instead = nullptr;
+					console.ftp.setFaults(faults);
+					for(int press = 0; press < 2; ++press)
+						fine = console.turnLanOff() == NovaSetupError::None && console.json(kNovaConfigPath) == kMineLanOff && console.kept()
+							&& fine;
+					if(fine)
+						return;
+					std::lock_guard<std::mutex> lock(mutex);
+					lost += (noRenameOver ? "no rename over a file, command " : "command ") + std::to_string(cut) + "; ";
+				});
+			for(std::thread &one : batch)
+				one.join();
+			if(first > 400)
+				break;
+		}
+		CHECK(!reached);
+	}
+	CHECK_EQ(lost, std::string());
+}
+
+ORBISLINK_TEST(config_survives_full_disks_and_a_server_that_does_not_tell)
+{
+	// The console's disk fills up, and the server says it took everything.
+	for(const bool noSize : { false, true })
+		for(const int64_t room : { 0, 20, 60, 90, 120, 150 })
+		{
+			FtpConsole console;
+			test::FakeFtpServer::Faults faults;
+			faults.noSize = noSize;
+			faults.saysDone = true;
+			faults.fullAfter = room;
+			console.ftp.setFaults(faults);
+			CHECK(console.turnLanOff() == NovaSetupError::Files);
+			CHECK_EQ(console.ftp.file(kNovaConfigPath), kMine);
+			const std::string backup = console.ftp.file(kNovaConfigBackupPath);
+			CHECK(backup.empty() || backup == kMine);
+			console.ftp.setFaults({});
+			CHECK(console.turnLanOff() == NovaSetupError::None && console.json(kNovaConfigPath) == kMineLanOff && console.kept());
+		}
+
+	// This PC's disk is full: nothing is read as empty, and nothing empty is sent.
+	for(const bool noSize : { false, true })
+	{
+		FtpConsole console;
+		test::FakeFtpServer::Faults faults;
+		faults.noSize = noSize;
+		console.ftp.setFaults(faults);
+		const NovaConsoleFiles files = novaFtpFiles("127.0.0.1", console.ftp.port());
+		std::string text, why;
+		bool exists = false;
+		const auto ignored = std::signal(SIGXFSZ, SIG_IGN);
+		rlimit was {};
+		getrlimit(RLIMIT_FSIZE, &was);
+		rlimit full = was;
+		full.rlim_cur = 0;
+		setrlimit(RLIMIT_FSIZE, &full);
+		const bool read = files.read(kNovaConfigPath, &text, &exists, &why);
+		const bool written = files.write(kNovaConfigPath, "{}", nullptr, &why);
+		const NovaSetupError error = console.turnLanOff();
+		setrlimit(RLIMIT_FSIZE, &was);
+		std::signal(SIGXFSZ, ignored);
+		CHECK(!read && !written);
+		CHECK(error == NovaSetupError::Files); // the console did answer
+		CHECK_EQ(console.ftp.count("STOR"), 0);
+		CHECK_EQ(console.ftp.file(kNovaConfigPath), kMine);
+	}
+}
+
+ORBISLINK_TEST(config_changed_by_another_app_before_ours_takes_its_place_is_merged)
+{
+	const std::string theirs = "{\"schema_version\":2,\"bridge\":{\"lan_enabled\":true},\"features\":{\"notify\":true}}";
+	FtpConsole console;
+	const auto uploads = std::make_shared<std::atomic<int>>(0);
+	test::FakeFtpServer::Faults faults;
+	faults.instead = [&, uploads](const std::string &line) {
+		if(line == "STOR config.json.orbislink-new" && (*uploads)++ == 0)
+			console.ftp.putFile(kNovaConfigPath, theirs);
+		return std::string();
+	};
+	console.ftp.setFaults(faults);
+	CHECK(console.turnLanOff() == NovaSetupError::None);
+	nlohmann::json expected = nlohmann::json::parse(theirs);
+	expected["bridge"]["lan_enabled"] = false;
+	CHECK(console.json(kNovaConfigPath) == expected);
+	CHECK_EQ(console.ftp.file(kNovaConfigBackupPath), theirs);
+
+	// Refused once, and a listing that leaves it out: not taken for a console with none.
+	FtpConsole hidden;
+	const auto reads = std::make_shared<std::atomic<int>>(0);
+	faults = {};
+	faults.hidden = "config.json";
+	faults.instead = [reads](const std::string &line) {
+		return std::string(line == "RETR config.json" && (*reads)++ == 0 ? "550 not now" : "");
+	};
+	hidden.ftp.setFaults(faults);
+	CHECK(hidden.turnLanOff() == NovaSetupError::None);
+	CHECK(*reads > 1);
+	CHECK(hidden.json(kNovaConfigPath) == kMineLanOff && hidden.kept());
+}
+
+// A read that ends at once with a 226, from a server that does not say the size: the listing does.
+ORBISLINK_TEST(config_that_comes_empty_is_believed_only_when_it_is_listed_empty)
+{
+	FtpConsole console;
+	console.ftp.putFile(kNovaConfigBackupPath, "{\"schema_version\": 2, \"old\": true}");
+	test::FakeFtpServer::Faults faults;
+	faults.noSize = true;
+	faults.emptyReads = "config.json";
+	console.ftp.setFaults(faults);
+	CHECK(console.turnLanOff() == NovaSetupError::Files);
+	CHECK_EQ(console.ftp.file(kNovaConfigPath), kMine);
+	faults.emptyReads.clear();
+	console.ftp.setFaults(faults);
+	console.ftp.putFile(kNovaConfigPath, "");
+	CHECK(console.turnLanOff() == NovaSetupError::None && console.json(kNovaConfigPath)["old"] == true);
+}
+
+ORBISLINK_TEST(a_file_on_the_console_is_replaced_whole_and_never_taken_for_missing)
+{
+	const std::string before = "{\"schema_version\": 2, \"bridge\": {\"port\": 7711}}";
+	test::FakeFtpServer ftp;
+	CHECK(ftp.start());
+	ftp.makeFolder("/data");
+	const NovaConsoleFiles files = novaFtpFiles("127.0.0.1", ftp.port());
+	std::string text, why;
+	bool exists = true;
+	// No /data/nova yet, then no file in it: both are "none".
+	CHECK(files.read(kNovaConfigPath, &text, &exists, &why) && !exists);
+	CHECK(files.remove(kNovaDevicesPath, &why));
+	CHECK(files.write(kNovaConfigPath, before, nullptr, &why));
+	CHECK_EQ(ftp.file(kNovaConfigPath), before);
+	CHECK(files.read(kNovaDevicesPath, &text, &exists, &why) && !exists && text.empty());
+	CHECK(files.read(kNovaConfigPath, &text, &exists, &why) && exists && text == before);
+
+	// Replaced by its name, never opened for writing; with a server that does not rename over a file too.
+	test::FakeFtpServer::Faults faults;
+	for(const bool noRenameOver : { false, true })
+	{
+		faults.noRenameOver = noRenameOver;
+		ftp.setFaults(faults);
+		if(noRenameOver) // left by a run that stopped halfway
+			ftp.putFile(std::string(kNovaConfigPath) + ".orbislink-old", "old");
+		CHECK(files.write(kNovaConfigPath, before + "\n", nullptr, &why));
+		CHECK_EQ(ftp.file(kNovaConfigPath), before + "\n");
+		CHECK(files.write(kNovaConfigPath, before, nullptr, &why));
+		CHECK_EQ(ftp.under("/data/nova").size(), size_t(1));
+	}
+	CHECK_EQ(ftp.count("STOR config.json.orbislink-new"), 5);
+	CHECK_EQ(ftp.count("STOR"), 5);
+	// No room: the file there is untouched and nothing is left beside it.
+	faults = {};
+	faults.fullAfter = 5;
+	ftp.setFaults(faults);
+	CHECK(!files.write(kNovaConfigPath, before + "\n", nullptr, &why) && !why.empty());
+	CHECK_EQ(ftp.file(kNovaConfigPath), before);
+	CHECK_EQ(ftp.under("/data/nova").size(), size_t(1));
+
+	// Listings that fail or leave it out, and a read that fails: never "none".
+	faults = {};
+	faults.hidden = "config.json";
+	ftp.setFaults(faults);
+	CHECK(files.read(kNovaConfigPath, &text, &exists, &why) && exists && text == before);
+	faults.brokenList = "/data/nova";
+	ftp.setFaults(faults);
+	CHECK(files.read(kNovaConfigPath, &text, &exists, &why) && exists && text == before);
+	CHECK(!files.read(kNovaDevicesPath, &text, &exists, &why)); // may be there
+	faults = {};
+	faults.brokenRead = true;
+	ftp.setFaults(faults);
+	CHECK(!files.read(kNovaConfigPath, &text, &exists, &why) && text.empty());
+}
+
 ORBISLINK_TEST(merging_the_lan_setting)
 {
 	std::string merged, why;
@@ -1020,6 +1352,15 @@ ORBISLINK_TEST(merging_the_lan_setting)
 	CHECK(!mergeNovaLanSetting("{\"schema_version\":3}", true, &merged, &why));
 	CHECK(!mergeNovaLanSetting("{\"schema_version\":2,\"bridge\":true}", true, &merged, &why));
 	CHECK(!mergeNovaLanSetting("{\"schema_version\":2,\"error_code\":0x10}", true, &merged, &why)); // not JSON
+	// A number no program can hold, alone or in a list, is refused too, never written back as something else.
+	for(const char *number : { "1e999", "-1e999" })
+		for(const char *place : { "%s", "[%s]", "{\"y\":[0,%s]}" })
+		{
+			std::string value = place;
+			value.replace(value.find("%s"), 2, number);
+			CHECK(!mergeNovaLanSetting("{\"schema_version\":2,\"x\":" + value + "}", true, &merged, &why));
+			CHECK(why.find("left as it is") != std::string::npos);
+		}
 	CHECK(mergeNovaLanSetting("{\"schema_version\":2,\"telemetry\":{\"poll_interval_ms\":500}}", true, &merged, &why));
 	CHECK(nlohmann::json::parse(merged)["telemetry"]["poll_interval_ms"] == 500);
 }

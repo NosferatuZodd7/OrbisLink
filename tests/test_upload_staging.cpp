@@ -258,4 +258,20 @@ ORBISLINK_TEST(a_game_folder_already_there_is_never_written_over)
 	CHECK(rig.server.file("/data/homebrew/Jogo/eboot.bin") == "old");
 }
 
+#ifdef __linux__
+// A file this small waits in the buffer until it is closed: the disk being full shows only then.
+ORBISLINK_TEST(a_download_with_no_room_for_it_here_is_a_failure)
+{
+	test::FakeFtpServer server;
+	CHECK(server.start());
+	server.putFile("/small.json", "{}");
+	FtpClient::Config config;
+	config.host = "127.0.0.1";
+	config.port = server.port();
+	config.maxRetries = 1;
+	FtpClient ftp(config);
+	CHECK(!ftp.download("/small.json", "/dev/full").ok);
+}
+#endif
+
 TEST_MAIN()

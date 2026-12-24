@@ -16,6 +16,7 @@
 #include <cctype>
 #include <chrono>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -40,9 +41,16 @@ public:
 	{
 		bool noSize = false;       // SIZE answered "502 not implemented"
 		std::string refusedName;   // STOR/APPE of a file of that name: 550
+		// What to answer to that command line instead of doing it: "" goes on, "close" hangs up. Runs on the server's threads.
+		std::function<std::string(const std::string &line)> instead;
+		bool saysDone = false;     // when full, 226 all the same
 		int64_t fullAfter = -1;    // once this many bytes were taken: 552
 		int blockDelayMs = 0;      // a pause after each block received
 		bool brokenRead = false;   // RETR of a file that is there: 451
+		std::string emptyReads;    // RETR of a file of that name sends nothing, with a 226
+		std::string brokenList;    // LIST of that folder: 451
+		std::string hidden;        // a name LIST leaves out: its data ended early, with a 226
+		bool noRenameOver = false; // RNTO over a file that is there: 550
 		bool machine = false;      // offers MLSD, and is then asked it instead of LIST
 		bool strangeMachine = false; // its MLSD answer has a line that is not one
 		// ftpsrv lists with stat(): a link to a folder is a folder like any
@@ -71,8 +79,9 @@ public:
 	}
 	~FakeFtpServer() { stop(); }
 
-	bool start()
+	bool start(const char *address = "127.0.0.1")
 	{
+		address_ = address;
 		listen_ = listenOn(&port_);
 		if(listen_ == ORBISLINK_INVALID_SOCKET)
 			return false;
@@ -193,7 +202,7 @@ public:
 	int64_t received() const { return received_.load(); }
 
 private:
-	static socket_t listenOn(uint16_t *port)
+	socket_t listenOn(uint16_t *port)
 	{
 		socket_t sock = socket(AF_INET, SOCK_STREAM, 0);
 		if(sock == ORBISLINK_INVALID_SOCKET)
@@ -201,7 +210,7 @@ private:
 		struct sockaddr_in addr {};
 		addr.sin_family = AF_INET;
 		addr.sin_port = 0;
-		inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+		inet_pton(AF_INET, address_, &addr.sin_addr);
 		if(bind(sock, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0 || ::listen(sock, 4) != 0)
 		{
 			closeSocketHandle(sock);
@@ -213,7 +222,7 @@ private:
 		return sock;
 	}
 
-	static void wake(uint16_t port)
+	void wake(uint16_t port)
 	{
 		socket_t waker = socket(AF_INET, SOCK_STREAM, 0);
 		if(waker == ORBISLINK_INVALID_SOCKET)
@@ -221,7 +230,7 @@ private:
 		struct sockaddr_in addr {};
 		addr.sin_family = AF_INET;
 		addr.sin_port = htons(port);
-		inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+		inet_pton(AF_INET, address_, &addr.sin_addr);
 		connect(waker, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr));
 		closeSocketHandle(waker);
 	}
@@ -400,7 +409,16 @@ private:
 				std::lock_guard<std::mutex> lock(mutex_);
 				return folder ? folders_.count(where) > 0 : files_.count(where) > 0;
 			};
-			if(verb == "USER")
+			const std::string instead = faults.instead ? faults.instead(line) : std::string();
+			if(!instead.empty())
+			{
+				open = instead != "close";
+				if(open)
+					reply(client, instead);
+				closeSocketHandle(passive);
+				passive = ORBISLINK_INVALID_SOCKET;
+			}
+			else if(verb == "USER")
 				reply(client, "331 any password");
 			else if(verb == "PASS")
 				reply(client, "230 in");
@@ -507,7 +525,7 @@ private:
 					}
 				}
 				closeSocketHandle(data);
-				reply(client, full ? "552 disk full" : "226 done");
+				reply(client, full && !faults.saysDone ? "552 disk full" : "226 done");
 			}
 			else if(verb == "RETR")
 			{
@@ -533,13 +551,21 @@ private:
 				socket_t data = acceptData(passive);
 				closeSocketHandle(passive);
 				passive = ORBISLINK_INVALID_SOCKET;
-				send(data, bytes.data(), static_cast<int>(bytes.size()), kFtpSendFlags);
+				if(faults.emptyReads.empty() || path.substr(path.find_last_of('/') + 1) != faults.emptyReads)
+					send(data, bytes.data(), static_cast<int>(bytes.size()), kFtpSendFlags);
 				closeSocketHandle(data);
 				reply(client, "226 done");
 			}
 			else if(verb == "LIST" || verb == "NLST" || (verb == "MLSD" && faults.machine))
 			{
 				const std::string folder = argument.empty() || argument[0] == '-' ? cwd : path;
+				if(!faults.brokenList.empty() && folder == faults.brokenList)
+				{
+					reply(client, "451 read error");
+					closeSocketHandle(passive);
+					passive = ORBISLINK_INVALID_SOCKET;
+					continue;
+				}
 				reply(client, "150 here it comes");
 				socket_t data = acceptData(passive);
 				closeSocketHandle(passive);
@@ -553,6 +579,8 @@ private:
 							|| other.find('/', prefix.size()) != std::string::npos)
 							return;
 						const std::string name = other.substr(prefix.size());
+						if(!faults.hidden.empty() && name == faults.hidden)
+							return;
 						if(verb == "MLSD")
 							listing += std::string("type=") + (type == 'd' ? "dir" : type == 'l' ? "OS.unix=slink" : "file")
 								+ ";size=" + std::to_string(size) + ";modify=20260101000000;UNIX.mode=0755; " + name;
@@ -597,6 +625,7 @@ private:
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
 				if(renameFrom.empty() || folders_.count(path) || !folders_.count(parentOf(path))
+					|| (faults.noRenameOver && files_.count(path))
 					|| (faults.disks && diskOf(renameFrom) != diskOf(path)))
 					reply(client, "550 cannot rename");
 				else
@@ -677,6 +706,7 @@ private:
 	}
 
 	socket_t listen_ = ORBISLINK_INVALID_SOCKET;
+	const char *address_ = "127.0.0.1";
 	uint16_t port_ = 0;
 	std::atomic<bool> running_ { false };
 	std::atomic<int64_t> received_ { 0 };

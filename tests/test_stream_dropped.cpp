@@ -18,6 +18,10 @@
 #include <csignal>
 #include <thread>
 
+#ifndef MSG_NOSIGNAL
+#define MSG_NOSIGNAL 0 // macOS has none
+#endif
+
 using namespace orbislink;
 
 namespace {

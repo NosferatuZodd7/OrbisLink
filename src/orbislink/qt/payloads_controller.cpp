@@ -820,8 +820,8 @@ void PayloadsController::refreshCatalog()
 				: !why.empty() ? why
 				: "its SHA256SUMS: " + status(checksums);
 			logInfo("Payloads: " + std::string(tool->name) + "'s release could not be used (" + what + ").");
-			notes << tr("%1 is not offered: its release could not be checked (%2).")
-						 .arg(QString::fromLatin1(tool->name), QString::fromStdString(what));
+			notes << tr("%1 is not offered: its release could not be checked. The log says why.")
+						 .arg(QString::fromLatin1(tool->name));
 		}
 #endif
 		if(cancel->load())

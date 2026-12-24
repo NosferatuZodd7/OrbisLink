@@ -104,8 +104,8 @@ Commands:
                                        With --ftp it uploads over FTP instead of installing;
                                        add --install-after-upload to do both.
   nova-pair --host <ip>                Pairs this PC with the console's NOVA Bridge: type
-                                       the 6-digit code the NOVA Runtime prints (in the
-                                       output of the tool that loaded it) here (stdin).
+                                       here (stdin) the 6-digit code on the console's
+                                       screen, or in the output of the tool that loaded it.
   nova-status --host <ip>              Logs in to the NOVA Bridge with the stored pairing
                                        and lists its capabilities.
                                        (Both only in builds with ORBISLINK_WITH_NOVA.)
@@ -348,7 +348,8 @@ int commandNovaPair(const Options &options)
 	// The console may allow a few tries with the same pairing.
 	for(int attempt = 0; attempt < 3; ++attempt)
 	{
-		std::cout << "Enter the 6-digit code printed by the NOVA Runtime (in the output of the tool you used to load it): " << std::flush;
+		std::cout << "Enter the 6-digit code "
+				  << (link.codeOnScreen() ? "on the console's screen: " : "in the output of the tool you used to load NOVA: ") << std::flush;
 		std::string code;
 		if(!std::getline(std::cin, code))
 			return 1;

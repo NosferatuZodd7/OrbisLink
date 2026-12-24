@@ -74,7 +74,8 @@ with the same seeded random numbers).
   also stands still, on the frame it was showing, while Remote Play streams
   and while the window is minimised or hidden. The app has no power-saving
   or reduced-motion setting of its own and Qt does not report the system's,
-  so neither is followed yet.
+  so neither is followed yet. The *NOVA* card's numbers follow this one: they
+  move only with **On**.
 - **Contrast**: the window's pane is a veil of the palette's darkest colour
   at 0.82, so text keeps at least 4.5:1 even over the brightest pixel the
   scene ever draws (the satellites' white cores): text 7.35:1 (Graphite) and
@@ -357,7 +358,7 @@ the console goes back to a game or the home screen (PS button).
 console in use) puts the NOVA Runtime on a console whose jailbreak is
 running and pairs this PC with it. Like sending a registration to a TV, it is
 only in the testing builds (`-DORBISLINK_WITH_NOVA=ON`), not in the stable
-releases, and it has not yet been tried on a console.
+releases. It has been tried on one PS4; not on a PS5.
 
 The app downloads NOVA-HEN's newest test version for the console's type (PS4
 or PS5, never the other's) from `github.com/NosferatuZodd7/NOVA-HEN`'s
@@ -383,6 +384,12 @@ with the saved pairing, without internet. **Connect NOVA** gets the newest
 version; it uses the kept one only when GitHub cannot be reached, and says
 which version that is.
 
+**NOVA already running**, sent by another PC or by OrbisLink TV: nothing is sent
+again. **Connect NOVA** goes straight to the pairing, as **Pair with NOVA…** does:
+type the 6-digit code that appears on the console's screen (NOVA v0.1.0-dev.3 or
+newer; with an older one, restart the console and connect NOVA from this app). The apps then use the same NOVA at
+the same time, and forgetting one leaves the others paired.
+
 **To update NOVA**, restart the console first, run the jailbreak again, then
 **Connect NOVA**. While a NOVA is running, **Connect NOVA** only logs in to it:
 an older one stays as it is, and nothing is downloaded or sent.
@@ -395,8 +402,18 @@ file that is not an ELF is refused).
 
 Once paired, the *NOVA* card shows the free space of the console's internal
 disk, the external one and the USB drives plugged in. It is read as the card
-opens, with **Check again**, and once a minute while it is open; a disk that
-could not be read says so instead of showing an old number.
+opens, with **Check again**, and every 5 seconds while it is on the screen; the
+numbers change in place, and a USB drive's line comes and goes with the drive
+(without movement when the background is set to stand still). A number is never
+older than 15 seconds: after that a disk that cannot be read says so. The row
+*Free space* of the console's status shows the same numbers, with *Said by NOVA*.
+
+On a PS4, a note stands beside the internal disk's number:
+
+- The PS4's storage screen does not count the files in /data, so it may show more
+  free space.
+- In Portuguese: O ecrã de armazenamento da PS4 não conta os ficheiros em /data,
+  por isso pode mostrar mais espaço livre.
 
 **Tell me on the console's screen…** shows a short notice on the TV when a
 transfer or an install made by this app ends. It is off until you turn it on,
@@ -407,13 +424,16 @@ was sent, not that it was seen.
 
 Turning it on needs a new pairing, because the first one did not ask for that
 permission. The app explains it before, and the pairing you have goes on working
-if you change your mind. A NOVA that is already running cannot give a new code:
-restart the console, run the jailbreak, and turn the switch on while the card
-says that NOVA does not answer.
+if you change your mind. A NOVA that is already running shows the new code on the
+console's screen (NOVA v0.1.0-dev.3 or newer). An older one cannot: restart the
+console, run the jailbreak, and turn the switch on while the card says that NOVA
+does not answer.
 
 Both are off in NOVA itself until its settings file turns them on, and an older
-NOVA has neither; the card says which it is. Neither has been tried on a
-console: they need a hardware test.
+NOVA has neither; the card says which it is. Both have been tried on one PS4
+(nexHEN 1.10 build 75, OrbisLink v1.4.5-dev.173, NOVA v0.1.0-dev.2); not on a PS5.
+"Install finished." and the free space after a file is deleted have not been seen
+there yet.
 
 ### Sending a registration to a TV
 

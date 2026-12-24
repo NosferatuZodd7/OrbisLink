@@ -93,6 +93,8 @@ void NovaLink::close()
 
 bool NovaLink::pairing() const { return impl_->pairing; }
 
+bool NovaLink::codeOnScreen() const { return impl_->pairing && impl_->ticket.code_shown_on == "screen"; }
+
 NovaLinkResult NovaLink::beginPairing(const std::string &host, uint16_t port, const std::string &clientName,
 	int timeoutMs, bool notices)
 {
@@ -124,7 +126,8 @@ NovaLinkResult NovaLink::beginPairing(const std::string &host, uint16_t port, co
 	impl_->clientName = clientName;
 	impl_->timeoutMs = timeoutMs;
 	impl_->pairing = true;
-	logInfo("NOVA Bridge: pairing started with " + host + ":" + std::to_string(port) + "; the NOVA Runtime prints a code.");
+	logInfo("NOVA Bridge: pairing started with " + host + ":" + std::to_string(port)
+		+ (codeOnScreen() ? "; the code is on the console's screen." : "; the NOVA Runtime prints a code."));
 	return success();
 }
 
@@ -176,7 +179,7 @@ NovaLinkResult NovaLink::open(const std::string &host, uint16_t port, const Nova
 	const nova::Result<void> connected = impl_->client->connect(connection);
 	if(!connected)
 	{
-		NovaLinkResult result = failure(std::string(nova::protocol::to_string(connected.code())), connected.error().message);
+		NovaLinkResult result = failure(connected);
 		close();
 		return result;
 	}
@@ -248,14 +251,22 @@ NovaLinkResult NovaLink::openFor(const char *capability, const std::string &host
 NovaLinkResult NovaLink::readDisks(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 	const provider::NovaIdentity &known, std::vector<NovaDisk> *out, int timeoutMs)
 {
-	const NovaLinkResult opened = openFor("storage.space", host, port, credential, known, timeoutMs);
-	if(opened.ok)
+	out->clear();
+	NovaLinkResult result = success();
+	if(!impl_->client || impl_->client->state() != nova::ConnectionState::Authenticated)
+		result = openFor("storage.space", host, port, credential, known, timeoutMs);
+	if(result.ok)
 	{
 		// All at once: a drive that hangs costs its own 2 s, not every other disk's.
 		std::vector<nova::Future<nova::DiskSpace>> answers;
 		for(const std::string_view disk : nova::protocol::kDiskNames)
 			answers.push_back(impl_->client->storage().get_space(std::string(disk)));
-		out->clear();
+		// The connection's failures, not a disk's: none of the answers still due will come.
+		const auto lost = [](nova::ErrorCode code) {
+			return code == nova::ErrorCode::TransportError || code == nova::ErrorCode::SessionExpired;
+		};
+		NovaLinkResult late = success();
+		bool answered = false;
 		for(size_t i = 0; i < answers.size(); ++i)
 		{
 			NovaDisk disk;
@@ -270,12 +281,25 @@ NovaLinkResult NovaLink::readDisks(const std::string &host, uint16_t port, const
 			else if(space)
 				disk.state = NovaDisk::State::Absent;
 			else
-				logWarning("NOVA Bridge: free space of " + disk.name + ": " + space.error().message);
+			{
+				disk.error = space.error().message;
+				NovaLinkResult &whole = lost(space.code()) ? result : late;
+				if(whole.ok)
+					whole = failure(space);
+			}
+			answered = answered || space || !(lost(space.code()) || space.code() == nova::ErrorCode::DeadlineExceeded);
 			out->push_back(disk);
 		}
+		if(!answered)
+		{
+			out->clear();
+			if(result.ok)
+				result = late;
+		}
 	}
-	close();
-	return opened;
+	if(!result.ok)
+		close();
+	return result;
 }
 
 const char *novaNoticeText(NovaNotice notice, bool portuguese)

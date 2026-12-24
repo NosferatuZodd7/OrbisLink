@@ -9,13 +9,16 @@ Rectangle {
     id: row
     // A file's line (an icon, its name, its size) instead of a card.
     property bool compact: false
+    // A fact's line (its name and, from this x on, what is said of it) instead.
+    property real valueX: 0
+    readonly property bool plate: !compact && valueX === 0
     // Rows one under the other start their shine a little apart.
     property int delay: 0
 
     implicitHeight: compact ? 34 : 60
-    radius: compact ? 8 : Theme.radiusSmall + 2
-    color: compact ? "transparent" : Theme.alpha(Theme.ink, Theme.light ? 0.025 : 0.03)
-    border.width: compact ? 0 : 1
+    radius: plate ? Theme.radiusSmall + 2 : 8
+    color: plate ? Theme.alpha(Theme.ink, Theme.light ? 0.025 : 0.03) : "transparent"
+    border.width: plate ? 1 : 0
     border.color: Theme.glassEdge
     clip: true
 
@@ -23,18 +26,26 @@ Rectangle {
     readonly property color block: Theme.alpha(Theme.ink, Theme.light ? 0.08 : 0.07)
 
     Rectangle {
-        visible: !row.compact
+        visible: row.plate
         x: 12; anchors.verticalCenter: parent.verticalCenter; width: 40; height: 40; radius: 10; color: row.block
     }
-    Rectangle { visible: !row.compact; x: 66; y: 16; width: parent.width * 0.32; height: 12; radius: 6; color: row.block }
-    Rectangle { visible: !row.compact; x: 66; y: 35; width: parent.width * 0.2; height: 9; radius: 4.5; color: row.block }
+    Rectangle { visible: row.plate; x: 66; y: 16; width: parent.width * 0.32; height: 12; radius: 6; color: row.block }
+    Rectangle { visible: row.plate; x: 66; y: 35; width: parent.width * 0.2; height: 9; radius: 4.5; color: row.block }
     Rectangle {
-        visible: !row.compact
+        visible: row.plate
         anchors.right: parent.right
         anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
         width: 96; height: 28; radius: 14
         color: row.block
+    }
+    Rectangle {
+        visible: row.valueX > 0
+        x: 17; anchors.verticalCenter: parent.verticalCenter; width: 78; height: 9; radius: 4.5; color: row.block
+    }
+    Rectangle {
+        visible: row.valueX > 0
+        x: row.valueX; anchors.verticalCenter: parent.verticalCenter; width: 158; height: 9; radius: 4.5; color: row.block
     }
     // Compact: the icon, the name, the size.
     Rectangle {
