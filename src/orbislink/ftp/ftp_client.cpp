@@ -1025,6 +1025,8 @@ FtpResult FtpClient::downloadOnce(const std::string &path, const std::string &lo
 		*restRefused = true;
 	if(code != CURLE_OK)
 		return readFailure(code, errorBuffer);
+	if(!output) // the last bytes wait in the buffer until close(): this disk had no room for them
+		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "Could not write to the file")) + ": " + localPath);
 	return FtpResult::success();
 }
 
