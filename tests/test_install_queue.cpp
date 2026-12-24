@@ -627,6 +627,41 @@ ORBISLINK_TEST(an_install_without_progress_is_followed_by_what_the_pc_serves)
 	server.stop();
 }
 
+// It may be busy with another package: the firewall is not blamed as if it were
+// known, and the package is still there when the console asks for it.
+ORBISLINK_TEST(an_install_not_asked_for_yet_keeps_its_address)
+{
+	PkgFile game("waiting-game.pkg", gameOptions("CUSA00018", "Waiting Game"));
+
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+
+	FakeInstaller installer;
+	installer.onlyStarts.store(true);
+	InstallQueue::Dependencies deps;
+	deps.httpServer = &server;
+	deps.installer = &installer;
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+
+	InstallQueue queue(deps, settings, fastTuning());
+	const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+	queue.start();
+	QueueTask task;
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.isTerminal(); }));
+	CHECK(task.state == TaskState::Error);
+	CHECK_EQ(task.message.find("The console's installer took the package but has not asked"), static_cast<size_t>(0));
+	const HttpResponse taken = HttpClient(4000).get(installer.lastUrls.at(0));
+	CHECK_EQ(taken.status, 200);
+	CHECK_EQ(static_cast<int64_t>(taken.body.size()), fileSize(game.path));
+	queue.stop();
+	server.stop();
+}
+
 ORBISLINK_TEST(installs_a_package_already_on_the_console)
 {
 	PkgOptions options = gameOptions("CUSA00017", "On The Console");

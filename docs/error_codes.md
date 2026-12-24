@@ -105,7 +105,7 @@ These do not come from the console; they are produced locally:
 | FTP port closed | FTP unavailable — check that GoldHEN is loaded and FTP is enabled. |
 | Port 12800 closed | Remote installer unavailable. Open Remote Package Installer on the console. |
 | Task created but 0 bytes served after 20 s | The console could not download from the PC. Check the Windows firewall and that both are on the same network. |
-| Install taken with no task to follow (nexHEN) but 0 bytes served after 20 s | The console's installer took the package but has not asked this PC for it yet: it may be busy with another. Keep the app open and see the console. If it never starts, check the Windows firewall. |
+| Install taken with no task to follow (nexHEN, etaHEN's DPI v2) but 0 bytes served after 20 s | The console's installer took the package but has not asked this PC for it yet: it may be busy with another. Keep the app open and see the console. If it never starts, check the Windows firewall. |
 | Invalid pkg magic | Not a valid PS4 pkg. |
 | Already installed | Already on the console — skipped. |
 | Writing to a protected area | Protected system area: turn on Advanced mode in the settings. |

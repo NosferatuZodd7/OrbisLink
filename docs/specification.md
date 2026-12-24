@@ -129,10 +129,14 @@ install is then followed by the bytes the local HTTP server has served.
 
 So is an install answered `{"status":"success"}` with no `task_id`, as nexHEN's
 package server does (`POST /api/install`, of which it reads the first address
-only; the app sends one package per request). It installs one package at a time:
-when it has not asked for a package after 20 s, the card says so, and the
-package's address stays until the app closes or starts its services again
-(another console in use).
+only; the app sends one package per request). It installs one package at a time.
+
+For both, a package the console has not asked for after 20 s ends its card with a
+message that says so, and its address stays for the console to read later: until
+the window closes, the settings are saved, or another console becomes the one in
+use (each starts the HTTP server again). One the console started to read and then
+left alone for 60 s is withdrawn, with a message. `orbislink-cli install` ends
+after its last package, and the addresses end with it.
 
 ### 5.5 FtpClient
 
