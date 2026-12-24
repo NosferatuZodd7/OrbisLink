@@ -666,17 +666,20 @@ ORBISLINK_TEST(a_copy_that_stays_is_told_even_when_the_app_was_closed_before_it_
 ORBISLINK_TEST(a_file_is_told_where_it_is_when_the_connection_goes_while_it_moves)
 {
 	UpdatedApp on;
+	for(int i = 0; i < 100; ++i)
+		std::ofstream(on.app / "data" / ("game" + std::to_string(i) + ".bin")) << "user game";
+	int asked = 0; // since it was lost: each one waits for half a minute
 	bool lost = false;
 	on.console.answer = [&](const std::string &what, const std::string &path) {
-		lost = lost || (what == "rename" && has(path, "save.dat"));
+		lost = lost || (what == "rename" && has(path, "previous/PPSA99999-moving-1/data/"));
+		asked += lost;
 		return lost ? Answer::Refused : Answer::Done;
 	};
 	CHECK(on.update());
-	// Listed after it, a folder of the copy may be out of reach, and named too.
-	const auto told = std::find_if(on.report.left.begin(), on.report.left.end(),
-		[](const std::string &name) { return has(name, "save.dat"); });
-	CHECK(told != on.report.left.end());
-	CHECK_EQ(readAll(on.console.at(*told)), std::string("user save"));
+	CHECK(lost && asked <= 5);
+	CHECK_EQ(on.report.left.size(), static_cast<size_t>(1));
+	CHECK_EQ(readAll(on.console.at(on.report.left.at(0) + "/data/save.dat")), std::string("user save"));
+	CHECK_EQ(on.report.earlierCopies.size(), static_cast<size_t>(1));
 	on.console.answer = nullptr;
 	CHECK(on.update());
 	CHECK_EQ(readAll(on.app / "data/save.dat"), std::string("user save"));

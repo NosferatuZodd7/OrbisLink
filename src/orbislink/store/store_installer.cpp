@@ -99,6 +99,8 @@ struct NewFolder
 	// Names a newer copy has, moved on or not, and folders of it that could
 	// not be looked into: an older copy never takes their place.
 	std::set<std::string> taken;
+	// The console stopped answering: each more request would wait half a minute.
+	bool gone = false;
 
 	bool isTaken(std::string name) const
 	{
@@ -129,10 +131,13 @@ void carryOver(StoreRemote &remote, const std::string &from, const std::string &
 	{
 		left->push_back(relative);
 		to->taken.insert(relative);
+		to->gone = !there(remote, from);
 		return;
 	}
 	for(const FtpEntry &entry : entries)
 	{
+		if(to->gone)
+			return;
 		if(entry.name.empty() || entry.name == "." || entry.name == "..")
 			continue;
 		const std::string child = relative.empty() ? entry.name : relative + "/" + entry.name;
@@ -147,6 +152,7 @@ void carryOver(StoreRemote &remote, const std::string &from, const std::string &
 			const std::string target = to->path + "/" + child;
 			const bool on = there(remote, target) == false && moved(remote, from + "/" + child, target, &why);
 			(on ? to->carried : *left).push_back(child);
+			to->gone = !on && !there(remote, from);
 		}
 		else
 			left->push_back(child);
@@ -555,14 +561,19 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 	if(old)
 		copies.push_back({ kept, {} });
 	for(auto &copy : copies)
-		carryOver(remote, copy.first, std::string(), &target, &copy.second);
+	{
+		if(!target.gone)
+			carryOver(remote, copy.first, std::string(), &target, &copy.second);
+		if(target.gone)
+			copy.second = { std::string() }; // the whole copy: nobody knows what is still in it
+	}
 	// Last of all their numbers, the oldest first, so that no later update
 	// finds one without the newer ones. When only the answer is lost it is
 	// told by its number: a copy that kept its name is told again next time.
 	// With a newer copy there by now, another update is taking from these too:
 	// they keep their names, for that one to end.
 	earlier.clear();
-	bool mine = remote.list(previousRoot(), &earlier, &why);
+	bool mine = !target.gone && remote.list(previousRoot(), &earlier, &why);
 	for(const FtpEntry &entry : earlier)
 		mine = mine && numberAfter(entry.name, titleId + "-moving-") <= (moving.empty() ? 0 : *moving.rbegin());
 	for(auto copy = copies.rbegin(); copy != copies.rend(); ++copy)
@@ -575,7 +586,9 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 	}
 	report->carried = target.carried;
 	earlier.clear();
-	remote.list(previousRoot(), &earlier, &why);
+	if(target.gone || !remote.list(previousRoot(), &earlier, &why))
+		for(const auto &copy : copies)
+			report->earlierCopies.push_back(nameOf(copy.first));
 	for(const FtpEntry &entry : earlier)
 		if(entry.name == titleId || startsWith(entry.name, titleId + "-"))
 			report->earlierCopies.push_back(entry.name);
