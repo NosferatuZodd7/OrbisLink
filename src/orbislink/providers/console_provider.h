@@ -19,13 +19,17 @@ struct ProviderTarget
 {
 	std::string host;
 	bool ps5 = false;
-	// Where flatz's installer, etaHEN's DPI v2 and nexHEN's package server are
-	// asked: the user's setting, as installerPortInUse() gives it.
+	// The user's installer port: where flatz's installer, etaHEN's DPI v2
+	// and nexHEN's package server are asked.
 	uint16_t installerPort = 12800;
 	int timeoutMs = 10000;     // one request
 	int probeTimeoutMs = 4000; // one detection request
 	int maxAttempts = 3;       // a request nothing answers is sent again after 1 s, 2 s, 4 s
 	int backoffBaseMs = 1000;
+
+	// The setting is one for every console: on a PS4, a payload loader may
+	// listen on the PS5's 9090, so it is never asked there.
+	uint16_t askedPort() const { return !ps5 && installerPort == 9090 ? 12800 : installerPort; }
 };
 
 // What says which jailbreak runs.
@@ -39,7 +43,6 @@ struct Jailbreak
 	std::string version; // its own, from its greeting; "" when it does not say it
 	JailbreakBy by = JailbreakBy::Unknown;
 	std::string installer; // the id of the provider whose installer answers; "" when none does
-	uint16_t installerPort = 0; // the target's when it answered; 0 while none does
 	std::vector<std::string> folders; // the known ones in /data, looked for when nothing names it
 
 	// It named itself; otherwise `name` is from the folder it once left in /data.
@@ -51,7 +54,7 @@ struct Jailbreak
 	bool operator==(const Jailbreak &other) const
 	{
 		return name == other.name && version == other.version && by == other.by && installer == other.installer
-			&& installerPort == other.installerPort && folders == other.folders;
+			&& folders == other.folders;
 	}
 	bool operator!=(const Jailbreak &other) const { return !(*this == other); }
 };

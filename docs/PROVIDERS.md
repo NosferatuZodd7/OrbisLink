@@ -122,9 +122,7 @@ byte for byte). In order:
   probes only read, with short timeouts, off the interface's thread.
 - A PS4 is never asked on 9090, where a payload loader may listen: with the
   setting at 9090 (a nexHEN on a PS5) it is asked on 12800, and so is etaHEN's
-  DPI v2, which is never on 9090. The console in use whose kind was never said
-  is asked on the setting as it is, and one whose nexHEN answers on 9090 counts
-  as a PS5 (`kindFromJailbreak`); the others of unknown kind are asked as a PS4. A PS5 is not asked `is_exists`, so a PS5
+  DPI v2, which is never on 9090. A PS5 is not asked `is_exists`, so a PS5
   payload with that API is not used.
 - Not known which is shown as **HEN**, with the reason in the tooltips and the
   status panel. The version shown is the shown jailbreak's.
