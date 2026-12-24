@@ -772,24 +772,35 @@ jobs:
             não foi experimentado numa consola.*
 
             **Installing with nexHEN:** packages go to nexHEN's installer as
-            in 1.4.4, whatever name is shown. The PC now keeps offering each
-            one until nexHEN has read it: 1.4.4 could withdraw it after a few
-            seconds with an error, so a big package, or an update sent right
-            after its game, might not install. nexHEN takes one at a time: if
-            one is still waiting there after 20 seconds, the app says so. Keep
-            the app open and see the console. The progress of the install in
-            nexHEN shows only in the testing versions; here the app shows what
-            was sent. Tried with a simulated nexHEN, not on a console.
+            in 1.4.4, whatever name is shown. 1.4.4 could withdraw one after a
+            few seconds with an error, so a big package, or an update sent
+            right after its game, might not install. nexHEN takes one at a
+            time: if one is still waiting there after 20 seconds, the app says
+            so and goes on offering it while the window stays open. Until
+            nexHEN has read it, do not save the settings nor change the
+            console in use: that withdraws it. One that nexHEN started to
+            read and then left alone for a minute is withdrawn too, with a
+            message: send it again. The command line ends after its last
+            package, and one still waiting is not installed. The progress of
+            the install in nexHEN shows only in the testing versions; here the
+            app shows what was sent. The wait works the same way on a PS5 with
+            etaHEN's installer (DPI v2). Tried with simulated installers, not
+            on a console.
             *(pt) Os pacotes vão para o instalador do nexHEN como na 1.4.4,
-            seja qual for o nome mostrado. O PC continua agora a oferecer cada
-            um até o nexHEN o ler: a 1.4.4 podia retirá-lo ao fim de poucos
-            segundos, com um erro, e um pacote grande, ou uma atualização
-            enviada logo a seguir ao jogo, podia não ficar instalado. O nexHEN
-            recebe um de cada vez: se um ainda lá estiver à espera ao fim de
-            20 segundos, a app avisa. Mantém a app aberta e vê a consola. O
-            progresso da instalação no nexHEN só aparece nas versões de teste;
-            aqui a app mostra o que foi enviado. Experimentado com um nexHEN
-            simulado, não numa consola.*
+            seja qual for o nome mostrado. A 1.4.4 podia retirar um ao fim de
+            poucos segundos, com um erro, e um pacote grande, ou uma
+            atualização enviada logo a seguir ao jogo, podia não ficar
+            instalado. O nexHEN recebe um de cada vez: se um ainda lá estiver à
+            espera ao fim de 20 segundos, a app avisa e continua a oferecê-lo
+            enquanto a janela estiver aberta. Até o nexHEN o ler, não guardes
+            as definições nem mudes a consola em uso: isso retira-o. Um que o
+            nexHEN começou a ler e deixou parado durante um minuto também é
+            retirado, com uma mensagem: envia-o outra vez. A linha de comandos
+            termina depois do último pacote, e um que ainda esteja à espera não
+            fica instalado. O progresso da instalação no nexHEN só aparece nas
+            versões de teste; aqui a app mostra o que foi enviado. A espera
+            funciona da mesma maneira numa PS5 com o instalador do etaHEN (DPI
+            v2). Experimentado com instaladores simulados, não numa consola.*
 
             **Fixed in this version, on Linux:** the app no longer closes when
             the console cuts the connection in the middle of Remote Play, or
