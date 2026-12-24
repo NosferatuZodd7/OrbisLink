@@ -113,7 +113,7 @@
 		function resize(again) {
 			const box = canvas.getBoundingClientRect(), dpr = min(3, devicePixelRatio || 1);
 			if (box.width < 100 || box.height < 60) return;
-			const unit = max(5.5, min(9, box.width / 78, box.height / 40)), full = max(3, round(unit / (level > 1 ? 1.15 : 1.6) * dpr));
+			const unit = max(5.5, min(9, box.width / 78, box.height / 40)), full = max(3, round(unit / (level > 1 ? 1.15 : 2.4) * dpr));
 			pitch = full / dpr; P = max(3, round(full * [1, 0.67, 0.45, 0.45][level])); u = unit / pitch;
 			// An odd number of columns, so that one stands exactly in the middle; whole dots counted from the bottom.
 			const w = round(box.width * P / pitch), h = round(box.height * P / pitch), c = floor(box.width / pitch / 2 - 0.5) * 2 + 1, r = floor(box.height / pitch), other = again || w !== canvas.width || h !== canvas.height;
@@ -210,32 +210,29 @@
 		}
 
 		// ---- The scenes
-		// Rings leave every service that answers and cross each other. No service, no light.
+		// Rings leave the middle: of the code, or of the lights of the services.
 		function rings(t) {
-			const code = view.kind === 'code', on = code ? [mid] : [0, 1, 2].filter((i) => /^(available|checking)$/.test(view.lamps[i])).map((i) => mid + (i - 1) * lampStep), from = code ? middle : lampY;
+			const code = view.kind === 'code', from = code ? middle : lampY;
 			for (let y = clipTop; y < min(code ? rows : base, clipEnd); ++y) for (let x = 0; x < cols; ++x) {
-				let sum = 0; for (let i = 0; i < on.length; ++i) { const dx = x - on[i], dy = (y - from) * 1.25; sum += cos(sqrt(dx * dx + dy * dy) * 0.42 / u - t * 2); }
-				const v = sum / on.length; if (v > 0) light(x, y, v * v * (code ? 0.34 * min(1, abs(y - middle) / 14 / u) : 0.2 + 0.6 * y / base), VIOLET);
+				const dx = x - mid, dy = (y - from) * 1.25, v = cos(sqrt(dx * dx + dy * dy) * 0.42 / u - t * 2);
+				if (v > 0) light(x, y, v * v * (code ? 0.34 * min(1, abs(y - middle) / 14 / u) : 0.2 + 0.6 * y / base), VIOLET);
 			}
 		}
-		// Everything answers: the app's own spiral, sampled from the icon, lying in space and turning.
+		// Everything answers: the app's own spiral, sampled from the icon, seen from the front and turning.
 		function spiral(t) {
-			const high = lampStep ? base : middle - 9 * u, R = min(high * 0.78, cols * 0.43), cy = high * 0.5 - R * (lampStep ? 0.04 : 0.13);
-			if (!disc || R < 16 * u) { rings(t); return; }
+			const high = lampStep ? base : middle - 9 * u, R = min(high * 0.47, cols * 0.43), cy = high * 0.5;
+			if (!disc || R < 9 * u) { rings(t); return; }
 			if (!lampStep) { clipTop = max(clipTop, middle); rings(t); clipTop = 0; }
-			const lean = 1.06 + 0.09 * sin(t * 0.3), up = cos(lean), deep = sin(lean) * 0.27, tilt = 0.2 * sin(t * 0.21) - 0.12, tc = cos(tilt), ts = sin(tilt), a = t * 0.42, ac = cos(a), as = sin(a), S = disc.size;
-			for (let y = max(clipTop, floor(cy - R)); y < min(clipEnd, high + 2 * u); ++y) for (let x = max(0, floor(mid - R * 1.2)); x < min(cols, mid + R * 1.2); ++x) {
-				const px = (x - mid) / R, py = (y - cy) / R, sx = px * tc + py * ts, sy = py * tc - px * ts, v = sy / (up + sy * deep), k = 1 - v * deep, X = sx * k, d = X * X + v * v;
+			const a = t * 0.42, ac = cos(a), as = sin(a), S = disc.size;
+			for (let y = max(clipTop, floor(cy - R)); y < min(clipEnd, cy + R + 1); ++y) for (let x = max(0, floor(mid - R)); x < min(cols, mid + R + 1); ++x) {
+				const X = (x - mid) / R, Y = (y - cy) / R, d = X * X + Y * Y;
 				if (d > 1) continue;
-				const fx = ((X * ac + v * as) * 0.5 + 0.5) * (S - 1.01), fy = ((v * ac - X * as) * 0.5 + 0.5) * (S - 1.01), ix = floor(fx), iy = floor(fy), ax = fx - ix, ay = fy - iy, i = (iy * S + ix) * 3;
+				const fx = ((X * ac + Y * as) * 0.5 + 0.5) * (S - 1.01), fy = ((Y * ac - X * as) * 0.5 + 0.5) * (S - 1.01), ix = floor(fx), iy = floor(fy), ax = fx - ix, ay = fy - iy, i = (iy * S + ix) * 3;
 				for (let q = 0; q < 3; ++q) mix[q] = (disc.rgb[i + q] * (1 - ax) + disc.rgb[i + 3 + q] * ax) * (1 - ay) + (disc.rgb[i + S * 3 + q] * (1 - ax) + disc.rgb[i + S * 3 + 3 + q] * ax) * ay;
-				light(x, y, (1 - 0.42 * d + 0.2 * v) * min(1, (1 - d) * 5), mix);
+				light(x, y, min(1, (1 - d) * 5), mix);
 			}
-			// A little dust keeps the same orbit, further out.
-			for (let i = 0; i < 18; ++i) {
-				const far = 1.08 + 0.3 * rough(i), b = i * 2.4 + t * 0.42 / far, X = cos(b) * far, v = sin(b) * far, k = 1 - v * deep, sx = X / k, sy = v * up / k;
-				point(mid + (sx * tc - sy * ts) * R, cy + (sy * tc + sx * ts) * R, 0.35 + 0.3 * v / far, i % 3 ? VIOLET : CYAN);
-			}
+			// A little dust keeps the same turn, further out.
+			for (let i = 0; i < 18; ++i) { const far = R * (1.08 + 0.9 * rough(i)), b = i * 2.4 + t * 0.42 * R / far; point(mid + cos(b) * far, cy + sin(b) * far, 0.3 + 0.3 * rough(i + 60), i % 3 ? VIOLET : CYAN); }
 		}
 		// The hour, as a recorder on standby shows it, over a floor that comes slowly nearer.
 		const SEGMENTS = [119, 36, 93, 109, 46, 107, 123, 37, 127, 111], PLACES = [0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 2, 1, 1, 1, 2, 0, 2, 1, 2];
@@ -366,8 +363,8 @@
 			for (let i = 0; i < 3; ++i) {
 				const x = mid + (i - 1) * lampStep, state = view.lamps[i], r = 2.3 * u, q = r * 0.75, c = view.kind === 'off' ? DIM : WARN;
 				if (state === 'available') dome(x, lampY, r, OK, 1.05);
-				else if (state === 'unavailable') { stroke(x - q, lampY - q, x + q, lampY + q, 0.55, c, 1); stroke(x - q, lampY + q, x + q, lampY - q, 0.55, c, 1); }
-				else ring(x, lampY, r - 0.3, 0.45, state === 'checking' ? CYAN : DIM, state === 'checking' ? calm.matches ? 0.95 : 0.65 + 0.35 * sin(t * 4 - i) : 0.85);
+				else if (state === 'unavailable') { stroke(x - q, lampY - q, x + q, lampY + q, 0.33 * u, c, 1); stroke(x - q, lampY + q, x + q, lampY - q, 0.33 * u, c, 1); }
+				else ring(x, lampY, r - 0.2 * u, 0.27 * u, state === 'checking' ? CYAN : DIM, state === 'checking' ? calm.matches ? 0.95 : 0.65 + 0.35 * sin(t * 4 - i) : 0.85);
 			}
 		}
 
