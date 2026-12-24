@@ -54,8 +54,8 @@ for byte). In order:
   port still counts as an installer, and a package is sent to it, whatever the
   jailbreak.
 - A PS4 is never asked on 9090, where a payload loader may listen: with the
-  setting at 9090 (a nexHEN on a PS5) it is asked on 12800. The console in use
-  is asked on the port as set while it is not known to be a PS4.
+  setting at 9090 (a nexHEN on a PS5) it is asked on 12800. So is a console not
+  known to be a PS5.
 - Not known which is shown as **HEN**, with the reason in the tooltips. The
   version shown is the shown jailbreak's.
 - The console in use is asked at every status check, so another jailbreak after

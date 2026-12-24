@@ -384,7 +384,7 @@ ORBISLINK_TEST(a_ps4_is_never_asked_on_9090)
 	};
 	CHECK_EQ(port("ps4"), 12800);
 	CHECK_EQ(port("ps5"), 9090);
-	CHECK_EQ(port(""), 9090);
+	CHECK_EQ(port(""), 12800); // not known: it may be a PS4
 	settings.installerPort = 12801;
 	CHECK_EQ(port("ps4"), 12801);
 }

@@ -3033,36 +3033,36 @@
 <context>
     <name>Messages</name>
     <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="342"/>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="516"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="339"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="513"/>
         <source>FTP unavailable — check that GoldHEN is loaded and FTP is enabled.</source>
         <translation>FTP indisponível — confirma que o GoldHEN está carregado e o FTP ativo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="345"/>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="535"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="342"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="532"/>
         <location filename="../src/orbislink/installer/rpi_client.cpp" line="144"/>
         <location filename="../src/orbislink/installer/rpi_client.cpp" line="274"/>
         <source>Remote installer unavailable. Open Remote Package Installer on the console.</source>
         <translation>Instalador remoto indisponível. Abre o Remote Package Installer na consola.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="347"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="344"/>
         <source>Remote Play unavailable — turn the console on and check the registration.</source>
         <translation>Remote Play indisponível — liga a consola e confirma o registo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="402"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="399"/>
         <source>The console is in rest mode — click its box to wake it.</source>
         <translation>A consola está em repouso — clica na caixa dela para a acordar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="407"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="404"/>
         <source>The console is off or not on the network.</source>
         <translation>A consola está desligada ou fora da rede.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="412"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="409"/>
         <source>It does not answer the network search, but takes a direct connection: Remote Play connects all the same.</source>
         <translation>Não responde à pesquisa na rede, mas aceita ligação direta: o Remote Play liga na mesma.</translation>
     </message>

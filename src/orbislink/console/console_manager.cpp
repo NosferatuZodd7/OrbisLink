@@ -92,10 +92,7 @@ uint16_t installerPortOnPs4(uint16_t port)
 
 uint16_t installerPortInUse(const Settings &settings)
 {
-	for(const ConsoleEntry &console : settings.consoles)
-		if(console.address == settings.consoleAddress && console.type == "ps4")
-			return installerPortOnPs4(settings.installerPort);
-	return settings.installerPort;
+	return activeConsoleIsPs5(settings) ? settings.installerPort : installerPortOnPs4(settings.installerPort);
 }
 
 const char *serviceStateSymbol(ServiceState state)

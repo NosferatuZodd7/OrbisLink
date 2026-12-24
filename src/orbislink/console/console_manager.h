@@ -68,7 +68,7 @@ std::string henVersionInGreeting(const std::string &greeting, const std::string 
 // The installer port is one setting for every console: on a PS4, a payload loader
 // may listen on the PS5's 9090, so it is asked on 12800 then.
 uint16_t installerPortOnPs4(uint16_t port);
-// The console in use's: the setting as it is while its kind is not known.
+// The console in use's: 9090 only when it is known to be a PS5.
 uint16_t installerPortInUse(const Settings &settings);
 
 // What says which jailbreak runs.

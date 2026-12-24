@@ -3689,7 +3689,7 @@ void AppController::probeConsole(const QString &address, int ftpPort, int instal
 		return (value > 0 && value < 65536) ? static_cast<uint16_t>(value) : fallback;
 	};
 	const uint16_t ftp = port(ftpPort, 2121);
-	const uint16_t rpi = port(installerPort, 12800);
+	const uint16_t rpi = ps5 ? port(installerPort, 12800) : installerPortOnPs4(port(installerPort, 12800));
 	const uint64_t generation = ++probeGeneration_;
 
 	std::thread([this, life = lifeline_, address, host, ftp, rpi, ps5, generation]() {

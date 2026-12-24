@@ -3033,36 +3033,36 @@
 <context>
     <name>Messages</name>
     <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="342"/>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="516"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="339"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="513"/>
         <source>FTP unavailable — check that GoldHEN is loaded and FTP is enabled.</source>
         <translation>FTP unavailable — check that GoldHEN is loaded and FTP is enabled.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="345"/>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="535"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="342"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="532"/>
         <location filename="../src/orbislink/installer/rpi_client.cpp" line="144"/>
         <location filename="../src/orbislink/installer/rpi_client.cpp" line="274"/>
         <source>Remote installer unavailable. Open Remote Package Installer on the console.</source>
         <translation>Remote installer unavailable. Open Remote Package Installer on the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="347"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="344"/>
         <source>Remote Play unavailable — turn the console on and check the registration.</source>
         <translation>Remote Play unavailable — turn the console on and check the registration.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="402"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="399"/>
         <source>The console is in rest mode — click its box to wake it.</source>
         <translation>The console is in rest mode — click its box to wake it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="407"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="404"/>
         <source>The console is off or not on the network.</source>
         <translation>The console is off or not on the network.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="412"/>
+        <location filename="../src/orbislink/console/console_manager.cpp" line="409"/>
         <source>It does not answer the network search, but takes a direct connection: Remote Play connects all the same.</source>
         <translation>It does not answer the network search, but takes a direct connection: Remote Play connects all the same.</translation>
     </message>
