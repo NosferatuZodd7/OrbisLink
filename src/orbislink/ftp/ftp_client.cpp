@@ -4,6 +4,7 @@
 #include "orbislink/common/log.h"
 #include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
+#include "orbislink/ftp/ftp_options.h"
 #include "orbislink/net/curl_global.h"
 
 #include <algorithm>
@@ -563,9 +564,6 @@ FtpResult FtpClient::withRetries(const std::string &what, const std::function<Ft
 	return result;
 }
 
-namespace {
-
-// Setup shared by every operation.
 void applyCommonOptions(CURL *curl, const FtpClient::Config &cfg, char *errorBuffer)
 {
 	curl_easy_setopt(curl, CURLOPT_USERNAME, cfg.user.c_str());
@@ -582,8 +580,6 @@ void applyCommonOptions(CURL *curl, const FtpClient::Config &cfg, char *errorBuf
 	// fresh; an older one is closed and a new one made.
 	curl_easy_setopt(curl, CURLOPT_MAXAGE_CONN, 20L);
 }
-
-} // namespace
 
 bool FtpClient::probe(std::string *detail)
 {
