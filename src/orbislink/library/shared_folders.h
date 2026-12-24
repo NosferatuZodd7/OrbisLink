@@ -6,6 +6,7 @@
 // identifier. Who asks never sees a path, and never gives one.
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <mutex>
@@ -39,7 +40,9 @@ public:
 	// It opens what a .cue names, so it must refuse one that names an absolute
 	// path or another computer before that.
 	using DiscReader = std::function<bool(const std::string &path, SharedItem *item)>;
-	explicit SharedFolders(DiscReader discs = {});
+	// `mostEntries`: how many files and folders of each chosen folder are looked
+	// at, so that a whole disk chosen by mistake still ends.
+	explicit SharedFolders(DiscReader discs = {}, size_t mostEntries = 50000);
 
 	// The chosen folders. What was found in one no longer chosen is gone at once.
 	void setFolders(const std::vector<std::string> &folders);
@@ -67,6 +70,7 @@ private:
 	bool identify(Entry *entry) const;
 
 	const DiscReader discs_;
+	const size_t mostEntries_;
 	mutable std::mutex mutex_; // never held while the disk is read
 	std::vector<std::string> folders_;
 	std::vector<Entry> entries_;

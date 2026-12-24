@@ -27,10 +27,8 @@ namespace library {
 
 namespace {
 
-// How deep a chosen folder is looked in, and how many files and folders of
-// it are looked at: a whole disk chosen by mistake still ends.
+// How deep a chosen folder is looked in.
 constexpr int kMaxDepth = 4;
-constexpr size_t kMaxEntries = 50000;
 
 const char *const kNotShared = "This is no longer shared.";
 const char *const kGone = "The file is no longer in its folder.";
@@ -115,7 +113,7 @@ bool lookAt(const std::string &folder, const std::string &file, int64_t *size, i
 }
 
 // The .pkg, .iso and .cue files of `folder`, the ones nearest to it first.
-std::vector<std::string> collect(const std::string &folder, const std::atomic<bool> *cancel)
+std::vector<std::string> collect(const std::string &folder, size_t mostEntries, const std::atomic<bool> *cancel)
 {
 	std::vector<std::string> found;
 	std::deque<std::pair<fs::path, int>> dirs = { { fs::u8path(folder), 0 } };
@@ -127,7 +125,7 @@ std::vector<std::string> collect(const std::string &folder, const std::atomic<bo
 		fs::directory_iterator it(dirs.front().first, fs::directory_options::skip_permission_denied, ec);
 		for(; !ec && it != fs::directory_iterator(); it.increment(ec))
 		{
-			if(++seen > kMaxEntries || (cancel && cancel->load()))
+			if(++seen > mostEntries || (cancel && cancel->load()))
 				return found;
 			const fs::path &path = it->path();
 			std::error_code entryError;
@@ -204,7 +202,10 @@ const char *kindOf(PkgCategory category)
 
 } // namespace
 
-SharedFolders::SharedFolders(DiscReader discs) : discs_(std::move(discs)) {}
+SharedFolders::SharedFolders(DiscReader discs, size_t mostEntries)
+	: discs_(std::move(discs)), mostEntries_(mostEntries)
+{
+}
 
 bool SharedFolders::chosen(const std::string &folder) const
 {
@@ -276,7 +277,7 @@ bool SharedFolders::scan(const std::atomic<bool> *cancel)
 		std::vector<std::string> files;
 		try
 		{
-			files = collect(folder, cancel);
+			files = collect(folder, mostEntries_, cancel);
 		}
 		catch(const std::exception &)
 		{

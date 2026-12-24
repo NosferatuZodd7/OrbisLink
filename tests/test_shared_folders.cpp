@@ -514,11 +514,15 @@ ORBISLINK_TEST(a_scan_has_an_end)
 	// The nearest are looked at first; past the limit, nothing more is.
 	write(temp.path / "wide/top.pkg", package("Example Game"));
 	write(temp.path / "wide/full/under/hidden.pkg", package("Past the limit"));
-	for(int i = 0; i < 50000; ++i)
+	for(int i = 0; i < 100; ++i)
 		std::ofstream(temp.path / "wide/full" / std::to_string(i));
+	SharedFolders bounded({}, 100);
+	bounded.setFolders({ temp.dir("wide") });
+	CHECK(bounded.scan());
+	CHECK(lists(bounded, { "top.pkg" }));
 	shared.setFolders({ temp.dir("wide") });
 	CHECK(shared.scan());
-	CHECK(lists(shared, { "top.pkg" }));
+	CHECK(lists(shared, { "hidden.pkg", "top.pkg" }));
 }
 
 ORBISLINK_TEST(asked_from_other_threads_during_scans)
