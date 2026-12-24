@@ -47,7 +47,7 @@
 		onlyPkg: ['Só se instalam ficheiros pkg.', 'Only pkg files can be installed.'], noFtp: ['O FTP da consola não responde.', 'FTP on the console does not answer.'],
 		queued: ['{n} na fila do PC', '{n} in the queue on the PC'], notSent: ['Não foi possível enviar.', 'Could not send.'],
 		noAnswer: ['O PC não respondeu.', 'The PC did not answer.'],
-		waiting: ['À espera', 'Waiting'], arrived: ['Chegou ao PC', 'On the PC'], arrivedAs: ['Chegou ao PC como {n}', 'On the PC as {n}'], goesNext: ['Vai a seguir ao envio que está a decorrer.', 'It goes after the upload under way.'],
+		waiting: ['À espera', 'Waiting'], arrived: ['Chegou ao PC', 'On the PC'], arrivedAs: ['Chegou ao PC como {n}', 'On the PC as {n}'], goesNext: ['Vai a seguir ao envio que está a decorrer.', 'It goes after the upload under way.'], andMore: ['{name}, mais {n} à espera', '{name}, {n} more waiting'],
 		failed: ['Falhou: {n}', 'Failed: {n}'], connectionLost: ['Falhou: perdeu-se a ligação', 'Failed: connection lost'], tooLarge: ['Maior do que o limite do PC ({n})', 'Larger than the limit on the PC ({n})'],
 	};
 	// What the PC is known to say, in its own language: the page says it in the phone's. The rest is shown as it comes.
@@ -65,6 +65,8 @@
 		['há um ficheiro no lugar dessa pasta', 'a file is in the way of that folder'],
 		['já existe um ficheiro com esse nome', 'a file with that name is there already', 'a file with that name appeared meanwhile', 'no free name'],
 		['o PC não conseguiu guardar o ficheiro', 'the PC could not save the file', 'the incoming folder cannot be made', 'cannot write to the incoming folder', 'the file could not be written whole', 'the file could not be put in place'],
+		['é preciso emparelhar outra vez', 'this phone has to be paired again', 'pairing needed'],
+		['o PC não tem pasta para receber ficheiros', 'the PC has no folder to receive files', 'no incoming folder set'],
 		['Essa pasta na consola não é válida.', 'That folder on the console is not valid.', 'bad folder on the console'],
 		['O FTP da consola não responde.', 'FTP on the console does not answer.', 'FTP is not running on the console'],
 	];
@@ -79,11 +81,12 @@
 	$('pick-folder').setAttribute('aria-label', say('sendFolder'));
 
 	// A short screen is told once for each width: the browser's bars come and go while scrolling, and the page must not jump with them.
-	let told = 0, short = false;
+	// Growing by more than those bars is another window: a split screen that was left.
+	let told = 0, high = 0, short = false;
 	function shape() {
 		const root = document.documentElement;
-		if (root.clientWidth === told) return;
-		told = root.clientWidth; short = innerHeight <= 760;
+		if (root.clientWidth === told && innerHeight <= high + 150) return;
+		told = root.clientWidth; high = innerHeight; short = innerHeight <= 760;
 		root.classList.toggle('short', short); root.classList.toggle('tiny', innerHeight <= 600);
 	}
 	shape();
@@ -546,7 +549,7 @@
 	function fillList(list, empty, items, make, update) {
 		const rows = list.rows || (list.rows = new Map());
 		const ids = items.map((item) => item.id), same = ids.length === rows.size && [...rows.keys()].every((id, i) => id === ids[i]);
-		const lively = !same && !crowd && list.offsetParent && list.filled, before = new Map();
+		const lively = !same && !crowd && items.length <= 30 && list.offsetParent && list.filled, before = new Map();
 		if (lively) for (const [id, row] of rows) before.set(id, row.offsetTop);
 		if (!same) {
 			for (const [id, row] of [...rows]) if (!ids.includes(id)) {
@@ -567,9 +570,12 @@
 	}
 
 	// ---- Talking to the PC ---------------------------------------------------
-	let csrf = '', timer = 0, countdown = 0, locked = null, misses = 0, loading = false, lastState = null, ftpDirTouched = false, bestSpeed = 0, noticeTimer = 0;
+	let csrf = '', timer = 0, countdown = 0, locked = null, misses = 0, heard = 0, loading = false, lastState = null, ftpDirTouched = false, bestSpeed = 0, noticeTimer = 0;
+	// Looking for a PC that does not answer when the page opens: the timer of the next try, and which try counts.
+	let again = 0, attempt = 0;
 	// A set of many files: its rows come and go without motion, which would hold up the files themselves.
 	let crowd = false, sets = Promise.resolve();
+	const STILL = 5000; // an upload that has not moved for this long has stopped, if the PC says nothing either
 	let upload = null, flash = null, flashTimer = 0, underWay = null, soon = 0, touched = { x: innerWidth / 2, y: innerHeight };
 	const chosen = new Set();
 	addEventListener('pointerdown', (event) => { touched = { x: event.clientX, y: event.clientY }; }, { passive: true });
@@ -599,7 +605,7 @@
 			response = await fetch(path, options);
 			try { data = await response.json(); } catch (e) { if (response.status === 200) throw e; /* else an empty body */ }
 		} finally { clearTimeout(limit); }
-		if (response.status === 401 && path !== '/api/login') showLogin();
+		if (response.status === 401 && path !== '/api/session') showLogin(); // start() sees to that one
 		return { status: response.status, data };
 	}
 	// A line over the page for a few seconds, wherever it is scrolled to.
@@ -665,15 +671,17 @@
 	$('login-form').addEventListener('submit', async (event) => {
 		event.preventDefault();
 		const code = $('code').value.trim();
+		clearTimeout(again); again = 0; ++attempt; // what an earlier try finds no longer counts
+		const stop = new AbortController(), limit = setTimeout(() => stop.abort(), 10000);
 		let response, data = {};
 		try {
 			response = await fetch('/api/login', {
 				method: 'POST', credentials: 'same-origin',
 				headers: { 'Content-Type': 'application/json', 'X-OrbisLink-Request': '1' },
-				body: JSON.stringify({ code }),
+				body: JSON.stringify({ code }), signal: stop.signal,
 			});
-		} catch (e) { $('login-error').textContent = say('sayLost') + '.'; return; }
-		try { data = await response.json(); } catch (e) { /* empty */ }
+			try { data = await response.json(); } catch (e) { if (response.status === 200) throw e; /* else an empty body */ }
+		} catch (e) { $('login-error').textContent = say('sayLost') + '.'; startLater(); return; } finally { clearTimeout(limit); }
 		if (response.status === 200) {
 			csrf = data.csrf;
 			$('code').value = '';
@@ -713,9 +721,17 @@
 	}
 
 	async function start() {
-		const { status, data } = await api('/api/session').catch(() => ({ status: 0, data: {} }));
-		if (status === 200) { csrf = data.csrf; showApp(); } else if (status !== 401) showLogin(status ? busy(status, data) : say('sayLost') + '.');
+		clearTimeout(again); again = 0;
+		const mine = ++attempt, { status, data } = await api('/api/session').catch(() => ({ status: 0, data: {} }));
+		if (mine !== attempt) return;
+		if (status === 200) { csrf = data.csrf; $('code').value = ''; showApp(); return; }
+		const message = status === 401 ? '' : status ? busy(status, data) : say('sayLost') + '.';
+		// Shown once: a code being typed is left alone.
+		if ($('login').hidden) showLogin(message); else put($('login-error'), message);
+		if (status !== 401) startLater();
 	}
+	// This phone may be paired: the PC is asked again until it says.
+	function startLater() { again = setTimeout(() => { if (!document.hidden) start(); }, 2000); }
 
 	const tabs = [0, 1, 2].map((i) => $('tab-' + i));
 	let tab = -1;
@@ -742,6 +758,9 @@
 	const UNIT = { B: 1, KB: 1024, MB: 1048576, GB: 1073741824 };
 	function speedOf(text) { const m = /([\d.,]+)\s*([KMG]?B)/.exec(text || ''); return m ? parseFloat(m[1].replace(',', '.')) * UNIT[m[2]] : 0; }
 
+	// For how long the upload under way has not moved, in ms.
+	const still = () => upload ? performance.now() - upload.moved : 0;
+
 	// What is happening now: said in the heading, drawn in the lights. The same facts for both.
 	function now() {
 		if ($('app').hidden || !lastState && !misses) return;
@@ -749,7 +768,7 @@
 		const lamps = ['remotePlay', 'ftp', 'installer'].map((key) => ((app.services || {})[key] || {}).state || 'unknown');
 		const lost = misses > 1, none = !(app.console || {}).name && !(app.console || {}).address;
 		let key, view, more = '';
-		if (upload) { key = upload.percent < 100 || crowd ? 'sayUpload' : 'saySaving'; view = { kind: 'upload', percent: upload.percent, id: upload }; more = upload.name; }
+		if (upload && !(lost && still() >= STILL)) { key = upload.percent < 100 || crowd ? 'sayUpload' : 'saySaving'; view = { kind: 'upload', percent: upload.percent, id: upload }; more = soon ? say('andMore', { name: upload.name, n: soon }) : upload.name; }
 		else if (flash === 'refused') { key = 'sayRefused'; view = { kind: 'refused' }; }
 		else if (flash === 'arrived') { key = 'arrived'; view = { kind: 'done' }; }
 		else if (lost) { key = 'sayLost'; more = say('sayLostMore'); view = { kind: 'lost' }; }
@@ -774,7 +793,7 @@
 			if ($('status').said) move($('status'), { y: 14, fade: 0 }, 480);
 			$('status').said = true;
 			// Spoken once for each change, never for the figures.
-			$('live').textContent = say(key) + (upload ? ': ' + upload.name : active && !lost ? ': ' + active.title : '');
+			$('live').textContent = say(key) + (view.kind === 'upload' ? ': ' + upload.name : active && !lost ? ': ' + active.title : '');
 		}
 		put($('status-more'), more); $('status-more').hidden = !more;
 		// While it waits, how to turn the installer on says more than the queue's own reason, and often the same.
@@ -909,8 +928,15 @@
 		const { status, data } = await api('/api/state').catch(() => ({ status: 0 }));
 		loading = false;
 		if ($('app').hidden) return;
-		if (status !== 200) { ++misses; now(); return; }
-		misses = 0;
+		// A refusal is an answer: the PC is there, and what it last said stays.
+		if (status) { misses = 0; heard = performance.now(); } else ++misses;
+		if (status !== 200) {
+			if (!lastState) { put($('status-more'), busy(status, data)); $('status-more').hidden = !$('status-more').textContent; }
+			// Neither the PC nor the upload has given a sign for longer than the PC itself waits (30 s): the next file has its turn.
+			if (upload && Math.min(still(), performance.now() - heard) > 35000) upload.xhr.abort();
+			now();
+			return;
+		}
 		lastState = data;
 		render(data);
 	}
@@ -953,6 +979,7 @@
 			const xhr = new XMLHttpRequest(), many = crowd;
 			const query = '?path=' + encodeURIComponent(relative) + (batch ? '&batch=' + batch : '');
 			const fail = (text) => { fell(row, text); upload = null; field.ripple(0.5, 0.1, 'bad'); hold('refused'); resolve(false); };
+			upload.xhr = xhr;
 			xhr.open('POST', '/api/upload' + query);
 			xhr.setRequestHeader('Content-Type', 'application/octet-stream');
 			xhr.setRequestHeader('X-OrbisLink-CSRF', csrf);
@@ -961,7 +988,7 @@
 				const percent = 100 * event.loaded / event.total;
 				row.set(percent);
 				put(row.meta, percent < 100 ? say('sending') + ', ' + bytes(file.size) : say('saySaving'));
-				if (upload) { upload.percent = percent; now(); }
+				if (upload) { upload.percent = percent; upload.moved = performance.now(); now(); }
 			};
 			xhr.onload = () => {
 				let data = {};
@@ -976,7 +1003,7 @@
 				setTimeout(() => { if (many) { row.li.remove(); return; } const gone = () => { row.li.remove(); if (lastState) render(lastState); }; const out = !calm.matches && row.li.offsetParent && row.li.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }); if (out) out.onfinish = gone; else gone(); }, data.renamed ? 8000 : 2600);
 				resolve(true);
 			};
-			xhr.onerror = () => fail(say('connectionLost'));
+			xhr.onerror = xhr.onabort = () => fail(say('connectionLost'));
 			xhr.send(file);
 		});
 	}
@@ -1006,7 +1033,7 @@
 			row.meta.textContent = say('sending') + ', ' + bytes(file.size);
 			row.li.className = 'task quick state-sending moving';
 			row.lamp.className = 'lamp on';
-			upload = { name: relative, percent: 0 };
+			upload = { name: relative, percent: 0, moved: performance.now() - (misses > 1 ? STILL : 0) };
 			now();
 			ok = await uploadOne(file, relative, batch, row) && ok;
 		}
@@ -1024,6 +1051,7 @@
 		openTab(1);
 		soon += files.length;
 		fit();
+		now();
 		fly(event.target.parentNode);
 		// One set after the other: the glass tells of one file, and the PC has few places.
 		sets = sets.then(() => uploadAll(files, folder));
@@ -1035,7 +1063,8 @@
 	document.addEventListener('visibilitychange', () => {
 		clearTimeout(countdown);
 		if (locked && !document.hidden) count();
-		if ($('app').hidden) return;
+		if (upload) upload.moved = performance.now(); // out of sight nobody measured
+		if ($('app').hidden) { if (again && !document.hidden) start(); return; }
 		clearInterval(timer);
 		timer = document.hidden ? 0 : setInterval(refresh, 1000);
 		if (!document.hidden) refresh();

@@ -192,6 +192,16 @@ h2 { padding-top: calc(23px - .625em); font-size: 22px; line-height: 1.25; font-
 	#limit { display: none; }
 	#app .sheet { padding-top: 10px; }
 }
+/* There, what to do with the chosen files is one line too. */
+@media (min-width: 560px) and (max-width: 999px) and (max-height: 430px) {
+	html:has(.choosing) { scroll-padding-bottom: 130px; }
+	.choosing { --dock: 130px; }
+	#send-box { grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; padding: 10px 12px; }
+	#send-box .primary { grid-area: 2 / 1; min-height: 46px; font-size: 16px; }
+	#send-box .pair { grid-area: 2 / 2; }
+	#ftp-label { align-self: center; }
+	#why-not { grid-column: 1 / -1; }
+}
 @media (max-width: 380px) {
 	.tabs button { font-size: 14px; }
 	h2, .short h2 { font-size: 18px; }
