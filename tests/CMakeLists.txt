@@ -136,6 +136,7 @@ foreach(test_name ${ORBISLINK_TESTS})
 	target_include_directories(${test_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	add_test(NAME ${test_name} COMMAND ${test_name})
 endforeach()
+target_compile_definitions(test_console_probe PRIVATE JAILBREAK_CASES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/jailbreak_cases.tsv")
 
 # Integration test with the fake console (tools/mock-console).
 find_package(Python3 COMPONENTS Interpreter)
@@ -145,4 +146,14 @@ if(Python3_Interpreter_FOUND AND ORBISLINK_BUILD_CLI)
 			--cli $<TARGET_FILE:orbislink-cli>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
 	set_tests_properties(integration_mock_console PROPERTIES TIMEOUT 180)
+endif()
+
+# The window as built against the fake console: which jailbreak it shows as the
+# console restarts with another.
+if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
+	add_test(NAME integration_jailbreak
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_jailbreak.py
+			--gui $<TARGET_FILE:orbislink-gui>
+			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
+	set_tests_properties(integration_jailbreak PROPERTIES TIMEOUT 480)
 endif()

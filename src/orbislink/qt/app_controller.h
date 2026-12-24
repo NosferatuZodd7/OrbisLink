@@ -78,12 +78,15 @@ class AppController : public QObject
 	// the last time it was tried (see probeFtp). The console in use has
 	// ftpState instead.
 	Q_PROPERTY(QVariantMap ftpReachable READ ftpReachable NOTIFY ftpReachableChanged)
-	// Which homebrew enabler each console with FTP runs: "GoldHEN",
-	// "etaHEN" or "HEN" (some other), by address.
+	// Which jailbreak each console with FTP runs: "GoldHEN", "etaHEN",
+	// "nexHEN" or "HEN" (not known which), by address.
 	Q_PROPERTY(QVariantMap jailbreaks READ jailbreaks NOTIFY ftpReachableChanged)
 	// The version of that enabler, by address, when its FTP greeting gives
 	// one ("2.4b18"); none otherwise.
 	Q_PROPERTY(QVariantMap henVersions READ henVersions NOTIFY ftpReachableChanged)
+	// Why it is not known which, or that only its folder says it, by address;
+	// none for a jailbreak that answered.
+	Q_PROPERTY(QVariantMap jailbreakNotes READ jailbreakNotes NOTIFY ftpReachableChanged)
 	// Where each local file stands in the queue, by its path (normalised
 	// with transferKey): { stage: "sending" | "installing" | "sent" |
 	// "installed" | "error" | "cancelled", percent, message }.
@@ -186,8 +189,12 @@ public:
 	QVariantMap ftpSpace() const { return ftpSpace_; }
 	QVariantList ftpUploads() const { return ftpUploads_; }
 	QVariantMap ftpReachable() const { return ftpReachable_; }
-	QVariantMap jailbreaks() const { return jailbreaks_; }
-	QVariantMap henVersions() const { return henVersions_; }
+	QVariantMap jailbreaks() const;
+	QVariantMap henVersions() const;
+	QVariantMap jailbreakNotes() const;
+	// "ps4" or "ps5" for a console that never answered Remote Play, from its
+	// jailbreak; "" while none was looked for.
+	QString kindFromJailbreak(const QString &address) const;
 	QVariantMap transfers() const { return transfers_; }
 	static QString transferKey(const QString &localPath);
 	bool downloadActive() const { return downloadActive_; }
@@ -567,10 +574,8 @@ private:
 		const std::vector<std::string> &remoteNames = {}, const QString &directory = QString());
 	// Lists the folder the files go to and, for those already there, asks first.
 	void checkUploadConflicts(const QStringList &files, const QString &directory);
-	// Which enabler the console runs, and its version when `greeting` (what
-	// its FTP said on connecting) gives one.
-	static std::string detectJailbreak(const std::string &address, uint16_t port,
-		const std::string &greeting, std::string *version);
+	// What the pages show for that console's jailbreak; nullptr: nothing.
+	void setJailbreak(const QString &address, const Jailbreak *jailbreak);
 	void refreshFtpListing(bool announce);
 	QString uploadDirectory() const;
 
@@ -612,8 +617,9 @@ private:
 	// The uploads whose start the file list was read again for.
 	QSet<QString> uploadsListed_;
 	QVariantMap ftpReachable_;
-	QVariantMap jailbreaks_;
-	QVariantMap henVersions_;
+	QHash<QString, Jailbreak> jailbreaks_;
+	// Until when each other console's is kept without asking again (epoch, ms).
+	QHash<QString, qint64> jailbreakKeptUntil_;
 	QVariantMap transfers_;
 	// The console whose files the list shows: when the console in use
 	// changes, the previous one's listing must not stay on screen.

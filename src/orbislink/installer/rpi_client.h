@@ -8,6 +8,9 @@
 
 namespace orbislink {
 
+// Whose installer answers, by the form of its answers.
+enum class InstallerForm : uint8_t { Unknown, NexHen, DpiV2, Rpi };
+
 // Client for Remote Package Installer's (flatz) HTTP API, port 12800.
 //
 // On a PS5 the same port may instead be etaHEN's DPI v2, which only starts
@@ -47,6 +50,9 @@ public:
 	std::string endpoint() const override;
 
 	bool probe(std::string *detail = nullptr) override;
+	// Only to name the jailbreak: asks to read, and an answer in any other form,
+	// cut, too long or too late is Unknown. Installs do not depend on it.
+	InstallerForm answersAs() const;
 
 	InstallerResult installDirect(const std::vector<std::string> &packageUrls,
 		InstallTaskHandle *handle) override;

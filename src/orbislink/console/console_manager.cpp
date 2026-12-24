@@ -4,11 +4,13 @@
 #include "orbislink/common/log.h"
 #include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
+#include "orbislink/ftp/ftp_client.h"
 #include "orbislink/installer/rpi_client.h"
 #include "orbislink/net/net_utils.h"
 
 #include <algorithm>
 #include <cctype>
+#include <map>
 
 namespace orbislink {
 
@@ -18,6 +20,60 @@ namespace {
 constexpr int64_t kFtpSearchEveryMs = 60 * 1000;
 // How long after its last greeting a silent FTP port still counts as FTP.
 constexpr int64_t kFtpSilentGraceMs = 30 * 1000;
+constexpr int64_t kFoldersReadEveryMs = 60000;
+
+// GoldHEN keeps /data/GoldHEN, etaHEN /data/etaHEN and nexHEN /data/nexHEN.
+// Read at most once a minute per console, and again when its FTP comes back
+// (`port` 0: it does not answer).
+std::vector<std::string> jailbreakFolders(const std::string &host, uint16_t port)
+{
+	static std::mutex mutex;
+	struct Read
+	{
+		int64_t at;
+		uint16_t port;
+		std::vector<std::string> folders;
+	};
+	static std::map<std::string, Read> known; // by host
+	const int64_t now = monotonicMillis();
+	std::vector<std::string> folders;
+	{
+		std::lock_guard<std::mutex> lock(mutex);
+		if(port == 0)
+		{
+			known.erase(host);
+			return folders;
+		}
+		const auto found = known.find(host);
+		if(found != known.end() && found->second.port == port)
+		{
+			folders = found->second.folders;
+			if(now - found->second.at < kFoldersReadEveryMs)
+				return folders;
+		}
+	}
+	FtpClient::Config config;
+	config.host = host;
+	config.port = port;
+	config.connectTimeoutSeconds = 3;
+	config.idleTimeoutSeconds = 5;
+	config.maxRetries = 0;
+	FtpClient ftp(config);
+	std::vector<FtpEntry> entries;
+	if(ftp.list("/data/", &entries).ok)
+	{
+		folders.clear();
+		for(const char *hen : { "GoldHEN", "etaHEN", "nexHEN" })
+			if(std::any_of(entries.begin(), entries.end(),
+				   [hen](const FtpEntry &entry) {
+					   return (entry.isDirectory || entry.isSymlink) && toLower(entry.name) == toLower(hen);
+				   }))
+				folders.push_back(hen);
+	}
+	std::lock_guard<std::mutex> lock(mutex);
+	known[host] = { now, port, folders };
+	return folders;
+}
 
 bool activeConsoleIsPs5(const Settings &settings)
 {
@@ -28,6 +84,19 @@ bool activeConsoleIsPs5(const Settings &settings)
 }
 
 } // namespace
+
+uint16_t installerPortOnPs4(uint16_t port)
+{
+	return port == 9090 ? 12800 : port;
+}
+
+uint16_t installerPortInUse(const Settings &settings)
+{
+	for(const ConsoleEntry &console : settings.consoles)
+		if(console.address == settings.consoleAddress && console.type == "ps4")
+			return installerPortOnPs4(settings.installerPort);
+	return settings.installerPort;
+}
 
 const char *serviceStateSymbol(ServiceState state)
 {
@@ -130,8 +199,78 @@ std::string henVersionInGreeting(const std::string &greeting, const std::string 
 	return version;
 }
 
+FtpServerInfo ftpServerFromGreeting(const std::string &greeting)
+{
+	FtpServerInfo info;
+	// Only a greeting: "220 …" or the first line of a long one, "220-…".
+	if(greeting.size() < 4 || greeting.compare(0, 3, "220") != 0 || (greeting[3] != ' ' && greeting[3] != '-'))
+		return info;
+	const std::string text = toLower(greeting.substr(4));
+	// ftpsrv's own words (srv.c, ftp_greet): the file it runs as.
+	if(text.find("ftpsrv.elf") != std::string::npos)
+	{
+		info.name = "ftpsrv";
+		return info;
+	}
+	for(const char *hen : { "GoldHEN", "etaHEN" })
+	{
+		const std::string lowered = toLower(hen);
+		const size_t at = text.find(lowered);
+		if(at == std::string::npos)
+			continue;
+		// A whole word: "goldhenx" or "myetahen" are not it.
+		const size_t end = at + lowered.size();
+		const auto letter = [](char c) { return std::isalpha(static_cast<unsigned char>(c)) != 0; };
+		if((at > 0 && letter(text[at - 1])) || (end < text.size() && letter(text[end])))
+			continue;
+		info.name = hen;
+		info.version = henVersionInGreeting(greeting, hen);
+		return info;
+	}
+	return info;
+}
+
+Jailbreak tellJailbreak(const JailbreakSigns &signs)
+{
+	const bool etaHen = signs.ps5 && signs.etaHen;
+	const bool rpi = !signs.ps5 && signs.rpi;
+	const FtpServerInfo server = ftpServerFromGreeting(signs.greeting);
+	Jailbreak found;
+	found.installer = signs.nexHen ? "nexhen" : etaHen ? "etahen" : rpi ? "goldhen" : "";
+	const auto named = [&found, &server](const std::string &name, JailbreakBy by) {
+		found.name = name;
+		found.by = by;
+		found.version = server.name == name ? server.version : std::string();
+		return found;
+	};
+	if(signs.nexHen)
+		return named("nexHEN", JailbreakBy::Api);
+	if(etaHen)
+		return named("etaHEN", JailbreakBy::Api);
+	if(!server.name.empty() && server.name != "ftpsrv") // several jailbreaks run ftpsrv
+		return named(server.name, JailbreakBy::Greeting);
+	// In rest mode the port may stay open with nothing behind it.
+	if(signs.ps5 && signs.ftpPort == 1337 && signs.greeting.compare(0, 3, "220") == 0)
+		return named("etaHEN", JailbreakBy::Port);
+	found.folders = signs.folders;
+	if(signs.folders.size() != 1)
+		return found;
+	if(!rpi)
+		return named(signs.folders.front(), JailbreakBy::Folder);
+	return signs.folders.front() == "GoldHEN" ? named("GoldHEN", JailbreakBy::RpiAndFolder) : found;
+}
+
 ProbeResult probeConsoleServices(const std::string &address, uint16_t ftpPort,
 	uint16_t installerPort, int timeoutMs, const std::vector<uint16_t> &otherFtpPorts, bool ps5)
+{
+	ProbeResult result = probeFtp(address, ftpPort, timeoutMs, otherFtpPorts);
+	if(!trim(address).empty())
+		findJailbreak(result, address, installerPort, timeoutMs, ps5);
+	return result;
+}
+
+ProbeResult probeFtp(const std::string &address, uint16_t ftpPort, int timeoutMs,
+	const std::vector<uint16_t> &otherFtpPorts)
 {
 	ProbeResult result;
 	if(trim(address).empty())
@@ -154,19 +293,39 @@ ProbeResult probeConsoleServices(const std::string &address, uint16_t ftpPort,
 	for(const PortAnswer &answer : result.ftpPorts)
 		if(answer.port == shown)
 			result.ftpDetail = result.ftpOk && answer.greeting.empty() ? "connected, no banner" : answer.greeting;
-
-	// Installer: any HTTP reply on 12800 counts as available.
-	RpiClient::Config rpiConfig;
-	rpiConfig.host = address;
-	rpiConfig.port = installerPort;
-	rpiConfig.timeoutMs = timeoutMs + 1000;
-	rpiConfig.maxAttempts = 1;
-	rpiConfig.ps5 = ps5;
-	RpiClient installer(rpiConfig);
-	std::string detail;
-	result.installerOk = installer.probe(&detail);
-	result.installerDetail = detail;
 	return result;
+}
+
+void findJailbreak(ProbeResult &result, const std::string &address, uint16_t installerPort, int timeoutMs, bool ps5,
+	const std::string &greeting)
+{
+	RpiClient::Config config;
+	config.host = address;
+	config.port = installerPort;
+	config.timeoutMs = timeoutMs + 1000;
+	config.maxAttempts = 1;
+	config.ps5 = ps5;
+	// Any HTTP reply on the installer port counts as an installer, whoever it is:
+	// its form only says which jailbreak runs.
+	RpiClient installer(config);
+	result.installerOk = installer.probe(&result.installerDetail);
+	const InstallerForm form = result.installerOk ? installer.answersAs() : InstallerForm::Unknown;
+	JailbreakSigns signs;
+	signs.ps5 = ps5;
+	signs.nexHen = form == InstallerForm::NexHen;
+	signs.etaHen = form == InstallerForm::DpiV2;
+	signs.rpi = form == InstallerForm::Rpi;
+	if(result.ftpOk)
+	{
+		signs.greeting = result.ftpDetail.compare(0, 3, "220") == 0 ? result.ftpDetail : greeting;
+		signs.ftpPort = result.ftpPort;
+	}
+	result.jailbreak = tellJailbreak(signs);
+	if(signs.ftpPort == 0 || !result.jailbreak.answered())
+	{
+		signs.folders = jailbreakFolders(address, signs.ftpPort);
+		result.jailbreak = tellJailbreak(signs);
+	}
 }
 
 ConsoleManager::ConsoleManager(Settings settings) : settings_(std::move(settings))
@@ -275,11 +434,11 @@ ConsoleStatus ConsoleManager::checkNow()
 		result.installer.detail = "no console address";
 		result.ftp.checkedAtMs = result.installer.checkedAtMs = now;
 		result.ftpPort = 0;
+		result.jailbreak = Jailbreak();
 	}
 	else
 	{
-		ProbeResult probe = probeConsoleServices(cfg.consoleAddress, cfg.ftpPort, cfg.installerPort, 2000, {},
-			activeConsoleIsPs5(cfg));
+		ProbeResult probe = probeFtp(cfg.consoleAddress, cfg.ftpPort, 2000);
 
 		// The set port does not greet as FTP: once a minute at most, the
 		// other ports FTP servers use are asked too, and FTP is used where
@@ -326,7 +485,10 @@ ConsoleStatus ConsoleManager::checkNow()
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
 			if(probe.ftpOk && !silent)
+			{
 				lastFtpGreetingMs_ = now;
+				lastFtpGreeting_ = probe.ftpDetail;
+			}
 			else if(probe.ftpOk && ftpAnsweredAt_ && ftpAnsweredAt_() >= 0 && now - ftpAnsweredAt_() <= kFtpSilentGraceMs)
 				; // busy with this app's own transfer: still FTP
 			else if(probe.ftpOk && (lastFtpGreetingMs_ < 0 || now - lastFtpGreetingMs_ > kFtpSilentGraceMs))
@@ -346,6 +508,16 @@ ConsoleStatus ConsoleManager::checkNow()
 				"enabled.");
 		result.ftp.checkedAtMs = now;
 
+		// Which jailbreak runs, once FTP is known.
+		std::string greeting;
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			if(!probe.ftpOk)
+				lastFtpGreeting_.clear();
+			greeting = lastFtpGreeting_;
+		}
+		findJailbreak(probe, cfg.consoleAddress, installerPortInUse(cfg), 2000, activeConsoleIsPs5(cfg), greeting);
+		result.jailbreak = probe.jailbreak;
 		result.installer.state =
 			probe.installerOk ? ServiceState::Available : ServiceState::Unavailable;
 		result.installer.detail = probe.installerDetail;
@@ -363,6 +535,7 @@ ConsoleStatus ConsoleManager::checkNow()
 		status_.ftpPort = result.ftpPort;
 		status_.ftpSearch = result.ftpSearch;
 		status_.ftpSearchAtMs = result.ftpSearchAtMs;
+		status_.jailbreak = result.jailbreak;
 		result = status_;
 	}
 	publish(result);

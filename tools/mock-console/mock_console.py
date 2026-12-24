@@ -136,6 +136,9 @@ class FtpSession(threading.Thread):
     def run(self) -> None:
         try:
             self.send(FtpSession.greeting)
+            # A long greeting ("220-…") ends with a "220 " line, as RFC 959 has it.
+            if FtpSession.greeting.startswith("220-"):
+                self.send("220 Ready")
             buffer = b""
             while True:
                 chunk = self.conn.recv(4096)
@@ -896,6 +899,77 @@ class InstallerApiHandler(http.server.BaseHTTPRequestHandler):
             self.send_error(404, "Not Found")
 
 
+class NexHenHandler(http.server.BaseHTTPRequestHandler):
+    """Answers like nexHEN's package server (its pkg_server.cpp): /state lists
+    the queue, any other GET is refused (405, a JSON refusal), POST /api/install
+    takes "target" or the first address in "packages" (the others are not read)
+    and answers with no task id, and an unknown POST is 404 in plain text. One
+    worker does one install at a time; the others stay "waiting"."""
+
+    state: InstallerState = None  # type: ignore[assignment]
+    protocol_version = "HTTP/1.1"
+    lock = threading.Lock()
+    items: list[dict] = []
+    # How long the console takes to install what it downloaded (seconds).
+    install_delay = 0.0
+
+    @classmethod
+    def work(cls) -> None:
+        while True:
+            time.sleep(0.1)
+            with cls.lock:
+                item = next((item for item in cls.items if item["state"] == "waiting"), None)
+                if not item:
+                    continue
+                item["state"] = "installing"
+            task = cls.state.tasks[cls.state.start_install([item["target"]])[0]]
+            while not task["error"] and not task.get("path"):
+                time.sleep(0.05)
+            if not task["error"]:
+                time.sleep(cls.install_delay)
+            with cls.lock:
+                item.update(state="error" if task["error"] else "done", msg=task.get("message", ""))
+
+    def log_message(self, *args) -> None:
+        pass
+
+    def _send(self, status: int, body: str, kind: str = "application/json") -> None:
+        payload = body.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def do_GET(self) -> None:  # noqa: N802
+        if self.path.split("?")[0] == "/state":
+            with NexHenHandler.lock:
+                self._send(200, json.dumps({"deleteAfter": False, "items": NexHenHandler.items}))
+        else:
+            self._send(405, json.dumps({"status": "fail", "error": "This request must be a POST"}))
+
+    def do_POST(self) -> None:  # noqa: N802
+        raw = self.rfile.read(int(self.headers.get("Content-Length", "0"))).decode("utf-8")
+        if self.path != "/api/install":
+            self._send(404, "not found", "text/plain")
+            return
+        print(f"nexHEN: install {raw}", flush=True)
+        try:
+            request = json.loads(raw)
+        except json.JSONDecodeError:
+            request = {}
+        target = request.get("target") or next(iter(request.get("packages") or []), "")
+        if not target.startswith("http://"):
+            self._send(400, json.dumps({"status": "fail", "error": "Expected an absolute .pkg path or an http(s) link"}))
+            return
+        with NexHenHandler.lock:
+            NexHenHandler.items.append({"id": len(NexHenHandler.items) + 1, "label": os.path.basename(target),
+                                        "target": target, "state": "waiting", "sent": 0, "size": 0, "pct": 0.0,
+                                        "msg": ""})
+        self._send(200, json.dumps({"status": "success", "message": "Queued", "already_queued": False}))
+
+
 class ThreadingHttpServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
@@ -1062,6 +1136,10 @@ def main() -> int:
                         help="takes payloads on this port and answers like the PS5's ELF loader")
     parser.add_argument("--dpi-v2", action="store_true",
                         help="answer on the API port like etaHEN's DPI v2 (PS5)")
+    parser.add_argument("--nexhen", action="store_true",
+                        help="answer on the API port like nexHEN's package server")
+    parser.add_argument("--nexhen-install", type=float, default=0.0, metavar="SECONDS",
+                        help="how long nexHEN takes to install each package once it has it")
     parser.add_argument("--no-api", action="store_true",
                         help="no installer on the API port (a PS5 without etaHEN's DPI v2)")
     parser.add_argument("--prospero-port", type=int, default=-1, metavar="PORT",
@@ -1093,9 +1171,14 @@ def main() -> int:
     InstallerApiHandler.state = InstallerState(downloads, chunk_delay=arguments.slow)
     InstallerApiHandler.dpi_v2 = arguments.dpi_v2
     InstallerApiHandler.root = root
+    NexHenHandler.state = InstallerApiHandler.state
+    NexHenHandler.install_delay = arguments.nexhen_install
+    if arguments.nexhen:
+        threading.Thread(target=NexHenHandler.work, daemon=True).start()
     api = None
     if not arguments.no_api:
-        api = ThreadingHttpServer((arguments.host, arguments.api_port), InstallerApiHandler)
+        api = ThreadingHttpServer((arguments.host, arguments.api_port),
+                                  NexHenHandler if arguments.nexhen else InstallerApiHandler)
         threading.Thread(target=api.serve_forever, daemon=True).start()
 
     prospero = None

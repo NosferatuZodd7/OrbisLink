@@ -81,7 +81,9 @@ before each task:
 * **Remote Play** — state coming from chiaki-ng (`setRemotePlayState()`);
 * **FTP** — TCP connection to the FTP port and reading the banner (`220`
   expected);
-* **Installer** — any HTTP reply on 12800 counts as available.
+* **Installer** — any HTTP reply on 12800 counts as available;
+* **Jailbreak** — from what answers, by the rule of
+  [`app-guide.md`](app-guide.md#which-jailbreak-runs). It only gives the name.
 
 Indicators: 🟢 available, 🟡 checking, 🔴 unavailable, ⚪ not available on
 this console (a PS5 without the service), each with help text.

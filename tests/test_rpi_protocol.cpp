@@ -11,6 +11,7 @@
 #include "test_support.h"
 
 #include <atomic>
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <functional>
@@ -501,6 +502,76 @@ ORBISLINK_TEST(without_server_the_message_is_the_requirement)
 	CHECK(!result.ok);
 	CHECK(result.message.find("Remote installer unavailable") != std::string::npos);
 	CHECK(!client.probe(nullptr));
+}
+
+// The form of the answer names the jailbreak, and only that: whatever answers
+// HTTP stays the installer.
+ORBISLINK_TEST(an_answer_in_no_known_form_names_no_jailbreak)
+{
+	std::mutex mutex;
+	std::string body;
+	int status = 200;
+	int waitMs = 0;
+	std::vector<std::string> asked;
+	FakeInstallerServer server;
+	server.setHandler([&](const std::string &method, const std::string &path, const std::string &) {
+		std::lock_guard<std::mutex> lock(mutex);
+		std::this_thread::sleep_for(std::chrono::milliseconds(waitMs));
+		asked.push_back(method + " " + path);
+		return std::make_pair(status, body);
+	});
+	CHECK(server.start());
+	const auto installer = [&](const std::string &answer, bool ps5, int code = 200, int wait = 0) {
+		{
+			std::lock_guard<std::mutex> lock(mutex);
+			body = answer;
+			status = code;
+			waitMs = wait;
+			asked.clear();
+		}
+		RpiClient::Config config;
+		config.host = "127.0.0.1";
+		config.port = server.port();
+		config.ps5 = ps5;
+		config.timeoutMs = 400;
+		const RpiClient client(config);
+		const InstallerForm form = client.answersAs();
+		return std::string(form == InstallerForm::NexHen ? "nexhen" : form == InstallerForm::DpiV2 ? "etahen"
+			: form == InstallerForm::Rpi ? "goldhen" : "");
+	};
+	const std::string queue = R"({"deleteAfter":false,"items":[]})";
+	const std::string rpi = R"({ "status": "success", "exists": "false" })";
+	const std::string dpi = "<html><head><title>etaHEN DPIv2</title></head></html>";
+	const std::string padding(5u << 20, ' ');
+	for(const bool ps5 : { false, true })
+	{
+		CHECK_EQ(installer(queue, ps5), std::string("nexhen"));
+		CHECK_EQ(installer(R"({"items":[{"id":1,"state":"waiting"}]})", ps5), std::string("nexhen"));
+		CHECK_EQ(installer(R"({"items":[{"id":1}]})", ps5), std::string());
+		CHECK_EQ(installer(queue.substr(0, 25), ps5), std::string());
+		CHECK_EQ(installer(queue, ps5, 404), std::string());
+		CHECK_EQ(installer(padding + queue, ps5), std::string());
+		CHECK_EQ(installer(R"({"items":{}})", ps5), std::string());
+	}
+	CHECK_EQ(installer(rpi, false), std::string("goldhen"));
+	// Only readings: nothing is installed, changed or removed to find out.
+	CHECK_EQ(asked.size(), static_cast<size_t>(2));
+	CHECK_EQ(asked.front(), std::string("GET /state"));
+	CHECK_EQ(asked.back(), std::string("POST /api/is_exists"));
+	CHECK_EQ(installer(R"({ "status": "fail", "error_code": 0x80020016 })", false), std::string("goldhen"));
+	CHECK_EQ(installer(rpi.substr(0, 30), false), std::string());
+	CHECK_EQ(installer(padding + rpi, false), std::string());
+	CHECK_EQ(installer(R"({ "status": "success" })", false), std::string());
+	CHECK_EQ(installer(dpi, true), std::string("etahen"));
+	CHECK_EQ(installer(dpi, false), std::string());
+	CHECK_EQ(installer(dpi, true, 404), std::string());
+	CHECK_EQ(installer("<html></html>", true), std::string());
+	RpiClient::Config config;
+	config.host = "127.0.0.1";
+	config.port = server.port();
+	CHECK(RpiClient(config).probe(nullptr));
+	// Too late. Last: the server is still busy with these questions after it.
+	CHECK_EQ(installer(queue, false, 200, 700), std::string());
 }
 
 TEST_MAIN()

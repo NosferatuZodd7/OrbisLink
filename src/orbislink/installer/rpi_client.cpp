@@ -46,6 +46,42 @@ bool RpiClient::probe(std::string *detail)
 	return false;
 }
 
+InstallerForm RpiClient::answersAs() const
+{
+	// No installer's answer to these questions is anywhere near this long.
+	constexpr size_t kLongestAnswer = 4u << 20;
+	const HttpClient client(config_.timeoutMs < 4000 ? config_.timeoutMs : 4000);
+	const auto taken = [](const HttpResponse &answer) { return answer.transportOk && answer.body.size() <= kLongestAnswer; };
+
+	// nexHEN's queue: an "items" array whose entries each have a number and a state.
+	const HttpResponse queue = client.get(endpoint() + "/state");
+	if(taken(queue) && queue.status == 200)
+	{
+		const Json items = Json::parse(queue.body)["items"];
+		bool known = items.isArray();
+		for(const Json &item : items.items())
+			known = known && item["id"].isNumber() && item["state"].isString();
+		if(known)
+			return InstallerForm::NexHen;
+	}
+	if(config_.ps5)
+	{
+		const HttpResponse page = client.get(endpoint() + "/");
+		return taken(page) && page.status == 200 && page.body.find("DPIv2") != std::string::npos
+			? InstallerForm::DpiV2 : InstallerForm::Unknown;
+	}
+	// The Remote Package Installer's own form: "success" with whether it is
+	// installed, or "fail" with why.
+	const HttpResponse exists = client.post(endpoint() + "/api/is_exists", R"({ "title_id": "CUSA00000" })");
+	if(!taken(exists))
+		return InstallerForm::Unknown;
+	const Json reply = Json::parse(exists.body);
+	const std::string status = reply["status"].toString();
+	return (status == "success" && reply.contains("exists"))
+			|| (status == "fail" && (reply.contains("error_code") || reply.contains("error")))
+		? InstallerForm::Rpi : InstallerForm::Unknown;
+}
+
 std::string RpiClient::prosperoEndpoint() const
 {
 	return "http://" + config_.host + ":" + std::to_string(config_.prosperoPort);

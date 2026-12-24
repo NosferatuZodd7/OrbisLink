@@ -98,6 +98,11 @@ jobs:
         run: ./scripts/screenshots.sh "$PWD/screenshots"
       - name: Interface self-checks (drag and drop)
         run: ./scripts/gui-selftest.sh
+      # The other tests run in the first job, which has no Qt.
+      - name: The window against the fake console
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build -R '^integration_jailbreak$' --no-tests=error --output-on-failure
       - uses: actions/upload-artifact@v4
         with:
           name: orbislink-screenshots

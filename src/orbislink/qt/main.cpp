@@ -36,6 +36,8 @@
 #include <QLocale>
 #include <QTranslator>
 #include <QIcon>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
@@ -189,6 +191,7 @@ int main(int argc, char **argv)
 	QString demoTheme;
 	bool printDiagnostics = false;
 	bool selfTestDrag = false;
+	bool selfTestJailbreak = false;
 	QStringList enqueuePaths;
 	QStringList uploadPaths;
 	QString ftpFolder;
@@ -235,6 +238,8 @@ int main(int argc, char **argv)
 			demoTheme = arguments[++i];
 		else if(argument == QStringLiteral("--print-diagnostics"))
 			printDiagnostics = true;
+		else if(argument == QStringLiteral("--selftest-jailbreak"))
+			selfTestJailbreak = true;
 		else if(argument == QStringLiteral("--selftest-drag"))
 			selfTestDrag = true;
 		else if(argument == QStringLiteral("--enqueue") && i + 1 < arguments.size())
@@ -573,6 +578,27 @@ int main(int argc, char **argv)
 				}
 			});
 		});
+	}
+
+	// What the pages read about the consoles' jailbreaks, a JSON line each
+	// time it changes, until it is ended (tests/integration/run_jailbreak.py).
+	if(selfTestJailbreak)
+	{
+		const auto print = [&controller, last = QByteArray()]() mutable {
+			const QJsonObject state { { QStringLiteral("jailbreaks"), QJsonObject::fromVariantMap(controller->jailbreaks()) },
+				{ QStringLiteral("versions"), QJsonObject::fromVariantMap(controller->henVersions()) },
+				{ QStringLiteral("notes"), QJsonObject::fromVariantMap(controller->jailbreakNotes()) },
+				{ QStringLiteral("installer"), controller->canInstallDirectly() ? controller->installerHint() : QString() } };
+			const QByteArray line = QJsonDocument(state).toJson(QJsonDocument::Compact);
+			if(line == last)
+				return;
+			last = line;
+			puts(line.constData());
+			fflush(stdout);
+		};
+		auto *watch = new QTimer(&app);
+		QObject::connect(watch, &QTimer::timeout, &app, print);
+		watch->start(250);
 	}
 
 	if(!screenshotPath.isEmpty())

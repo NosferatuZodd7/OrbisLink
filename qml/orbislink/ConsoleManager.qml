@@ -272,6 +272,10 @@ ColumnLayout {
                                 tone: "brass"
                                 solid: true
                                 text: app.jailbreaks[row.modelData.address] || "HEN"
+                                readonly property string note: app.jailbreakNotes[row.modelData.address] || ""
+                                HoverHandler { id: henHover }
+                                ToolTip.visible: henHover.hovered && note.length > 0
+                                ToolTip.text: note
                             }
                         }
                         Text {

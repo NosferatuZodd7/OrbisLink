@@ -663,7 +663,7 @@ void LibraryController::uninstall(const QVariantMap &item, bool updateOnly)
 		return;
 	RpiClient::Config config;
 	config.host = app_->settings().consoleAddress;
-	config.port = app_->settings().installerPort;
+	config.port = installerPortInUse(app_->settings());
 	config.ps5 = app_->installsFromConsole();
 	QStringList addons;
 	bool hasUpdate = false;

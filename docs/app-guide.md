@@ -27,11 +27,46 @@ Its jobs, around one PlayStation at a time — the **console in use**:
 |---|---|
 | Console in use | The one console every action goes to. Changing it is done from the toolbar's console selector, its card on the consoles page or Settings → Console in use. |
 | Saved consoles | Every console added; one of them is in use. |
-| Jailbreak | GoldHEN, etaHEN or HEN running on the console. Detected when its FTP server answers; shown in **gold**. |
+| Jailbreak | GoldHEN, etaHEN or nexHEN running on the console, or **HEN** when it is not known which. Looked for when its FTP server answers; shown in **gold**. What answers now decides (nexHEN's or etaHEN's installer, the name in the FTP greeting); a folder in `/data` counts only when none of them answers and it is the only one. The Remote Package Installer alone does not say which: other jailbreaks run it too ([Which jailbreak runs](#which-jailbreak-runs)). |
 | FTP | The console's FTP server (jailbreak only). Needed to send files, browse, and to send converted games. |
-| Installer | Remote Package Installer (RPI) open on the console. Needed to install. |
+| Installer | What answers on the installer port: Remote Package Installer (RPI) open on a PS4, etaHEN's DPI v2 on a PS5 (or Prospero Manager on its own port). Any HTTP answer counts, whichever jailbreak runs. Needed to install. |
 | Queue | Everything being sent or installed, one at a time, in order. |
 | Classics files | The PS1/PS2 emulator files a converted game needs; downloaded once by the app. |
+
+### Which jailbreak runs
+
+What answers decides, never the folders in `/data` against it: they outlive a
+restart and a change of jailbreak. The rule is the TV app's too, and both apps'
+tests hold the same table of cases (`tests/fixtures/jailbreak_cases.tsv`, byte
+for byte). In order:
+
+| # | What is asked | What it proves |
+|---|---|---|
+| 1 | `GET /state` on the installer port (PS4 12800, PS5 9090; here the port is the user's setting), answered with nexHEN's queue | nexHEN runs |
+| 2 | PS5 only: etaHEN's DPI v2 page on the installer port | etaHEN runs |
+| 3 | PS4 only: `POST /api/is_exists` `{"title_id":"CUSA00000"}` on the installer port, answered in the Remote Package Installer's form (a reading, in spite of the POST) | the Remote Package Installer is open. The jailbreak is GoldHEN only with GoldHEN's greeting, or with its folder and no other jailbreak's; otherwise it is not known which: other jailbreaks run that app too, nexHEN among them |
+| 4 | An FTP greeting that names GoldHEN or etaHEN (`ftpsrv` names none: several run it); on a PS5, an FTP server that greets on 1337 | the jailbreak's name |
+| 5 | None of these: the folders in `/data` (`GoldHEN`, `etaHEN`, `nexHEN`) | nothing about what runs now. One folder gives its name, said to be by its folder only; several, or none: not known which |
+
+- An answer in another form, cut, too big or too late names no jailbreak. The
+  questions only read, with short timeouts, off the interface's thread.
+- The name decides nothing about installing: any HTTP answer on the installer
+  port still counts as an installer, and a package is sent to it, whatever the
+  jailbreak.
+- A PS4 is never asked on 9090, where a payload loader may listen: with the
+  setting at 9090 (a nexHEN on a PS5) it is asked on 12800. The console in use
+  is asked on the port as set while it is not known to be a PS4.
+- Not known which is shown as **HEN**, with the reason in the tooltips. The
+  version shown is the shown jailbreak's.
+- The console in use is asked at every status check, so another jailbreak after
+  a restart changes the name. The other consoles are asked when their FTP comes
+  back, then at most once a minute. `/data` is listed at most once a minute, and
+  only when nothing names the jailbreak.
+
+One function decides (`tellJailbreak`, `console_manager.cpp`) from what
+`findJailbreak` asked. Tested with fixtures and the fake console
+(`tests/test_console_probe.cpp`, `tests/test_rpi_protocol.cpp`,
+`tests/integration/run_jailbreak.py`), not on a real console.
 
 ## The look
 
@@ -95,7 +130,7 @@ Across the top of the page:
 
 | Item | What it shows | Click |
 |---|---|---|
-| **Console** selector | The console every action goes to: its kind (PS4, PS5) in a ring, its name, its address and firmware (as Remote Play's discovery reports it, "9.00"; the last one reported is kept with the console, so it shows while the console does not answer the search) and its jailbreak in champagne with its version when its FTP greeting gives one ("GoldHEN 2.4b18"). | A list of the saved consoles — one click makes another the console in use — with **Check the services now** and **Show the consoles**. |
+| **Console** selector | The console every action goes to: its kind (PS4, PS5) in a ring, its name, its address and firmware (as Remote Play's discovery reports it, "9.00"; the last one reported is kept with the console, so it shows while the console does not answer the search) and its jailbreak in champagne with its version when its FTP greeting gives one ("GoldHEN 2.4b18"); **HEN** when it is not known which. The tooltip says why, or that only its folder says it. | A list of the saved consoles — one click makes another the console in use — with **Check the services now** and **Show the consoles**. |
 | 🎮 · **FTP** · 📦 | Remote Play, FTP and the installer, each with a dot at the corner: green available, amber checking (it breathes), red not answering, grey not applicable. Hover: a small card with the name, the state in its colour and, when something is off, what to do. | — |
 | ⟳ | | Checks the three services now. |
 | 🗎 | | Log and diagnostics (Ctrl+L). |
@@ -150,7 +185,7 @@ jailbreak is warmed in bronze.
 | **FTP** | Makes it the console in use and opens the Files tab, without Remote Play. |
 | 🔗 | Registers this PC for Remote Play (the console shows an 8-digit PIN). |
 | ✕ | Removes the console from the list (asks first). |
-| Gold badge | The console has a jailbreak (FTP answers). |
+| Gold badge | The console has a jailbreak (FTP answers): its name, or **HEN** when it is not known which; the tooltip says why. |
 | 👤 Account ⌄ (console in use) | The account (PSID) Remote Play goes in with on this console. A click lists the saved accounts — the one in use ticked, the ones this PC is not registered with on this console marked — and **Manage accounts…** (Settings → Account IDs). The choice is kept for this console. |
 
 The state at the card's foot: **Ready**, **In rest mode**, **Checking…**,

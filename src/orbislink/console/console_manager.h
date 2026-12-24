@@ -65,6 +65,75 @@ std::string knownPortUse(uint16_t port, bool ps5);
 // greeting does not name it, or names it without a version.
 std::string henVersionInGreeting(const std::string &greeting, const std::string &hen);
 
+// The installer port is one setting for every console: on a PS4, a payload loader
+// may listen on the PS5's 9090, so it is asked on 12800 then.
+uint16_t installerPortOnPs4(uint16_t port);
+// The console in use's: the setting as it is while its kind is not known.
+uint16_t installerPortInUse(const Settings &settings);
+
+// What says which jailbreak runs.
+enum class JailbreakBy : uint8_t { Unknown, Api, Greeting, Port, RpiAndFolder, Folder };
+
+// Which jailbreak a console runs, and whose installer answers (tellJailbreak
+// decides). It only names them: ProbeResult::installerOk says whether packages
+// can be installed.
+struct Jailbreak
+{
+	std::string name;    // "GoldHEN", "etaHEN", "nexHEN"; "" when it is not known which
+	std::string version; // its own, from its greeting; "" when it does not say it
+	JailbreakBy by = JailbreakBy::Unknown;
+	// By its form: "nexhen", "etahen" or "goldhen" (the Remote Package
+	// Installer); "" when none answers, or one in no known form.
+	std::string installer;
+	std::vector<std::string> folders; // the known ones in /data, looked for when nothing names it
+
+	// It named itself; otherwise `name` is from the folder it once left in /data.
+	bool answered() const
+	{
+		return by == JailbreakBy::Api || by == JailbreakBy::Greeting || by == JailbreakBy::Port;
+	}
+
+	bool operator==(const Jailbreak &other) const
+	{
+		return name == other.name && version == other.version && by == other.by && installer == other.installer
+			&& folders == other.folders;
+	}
+	bool operator!=(const Jailbreak &other) const { return !(*this == other); }
+};
+
+// What an FTP greeting (its first line) says about the server behind it,
+// for the console's status. Only what the greeting itself names:
+//   ftpsrv (ps5-payload-dev, and the plugins built on it, port 2121):
+//     "220-Welcome to ftpsrv.elf running on pid <n>" — its version is on the
+//     next line, which is not read, so it has none here;
+//   GoldHEN / etaHEN: their name, and the version right after it if any.
+// Anything else: an empty name (the greeting is still shown as it is).
+struct FtpServerInfo
+{
+	std::string name;
+	std::string version;
+};
+FtpServerInfo ftpServerFromGreeting(const std::string &greeting);
+
+// What a console said about its jailbreak, each installer in its own form.
+struct JailbreakSigns
+{
+	bool ps5 = false;
+	bool nexHen = false; // its package server's queue
+	bool etaHen = false; // DPI v2's page
+	bool rpi = false;    // the Remote Package Installer's is_exists
+	std::string greeting;
+	uint16_t ftpPort = 0; // where FTP answers
+	std::vector<std::string> folders; // "GoldHEN", "etaHEN", "nexHEN" in /data
+};
+
+// Which jailbreak runs, and whose installer: the rule of docs/app-guide.md,
+// "Which jailbreak runs", the TV app's too. nexHEN's queue comes first
+// because only its daemon serves it, while a greeting is a text any FTP
+// server can send; the Remote Package Installer is an app any jailbreak can
+// run; the folders in /data outlive a restart.
+Jailbreak tellJailbreak(const JailbreakSigns &signs);
+
 struct ConsoleStatus
 {
 	ServiceStatus remotePlay;
@@ -77,6 +146,8 @@ struct ConsoleStatus
 	// port (empty until that happened).
 	std::vector<PortAnswer> ftpSearch;
 	int64_t ftpSearchAtMs = -1;
+	// Which jailbreak the last check found.
+	Jailbreak jailbreak;
 
 	bool canInstallDirectly() const { return installer.state == ServiceState::Available; }
 	bool canUseFtp() const { return ftp.state == ServiceState::Available; }
@@ -95,18 +166,29 @@ struct ProbeResult
 	// for it said.
 	uint16_t ftpPort = 0;
 	std::vector<PortAnswer> ftpPorts;
+	Jailbreak jailbreak;
 	bool anyOk() const { return ftpOk || installerOk; }
 	bool allOk() const { return ftpOk && installerOk; }
 };
 
-// Connects to the console and returns what answered. `timeoutMs` is the FTP
-// limit; the installer gets one more second because it is a full HTTP request.
-// FTP is looked for on `ftpPort` and, at the same time, on `otherFtpPorts`.
-// On a PS5 (`ps5`), with no installer on `installerPort`, Prospero Manager's
-// package API counts as the installer.
+// Connects to the console and returns what answered: probeFtp, then
+// findJailbreak. `timeoutMs` is the FTP limit.
 ProbeResult probeConsoleServices(const std::string &address, uint16_t ftpPort,
 	uint16_t installerPort, int timeoutMs = 2000, const std::vector<uint16_t> &otherFtpPorts = {},
 	bool ps5 = false);
+
+// FTP: looked for on `ftpPort` and, at the same time, on `otherFtpPorts`.
+ProbeResult probeFtp(const std::string &address, uint16_t ftpPort, int timeoutMs,
+	const std::vector<uint16_t> &otherFtpPorts = {});
+
+// Asks for the installer (any HTTP reply on its port counts, and on a PS5
+// Prospero Manager's package API; each request gets one second more than
+// `timeoutMs`) and decides which jailbreak runs (tellJailbreak) with FTP's
+// answer in `result`, or `greeting`, its last one, when it is too busy to greet
+// now. /data is listed over FTP, at most once a minute, only when no answer
+// names one.
+void findJailbreak(ProbeResult &result, const std::string &address, uint16_t installerPort, int timeoutMs, bool ps5,
+	const std::string &greeting = std::string());
 
 // Remote Play state as chiaki-ng reports it.
 // Direct: it does not answer the network search, but has taken a direct
@@ -166,6 +248,7 @@ private:
 	// moment); for longer it is a console in rest mode, whose port stays
 	// open with nothing behind it.
 	int64_t lastFtpGreetingMs_ = -1;
+	std::string lastFtpGreeting_;
 	std::function<int64_t()> ftpAnsweredAt_;
 	std::function<void(const ConsoleStatus &)> listener_;
 

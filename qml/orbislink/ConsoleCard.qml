@@ -56,8 +56,10 @@ Item {
     // What a click on the card starts: "remoteplay" or "ftp".
     property string startMode: "remoteplay"
     readonly property bool prefersFtp: startMode === "ftp" && ftpAvailable
-    // Which homebrew enabler it runs ("GoldHEN", "etaHEN", "HEN"), once known.
+    // Which jailbreak it runs ("GoldHEN", "etaHEN", "nexHEN", or "HEN": not
+    // known which), once asked, and why it is not certain ("" when it is).
     property string jailbreak: ""
+    property string jailbreakNote: ""
     // The card's colour: bronze when the console has a jailbreak (its FTP
     // answers), the accent otherwise.
     readonly property color tone: ftpAvailable ? Theme.hen : Theme.accent
@@ -518,6 +520,7 @@ Item {
             ToolTip.visible: henHover.hovered
             ToolTip.text: qsTr("This console has a jailbreak: its FTP server answers, so files and "
                                + "packages can be sent to it.")
+                          + (card.jailbreakNote.length > 0 ? "\n" + card.jailbreakNote : "")
         }
         Tag {
             visible: card.registered

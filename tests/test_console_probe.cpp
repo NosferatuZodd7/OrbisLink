@@ -10,6 +10,10 @@
 #include "test_support.h"
 
 #include <atomic>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
@@ -317,6 +321,88 @@ ORBISLINK_TEST(empty_address_does_not_go_to_the_network)
 	CHECK(!result.anyOk());
 	CHECK(result.ftpDetail == "no console address");
 	CHECK(result.installerDetail == "no console address");
+}
+
+// Every line of the table the TV app's tests hold too, byte for byte.
+ORBISLINK_TEST(the_table_of_jailbreak_cases)
+{
+	std::ifstream in(JAILBREAK_CASES, std::ios::binary);
+	std::string line;
+	int cases = 0;
+	while(std::getline(in, line))
+	{
+		if(!line.empty() && line.back() == '\r')
+			line.pop_back();
+		if(line.empty() || line.front() == '#' || line.rfind("case\t", 0) == 0)
+			continue;
+		std::vector<std::string> cell;
+		std::stringstream cells(line);
+		for(std::string one; std::getline(cells, one, '\t');)
+			cell.push_back(one);
+		CHECK_EQ(cell.size(), static_cast<size_t>(12));
+		if(cell.size() != 12)
+			continue;
+		++cases;
+		std::cout << "  " << cell[0] << "\n";
+		JailbreakSigns signs;
+		signs.ps5 = cell[1] == "ps5";
+		signs.nexHen = cell[2] == "yes";
+		signs.etaHen = cell[3] == "yes";
+		signs.rpi = cell[4] == "yes";
+		signs.greeting = cell[5] == "ftpsrv" ? "220-Welcome to ftpsrv.elf running on pid 77" : "220 " + cell[5] + " v2.4b18 FTP";
+		signs.ftpPort = static_cast<uint16_t>(std::stoi(cell[6]));
+		std::stringstream folders(cell[7]);
+		for(std::string one; std::getline(folders, one, ',');)
+			if(one != "none" && one != "unread")
+				signs.folders.push_back(one);
+
+		const Jailbreak found = tellJailbreak(signs);
+		CHECK_EQ(found.name.empty() ? std::string("HEN") : found.name, cell[8]);
+		const std::map<JailbreakBy, std::string> by { { JailbreakBy::Unknown, "unknown" }, { JailbreakBy::Api, "api" },
+			{ JailbreakBy::Greeting, "greeting" }, { JailbreakBy::Port, "port" },
+			{ JailbreakBy::RpiAndFolder, "rpi+folder" }, { JailbreakBy::Folder, "folder" } };
+		CHECK_EQ(by.at(found.by), cell[9]);
+		CHECK_EQ(found.installer.empty() ? std::string("silent") : found.installer == "goldhen" ? "rpi" : found.installer,
+			cell[10]);
+		CHECK_EQ(found.version, cell[5] == cell[8] ? std::string("2.4b18") : std::string());
+	}
+	CHECK_EQ(cases, 25);
+}
+
+// The setting is one for every console: a PS4's 9090 is a payload loader's. A
+// console of unknown kind may be a PS5 with nexHEN's installer there.
+ORBISLINK_TEST(a_ps4_is_never_asked_on_9090)
+{
+	Settings settings;
+	settings.consoleAddress = "192.0.2.10";
+	settings.installerPort = 9090;
+	settings.consoles.resize(1);
+	settings.consoles[0].address = "192.0.2.10";
+	const auto port = [&settings](const std::string &type) {
+		settings.consoles[0].type = type;
+		return installerPortInUse(settings);
+	};
+	CHECK_EQ(port("ps4"), 12800);
+	CHECK_EQ(port("ps5"), 9090);
+	CHECK_EQ(port(""), 9090);
+	settings.installerPort = 12801;
+	CHECK_EQ(port("ps4"), 12801);
+}
+
+// etaHEN's port and DPI v2 count only on a PS5, and the port only when an FTP
+// server greets there: in rest mode it may stay open with nothing behind it.
+ORBISLINK_TEST(an_open_1337_without_a_greeting_is_not_etahen)
+{
+	JailbreakSigns signs;
+	signs.ps5 = true;
+	signs.ftpPort = 1337;
+	CHECK(tellJailbreak(signs).name.empty());
+	signs.greeting = "220 FTP server ready";
+	CHECK_EQ(tellJailbreak(signs).name, std::string("etaHEN"));
+	signs.ps5 = false;
+	signs.etaHen = true;
+	CHECK(tellJailbreak(signs).name.empty());
+	CHECK(tellJailbreak(signs).installer.empty());
 }
 
 TEST_MAIN()
