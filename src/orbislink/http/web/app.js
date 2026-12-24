@@ -913,6 +913,7 @@
 		node.set = (percent, name) => { const p = Math.max(0, Math.min(100, percent || 0)); node.setAttribute('aria-valuenow', Math.round(p)); node.setAttribute('aria-label', name); fill.style.transform = `scaleX(${p / 100})`; };
 		return node;
 	}
+	let ordered = 0; // when a row goes, the next slides under the finger: a second tap at once is not for it
 	function makeTask(task) {
 		const li = el('li'), words = el('div'), meta = el('div', 'task-meta'), button = el('button', 'button plain');
 		li.parts = { lamp: el('span', 'lamp'), title: el('div', 'title'), state: el('span', 'state'), size: el('span'), way: el('span'), speed: el('span'), eta: el('span'), message: el('div', 'task-meta message'), button, progress: el('div', 'progress'), bar: bar(), percent: el('b') };
@@ -923,7 +924,7 @@
 		p.progress.append(p.bar, p.percent);
 		p.steps = el('div', 'steps'); p.steps.append(...(task.fromPhone ? ['stepSend', 'stepInstall'] : ['stepConvert', 'stepSend', 'stepInstall']).map((key) => el('span', '', say(key))));
 		li.append(p.lamp, words, button, p.progress, p.steps);
-		button.addEventListener('click', () => { button.disabled = true; order({ action: button.action, id: task.id }).then(() => { button.disabled = false; }); });
+		button.addEventListener('click', () => { if (performance.now() - ordered < 700) return; ordered = performance.now(); button.disabled = true; order({ action: button.action, id: task.id }).then(() => { button.disabled = false; }); });
 		return li;
 	}
 	function updateTask(li, task) {
@@ -972,7 +973,7 @@
 	function roomy() {
 		const { app = {}, uploads = [] } = lastState || {};
 		if ((app.queue || []).some((t) => t.fromPhone && t.active) && misses < 2) return false;
-		if (tab === 3) return !allowed() || !album.items.length;
+		if (tab === 3) return !allowed() || !!album.read && !album.items.length;
 		if (tab === 0) return !searching && (!shelf.read ? !(((lastState || {}).library || {}).folders) : !shelf.items.length);
 		return Math.max((app.queue || []).length + (app.history || []).length + ((app.queue || []).some((t) => t.convert && t.active) ? 1 : 0), uploads.length + $('transfers').querySelectorAll('li:not(.state-completed)').length + soon) < (short ? 1 : 2);
 	}
@@ -1159,7 +1160,7 @@
 	new ResizeObserver(() => { if (tab === 0) $('app').style.setProperty('--dock', $('dock').offsetHeight + 'px'); }).observe($('dock'));
 	function stuck() { const on = !$('app').hidden && scrollY > 0 && $('head').getBoundingClientRect().top <= 45; $('head').classList.toggle('stuck', on); $('mini').classList.toggle('on', on); }
 	addEventListener('scroll', () => { stuck(); drawGames(); }, { passive: true });
-	addEventListener('resize', () => { drawGames(); updateInstallBox(); if (tab === 0) spare(); });
+	addEventListener('resize', () => { stuck(); drawGames(); updateInstallBox(); if (tab === 0) spare(); });
 	document.querySelector('#app .sheet').addEventListener('scroll', drawGames, { passive: true }); // a wide window scrolls the sheet
 	for (const place of ['pc', 'console']) $('place-' + place).addEventListener('click', () => {
 		if (shelf.place === place) return;
@@ -1175,6 +1176,7 @@
 	$('search').addEventListener('keydown', (event) => { if (event.key === 'Escape') search(false); if (event.key === 'Enter') $('search').blur(); });
 	// With the keyboard up the field goes to the top: what is found is seen over the keys.
 	if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (searching && innerHeight - visualViewport.height * visualViewport.scale > 120) $('head').scrollIntoView(); });
+	for (const box of document.querySelectorAll('dialog.ask')) box.addEventListener('click', (event) => { if (event.target === box) box.close(); }); // beside the sheet
 	$('unpick').addEventListener('click', () => { shelf.picked.clear(); showLibrary(); });
 
 	// The page sends what was chosen and the console it showed. Where the PC app would ask, the PC answers with the question
@@ -1420,6 +1422,11 @@
 	track.addEventListener('pointermove', (event) => { if (track.hasPointerCapture(event.pointerId)) drag(event); });
 	track.addEventListener('keydown', (event) => { const by = { ArrowRight: 5, ArrowLeft: -5 }[event.key]; if (by) { event.preventDefault(); jumpTo(film.currentTime + by); } });
 	$('viewer').addEventListener('close', () => { film.pause(); film.removeAttribute('src'); film.load(); });
+	// Sideways to the next one, down to close, as in the phone's own gallery.
+	const picture = document.querySelector('.picture'); let began = null;
+	picture.addEventListener('pointerdown', (event) => { began = event.isPrimary ? { x: event.clientX, y: event.clientY } : null; });
+	picture.addEventListener('pointercancel', () => { began = null; });
+	picture.addEventListener('pointerup', (event) => { if (!began) return; const x = event.clientX - began.x, y = event.clientY - began.y; began = null; if (Math.abs(x) > 50 && Math.abs(x) > 1.5 * Math.abs(y)) { if (x < 0 ? at < album.shown.length - 1 : at > 0) view(at + (x < 0 ? 1 : -1)); } else if (y > 80) $('viewer').close(); });
 	$('viewer-save').addEventListener('click', () => put($('viewer-note'), say('saved')));
 	$('viewer-prev').addEventListener('click', () => view(at - 1)); $('viewer-next').addEventListener('click', () => view(at + 1)); $('viewer-close').addEventListener('click', () => $('viewer').close());
 

@@ -373,7 +373,7 @@ div.empty p { margin-top: 6px; text-wrap: pretty; }
 	.short .task:not(.active) .title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 }
 /* A phone on its side: name, state and buttons, each on one line, so that the words about the state are seen without scrolling. */
-@media (max-width: 999px) and (max-height: 430px) {
+@media (min-width: 480px) and (max-width: 999px) and (max-height: 430px) {
 	.who { display: flex; align-items: baseline; gap: 12px; }
 	#app .stage { height: clamp(108px, 38vh, 150px); height: clamp(108px, 38svh, 150px); }
 	.services b, .services span { display: inline; }
@@ -462,3 +462,22 @@ div.empty p { margin-top: 6px; text-wrap: pretty; }
 .which:disabled { cursor: default; opacity: 1; color: inherit; }
 .track { touch-action: none; cursor: pointer; }
 [hidden] { display: none !important; }
+html { overscroll-behavior-y: none; }
+html:has(dialog[open]) { overflow: hidden; }
+.picture { touch-action: none; }
+/* The capture on a phone on its side: the picture beside what is done with it. */
+@media (min-width: 480px) and (max-width: 999px) and (max-height: 430px) {
+	#viewer[open] { display: grid; grid-template: auto auto auto 1fr / minmax(0, 1fr) 280px; }
+	#viewer .top, #viewer .play, #viewer .pager, #viewer .foot { grid-column: 2; }
+	.picture { grid-column: 1; grid-row: 1 / -1; }
+	#viewer .play { gap: 4px; padding-bottom: 8px; }
+	#viewer .keys .round { width: 46px; height: 46px; }
+	#viewer .top .who { display: block; }
+	#viewer .top, #viewer .play, #viewer .pager, #viewer .foot { padding-inline: 14px; }
+	#viewer h2 { font-size: 18px; }
+	#viewer .pager .button { padding-inline: 12px; font-size: 15px; }
+	#viewer .foot { padding-block: 8px; }
+	#viewer .foot .button { min-height: 48px; font-size: 16px; }
+	.pager .button { min-width: 0; }
+	.pager .soft { white-space: nowrap; }
+}
