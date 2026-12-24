@@ -208,11 +208,22 @@ already has a jailbreak and pairs this PC with it in one go
   This happens only after the user accepts that the traffic is not encrypted
   (home network only).
 - Nothing takes the place of a file there before it was read back whole: the
-  upload goes to `config.json.orbislink-new`, is downloaded and compared, and
+  upload goes to `config.json.orbislink-<installation>-new` (8 random characters
+  this copy of the app keeps), is downloaded and compared, and
   only then renamed over `config.json`, which is never open for writing. The
   backup is written the same way, before it, and only from a whole file, so at
   every moment one of the two is whole on the console. **Not tried on a console
   yet**: the builds tried on the PS4 below still wrote `config.json` in place.
+- The backup is one, shared by every app. NOVA writes its defaults over a file
+  it cannot read, so before a change the values are compared with it, but for
+  the three the apps set (`bridge.lan_enabled`, `features.disk_space`,
+  `features.notify`): when another one differs or is missing, nothing is
+  written and the app asks whether to keep the settings there now or bring the
+  saved ones back. A missing file is made from the `-old` another run left
+  beside it, else from the backup, never from defaults.
+- A change is said to be done only when it is still there 5 seconds later. If
+  another app, or NOVA, wrote its own over it, it is made again on top of what
+  is there, 3 times at most; then the app says that it did not stay.
 - `config.json` is read again just before that rename and just after it: what
   another app wrote meanwhile is merged into, not undone. FTP has no lock, so a
   write in the instant between the two is still lost.

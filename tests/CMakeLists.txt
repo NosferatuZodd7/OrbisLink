@@ -11,6 +11,7 @@ set(ORBISLINK_TESTS
 	test_upload_staging
 	test_ftp_listing
 	test_remote_move
+	test_console_leftovers
 	test_providers
 	test_settings
 	test_console_probe

@@ -45,7 +45,7 @@ Dialog {
     }
 
     // The section shown on the right: 0 Consoles, 1 Account IDs, 2 Console in
-    // use, 3 Remote Play, 4 Personalisation, 5 General, 6 About.
+    // use, 3 Remote Play, 4 Personalisation, 5 General, 6 Storage, 7 About.
     property int section: 0
 
     // While a Remote Play session runs on the console in use, its IP stays
@@ -585,7 +585,8 @@ Dialog {
                             { icon: "server", label: qsTr("Console in use") },
                             { icon: "cast", label: qsTr("Remote Play") },
                             { icon: "sparkles", label: qsTr("Personalisation") },
-                            { icon: "sliders", label: qsTr("General") }
+                            { icon: "sliders", label: qsTr("General") },
+                            { icon: "hard-drive", label: qsTr("Storage") }
                         ]
 
                         delegate: RailItem {
@@ -630,8 +631,8 @@ Dialog {
                     RailItem {
                         iconName: "info"
                         text: qsTr("About OrbisLink")
-                        selected: dialog.section === 6
-                        onClicked: dialog.section = 6
+                        selected: dialog.section === 7
+                        onClicked: dialog.section = 7
                     }
                 }
 
@@ -1840,6 +1841,81 @@ Dialog {
                         }
                     }
 
+                    // What was left on the console's drives: nothing there goes by itself.
+                    SettingsPage {
+                        id: storagePage
+                        objectName: "storagePage"
+                        eyebrow: qsTr("Console in use")
+                        title: qsTr("Storage")
+                        subtitle: qsTr("What OrbisLink left on the console: transfers that stopped and earlier copies of "
+                                       + "apps, from this PC or from another device. Nothing here is deleted by itself.")
+                        readonly property bool wanted: dialog.opened && dialog.section === 6
+                        readonly property bool toLook: wanted && !leftovers.scanned && !leftovers.busy
+                                                       && !leftovers.messageIsError
+                        onToLookChanged: if (toLook) Qt.callLater(leftovers.refresh)
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 12
+                            Text {
+                                Layout.fillWidth: true
+                                objectName: "storageTotal"
+                                wrapMode: Text.WordWrap
+                                color: Theme.text
+                                font.pixelSize: Theme.fontBody
+                                font.weight: Font.Medium
+                                text: leftovers.items.length > 0
+                                      ? qsTr("%n item(s), %1 in all", "", leftovers.items.length).arg(leftovers.total)
+                                      : leftovers.busy ? qsTr("Looking on the console…")
+                                      : leftovers.scanned ? qsTr("Nothing was left on the console.") : ""
+                            }
+                            StyledButton {
+                                objectName: "storageRefresh"
+                                text: qsTr("Look again")
+                                iconName: "refresh"
+                                enabled: !leftovers.busy
+                                onClicked: leftovers.refresh()
+                            }
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            visible: text.length > 0
+                            wrapMode: Text.WordWrap
+                            textFormat: Text.PlainText
+                            color: leftovers.messageIsError ? (Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error)
+                                                            : Theme.textSecondary
+                            font.pixelSize: Theme.fontSmall
+                            text: leftovers.message
+                            Accessible.role: Accessible.AlertMessage
+                            Accessible.name: text
+                        }
+                        SettingsGroup {
+                            visible: leftovers.items.length > 0
+                            Repeater {
+                                model: leftovers.items
+                                SettingRow {
+                                    id: leftoverRow
+                                    required property var modelData
+                                    label: modelData.name
+                                    description: modelData.row
+                                    controlWidth: 0
+                                    StyledButton {
+                                        objectName: "storageDelete"
+                                        text: qsTr("Delete…")
+                                        iconName: "trash"
+                                        enabled: !leftovers.busy
+                                        Accessible.name: qsTr("Delete %1").arg(leftoverRow.modelData.name)
+                                        onClicked: {
+                                            leftoverConfirm.payload = leftoverRow.modelData.path
+                                            leftoverConfirm.body = leftoverRow.modelData.question
+                                            leftoverConfirm.open()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     SettingsPage {
                         AboutPage {
                             onCheckUpdates: dialog.checkUpdatesNow()
@@ -1946,6 +2022,14 @@ Dialog {
                 }
             }
         }
+    }
+
+    ConfirmDialog {
+        id: leftoverConfirm
+        objectName: "leftoverConfirm"
+        heading: qsTr("Delete it from the console?")
+        confirmText: qsTr("Delete")
+        onConfirmed: (path) => leftovers.remove(path, true)
     }
 
     FolderDialog {

@@ -689,6 +689,27 @@ jobs:
             something goes wrong, the **Stable** channel goes back to the
             latest final version once it is newer than this one.
 
+            **Fixed in this build, two devices on one console:** what this
+            PC sends goes first to a folder of its own on the console, so a
+            PC and a TV, or two PCs, never write or delete each other's
+            files. Lists of payloads and cheats are never written in place.
+            A save's file that another device left out of its place is asked
+            about. NOVA's settings are asked about when they are not the
+            ones last saved, and "done" is said only once they stay. Settings
+            → *Storage* is new: what was left on the console, whose it is and
+            how much, deleted one by one. Tried with simulated consoles, not
+            yet on a real one.
+            *(pt) Dois aparelhos numa consola: o que este PC envia vai
+            primeiro para uma pasta só dele na consola, por isso um PC e uma
+            TV, ou dois PCs, nunca escrevem nem apagam os ficheiros um do
+            outro. As listas de payloads e de cheats nunca são escritas por
+            cima. O ficheiro de um save que outro aparelho deixou fora do
+            sítio leva uma pergunta. As definições da NOVA levam uma pergunta
+            quando não são as últimas guardadas, e a app só diz que acabou
+            quando elas ficam. Definições → «Armazenamento» é novo: o que
+            ficou na consola, de quem é e quanto ocupa, para apagar um a um.
+            Experimentado com consolas simuladas, ainda não numa real.*
+
             **Fixed in this build, files that could be lost:**
             - Homebrew store, PS5: updating an app keeps every earlier copy
               of its folder, and removing one moves its folder aside, as it

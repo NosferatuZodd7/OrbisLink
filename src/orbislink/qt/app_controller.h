@@ -316,6 +316,8 @@ public:
 	// Whether that console's FTP answers: the services say for the one in
 	// use, the last probe for the others.
 	bool ftpAnswers(const std::string &address) const;
+	// The queue's tasks, waiting and past. From any thread.
+	std::vector<QueueTask> queueTasks() const;
 	// Changes settings that need nothing rebuilt (folders remembered by
 	// other parts of the app) and saves them.
 	void updateSettings(const std::function<void(Settings &)> &change);

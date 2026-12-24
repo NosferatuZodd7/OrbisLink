@@ -1035,8 +1035,8 @@ Item {
     ConfirmDialog {
         id: removeConfirm
         objectName: "storeRemoveConfirm"
-        body: qsTr("Its folder goes to /data/orbislink/removed on the console, with everything in it: nothing is "
-                   + "deleted. ShadowMountPlus then takes it off the home screen; if ShadowMountPlus is not running, "
+        body: qsTr("It is moved aside, with your files, and can be deleted in Settings › Storage. "
+                   + "ShadowMountPlus then takes it off the home screen; if ShadowMountPlus is not running, "
                    + "the icon stays until it next runs.")
         confirmText: qsTr("Remove")
         onConfirmed: (titleId) => store.uninstall(titleId, true)
@@ -1046,8 +1046,8 @@ Item {
         id: updateConfirm
         objectName: "storeUpdateConfirm"
         body: qsTr("Close it on the console first: open, it may still be writing its files. What you have in its "
-                   + "folder goes on into the new version, and the earlier copy is kept in /data/orbislink/previous "
-                   + "on the console.")
+                   + "folder goes on into the new version, and the earlier version stays aside in "
+                   + "Settings › Storage.")
         confirmText: qsTr("Install")
         onConfirmed: (app) => app.path ? store.installLocal(app.path, true) : store.install(app.titleId, app.store, true)
     }

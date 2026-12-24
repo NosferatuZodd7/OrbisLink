@@ -1307,6 +1307,14 @@ FtpClient::Config AppController::ftpClientConfigFor(const std::string &address) 
 	return config;
 }
 
+std::vector<QueueTask> AppController::queueTasks() const
+{
+	std::vector<QueueTask> tasks = queue_->tasks();
+	for(QueueTask &past : queue_->history())
+		tasks.push_back(std::move(past));
+	return tasks;
+}
+
 bool AppController::ftpAnswers(const std::string &address) const
 {
 	if(address == settings_.consoleAddress)

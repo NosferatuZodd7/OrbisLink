@@ -105,6 +105,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/http/web_remote_server.cpp
 	src/orbislink/installer/error_codes.cpp
 	src/orbislink/library/archive_set.cpp
+	src/orbislink/library/console_leftovers.cpp
 	src/orbislink/library/console_library.cpp
 	src/orbislink/library/folder_package.cpp
 	src/orbislink/library/installed_titles.cpp
@@ -356,6 +357,7 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/app_controller.cpp
 			src/orbislink/qt/backdrop.cpp
 			src/orbislink/qt/captures_controller.cpp
+			src/orbislink/qt/leftovers_controller.cpp
 			src/orbislink/qt/klog_controller.cpp
 			src/orbislink/qt/trophies_controller.cpp
 			src/orbislink/qt/cheats_controller.cpp
