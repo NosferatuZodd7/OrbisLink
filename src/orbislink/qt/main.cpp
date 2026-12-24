@@ -791,7 +791,10 @@ int main(int argc, char **argv)
 	// time it changes, until it is ended (tests/integration/run_jailbreak.py).
 	if(selfTestJailbreak)
 	{
-		const auto print = [&controller, &engine]() {
+		const auto print = [&controller, &engine, last = QByteArray()]() mutable {
+			// Closed, the queue's panel has no height, and its text is not the one shown.
+			if(!engine.rootObjects().isEmpty())
+				engine.rootObjects().constFirst()->setProperty("panelVisible", true);
 			QJsonObject klog;
 			const QVariantMap details = controller->consoleStatusDetails();
 			for(const QVariant &entry : details.value(QStringLiteral("providers")).toList())
@@ -808,7 +811,7 @@ int main(int argc, char **argv)
 					: engine.rootObjects().constFirst()->findChild<QObject *>(name);
 				return text ? text->property("text").toString() : QString();
 			};
-			const QJsonObject line { { QStringLiteral("ftp"), QJsonObject::fromVariantMap(controller->ftpReachable()) },
+			const QJsonObject state { { QStringLiteral("ftp"), QJsonObject::fromVariantMap(controller->ftpReachable()) },
 				{ QStringLiteral("jailbreaks"), QJsonObject::fromVariantMap(controller->jailbreaks()) },
 				{ QStringLiteral("versions"), QJsonObject::fromVariantMap(controller->henVersions()) },
 				{ QStringLiteral("notes"), QJsonObject::fromVariantMap(controller->jailbreakNotes()) },
@@ -818,11 +821,16 @@ int main(int argc, char **argv)
 				{ QStringLiteral("queue"), shown(QStringLiteral("queueNotice")) },
 				{ QStringLiteral("probe"), shown(QStringLiteral("probeText")) },
 				{ QStringLiteral("klog"), klog } };
-			puts(QJsonDocument(line).toJson(QJsonDocument::Compact).constData());
+			const QByteArray line = QJsonDocument(state).toJson(QJsonDocument::Compact);
+			if(line == last)
+				return;
+			last = line;
+			puts(line.constData());
 			fflush(stdout);
 		};
-		QObject::connect(controller.get(), &AppController::ftpReachableChanged, &app, print);
-		QObject::connect(controller.get(), &AppController::statusChanged, &app, print);
+		auto *watch = new QTimer(&app);
+		QObject::connect(watch, &QTimer::timeout, &app, print);
+		watch->start(250);
 	}
 
 	// The card about OrbisLink TV, clicked through (sibling_tip_selftest.h).
