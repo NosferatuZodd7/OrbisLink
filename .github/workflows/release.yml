@@ -755,6 +755,26 @@ jobs:
             foram experimentados numa consola: os nomes com esses espaços, os
             atalhos, as pastas montadas, a PS5 e o GoldHEN.*
 
+            **Fixed in this version, files that could be lost:**
+            - Homebrew store, PS5: updating an app no longer deletes the
+              earlier copy, which could have the only save when an update was
+              cut halfway. Removing an app moves its folder aside, as it may
+              have files of yours. The app says where each folder is, in
+              `/data/orbislink`: they take up room until you delete them.
+            - PS5: when the console's list of payloads that start by
+              themselves, or etaHEN's list of cheats, cannot be read, it is
+              left as it is. It was written again with only the new entry.
+            Tried with simulated consoles, not yet on a real one.
+            *(pt) Ficheiros que se podiam perder. Loja homebrew, na PS5:
+            atualizar uma app já não apaga a cópia anterior, que podia ter o
+            único save quando uma atualização era cortada a meio. Remover uma
+            app põe a pasta dela à parte, porque pode ter ficheiros teus. A
+            app diz onde fica cada pasta, em /data/orbislink: ocupam espaço
+            até as apagares. Quando não é possível ler a lista de payloads que
+            arrancam sozinhos, ou a lista de cheats do etaHEN, a lista fica
+            como está. Antes era escrita outra vez só com a entrada nova.
+            Experimentado com consolas simuladas, ainda não numa real.*
+
             **Fixed in this version, which jailbreak runs:** a folder an older
             jailbreak left on the console could give the wrong name. The app
             now goes by what answers: nexHEN or etaHEN by its installer,
