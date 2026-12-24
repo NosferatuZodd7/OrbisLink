@@ -1174,6 +1174,7 @@ FtpResult FtpClient::editText(const std::string &remotePath,
 	const std::function<std::string(const std::string &)> &change)
 {
 	std::string text;
+	putBackAside(remotePath); // or a list left aside would read as empty
 	FtpResult result = readText(remotePath, &text);
 	if(!result.ok)
 		return result;
@@ -1183,7 +1184,7 @@ FtpResult FtpClient::editText(const std::string &remotePath,
 	std::error_code ignored;
 	const std::filesystem::path local = std::filesystem::temp_directory_path(ignored) / ("orbislink-" + randomToken() + ".txt");
 	if(writeFileReplacing(local.u8string(), changed))
-		result = upload(local.u8string(), remotePath);
+		result = replaceFile(local.u8string(), remotePath);
 	else
 		result = FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "Could not write a file on this PC."));
 	std::filesystem::remove(local, ignored);

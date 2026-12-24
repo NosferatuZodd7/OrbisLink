@@ -5,7 +5,9 @@
 // mounted folder, as a plain folder; DELE is remove(), RMD is rmdir(). A link
 // goes as a link, and what it leads to, or what is mounted, is never touched.
 #include "fake_ftp_server.h"
+#include "orbislink/common/installation.h"
 #include "orbislink/common/log.h"
+#include "orbislink/common/util.h"
 #include "orbislink/ftp/remote_move.h"
 #include "test_support.h"
 
@@ -754,6 +756,34 @@ ORBISLINK_TEST(a_list_that_could_not_be_read_is_not_written)
 	const size_t written = rig.server.count("STOR");
 	CHECK(rig.ftp->editText(list, [](const std::string &same) { return same; }).ok);
 	CHECK_EQ(rig.server.count("STOR"), written);
+}
+
+ORBISLINK_TEST(a_list_is_never_written_in_place_and_one_left_aside_is_read)
+{
+	Rig rig(false);
+	const std::string list = "/data/ps5_autoloader/autoload.txt";
+	const auto add = [&rig, &list]() {
+		return rig.ftp->editText(list, [](const std::string &text) { return text + "new.elf\n"; }).ok;
+	};
+	rig.server.makeFolder("/data/ps5_autoloader");
+	rig.server.putFile(list, "first.elf\n");
+	std::string into;
+	test::FakeFtpServer::Faults faults;
+	faults.instead = [&into](const std::string &line) {
+		if(line.rfind("STOR", 0) == 0)
+			into = line;
+		return std::string();
+	};
+	rig.server.setFaults(faults);
+	CHECK(add());
+	CHECK(endsWith(into, "autoload.txt.orbislink-" + installationId() + "-new"));
+	CHECK_EQ(rig.server.file(list), std::string("first.elf\nnew.elf\n"));
+
+	// The app stopped with the list moved aside: its lines are not lost.
+	CHECK(rig.ftp->rename(list, list + ".orbislink-" + installationId() + "-old").ok);
+	CHECK(add());
+	CHECK_EQ(rig.server.file(list), std::string("first.elf\nnew.elf\nnew.elf\n"));
+	CHECK_EQ(rig.server.under("/data/ps5_autoloader").size(), static_cast<size_t>(1));
 }
 
 TEST_MAIN()

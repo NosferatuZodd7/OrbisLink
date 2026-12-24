@@ -117,8 +117,8 @@ public:
 	// A small text file, whole. One the console says is not there reads as
 	// empty; any other failure to read it is a failure, never an empty file.
 	FtpResult readText(const std::string &remotePath, std::string *text);
-	// Writes what `change` makes of that text, when it is something else.
-	// Nothing is written when the text could not be read.
+	// Writes what `change` makes of that text, when it is something else, as
+	// replaceFile() does. Nothing is written when the text could not be read.
 	FtpResult editText(const std::string &remotePath, const std::function<std::string(const std::string &)> &change);
 	FtpResult makeDirectory(const std::string &remotePath);
 	FtpResult removeFile(const std::string &remotePath);
@@ -151,7 +151,7 @@ public:
 	// there: up as <name>.orbislink-<installation>-new, then renamed over it.
 	FtpResult replaceFile(const std::string &localPath, const std::string &remotePath);
 	// The app stopped between those renames, and `path` is only aside: it goes
-	// back to its name. Asked by whoever reads the file to write it again.
+	// back to its name. editText() and replaceFile() ask it first.
 	bool putBackAside(const std::string &path);
 	// SITE CHMOD, once: a server without it says so at the first try. `mode`
 	// is octal, "777".
