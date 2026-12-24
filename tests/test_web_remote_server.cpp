@@ -156,6 +156,28 @@ RawResponse rawRequest(uint16_t port, const std::string &request)
 	return response;
 }
 
+// Sends `size` bytes of body and stops at the first that is not taken; how
+// many were.
+int64_t sendBody(socket_t sock, int64_t size)
+{
+#ifdef MSG_NOSIGNAL
+	const int flags = MSG_NOSIGNAL;
+#else
+	const int flags = 0;
+#endif
+	const std::string piece(256 * 1024, 'b');
+	int64_t sent = 0;
+	while(sent < size)
+	{
+		const int n = static_cast<int>(send(sock, piece.data(),
+			static_cast<int>(std::min<int64_t>(size - sent, static_cast<int64_t>(piece.size()))), flags));
+		if(n <= 0)
+			break;
+		sent += n;
+	}
+	return sent;
+}
+
 // Sends a byte every `intervalMs` until the server answers (or `limitMs`
 // passes), as a client holding a connection open on purpose would. Never
 // sends after the answer has come.
@@ -1027,6 +1049,163 @@ ORBISLINK_TEST(a_refused_connection_reads_why_even_when_it_asks_late)
 		closeSocketHandle(refused);
 	}
 	closeSocketHandle(held);
+}
+
+// A browser reads the answer only once its whole body has gone out: an upload
+// that is refused must still be taken to the end, and its answer read then.
+ORBISLINK_TEST(a_refused_upload_reads_why_whatever_its_size)
+{
+	constexpr int64_t kMega = 1024 * 1024;
+	const std::string binary = "Content-Type: application/octet-stream\r\n";
+	auto refusedWith = [&](const Fixture &fixture, const std::string &target, const std::string &headers, int64_t size) {
+		socket_t sock = connectTo(fixture.server.port());
+		sendRaw(sock, "POST " + target + " HTTP/1.1\r\nHost: " + fixture.host() + "\r\n" + headers
+				+ "Content-Length: " + std::to_string(size) + "\r\n\r\n");
+		CHECK_EQ(sendBody(sock, size), size);
+		const RawResponse response = readResponse(sock);
+		closeSocketHandle(sock);
+		CHECK(!response.json()["error"].toString().empty());
+		return response.status;
+	};
+
+	WebRemoteServer::Config config;
+	config.maxUploadBytes = 100;
+	Fixture small("refusedlimit", config);
+	small.pair();
+	config = WebRemoteServer::Config();
+	config.keepFreeBytes = INT64_MAX / 2; // more than any disk has
+	Fixture full("refusedspace", config);
+	full.pair();
+	config = WebRemoteServer::Config();
+	config.maxConnectionsPerClient = 1;
+	config.headerTimeoutMs = 300 * 1000; // the one that says nothing keeps the place
+	Fixture busy("refusedbusy", config);
+	busy.pair();
+	socket_t held = connectTo(busy.server.port());
+	std::this_thread::sleep_for(std::chrono::milliseconds(50));
+
+	const std::string upload = "/api/upload?path=a.bin";
+	for(const int64_t size : { kMega, 5 * kMega })
+	{
+		CHECK_EQ(refusedWith(small, upload, small.authHeaders() + binary, size), 413);
+		CHECK_EQ(refusedWith(small, upload, binary, size), 401);
+		CHECK_EQ(refusedWith(small, upload, "Cookie: " + small.cookie + "\r\n" + binary, size), 403);
+		CHECK_EQ(refusedWith(small, upload, small.authHeaders() + "Origin: http://192.0.2.9\r\n" + binary, size), 403);
+		CHECK_EQ(refusedWith(small, upload, small.authHeaders(), size), 415);
+		CHECK_EQ(refusedWith(small, "/api/other", small.authHeaders() + binary, size), 404);
+		CHECK_EQ(refusedWith(small, "/", binary, size), 405);
+		CHECK_EQ(refusedWith(small, "/api/queue", small.authHeaders() + "Content-Type: application/json\r\n", size), 413);
+		CHECK_EQ(refusedWith(full, "/api/upload?path=..%2Fa.bin", full.authHeaders() + binary, size), 400);
+		CHECK_EQ(refusedWith(full, upload, full.authHeaders() + binary, size), 507);
+		CHECK_EQ(refusedWith(busy, upload, busy.authHeaders() + binary, size), 503);
+	}
+	CHECK_EQ(refusedWith(small, upload, small.authHeaders() + binary, 200 * kMega), 413);
+	CHECK_EQ(refusedWith(small, upload, binary, 200 * kMega), 401);
+	CHECK_EQ(refusedWith(busy, upload, busy.authHeaders() + binary, 200 * kMega), 503);
+	closeSocketHandle(held);
+	CHECK(small.filesOnDisk().empty());
+	CHECK(full.filesOnDisk().empty());
+	CHECK(busy.filesOnDisk().empty());
+}
+
+ORBISLINK_TEST(a_refused_sender_gets_a_bounded_time_and_size)
+{
+	WebRemoteServer::Config config;
+	config.maxConnectionsPerClient = 1;
+	config.refusedDrainMs = 3000;
+	config.refusedDrainBytes = 4 * 1024 * 1024;
+	Fixture fixture("refusedbounds", config);
+	const std::string head = "POST /api/upload?path=a.bin HTTP/1.1\r\nHost: " + fixture.host()
+		+ "\r\nContent-Length: 900000000000\r\n\r\n";
+
+	// A little now and then, whatever it was told.
+	socket_t slow = connectTo(fixture.server.port());
+	auto started = std::chrono::steady_clock::now();
+	sendRaw(slow, head);
+	char first = 0;
+	CHECK_EQ(recv(slow, &first, 1, MSG_PEEK), 1);
+	while(millisSince(started) < 400)
+	{
+		CHECK_EQ(sendBody(slow, 1), int64_t(1));
+		std::this_thread::sleep_for(std::chrono::milliseconds(50));
+	}
+	// It holds its one place meanwhile: the limit still counts it.
+	CHECK_EQ(rawRequest(fixture.server.port(), fixture.request("GET", "/", "")).status, 503);
+	while(millisSince(started) < 15000 && sendBody(slow, 1) == 1)
+		std::this_thread::sleep_for(std::chrono::milliseconds(50));
+	CHECK(millisSince(started) >= config.refusedDrainMs);
+	CHECK(millisSince(started) < 10000);
+	closeSocketHandle(slow);
+
+	// One that never stops: cut off soon after the bytes it is given (what
+	// the system holds on both sides comes on top).
+	socket_t endless = connectTo(fixture.server.port());
+	started = std::chrono::steady_clock::now();
+	sendRaw(endless, head);
+	const int64_t taken = sendBody(endless, int64_t(2) * 1024 * 1024 * 1024);
+	CHECK(taken < int64_t(256) * 1024 * 1024);
+	CHECK(millisSince(started) < 10000);
+	closeSocketHandle(endless);
+
+	// Its place is free again, and stop() does not wait for a sender.
+	int status = 503;
+	started = std::chrono::steady_clock::now();
+	while(status == 503 && millisSince(started) < 10000)
+	{
+		std::this_thread::sleep_for(std::chrono::milliseconds(50));
+		status = rawRequest(fixture.server.port(), fixture.request("GET", "/", "")).status;
+	}
+	CHECK_EQ(status, 200);
+	socket_t last = connectTo(fixture.server.port());
+	sendRaw(last, head);
+	CHECK_EQ(recv(last, &first, 1, MSG_PEEK), 1);
+	started = std::chrono::steady_clock::now();
+	fixture.server.stop();
+	CHECK(millisSince(started) < 2500); // well before the drain would end
+	closeSocketHandle(last);
+}
+
+ORBISLINK_TEST(many_refused_uploads_at_once_all_read_why)
+{
+	Fixture fixture("refusedmany");
+	const std::string head = "POST /api/upload?path=a.bin HTTP/1.1\r\nHost: " + fixture.host()
+		+ "\r\nContent-Length: 5242880\r\n\r\n";
+	// Four have a place and hear that they are not paired; the others that
+	// there are too many. None hears nothing.
+	std::vector<std::future<int>> all;
+	for(int i = 0; i < 10; ++i)
+		all.push_back(std::async(std::launch::async, [&]() {
+			socket_t sock = connectTo(fixture.server.port());
+			sendRaw(sock, head);
+			const bool whole = sendBody(sock, 5242880) == 5242880;
+			const int status = readResponse(sock).status;
+			closeSocketHandle(sock);
+			return whole ? status : -status;
+		}));
+	int notPaired = 0;
+	for(std::future<int> &one : all)
+	{
+		const int status = one.get();
+		CHECK(status == 401 || status == 503);
+		notPaired += status == 401 ? 1 : 0;
+	}
+	CHECK(notPaired >= 1);
+	// One device that keeps as many as it can does not shut the others out.
+	std::vector<socket_t> greedy;
+	for(int i = 0; i < 40; ++i)
+	{
+		greedy.push_back(connectTo(fixture.server.port()));
+		sendRaw(greedy.back(), head);
+	}
+	socket_t other = connectFrom(fixture.server.port(), "127.0.0.2");
+	if(other != ORBISLINK_INVALID_SOCKET)
+	{
+		sendRaw(other, fixture.request("GET", "/", ""));
+		CHECK_EQ(readResponse(other).status, 200);
+		closeSocketHandle(other);
+	}
+	for(socket_t sock : greedy)
+		closeSocketHandle(sock);
 }
 
 ORBISLINK_TEST(refused_connections_that_say_nothing_keep_nobody_waiting)

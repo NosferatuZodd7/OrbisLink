@@ -89,23 +89,6 @@ int receiveBefore(socket_t sock, char *buffer, size_t size, int64_t deadlineMs)
 	return received;
 }
 
-// Called with everything said: what the other side still sends (a request or a
-// body that was refused) is read and dropped for a moment, so that closing
-// does not reset the connection before the answer is read.
-void drainBeforeClose(socket_t sock, int forMs)
-{
-#ifdef _WIN32
-	shutdown(sock, SD_SEND);
-#else
-	shutdown(sock, SHUT_WR);
-#endif
-	const int64_t until = monotonicMillis() + forMs;
-	char sink[16 * 1024];
-	for(int i = 0; i < 64 && receiveBefore(sock, sink, sizeof(sink), until) > 0; ++i)
-	{
-	}
-}
-
 // receiveBefore in slices of 250 ms, so that stop() is not held up: on
 // Windows a shutdown does not wake a WSAPoll that is waiting. -3 when the
 // server is stopping.
@@ -119,6 +102,28 @@ int receiveUnlessStopping(socket_t sock, char *buffer, size_t size, int64_t dead
 			return received;
 		if(stopping.load())
 			return -3;
+	}
+}
+
+// Called with everything said: what the other side still sends (a request or a
+// body that was refused) is read and dropped, up to `bytes` and for `forMs` at
+// most, so that closing does not reset the connection before the answer is
+// read: a browser reads it only once its body has gone out.
+void drainBeforeClose(socket_t sock, int forMs, int64_t bytes, const std::atomic<bool> &stopping)
+{
+#ifdef _WIN32
+	shutdown(sock, SD_SEND);
+#else
+	shutdown(sock, SHUT_WR);
+#endif
+	const int64_t until = monotonicMillis() + forMs;
+	char sink[64 * 1024];
+	while(bytes > 0 && !stopping.load())
+	{
+		const int received = receiveUnlessStopping(sock, sink, sizeof(sink), until, stopping);
+		if(received <= 0)
+			return;
+		bytes -= received;
 	}
 }
 
@@ -339,6 +344,7 @@ struct WebRemoteServer::Request
 	std::map<std::string, std::string> headers;
 	// What came after the head in the same reads: the start of the body.
 	std::string bodyStart;
+	bool bodyUnread = false; // the other side may still be sending it
 
 	std::string header(const std::string &name) const
 	{
@@ -951,8 +957,8 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 				from.answered.pop_front();
 				full = false;
 			}
-			else if(from.places == 0)
-				connectionsByClient_.erase(peerAddress);
+			else
+				forgetIfGoneLocked(peerAddress);
 			if(!full)
 			{
 				clients_.insert(client);
@@ -963,35 +969,43 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 		{
 			// Too many at once: answered at once and closed, never queued. On
 			// its own thread, so that nobody else waits for it to be read;
-			// with too many of those too, it is closed without waiting.
+			// with too many of those too (in all, or from one address), it is
+			// closed without waiting.
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
-				if(workers_ >= 2 * config_.maxConnections)
+				Client &from = connectionsByClient_[peerAddress];
+				if(workers_ >= 2 * config_.maxConnections || from.refused >= std::max(1, config_.maxConnections / 2))
 				{
+					forgetIfGoneLocked(peerAddress);
 					sendResponse(client, config_, 503, "too many connections");
 					closeSocketHandle(client);
 					continue;
 				}
+				++from.refused;
 				++workers_;
 			}
-			std::thread([this, client]() {
+			std::thread([this, client, peerAddress]() {
 				sendResponse(client, config_, 503, "too many connections");
-				drainBeforeClose(client, 250);
+				drainBeforeClose(client, config_.refusedDrainMs, config_.refusedDrainBytes, stopping_);
 				closeSocketHandle(client);
 				std::lock_guard<std::mutex> lock(mutex_);
+				--connectionsByClient_[peerAddress].refused;
+				forgetIfGoneLocked(peerAddress);
 				if(--workers_ == 0)
 					workersDone_.notify_all();
 			}).detach();
 			continue;
 		}
 		std::thread([this, client, peerAddress]() {
-			handleConnection(client, peerAddress);
+			// Refused with its body still coming: it keeps its place meanwhile.
+			if(handleConnection(client, peerAddress))
+				drainBeforeClose(client, config_.refusedDrainMs, config_.refusedDrainBytes, stopping_);
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
 				clients_.erase(client);
 				connectionsByClient_[peerAddress].answered.push_back(client);
 			}
-			drainBeforeClose(client, 250);
+			drainBeforeClose(client, 250, 1024 * 1024, stopping_);
 			{
 				// Its place is given back, unless another connection has it.
 				std::lock_guard<std::mutex> lock(mutex_);
@@ -1004,8 +1018,8 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 					{
 						answered.erase(own);
 						--places_;
-						if(--counted->second.places == 0)
-							connectionsByClient_.erase(counted);
+						--counted->second.places;
+						forgetIfGoneLocked(peerAddress);
 					}
 				}
 			}
@@ -1017,14 +1031,21 @@ void WebRemoteServer::acceptLoop(socket_t listener)
 	}
 }
 
-void WebRemoteServer::handleConnection(socket_t client, const std::string &peerAddress)
+void WebRemoteServer::forgetIfGoneLocked(const std::string &peerAddress)
+{
+	const auto found = connectionsByClient_.find(peerAddress);
+	if(found != connectionsByClient_.end() && found->second.places == 0 && found->second.refused == 0)
+		connectionsByClient_.erase(found);
+}
+
+bool WebRemoteServer::handleConnection(socket_t client, const std::string &peerAddress)
 {
 	// Nobody outside the local network, whatever they ask for.
 	if(!isLanClient(peerAddress))
 	{
 		logWarning("Phone page: refused " + peerAddress + " (not on a local network).");
 		sendResponse(client, config_, 403, "not on a local network");
-		return;
+		return true;
 	}
 
 	std::string head;
@@ -1032,19 +1053,22 @@ void WebRemoteServer::handleConnection(socket_t client, const std::string &peerA
 	request.startedMs = monotonicMillis();
 	switch(readHead(client, config_, &head, &request.bodyStart, stopping_))
 	{
-		case HeadResult::Closed: return;
-		case HeadResult::Timeout: sendResponse(client, config_, 408, "request too slow"); return;
-		case HeadResult::TooLarge: sendResponse(client, config_, 431, "request head too large"); return;
-		case HeadResult::Malformed: sendResponse(client, config_, 400, "malformed request"); return;
+		case HeadResult::Closed: return false;
+		case HeadResult::Timeout: sendResponse(client, config_, 408, "request too slow"); return false;
+		case HeadResult::TooLarge: sendResponse(client, config_, 431, "request head too large"); return true;
+		case HeadResult::Malformed: sendResponse(client, config_, 400, "malformed request"); return true;
 		case HeadResult::Ok: break;
 	}
 	std::string target;
 	if(!parseHead(head, &request.method, &target, &request.headers))
 	{
 		sendResponse(client, config_, 400, "malformed request");
-		return;
+		return true;
 	}
 	request.peer = peerAddress;
+	const std::string length = request.header("content-length");
+	request.bodyUnread = !request.header("transfer-encoding").empty()
+		|| (!length.empty() && contentLength(length) != static_cast<int64_t>(request.bodyStart.size()));
 	const size_t question = target.find('?');
 	request.path = target.substr(0, question);
 	if(question != std::string::npos)
@@ -1062,10 +1086,11 @@ void WebRemoteServer::handleConnection(socket_t client, const std::string &peerA
 		response.error(500, "internal error");
 	}
 	if(response.status == 0)
-		return; // the other side went away; nothing to answer
+		return false; // the other side went away; nothing to answer
 	const std::string text =
 		renderResponse(response.status, response.contentType, response.body, response.headers, response.headOnly);
 	sendAll(client, text.data(), text.size(), config_.bodyIdleTimeoutMs);
+	return request.bodyUnread;
 }
 
 bool WebRemoteServer::sessionFor(const Request &request, Session *out)
@@ -1192,6 +1217,7 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 				response->status = 0;
 			return;
 		}
+		request.bodyUnread = false;
 		handleLogin(request, text, response);
 		return;
 	}
@@ -1279,6 +1305,7 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 				response->status = 0;
 			return;
 		}
+		request.bodyUnread = false;
 		std::string parseError;
 		body = Json::parse(text, &parseError);
 		if(!body.isObject())
@@ -1781,7 +1808,8 @@ void WebRemoteServer::handleUpload(socket_t client, Request &request, Response *
 			break;
 	}
 	out.close();
-	if(written != length || !out)
+	request.bodyUnread = written != length;
+	if(request.bodyUnread || !out)
 	{
 		release();
 		response->error(stopping_.load() ? 503 : 500, "the file could not be written whole");
