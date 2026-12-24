@@ -52,7 +52,7 @@ The build is deterministic: two runs give byte-identical files. It writes every 
 | `src/icons/sibling/tv-logo.png` (48) | `orbislinktv-logo-48.png` |
 | `src/icons/sibling/tv-logo@2x.png` (96) | `orbislinktv-logo-96.png` |
 
-`src/orbislink/http/web/icon.svg` is the phone page's own icon and is outside this change.
+The phone page (`src/orbislink/http/web/web.qrc`) serves `orbislink.svg` itself, as its icon.
 
 **OrbisLinkTV (Android TV):**
 
