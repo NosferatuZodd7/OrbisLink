@@ -866,6 +866,7 @@ void NovaController::tickDisks()
 		return;
 	readingDisks_ = true;
 	disksAskedAt_ = now;
+	disksPause_ = kDisksEveryMs; // until it is answered: hidden and shown again, the card does not log in at once
 	if(!disksLink_)
 		disksLink_ = std::make_shared<NovaLink>();
 	std::thread([this, life = lifeline_, link = disksLink_, generation = disksGeneration_, id = disksId_.toStdString(),
@@ -891,13 +892,18 @@ void NovaController::tickDisks()
 			{
 				const QString name = QString::fromStdString(disk.name);
 				const bool failed = disk.state == NovaDisk::State::Failed;
-				sayDiskFailure(name, failed ? disk.error : std::string());
+				const bool unanswered = failed && !result.ok; // the connection was lost first: no news of this disk
+				if(!unanswered)
+					sayDiskFailure(name, failed ? disk.error : std::string());
 				// One failure is not worth a flicker: what it said stays for its 15 s.
 				const auto before = std::find_if(disks_.cbegin(), disks_.cend(),
 					[&name](const QVariant &row) { return row.toMap().value(QStringLiteral("disk")) == name; });
 				if(!failed)
 					diskReadAt_[name] = now;
-				disks.append(failed && diskFresh(name) && before != disks_.cend() ? *before : diskRow(name, disk));
+				if(before != disks_.cend() && (unanswered || (failed && diskFresh(name))))
+					disks.append(*before);
+				else if(!unanswered || !name.startsWith(QLatin1String("usb")))
+					disks.append(diskRow(name, disk));
 			}
 			if(!read.empty())
 				setDisks(disks);

@@ -50,18 +50,15 @@ Column {
     readonly property bool reading: session && nova.spaceState === "ready" && nova.disks.length === 0
     // The app's only setting for less motion is the background's: with a still background, nothing moves here either.
     readonly property bool motion: Theme.orbit ? app.backgroundAnimation === "on" : app.backgroundMotion
-    // The numbers as they are on the screen, for the console's status: the same at every moment.
-    readonly property string spaceText: {
+    // The disks' lines, for the console's status: the same numbers at every moment.
+    readonly property var lines: {
         var out = []
-        for (var i = 0; i < places.count; ++i) {
-            var place = places.itemAt(i)
-            if (session && place && place.there && place.said === "space")
-                out.push(i === 0 ? qsTr("%1 on the internal disk").arg(place.value)
-                       : i === 1 ? qsTr("%1 on the external disk").arg(place.value)
-                                 : qsTr("%1 on the USB drive (%2)").arg(place.value).arg(place.modelData))
-        }
-        return out.join("  ·  ")
+        for (var i = 0; i < places.count; ++i)
+            if (places.itemAt(i))
+                out.push(places.itemAt(i))
+        return out
     }
+    readonly property bool hasNumbers: lines.some(function (place) { return place.hasNumber })
 
     function diskName(disk) {
         return disk === "internal" ? qsTr("Internal disk") : disk === "external" ? qsTr("External disk")
@@ -131,6 +128,13 @@ Column {
                 readonly property string value: said === "space"
                     ? qsTr("%1 free of %2").arg(root.sizeText(free)).arg(root.sizeText(total))
                     : said === "absent" ? qsTr("not available") : said === "failed" ? qsTr("could not be read") : " "
+
+                readonly property bool hasNumber: root.session && there && said === "space"
+                // Its number in one sentence, as long as it is on the screen ("" without one).
+                readonly property string sentence: said !== "space" ? ""
+                    : index === 0 ? qsTr("%1 on the internal disk").arg(value)
+                    : index === 1 ? qsTr("%1 on the external disk").arg(value)
+                                  : qsTr("%1 on the USB drive (%2)").arg(value).arg(modelData)
 
                 function take() {
                     if (row === null) {

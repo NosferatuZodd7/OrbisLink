@@ -47,9 +47,11 @@ Plate {
     readonly property int ftpPort: details.ftpPort || app.settingsMap().ftpPort || 2121
     readonly property bool novaPairable: novaPort > 0 && hasNova && nova.built
     readonly property bool novaPaired: hasNova && (nova.pairedConsoles, nova.pairedWith(consoleId, address))
-    // The free space NOVA says, as its card below shows it ("" when it does not).
-    readonly property string novaSpace: !novaFunctions.item ? "" : novaFunctions.item.reading ? qsTr("Reading…")
-                                                                 : novaFunctions.item.spaceText
+    // The free space NOVA says, as its card below shows it: each disk's line there.
+    readonly property var novaDisks: novaFunctions.item ? novaFunctions.item.lines : []
+    readonly property bool novaReads: novaFunctions.item !== null && novaFunctions.item.session && nova.spaceState === "ready"
+    readonly property bool novaReading: novaReads && novaFunctions.item.reading
+    readonly property bool novaSpace: novaFunctions.item !== null && novaFunctions.item.hasNumbers
     // Logs in once the Bridge answers on a paired console, to show what it grants.
     function noticeBridge() {
         if (hasNova)
@@ -307,7 +309,8 @@ Plate {
             delegate: Item {
                 id: line
                 required property var modelData
-                readonly property bool byNova: modelData.space === true && panel.novaSpace.length > 0
+                readonly property bool space: modelData.space === true
+                readonly property bool byNova: space && panel.novaSpace
                 width: body.width
                 height: Math.max(labelText.implicitHeight, values.height)
 
@@ -337,19 +340,48 @@ Plate {
                     // What the console's services said (its FTP greeting, a game's
                     // name): never read as rich text, which could load a remote picture.
                     Text {
+                        readonly property Item first: panel.novaDisks[0] || null
                         width: values.width
                         wrapMode: Text.Wrap
                         textFormat: Text.PlainText
-                        text: line.byNova ? panel.novaSpace : line.modelData.value
+                        text: line.byNova && first ? first.sentence || first.label + ": " + first.value
+                            : line.space && panel.novaReading ? qsTr("Reading…") : line.modelData.value
                         color: Theme.text
                         font.pixelSize: Theme.fontSmall
+                    }
+                    // NOVA's other disks, a line each: a number that moves never wraps
+                    // another's, and one that comes or goes opens and closes its own.
+                    Repeater {
+                        model: line.space ? Math.max(0, panel.novaDisks.length - 1) : 0
+                        delegate: Text {
+                            objectName: "novaStatusDisk"
+                            required property int index
+                            readonly property Item disk: panel.novaDisks[index + 1] || null
+                            property real shown: disk && disk.hasNumber ? 1 : 0
+                            Behavior on shown {
+                                enabled: novaFunctions.item !== null && novaFunctions.item.motion
+                                NumberAnimation { duration: Theme.normal; easing.type: Theme.easeOut }
+                            }
+                            visible: shown > 0
+                            opacity: shown
+                            clip: shown < 1
+                            width: values.width
+                            height: implicitHeight * shown
+                            wrapMode: Text.Wrap
+                            textFormat: Text.PlainText
+                            text: disk ? disk.sentence : ""
+                            color: Theme.text
+                            font.pixelSize: Theme.fontSmall
+                        }
                     }
                     Text {
                         width: values.width
                         visible: text.length > 0
                         wrapMode: Text.Wrap
                         textFormat: Text.PlainText
-                        text: line.byNova ? qsTr("Said by NOVA") : line.modelData.note
+                        // Its height is there while NOVA is read, its words with a number.
+                        text: line.byNova ? qsTr("Said by NOVA")
+                            : line.space && panel.novaReads ? " " : line.modelData.note
                         color: Theme.textSecondary
                         font.family: line.modelData.mono === true ? Theme.fontMono : Theme.fontSans
                         font.pixelSize: 11

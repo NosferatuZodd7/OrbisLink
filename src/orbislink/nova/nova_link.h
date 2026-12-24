@@ -96,7 +96,8 @@ public:
 	// readDisks: every disk by name; one that fails is Failed in its own row.
 	// The connection stays open for the next reading, which logs in again only
 	// if it was lost or its session ended: a login makes NOVA write to the
-	// console's disk. When no disk is answered at all it fails, and closes.
+	// console's disk. When no disk is answered at all it fails, and closes; so
+	// it does when the connection is lost midway, with what was answered in `out`.
 	NovaLinkResult readDisks(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 		const provider::NovaIdentity &known, std::vector<NovaDisk> *out, int timeoutMs = 5000);
 	// Does its one thing and closes. ok: NOVA took the notice; whether anyone saw it is not known.

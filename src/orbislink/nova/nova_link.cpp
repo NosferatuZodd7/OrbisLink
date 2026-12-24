@@ -258,11 +258,11 @@ NovaLinkResult NovaLink::readDisks(const std::string &host, uint16_t port, const
 		std::vector<nova::Future<nova::DiskSpace>> answers;
 		for(const std::string_view disk : nova::protocol::kDiskNames)
 			answers.push_back(impl_->client->storage().get_space(std::string(disk)));
-		// The connection's failures, not a disk's.
+		// The connection's failures, not a disk's: none of the answers still due will come.
 		const auto lost = [](nova::ErrorCode code) {
-			return code == nova::ErrorCode::TransportError || code == nova::ErrorCode::DeadlineExceeded
-				|| code == nova::ErrorCode::SessionExpired;
+			return code == nova::ErrorCode::TransportError || code == nova::ErrorCode::SessionExpired;
 		};
+		NovaLinkResult late = success();
 		bool answered = false;
 		for(size_t i = 0; i < answers.size(); ++i)
 		{
@@ -280,20 +280,22 @@ NovaLinkResult NovaLink::readDisks(const std::string &host, uint16_t port, const
 			else
 			{
 				disk.error = space.error().message;
-				if(result.ok)
-					result = failure(space);
+				NovaLinkResult &whole = lost(space.code()) ? result : late;
+				if(whole.ok)
+					whole = failure(space);
 			}
-			answered = answered || space || !lost(space.code());
+			answered = answered || space || !(lost(space.code()) || space.code() == nova::ErrorCode::DeadlineExceeded);
 			out->push_back(disk);
 		}
-		if(answered)
-			result = success();
+		if(!answered)
+		{
+			out->clear();
+			if(result.ok)
+				result = late;
+		}
 	}
 	if(!result.ok)
-	{
-		out->clear();
 		close();
-	}
 	return result;
 }
 

@@ -513,6 +513,99 @@ ORBISLINK_TEST(the_storage_screen_note_is_for_a_ps4_only)
 	}
 }
 
+ORBISLINK_TEST(the_card_stops_reading_when_it_is_destroyed)
+{
+	Window made;
+	QObject *nova = made.nova.data();
+	nova->setProperty("sessionAddress", "192.0.2.10");
+	settle();
+	const int stops = nova->property("stops").toInt();
+	delete made.window->property("panel").value<QQuickItem *>();
+	CHECK_EQ(nova->property("stops").toInt(), stops + 1);
+}
+
+// The status is above the card: what it says moves nothing at once.
+ORBISLINK_TEST(the_status_moves_the_card_softly_and_only_when_a_disk_comes_or_goes)
+{
+	constexpr double gb = 1073741824.;
+	for(const bool portuguese : { false, true })
+		for(const int width : { 560, 650 })
+		{
+			QTranslator translator;
+			if(portuguese)
+			{
+				CHECK(translator.load(QStringLiteral(NOVA_QML_DIR "/../../translations/orbislink_pt_PT.qm")));
+				QCoreApplication::installTranslator(&translator);
+			}
+			Window made;
+			QObject *nova = made.nova.data();
+			auto *window = qobject_cast<QQuickWindow *>(made.window.data());
+			QQuickItem *panel = window->property("panel").value<QQuickItem *>();
+			panel->setWidth(width);
+			made.app->setProperty("backgroundMotion", true);
+			nova->setProperty("sessionAddress", "192.0.2.10");
+			settle();
+			const QList<QQuickItem *> lines = named(panel, "novaDisk"), said = named(panel, "novaStatusDisk");
+			CHECK(lines.size() == 10 && said.size() == 9);
+			const auto y = [&]() { return lines[0]->mapToItem(panel, QPointF()).y(); };
+			const auto shown = [&]() { return said[1]->property("shown").toDouble(); };
+			// usb0's line is `shown` of its height open, and the card is that much lower.
+			const auto follows = [&](double closed, double to) {
+				CHECK(shown() == 1 - to);
+				QElapsedTimer timer;
+				timer.start();
+				while(shown() != to && timer.elapsed() < 10000)
+				{
+					QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+					const double before = shown();
+					window->grabWindow();
+					const double line = said[1]->implicitHeight(), at = y() - closed;
+					CHECK(at >= line * std::min(before, shown()) - 1 && at <= line * std::max(before, shown()) + 2);
+				}
+				CHECK(shown() == to);
+				settle();
+			};
+
+			// The first numbers, in the place of "Reading…".
+			const double reading = y();
+			QVariantList disks { disk("internal", "space", 1111.1 * gb, 1862.6 * gb), disk("external", "absent"),
+				disk("usb0", "absent") };
+			nova->setProperty("disks", disks);
+			settle();
+			CHECK_EQ(y(), reading);
+			// A number that moves, through wider and narrower digits.
+			disks[0] = disk("internal", "space", 988.8 * gb, 1862.6 * gb);
+			nova->setProperty("disks", disks);
+			CHECK(lines[0]->property("free").toDouble() > 1000 * gb);
+			QElapsedTimer timer;
+			timer.start();
+			while(lines[0]->property("free").toDouble() != 988.8 * gb && timer.elapsed() < 10000)
+			{
+				settle();
+				CHECK_EQ(y(), reading);
+			}
+			CHECK(lines[0]->property("free").toDouble() == 988.8 * gb);
+			disks[2] = disk("usb0", "space", 41.7 * gb, 58.6 * gb);
+			nova->setProperty("disks", disks);
+			follows(reading, 1);
+			CHECK(y() > reading + 8);
+			CHECK_EQ(said[1]->property("lineCount").toInt(), 1);
+			disks[2] = disk("usb0", "absent");
+			nova->setProperty("disks", disks);
+			follows(reading, 0);
+			CHECK_EQ(y(), reading);
+			// Not read any more: the card stays where it is.
+			nova->setProperty("disks", QVariantList { disk("internal", "failed"), disk("external", "failed") });
+			settle();
+			CHECK_EQ(y(), reading);
+			// With a still background it opens at once.
+			made.app->setProperty("backgroundMotion", false);
+			disks[2] = disk("usb0", "space", 41.7 * gb, 58.6 * gb);
+			nova->setProperty("disks", disks);
+			CHECK(shown() == 1);
+		}
+}
+
 ORBISLINK_TEST(the_status_says_the_free_space_as_nova_does)
 {
 	Window made;
@@ -534,7 +627,7 @@ ORBISLINK_TEST(the_status_says_the_free_space_as_nova_does)
 	CHECK(said() == without);
 	nova->setProperty("sessionAddress", "192.0.2.10");
 	settle();
-	CHECK(said() == QStringList({ "Reading…", "Said by NOVA" }));
+	CHECK(said() == QStringList({ "Reading…", " " })); // the note's height, no words: it said nothing yet
 	constexpr double gb = 1073741824.;
 	QVariantList disks { disk("internal", "space", 120.4 * gb, 395.2 * gb), disk("external", "absent") };
 	nova->setProperty("disks", disks);
@@ -549,13 +642,23 @@ ORBISLINK_TEST(the_status_says_the_free_space_as_nova_does)
 	do
 	{
 		settle();
-		CHECK_EQ(said().value(0).toStdString(), (lines[0]->property("value").toString() + " on the internal disk  ·  "
-			+ "41.7 GB free of 58.6 GB on the USB drive (usb0)").toStdString());
-	} while(lines[0]->property("value").toString() != "20.4 GB free of 395.2 GB" && timer.elapsed() < 10000);
+		QStringList now { lines[0]->property("value").toString() + " on the internal disk", "Said by NOVA" };
+		if(said().size() == 3) // the USB drive's line has begun to open
+			now.insert(1, "41.7 GB free of 58.6 GB on the USB drive (usb0)");
+		CHECK(said() == now);
+	} while((lines[0]->property("value").toString() != "20.4 GB free of 395.2 GB" || said().size() != 3)
+		&& timer.elapsed() < 10000);
 	CHECK(lines[0]->property("value").toString() == "20.4 GB free of 395.2 GB");
-	// Not read, turned off there, or no session: as without NOVA.
+	CHECK_EQ(said().size(), qsizetype(3));
+	// Only another disk is read: the internal one's line says what the card does.
+	made.app->setProperty("backgroundMotion", false);
+	disks[0] = disk("internal", "failed");
+	nova->setProperty("disks", disks);
+	CHECK(said() == QStringList({ "Internal disk: could not be read", "41.7 GB free of 58.6 GB on the USB drive (usb0)",
+		"Said by NOVA" }));
+	// None is read, turned off there, or no session: as without NOVA.
 	nova->setProperty("disks", QVariantList { disk("internal", "failed"), disk("external", "failed") });
-	CHECK(said() == without);
+	CHECK(said() == QStringList({ without[0], " " }));
 	nova->setProperty("disks", disks);
 	nova->setProperty("disks", QVariantList());
 	nova->setProperty("spaceState", "off");

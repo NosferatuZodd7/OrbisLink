@@ -3,7 +3,8 @@
 
 // Stands on 127.0.0.1 in front of NOVA-SDK's mock Bridge and passes
 // everything on until a client asks `method`. That request is never answered:
-// from there on the client gets pings without end, or nothing at all.
+// from there on the client gets pings without end, or nothing at all. With
+// `disks`, it hangs up on each client once that many disks were answered.
 
 #include "orbislink/net/socket_compat.h"
 
@@ -23,8 +24,8 @@ namespace orbislink::test {
 class StuckBridge
 {
 public:
-	StuckBridge(int mockPort, std::string method, bool pings)
-		: mockPort_(static_cast<uint16_t>(mockPort)), method_(std::move(method)), pings_(pings)
+	StuckBridge(int mockPort, std::string method, bool pings, int disks = 0)
+		: mockPort_(static_cast<uint16_t>(mockPort)), method_(std::move(method)), pings_(pings), disks_(disks)
 	{
 		initSocketsOnce();
 		listen_ = socket(AF_INET, SOCK_STREAM, 0);
@@ -94,8 +95,10 @@ private:
 	{
 		nova::protocol::ws::Decoder decoder(nova::protocol::ws::Role::Server);
 		nova::protocol::ws::Message message;
-		std::string head; // the upgrade request
-		bool upgraded = false;
+		nova::protocol::ws::Decoder answers(nova::protocol::ws::Role::Client);
+		std::string head, answerHead; // the upgrade request and its answer
+		bool upgraded = false, answered = false;
+		int disks = 0;
 		char bytes[16384];
 		while(!stop_ && mock != ORBISLINK_INVALID_SOCKET)
 		{
@@ -119,7 +122,34 @@ private:
 				const auto got = recv(mock, bytes, sizeof(bytes), 0);
 				if(got <= 0)
 					return false;
-				send(client, bytes, static_cast<int>(got), kSendFlags);
+				if(disks_ == 0)
+				{
+					send(client, bytes, static_cast<int>(got), kSendFlags);
+					continue;
+				}
+				if(answered)
+					answers.feed(bytes, static_cast<size_t>(got));
+				else
+				{
+					const size_t end = answerHead.append(bytes, static_cast<size_t>(got)).find("\r\n\r\n");
+					if(end == std::string::npos)
+						continue;
+					answered = true;
+					send(client, answerHead.data(), static_cast<int>(end + 4), kSendFlags);
+					answers.feed(answerHead.data() + end + 4, answerHead.size() - end - 4);
+				}
+				while(answers.next(message) == nova::protocol::ws::Decoder::Status::Message)
+				{
+					const std::string frame = nova::protocol::ws::encode_frame(message.opcode, message.payload);
+					send(client, frame.data(), static_cast<int>(frame.size()), kSendFlags);
+					disks += message.payload.find("\"disk\":") != std::string::npos;
+					if(disks < disks_)
+						continue;
+					// What it still asks is read first: hanging up on it could take the answers back.
+					while(readable(client, 100) && recv(client, bytes, sizeof(bytes), 0) > 0)
+						;
+					return false;
+				}
 			}
 		}
 		return false;
@@ -162,6 +192,7 @@ private:
 	const uint16_t mockPort_;
 	const std::string method_;
 	const bool pings_;
+	const int disks_;
 	uint16_t port_ = 0;
 	socket_t listen_ = ORBISLINK_INVALID_SOCKET;
 	std::atomic<bool> stop_ { false };

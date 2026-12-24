@@ -880,9 +880,15 @@ ORBISLINK_TEST(giving_up_the_new_pairing_leaves_the_one_there_is_and_the_switch_
 	untouched();
 
 	// Carried through: the default permissions and this one, kept instead of the old pairing.
+	clockMs += 5000;
+	console.watch(nova);
 	ask();
+	const int logins = console.logins;
 	code("246810");
 	CHECK(waitFor([&]() { return nova.noticeState() == "ready"; }));
+	// The card on the screen reads with it too, not over the old one's connection.
+	CHECK(waitFor([&]() { return !nova.readingDisks() && console.logins == logins + 2; }));
+	CHECK(waitFor([&]() { return console.connections() == 1; }));
 	CHECK(nova.noticesOn(kHostId, kConsole) && nova.noticesGranted(kHostId, kConsole));
 	CHECK(PairedConsole::device() != first);
 	CHECK_EQ(NovaCredentialStore(NovaCredentialStore::defaultPath()).all().size(), size_t(1));
@@ -1071,6 +1077,90 @@ ORBISLINK_TEST(readings_do_not_pile_up_behind_one_that_waits)
 	std::this_thread::sleep_for(std::chrono::milliseconds(500)); // less than the reading's own time limit
 	CHECK(nova.readingDisks());
 	CHECK_EQ(silent.asked(), 1);
+}
+
+ORBISLINK_TEST(a_card_hidden_and_shown_while_it_first_reads_does_not_log_in_each_time)
+{
+	PairedConsole console;
+	test::StuckBridge silent(console.port, "auth.login", false);
+	NovaController nova(host());
+	console.login(nova);
+	for(int i = 0; i < 5; ++i)
+	{
+		nova.watchDisks(kHostId, kConsole, silent.port());
+		nova.tickDisks();
+		CHECK_EQ(nova.readingDisks(), i == 0);
+		CHECK(waitFor([&]() { return silent.asked() == 1; }));
+		nova.stopDisks();
+	}
+	std::this_thread::sleep_for(std::chrono::milliseconds(300));
+	CHECK_EQ(silent.asked(), 1);
+	// It is read at the next one's time.
+	nova.watchDisks(kHostId, kConsole, console.port);
+	CHECK(later(nova, 5000));
+	CHECK(disk(nova, "internal") == "space:123456789012");
+}
+
+ORBISLINK_TEST(an_answer_that_comes_after_the_session_ended_is_dropped)
+{
+	PairedConsole console;
+	console.bridge->set_method_delay("storage.getSpace", std::chrono::milliseconds(300));
+	NovaController nova(host());
+	const std::function<void()> ends[] = { [&]() { nova.noticeBridge(kHostId, kConsole, 0); },
+		[&]() { nova.stopDisks(); }, [&]() { nova.forget(kHostId, kConsole); } };
+	for(const std::function<void()> &end : ends)
+	{
+		console.login(nova);
+		CHECK(waitFor([&]() { return console.connections() == 0; }));
+		clockMs += 5000;
+		nova.watchDisks(kHostId, kConsole, console.port);
+		nova.tickDisks();
+		CHECK(nova.readingDisks());
+		CHECK(waitFor([&]() { return console.connections() == 1; }));
+		end();
+		// The reading keeps its connection until it is answered.
+		CHECK(waitFor([&]() { return console.connections() == 0; }));
+		for(int i = 0; i < 20; ++i)
+		{
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+			QCoreApplication::processEvents();
+		}
+		CHECK(nova.disks().isEmpty() && !nova.readingDisks());
+	}
+}
+
+ORBISLINK_TEST(a_connection_lost_midway_is_one_failure_in_the_log)
+{
+	Logger::instance().setLevel(LogLevel::Info); // off in the tests
+	Logger::instance().setConsoleOutput(false);
+	PairedConsole console;
+	// The first three, internal, external and usb0, are answered each time.
+	test::StuckBridge halfway(console.port, "none", false, 3);
+	NovaController nova(host());
+	console.login(nova);
+	const int whole = logged("free space: "), disks = logged("free space of ");
+	const int again = logged("free space is read again.");
+	nova.watchDisks(kHostId, kConsole, halfway.port());
+	CHECK(later(nova, 5000));
+	CHECK(disk(nova, "internal") == "space:123456789012" && disk(nova, "usb0") == "space:1048576");
+	CHECK_EQ(nova.disks().size(), qsizetype(3)); // no line for the USB places nothing was said of
+	CHECK(later(nova, 5000));
+	CHECK(!later(nova, 5000)); // the pause grows as for any lost connection
+	CHECK(later(nova, 5000));
+	CHECK_EQ(logged("free space: "), whole + 1);
+	CHECK_EQ(logged("free space of "), disks);
+
+	// Read whole again: said once, and usb1's own failure is its own.
+	nova.watchDisks(kHostId, kConsole, console.port);
+	CHECK(later(nova, 60000));
+	CHECK_EQ(logged("free space is read again."), again + 1);
+	CHECK_EQ(logged("free space of "), disks + 1);
+	CHECK(disk(nova, "usb1") == "failed:-" && disk(nova, "usb2") == "absent:-");
+	// An empty USB place stays one, however long ago it was read.
+	nova.watchDisks(kHostId, kConsole, halfway.port());
+	CHECK(later(nova, 60000));
+	CHECK(disk(nova, "internal") == "space:123456789012" && disk(nova, "usb2") == "absent:-");
+	CHECK_EQ(logged("free space of "), disks + 1);
 }
 
 ORBISLINK_TEST(the_app_closes_while_a_console_only_pings)
