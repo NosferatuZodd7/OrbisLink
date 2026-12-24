@@ -978,7 +978,7 @@
 		return new Promise((resolve) => {
 			const xhr = new XMLHttpRequest(), many = crowd;
 			const query = '?path=' + encodeURIComponent(relative) + (batch ? '&batch=' + batch : '');
-			const fail = (text) => { fell(row, text); upload = null; field.ripple(0.5, 0.1, 'bad'); hold('refused'); resolve(false); };
+			const fail = (text) => { resolve(false); fell(row, text); upload = null; field.ripple(0.5, 0.1, 'bad'); hold('refused'); };
 			upload.xhr = xhr;
 			xhr.open('POST', '/api/upload' + query);
 			xhr.setRequestHeader('Content-Type', 'application/octet-stream');
@@ -991,6 +991,7 @@
 				if (upload) { upload.percent = percent; upload.moved = performance.now(); now(); }
 			};
 			xhr.onload = () => {
+				resolve(xhr.status === 201); // before what is drawn, which must never hold up the next file
 				let data = {};
 				try { data = JSON.parse(xhr.responseText); } catch (e) { /* empty */ }
 				if (xhr.status === 401) showLogin();
@@ -1001,7 +1002,6 @@
 				if (!many) field.ripple(0.5, 0, 'ok');
 				// It is in the list below by now: the row has said what it had to.
 				setTimeout(() => { if (many) { row.li.remove(); return; } const gone = () => { row.li.remove(); if (lastState) render(lastState); }; const out = !calm.matches && row.li.offsetParent && row.li.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }); if (out) out.onfinish = gone; else gone(); }, data.renamed ? 8000 : 2600);
-				resolve(true);
 			};
 			xhr.onerror = xhr.onabort = () => fail(say('connectionLost'));
 			xhr.send(file);
@@ -1015,7 +1015,7 @@
 		progress.append(line, percent);
 		li.append(lamp, words, progress);
 		line.set(0, name);
-		$('transfers').prepend(li); --soon;
+		$('transfers').prepend(li);
 		$('uploads-empty').hidden = true;
 		if (!crowd) move(li, { y: 60, fade: 0 });
 		return { li, meta, lamp, progress, set: (p) => { line.set(p, name); percent.textContent = Math.round(p) + '%'; } };
@@ -1024,18 +1024,25 @@
 	async function uploadAll(files, folder) {
 		const limit = (lastState && lastState.maxUploadBytes) || Infinity;
 		const batch = folder ? Math.random().toString(36).slice(2, 12) : '';
-		let ok = true;
-		crowd = files.length > 8;
-		for (const file of files) {
-			const relative = folder && file.webkitRelativePath ? file.webkitRelativePath : file.name;
-			const row = transferRow(relative, file.size);
-			if (file.size > limit) { fell(row, say('tooLarge', { n: bytes(limit) })); ok = false; hold('refused'); continue; }
-			row.meta.textContent = say('sending') + ', ' + bytes(file.size);
-			row.li.className = 'task quick state-sending moving';
-			row.lamp.className = 'lamp on';
-			upload = { name: relative, percent: 0, moved: performance.now() - (misses > 1 ? STILL : 0) };
-			now();
-			ok = await uploadOne(file, relative, batch, row) && ok;
+		let ok = true, left = files.length, row = null;
+		crowd = left > 8;
+		try {
+			for (const file of files) {
+				const relative = folder && file.webkitRelativePath ? file.webkitRelativePath : file.name;
+				--left; --soon; row = null;
+				row = transferRow(relative, file.size);
+				if (file.size > limit) { fell(row, say('tooLarge', { n: bytes(limit) })); ok = false; hold('refused'); continue; }
+				row.meta.textContent = say('sending') + ', ' + bytes(file.size);
+				row.li.className = 'task quick state-sending moving';
+				row.lamp.className = 'lamp on';
+				upload = { name: relative, percent: 0, moved: performance.now() - (misses > 1 ? STILL : 0) };
+				now();
+				ok = await uploadOne(file, relative, batch, row) && ok;
+			}
+		} catch (error) { // a fault of this page: the set ends here, and the next one still goes
+			ok = false; soon -= left;
+			if (row) fell(row, say('notSent'));
+			result(say('notSent'), true);
 		}
 		if (soon) return; // the next set follows at once
 		upload = null;
@@ -1054,7 +1061,7 @@
 		now();
 		fly(event.target.parentNode);
 		// One set after the other: the glass tells of one file, and the PC has few places.
-		sets = sets.then(() => uploadAll(files, folder));
+		sets = sets.then(() => uploadAll(files, folder)).catch(() => { upload = null; });
 	});
 	// Folder picking where the browser has it (not iOS Safari).
 	if (!('webkitdirectory' in document.createElement('input'))) $('folder-label').hidden = true;

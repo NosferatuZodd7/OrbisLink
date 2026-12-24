@@ -13,7 +13,8 @@
 - Sets of files go one after the other, many files without motion for each, and
   a refusal is told in the phone's language.
 - A PC that goes silent during an upload is told too, and does not hold up the
-  next file for good; one that is only busy is not called lost.
+  next file for good; one that is only busy is not called lost. A fault of the
+  page itself does not hold up the next set.
 - A phone that opens the page while the PC is silent gets in when it answers.
 - On its side, a phone shows the state above the buttons; zooming in is not
   taken for the keyboard.
@@ -79,7 +80,7 @@ PAGE = r"""
 	}
 	const job = (percent) => ({ id: 'a', title: pc.title, state: 'sending', stateLabel: 'Sending', percent, sizeText: '4 GB / 10 GB', speedText: '90.0 MB/s', etaText: '60 s', message: pc.message, install: true, active: true });
 	const name = location.hash.slice(1);
-	const pc = { status: 200, paired: true, stuck: false, percent: 40, title: 'Jogo de Exemplo', message: '', uploads: [], mute: name === 'login', asked: 0, refuse: '', state: () => ({ app: { console: { name: 'Sala PS4', address: '192.0.2.10' }, services: { remotePlay: { state: 'available' }, ftp: { state: 'available' }, installer: { state: 'available' } }, canUseFtp: true, queue: pc.percent === null ? [] : [job(pc.percent)], history: [] }, uploads: pc.uploads, maxUploadBytes: 1e9 }) };
+	const pc = { status: 200, paired: true, stuck: false, percent: 40, title: 'Jogo de Exemplo', message: '', uploads: [], mute: name === 'login', fault: false, asked: 0, refuse: '', state: () => ({ app: { console: { name: 'Sala PS4', address: '192.0.2.10' }, services: { remotePlay: { state: 'available' }, ftp: { state: 'available' }, installer: { state: 'available' } }, canUseFtp: true, queue: pc.percent === null ? [] : [job(pc.percent)], history: [] }, uploads: pc.uploads, maxUploadBytes: 1e9 }) };
 	window.fetch = async (path, options) => {
 		++pc.asked;
 		if (!/^\/[^/]/.test(path)) failed.push('it asks something outside the PC: ' + path);
@@ -102,7 +103,7 @@ PAGE = r"""
 				--sent.now; ++sent.done;
 				this.status = pc.refuse ? 507 : 201;
 				this.responseText = JSON.stringify(pc.refuse ? { error: pc.refuse } : { id: file.name, name: file.name, renamed: false, bytes: file.size });
-				this.onload();
+				try { this.onload(); } catch (error) { if (!pc.fault) throw error; } // a browser goes on after a fault in it
 			}, 250); };
 			step(1);
 		}
@@ -258,6 +259,19 @@ PAGE = r"""
 			for (const [said, shown] of [['not enough free space on this PC', 'não há espaço livre suficiente no PC'], ['pairing needed', 'é preciso emparelhar outra vez'], ['no incoming folder set', 'o PC não tem pasta para receber ficheiros']]) {
 				pc.refuse = said; choose('d.pkg'); await pass(2000);
 				check('a refusal is not in the language of the phone', text('transfers').includes('Falhou: ' + shown), text('transfers'));
+			}
+			// A fault of the page itself, before a file goes and while the answer is drawn: the sets after it still go.
+			pc.refuse = ''; await pass(9000);
+			for (const [how, spoil] of [['starts', (fault) => { XMLHttpRequest.prototype.setRequestHeader = fault; }], ['ends', (fault) => { JSON.parse = fault; }]]) {
+				const head = XMLHttpRequest.prototype.setRequestHeader, read = JSON.parse; let faults = 0;
+				sent.done = 0; pc.fault = true; spoil(() => { ++faults; XMLHttpRequest.prototype.setRequestHeader = head; JSON.parse = read; return how === 'ends' ? null : undefined.planted; });
+				choose(...Array.from({ length: 9 }, (_, i) => i + '.pkg')); choose('b.pkg', 'c.pkg'); await pass(20000);
+				pc.fault = false;
+				check('a fault as a set ' + how + ' was not planted', faults === 1, faults);
+				check('a set that breaks as it ' + how + ' stops the next one', sent.done === (how === 'ends' ? 11 : 2) && sent.now === 0, sent.done + ' done');
+				check('a set that broke is still told as under way', text('status') === 'Tudo pronto' || text('status') === 'Chegou ao PC' || text('status') === 'A enviar para a consola', text('status') + ', ' + text('status-more'));
+				choose('d.pkg'); await pass(1000);
+				check('the files of a set that broke are still counted', text('status-more') === 'd.pkg', text('status-more')); await pass(8000);
 			}
 			const there = (n) => { pc.uploads = Array.from({ length: n }, (_, i) => ({ id: 'n' + n + '-' + i, name: i + '.jpg', folder: false, files: 1, bytes: 1, hasPkg: false })); return pass(1500); };
 			await there(40); moved = 0; await there(41);
