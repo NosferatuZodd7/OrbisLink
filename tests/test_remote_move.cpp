@@ -597,4 +597,20 @@ ORBISLINK_TEST(a_folder_moved_to_another_disk_leaves_what_its_links_lead_to)
 	std::filesystem::remove_all(kScratch, ignored);
 }
 
+// An icon or a param.sfo is asked for with room to spare: a file shorter than
+// that is not an error. libcurl 8.11.1 fails a range whose end the file does not
+// reach; 8.5.0 does not, and passes either way.
+ORBISLINK_TEST(a_read_past_the_end_of_a_short_file_gives_what_there_is)
+{
+	Rig rig(false);
+	const auto read = [&rig](int64_t offset, size_t length) {
+		std::vector<uint8_t> bytes;
+		const FtpResult result = rig.ftp->read("/mnt/roms/sub/other.bin", offset, length, &bytes);
+		return result.ok ? std::string(bytes.begin(), bytes.end()) : result.message;
+	};
+	CHECK_EQ(read(0, 4096), std::string("other"));
+	CHECK_EQ(read(2, 4096), std::string("her"));
+	CHECK_EQ(read(1, 3), std::string("the"));
+}
+
 TEST_MAIN()
