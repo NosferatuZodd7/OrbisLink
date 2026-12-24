@@ -47,7 +47,7 @@
 		onlyPkg: ['Só se instalam ficheiros pkg.', 'Only pkg files can be installed.'], noFtp: ['O FTP da consola não responde.', 'FTP on the console does not answer.'],
 		queued: ['{n} na fila do PC', '{n} in the queue on the PC'], notSent: ['Não foi possível enviar.', 'Could not send.'],
 		noAnswer: ['O PC não respondeu.', 'The PC did not answer.'],
-		waiting: ['À espera', 'Waiting'], arrived: ['Chegou ao PC', 'On the PC'], arrivedAs: ['Chegou ao PC como {n}', 'On the PC as {n}'],
+		waiting: ['À espera', 'Waiting'], arrived: ['Chegou ao PC', 'On the PC'], arrivedAs: ['Chegou ao PC como {n}', 'On the PC as {n}'], goesNext: ['Vai a seguir ao envio que está a decorrer.', 'It goes after the upload under way.'],
 		failed: ['Falhou: {n}', 'Failed: {n}'], connectionLost: ['Falhou: perdeu-se a ligação', 'Failed: connection lost'], tooLarge: ['Maior do que o limite do PC ({n})', 'Larger than the limit on the PC ({n})'],
 	};
 	// What the PC is known to say, in its own language: the page says it in the phone's. The rest is shown as it comes.
@@ -57,6 +57,16 @@
 		['A consola está desligada ou fora da rede.', 'The console is off or not on the network.'],
 		['A consola não respondeu. Confirma que está ligada.', 'The console did not answer. Check that it is on.'],
 		['O instalador não responde', 'The installer does not answer'],
+		// The refusals of the page's own server, which are always in English.
+		['não há espaço livre suficiente no PC', 'not enough free space on this PC'],
+		['maior do que o limite do PC', 'larger than the limit on the PC', 'file larger than the limit'],
+		['o PC não aceita este nome de ficheiro', 'the PC does not take this file name', 'bad file name'],
+		['o envio parou a meio', 'the upload stalled', 'upload stalled'],
+		['há um ficheiro no lugar dessa pasta', 'a file is in the way of that folder'],
+		['já existe um ficheiro com esse nome', 'a file with that name is there already', 'a file with that name appeared meanwhile', 'no free name'],
+		['o PC não conseguiu guardar o ficheiro', 'the PC could not save the file', 'the incoming folder cannot be made', 'cannot write to the incoming folder', 'the file could not be written whole', 'the file could not be put in place'],
+		['Essa pasta na consola não é válida.', 'That folder on the console is not valid.', 'bad folder on the console'],
+		['O FTP da consola não responde.', 'FTP on the console does not answer.', 'FTP is not running on the console'],
 	];
 	const bare = (text) => text.trim().replace(/\.$/, '');
 	const own = (text) => { const known = KNOWN.find((all) => all.some((one) => bare(one) === bare(text || ''))); return known ? known[portuguese ? 0 : 1] : text || ''; };
@@ -425,13 +435,14 @@
 			paint();
 			script += performance.now() - began;
 			if (still) last = 0;
-			else if (moving || pace || ripples.length || band >= 0 || percent !== target || since < 2.5 || wall - wrote < 0.6) ask([0, 33, 66, 66][(work || since < 1.5 || ripples.length ? 0 : quiet < 15 ? 1 : 2) + (level > 2)], began);
+			// 30 a second while this phone sends a file: the next file is started from here too.
+			else if (moving || pace || ripples.length || band >= 0 || percent !== target || since < 2.5 || wall - wrote < 0.6) ask([0, 33, 66, 66][(work || since < 1.5 || ripples.length ? 0 : quiet < 15 ? 1 : 2) + (level > 2 || view.kind === 'upload')], began);
 			else { last = 0; if (scenes.length > 1 && quiet < END) ask(min(until + STILL * 1000 - time, scenes[turn] === hour ? 60000 - Date.now() % 60000 : 1e9) + 20); }
 		}
 		function roll(to) { coming = to; band = 0; }
 		// The next frame: at once, or after a pause in which nothing is asked of the screen. None while nobody can see it.
 		function ask(ms, from) {
-			asked = max(16.7, ms);
+			asked = max(view.kind === 'upload' ? 33 : 16.7, ms); // here too: each file's progress wakes it
 			if (document.hidden || scrollY > covered) { clearTimeout(nap); last = 0; } else hold(ms - (from ? performance.now() - from : 0));
 		}
 		function hold(ms) { clearTimeout(nap); if (ms > 20) nap = setTimeout(go, ms - 6); else go(); }
@@ -535,7 +546,7 @@
 	function fillList(list, empty, items, make, update) {
 		const rows = list.rows || (list.rows = new Map());
 		const ids = items.map((item) => item.id), same = ids.length === rows.size && [...rows.keys()].every((id, i) => id === ids[i]);
-		const lively = !same && list.offsetParent && list.filled, before = new Map();
+		const lively = !same && !crowd && list.offsetParent && list.filled, before = new Map();
 		if (lively) for (const [id, row] of rows) before.set(id, row.offsetTop);
 		if (!same) {
 			for (const [id, row] of [...rows]) if (!ids.includes(id)) {
@@ -557,6 +568,8 @@
 
 	// ---- Talking to the PC ---------------------------------------------------
 	let csrf = '', timer = 0, countdown = 0, locked = null, misses = 0, loading = false, lastState = null, ftpDirTouched = false, bestSpeed = 0, noticeTimer = 0;
+	// A set of many files: its rows come and go without motion, which would hold up the files themselves.
+	let crowd = false, sets = Promise.resolve();
 	let upload = null, flash = null, flashTimer = 0, underWay = null, soon = 0, touched = { x: innerWidth / 2, y: innerHeight };
 	const chosen = new Set();
 	addEventListener('pointerdown', (event) => { touched = { x: event.clientX, y: event.clientY }; }, { passive: true });
@@ -578,9 +591,14 @@
 			options.headers['X-OrbisLink-CSRF'] = csrf;
 			options.body = JSON.stringify(body);
 		}
-		const response = await fetch(path, options);
-		let data = {};
-		try { data = await response.json(); } catch (e) { /* empty body */ }
+		// A PC that left the network says nothing for minutes. An order is not cut short: it may have been taken.
+		const stop = new AbortController(), limit = body === undefined ? setTimeout(() => stop.abort(), 4000) : 0;
+		options.signal = stop.signal;
+		let response, data = {};
+		try {
+			response = await fetch(path, options);
+			try { data = await response.json(); } catch (e) { if (response.status === 200) throw e; /* else an empty body */ }
+		} finally { clearTimeout(limit); }
 		if (response.status === 401 && path !== '/api/login') showLogin();
 		return { status: response.status, data };
 	}
@@ -624,7 +642,7 @@
 	}
 	for (const name of ['input', 'focus', 'blur', 'keyup', 'click']) $('code').addEventListener(name, (event) => { if (!$('login').hidden && (name === 'input' || !$('login-error').textContent)) { if (name === 'input') $('login-error').textContent = ''; drawCode(); } });
 	// The keyboard takes half of the screen: the glass gives way so that the button stays in sight.
-	if (window.visualViewport) visualViewport.addEventListener('resize', () => { const high = visualViewport.height, keys = innerHeight - high > 120; $('login').style.minHeight = keys ? high + 'px' : ''; $('login').classList.toggle('typing', keys && high < 450); });
+	if (window.visualViewport) visualViewport.addEventListener('resize', () => { const high = visualViewport.height * visualViewport.scale, keys = innerHeight - high > 120; $('login').style.minHeight = keys ? high + 'px' : ''; $('login').classList.toggle('typing', keys && high < 450); });
 
 	function lock(seconds) {
 		locked = { until: Date.now() + seconds * 1000, of: seconds };
@@ -667,7 +685,7 @@
 		if (response.status === 429) { lock(data.retryAfter || 30); return; }
 		$('login-error').textContent = response.status === 401
 			? (data.attemptsLeft === 1 ? say('lastTry') : data.attemptsLeft ? say('triesLeft', { n: data.attemptsLeft }) : say('wrong'))
-			: busy(response.status, data) || data.error || say('pairFailed');
+			: busy(response.status, data) || own(data.error) || say('pairFailed');
 		$('code').select();
 		drawCode(field.BAD);
 	});
@@ -731,7 +749,7 @@
 		const lamps = ['remotePlay', 'ftp', 'installer'].map((key) => ((app.services || {})[key] || {}).state || 'unknown');
 		const lost = misses > 1, none = !(app.console || {}).name && !(app.console || {}).address;
 		let key, view, more = '';
-		if (upload) { key = upload.percent < 100 ? 'sayUpload' : 'saySaving'; view = { kind: 'upload', percent: upload.percent, id: upload }; more = upload.name; }
+		if (upload) { key = upload.percent < 100 || crowd ? 'sayUpload' : 'saySaving'; view = { kind: 'upload', percent: upload.percent, id: upload }; more = upload.name; }
 		else if (flash === 'refused') { key = 'sayRefused'; view = { kind: 'refused' }; }
 		else if (flash === 'arrived') { key = 'arrived'; view = { kind: 'done' }; }
 		else if (lost) { key = 'sayLost'; more = say('sayLostMore'); view = { kind: 'lost' }; }
@@ -814,13 +832,16 @@
 		box.type = 'checkbox';
 		box.addEventListener('change', () => { if (box.checked) chosen.add(item.id); else chosen.delete(item.id); updateSendBox(); });
 		words.append(el('span', 'title', item.name), meta);
-		if (item.folder) meta.append(el('span', '', say('inFolder')), el('span', '', say('files', { n: item.files })));
-		meta.append(el('span', '', bytes(item.bytes)));
-		if (item.hasPkg) meta.append(el('span', '', 'pkg'));
 		label.append(box, words);
 		li.append(label);
-		li.box = box;
+		li.box = box; li.meta = meta;
 		return li;
+	}
+	// A folder is in the list from its first file and grows with the others.
+	function updateUpload(li, item) {
+		li.box.checked = chosen.has(item.id);
+		const facts = [...(item.folder ? [say('inFolder'), say('files', { n: item.files })] : []), bytes(item.bytes), ...(item.hasPkg ? ['pkg'] : [])];
+		if (li.meta.textContent !== facts.join('')) li.meta.replaceChildren(...facts.map((fact) => el('span', '', fact)));
 	}
 
 	// Short lists leave room under them: the glass takes it. A file that has arrived is in the list already, one about to be sent counts before it shows.
@@ -849,7 +870,7 @@
 		put($('limit'), say('limit', { n: bytes(state.maxUploadBytes || 0) }));
 		if (!ftpDirTouched && app.uploadDirectory) $('ftp-dir').value = app.uploadDirectory;
 		for (const id of [...chosen]) if (!uploads.some((u) => u.id === id)) chosen.delete(id);
-		fillList($('uploads'), $('uploads-empty'), uploads, makeUpload, (li, item) => { li.box.checked = chosen.has(item.id); });
+		fillList($('uploads'), $('uploads-empty'), uploads, makeUpload, updateUpload);
 		$('uploads-empty').hidden = uploads.length > 0 || $('transfers').children.length > 0;
 		for (const [id, n] of [['queue-count', queue.length], ['uploads-count', uploads.length], ['history-count', history.length]]) {
 			const text = n ? String(n) : '';
@@ -908,7 +929,7 @@
 		if (target === 'ftp') body.directory = $('ftp-dir').value.trim();
 		const { status, data } = await api('/api/send', body).catch(() => ({ status: 0, data: { error: say('sayLost') } }));
 		if (status === 202) { chosen.clear(); updateSendBox(); openTab(0); fly($('dock')); }
-		result(status === 202 ? say('queued', { n: data.queued }) : (busy(status, data) || data.error || say('notSent')), status !== 202);
+		result(status === 202 ? say('queued', { n: data.queued }) : (busy(status, data) || own(data.error) || say('notSent')), status !== 202);
 		refresh();
 	}
 	$('send-install').addEventListener('click', () => send('install'));
@@ -929,7 +950,7 @@
 	// One file at a time, straight from the phone's storage: no copy in memory.
 	function uploadOne(file, relative, batch, row) {
 		return new Promise((resolve) => {
-			const xhr = new XMLHttpRequest();
+			const xhr = new XMLHttpRequest(), many = crowd;
 			const query = '?path=' + encodeURIComponent(relative) + (batch ? '&batch=' + batch : '');
 			const fail = (text) => { fell(row, text); upload = null; field.ripple(0.5, 0.1, 'bad'); hold('refused'); resolve(false); };
 			xhr.open('POST', '/api/upload' + query);
@@ -946,13 +967,13 @@
 				let data = {};
 				try { data = JSON.parse(xhr.responseText); } catch (e) { /* empty */ }
 				if (xhr.status === 401) showLogin();
-				if (xhr.status !== 201) { fail(busy(xhr.status, data) || say('failed', { n: data.error || xhr.status })); return; }
+				if (xhr.status !== 201) { fail(busy(xhr.status, data) || say('failed', { n: own(data.error) || xhr.status })); return; }
 				row.li.className = 'task quick state-completed';
 				row.meta.textContent = (data.renamed ? say('arrivedAs', { n: data.name }) : say('arrived')) + ', ' + bytes(data.bytes);
 				row.progress.hidden = true;
-				field.ripple(0.5, 0, 'ok');
+				if (!many) field.ripple(0.5, 0, 'ok');
 				// It is in the list below by now: the row has said what it had to.
-				setTimeout(() => { const gone = () => { row.li.remove(); if (lastState) render(lastState); }; const out = !calm.matches && row.li.offsetParent && row.li.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }); if (out) out.onfinish = gone; else gone(); }, data.renamed ? 8000 : 2600);
+				setTimeout(() => { if (many) { row.li.remove(); return; } const gone = () => { row.li.remove(); if (lastState) render(lastState); }; const out = !calm.matches && row.li.offsetParent && row.li.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }); if (out) out.onfinish = gone; else gone(); }, data.renamed ? 8000 : 2600);
 				resolve(true);
 			};
 			xhr.onerror = () => fail(say('connectionLost'));
@@ -969,19 +990,15 @@
 		line.set(0, name);
 		$('transfers').prepend(li); --soon;
 		$('uploads-empty').hidden = true;
-		move(li, { y: 60, fade: 0 });
+		if (!crowd) move(li, { y: 60, fade: 0 });
 		return { li, meta, lamp, progress, set: (p) => { line.set(p, name); percent.textContent = Math.round(p) + '%'; } };
 	}
 
-	async function uploadAll(files, folder, button) {
-		if (!files.length) return;
+	async function uploadAll(files, folder) {
 		const limit = (lastState && lastState.maxUploadBytes) || Infinity;
 		const batch = folder ? Math.random().toString(36).slice(2, 12) : '';
 		let ok = true;
-		openTab(1);
-		soon += files.length;
-		fit();
-		fly(button);
+		crowd = files.length > 8;
 		for (const file of files) {
 			const relative = folder && file.webkitRelativePath ? file.webkitRelativePath : file.name;
 			const row = transferRow(relative, file.size);
@@ -993,13 +1010,23 @@
 			now();
 			ok = await uploadOne(file, relative, batch, row) && ok;
 		}
+		if (soon) return; // the next set follows at once
 		upload = null;
+		crowd = false;
 		if (ok) hold('arrived'); else now();
 		refresh();
 	}
 	for (const [id, folder] of [['pick-files', false], ['pick-folder', true]]) $(id).addEventListener('change', (event) => {
-		uploadAll([...event.target.files], folder, event.target.parentNode);
+		const files = [...event.target.files];
 		event.target.value = '';
+		if (!files.length) return;
+		if (upload || soon) result(say('goesNext'));
+		openTab(1);
+		soon += files.length;
+		fit();
+		fly(event.target.parentNode);
+		// One set after the other: the glass tells of one file, and the PC has few places.
+		sets = sets.then(() => uploadAll(files, folder));
 	});
 	// Folder picking where the browser has it (not iOS Safari).
 	if (!('webkitdirectory' in document.createElement('input'))) $('folder-label').hidden = true;

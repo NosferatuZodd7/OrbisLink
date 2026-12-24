@@ -1,11 +1,19 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Opens the phone page in a real browser and checks its picture of lights.
+"""Opens the phone page in a real browser and checks what no other test sees.
 
 - A phone that cannot keep up gets a coarser picture by itself, and one that
   keeps up, or that draws 30 a second to save battery, does not.
 - With the phone's "reduce motion" on, nothing moves, and what the PC says is
   still drawn.
+- Out of sight, it draws nothing and asks nothing. A PC that stops answering is
+  told in seconds, and so is its return.
+- What the PC says is never HTML, never widens the page, and a folder's row
+  follows the folder as it grows.
+- Sets of files go one after the other, many files without motion for each, and
+  a refusal is told in the phone's language.
+- On its side, a phone shows the state above the buttons; zooming in is not
+  taken for the keyboard.
 
 The browser is Chrome or Chromium without a window. The page's clock and its
 frames are given by PAGE below, so a minute takes a moment and a busy computer
@@ -19,6 +27,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WEB = ROOT / "src/orbislink/http/web"
@@ -61,9 +70,33 @@ PAGE = r"""
 			for (const f of run) { ++drawn; f(now); }
 		}
 	}
-	const job = (percent) => ({ id: 'a', title: 'Jogo de Exemplo', state: 'sending', stateLabel: 'Sending', percent, sizeText: '4 GB / 10 GB', speedText: '90.0 MB/s', etaText: '60 s', message: '', install: true, active: true });
-	const pc = { percent: 40, state: () => ({ app: { console: { name: 'Sala PS4', address: '192.0.2.10' }, services: { remotePlay: { state: 'available' }, ftp: { state: 'available' }, installer: { state: 'available' } }, canUseFtp: true, queue: pc.percent === null ? [] : [job(pc.percent)], history: [] }, uploads: [], maxUploadBytes: 1e9 }) };
-	window.fetch = async (path) => ({ status: 200, json: async () => path === '/api/session' ? { csrf: 'example' } : pc.state() });
+	const job = (percent) => ({ id: 'a', title: pc.title, state: 'sending', stateLabel: 'Sending', percent, sizeText: '4 GB / 10 GB', speedText: '90.0 MB/s', etaText: '60 s', message: pc.message, install: true, active: true });
+	const pc = { percent: 40, title: 'Jogo de Exemplo', message: '', uploads: [], mute: false, asked: 0, refuse: '', state: () => ({ app: { console: { name: 'Sala PS4', address: '192.0.2.10' }, services: { remotePlay: { state: 'available' }, ftp: { state: 'available' }, installer: { state: 'available' } }, canUseFtp: true, queue: pc.percent === null ? [] : [job(pc.percent)], history: [] }, uploads: pc.uploads, maxUploadBytes: 1e9 }) };
+	window.fetch = async (path, options) => {
+		++pc.asked;
+		if (pc.mute) await new Promise((_, stop) => options.signal && options.signal.addEventListener('abort', () => stop(new Error('no answer'))));
+		return { status: 200, json: async () => path === '/api/session' ? { csrf: 'example' } : pc.state() };
+	};
+	Object.defineProperty(navigator, 'language', { get: () => 'pt-PT' });
+	// An upload takes a second and a half. The real one tells the result.
+	const Real = window.XMLHttpRequest, sent = { now: 0, most: 0, done: 0 };
+	window.XMLHttpRequest = class {
+		upload = {};
+		open() {} setRequestHeader() {}
+		send(file) {
+			sent.most = Math.max(sent.most, ++sent.now);
+			for (let i = 1; i < 6; ++i) setTimeout(() => this.upload.onprogress({ lengthComputable: true, loaded: i, total: 5 }), i * 250);
+			setTimeout(() => {
+				--sent.now; ++sent.done;
+				this.status = pc.refuse ? 507 : 201;
+				this.responseText = JSON.stringify(pc.refuse ? { error: pc.refuse } : { id: file.name, name: file.name, renamed: false, bytes: file.size });
+				this.onload();
+			}, 1500);
+		}
+	};
+	// The files chosen on the phone.
+	const choose = (...names) => { const set = new DataTransfer(), input = document.getElementById('pick-files'); for (const name of names) set.items.add(new File(['x'], name)); input.files = set.files; input.dispatchEvent(new Event('change')); };
+	const text = (id) => document.getElementById(id).textContent;
 
 	const failed = [];
 	const check = (what, good, found) => { if (!good) failed.push(what + (found === undefined ? '' : ' (' + found + ')')); };
@@ -117,6 +150,63 @@ PAGE = r"""
 			check('a change of the job is not drawn', !same(before, picture()));
 			check('something else on the page is animated', document.getAnimations().length === 0, document.getAnimations().length);
 		},
+		async unseen() {
+			let hidden = true;
+			Object.defineProperty(document, 'hidden', { get: () => hidden });
+			document.dispatchEvent(new Event('visibilitychange')); await pass(500);
+			drawn = pc.asked = 0; await pass(20000);
+			check('out of sight, it still draws', drawn === 0, drawn + ' frames in 20 s');
+			check('out of sight, it still asks the PC', pc.asked === 0, pc.asked + ' times in 20 s');
+			hidden = false; document.dispatchEvent(new Event('visibilitychange')); await pass(3000);
+			check('back in sight, it stands still', drawn > 60 && pc.asked > 1, drawn + ' frames, asked ' + pc.asked + ' times');
+		},
+		async silent() {
+			pc.mute = true; await pass(12000);
+			check('a PC that says nothing is not told in 12 s', text('status') === 'Sem ligação ao PC', text('status'));
+			pc.mute = false; await pass(5000);
+			check('the return of the PC is not seen in 5 s', text('status') === 'A enviar para a consola', text('status'));
+		},
+		async words() {
+			const html = '<b class="planted">x</b>', wide = 'palavra'.repeat(40);
+			pc.title = html; pc.message = wide; pc.uploads = [{ id: 'f', name: html, folder: true, files: 0, bytes: 0, hasPkg: false }];
+			await pass(2000);
+			check('what the PC says is put in as HTML', !document.querySelector('.planted') && text('queue').includes(html) && text('uploads').includes(html));
+			const page = document.documentElement;
+			check('a long word widens the page', page.scrollWidth <= page.clientWidth, page.scrollWidth + ' of ' + page.clientWidth);
+			pc.uploads = [{ ...pc.uploads[0], files: 42, bytes: 5e8, hasPkg: true }]; await pass(2000);
+			check('the row of a folder does not follow it', /42 ficheiros.*476,8 MB.*pkg/.test(text('uploads')), text('uploads'));
+			// Two fingers make what is seen smaller, as the keyboard does.
+			let scale = 2;
+			Object.defineProperty(visualViewport, 'scale', { get: () => scale });
+			Object.defineProperty(visualViewport, 'height', { get: () => 380 });
+			const typing = () => { visualViewport.dispatchEvent(new Event('resize')); return document.getElementById('login').classList.contains('typing'); };
+			check('zooming in is taken for the keyboard', !typing()); scale = 1;
+			check('the keyboard is not seen', typing());
+		},
+		async uploads() {
+			const animate = Element.prototype.animate, seen = new Set(); let moved = 0;
+			Element.prototype.animate = function (...how) { if (this.closest('#panel-1 .rows')) ++moved; return animate.apply(this, how); };
+			choose('a.pkg', 'b.pkg'); await pass(1000); choose('c.pkg');
+			check('nothing says that the second set waits', text('send-result').length > 3);
+			for (let i = 0; i < 30 && sent.done < 3; ++i) { await pass(200); if (sent.done < 3) seen.add(text('status')); }
+			check('the second set does not wait for the first', sent.most === 1 && sent.done === 3, sent.most + ' at once, ' + sent.done + ' done');
+			check('it says that all arrived before the last one', !seen.has('Chegou ao PC') && !seen.has('A enviar para a consola'), [...seen]);
+			check('it does not say that all arrived', text('status') === 'Chegou ao PC', text('status'));
+			check('the rows of a few files do not move', moved > 0);
+			await pass(5000); moved = 0; sent.done = 0;
+			choose(...Array.from({ length: 20 }, (_, i) => i + '.jpg')); await pass(1000); drawn = 0; await pass(10000);
+			check('an upload asks for every frame', drawn < 10 * 35, drawn / 10 + ' a second');
+			await pass(25000);
+			check('not all of the many files went', sent.done === 20, sent.done);
+			check('each of many files moves its row', moved === 0, moved);
+			pc.refuse = 'not enough free space on this PC'; choose('d.pkg'); await pass(2000);
+			check('a refusal is not in the language of the phone', text('transfers').includes('Falhou: não há espaço livre suficiente no PC'), text('transfers'));
+		},
+		async low() {
+			const state = document.getElementById('status').getBoundingClientRect(), dock = document.getElementById('dock').getBoundingClientRect();
+			check('the window is not a phone on its side', innerHeight > 300 && innerHeight <= 430, innerWidth + 'x' + innerHeight);
+			check('the state is behind the buttons', state.height > 0 && state.bottom <= dock.top, state.bottom + ' of ' + dock.top);
+		},
 	};
 	addEventListener('load', async () => {
 		const name = location.hash.slice(1);
@@ -127,7 +217,7 @@ PAGE = r"""
 			check('the page did not open', !document.getElementById('app').hidden && canvas().width > 300, canvas().width);
 			if (!failed.length) await CHECKS[name]();
 		} catch (error) { failed.push(String(error && error.stack || error)); }
-		const out = new XMLHttpRequest(); out.open('POST', '/result'); out.send(JSON.stringify(failed));
+		const out = new Real(); out.open('POST', '/result'); out.send(JSON.stringify(failed));
 	});
 })();
 """
@@ -173,8 +263,14 @@ def run(browser, name, *flags):
              *flags, f"http://127.0.0.1:{server.server_address[1]}/#{name}"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
-            if not told.wait(120):
-                answer.append("the browser gave no answer in 120 s")
+            end = time.monotonic() + 120
+            while not told.wait(0.5):
+                if window.poll() is not None:
+                    answer.append(f"the browser ended by itself, with code {window.returncode}")
+                    break
+                if time.monotonic() > end:
+                    answer.append("the browser gave no answer in 120 s")
+                    break
         finally:
             window.kill()
             window.wait()
@@ -187,7 +283,8 @@ def main():
     if not browser:
         sys.exit("No Chrome or Chromium to open the phone page with.")
     bad = 0
-    for name, flags in (("steady", ()), ("slow", ()), ("calm", ("--force-prefers-reduced-motion",))):
+    for name, *flags in (("steady",), ("slow",), ("calm", "--force-prefers-reduced-motion"), ("unseen",), ("silent",),
+                         ("words",), ("uploads",), ("low", "--window-size=667,560")):
         failed = run(browser, name, *flags)
         print(f"{'FAILED' if failed else 'ok':6}  {name}")
         for sentence in failed:

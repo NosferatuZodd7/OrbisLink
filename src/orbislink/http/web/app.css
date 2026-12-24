@@ -38,6 +38,9 @@ i { font-style: normal; }
 .services span { display: block; font-size: 13px; color: var(--soft); }
 .services .unavailable span { color: #F2D194; }
 
+/* What the PC says may be one long word. */
+.now, .task-meta, #notice, #send-result { overflow-wrap: anywhere; }
+
 /* The sheet. */
 @media (max-width: 999px) { .roomy .stage { height: clamp(196px, 38vh, 380px); height: clamp(196px, 38svh, 380px); } }
 .sheet {
@@ -176,6 +179,18 @@ h2 { padding-top: calc(23px - .625em); font-size: 22px; line-height: 1.25; font-
 	.tiny #limit { display: none; }
 	.tiny .roomy .stage { height: 168px; }
 	.short .task:not(.active) .title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}
+/* A phone on its side: name, state and buttons, each on one line, so that the words about the state are seen without scrolling. */
+@media (max-width: 999px) and (max-height: 430px) {
+	.who { display: flex; align-items: baseline; gap: 12px; }
+	#app .stage { height: clamp(108px, 38vh, 150px); height: clamp(108px, 38svh, 150px); }
+	.services b, .services span { display: inline; }
+	.services span { margin-left: 5px; }
+	.services { padding-bottom: 6px; }
+	.dock { padding-top: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+	#app #pickers .button { min-height: 46px; }
+	#limit { display: none; }
+	#app .sheet { padding-top: 10px; }
 }
 @media (max-width: 380px) {
 	.tabs button { font-size: 14px; }
