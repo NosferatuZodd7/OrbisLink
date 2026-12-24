@@ -48,6 +48,10 @@ ORBISLINK_TEST(ignores_dot_and_dot_dot)
 	CHECK_EQ(entries.size(), static_cast<size_t>(1));
 	CHECK_EQ(entries[0].name, std::string("a.bin"));
 	CHECK_EQ(entries[0].path, std::string("/a.bin"));
+	// From a server that pads every name, too: never entered as folders.
+	CHECK(FtpClient::parseListing("drwxr-xr-x 2 root root 4096 Jan 1 00:00 . \n"
+		"drwxr-xr-x 2 root root 4096 Jan 1 00:00 .. \n", "/").empty());
+	CHECK(FtpClient::parseMachineListing("type=dir; . \r\ntype=dir; .. \r\n", "/", 0).empty());
 }
 
 ORBISLINK_TEST(reads_symbolic_links)

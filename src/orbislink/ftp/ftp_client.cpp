@@ -446,7 +446,9 @@ std::vector<FtpEntry> FtpClient::parseListing(const std::string &listing, const 
 			entry = FtpEntry();
 			entry.name = line;
 		}
-		if(entry.name == "." || entry.name == "..")
+		// Trimmed: some servers may pad every name.
+		const std::string bare = trim(entry.name);
+		if(bare == "." || bare == "..")
 			continue;
 		entry.rawLine = line;
 		entry.path = normalizeRemotePath(base + "/" + entry.name);
@@ -472,7 +474,8 @@ std::vector<FtpEntry> FtpClient::parseMachineListing(const std::string &listing,
 		if(space == std::string::npos || space == 0 || space + 1 >= line.size())
 			continue;
 		const std::string name = line.substr(space + 1);
-		if(name == "." || name == "..")
+		const std::string bare = trim(name);
+		if(bare == "." || bare == "..")
 			continue;
 		FtpEntry entry;
 		std::string type;
