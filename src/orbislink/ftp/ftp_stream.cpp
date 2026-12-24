@@ -83,6 +83,12 @@ void FtpStream::cancel()
 void FtpStream::start()
 {
 	stop();
+	// A handle left while paused stays so in some versions of libcurl (8.18):
+	// its next transfer never connects. A copy has the options and no past,
+	// and a login at rest is the multi handle's.
+	CURL *fresh = curl_easy_duphandle(static_cast<CURL *>(easy_));
+	curl_easy_cleanup(static_cast<CURL *>(easy_));
+	easy_ = fresh;
 	errorBuffer_[0] = 0;
 	curl_easy_setopt(static_cast<CURL *>(easy_), CURLOPT_RESUME_FROM_LARGE, static_cast<curl_off_t>(bufferStart_));
 	curl_multi_add_handle(static_cast<CURLM *>(multi_), static_cast<CURL *>(easy_));
