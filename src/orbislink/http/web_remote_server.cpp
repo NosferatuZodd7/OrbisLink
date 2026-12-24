@@ -122,6 +122,12 @@ int receiveUnlessStopping(socket_t sock, char *buffer, size_t size, int64_t dead
 // read: a browser reads it only once its body has gone out.
 void drainBeforeClose(socket_t sock, int forMs, int64_t bytes, const std::atomic<bool> &stopping)
 {
+	// Cut off on purpose (dropUnsentOnClose): saying "that was all" first would
+	// let the other side take what it has for the end.
+	struct linger set {};
+	socklen_t size = sizeof(set);
+	if(getsockopt(sock, SOL_SOCKET, SO_LINGER, reinterpret_cast<char *>(&set), &size) == 0 && set.l_onoff != 0)
+		return;
 #ifdef _WIN32
 	shutdown(sock, SD_SEND);
 #else
