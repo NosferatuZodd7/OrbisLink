@@ -217,6 +217,10 @@ PAGE = r"""
 			check('what the PC says is put in as HTML', !document.querySelector('.planted') && text('queue').includes(html) && text('uploads').includes(html));
 			const page = document.documentElement;
 			check('a long word widens the page', page.scrollWidth <= page.clientWidth, page.scrollWidth + ' of ' + page.clientWidth);
+			// Turned upright, the phone lays the page out with the columns it had on its side: were it wider for that moment, the
+			// phone would zoom out, tell a wrong height, and the job under way would stay behind the buttons.
+			const services = document.querySelector('.services'); services.style.setProperty('--col', page.clientWidth / 2 + 'px');
+			check('columns too wide for the phone widen the page', page.scrollWidth <= page.clientWidth && services.scrollWidth <= services.clientWidth, page.scrollWidth + ' of ' + page.clientWidth);
 			pc.uploads = [{ ...pc.uploads[0], files: 42, bytes: 5e8, hasPkg: true }]; await pass(2000);
 			check('the row of a folder does not follow it', /42 ficheiros.*476,8 MB.*pkg/.test(text('uploads')), text('uploads'));
 			// Two fingers make what is seen smaller, as the keyboard does.
