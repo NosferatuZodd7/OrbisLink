@@ -724,6 +724,21 @@ jobs:
             disco deste PC passa a falhar, com aviso, em vez de parecer um
             ficheiro completo.*
 
+            **New look in this build, the phone page** (Settings → *Phone
+            page*, off by default): a picture made of lights shows what the
+            PC is doing, and the same is always written below it, now in
+            Portuguese or English. A PC that stops answering, also in the
+            middle of an upload, is told in seconds, and the files still
+            waiting go on when it is back. Tested in a browser at a phone's
+            size, not yet on a real phone.
+            *(pt) Novo aspeto da «Página para o telemóvel» (Definições,
+            desligada por defeito): um desenho feito de luzes mostra o que o
+            PC está a fazer, e o mesmo aparece sempre escrito por baixo, agora
+            em português ou inglês. Se o PC deixar de responder, mesmo a meio
+            de um envio, a página avisa em segundos, e os ficheiros à espera
+            seguem quando ele voltar. Testada num navegador com o tamanho de
+            um telemóvel, ainda não num telemóvel real.*
+
             **Experimental, on in this build:** sending a Remote Play
             registration to OrbisLink TV (console chip menu → *Send the
             registration to a TV… · Experimental*). Only on the local
