@@ -749,8 +749,8 @@ jobs:
             console and reconnecting (OrbisLink v1.4.5-dev.172, NOVA
             v0.1.0-dev.1), and updating to NOVA v0.1.0-dev.2 (OrbisLink
             v1.4.5-dev.173). Not yet tried: the code on the console's screen,
-            the PS5, other jailbreaks. Testing builds only, not in the
-            stables.
+            the new way of writing `config.json`, the PS5, other jailbreaks.
+            Testing builds only, not in the stables.
             *(pt)
             NOVA, experimental (painel da consola → Ligar a NOVA…): a app
             descarrega a versão de teste mais recente do NOVA-HEN para a
@@ -770,8 +770,9 @@ jobs:
             Experimentado numa PS4 com nexHEN 1.10 (build 75): ligar, emparelhar, reiniciar a consola e voltar a ligar
             (OrbisLink v1.4.5-dev.172, NOVA v0.1.0-dev.1), e atualizar para a
             NOVA v0.1.0-dev.2 (OrbisLink v1.4.5-dev.173). Ainda não foram
-            experimentados: o código no ecrã da consola, a PS5 e outros
-            jailbreaks. Só nas versões de teste.*
+            experimentados: o código no ecrã da consola, a nova forma de
+            escrever o `config.json`, a PS5 e outros jailbreaks. Só nas
+            versões de teste.*
 
             **Experimental, on in this build:** with NOVA v0.1.0-dev.2 or
             newer, the *NOVA* card and the console's status show the

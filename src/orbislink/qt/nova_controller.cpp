@@ -147,8 +147,9 @@ QString explainSetup(const NovaSetupResult &result, int loaderPort, bool notices
 								  "not be an ELF loader: use your jailbreak's ELF loader (nexHEN: port 9021).")
 			.arg(loaderPort);
 	case NovaSetupError::StartedElsewhere:
-		return NovaController::tr("NOVA is already running on the console, so nothing was sent. Use \"Pair with "
-								  "NOVA…\": the code appears on the console's screen.");
+		return NovaController::tr("NOVA is already running on the console, so nothing was sent. Use \"Connect "
+								  "NOVA…\" again, or \"Pair with NOVA…\" once it is there: the code appears on the "
+								  "console's screen.");
 	case NovaSetupError::StillRunning:
 		return NovaController::tr("NOVA is running on the console, so nothing was sent. Turn the switch on again: "
 								  "the code appears on the console's screen. The pairing this PC has "
@@ -162,8 +163,10 @@ QString explainSetup(const NovaSetupResult &result, int loaderPort, bool notices
 			return NovaController::tr("NOVA started but did not hand this app a pairing code. Close this window and turn "
 									  "the switch on again: the code appears on the console's screen. The pairing this "
 									  "PC has goes on working.");
+		// "Pair with NOVA…" is on the page only after the next status check.
 		return NovaController::tr("NOVA started but did not hand this app a pairing code. Close this window and use "
-								  "\"Pair with NOVA…\": the code appears on the console's screen.");
+								  "\"Connect NOVA…\" again, or \"Pair with NOVA…\" once it is there: the code appears "
+								  "on the console's screen.");
 	case NovaSetupError::Pairing:
 		return NovaController::tr("NOVA did not accept this PC. If it was removed on the console, use \"Remove NOVA "
 								  "and forget devices\", then connect again.");
@@ -292,10 +295,10 @@ void NovaController::beginPairing(const QString &consoleId, const QString &addre
 				pairLink_ = link;
 				say(link->codeOnScreen()
 						? tr("Type the code that is on the console's screen.")
-						// A NOVA before §10.7 says so too, for a moment, when the app that loaded it has hung up.
-						: tr("The code is in the output of the tool you used to load NOVA. If another app loaded it, or "
-							 "you have no such output: close this window, restart the console, run the jailbreak again "
-							 "and connect NOVA from this app."),
+						// Any NOVA can say so once after that tool has gone (§10.7): the next request tells.
+						: tr("The code is in the output of the tool you used to load NOVA. If no code reaches you, close "
+							 "this window and ask once more. If there is still none, restart the console, run the "
+							 "jailbreak again and connect NOVA from this app."),
 					false);
 			}
 			// A NOVA before PROTOCOL.md §10.7 gives a code only on the connection that loaded it.

@@ -97,8 +97,10 @@ ORBISLINK_TEST(pairs_logs_in_and_forgets)
 	nova.beginPairing("test-host-a", "127.0.0.1", port);
 	CHECK(nova.busy());
 	CHECK(waitFor([&]() { return nova.waitingForCode(); }));
-	// The answer of a NOVA before v0.1.0-dev.3 too, when the app that loaded it has just hung up: the way out is said.
+	// Any NOVA can answer so once after that tool has gone: asking again comes first, the restart last.
 	CHECK(nova.message().contains("output of the tool") && nova.message().contains("restart the console"));
+	CHECK(nova.message().contains("ask once more"));
+	CHECK(nova.message().indexOf("ask once more") < nova.message().indexOf("restart the console"));
 	CHECK(!nova.message().contains("screen"));
 
 	// Not six digits: refused here, the console's three tries stay.
@@ -309,6 +311,7 @@ ORBISLINK_TEST(connect_nova_that_finds_one_running_goes_on_to_the_code)
 	// Nobody takes it (the window was closed): said, and no code is asked for.
 	connectNova(false);
 	CHECK(nova.messageIsError() && nova.message().contains("Pair with NOVA"));
+	CHECK(nova.message().contains("\"Connect NOVA…\" again")); // the button there until the next status check
 	CHECK(codes().empty());
 
 	QObject::connect(&nova, &NovaController::runsAlready,
@@ -336,7 +339,8 @@ ORBISLINK_TEST(connect_nova_that_finds_one_running_goes_on_to_the_code)
 	settings.consoles.clear();
 }
 
-// The loader hung up before the code: it is on the screen, and what to press for it is a button that is there.
+// The loader hung up before the code: it is on the screen, and one of the buttons named is on the page:
+// "Connect NOVA…" until the status check finds the Bridge, "Pair with NOVA…" after it.
 ORBISLINK_TEST(connect_nova_without_a_code_points_to_what_is_on_the_page)
 {
 	freshStore();
@@ -379,6 +383,7 @@ ORBISLINK_TEST(connect_nova_without_a_code_points_to_what_is_on_the_page)
 		console.join();
 		bridge.stop();
 		CHECK(ended && nova.messageIsError() && said.contains("did not hand this app a pairing code"));
+		CHECK_EQ(said.contains("\"Connect NOVA…\" again"), !notices);
 		CHECK_EQ(said.contains("Pair with NOVA"), !notices);
 		CHECK_EQ(said.contains("the switch on again"), notices);
 	}

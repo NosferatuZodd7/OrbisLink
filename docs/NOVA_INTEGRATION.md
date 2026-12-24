@@ -111,9 +111,10 @@ a Bridge said hello. Never a pairing that did not happen.
   granted with the scope it needs, and not usable) with **Pair with NOVA…**,
   **Check again** and **Forget the pairing**. The pairing dialog asks for the
   6-digit code, which is on the console's screen, or in the output of the tool
-  that loaded NOVA while that tool still listens (the only place with NOVA-HEN
-  v0.1.0-dev.2 and before). It says when the code is wrong, when the
-  console asks to wait (`retry_after_ms`), and when the pairing expired.
+  that loaded NOVA while that tool still listens. NOVA-HEN v0.1.0-dev.2 and
+  before give it through that output only, and may also show it for a moment on
+  the TV. The dialog says when the code is wrong, when the console asks to wait
+  (`retry_after_ms`), and when the pairing expired.
   Forgetting only drops this PC's copy: the device is removed on the console.
 - `orbislink-cli nova-pair --host <ip> [--nova-port <n>] [--nova-store <file>]`
   reads the code from standard input; `orbislink-cli nova-status` logs in and
@@ -189,8 +190,9 @@ already has a jailbreak and pairs this PC with it in one go
   app's name, and it is typed in the dialog (PROTOCOL.md §10.7, from
   NOVA-HEN v0.1.0-dev.3 on). An older NOVA cannot (`CAPABILITY_UNAVAILABLE`), or
   first answers that the code is in the output of the tool that loaded it, when
-  it has not noticed yet that this tool is gone: in both cases the dialog says
-  to restart the console and connect NOVA from the app. The console
+  it has not noticed yet that this tool is gone. NOVA v0.1.0-dev.3 can give that
+  second answer once too, so the dialog says to ask once more first, and to
+  restart the console and connect NOVA from the app if no code comes. The console
   shows at most 3 codes a minute to one address and lets one app pair at a time;
   the dialog says how long to wait. **Build verified and tested against
   NOVA-SDK's mock Bridge only**: not tried on a console.
@@ -209,7 +211,8 @@ already has a jailbreak and pairs this PC with it in one go
   upload goes to `config.json.orbislink-new`, is downloaded and compared, and
   only then renamed over `config.json`, which is never open for writing. The
   backup is written the same way, before it, and only from a whole file, so at
-  every moment one of the two is whole on the console.
+  every moment one of the two is whole on the console. **Not tried on a console
+  yet**: the builds tried on the PS4 below still wrote `config.json` in place.
 - `config.json` is read again just before that rename and just after it: what
   another app wrote meanwhile is merged into, not undone. FTP has no lock, so a
   write in the instant between the two is still lost.
@@ -246,7 +249,8 @@ runs there too, against a fake server on this machine
 connection lost halfway. Both files of NOVA-HEN's `v0.1.0-dev.1` were
 downloaded from GitHub and accepted by this code on a PC
 (`ORBISLINK_LIVE_NOVA=1 test_nova_setup`; a normal run does not go out to the
-internet). On a console it has run on one PS4 only: the two tests below.
+internet). On a console it has run on one PS4 only: the two tests below,
+with builds from before `config.json` was replaced whole.
 
 ### Five-minute test: PS4 with nexHEN 1.10
 
