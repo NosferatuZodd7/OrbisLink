@@ -15,6 +15,7 @@
 		pair: ['Emparelhar', 'Pair'],
 		code: ['Código de emparelhamento', 'Pairing code'],
 		staysPaired: ['Fica emparelhado até saíres, a sessão acabar ou o PC o desligar.', 'It stays paired until you sign out, the session ends or the PC disconnects it.'],
+		notPaired: ['Este telemóvel já não está emparelhado.', 'This phone is no longer paired.'],
 		wrong: ['Código errado.', 'Wrong code.'],
 		triesLeft: ['Código errado. Tens mais {n} tentativas.', 'Wrong code. {n} tries left.'],
 		lastTry: ['Código errado. Tens mais uma tentativa.', 'Wrong code. One try left.'],
@@ -57,6 +58,15 @@
 		['A consola está desligada ou fora da rede.', 'The console is off or not on the network.'],
 		['A consola não respondeu. Confirma que está ligada.', 'The console did not answer. Check that it is on.'],
 		['O instalador não responde', 'The installer does not answer'],
+		['não há espaço livre que chegue no PC', 'not enough free space on this PC'],
+		['maior do que o limite do PC', 'file larger than the limit'],
+		['o envio parou a meio', 'upload stalled'],
+		['o nome do ficheiro não é aceite no PC', 'bad file name'],
+		['não está definida no PC a pasta para receber ficheiros', 'no incoming folder set'],
+		['não é possível criar no PC a pasta para receber ficheiros', 'the incoming folder cannot be made'],
+		['não é possível escrever na pasta do PC', 'cannot write to the incoming folder'],
+		['o ficheiro não ficou inteiro no PC', 'the file could not be written whole'],
+		['já há no PC um ficheiro com o nome dessa pasta', 'a file is in the way of that folder'],
 	];
 	const bare = (text) => text.trim().replace(/\.$/, '');
 	const own = (text) => { const known = KNOWN.find((all) => all.some((one) => bare(one) === bare(text || ''))); return known ? known[portuguese ? 0 : 1] : text || ''; };
@@ -581,7 +591,7 @@
 		const response = await fetch(path, options);
 		let data = {};
 		try { data = await response.json(); } catch (e) { /* empty body */ }
-		if (response.status === 401 && path !== '/api/login') showLogin();
+		if (response.status === 401 && path !== '/api/login') sessionOver();
 		return { status: response.status, data };
 	}
 	// A line over the page for a few seconds, wherever it is scrolled to.
@@ -617,6 +627,8 @@
 		field.resize();
 		drawCode();
 	}
+	// The PC does not know this phone (any more): said once, when it was paired before.
+	function sessionOver() { if ($('login').hidden) showLogin(csrf && say('notPaired')); }
 	function drawCode(tone) {
 		const input = $('code');
 		if (locked && !input.value) return;
@@ -945,8 +957,8 @@
 			xhr.onload = () => {
 				let data = {};
 				try { data = JSON.parse(xhr.responseText); } catch (e) { /* empty */ }
-				if (xhr.status === 401) showLogin();
-				if (xhr.status !== 201) { fail(busy(xhr.status, data) || say('failed', { n: data.error || xhr.status })); return; }
+				if (xhr.status === 401) { sessionOver(); fail(say('notPaired')); return; }
+				if (xhr.status !== 201) { fail(busy(xhr.status, data) || say('failed', { n: own(data.error) || xhr.status })); return; }
 				row.li.className = 'task quick state-completed';
 				row.meta.textContent = (data.renamed ? say('arrivedAs', { n: data.name }) : say('arrived')) + ', ' + bytes(data.bytes);
 				row.progress.hidden = true;
@@ -975,7 +987,8 @@
 
 	async function uploadAll(files, folder, button) {
 		if (!files.length) return;
-		const limit = (lastState && lastState.maxUploadBytes) || Infinity;
+		// The session may have ended while the files were being chosen: nothing is sent before this is known.
+		const asked = api('/api/session').catch(() => 0);
 		const batch = folder ? Math.random().toString(36).slice(2, 12) : '';
 		let ok = true;
 		openTab(1);
@@ -984,7 +997,9 @@
 		fly(button);
 		for (const file of files) {
 			const relative = folder && file.webkitRelativePath ? file.webkitRelativePath : file.name;
-			const row = transferRow(relative, file.size);
+			const row = transferRow(relative, file.size), limit = (lastState && lastState.maxUploadBytes) || Infinity;
+			await asked;
+			if (!csrf) { fell(row, say('notPaired')); ok = false; continue; }
 			if (file.size > limit) { fell(row, say('tooLarge', { n: bytes(limit) })); ok = false; hold('refused'); continue; }
 			row.meta.textContent = say('sending') + ', ' + bytes(file.size);
 			row.li.className = 'task quick state-sending moving';
