@@ -229,7 +229,7 @@ Dialog {
                     Layout.bottomMargin: 6
                 }
                 Repeater {
-                    model: app.ftpShortcuts
+                    model: picker.visible ? app.ftpShortcuts : []
                     ItemDelegate {
                         required property string modelData
                         readonly property string target: picker.norm(modelData)

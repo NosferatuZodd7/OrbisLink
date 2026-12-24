@@ -207,6 +207,11 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	target_include_directories(test_orbit PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	target_compile_definitions(test_orbit PRIVATE ORBIT_QML_DIR="${CMAKE_SOURCE_DIR}/qml/orbislink")
 	add_test(NAME test_orbit COMMAND test_orbit)
+	add_executable(test_folder_picker test_folder_picker.cpp)
+	target_link_libraries(test_folder_picker PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
+	target_include_directories(test_folder_picker PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	target_compile_definitions(test_folder_picker PRIVATE ORBISLINK_QML_FOLDER="${CMAKE_SOURCE_DIR}/qml/orbislink")
+	add_test(NAME test_folder_picker COMMAND test_folder_picker)
 endif()
 
 # The pairing as the window drives it; against the SDK's mock Bridge when

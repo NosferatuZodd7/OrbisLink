@@ -721,6 +721,29 @@ jobs:
             disco deste PC passa a falhar, com aviso, em vez de parecer um
             ficheiro completo.*
 
+            **Fixed in this build, uninstalling with nexHEN:** on a PS4 whose
+            nexHEN takes the installs, the Library uninstalls again while the
+            Remote Package Installer's API answers on the console too. When it
+            does not, nothing is sent and the app says to open it. And changing
+            console and then making the window lower no longer closes the app.
+            After opening the installer, ↻ on a card that failed now finds it.
+            A store's update of an installed package goes on to the console
+            again where nobody can uninstall (a PS5, nexHEN alone). Other
+            versions of Prospero Manager install again. The app asks the
+            console less while it sits idle.
+            Tried with simulated consoles only.
+            *(pt) Desinstalar com o nexHEN: numa PS4 em que é o nexHEN a
+            receber as instalações, a Biblioteca volta a desinstalar enquanto a
+            API do Remote Package Installer também responde na consola. Quando
+            não responde, nada é enviado e a app diz para o abrires. E mudar de
+            consola e a seguir baixar a janela já não fecha a app. Depois de
+            abrires o instalador, o ↻ de um cartão que falhou passa a
+            encontrá-lo. A atualização de um pacote da loja já instalado volta
+            a seguir para a consola onde ninguém sabe desinstalar (uma PS5, ou
+            só o nexHEN). Outras versões do Prospero Manager voltam a instalar.
+            E a app faz menos perguntas à consola quando está parada.
+            Experimentado só com consolas simuladas.*
+
             **Fixed in this build, names with accents on Windows:** packages
             whose name or folder has accents, or letters of another alphabet,
             are read, sent and downloaded. With such letters in your Windows
@@ -738,19 +761,17 @@ jobs:
             read), and does not ask for it within 20 seconds, the app says it
             may be busy with another instead of blaming the firewall, and
             keeps the package's address until you send it again, remove it
-            from the list or close the app. A console whose kind was never
-            chosen counts as a PS5 when nexHEN answers on port 9090. And an
-            install that waits its turn in nexHEN's list is no longer taken
-            out of it. Not yet tried on a console.
+            from the list or close the app. And an install that waits its
+            turn in nexHEN's list is no longer taken out of it. Not yet tried
+            on a console.
             *(pt) Quando o instalador da consola aceita um pacote e não dá
             forma de o seguir (o DPI v2 do etaHEN, ou o nexHEN quando a fila
             dele não se consegue ler), e não o pede em 20 segundos, a app diz
             que pode estar ocupado com outro, em vez de culpar a firewall, e
             guarda o endereço do pacote até o enviares de novo, o tirares da
-            lista ou fechares a app. Uma consola cujo tipo nunca foi escolhido
-            conta como PS5 quando o nexHEN responde na porta 9090. E uma
-            instalação que espera a vez na lista do nexHEN já não é retirada
-            de lá. Ainda não experimentado numa consola.*
+            lista ou fechares a app. E uma instalação que espera a vez na lista
+            do nexHEN já não é retirada de lá. Ainda não experimentado numa
+            consola.*
 
             **New look in this build, the phone page** (Settings → *Phone
             page*, off by default): a picture made of lights shows what the

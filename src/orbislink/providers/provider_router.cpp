@@ -53,20 +53,22 @@ void ProviderRouter::adopt(const std::vector<ProviderReport> &reports)
 	stale_ = false;
 }
 
-void ProviderRouter::ensureDetected()
+bool ProviderRouter::ensureDetected()
 {
 	ProviderFacts facts;
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		if(!stale_ && reports_.size() == providers_.size())
-			return;
+			return false;
 		facts = facts_;
+		facts.choice = choice_;
 	}
 	const std::vector<ProviderReport> found = detectAll(target_, providers_, facts);
 	std::lock_guard<std::mutex> lock(mutex_);
 	facts_.jailbreak = facts.jailbreak;
 	reports_ = found;
 	stale_ = false;
+	return true;
 }
 
 std::vector<ProviderReport> ProviderRouter::reports()
@@ -158,11 +160,13 @@ InstallerResult ProviderRouter::route(Capability capability, const Action &actio
 	InstallerResult last;
 	std::vector<bool> tried(providers_.size());
 	bool any = false;
-	bool check = starts;
+	// What someone asked for, not a poll.
+	const bool asked = starts || capability == Capability::Uninstall;
+	bool check = asked, fresh = !asked;
 	for(;;)
 	{
 		// Asked again when one is found gone: another may answer in its place.
-		ensureDetected();
+		fresh = ensureDetected() || fresh;
 		size_t i = providers_.size();
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
@@ -173,11 +177,17 @@ InstallerResult ProviderRouter::route(Capability capability, const Action &actio
 					break;
 				}
 			if(i == providers_.size())
-				return any ? last : none(capability);
+			{
+				if(any || fresh)
+					return any ? last : none(capability);
+				stale_ = true; // it may have been opened since the last check
+				continue;
+			}
 		}
 		// The console may have restarted with another jailbreak since the last
 		// check, and nexHEN takes part of the Remote Package Installer's
-		// request: an install goes only to one that still answers as itself.
+		// request: an install, or an uninstall, goes only to one that still answers
+		// as itself.
 		if(check)
 		{
 			check = false;

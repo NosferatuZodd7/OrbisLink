@@ -122,9 +122,7 @@ byte for byte). In order:
   probes only read, with short timeouts, off the interface's thread.
 - A PS4 is never asked on 9090, where a payload loader may listen: with the
   setting at 9090 (a nexHEN on a PS5) it is asked on 12800, and so is etaHEN's
-  DPI v2, which is never on 9090. The console in use whose kind was never said
-  is asked on the setting as it is, and one whose nexHEN answers on 9090 counts
-  as a PS5 (`kindFromJailbreak`); the others of unknown kind are asked as a PS4. A PS5 is not asked `is_exists`, so a PS5
+  DPI v2, which is never on 9090. A PS5 is not asked `is_exists`, so a PS5
   payload with that API is not used.
 - Not known which is shown as **HEN**, with the reason in the tooltips and the
   status panel. The version shown is the shown jailbreak's.
@@ -152,12 +150,12 @@ Tested with fixtures and the fake console (`tests/test_providers.cpp`,
 ## Supported versions
 
 "Checked" means the replies OrbisLink relies on were read in that version's
-source and recorded as test fixtures. A payload that reports its version is
-used only at a checked version. For an unchecked version, only the actions
-that depend on that version are marked **Untested** and switched off; the
-rest of the provider keeps working. A payload that does not report its
-version is told apart by the shape of its replies, and the shape is what the
-fixtures pin.
+source and recorded as test fixtures. A payload is told apart by the shape of
+its replies, and the shape is what the fixtures pin: another version whose
+replies keep it is used, with a note that it was not checked (Prospero Manager
+says its version; the others do not). For NOVA, only the actions that depend on
+an unchecked version are marked **Untested** and switched off; the rest of the
+provider keeps working.
 
 NOVA-SDK's `allowUntested` ("try anyway") is not offered: OrbisLink never
 sends an action marked Untested, and there is no setting or option to make
@@ -167,10 +165,10 @@ it. The way on is a payload at a checked version, another provider (Settings
 | Provider | Payload | Versions checked | How the version is known |
 |---|---|---|---|
 | NOVA | NOVA Bridge (NOVA-HEN) | protocol 1.x, NOVA-SDK `0872317` | the Bridge's `hello` event (`bridge` and `protocol`) |
-| nexHEN | nexHEN's package server | v1.05 (PS4 build 63, PS5 build 30), commit `0b15de9`; v1.10 (PS4 build 75, PS5 build 80), commit `b27d091` | not over the network: the version line of its own log (`/data/nexHEN/logs/daemon.txt`, then `bootstrapper.txt`), read over FTP at most once a minute and shown only; the API is told apart by the shape of `/state` |
+| nexHEN | nexHEN's package server | v1.05 (PS4 build 63, PS5 build 30), commit `0b15de9`; v1.10 (PS4 build 75, PS5 build 80), commit `b27d091` | not over the network: the version line of its own log (`/data/nexHEN/logs/daemon.txt`, then `bootstrapper.txt`), read over FTP once while its package server goes on answering, and shown only; the API is told apart by the shape of `/state` |
 | GoldHEN · Remote Package Installer | flatz's Remote Package Installer, with GoldHEN on a PS4 | commit `f128341` (the last, 2019); GoldHEN 2.3 (README) | the installer reports none: the replies' shape; GoldHEN's own, from its FTP greeting when it names itself |
 | etaHEN | etaHEN's DPI v2 | etaHEN 2.5B, commit `dafa13b` | not reported over the network: DPI v2's page (`etaHEN DPIv2`) |
-| Prospero Manager | Prospero Manager's package API | 1.1, 1.2, 1.2.1 (tags `v1.1`, `v1.2`, commit `231363b`) | `GET /api/status` → `"version"` |
+| Prospero Manager | Prospero Manager's package API | 1.1, 1.2, 1.2.1 (tags `v1.1`, `v1.2`, commit `231363b`) | `GET /api/status` → `"version"`; the install relies on the shape of `/api/pkg/status`. Asked only where no other installer answers, or when chosen |
 | Generic | any FTP server, and the console's own installer by hand | — | — |
 
 ## NOVA Bridge
@@ -210,6 +208,12 @@ Used:
 | Progress | same | `GET /state` → `{"deleteAfter":bool,"items":[{"id","label","target","state","sent","size","pct","msg"}]}`, `state` ∈ `waiting paused uploading installing done error` (another state is shown as it comes); the install's reply has no id, so its item is found by `target` once and followed by its `id` from then on. An install by address or path counts no bytes (`sent` and `size` stay 0): its `pct` (0–100) is used. Only `id` and `state` are required in an item |
 | Queue commands | same | `POST /pause`, `/resume`, `/cancel`, `/retry`, `/remove` with `?id=<id>`, and `POST /clear` (the finished items) → 200 with the queue as `/state`; an unknown id is ignored, so the answer is what tells. The installs panel lists nexHEN's queue (whatever put the items there) with these commands; the queue's cancel and stop use `/cancel` and `/remove` |
 | Kernel log | klogsrv, 3232 | a plain text stream (read only) |
+
+Uninstalling goes by who answers, not by the jailbreak's name: where the Remote
+Package Installer's `is_exists` answers in its form on the same port (asked at
+each check, read only, and again right before each uninstall), it uninstalls,
+and nexHEN's queue still takes the installs. Where it does not, nothing is sent
+and the app says to open the Remote Package Installer.
 
 Refusals the adapter words for the user:
 
