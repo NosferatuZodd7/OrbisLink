@@ -349,7 +349,7 @@ ColumnLayout {
                   url: "https://github.com/erikdkennedy/figtree" },
                 { name: "Lucide", what: qsTr("Icons · ISC"), version: "", url: "https://lucide.dev/" },
                 { name: "FFmpeg · SDL2 · libcurl · OpenSSL", what: qsTr("Video, controllers and the network"),
-                  version: "", url: "https://ffmpeg.org/" }
+                  version: app.ffmpegVersion, url: "https://ffmpeg.org/" }
             ].concat(about.providerCredits)
             delegate: Plate {
                 id: credit

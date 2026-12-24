@@ -55,6 +55,8 @@ class AppController : public QObject
 	Q_PROPERTY(bool installsFromConsole READ installsFromConsole NOTIFY settingsChanged)
 	// The Qt the app runs on, for the credits.
 	Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
+	// The FFmpeg in use and its licence, as it says them; "" without Remote Play.
+	Q_PROPERTY(QString ffmpegVersion READ ffmpegVersion CONSTANT)
 	// How opaque a page shown over Remote Play is (overlayMinOpacity to 1).
 	Q_PROPERTY(double overlayOpacity READ overlayOpacity NOTIFY settingsChanged)
 	Q_PROPERTY(double overlayMinOpacity READ overlayMinOpacity CONSTANT)
@@ -202,6 +204,7 @@ public:
 	bool canInstallDirectly() const;
 	bool installsFromConsole() const { return activeIsPs5(); }
 	QString qtVersion() const { return QString::fromLatin1(qVersion()); }
+	QString ffmpegVersion() const;
 	double overlayOpacity() const { return settings_.overlayOpacity; }
 	// Below this a page over the picture can no longer be read.
 	static double overlayMinOpacity() { return Settings::kOverlayMinOpacity; }

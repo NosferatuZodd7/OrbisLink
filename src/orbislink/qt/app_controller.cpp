@@ -11,6 +11,9 @@
 #include "orbislink/qt/translate_message.h"
 #ifdef ORBISLINK_HAS_STREAM
 #include "orbislink/stream/chiaki_log_bridge.h"
+extern "C" {
+#include <libavutil/avutil.h>
+}
 #endif
 
 #include "orbislink/common/log.h"
@@ -4468,6 +4471,15 @@ void AppController::copyDiagnosticsToClipboard()
 QString AppController::logFilePath() const
 {
 	return QString::fromStdString(SettingsStore::defaultLogPath());
+}
+
+QString AppController::ffmpegVersion() const
+{
+#ifdef ORBISLINK_HAS_STREAM
+	return QStringLiteral("FFmpeg %1 · %2").arg(QString::fromUtf8(av_version_info()), QString::fromUtf8(avutil_license()));
+#else
+	return {};
+#endif
 }
 
 void AppController::setStreamVerbose(bool verbose)
