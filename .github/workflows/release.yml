@@ -724,6 +724,23 @@ jobs:
             disco deste PC passa a falhar, com aviso, em vez de parecer um
             ficheiro completo.*
 
+            **Fixed in this build, installs a console is slow to ask for:**
+            when the console's installer takes a package and gives nothing to
+            follow it by (etaHEN's DPI v2, or nexHEN when its queue cannot be
+            read), and does not ask for it within 20 seconds, the app says it
+            may be busy with another instead of blaming the firewall, and
+            keeps the package's address until you send it again, remove it
+            from the list or close the app. A console whose kind was never
+            chosen counts as a PS5 when nexHEN answers on port 9090. Not yet tried on a console.
+            *(pt) Quando o instalador da consola aceita um pacote e não dá
+            forma de o seguir (o DPI v2 do etaHEN, ou o nexHEN quando a fila
+            dele não se consegue ler), e não o pede em 20 segundos, a app diz
+            que pode estar ocupado com outro, em vez de culpar a firewall, e
+            guarda o endereço do pacote até o enviares de novo, o tirares da
+            lista ou fechares a app. Uma consola cujo tipo nunca foi escolhido
+            conta como PS5 quando o nexHEN responde na porta 9090. Ainda não
+            experimentado numa consola.*
+
             **New look in this build, the phone page** (Settings → *Phone
             page*, off by default): a picture made of lights shows what the
             PC is doing, and the same is always written below it, now in
