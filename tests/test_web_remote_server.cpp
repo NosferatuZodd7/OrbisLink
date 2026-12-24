@@ -1912,6 +1912,43 @@ ORBISLINK_TEST(covers_are_read_one_at_a_time_and_hold_nothing_else_up)
 	CHECK_EQ(cover(), 200);
 }
 
+ORBISLINK_TEST(a_cover_the_disk_never_gives_holds_nobody)
+{
+	// What the callback uses outlives the test: it may still be reading then.
+	const auto release = std::make_shared<std::promise<void>>();
+	const auto released = std::make_shared<std::shared_future<void>>(release->get_future().share());
+	const auto asked = std::make_shared<std::atomic<int>>(0);
+	Fixture fixture("coverstuck");
+	fixture.server.setPermissions({ WebRemoteServer::Permission::Library });
+	WebRemoteServer::Backend backend;
+	backend.libraryCover = [released, asked](const std::string &, std::string *bytes, std::string *) {
+		++*asked;
+		released->wait();
+		*bytes = "\xFF\xD8\xFF";
+		return true;
+	};
+	fixture.server.setBackend(backend);
+	fixture.pair();
+	const std::string request = fixture.request("GET", "/api/library/cover?id=a1", fixture.authHeaders());
+	const uint16_t port = fixture.server.port();
+	const auto cover = [request, port]() { return rawRequest(port, request).status; };
+	std::future<int> reading = std::async(std::launch::async, cover);
+	for(int i = 0; i < 500 && asked->load() == 0; ++i)
+		std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	CHECK_EQ(asked->load(), 1);
+	// Turned off meanwhile: what was being read is not sent, and nothing more is read.
+	std::future<int> waiting = std::async(std::launch::async, cover);
+	std::this_thread::sleep_for(std::chrono::milliseconds(300));
+	fixture.server.setPermissions({});
+	CHECK_EQ(waiting.get(), 403);
+	const auto before = std::chrono::steady_clock::now();
+	fixture.server.stop();
+	CHECK(std::chrono::steady_clock::now() - before < std::chrono::seconds(3));
+	CHECK(reading.get() != 200);
+	CHECK_EQ(asked->load(), 1);
+	release->set_value();
+}
+
 ORBISLINK_TEST(an_upload_ends_when_it_is_no_longer_allowed)
 {
 	for(const bool removed : { false, true })

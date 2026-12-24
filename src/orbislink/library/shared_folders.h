@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -106,7 +107,11 @@ private:
 	std::vector<std::string> folders_;
 	std::vector<Entry> entries_;
 	std::map<std::string, Seen> notWhole_;
-	Json listing_; // made once for each change, not for each device that asks
+	// Made once for each change, not for each device that asks, and copied with no lock held.
+	std::shared_ptr<const Json> listing_;
+	std::string rev_;
+	int64_t count_ = 0;
+	const std::string salt_; // so that a cover's version does not tell the time of a file
 };
 
 } // namespace library

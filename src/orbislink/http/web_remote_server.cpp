@@ -42,6 +42,8 @@ constexpr size_t kMaxLoginGuards = 4096;
 constexpr size_t kMaxLibraryItems = 100;
 // Covers are read from the disk one at a time; one that waited this long is refused.
 constexpr int kCoverWaitMs = 3000;
+// A drive that was asleep takes some seconds to start turning.
+constexpr int kCoverReadMs = 8000;
 constexpr const char *kLibraryOff = "seeing and installing files is turned off in OrbisLink";
 // The same install asked for again this soon after it was accepted is a second tap.
 constexpr int64_t kSameInstallMs = 2000;
@@ -2066,18 +2068,72 @@ void WebRemoteServer::handleLibrary(const Request &request, const Json &body, Re
 			response->error(400, "bad item id");
 			return;
 		}
-		std::string bytes, version;
-		bool found = false;
+		struct Picture
 		{
-			const std::unique_lock<std::timed_mutex> reading(coverReading_, std::chrono::milliseconds(kCoverWaitMs));
-			if(!reading)
+			bool done = false, found = false;
+			std::string bytes, version;
+		};
+		const auto picture = std::make_shared<Picture>();
+		// Turned off, or this device removed, while it waited: nothing more is read nor sent.
+		const auto refused = [&]() {
+			if(stopping_.load())
+				response->error(503, "OrbisLink is closing");
+			else if(request.removed->load())
+				response->error(401, "pairing needed");
+			else if(!libraryAllowed())
+				response->error(403, kLibraryOff);
+			else
+				return false;
+			return true;
+		};
+		const auto waited = [&](std::unique_lock<std::mutex> &lock, int ms, const auto &ready) {
+			const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
+			while(!ready() && !stopping_.load() && std::chrono::steady_clock::now() < until)
+				coverReads_->changed.wait_for(lock, std::chrono::milliseconds(100));
+			return ready();
+		};
+		{
+			std::unique_lock<std::mutex> lock(coverReads_->mutex);
+			const bool free = waited(lock, kCoverWaitMs, [&]() { return !coverReads_->busy; });
+			if(refused())
+				return;
+			if(!free)
 			{
 				response->error(503, "the disk is busy");
 				return;
 			}
-			found = backend.libraryCover && backend.libraryCover(id, &bytes, &version);
+			if(backend.libraryCover)
+			{
+				std::thread([reads = coverReads_, read = backend.libraryCover, id, picture]() {
+					Picture got;
+					try
+					{
+						got.found = read(id, &got.bytes, &got.version);
+					}
+					catch(const std::exception &)
+					{
+						got.found = false;
+					}
+					got.done = true;
+					const std::lock_guard<std::mutex> lock(reads->mutex);
+					*picture = std::move(got);
+					reads->busy = false;
+					reads->changed.notify_all();
+				}).detach();
+				coverReads_->busy = true;
+				const bool read = waited(lock, kCoverReadMs, [&]() { return picture->done; });
+				if(refused())
+					return;
+				if(!read)
+				{
+					response->error(503, "the disk is busy");
+					return;
+				}
+			}
 		}
-		const char *type = found ? pictureType(bytes) : nullptr;
+		std::string &bytes = picture->bytes;
+		const std::string &version = picture->version;
+		const char *type = picture->found ? pictureType(bytes) : nullptr;
 		if(!type)
 		{
 			response->error(404, "no cover");

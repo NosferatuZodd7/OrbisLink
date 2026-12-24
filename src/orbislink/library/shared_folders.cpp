@@ -134,9 +134,9 @@ std::string pictureKey(const fs::path &folder, const std::string &lowerName)
 
 // Says nothing but that another picture is another one: what it is made of is
 // the size and time of the file.
-std::string coverVersion(int64_t size, int64_t modified)
+std::string coverVersion(const std::string &salt, int64_t size, int64_t modified)
 {
-	return sha256Hex(std::to_string(size) + "/" + std::to_string(modified)).substr(0, 16);
+	return sha256Hex(salt + "/" + std::to_string(size) + "/" + std::to_string(modified)).substr(0, 16);
 }
 
 // The .pkg, .iso and .cue files of `folder`, the ones nearest to it first;
@@ -243,7 +243,7 @@ const char *kindOf(PkgCategory category)
 } // namespace
 
 SharedFolders::SharedFolders(DiscReader discs, size_t mostEntries)
-	: discs_(std::move(discs)), mostEntries_(mostEntries)
+	: discs_(std::move(discs)), mostEntries_(mostEntries), salt_(randomToken())
 {
 	relist();
 }
@@ -307,7 +307,7 @@ bool SharedFolders::identify(Entry *entry, const Pictures &pictures) const
 	// and the package's header were already read, so an item with an image beside
 	// it costs one more look at a file, and any other nothing.
 	if(iconSize > 0 && iconSize <= kMostCoverBytes)
-		item.cover = coverVersion(entry->listedSize, entry->listedModified);
+		item.cover = coverVersion(salt_, entry->listedSize, entry->listedModified);
 	for(const std::string &name : pictureNames(path.stem().u8string(), item.titleId))
 	{
 		const auto beside = pictures.find(pictureKey(path.parent_path(), name));
@@ -316,7 +316,7 @@ bool SharedFolders::identify(Entry *entry, const Pictures &pictures) const
 			|| size > kMostCoverBytes)
 			continue;
 		entry->picture = beside->second;
-		item.cover = coverVersion(size, modified);
+		item.cover = coverVersion(salt_, size, modified);
 		break;
 	}
 	return lookAt(folder, item.path, &item.size, &item.modified, &entry->realPath);
@@ -426,18 +426,22 @@ std::vector<SharedItem> SharedFolders::current() const
 
 Json SharedFolders::listing() const
 {
-	const std::lock_guard<std::mutex> lock(mutex_);
-	return listing_;
+	std::shared_ptr<const Json> list;
+	{
+		const std::lock_guard<std::mutex> lock(mutex_);
+		list = listing_;
+	}
+	return *list;
 }
 
 Json SharedFolders::summary() const
 {
 	const std::lock_guard<std::mutex> lock(mutex_);
 	Json counts = Json::makeObject();
-	counts.set("pc", Json::fromInt(static_cast<int64_t>(listing_["items"].size())));
+	counts.set("pc", Json::fromInt(count_));
 	Json value = Json::makeObject();
 	value.set("folders", Json::fromInt(static_cast<int64_t>(folders_.size())));
-	value.set("rev", listing_["rev"]);
+	value.set("rev", Json::fromString(rev_));
 	value.set("counts", counts);
 	return value;
 }
@@ -487,8 +491,10 @@ void SharedFolders::relist()
 	value.set("items", list);
 	value.set("notWhole", partial);
 	// Of what the list says, so that looking again and finding the same changes nothing.
-	value.set("rev", Json::fromString(sha256Hex(value.dump()).substr(0, 16)));
-	listing_ = std::move(value);
+	rev_ = sha256Hex(value.dump()).substr(0, 16);
+	value.set("rev", Json::fromString(rev_));
+	count_ = static_cast<int64_t>(found.size());
+	listing_ = std::make_shared<const Json>(std::move(value));
 }
 
 bool SharedFolders::cover(const std::string &id, std::string *bytes, std::string *version) const
@@ -509,20 +515,28 @@ bool SharedFolders::cover(const std::string &id, std::string *bytes, std::string
 		int64_t size = 0, modified = 0;
 		if(!lookAt(entry.item.folder, file, &size, &modified, nullptr))
 			return false;
-		*version = coverVersion(size, modified);
+		*version = coverVersion(salt_, size, modified);
 		if(own)
 		{
 			if(*version != entry.item.cover) // another package by now
 				return false;
 			const PkgInfo info = inspectPackage(file, size, true);
 			bytes->assign(info.iconPng.begin(), info.iconPng.end());
-			return !bytes->empty();
+			if(bytes->empty())
+				return false;
 		}
-		if(size <= 0 || size > kMostCoverBytes)
-			return false;
-		bytes->resize(static_cast<size_t>(size));
-		std::ifstream in(fs::u8path(file), std::ios::binary);
-		return static_cast<bool>(in.read(&(*bytes)[0], static_cast<std::streamsize>(size)));
+		else
+		{
+			if(size <= 0 || size > kMostCoverBytes)
+				return false;
+			bytes->resize(static_cast<size_t>(size));
+			std::ifstream in(fs::u8path(file), std::ios::binary);
+			if(!in.read(&(*bytes)[0], static_cast<std::streamsize>(size)))
+				return false;
+		}
+		// Still that file: written or put in its place meanwhile, what was read is not it.
+		int64_t after = 0, changed = 0;
+		return lookAt(entry.item.folder, file, &after, &changed, nullptr) && after == size && changed == modified;
 	}
 	catch(const std::exception &)
 	{

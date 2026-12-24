@@ -172,7 +172,8 @@ public:
 		// Asked every second by every device: it must not touch the disk.
 		std::function<Json()> librarySummary;
 		// The picture of one of them and the version it has now; false when it
-		// has none. One at a time, and never more than a cover's bytes.
+		// has none. One at a time, and never more than a cover's bytes. It may
+		// still be running after stop(), so it must own whatever it uses.
 		std::function<bool(const std::string &id, std::string *bytes, std::string *version)> libraryCover;
 		// Installs some of it on that console (its identifier: 8 lowercase hex digits).
 		std::function<LibraryAnswer(const std::string &console, const std::vector<std::string> &items)> installShared;
@@ -282,7 +283,15 @@ private:
 	uint16_t boundPort_ = 0;
 	std::thread acceptThread_;
 
-	std::timed_mutex coverReading_; // held while the disk is read for a cover
+	// The disk is read for one cover at a time, on a thread that shares only this:
+	// one that does not answer holds neither the request nor stop().
+	struct CoverReads
+	{
+		std::mutex mutex;
+		std::condition_variable changed;
+		bool busy = false;
+	};
+	const std::shared_ptr<CoverReads> coverReads_ = std::make_shared<CoverReads>();
 	mutable std::mutex mutex_;
 	std::condition_variable workersDone_;
 	std::set<socket_t> clients_;
