@@ -12,7 +12,7 @@ const faults = new Map(), fault = (what, where) => faults.set(what, [...(faults.
 const seen = () => { // in the page: what can be tapped now, one of each kind
 	const box = [...document.querySelectorAll('dialog[open]')].pop() || document, kinds = new Set(), out = [];
 	[...document.querySelectorAll('button, a.button, label, [role=slider], select, summary')].forEach((node, i) => {
-		const r = node.getBoundingClientRect(); if (!box.contains(node) || node.disabled || !node.checkVisibility() || !r.width || node.closest('[inert]')) return;
+		const r = node.getBoundingClientRect(); if (!box.contains(node) || node.disabled || !node.checkVisibility({ opacityProperty: true }) || !r.width || node.closest('[inert]')) return;
 		const row = node.closest('li, .choice, .shot'), kind = (node.id || node.className + '/' + (row ? row.className.replace(/state-\S+|moving|active|failed/g, '') : node.textContent)) + '/' + (row && !node.id && node.closest('li') ? node.textContent.slice(0, 0) + (node.tagName === 'BUTTON' ? node.textContent : '') : '');
 		if (kinds.has(kind)) return; kinds.add(kind); out.push({ i, name: (node.id ? '#' + node.id + ' ' : '') + '"' + (node.getAttribute('aria-label') || node.textContent).trim().replace(/\s+/g, ' ').slice(0, 40) + '"', file: !!node.querySelector('input[type=file]'), chosen: !!node.querySelector('input[type=radio]:checked') || node.getAttribute('aria-pressed') === 'true' || node.getAttribute('aria-selected') === 'true' });
 	}); return out;

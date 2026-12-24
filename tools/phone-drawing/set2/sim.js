@@ -76,7 +76,7 @@
 		const day = (n, t) => { const d = new Date(); d.setHours(...t.split(':'), 0, 0); return +d - n * 864e5; }, all = [];
 		SHOTS.forEach(([days, time, game, titleId, art, kinds], g) => [...kinds].forEach((k, i) => { if (!ps5 || k === 'p') all.push({ art: art + '~' + (g * 7 + i + 1), kind: k === 'v' ? 'video' : 'photo', game: ps5 ? '' : game, titleId, bytes: k === 'v' ? 148 * M + i * 9 * M : (1.4 + (g * 5 + i * 3) % 9 / 10) * M, time: day(days, time) - i * 97e3, length: 180, at: 72, read: 128, jump: !/nojump/.test(scene) }); }));
 		if (ps5) for (const one of all) one.bytes /= 14;
-		for (let i = all.length, d = 14; i < (ps5 ? 86 : 214); ++i) { if (i % 6 === 0) ++d; const art = MORE[d % 6], row = SHELF.find((x) => x[5] === art); all.push({ art: art + '~' + i, kind: i % 13 === 0 && !ps5 ? 'video' : 'photo', game: ps5 ? '' : row[0], titleId: row[1], bytes: 1.7 * M, time: day(d, '21:10') - i % 6 * 80e3, length: 95, at: 0, read: 10 }); }
+		for (let i = all.length, d = 14; i < (ps5 ? 48 : 72); ++i) { if (i % 6 === 0) ++d; const art = MORE[d % 6], row = SHELF.find((x) => x[5] === art); all.push({ art: art + '~' + i, kind: i % 13 === 0 && !ps5 ? 'video' : 'photo', game: ps5 ? '' : row[0], titleId: row[1], bytes: 1.7 * M, time: day(d, '21:10') - i % 6 * 80e3, length: 95, at: 0, read: 10 }); }
 		return all.map((one, i) => ({ ...one, id: 'k' + i }));
 	}
 	root.makeSim = function (now) {

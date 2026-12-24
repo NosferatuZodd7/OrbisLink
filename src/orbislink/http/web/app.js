@@ -527,7 +527,7 @@
 		// The next frame: at once, or after a pause in which nothing is asked of the screen. None while nobody can see it.
 		function ask(ms, from) {
 			asked = max(view.kind === 'upload' ? 33 : 16.7, ms); // here too: each file's progress wakes it
-			if (document.hidden || scrollY > covered) { clearTimeout(nap); last = 0; } else hold(ms - (from ? performance.now() - from : 0));
+			if (document.hidden || scrollY > covered || $('viewer').open) { clearTimeout(nap); last = 0; } else hold(ms - (from ? performance.now() - from : 0));
 		}
 		function hold(ms) { clearTimeout(nap); if (ms > 20) nap = setTimeout(go, ms - 6); else go(); }
 		function go() { if (!frame) frame = requestAnimationFrame(step); }
@@ -567,7 +567,7 @@
 		}
 		// Where more than half of the frames come late for a second, the picture gets coarser, then its dots larger, then the rate lower. It never goes back
 		// up in the same visit. 30 a second, steadily and with little work, is only a phone that saves battery. What has kept up is given three seconds of doubt.
-		let frames = 0, late = 0, even = 0, spent = 0, script = 0, doubt = 2;
+		let frames = 0, late = 0, even = 0, spent = 0, script = 0, doubt = 0;
 		function keepUp(ms) {
 			if (since < 0.6) return;
 			++frames; spent += min(250, ms); if (ms > asked * 1.28) ++late; if (abs(ms - 33.3) < 5) ++even;
@@ -586,7 +586,7 @@
 			// The PC tells once a second: the light goes the way in that second. An upload is told more often.
 			glide = ((next.percent || 0) - percent) / (next.kind === 'upload' ? 0.3 : 1);
 			if (changed) since = 0;
-			if (other) { found = turn = frames = late = even = spent = script = 0; doubt = 2; turned = wall; band = -1; if (!goes) written.length = 0; }
+			if (other) { found = turn = frames = late = even = spent = script = 0; doubt = 0; turned = wall; band = -1; if (!goes) written.length = 0; }
 			view = { ...next, lamps, figure: String(round(next.percent || 0)) };
 			if (changed) stir(); else if (!same) wake();
 		}
@@ -608,7 +608,7 @@
 		addEventListener('pageshow', back);
 		addEventListener('scroll', wake, { passive: true });
 		calm.addEventListener('change', stir);
-		return { show, ripple, canvas, resize, BAD };
+		return { show, ripple, canvas, resize, wake, BAD };
 	})();
 
 	// ---- Motion: one spring, only on transform and opacity ------------------
@@ -735,7 +735,7 @@
 		locked = { until: Date.now() + seconds * 1000, of: seconds };
 		$('login-error').textContent = say('locked', { n: seconds });
 		$('code').value = '';
-		$('login-form').querySelector('button').disabled = true;
+		$('pair').disabled = true;
 		count();
 	}
 	function count() {
@@ -747,12 +747,14 @@
 			countdown = setTimeout(count, rest % 1000 + 10);
 			return;
 		}
-		locked = null; $('login-form').querySelector('button').disabled = false;
+		locked = null; $('pair').disabled = false;
 		if (!$('login').hidden) { $('login-error').textContent = say('unlocked'); drawCode(); }
 	}
 
-	$('login-form').addEventListener('submit', async (event) => {
-		event.preventDefault();
+	$('login-form').addEventListener('submit', (event) => { event.preventDefault(); pair(); });
+	$('pair').addEventListener('click', () => pair());
+	$('code').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); pair(); } });
+	async function pair() {
 		const code = $('code').value.trim();
 		if (locked) return;
 		if (!/^\d{6,8}$/.test(code)) { $('login-error').textContent = say('codeShort'); $('code').focus(); return; }
@@ -770,7 +772,7 @@
 		if (response.status === 200) {
 			csrf = data.csrf;
 			$('code').value = '';
-			clearTimeout(countdown); locked = null; $('login-form').querySelector('button').disabled = false;
+			clearTimeout(countdown); locked = null; $('pair').disabled = false;
 			showApp();
 			field.ripple(0.5, 0.5, 'ok');
 			return;
@@ -781,7 +783,7 @@
 			: busy(response.status, data) || wrong(data, 'pairFailed');
 		$('code').select();
 		drawCode(field.BAD);
-	});
+	}
 
 	$('logout').addEventListener('click', async () => {
 		// Refused, this phone is still paired: the page stays.
@@ -816,6 +818,7 @@
 		if (status !== 401) startLater();
 	}
 	// This phone may be paired: the PC is asked again until it says.
+	document.addEventListener('touchstart', () => {}, { passive: true }); // Safari shows a button pressed only on a page that listens
 	function startLater() { again = setTimeout(() => { if (!document.hidden) start(); }, 2000); }
 
 	const tabs = [0, 1, 2, 3].map((i) => $('tab-' + i)); // 3, the captures, stands second
@@ -1158,9 +1161,9 @@
 	}
 	// The last row ends above whatever the dock holds.
 	new ResizeObserver(() => { if (tab === 0) $('app').style.setProperty('--dock', $('dock').offsetHeight + 'px'); }).observe($('dock'));
-	function stuck() { const on = !$('app').hidden && scrollY > 0 && $('head').getBoundingClientRect().top <= 45; $('head').classList.toggle('stuck', on); $('mini').classList.toggle('on', on); }
+	function stuck() { const on = !$('app').hidden && scrollY > 0 && $('head').getBoundingClientRect().top <= $('mini').offsetHeight + 1; $('head').classList.toggle('stuck', on); $('mini').classList.toggle('on', on); }
 	addEventListener('scroll', () => { stuck(); drawGames(); }, { passive: true });
-	addEventListener('resize', () => { stuck(); drawGames(); updateInstallBox(); if (tab === 0) spare(); });
+	addEventListener('resize', () => { placeThumb(); stuck(); drawGames(); updateInstallBox(); if (tab === 0) spare(); });
 	document.querySelector('#app .sheet').addEventListener('scroll', drawGames, { passive: true }); // a wide window scrolls the sheet
 	for (const place of ['pc', 'console']) $('place-' + place).addEventListener('click', () => {
 		if (shelf.place === place) return;
@@ -1176,7 +1179,7 @@
 	$('search').addEventListener('keydown', (event) => { if (event.key === 'Escape') search(false); if (event.key === 'Enter') $('search').blur(); });
 	// With the keyboard up the field goes to the top: what is found is seen over the keys.
 	if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (searching && innerHeight - visualViewport.height * visualViewport.scale > 120) $('head').scrollIntoView(); });
-	for (const box of document.querySelectorAll('dialog.ask')) box.addEventListener('click', (event) => { if (event.target === box) box.close(); }); // beside the sheet
+	for (const box of document.querySelectorAll('dialog.ask')) box.addEventListener('click', (event) => { if (event.target === box || event.target.matches('.leave')) box.close(); }); // beside the sheet, or its own button: not by sending the form, which a page inside another may not do
 	$('unpick').addEventListener('click', () => { shelf.picked.clear(); showLibrary(); });
 
 	// The page sends what was chosen and the console it showed. Where the PC app would ask, the PC answers with the question
@@ -1421,7 +1424,7 @@
 	track.addEventListener('pointerdown', (event) => { track.setPointerCapture(event.pointerId); drag(event); });
 	track.addEventListener('pointermove', (event) => { if (track.hasPointerCapture(event.pointerId)) drag(event); });
 	track.addEventListener('keydown', (event) => { const by = { ArrowRight: 5, ArrowLeft: -5 }[event.key]; if (by) { event.preventDefault(); jumpTo(film.currentTime + by); } });
-	$('viewer').addEventListener('close', () => { film.pause(); film.removeAttribute('src'); film.load(); });
+	$('viewer').addEventListener('close', () => { field.wake(); film.pause(); film.removeAttribute('src'); film.load(); });
 	// Sideways to the next one, down to close, as in the phone's own gallery.
 	const picture = document.querySelector('.picture'); let began = null;
 	picture.addEventListener('pointerdown', (event) => { began = event.isPrimary ? { x: event.clientX, y: event.clientY } : null; });

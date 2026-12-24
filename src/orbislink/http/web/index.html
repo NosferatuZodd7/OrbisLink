@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#06050D">
 <title>OrbisLink</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -27,7 +28,7 @@
 		<p id="login-help" class="soft" data-t="pairHelp"></p>
 		<form id="login-form" autocomplete="off" novalidate>
 			<p id="login-error" class="error" role="alert"></p>
-			<button type="submit" class="button primary" data-t="pair"></button>
+			<button type="button" id="pair" class="button primary" data-t="pair"></button>
 		</form>
 		<p class="note" data-t="staysPaired"></p>
 	</section>
@@ -160,7 +161,7 @@
 		<p id="ask-more" class="soft"></p>
 		<div id="ask-choices"></div>
 		<button type="button" id="ask-go" class="button primary"></button>
-		<button type="submit" class="button" id="ask-no"></button>
+		<button type="button" class="button leave" id="ask-no"></button>
 	</form>
 </dialog>
 
@@ -171,7 +172,7 @@
 		<h2 id="where-title" data-t="whereTitle"></h2>
 		<div id="where-list" class="consoles"></div>
 		<button type="button" id="where-go" class="button primary"></button>
-		<button type="submit" class="button" data-t="cancel"></button>
+		<button type="button" class="button leave" data-t="cancel"></button>
 	</form>
 </dialog>
 
@@ -181,7 +182,7 @@
 		<h2 id="which-title" data-t="whichTitle"></h2>
 		<p class="soft" data-t="whichMore"></p>
 		<div id="which-list" class="consoles"></div>
-		<button type="submit" class="button" data-t="closeSearch"></button>
+		<button type="button" class="button leave" data-t="closeSearch"></button>
 	</form>
 </dialog>
 
