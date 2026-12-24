@@ -1031,15 +1031,33 @@ Item {
     }
 
     // One app: what it is, and installing it.
-    // Removing deletes the app's folder from the console: asked first.
+    // Removing moves the app's folder aside on the console: asked first.
     ConfirmDialog {
         id: removeConfirm
         objectName: "storeRemoveConfirm"
-        body: qsTr("Its folder is deleted from the console. ShadowMountPlus then takes it off the home screen; if "
-                   + "ShadowMountPlus is not running, the icon stays until it next runs. Its saved data stays on the "
-                   + "console.")
+        body: qsTr("Its folder goes to /data/orbislink/removed on the console, with everything in it: nothing is "
+                   + "deleted. ShadowMountPlus then takes it off the home screen; if ShadowMountPlus is not running, "
+                   + "the icon stays until it next runs.")
         confirmText: qsTr("Remove")
         onConfirmed: (titleId) => store.uninstall(titleId, true)
+    }
+    // An app that is open may still be writing in the folder about to move.
+    ConfirmDialog {
+        id: updateConfirm
+        objectName: "storeUpdateConfirm"
+        body: qsTr("Close it on the console first: open, it may still be writing its files. What you have in its "
+                   + "folder goes on into the new version, and the earlier copy is kept in /data/orbislink/previous "
+                   + "on the console.")
+        confirmText: qsTr("Install")
+        onConfirmed: (app) => app.path ? store.installLocal(app.path, true) : store.install(app.titleId, app.store, true)
+    }
+    Connections {
+        target: store
+        function onUpdateAsked(app) {
+            updateConfirm.payload = app
+            updateConfirm.heading = qsTr("Is %1 closed on the console?").arg(app.name)
+            updateConfirm.open()
+        }
     }
 
     Dialog {
