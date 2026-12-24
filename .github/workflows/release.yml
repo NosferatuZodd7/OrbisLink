@@ -724,6 +724,37 @@ jobs:
             disco deste PC passa a falhar, com aviso, em vez de parecer um
             ficheiro completo.*
 
+            **Fixed in this build, names with accents on Windows:** packages
+            whose name or folder has accents, or letters of another alphabet,
+            are read, sent and downloaded. With such letters in your Windows
+            user name, the app keeps its settings in the one folder. Tried
+            with a simulated Windows, not yet on a real one.
+            *(pt) Nomes com acentos no Windows: os pacotes com acentos ou
+            letras de outro alfabeto no nome ou na pasta passam a ser lidos,
+            enviados e descarregados. Com essas letras no nome do utilizador do
+            Windows, a app guarda as definições numa só pasta. Experimentado
+            num Windows simulado, ainda não num real.*
+
+            **Fixed in this build, installs a console is slow to ask for:**
+            when the console's installer takes a package and gives nothing to
+            follow it by (etaHEN's DPI v2, or nexHEN when its queue cannot be
+            read), and does not ask for it within 20 seconds, the app says it
+            may be busy with another instead of blaming the firewall, and
+            keeps the package's address until you send it again, remove it
+            from the list or close the app. A console whose kind was never
+            chosen counts as a PS5 when nexHEN answers on port 9090. And an
+            install that waits its turn in nexHEN's list is no longer taken
+            out of it. Not yet tried on a console.
+            *(pt) Quando o instalador da consola aceita um pacote e não dá
+            forma de o seguir (o DPI v2 do etaHEN, ou o nexHEN quando a fila
+            dele não se consegue ler), e não o pede em 20 segundos, a app diz
+            que pode estar ocupado com outro, em vez de culpar a firewall, e
+            guarda o endereço do pacote até o enviares de novo, o tirares da
+            lista ou fechares a app. Uma consola cujo tipo nunca foi escolhido
+            conta como PS5 quando o nexHEN responde na porta 9090. E uma
+            instalação que espera a vez na lista do nexHEN já não é retirada
+            de lá. Ainda não experimentado numa consola.*
+
             **New look in this build, the phone page** (Settings → *Phone
             page*, off by default): a picture made of lights shows what the
             PC is doing, and the same is always written below it, now in

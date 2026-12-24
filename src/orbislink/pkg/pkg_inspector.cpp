@@ -10,6 +10,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 
 namespace orbislink {
@@ -164,18 +165,6 @@ std::string PkgInfo::displayTitle() const
 	return "(untitled)";
 }
 
-bool PkgInspector::hasPkgMagic(const std::string &path)
-{
-	std::ifstream file(path, std::ios::binary);
-	if(!file)
-		return false;
-	uint8_t magic[4] = { 0, 0, 0, 0 };
-	file.read(reinterpret_cast<char *>(magic), 4);
-	if(file.gcount() != 4)
-		return false;
-	return magic[0] == 0x7F && magic[1] == 'C' && magic[2] == 'N' && magic[3] == 'T';
-}
-
 PkgInfo PkgInspector::inspect(const std::string &path) const
 {
 	const int64_t size = fileSize(path);
@@ -186,7 +175,7 @@ PkgInfo PkgInspector::inspect(const std::string &path) const
 		info.error = QT_TRANSLATE_NOOP("Messages", "Could not read the file.");
 		return info;
 	}
-	std::ifstream file(path, std::ios::binary);
+	std::ifstream file(std::filesystem::u8path(path), std::ios::binary);
 	if(!file)
 	{
 		PkgInfo info;

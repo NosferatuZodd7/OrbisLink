@@ -195,7 +195,6 @@ ORBISLINK_TEST(rejects_invalid_magic)
 	const PkgInfo info = PkgInspector().inspect(path);
 	CHECK(!info.valid);
 	CHECK_EQ(info.error, std::string("Not a valid PS4 or PS5 package."));
-	CHECK(!PkgInspector::hasPkgMagic(path));
 
 	removeTempFile(path);
 }

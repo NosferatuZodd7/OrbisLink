@@ -68,6 +68,8 @@ struct TaskProgress
 	// 0..100 as an installer that counts no bytes says it (nexHEN, for an
 	// install by address or path); -1 when it does not.
 	double reportedPercent = -1;
+	// Taken, but its turn has not come or somebody paused it (nexHEN).
+	bool waiting = false;
 
 	// 0..100 based on the total transferred.
 	double percent() const

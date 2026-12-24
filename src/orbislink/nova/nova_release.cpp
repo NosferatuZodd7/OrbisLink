@@ -150,7 +150,7 @@ std::string elfPath(const std::string &console, const std::string &folder, const
 
 std::string readFile(const std::string &path)
 {
-	std::ifstream in(path, std::ios::binary);
+	std::ifstream in(std::filesystem::u8path(path), std::ios::binary);
 	return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
 }
 

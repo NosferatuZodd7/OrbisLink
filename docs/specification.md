@@ -125,6 +125,16 @@ asks once (`/api/is_exists` as JSON, then the page at `/`, whose title says
 DPI v2) and speaks whichever answers. DPI v2 reports no progress: a direct
 install is then followed by the bytes the local HTTP server has served.
 
+So is an install that nexHEN took without the app finding its place in the
+queue. For both, a package the console has not asked for after 20 s ends its
+card with a message that says so, and its address stays for the console to read
+later: until it is sent again or removed from the list, the window closes, the
+settings are saved, or another console becomes the one in use (each starts the
+HTTP server again).
+
+nexHEN's list says which installs wait for their turn or are paused: the 20 s
+are not counted meanwhile, and the install stays in its list.
+
 ### 5.5 FtpClient
 
 libcurl, anonymous, passive. List (tolerant parser for Unix-style and

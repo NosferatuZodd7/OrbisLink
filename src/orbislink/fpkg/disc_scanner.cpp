@@ -121,6 +121,15 @@ std::string readSystemCnf(SectorReader &reader)
 	return {};
 }
 
+// Whether a name in a cue sheet, joined to its folder, stays in it: no absolute
+// path, drive or other computer, and no way up.
+bool staysInFolder(const std::string &name)
+{
+	std::string path = name;
+	std::replace(path.begin(), path.end(), '\\', '/');
+	return !path.empty() && path[0] != '/' && path.find(':') != 1 && ("/" + path + "/").find("/../") == std::string::npos;
+}
+
 std::string firstCueFile(const std::string &cuePath)
 {
 	std::ifstream in(fs::u8path(cuePath));
@@ -156,7 +165,7 @@ std::string cueImageName(const std::string &cueText)
 			if(space != std::string::npos)
 				name.resize(space);
 		}
-		return name;
+		return staysInFolder(name) ? name : std::string();
 	}
 	return {};
 }
@@ -257,7 +266,7 @@ DiscInfo inspectDisc(const std::string &path)
 			info.path = path;
 			info.fileName = fs::u8path(path).filename().u8string();
 			info.title = titleFromFileName(info.fileName, &info.discNumber);
-			info.problem = "the cue sheet names no file";
+			info.problem = "the cue sheet names no file of its folder";
 			return info;
 		}
 	}

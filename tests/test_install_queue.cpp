@@ -37,6 +37,7 @@ public:
 	std::string foundFor;
 	// Like etaHEN's DPI v2: starts installs and says nothing more.
 	std::atomic<bool> onlyStarts { false };
+	std::atomic<int> task { 42 }; // what an install is given; -1: none
 	std::atomic<int> installCalls { 0 };
 	std::atomic<int> stopCalls { 0 };
 	std::atomic<int64_t> totalBytes { 0 };
@@ -46,6 +47,7 @@ public:
 	// Like nexHEN: an error in words, or only a percentage (set before start).
 	std::string errorText;
 	std::atomic<bool> percentOnly { false };
+	std::atomic<bool> waiting { false }; // its turn has not come: nothing moves
 
 	// Like a PS5's installer (etaHEN, Prospero Manager).
 	std::atomic<bool> ps5 { false };
@@ -83,7 +85,7 @@ public:
 		transferred.store(0);
 		if(handle)
 		{
-			handle->taskId = 42;
+			handle->taskId = task.load();
 			handle->title = "Console title";
 		}
 		return InstallerResult::success();
@@ -110,7 +112,7 @@ public:
 		if(!available.load())
 			return InstallerResult::error(provider::ErrorKind::Unreachable, "Remote installer unavailable. Open Remote Package Installer on the console.");
 		const int64_t total = totalBytes.load();
-		int64_t done = transferred.load() + stepBytes.load();
+		int64_t done = waiting ? 0 : transferred.load() + stepBytes.load();
 		if(done > total)
 			done = total;
 		transferred.store(done);
@@ -122,6 +124,7 @@ public:
 			progress->transferred = done;
 			progress->restSecTotal = done >= total ? 0 : 5;
 			progress->errorText = errorText;
+			progress->waiting = waiting;
 			if(percentOnly)
 			{
 				progress->lengthTotal = progress->length = progress->transferredTotal = progress->transferred = 0;
@@ -706,6 +709,92 @@ ORBISLINK_TEST(an_install_without_progress_is_followed_by_what_the_pc_serves)
 	CHECK(task.state == TaskState::Completed);
 	CHECK_EQ(task.doneBytes, task.totalBytes);
 	CHECK(task.message.find("notifications") != std::string::npos);
+	server.stop();
+}
+
+// It may be busy with another package: the firewall is not blamed as if it were
+// known, and the package is still there when the console asks for it.
+ORBISLINK_TEST(an_install_not_asked_for_yet_keeps_its_address)
+{
+	PkgFile game("waiting-game.pkg", gameOptions("CUSA00018", "Waiting Game"));
+
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+
+	FakeInstaller installer;
+	installer.task.store(-1); // as nexHEN's, when its queue cannot be read after the install
+	InstallQueue::Dependencies deps;
+	deps.httpServer = &server;
+	deps.installer = &installer;
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+
+	InstallQueue queue(deps, settings, fastTuning());
+	const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+	queue.start();
+	QueueTask task;
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.isTerminal(); }));
+	CHECK(task.state == TaskState::Error);
+	CHECK_EQ(task.message.find("The console's installer took the package but has not asked"), static_cast<size_t>(0));
+	const std::string first = installer.lastUrls.at(0);
+	const HttpResponse taken = HttpClient(4000).get(first);
+	CHECK_EQ(taken.status, 200);
+	CHECK_EQ(static_cast<int64_t>(taken.body.size()), fileSize(game.path));
+
+	// Sent again, or taken off the list, it is no longer offered.
+	CHECK(queue.retry(id));
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.isTerminal(); }));
+	const std::string second = installer.lastUrls.at(0);
+	CHECK(second != first);
+	CHECK_EQ(HttpClient(4000).get(first).status, 404);
+	CHECK_EQ(HttpClient(4000).get(second).status, 200);
+	CHECK(queue.remove(id));
+	CHECK_EQ(HttpClient(4000).get(second).status, 404);
+	queue.stop();
+	server.stop();
+}
+
+// nexHEN does one at a time, and its list says which wait: a good install is not
+// taken out of it, nor the firewall blamed, because another came first.
+ORBISLINK_TEST(an_install_that_waits_its_turn_is_not_cancelled)
+{
+	PkgFile game("queued-game.pkg", gameOptions("CUSA00019", "Queued Game"));
+
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+
+	FakeInstaller installer;
+	installer.waiting = true;
+	installer.totalBytes.store(fileSize(game.path));
+	InstallQueue::Dependencies deps;
+	deps.httpServer = &server;
+	deps.installer = &installer;
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+
+	InstallQueue queue(deps, settings, fastTuning());
+	const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+	queue.start();
+	QueueTask task;
+	const auto ended = [&]() { return queue.task(id, &task) && task.isTerminal(); };
+	CHECK(waitFor([&]() { return installer.installCalls.load() == 1; }));
+	CHECK(!waitFor(ended, 3 * fastTuning().stallTimeoutMs));
+	CHECK_EQ(installer.stopCalls.load(), 0);
+
+	// Its turn came: from now on the 20 s count, and it goes on to the end.
+	installer.waiting = false;
+	CHECK(waitFor(ended));
+	CHECK(task.state == TaskState::Completed);
+	CHECK_EQ(installer.stopCalls.load(), 0);
+	queue.stop();
 	server.stop();
 }
 

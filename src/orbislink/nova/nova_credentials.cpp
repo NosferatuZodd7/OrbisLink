@@ -40,7 +40,7 @@ std::string NovaCredentialStore::defaultPath()
 std::vector<NovaDeviceCredential> NovaCredentialStore::all() const
 {
 	std::vector<NovaDeviceCredential> out;
-	std::ifstream file(path_, std::ios::binary);
+	std::ifstream file(std::filesystem::u8path(path_), std::ios::binary);
 	if(!file)
 		return out;
 	std::ostringstream buffer;
@@ -121,9 +121,9 @@ bool NovaCredentialStore::write(const std::vector<NovaDeviceCredential> &credent
 		entry.set("granted_scopes", scopes);
 		root.push(std::move(entry));
 	}
-	const std::filesystem::path parent = std::filesystem::path(path_).parent_path();
+	const std::filesystem::path parent = std::filesystem::u8path(path_).parent_path();
 	if(!parent.empty())
-		SettingsStore::ensureDirectory(parent.string());
+		SettingsStore::ensureDirectory(parent.u8string());
 	if(!writeFileReplacing(path_, root.dump() + "\n", true))
 	{
 		logError("Could not save the NOVA Bridge credentials to " + path_);
