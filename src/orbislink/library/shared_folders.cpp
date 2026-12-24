@@ -448,16 +448,16 @@ void SharedFolders::relist()
 	std::sort(found.begin(), found.end(), [](const SharedItem &a, const SharedItem &b) {
 		return std::make_pair(toLower(a.title), a.name) < std::make_pair(toLower(b.title), b.name);
 	});
+	static constexpr std::pair<const char *, std::string SharedItem::*> kTexts[] = { { "id", &SharedItem::id },
+		{ "name", &SharedItem::name }, { "title", &SharedItem::title }, { "titleId", &SharedItem::titleId },
+		{ "version", &SharedItem::version }, { "platform", &SharedItem::platform }, { "kind", &SharedItem::kind },
+		{ "action", &SharedItem::action }, { "cover", &SharedItem::cover } };
 	Json list = Json::makeArray();
 	for(const SharedItem &item : found)
 	{
 		Json one = Json::makeObject();
-		for(const auto [key, value] : { std::make_pair("id", &item.id), std::make_pair("name", &item.name),
-				std::make_pair("title", &item.title), std::make_pair("titleId", &item.titleId),
-				std::make_pair("version", &item.version), std::make_pair("platform", &item.platform),
-				std::make_pair("kind", &item.kind), std::make_pair("action", &item.action),
-				std::make_pair("cover", &item.cover) })
-			one.set(key, Json::fromString(*value));
+		for(const auto &[key, member] : kTexts)
+			one.set(key, Json::fromString(item.*member));
 		one.set("size", Json::fromInt(item.size));
 		list.push(one);
 	}
