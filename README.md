@@ -230,6 +230,10 @@ There are two branches: `main` is the official one, and stable releases come
 from it; `beta` is where changes land first, and they move to `main` once
 tested.
 
+FFmpeg, which the Windows builds carry, is one fixed version, checked against
+its SHA-256 (`scripts/fetch-ffmpeg.sh`). It is moved to a newer one before each
+stable release, and when FFmpeg publishes a security fix.
+
 The app updates itself from here: in **Settings → Updates**, the **Stable**
 channel only sees final releases; the **Testing (branch builds)** channel
 also sees every test build, and installs it in one click (with the SHA-256
