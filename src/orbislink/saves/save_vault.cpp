@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/saves/save_vault.h"
 
+#include "orbislink/common/installation.h"
 #include "orbislink/common/json.h"
 #include "orbislink/common/log.h"
 #include "orbislink/common/tr.h"
@@ -739,18 +740,37 @@ std::string nameOf(const std::string &remote)
 
 // The temporary names in the same folder: the new file while it uploads,
 // and the console's own file while the new one takes its place. Starting
-// with a dot, they are never taken for a save ("sdimg_…").
+// with a dot, they are never taken for a save ("sdimg_…"). They say which
+// installation they are of: one app never touches another's.
 std::string partPath(const std::string &remote)
 {
-	return folderOf(remote) + "/.orbislink-part-" + nameOf(remote);
+	return folderOf(remote) + "/.orbislink-" + installationId() + "-part-" + nameOf(remote);
 }
 
 // The number, from 2 on, is before the save's own name: after it, it could be
 // the name of another save.
 std::string asidePath(const std::string &remote, int number)
 {
-	return folderOf(remote) + "/.orbislink-old" + (number > 1 ? std::to_string(number) : std::string()) + "-"
-		+ nameOf(remote);
+	return folderOf(remote) + "/.orbislink-" + installationId() + "-old"
+		+ (number > 1 ? std::to_string(number) : std::string()) + "-" + nameOf(remote);
+}
+
+// The save's file a name like those is of, whichever installation left it; the
+// versions before this one said none (".orbislink-old-<name>"). "" for any other name.
+std::string asideOfWhich(const std::string &entry, bool *mine)
+{
+	const std::string prefix = ".orbislink-", id = installationId() + "-";
+	if(!startsWith(entry, prefix))
+		return {};
+	std::string rest = entry.substr(prefix.size());
+	*mine = startsWith(rest, id);
+	if(rest.size() > id.size() && rest[id.size() - 1] == '-' && rest.find_first_not_of("0123456789abcdef") == id.size() - 1)
+		rest.erase(0, id.size());
+	if(!startsWith(rest, "old"))
+		return {};
+	const size_t dash = rest.find_first_not_of("0123456789", 3);
+	const std::string name = dash != std::string::npos && rest[dash] == '-' ? rest.substr(dash + 1) : std::string();
+	return startsWith(name, "sdimg_") || endsWith(name, ".bin") ? name : std::string();
 }
 
 const FtpEntry *listedFile(const std::vector<FtpEntry> &entries, const std::string &name)
@@ -761,9 +781,9 @@ const FtpEntry *listedFile(const std::vector<FtpEntry> &entries, const std::stri
 	return nullptr;
 }
 
-// The console's own file, which an earlier try moved aside and may be the only
-// copy of the save, back to its name when that is free: the newest, when there
-// are more; none is deleted. `there`: its folder's listing. `next`: the name for
+// The console's own file, which an earlier try of this installation moved aside
+// and may be the only copy of the save, back to its name when that is free: the
+// newest, when there are more; none is deleted. `there`: its folder's listing. `next`: the name for
 // the file's own when it has to move now. False: it could not go back.
 bool putAsideBack(SaveRemote &remote, const std::string &path, const std::vector<FtpEntry> &there, std::string *next,
 	bool *back, std::string *error)
@@ -1570,8 +1590,64 @@ std::vector<ConsoleUser> SaveVault::readUsers(SaveRemote &remote, std::string *e
 	return users;
 }
 
+// A game's folder of saves. A file of one that was left aside, with its own name
+// free, goes back when this installation left it; another's is only noted.
+bool SaveVault::listSaves(SaveRemote &remote, const std::string &dir, std::vector<FtpEntry> *files, std::string *error)
+{
+	if(!remote.list(dir, files, error))
+		return false;
+	std::set<std::string> own;
+	std::map<std::string, FtpEntry> others;
+	for(const FtpEntry &file : *files)
+	{
+		bool mine = false;
+		const std::string name = file.isDirectory ? std::string() : asideOfWhich(file.name, &mine);
+		if(name.empty() || listedFile(*files, name))
+			continue;
+		if(mine)
+			own.insert(name);
+		else
+			others[name] = file;
+	}
+	for(const std::string &name : own)
+	{
+		std::string next, why;
+		bool back = false;
+		if(putAsideBack(remote, dir + "/" + name, *files, &next, &back, &why))
+			putBack_.push_back(name);
+		else
+			logWarning("Saves: " + why);
+	}
+	for(const auto &pair : others)
+		if(!own.count(pair.first))
+			asides_.push_back({ dir + "/" + pair.second.name, pair.first, pair.second.size, pair.second.modified });
+	return own.empty() || remote.list(dir, files, error);
+}
+
+bool SaveVault::putBack(SaveRemote &remote, const std::string &aside, std::string *error)
+{
+	bool mine = false;
+	const std::string name = asideOfWhich(nameOf(aside), &mine), path = folderOf(aside) + "/" + name;
+	std::vector<FtpEntry> now;
+	// Looked at again: a rename may go over a file that is there.
+	if(name.empty() || !remote.list(folderOf(aside), &now, error))
+		return false;
+	if(listedFile(now, name) || !listedFile(now, nameOf(aside)))
+	{
+		if(error)
+			*error = QT_TRANSLATE_NOOP("Messages", "It is no longer missing: nothing was changed");
+		return false;
+	}
+	if(!remote.rename(aside, path, error))
+		return false;
+	logInfo("Saves: " + path + " put back from " + nameOf(aside));
+	return true;
+}
+
 std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, const Progress &progress)
 {
+	putBack_.clear();
+	asides_.clear();
 	std::map<std::string, SaveInfo> merged;
 	readVault(merged);
 
@@ -1639,7 +1715,7 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 			progress(titleId, static_cast<double>(t) / allTitles);
 		std::vector<FtpEntry> files;
 		std::string listError;
-		if(!remote.list(consoleSaveDir(account, titleId), &files, &listError))
+		if(!listSaves(remote, consoleSaveDir(account, titleId), &files, &listError))
 			continue;
 		// sdimg_<name> and <name>.bin make one save (with the PS4's own
 		// backup copy of them, sce_bu_<name>).
@@ -1745,7 +1821,7 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 			progress(titleId, static_cast<double>(titles.size() + t) / allTitles);
 		std::vector<FtpEntry> files;
 		std::string listError;
-		if(!remote.list(consoleProsperoDir(account, titleId), &files, &listError))
+		if(!listSaves(remote, consoleProsperoDir(account, titleId), &files, &listError))
 		{
 			logWarning("Saves: " + consoleProsperoDir(account, titleId) + " could not be read"
 				+ (listError.empty() ? "" : ": " + listError));
