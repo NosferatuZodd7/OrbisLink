@@ -12,7 +12,7 @@ import QtQuick.Layouts
 Dialog {
     id: dialog
 
-    // What games.discsIn found in the dropped paths.
+    // What games.findDiscs found in the dropped paths.
     property var discs: []
     readonly property int usable: {
         var n = 0
