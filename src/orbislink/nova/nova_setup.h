@@ -32,11 +32,14 @@ namespace orbislink {
 enum class NovaSetupStage { Checking, Downloading, EnablingLan, Sending, Starting, Pairing, LoggingIn, Removing };
 
 // Files on the console, over the jailbreak's FTP server. A missing file is
-// not an error: read() says *exists = false, remove() succeeds.
+// not an error: read() says *exists = false, remove() succeeds. A read() that
+// fails says in *exists whether the console answered at all. write()
+// replaces the file whole or leaves it as it was; with `was`, only while it
+// still holds that text ("" for none).
 struct NovaConsoleFiles
 {
 	std::function<bool(const std::string &path, std::string *text, bool *exists, std::string *why)> read;
-	std::function<bool(const std::string &path, const std::string &text, std::string *why)> write;
+	std::function<bool(const std::string &path, const std::string &text, const std::string *was, std::string *why)> write;
 	std::function<bool(const std::string &path, std::string *why)> remove;
 };
 

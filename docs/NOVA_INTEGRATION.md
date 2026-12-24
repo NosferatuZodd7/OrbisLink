@@ -199,6 +199,21 @@ already has a jailbreak and pairs this PC with it in one go
   key changed), and a file that is not a schema-2 JSON object is left alone.
   This happens only after the user accepts that the traffic is not encrypted
   (home network only).
+- Nothing takes the place of a file there before it was read back whole: the
+  upload goes to `config.json.orbislink-new`, is downloaded and compared, and
+  only then renamed over `config.json`, which is never open for writing. The
+  backup is written the same way, before it, and only from a whole file, so at
+  every moment one of the two is whole on the console.
+- `config.json` is read again just before that rename and just after it: what
+  another app wrote meanwhile is merged into, not undone. FTP has no lock, so a
+  write in the instant between the two is still lost.
+- A server that refuses to rename over a file (none is known on these consoles)
+  gets the old one moved aside first. If that stops halfway and NOVA is started
+  before the next change, its own defaults become the file, and then the backup.
+- It counts as missing only when the console refuses to send it and does not list
+  it either. Missing or empty, it is made again from the backup, if there is one:
+  a change that stopped halfway leaves it so. One that is not JSON, or not of
+  schema 2, is left alone.
 - **Reconnect NOVA** (paired, no Bridge answering, e.g. after a restart) sends
   the kept file again and logs in with the saved pairing: no new code, no
   internet. With no file kept it opens the dialog. **Connect NOVA…** stays there

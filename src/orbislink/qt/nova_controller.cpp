@@ -135,7 +135,8 @@ QString explainSetup(const NovaSetupResult &result, int loaderPort)
 								  "console (nexHEN, GoldHEN, etaHEN…) and try again.");
 	case NovaSetupError::ConfigRefused:
 		return NovaController::tr("NOVA's settings file on the console could not be changed safely, so it was left "
-								  "as it is.");
+								  "as it is. If NOVA does not start with it, the last good copy this app made, if any, "
+								  "is beside it: %1.").arg(QLatin1String(kNovaConfigBackupPath));
 	case NovaSetupError::Files:
 		return NovaController::tr("NOVA's files on the console could not be changed over FTP. Try again.");
 	case NovaSetupError::PortClosed:

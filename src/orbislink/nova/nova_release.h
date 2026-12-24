@@ -58,6 +58,7 @@ struct NovaSetupResult
 	std::string bridgeVersion; // the hello's, when a Bridge answered
 	// NOVA-HEN's release found or sent (its tag empty: none, or a picked file).
 	payloads::CatalogPayload release;
+	bool wroteConfig = false; // config.json was changed: false when it had it all already
 	bool kept = false; // `release` is the one kept on this PC: GitHub could not be reached
 	bool ok() const { return error == NovaSetupError::None; }
 };
