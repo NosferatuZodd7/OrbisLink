@@ -7,6 +7,7 @@
 #include "orbislink/common/log.h"
 #include "orbislink/nova/nova_credentials.h"
 #include "orbislink/nova/nova_link.h"
+#include "orbislink/providers/nova_probe.h"
 #include "orbislink/qt/nova_controller.h"
 #include "test_support.h"
 
@@ -262,6 +263,74 @@ ORBISLINK_TEST(a_nova_that_already_runs_pairs_by_the_code_on_the_screen_beside_a
 	CHECK(nova.message().startsWith("The console showed too many codes"));
 	std::lock_guard<std::mutex> lock(mutex);
 	CHECK_EQ(names, std::string("OrbisLink TV;OrbisLink;OrbisLink;"));
+}
+
+// Connect NOVA that finds one running: nothing is sent, and the page asks for the code, once.
+ORBISLINK_TEST(connect_nova_that_finds_one_running_goes_on_to_the_code)
+{
+	freshStore();
+	ConsoleEntry console;
+	console.address = "127.0.0.2"; // NOVA's own port: test_nova_gui has it on 127.0.0.1
+	console.type = "ps4";
+	settings.consoles = { console };
+	std::mutex mutex;
+	std::vector<std::string> screen;
+	nova::mock::MockBridgeConfig config;
+	config.fixtures_dir = NOVA_SDK_FIXTURES;
+	config.output_closed = true;
+	config.on_screen_code = [&](const std::string &code, const std::string &, const std::vector<std::string> &) {
+		std::lock_guard<std::mutex> lock(mutex);
+		screen.push_back(code);
+	};
+	nova::mock::MockBridge bridge(config);
+	CHECK(bridge.listen("127.0.0.2", kNovaBridgePort).ok());
+	const auto codes = [&]() {
+		std::lock_guard<std::mutex> lock(mutex);
+		return screen;
+	};
+	NovaController::Host app = host();
+	int downloads = 0;
+	app.download = [&downloads](const std::string &, size_t, const std::atomic<bool> *) {
+		++downloads;
+		return HttpResponse();
+	};
+	NovaController nova(app);
+	QStringList said;
+	QObject::connect(&nova, &NovaController::changed, [&]() { said << nova.message(); });
+	const int noFtp = test::closedPort();
+	const auto connectNova = [&](bool notices) {
+		nova.connectNova("", "127.0.0.2", noFtp, true, "", notices);
+		CHECK(waitFor([&]() { return !nova.busy(); }));
+	};
+
+	// Nobody takes it (the window was closed): said, and no code is asked for.
+	connectNova(false);
+	CHECK(nova.messageIsError() && nova.message().contains("Pair with NOVA"));
+	CHECK(codes().empty());
+
+	QObject::connect(&nova, &NovaController::runsAlready,
+		[&nova](int port, bool notices) { nova.beginPairing("", "127.0.0.2", port, notices); });
+	said.clear();
+	connectNova(false);
+	CHECK(nova.waitingForCode() && !nova.messageIsError());
+	CHECK(nova.message().contains("on the console's screen"));
+	CHECK_EQ(codes().size(), size_t(1));
+	CHECK(!said.join(' ').contains("Pair with NOVA")); // not said for a moment either
+	nova.completePairing(QString::fromStdString(codes().back()));
+	CHECK(waitFor([&]() { return nova.sessionAddress() == "127.0.0.2" && !nova.busy(); }));
+
+	// Paired: the notices' permission needs a new pairing, on the same NOVA; without them it only logs in.
+	connectNova(true);
+	CHECK(nova.waitingForCode());
+	CHECK_EQ(codes().size(), size_t(2));
+	nova.completePairing(QString::fromStdString(codes().back()));
+	CHECK(waitFor([&]() { return nova.sessionAddress() == "127.0.0.2" && !nova.busy(); }));
+	CHECK(nova.noticesGranted("", "127.0.0.2") && nova.noticesOn("", "127.0.0.2"));
+	connectNova(false);
+	CHECK(!nova.messageIsError() && !nova.waitingForCode());
+	CHECK_EQ(codes().size(), size_t(2));
+	CHECK_EQ(downloads, 0);
+	settings.consoles.clear();
 }
 
 ORBISLINK_TEST(a_nova_that_cannot_show_a_code_says_what_to_do)

@@ -147,11 +147,11 @@ QString explainSetup(const NovaSetupResult &result, int loaderPort)
 								  "not be an ELF loader: use your jailbreak's ELF loader (nexHEN: port 9021).")
 			.arg(loaderPort);
 	case NovaSetupError::StartedElsewhere:
-		return NovaController::tr("NOVA is already running on the console, so nothing was sent. Close this window and "
-								  "use \"Pair with NOVA…\": the code appears on the console's screen.");
+		return NovaController::tr("NOVA is already running on the console, so nothing was sent. Use \"Pair with "
+								  "NOVA…\": the code appears on the console's screen.");
 	case NovaSetupError::StillRunning:
-		return NovaController::tr("NOVA is running on the console, so nothing was sent. Close this window and turn the "
-								  "switch on again: the code appears on the console's screen. The pairing this PC has "
+		return NovaController::tr("NOVA is running on the console, so nothing was sent. Turn the switch on again: "
+								  "the code appears on the console's screen. The pairing this PC has "
 								  "goes on working.");
 	case NovaSetupError::OldElf:
 		return NovaController::tr("The NOVA running on the console is older than this app's. Restart the console, "
@@ -556,6 +556,12 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 				emit releaseAsked(askedTag_, QString::fromStdString(result.release.origin),
 					QString::fromStdString(result.release.licence));
 				return;
+			}
+			if(result.error == NovaSetupError::StartedElsewhere || result.error == NovaSetupError::StillRunning)
+			{
+				emit runsAlready(kNovaBridgePort, notices);
+				if(busy_) // asking for the code
+					return;
 			}
 			say(!result.ok() ? explainSetup(result, NovaSetupTarget().loaderPort)
 					: result.kept ? tr("GitHub could not be reached, so NOVA was connected with the version kept on this "

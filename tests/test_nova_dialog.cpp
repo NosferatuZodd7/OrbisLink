@@ -43,6 +43,7 @@ QtObject {
 	property bool waitingForCode: false
 	signal changed()
 	signal releaseAsked(string tag, string origin, string licence)
+	signal runsAlready(int port, bool notices)
 	function setupAvailable(ps5) { return true }
 	function connectNova(id, address, port, lan, file, notices) { busy = true; cancellable = true; loadedForNotices = notices }
 	function cancelSetup() { ++cancels }
@@ -114,7 +115,7 @@ ApplicationWindow {
 	property alias pairDialog: pairDialog
 	property alias functions: functions
 	ConsoleStatus { id: status; width: 560 }
-	NovaConnectDialog { id: connectDialog }
+	NovaConnectDialog { id: connectDialog; onPairInstead: (port) => pairDialog.start(consoleId, address, port, notices) }
 	NovaPairDialog { id: pairDialog }
 	NovaFunctions {
 		id: functions
@@ -252,6 +253,58 @@ ORBISLINK_TEST(cancel_is_said_while_it_works_and_closing_asks_for_it)
 	nova->setProperty("cancellable", true);
 	call(dialog, "close"); // as Esc and the header's button do
 	CHECK_EQ(nova->property("cancels").toInt(), 2);
+}
+
+// One NOVA for every app: Connect NOVA that finds it running goes on to the code, asked for once.
+ORBISLINK_TEST(connect_nova_that_finds_it_running_asks_for_the_code_by_itself)
+{
+	Window made;
+	QObject *const nova = made.nova.data(), *const window = made.window.data();
+	QObject *const panel = window->property("panel").value<QObject *>();
+	QObject *const connect = window->property("dialog").value<QObject *>(), *const pair = window->property("pairDialog").value<QObject *>();
+	const auto found = [&](bool notices) {
+		nova->setProperty("busy", false);
+		nova->setProperty("cancellable", false);
+		QMetaObject::invokeMethod(nova, "runsAlready", Q_ARG(int, 7710), Q_ARG(bool, notices));
+		settle();
+	};
+	for(const bool notices : { false, true })
+	{
+		QMetaObject::invokeMethod(connect, "start", Q_ARG(QVariant, notices ? "notices" : "connect"), Q_ARG(QVariant, ""),
+			Q_ARG(QVariant, "192.0.2.10"), Q_ARG(QVariant, false), Q_ARG(QVariant, 2121));
+		settle();
+		call(window, "send");
+		const int before = nova->property("pairings").toInt();
+		found(notices);
+		CHECK(!connect->property("visible").toBool() && pair->property("visible").toBool());
+		CHECK_EQ(nova->property("pairings").toInt(), before + 1);
+		CHECK_EQ(nova->property("pairingsForNotices").toInt(), notices ? 1 : 0);
+		CHECK_EQ(pair->property("address").toString().toStdString(), "192.0.2.10");
+		CHECK_EQ(pair->property("port").toInt(), 7710);
+		CHECK(!pair->property("explaining").toBool());
+		call(pair, "close");
+	}
+	// The window closed meanwhile: nobody is there to read a code, so none is asked for.
+	const int before = nova->property("pairings").toInt();
+	call(window, "start");
+	call(window, "send");
+	call(connect, "close");
+	found(false);
+	CHECK_EQ(nova->property("pairings").toInt(), before);
+	CHECK(!pair->property("visible").toBool());
+
+	// The app's own page does it too, with its own two dialogs.
+	QObject *own = nullptr;
+	for(QObject *child : panel->findChildren<QObject *>())
+		if(child->metaObject()->indexOfSignal("pairInstead(int)") >= 0)
+			own = child;
+	CHECK(own);
+	QMetaObject::invokeMethod(own, "start", Q_ARG(QVariant, "connect"), Q_ARG(QVariant, ""), Q_ARG(QVariant, "192.0.2.10"),
+		Q_ARG(QVariant, false), Q_ARG(QVariant, 2121));
+	settle();
+	found(false);
+	CHECK(!own->property("visible").toBool());
+	CHECK_EQ(nova->property("pairings").toInt(), before + 1);
 }
 
 ORBISLINK_TEST(the_card_reads_while_seen_and_pairing_again_is_explained_first)

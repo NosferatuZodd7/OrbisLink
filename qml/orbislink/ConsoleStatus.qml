@@ -647,5 +647,8 @@ Plate {
     }
 
     NovaPairDialog { id: pairDialog }
-    NovaConnectDialog { id: connectDialog }
+    NovaConnectDialog {
+        id: connectDialog
+        onPairInstead: (port) => pairDialog.start(consoleId, address, port, notices)
+    }
 }

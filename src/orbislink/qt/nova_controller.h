@@ -185,6 +185,9 @@ signals:
 	// Every login that worked: refresh(), Connect NOVA, a new pairing.
 	void loggedIn();
 	void releaseAsked(const QString &tag, const QString &origin, const QString &licence);
+	// Connect NOVA found one that runs and that this PC has to pair with: nothing was sent. beginPairing() on that
+	// port asks for the code; called from here, it takes the place of the message.
+	void runsAlready(int port, bool notices);
 
 private:
 #ifdef ORBISLINK_HAS_NOVA

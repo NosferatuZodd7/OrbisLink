@@ -32,6 +32,8 @@ Dialog {
     // Once it runs, how it goes takes the place of the explanations: both do not fit a small window.
     readonly property bool explains: removing || !started || !ready || nova.message.length === 0
     property bool started: false
+    // NOVA runs already: this window has closed, and the code on the console's screen pairs this PC.
+    signal pairInstead(int port)
 
     function start(which, id, consoleAddress, isPs5, port) {
         mode = which
@@ -242,6 +244,12 @@ Dialog {
                                 + "\n\n" + qsTr("Click Download to agree. Later versions ask again, unless you turn on "
                                                 + "\"Download newer versions without asking again\".")
             fetchConsent.open()
+        }
+        function onRunsAlready(port) {
+            if (!dialog.opened)
+                return
+            dialog.close()
+            dialog.pairInstead(port)
         }
     }
     ConfirmDialog {

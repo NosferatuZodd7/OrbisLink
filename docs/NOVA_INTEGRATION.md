@@ -180,8 +180,8 @@ already has a jailbreak and pairs this PC with it in one go
   there, completes the pairing and closes that connection.
 - One NOVA for every app: before it sends anything, the app looks whether a
   Bridge answers. One that does is used, whoever loaded it (this PC, another, or
-  OrbisLink TV), and no second one is sent. A PC that is not paired with it uses
-  **Pair with NOVA…**: NOVA shows a 6-digit code on the console's screen, with
+  OrbisLink TV), and no second one is sent. A PC that is not paired with it goes
+  on to **Pair with NOVA…** by itself, and asks once: NOVA shows a 6-digit code on the console's screen, with
   the app's name, and it is typed in the dialog (PROTOCOL.md §10.7, from
   NOVA-HEN v0.1.0-dev.3 on). An older NOVA cannot (`CAPABILITY_UNAVAILABLE`): the
   dialog says to restart the console and connect NOVA from the app. The console

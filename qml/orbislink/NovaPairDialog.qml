@@ -26,9 +26,9 @@ Dialog {
                                                : (nova.pairedConsoles, nova.pairedWith(consoleId, address)))
     readonly property bool canSend: ready && nova.waitingForCode && field.text.length === 6
 
-    // `id`: the console's Remote Play host-id ("" while not known).
-    function start(id, consoleAddress, bridgePort) {
-        prepare(id, consoleAddress, bridgePort, false)
+    // `id`: the console's Remote Play host-id ("" while not known). Asks at once: `forNotices` was explained before.
+    function start(id, consoleAddress, bridgePort, forNotices = false) {
+        prepare(id, consoleAddress, bridgePort, forNotices)
         ask()
     }
     function startForNotices(id, consoleAddress, bridgePort) {

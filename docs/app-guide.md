@@ -385,8 +385,9 @@ version; it uses the kept one only when GitHub cannot be reached, and says
 which version that is.
 
 **NOVA already running**, sent by another PC or by OrbisLink TV: nothing is sent
-again. Use **Pair with NOVA…** and type the 6-digit code that appears on the
-console's screen (NOVA v0.1.0-dev.3 or newer). The apps then use the same NOVA at
+again. **Connect NOVA** goes straight to the pairing, as **Pair with NOVA…** does:
+type the 6-digit code that appears on the console's screen (NOVA v0.1.0-dev.3 or
+newer; with an older one, restart the console and connect NOVA from this app). The apps then use the same NOVA at
 the same time, and forgetting one leaves the others paired.
 
 **To update NOVA**, restart the console first, run the jailbreak again, then
@@ -423,9 +424,10 @@ was sent, not that it was seen.
 
 Turning it on needs a new pairing, because the first one did not ask for that
 permission. The app explains it before, and the pairing you have goes on working
-if you change your mind. A NOVA that is already running cannot give a new code:
-restart the console, run the jailbreak, and turn the switch on while the card
-says that NOVA does not answer.
+if you change your mind. A NOVA that is already running shows the new code on the
+console's screen (NOVA v0.1.0-dev.3 or newer). An older one cannot: restart the
+console, run the jailbreak, and turn the switch on while the card says that NOVA
+does not answer.
 
 Both are off in NOVA itself until its settings file turns them on, and an older
 NOVA has neither; the card says which it is. Both have been tried on one PS4
