@@ -531,7 +531,8 @@ ORBISLINK_TEST(the_window_gets_the_same_pictures)
 	VideoBridge bridge;
 	bridge.setVideoSink(&sink);
 
-	const Stream stream = encode(CHIAKI_CODEC_H264, 640, 360, 30);
+	// 960 wide: the decoder pads its lines (640 needs none), so copying them must follow its line size.
+	const Stream stream = encode(CHIAKI_CODEC_H264, 960, 540, 30);
 	Player player;
 	player.session.setFrameCallback([&](AVFrame *frame) { bridge.presentFrame(frame); });
 	network = std::thread([&]() { // as chiaki: not the window's thread
@@ -541,7 +542,7 @@ ORBISLINK_TEST(the_window_gets_the_same_pictures)
 	});
 	network.join();
 	QCoreApplication::processEvents();
-	CHECK(shown == expected(640, 360, 0, 30));
+	CHECK(shown == expected(960, 540, 0, 30));
 	CHECK_EQ(bridge.framesDelivered(), qint64(30));
 }
 #endif
