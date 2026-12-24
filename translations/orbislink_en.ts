@@ -4749,290 +4749,290 @@
         <translation>No package given to install.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="96"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="97"/>
         <source>Game</source>
         <translation>Game</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="97"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="98"/>
         <source>Patch</source>
         <translation>Patch</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="98"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="99"/>
         <source>DLC</source>
         <translation>DLC</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="99"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="100"/>
         <source>Theme</source>
         <translation>Theme</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="100"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="101"/>
         <source>Delta patch</source>
         <translation>Delta patch</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="103"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="104"/>
         <source>Unknown</source>
         <translation>Unknown</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="186"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="175"/>
         <source>Could not read the file.</source>
         <translation>Could not read the file.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="210"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="199"/>
         <source>Not a valid PS4 pkg (file too small).</source>
         <translation>Not a valid PS4 pkg (file too small).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="276"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="265"/>
         <source>Not a valid PS4 or PS5 package.</source>
         <translation>Not a valid PS4 or PS5 package.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="195"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="184"/>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="53"/>
         <source>Could not open the file.</source>
         <translation>Could not open the file.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="219"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="208"/>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="252"/>
         <source>Could not read the pkg header.</source>
         <translation>Could not read the pkg header.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="244"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="233"/>
         <source>An official PS5 store package (encrypted): a jailbroken PS5 installs fake packages (fpkg), not this.</source>
         <translation>An official PS5 store package (encrypted): a jailbroken PS5 installs fake packages (fpkg), not this.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="246"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="235"/>
         <source>A PS5 package whose details could not be read.</source>
         <translation>A PS5 package whose details could not be read.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="274"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="263"/>
         <source>A PS3 package, not a PS4 one.</source>
         <translation>A PS3 package, not a PS4 one.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="275"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="264"/>
         <source>A PSP or PS Vita package, not a PS4 one.</source>
         <translation>A PSP or PS Vita package, not a PS4 one.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="307"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="296"/>
         <source>Invalid pkg entry table.</source>
         <translation>Invalid pkg entry table.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="314"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="303"/>
         <source>The pkg entry table is outside the file.</source>
         <translation>The pkg entry table is outside the file.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="321"/>
+        <location filename="../src/orbislink/pkg/pkg_inspector.cpp" line="310"/>
         <source>Could not read the pkg entry table.</source>
         <translation>Could not read the pkg entry table.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="41"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="49"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="42"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="50"/>
         <source>Pending</source>
         <translation>Pending</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="42"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="43"/>
         <source>Validating</source>
         <translation>Validating</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="43"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="44"/>
         <source>Sending</source>
         <translation>Sending</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="44"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="45"/>
         <source>Installing</source>
         <translation>Installing</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="45"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="46"/>
         <source>Done</source>
         <translation>Done</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="46"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="47"/>
         <source>Error</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="47"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="48"/>
         <source>Cancelled</source>
         <translation>Cancelled</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="327"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="328"/>
         <source>File rejected.</source>
         <translation>File rejected.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="379"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="839"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="380"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="840"/>
         <source>This file is not a valid PS4 pkg.</source>
         <translation>This file is not a valid PS4 pkg.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="391"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="846"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="392"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="847"/>
         <source>A PS5 package: only a PS5 installs it, and the console in use is a PS4.</source>
         <translation>A PS5 package: only a PS5 installs it, and the console in use is a PS4.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="514"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="881"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="951"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1145"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1234"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1412"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="515"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="882"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="952"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1146"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1235"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1413"/>
         <source>Cancelled by the user.</source>
         <translation>Cancelled by the user.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="828"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1094"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="829"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1095"/>
         <source>Direct install unavailable (HTTP server or installer missing).</source>
         <translation>Direct install unavailable (HTTP server or installer missing).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="870"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="871"/>
         <source>Already on the console — skipped.</source>
         <translation>Already on the console — skipped.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="890"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="891"/>
         <source>Could not expose the file to the local HTTP server.</source>
         <translation>Could not expose the file to the local HTTP server.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="971"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1039"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1199"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="972"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1040"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1200"/>
         <source>Installation complete.</source>
         <translation>Installation complete.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1028"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1029"/>
         <source>The console could not download from the PC. Check the Windows firewall and that both are on the same network.</source>
         <translation>The console could not download from the PC. Check the Windows firewall and that both are on the same network.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1074"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1075"/>
         <source>This package is already installed on the console, and the console will not install it over itself (BGFT TASK_DUPLICATED). To reinstall it, delete it on the console first, then install again.</source>
         <translation>This package is already installed on the console, and the console will not install it over itself (BGFT TASK_DUPLICATED). To reinstall it, delete it on the console first, then install again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1208"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1209"/>
         <source>The console is installing it: follow it in its notifications.</source>
         <translation>The console is installing it: follow it in its notifications.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1252"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1253"/>
         <source>Sent: the console finishes installing it (see its notifications).</source>
         <translation>Sent: the console finishes installing it (see its notifications).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1264"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1265"/>
         <source>The console&apos;s installer took the package but has not asked this PC for it yet: it may be busy with another. Keep the app open and see the console. If it never starts, check the Windows firewall.</source>
-        <translation type="unfinished"></translation>
+        <translation>The console&apos;s installer took the package but has not asked this PC for it yet: it may be busy with another. Keep the app open and see the console. If it never starts, check the Windows firewall.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1270"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1271"/>
         <source>The console stopped downloading the package. See its Downloads list.</source>
         <translation>The console stopped downloading the package. See its Downloads list.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1285"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1286"/>
         <source>FTP client unavailable.</source>
         <translation>FTP client unavailable.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1335"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1336"/>
         <source>A file of that name is already there: nothing was overwritten. Delete or rename the one on the console first.</source>
         <translation>A file of that name is already there: nothing was overwritten. Delete or rename the one on the console first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1354"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1355"/>
         <source>Not sent: another file of its folder did not arrive, so the folder is not put in place. Try again sends what is missing; what arrived is in</source>
         <translation>Not sent: another file of its folder did not arrive, so the folder is not put in place. Try again sends what is missing; what arrived is in</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1447"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1448"/>
         <source>The folder was not put in place: what is on the console does not add up to what was sent. Try again sends what is missing; what arrived is in</source>
         <translation>The folder was not put in place: what is on the console does not add up to what was sent. Try again sends what is missing; what arrived is in</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1472"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1473"/>
         <source>Sent, and its folder put in place. The size of each file was checked; their contents were not read back</source>
         <translation>Sent, and its folder put in place. The size of each file was checked; their contents were not read back</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1475"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1476"/>
         <source>Sent. It waits outside where ShadowMountPlus looks until its folder is whole</source>
         <translation>Sent. It waits outside where ShadowMountPlus looks until its folder is whole</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1478"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1479"/>
         <source>Sent. Its size was checked; its contents were not read back</source>
         <translation>Sent. Its size was checked; its contents were not read back</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1333"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1334"/>
         <source>The name is too long for the console&apos;s drive.</source>
         <translation>The name is too long for the console&apos;s drive.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="742"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="743"/>
         <source>Waiting for an installer on the console. The install goes on by itself once one answers.</source>
         <translation>Waiting for an installer on the console. The install goes on by itself once one answers.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1361"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1362"/>
         <source>A folder of that name is already there: nothing was sent over it. Delete or rename the one on the console first</source>
         <translation>A folder of that name is already there: nothing was sent over it. Delete or rename the one on the console first</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1423"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1424"/>
         <source>A file of that name appeared there meanwhile: nothing was overwritten.</source>
         <translation>A file of that name appeared there meanwhile: nothing was overwritten.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1451"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1452"/>
         <source>A folder of that name appeared there meanwhile: nothing was written over. What was sent is in</source>
         <translation>A folder of that name appeared there meanwhile: nothing was written over. What was sent is in</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1466"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1467"/>
         <source>Copied to the console (not a PS4 package, so not installed)</source>
         <translation>Copied to the console (not a PS4 package, so not installed)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1469"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1470"/>
         <source>Copied to the console (a PS5 package: a PS4 does not install it)</source>
         <translation>Copied to the console (a PS5 package: a PS4 does not install it)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1480"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1481"/>
         <source>Sent to the console</source>
         <translation>Sent to the console</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1503"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1504"/>
         <source>Sent; the console is installing it (see its notifications)</source>
         <translation>Sent; the console is installing it (see its notifications)</translation>
     </message>
@@ -5043,7 +5043,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/stream/account_id.cpp" line="108"/>
-        <location filename="../src/orbislink/stream/credentials.cpp" line="66"/>
+        <location filename="../src/orbislink/stream/credentials.cpp" line="67"/>
         <source>The PSN Account ID is missing.</source>
         <translation>The PSN Account ID is missing.</translation>
     </message>
@@ -5063,7 +5063,7 @@
         <translation>I do not recognise this Account ID. All three forms are accepted: the 16 hexadecimal digits, the decimal number, or the 12 base64 characters.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/stream/credentials.cpp" line="75"/>
+        <location filename="../src/orbislink/stream/credentials.cpp" line="76"/>
         <source>The Account ID is not valid: it must be the base64 value, 8 bytes long (for example &quot;AbCdEfGhIjK=&quot;).</source>
         <translation>The Account ID is not valid: it must be the base64 value, 8 bytes long (for example &quot;AbCdEfGhIjK=&quot;).</translation>
     </message>
@@ -5266,7 +5266,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="2483"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="419"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="420"/>
         <source>Firmware library overrides are not sent by this app.</source>
         <translation>Firmware library overrides are not sent by this app.</translation>
     </message>
