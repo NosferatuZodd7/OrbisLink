@@ -52,6 +52,15 @@ drop_altered() {
 		done
 }
 
+# The packages whose version is not in the lists, each with what the lists have.
+missing() {
+	local package offered
+	for package in "${packages[@]}"; do
+		offered="$(apt-cache madison "${package%%=*}" | awk '{ print $3 }' | sort -u)"
+		grep -Fxq -- "${package#*=}" <<< "$offered" || echo "$package (now: ${offered:-none})" | paste -sd ' '
+	done
+}
+
 finish() {
 	# apt's own files are not readable by the step that saves the cache.
 	sudo rm -rf "$folder/partial" "$folder/lock"
@@ -68,12 +77,22 @@ for attempt in 1 2 3; do
 		echo "::warning::The package mirror was too slow or failed; asking the next one."
 		sudo sed -i '1{$!d}' "$mirrors" # the last one stays
 	fi
-	if sudo timeout -k 10 "$limit" apt-get update \
-		&& drop_altered \
+	sudo timeout -k 10 "$limit" apt-get update || continue
+	if [ -n "$(missing)" ]; then
+		# apt goes on with old lists, or with none, when a mirror fails: only
+		# with every list fetched is it certain, and then no mirror has it.
+		sudo timeout -k 10 "$limit" apt-get update -o APT::Update::Error-Mode=any || continue
+		gone="$(missing)"
+		if [ -n "$gone" ]; then
+			echo "::error::Ubuntu no longer has these versions, so update scripts/ci-packages.sh: ${gone//$'\n'/, }" >&2
+			exit 1
+		fi
+	fi
+	if drop_altered \
 		&& sudo timeout -k 10 "$limit" "${install[@]}" --download-only "${packages[@]}"; then
 		sudo "${install[@]}" --no-download "${packages[@]}"
 		finish "Installed after asking the mirror."
 	fi
 done
-echo "::error::The packages could not be downloaded in $attempt attempts." >&2
+echo "::error::The mirrors failed or were too slow: the packages could not be downloaded in $attempt attempts." >&2
 exit 1

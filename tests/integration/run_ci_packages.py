@@ -164,7 +164,9 @@ def debs(mirror: Mirror) -> int:
 
 def main() -> None:
     wanted = make_repo()
-    first, second, third = Mirror(), Mirror(), Mirror()
+    first, second, third, down = Mirror(), Mirror(), Mirror(), Mirror()
+    down.shutdown()
+    down.server_close()
 
     environment = machine(first, second)
     code, _ = run(environment)
@@ -236,6 +238,31 @@ def main() -> None:
     code, took = run(environment)
     check(f"with only a slow mirror the step fails, after three tries ({took:.1f} s)",
           code != 0 and not installed() and 3 * LIMIT <= took < 6 * LIMIT)
+
+    # Ubuntu took one of the versions away and has a newer one.
+    name, version = sorted(wanted.items())[-1]
+    with open(REPO + "/Packages") as file:
+        entries = file.read().split("\n\n")
+    with open(REPO + "/Packages", "w") as file:
+        file.write("\n\n".join(entry for entry in entries if f"/{name}_{version}_all.deb" not in entry))
+    environment = machine(first, second)
+    code, took = run(environment)
+    says_gone = f"update scripts/ci-packages.sh: {name}={version} (now: {version}.1)"
+    check(f"a version that no longer exists is said so at once, with the one there is ({took:.1f} s)",
+          code != 0 and not installed() and says_gone in output and "asking the next one" not in output
+          and debs(first) + debs(second) == 0)
+
+    # The same words are never used while a list is missing, even where apt says that all went well.
+    environment = machine(first)
+    with open(ROOT + "/etc/apt/sources.list", "a") as file:
+        file.write(f"deb [trusted=yes] http://127.0.0.2:{down.server_port}/ ./\n")
+    with open(ROOT + "/apt.conf", "a") as file:
+        file.write('Acquire::Retries "0";\n')  # they would take longer than LIMIT
+    code, _ = run(environment)
+    check("a list that did not arrive is not taken for a version that no longer exists",
+          code != 0 and "no longer has" not in output and "mirrors failed" in output
+          and output.count("asking the next one") == 2)
+
     # Whatever the script starts has this folder in its environment.
     left = subprocess.run(f"grep -ls '{ROOT}' /proc/[0-9]*/environ", shell=True, capture_output=True, text=True).stdout
     check("no apt is left behind", not left)
