@@ -717,6 +717,13 @@ jobs:
             que tinha dentro. Ainda não foram experimentados numa consola: os
             atalhos, as pastas montadas, a PS5 e o GoldHEN.*
 
+            **Fixed in this build, full disk on this PC:** a download over
+            FTP whose last part does not fit on this PC's disk now fails and
+            says so, instead of passing for a complete file.
+            *(pt) Uma transferência por FTP cuja última parte não cabe no
+            disco deste PC passa a falhar, com aviso, em vez de parecer um
+            ficheiro completo.*
+
             **Experimental, on in this build:** sending a Remote Play
             registration to OrbisLink TV (console chip menu → *Send the
             registration to a TV… · Experimental*). Only on the local
@@ -733,10 +740,12 @@ jobs:
             without internet. *Choose a file from this PC…* sends one of
             yours instead, as it is, with no checksum the app knows. New in
             this build: when a NOVA already runs on the console, sent by
-            another PC or by OrbisLink TV, *Connect NOVA* does not send a
-            second one: it pairs by the 6-digit code that NOVA shows on the
-            console's screen (NOVA v0.1.0-dev.3 or newer). Tried on one PS4
-            with nexHEN 1.10 (build 75): connecting, pairing, restarting the
+            another PC or by OrbisLink TV, *Connect NOVA…*, or *Pair with
+            NOVA…* once the panel shows that one, does not send a second one:
+            it pairs by the 6-digit code that NOVA shows on the console's
+            screen (NOVA v0.1.0-dev.3 or newer). NOVA's `config.json` is now
+            replaced whole on the console, never left cut halfway.
+            Tried on one PS4 with nexHEN 1.10 (build 75): connecting, pairing, restarting the
             console and reconnecting (OrbisLink v1.4.5-dev.172, NOVA
             v0.1.0-dev.1), and updating to NOVA v0.1.0-dev.2 (OrbisLink
             v1.4.5-dev.173). Not yet tried: the code on the console's screen,
@@ -753,10 +762,12 @@ jobs:
             antes um teu, tal como está, sem soma de verificação que a app
             conheça. Novo nesta versão: quando já há uma NOVA a correr na
             consola, enviada por outro PC ou pelo OrbisLink TV, «Ligar a
-            NOVA» não envia uma segunda: emparelha pelo código de 6 dígitos
-            que a NOVA mostra no ecrã da consola (NOVA v0.1.0-dev.3 ou mais
-            recente). Experimentado numa PS4 com nexHEN 1.10 (build 75):
-            ligar, emparelhar, reiniciar a consola e voltar a ligar
+            NOVA…», ou «Emparelhar com a NOVA…» quando o painel já a mostra,
+            não envia uma segunda: emparelha pelo código de 6 dígitos que a
+            NOVA mostra no ecrã da consola (NOVA v0.1.0-dev.3 ou mais
+            recente). O `config.json` da NOVA passa a ser substituído
+            inteiro na consola e nunca fica cortado a meio.
+            Experimentado numa PS4 com nexHEN 1.10 (build 75): ligar, emparelhar, reiniciar a consola e voltar a ligar
             (OrbisLink v1.4.5-dev.172, NOVA v0.1.0-dev.1), e atualizar para a
             NOVA v0.1.0-dev.2 (OrbisLink v1.4.5-dev.173). Ainda não foram
             experimentados: o código no ecrã da consola, a PS5 e outros
