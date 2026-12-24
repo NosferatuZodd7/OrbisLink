@@ -452,7 +452,7 @@ void SharedFolders::relist()
 	for(const SharedItem &item : found)
 	{
 		Json one = Json::makeObject();
-		for(const auto &[key, value] : { std::make_pair("id", &item.id), std::make_pair("name", &item.name),
+		for(const auto [key, value] : { std::make_pair("id", &item.id), std::make_pair("name", &item.name),
 				std::make_pair("title", &item.title), std::make_pair("titleId", &item.titleId),
 				std::make_pair("version", &item.version), std::make_pair("platform", &item.platform),
 				std::make_pair("kind", &item.kind), std::make_pair("action", &item.action),
