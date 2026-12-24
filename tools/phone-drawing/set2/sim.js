@@ -60,12 +60,18 @@
 			way: away(type) ? 'app' : place === 'console' && !ps5 ? '' : more.ps5 && !ps5 ? '' : type === 'ps1' || type === 'ps2' ? 'convert' : 'install', why: more.ps5 && !ps5 ? 'onlyPs5' : '' }))
 			.sort((a, b) => a.title.split(':')[0].localeCompare(b.title.split(':')[0], 'pt', { numeric: true }) || (RANKS[a.type] || 0) - (RANKS[b.type] || 0));
 	}
+	// What each console has, by title ID and what it is: one truth for both lists, the sheet and what is refused.
+	const HAS = {
+		c1: ['CUSA00011/game', 'CUSA00014/game', 'CUSA00017/game', 'SLES00018/ps2', 'CUSA00022/game', 'CUSA00020/game', 'CUSA00020/update1.03', 'CUSA00025/game'],
+		c2: ['PPSA00000/game', 'CUSA00025/game', 'PPSA00023/game'], c3: [], c4: ['CUSA00000/game', 'CUSA00000/update1.08'], c5: [],
+	};
+	const keyOf = (x) => x.titleId + '/' + x.type + (x.type === 'update' ? x.version : x.type === 'addon' ? x.title : '');
 	// The consoles of set 2: two with the same name, one without a name, one that is off.
 	const UNITS = [
 		{ id: 'c1', type: 'ps4', name: 'Sala PS4', address: '192.0.2.10', on: true, firmware: '9.00', free: 212 * G, picked: true },
 		{ id: 'c2', type: 'ps5', name: 'Quarto PS5', address: '192.0.2.11', on: true, firmware: '7.61', picked: true },
-		{ id: 'c3', type: 'ps4', name: 'Sala PS4', address: '192.0.2.12', on: true, firmware: '9.00', why: 'space', short: 6.2 * G },
-		{ id: 'c4', type: 'ps4', name: '', address: '192.0.2.13', on: true, firmware: '11.00', free: 96 * G, installed: true },
+		{ id: 'c3', type: 'ps4', name: 'Sala PS4', address: '192.0.2.12', on: true, firmware: '9.00', free: 4 * G },
+		{ id: 'c4', type: 'ps4', name: '', address: '192.0.2.13', on: true, firmware: '11.00', free: 96 * G },
 		{ id: 'c5', type: 'ps5', name: 'Escritório PS5', address: '192.0.2.14', on: false, firmware: '', why: 'off' },
 	];
 	// Captures, newest first: day, time, game, place drawn, how many; a v is a video.
@@ -87,6 +93,8 @@
 		const GB = 1073741824, MB = 1048576;
 		// The console the page shows, those on pause, and what others did that was cleared.
 		let unitId = 'c1', held = new Set(), cleared = false, there = new Set();
+		const has = (id, x) => HAS[id].includes(keyOf(x)) || there.has(id + '/' + keyOf(x)), waits = (id, x) => queue.some((t) => t.key === keyOf(x) && (t.console || 'c1') === id);
+		const look = (place) => list(place, scene, here().type === 'ps5').map((x) => ({ ...x, installed: has(unitId, x), queued: waits(unitId, x) }));
 		const here = () => UNITS.find((one) => one.id === unitId);
 		const labels = { pending: 'Pending', sending: 'Sending', installing: 'Installing', completed: 'Done', error: 'Error', cancelled: 'Cancelled' };
 		const task = (title, titleId, state, total, done, install, message) => ({ id: 't' + (++seq), title, titleId, state, total, done, install, message: message || '', at: now() });
@@ -103,6 +111,7 @@
 			if (/^several/.test(name)) queue = [for_('c1', task('Jogo de Exemplo', 'CUSA00000', 'sending', 38.4 * GB, 14.2 * GB, true), { set: 's1' }), for_('c2', task('Jogo de Exemplo', 'CUSA00000', 'installing', 38.4 * GB, 31.1 * GB, true), { set: 's1' }), for_('c3', task('Vale dos Relógios', 'CUSA00022', 'pending', 25.1 * GB, 0, true), { paused: true })];
 			if (/^tv-send|^tv-lost/.test(name)) queue = [Object.assign(task('Jogo de Exemplo.pkg', '', 'sending', 4.7 * GB, 2.16 * GB, true), { fromPhone: true })];
 			if (name === 'convert') queue = [Object.assign(task('Cartas ao Farol', 'SLES00012', 'converting', 2.9 * GB, 1.68 * GB, true), { convert: true }), Object.assign(task('Névoa Baixa', 'SLES00015', 'pending', 612 * MB, 0, true), { convert: true })];
+			const NAMES = { 'Jogo de Exemplo': 'CUSA00000/game', 'Jogo de Exemplo — Update 1.08': 'CUSA00000/update1.08', 'Vale dos Relógios': 'CUSA00022/game', 'Cartas ao Farol': 'SLES00012/ps2', 'Névoa Baixa': 'SLES00015/ps1' }; for (const t of queue) t.key = NAMES[t.title];
 			if (name === 'convert') history = [task('Torneio de Berlindes', 'CUSA00020', 'completed', 3.4 * GB, 3.4 * GB, true)];
 			if (name === 'fetching') queue = [Object.assign(task('Cartas ao Farol', 'SLES00012', 'fetching', 109 * MB, 14 * MB, true), { convert: true, disc: 2.9 * GB })];
 			if (name === 'installing') queue = [task('Outro Jogo de Exemplo', 'PPSA00000', 'installing', 61 * GB, 40 * GB, true)];
@@ -120,7 +129,7 @@
 				active.done = Math.min(active.total, active.done + s * (active.state === 'installing' ? 300 * MB : active.state !== 'sending' ? active.speed : active.speed));
 				if (active.done >= active.total && active.state === 'fetching') { Object.assign(active, { state: 'converting', total: active.disc, done: 0 }); }
 				else if (active.done >= active.total && active.install && active.state !== 'installing') { active.state = active.state === 'converting' ? 'sending' : 'installing'; active.done = 0; }
-				else if (active.done >= active.total) { active.state = 'completed'; if (active.install && active.titleId) there.add(active.titleId); queue.splice(queue.indexOf(active), 1); history.unshift(active); }
+				else if (active.done >= active.total) { active.state = 'completed'; if (active.install && active.key) there.add((active.console || 'c1') + '/' + active.key); queue.splice(queue.indexOf(active), 1); history.unshift(active); }
 			}
 		}
 		function row(x) {
@@ -138,7 +147,7 @@
 				services: { remotePlay: { state: svc[0], hint: '' }, ftp: { state: svc[1], hint: '' }, installer: { state: svc[2], hint: svc[2] === 'unavailable' ? 'The installer does not answer' : '' } },
 				consoles: /^login|none/.test(scene) ? [] : UNITS.map((one) => ({ ...one, paused: held.has(one.id) })), canUseFtp: on, queuePaused: paused, pauseReason: paused ? 'Paused from this phone' : '', waitingForInstaller: false, uploadDirectory: '/data/pkg/', statusMessage: '', queue: queue.map(row), history: history.map(row) },
 				server: { kind: /^tv/.test(scene) ? 'tv' : 'pc' }, captures: { allowed: !/caps?-off/.test(scene), device: 'Telemóvel da sala', rev: 1 }, others: OTHERS[scene] && { ...OTHERS[scene](), jobs: OTHERS[scene]().jobs.filter((job) => !cleared || ['running', 'silent'].includes(job.state)) },
-				library: { folders: /empty/.test(scene) ? 0 : 2, rev: { pc: 1 + there.size, console: 1 + there.size }, emulator: !/first|fetching/.test(scene), counts: { pc: list('pc', scene, here().type === 'ps5').length, console: list('console', scene, here().type === 'ps5').length } },
+				library: { folders: /empty/.test(scene) ? 0 : 2, rev: { pc: [...there, ...queue.map((t) => (t.console || 'c1') + t.key)].join(), console: [...there, ...queue.map((t) => (t.console || 'c1') + t.key)].join() }, emulator: !/first|fetching/.test(scene), counts: { pc: list('pc', scene, here().type === 'ps5').length, console: list('console', scene, here().type === 'ps5').length } },
 				uploads: uploads.slice(), maxUploadBytes: 64 * GB, expiresIn: 3600 };
 		}
 		// -> { status, data }
@@ -155,17 +164,32 @@
 			if (p === '/api/session') return { status: 200, data: { csrf: 'example' } };
 			if (p === '/api/logout') { paired = false; return { status: 200, data: {} }; }
 			if (p === '/api/state') return { status: 200, data: state() };
-			if (p === '/api/library') return { status: 200, data: { items: list(new URLSearchParams(path.split('?')[1]).get('place'), scene, here().type === 'ps5').map((x) => ({ ...x, installed: x.installed || there.has(x.titleId) })) } };
+			if (p === '/api/library') return { status: 200, data: { items: look(new URLSearchParams(path.split('?')[1]).get('place')) } };
 			if (p === '/api/captures') return { status: 200, data: { items: captures(scene, here().type === 'ps5') } };
-			if (p === '/api/library/check') return { status: 200, data: { consoles: UNITS } };
-			if (p === '/api/library/install' && scene === 'other-same' && !body.answers.same) { const it = list(body.place, scene, here().type === 'ps5').find((x) => x.id === body.ids[0]); return { status: 409, data: { ask: { id: 'same', kind: 'other', item: it.id, other: { id: 'x', console: 'c1', title: it.title, op: 'install', state: 'running', percent: 64, from: 'Tv' } } } }; }
+			if (p === '/api/library/check') {
+				const picked = ['pc', 'console'].flatMap((place) => list(place, scene, here().type === 'ps5')).filter((x) => body.ids.includes(x.id));
+				return { status: 200, data: { consoles: UNITS.map((u) => {
+					const left = picked.filter((x) => !has(u.id, x) && !waits(u.id, x)), size = left.reduce((sum, x) => sum + x.bytes, 0);
+					const why = u.why || (picked.some((x) => /^PPSA/.test(x.titleId)) && u.type !== 'ps5' ? 'type' : !left.length ? picked.every((x) => has(u.id, x)) ? 'installed' : 'queued' : u.free && size > u.free ? 'space' : '');
+					return { ...u, why, short: why === 'space' ? size - u.free : 0, part: !why && left.length < picked.length, picked: !why && u.id === unitId };
+				}) } };
+			}
+			if (p === '/api/library/install' && !body.answers.same) {
+				const its = look(body.place).filter((x) => body.ids.includes(x.id)), busy = OTHERS[scene] ? OTHERS[scene]().jobs.filter((j) => j.state === 'running' && (body.consoles || [unitId]).includes(j.console)) : [], both = busy.find((j) => its.some((x) => x.title === j.title));
+				if (both) return { status: 409, data: { ask: { id: 'same', kind: 'other', item: its.find((x) => x.title === both.title).id, other: both } } };
+			}
+			if (p === '/api/library/install' && scene === 'other-same' && !body.answers.same) { const it = look(body.place).find((x) => x.id === body.ids[0]); return { status: 409, data: { ask: { id: 'same', kind: 'other', item: it.id, other: { id: 'x', console: 'c1', title: it.title, op: 'install', state: 'running', percent: 64, from: 'Tv' } } } }; }
 			if (p === '/api/library/install') {
-				const all = list(body.place, scene, here().type === 'ps5'), picked = body.ids.map((id) => all.find((x) => x.id === id)).filter(Boolean), made = picked.find((x) => x.titleId === 'SLES00012');
+				const all = look(body.place), asked = body.ids.map((id) => all.find((x) => x.id === id)).filter(Boolean);
+				// Whatever the page offers: what a console has, or has coming, is not sent to it again.
+				const goes = (body.consoles && body.consoles.length ? body.consoles : [body.console]).map((id) => [id, asked.filter((x) => !has(id, x) && !waits(id, x))]).filter(([id, left]) => left.length && UNITS.find((u) => u.id === id).on && scene !== 'offline');
+				if (!goes.length) return { status: 409, data: { error: scene === 'offline' || !here().on ? 'The console is off or not on the network.' : asked.some((x) => waits(body.console, x)) ? 'already in the queue' : 'already installed on that console' } };
+				const picked = goes.flatMap(([, left]) => left), made = picked.find((x) => x.titleId === 'SLES00012');
 				if (made && !body.answers['converted:' + made.id]) return { status: 409, data: { ask: { id: 'converted:' + made.id, kind: 'converted', item: made.id, first: 'reuse' } } };
-				const to = body.consoles && body.consoles.length > 1 ? body.consoles : [body.consoles ? body.consoles[0] : queue.some((x) => x.console) || body.console !== 'c1' ? body.console : undefined], set = to.length > 1 ? 's' + (++seq) : undefined;
-				if (to[0]) queue.forEach((x) => { x.console = x.console || 'c1'; });
-				for (const console of to) picked.forEach((x) => queue.push(Object.assign(task(x.title, x.titleId, body.place === 'console' ? 'installing' : 'pending', x.bytes, 0, true), { convert: x.way === 'convert' && body.answers['converted:' + x.id] !== 'reuse', console, set })));
-				return { status: 202, data: { queued: picked.length * to.length } };
+				const plain = goes.length === 1 && goes[0][0] === 'c1' && !queue.some((x) => x.console), set = goes.length > 1 ? 's' + (++seq) : undefined;
+				if (!plain) queue.forEach((x) => { x.console = x.console || 'c1'; });
+				for (const [id, left] of goes) left.forEach((x) => queue.push(Object.assign(task(x.title, x.titleId, body.place === 'console' ? 'installing' : 'pending', x.bytes, 0, true), { convert: x.way === 'convert' && body.answers['converted:' + x.id] !== 'reuse', console: plain ? undefined : id, set, key: keyOf(x) })));
+				return { status: 202, data: { queued: picked.length } };
 			}
 			if (p === '/api/console') { unitId = body.id; return { status: 200, data: {} }; }
 			if (p === '/api/others') { cleared = true; return { status: 200, data: {} }; }

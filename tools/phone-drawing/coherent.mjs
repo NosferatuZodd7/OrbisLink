@@ -1,0 +1,43 @@
+// node coherent.mjs <the page in one file> [situations]: what the page offers agrees with what the PC says. In every situation
+// each game is opened: nothing installed, in the queue or older than what is there has a circle or a button; no sheet says that
+// it is all there and also offers it; what is installed goes once, and the PC refuses it when asked again.
+import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
+const { chromium } = createRequire('/opt/')('playwright');
+const file = path.resolve(process.argv[2]), held = path.join(path.dirname(file), '.coherent-' + process.pid + '.html');
+fs.writeFileSync(held, '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>body{margin:0;background:#fff;color:#000;font:14px/1.5 system-ui}</style></head><body>' + fs.readFileSync(file, 'utf8') + '</body></html>');
+const browser = await chromium.launch(), context = await browser.newContext({ viewport: { width: 390, height: 740 }, isMobile: true, hasTouch: true, locale: 'pt-PT', reducedMotion: 'reduce' });
+let faults = 0, seen = 0; const fault = (...what) => { ++faults; console.log(...what); };
+async function walk(scene, place, unit) {
+	const p = await context.newPage(), where = [scene, unit, place].filter(Boolean).join(' '); p.setDefaultTimeout(4000); p.on('pageerror', (e) => fault('error', where, e.message));
+	await p.goto(pathToFileURL(held) + '#' + scene); await p.waitForTimeout(500);
+	const wait = (ms) => p.waitForTimeout(ms);
+	if (unit) { await p.evaluate((id) => demoSim.api('POST', '/api/console', { id }), unit); await wait(1200); }
+	await p.evaluate(() => document.getElementById('tab-0').click()); await wait(500);
+	const list = await p.evaluate((of) => demoSim.api('GET', '/api/library?place=' + of).data.items, place);
+	if (place === 'console') { await p.evaluate(() => document.getElementById('list-name').click()); await wait(500); await p.evaluate(() => { const box = [...document.querySelectorAll('#which-list input')].find((b) => b.value === 'console'); if (box) box.click(); }); await wait(700); }
+	const names = [...new Set(await p.evaluate(() => [...document.querySelectorAll('#games .title')].map((n) => n.textContent)))]; let gone = 0;
+	for (const name of names) {
+		++seen; const open = () => p.evaluate((t) => { const row = [...document.querySelectorAll('#games .title')].find((n) => n.textContent === t); if (row) row.closest('button').click(); }, name);
+		await open(); await wait(30);
+		const sheet = () => p.evaluate(() => { const show = (id) => document.getElementById(id).checkVisibility(); return { open: document.getElementById('game').open, go: show('game-go') && !document.getElementById('game-go').disabled, any: show('game-go'), say: document.getElementById('game-say').textContent, facts: document.getElementById('game-facts').textContent, first: document.getElementById('game-first').textContent, parts: [...document.querySelectorAll('#game-list .part')].map((n) => ({ text: n.textContent, box: !!n.querySelector('input'), on: !!n.querySelector('input:checked') })) }; });
+		const now = await sheet(); if (!now.open) { fault('does not open', where, name); continue; }
+		for (const part of now.parts) if (part.box && /Instalado|Na fila|mais recente/.test(part.text)) fault('offers what is there', where, name, part.text);
+		if (/Já está/.test(now.say) && (now.any || /para instalar/.test(now.facts))) fault('says it is there and offers it', where, name, JSON.stringify(now));
+		if (!now.parts.length && now.any && list.some((x) => x.title === name && (x.installed || x.queued))) fault('one alone, there and offered', where, name);
+		if (now.go && gone < 3) { // it goes, once
+			++gone; await p.evaluate(() => { document.getElementById('game').since = -1e4; document.getElementById('game-go').click(); }); await wait(250);
+			for (let i = 0; i < 3 && await p.evaluate(() => document.getElementById('ask').open); ++i) { await p.evaluate(() => { const other = document.getElementById('ask-choices').querySelector('input'); document.getElementById('ask').since = -1e4; document.getElementById(other ? 'ask-go' : 'ask-no').click(); }); await wait(250); }
+			await p.evaluate(() => document.getElementById('tab-0').click()); await wait(1300); await open(); await wait(60);
+			const then = await sheet(); if (then.open && then.go) fault('can be sent twice', where, name, JSON.stringify(then));
+		}
+		await p.evaluate(() => { if (document.getElementById('game').open) document.getElementById('game').close(); });
+	}
+	const twice = await p.evaluate((of) => { // whatever a page may ask
+		const api = demoSim.api, all = api('GET', '/api/library?place=' + of).data.items, here = api('GET', '/api/state').data.app.console.id, out = [];
+		for (const x of all) if (x.installed || x.queued) { const a = api('POST', '/api/library/install', { place: of, console: here, ids: [x.id], answers: { same: 'go', ['converted:' + x.id]: 'again' } }); if (a.status === 202) out.push(x.title + ' ' + x.type); }
+		return out; }, place);
+	if (twice.length) fault('the PC takes it again', where, twice.join(', ')); await p.close();
+}
+const jobs = (process.argv[3] || 'busy,convert,several,other,cap-ps5,tv,offline').split(',').flatMap((s) => s === 'tv' ? [[s, 'console']] : [[s, 'pc'], [s, 'console']]).concat(process.argv[3] ? [] : [['busy', 'pc', 'c2'], ['busy', 'pc', 'c4'], ['several', 'pc', 'c3'], ['several', 'pc', 'c5']]);
+await Promise.all(Array.from({ length: 5 }, async () => { for (let one; (one = jobs.shift());) await walk(...one).catch((e) => fault('stopped', one.join(' '), e.message.split('\n')[0])); }));
+console.log(seen + ' games opened, ' + faults + ' faults'); await browser.close(); fs.unlinkSync(held); process.exit(faults ? 1 : 0);
