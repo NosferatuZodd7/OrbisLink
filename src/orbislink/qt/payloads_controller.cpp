@@ -590,13 +590,11 @@ void PayloadsController::setAutoStart(const QString &path, bool on)
 							: ftp.removeFile(remote + ".auto_start");
 			else
 			{
-				std::string text;
-				readRemoteText(ftp, copy.configPath, &text, nullptr);
-				const std::string changed = copy.autoStart == AutoStart::List
-					? autoloadSet(text, nameOf(remote), on)
-					: pluginSet(text, remote, on);
-				if(changed != text)
-					result = writeRemoteText(ftp, copy.configPath, changed);
+				ftp.makeDirectory(parentOf(copy.configPath));
+				result = ftp.editText(copy.configPath, [&](const std::string &text) {
+					return copy.autoStart == AutoStart::List ? autoloadSet(text, nameOf(remote), on)
+															 : pluginSet(text, remote, on);
+				});
 			}
 			if(result.ok)
 				return QString();
@@ -628,10 +626,14 @@ void PayloadsController::download(const QString &path)
 void PayloadsController::loadText(const QString &path)
 {
 	const std::string remote = path.toStdString();
-	run(tr("Reading %1…").arg(QFileInfo(path).fileName()), [this, path, remote](FtpClient &ftp, bool *) {
+	run(tr("Reading %1…").arg(QFileInfo(path).fileName()), [this, path, remote](FtpClient &ftp, bool *error) {
 		std::string text;
-		bool exists = false;
-		readRemoteText(ftp, remote, &text, &exists);
+		const FtpResult read = ftp.readText(remote, &text);
+		if(!read.ok)
+		{
+			*error = true;
+			return tr("Could not read %1: %2").arg(QFileInfo(path).fileName(), translateMessage(read.message));
+		}
 		// A missing file opens empty: saving makes it.
 		const QString content = QString::fromUtf8(text.data(), static_cast<int>(text.size()));
 		QMetaObject::invokeMethod(this, [this, path, content]() { emit textLoaded(path, content, QString()); },

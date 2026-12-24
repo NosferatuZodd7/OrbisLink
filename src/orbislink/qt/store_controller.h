@@ -145,7 +145,8 @@ public:
 	// (replacing the one there, which is kept aside); a package is
 	// downloaded to this PC, checked against its MD5 when the store has
 	// one, and queued to install on the console in use.
-	Q_INVOKABLE void install(const QString &titleId, const QString &storeUrl = QString());
+	// Not `confirmed`, an app folder over one that is there is asked first (updateAsked).
+	Q_INVOKABLE void install(const QString &titleId, const QString &storeUrl = QString(), bool confirmed = false);
 	// Takes the app away from the PS5 (its saves stay). Does nothing unless
 	// `confirmed`: the window asks first (ConfirmDialog).
 	Q_INVOKABLE void uninstall(const QString &titleId, bool confirmed);
@@ -176,7 +177,7 @@ public:
 	Q_INVOKABLE void setLocalFolder(const QUrl &folder);
 	Q_INVOKABLE QUrl localFolderUrl() const;
 	// `path`: a path of this PC, or a file: URL.
-	Q_INVOKABLE void installLocal(const QString &path);
+	Q_INVOKABLE void installLocal(const QString &path, bool confirmed = false);
 
 signals:
 	void appsChanged();
@@ -192,6 +193,9 @@ signals:
 	void countsChanged();
 	// The outcome of an install or a removal, for a notice.
 	void finished(const QString &message, bool error);
+	// An app folder is about to take the place of one: { titleId, name, and
+	// store or path }, to install with `confirmed`.
+	void updateAsked(const QVariantMap &app);
 	// Whether the store asked for was added, and what was found there.
 	void storeAdded(bool ok, const QString &message);
 

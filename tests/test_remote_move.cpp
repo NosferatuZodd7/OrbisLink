@@ -718,4 +718,42 @@ ORBISLINK_TEST(a_folder_moved_to_another_disk_leaves_what_its_links_lead_to)
 	std::filesystem::remove_all(kScratch, ignored);
 }
 
+// A list on the console is read, changed and written back: written from a read
+// that failed, it would keep the new line and lose all the others.
+ORBISLINK_TEST(a_list_that_could_not_be_read_is_not_written)
+{
+	Rig rig(false);
+	const std::string list = "/data/ps5_autoloader/autoload.txt";
+	const auto add = [&rig, &list]() {
+		return rig.ftp->editText(list, [](const std::string &text) { return text + "new.elf\n"; }).ok;
+	};
+	// Not there, nor its folder's folder: an empty one to start from.
+	std::string text = "x";
+	CHECK(rig.ftp->readText(list, &text).ok);
+	CHECK_EQ(text, std::string());
+	rig.server.makeFolder("/data/ps5_autoloader");
+	CHECK(add());
+	CHECK_EQ(rig.server.file(list), std::string("new.elf\n"));
+
+	const std::string mine = "first.elf\n!2000\nsecond.elf\n";
+	for(const std::string answer : { "451 read error", "550 Permission denied", "cut" })
+	{
+		rig.server.putFile(list, mine);
+		test::FakeFtpServer::Faults faults;
+		faults.brokenRead = answer != "cut";
+		faults.cutRead = answer == "cut";
+		faults.readRefusal = answer;
+		rig.server.setFaults(faults);
+		CHECK(!add());
+		CHECK(!rig.ftp->readText(list, &text).ok);
+		CHECK_EQ(rig.server.file(list), mine);
+	}
+	rig.server.setFaults({});
+	CHECK(add());
+	CHECK_EQ(rig.server.file(list), mine + "new.elf\n");
+	const size_t written = rig.server.count("STOR");
+	CHECK(rig.ftp->editText(list, [](const std::string &same) { return same; }).ok);
+	CHECK_EQ(rig.server.count("STOR"), written);
+}
+
 TEST_MAIN()

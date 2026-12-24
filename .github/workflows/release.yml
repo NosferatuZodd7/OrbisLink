@@ -689,6 +689,34 @@ jobs:
             something goes wrong, the **Stable** channel goes back to the
             latest final version once it is newer than this one.
 
+            **Fixed in this build, files that could be lost:**
+            - Homebrew store, PS5: updating an app keeps every earlier copy
+              of its folder, and removing one moves its folder aside, as it
+              may have files of yours. The app says where each folder is, in
+              `/data/orbislink`: they take up room until you delete them. An
+              update asks you to close the app on the console first, and
+              replaces nothing if its folder changed meanwhile.
+            - PS5: when the console's list of payloads that start by
+              themselves, or etaHEN's list of cheats, cannot be read, it is
+              left as it is. It was written again with only the new entry.
+            - Saves: the console's own save, moved aside while a copy is put
+              back, is no longer deleted by the next try when the first was
+              cut halfway. It goes back to its place.
+            Tried with simulated consoles, not yet on a real one.
+            *(pt) Ficheiros que se podiam perder. Loja homebrew, na PS5:
+            atualizar uma app guarda todas as cópias anteriores da pasta, e
+            remover uma app põe a pasta dela à parte, porque pode ter
+            ficheiros teus. A app diz onde fica cada pasta, em
+            /data/orbislink: ocupam espaço até as apagares. Uma atualização
+            pede-te primeiro que feches a app na consola, e não substitui
+            nada se a pasta mudar entretanto. Quando não é possível ler a
+            lista de payloads que arrancam sozinhos, ou a lista de cheats do
+            etaHEN, a lista fica como está. Antes era escrita outra vez só
+            com a entrada nova. Saves: o save da consola, posto à parte
+            enquanto se repõe uma cópia, já não é apagado pela tentativa
+            seguinte quando a primeira é cortada a meio. Volta ao lugar dele.
+            Experimentado com consolas simuladas, ainda não numa real.*
+
             **Fixed in this build, links on the console:** deleting a folder
             over FTP, moving it to another drive, or updating or removing a
             homebrew app no longer touches what a link inside it leads to,

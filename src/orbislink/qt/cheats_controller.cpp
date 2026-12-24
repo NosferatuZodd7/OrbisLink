@@ -581,13 +581,18 @@ void CheatsController::installCheat(const QString &key)
 			if(context.ps5)
 			{
 				// etaHEN knows only the files its list names.
-				const std::string list = cheats::etaHenList(listing.item.format);
-				std::string text;
-				readRemote(ftp, list, &text);
-				const std::string changed = cheats::etaHenListAdd(text, name,
-					listing.item.game.empty() ? context.title : listing.item.game);
-				if(changed != text)
-					writeRemote(ftp, list, changed);
+				const FtpResult listed = ftp.editText(cheats::etaHenList(listing.item.format),
+					[&](const std::string &text) {
+						return cheats::etaHenListAdd(text, name,
+							listing.item.game.empty() ? context.title : listing.item.game);
+					});
+				if(!listed.ok)
+				{
+					*error = true;
+					return tr("%1 is on the console, but etaHEN's list of cheats could not be changed, so etaHEN "
+							  "does not show it yet: %2. Send it again.")
+						.arg(toQ(name), translateMessage(listed.message));
+				}
 				return tr("%1 is on the console. etaHEN loads it the next time it starts, or after “Reload "
 						  "cheats” in its toolbox.")
 					.arg(toQ(name));
