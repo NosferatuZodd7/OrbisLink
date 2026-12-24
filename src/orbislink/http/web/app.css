@@ -305,9 +305,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .pair { display: flex; gap: 10px; }
 .pair .primary { flex: 1; min-width: 0; }
 .pair .button { min-height: 54px; border-radius: 27px; }
-.pair #several { flex: none; width: 54px; padding: 0; }
-#game-several { flex: none; width: 54px; padding: 0; }
-#several .chev, #game-several .chev { width: 26px; height: 26px; stroke: #0B0919; stroke-width: 2.6; }
+.ways { display: grid; gap: 10px; }
 #pickers { display: grid; justify-items: start; gap: 4px; padding-top: 24px; }
 #pickers .plain { padding: 0; }
 /* What the PC refused, or took. The dock grows for it, so that it covers nothing: the list ends above. */
@@ -420,3 +418,12 @@ html:has(dialog[open]) { overflow: hidden; }
 h1, h2, h3 { color: inherit; }
 .keys .round, .button { touch-action: manipulation; }
 .tabs { overflow: hidden; }
+/* Nothing of the page before there is a console to speak of. */
+#join { padding: 26px 0 18px; }
+#join h2 { font-size: 24px; line-height: 1.2; }
+#join p { margin: 6px 0 18px; }
+.unchosen .head, .unchosen .panel, .unchosen .dock, .unchosen .now, .unchosen .services { display: none; }
+#where form { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; }
+#where-list { overflow: auto; overscroll-behavior: contain; min-height: 0; align-content: start; }
+#where-list .over { margin: 10px 0 0; font-size: 15px; font-weight: 600; color: var(--soft); }
+.consoles .yes { color: var(--ok); }

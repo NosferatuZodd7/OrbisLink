@@ -50,7 +50,7 @@
 		waiting: ['À espera', 'Waiting'], arrived: ['Chegou ao PC', 'On the PC'], arrivedAs: ['Chegou ao PC como {n}', 'On the PC as {n}'], goesNext: ['Vai a seguir ao envio que está a decorrer.', 'It goes after the upload under way.'], andMore: ['{name}, mais {n} à espera', '{name}, {n} more waiting'],
 		allCaptures: ['Todas as capturas', 'All captures'],
 		and: ['e', 'and'], olderOnes: ['Versões anteriores', 'Earlier versions'], every: ['Todos', 'All'], none: ['Nenhum', 'None'], pick: ['Escolher', 'Choose'],
-		toGo: ['{n} para instalar', '{n} to install'], nothingPicked: ['Nada escolhido', 'Nothing chosen'], allThere: ['Já está tudo nesta consola.', 'It is all on this console.'], allQueued: ['Já está na fila.', 'Already in the queue.'], queuedNow: ['Na fila', 'In the queue'], newerThere: ['A consola tem uma mais recente', 'The console has a newer one'], pickOne: ['Escolhe uma consola', 'Choose a console'], onAnother: ['Instalar noutra consola', 'Install on another console'], onlyMissing: ['Envia só o que falta', 'Sends only what is missing'], thereAlready: ['Já instalado', 'Already installed'],
+		toGo: ['{n} para instalar', '{n} to install'], nothingPicked: ['Nada escolhido', 'Nothing chosen'], allThere: ['Já está tudo nesta consola.', 'It is all on this console.'], allQueued: ['Já está na fila.', 'Already in the queue.'], queuedNow: ['Na fila', 'In the queue'], newerThere: ['A consola tem uma mais recente', 'The console has a newer one'], pickOne: ['Escolhe as consolas', 'Choose the consoles'], onAnother: ['Instalar noutra consola', 'Install on another console'], onlyMissing: ['Envia só o que falta', 'Sends only what is missing'], thereAlready: ['Já instalado', 'Already installed'],
 		gameNotOnPc: ['O jogo não está nas pastas do PC.', 'The game is not in the folders on the PC.'], gameNotOnConsole: ['O pacote do jogo não está na consola.', 'The package of the game is not on the console.'], gameFirst: ['Instala primeiro o jogo.', 'Install the game first.'],
 		whatToSee: ['O que queres ver?', 'What do you want to see?'], byFtp: ['Copiar', 'Copy'],
 		library: ['Biblioteca', 'Library'], onThisPc: ['No PC', 'On the PC'], onConsole: ['Na consola', 'On the console'],
@@ -81,7 +81,7 @@
 		needsPc: ['As pastas do PC e a conversão de discos estão na página do PC, com ele ligado.', 'The folders on the PC and converting discs are in the page of the PC, while it is on.'],
 		stopped: ['O envio parou e nada foi instalado. Quando a TV voltar, envia o ficheiro outra vez.', 'Sending stopped and nothing was installed. When the TV is back, send the file again.'],
 		linkedPc: ['Ligado ao PC', 'Linked to the PC'], linkedTv: ['Ligado à TV', 'Linked to the TV'], unlinkedPc: ['PC sem resposta', 'PC not answering'], unlinkedTv: ['TV sem resposta', 'TV not answering'],
-		noName: ['Consola sem nome', 'Unnamed console'], whichTitle: ['Que consola queres ver?', 'Which console do you want to see?'], whichMore: ['Mudar de consola não mexe no que já está na fila.', 'Changing console leaves the queue as it is.'],
+		noName: ['Consola sem nome', 'Unnamed console'], whichTitle: ['A que consola te queres ligar?', 'Which console do you want to connect to?'], whichLater: ['Podes mudar depois, tocando no nome dela.', 'You can change later: tap its name.'], linkedHere: ['Ligado agora', 'Connected now'], notNow: ['Agora não dá', 'Not possible now'], whichMore: ['Mudar de consola não mexe no que já está na fila.', 'Changing console leaves the queue as it is.'],
 		answers: ['Responde', 'Answers'], isOff: ['Desligada', 'Off'], jobs: ['{n} na fila', '{n} in the queue'],
 		captures: ['Capturas', 'Captures'], everything: ['Tudo', 'All'], photos: ['Imagens', 'Pictures'], videos: ['Vídeos', 'Videos'], reread: ['Ler a consola outra vez', 'Read the console again'],
 		today: ['Hoje', 'Today'], yesterday: ['Ontem', 'Yesterday'], noGame: ['Outras', 'Others'], photo: ['Imagem', 'Picture'], video: ['Vídeo', 'Video'],
@@ -105,7 +105,7 @@
 		unsureFtp: ['{n}: o FTP não responde, não se sabe o que outros aparelhos lá fazem.', '{n}: FTP does not answer, so what other devices do there is not known.'],
 		askSameTv: ['A TV já está a instalar este jogo', 'The TV is already installing this game'], askSameMore: ['Na {n}. Se o instalares também daqui, um dos dois pode falhar.', 'On {n}. If you install it from here too, one of the two may fail.'],
 		letItEnd: ['Deixar a TV acabar', 'Let the TV finish'], anyway: ['Instalar na mesma', 'Install anyway'],
-		chooseConsoles: ['Escolher consolas', 'Choose consoles'], whereTitle: ['Instalar em que consolas?', 'Install on which consoles?'], installOnN: ['Instalar em {n} consolas', 'Install on {n} consoles'], packages: ['{n} pacotes', '{n} packages'], firmware: ['firmware {n}', 'firmware {n}'],
+		chooseConsoles: ['Instalar em várias consolas', 'Install on several consoles'], whereStays: ['Continuas ligado à {n}.', 'You stay connected to {n}.'], whereTitle: ['Instalar em que consolas?', 'Install on which consoles?'], installOnN: ['Instalar em {n} consolas', 'Install on {n} consoles'], packages: ['{n} pacotes', '{n} packages'], firmware: ['firmware {n}', 'firmware {n}'],
 		free: ['{n} livres', '{n} free'], freeUnknown: ['Espaço: não se sabe', 'Space: not known'], installerReady: ['Instalador pronto', 'Installer ready'], lacks: ['Não cabe: faltam {n}', 'It does not fit: {n} short'], installerNo: ['O instalador não responde', 'The installer does not answer'], gameThere: ['Instalado: pode ter de ser apagado', 'Installed: may have to be deleted'], inPause: ['Em pausa', 'Paused'],
 		failed: ['Falhou: {n}', 'Failed: {n}'], connectionLost: ['Falhou: perdeu-se a ligação', 'Failed: connection lost'], tooLarge: ['Maior do que o limite do PC ({n})', 'Larger than the limit on the PC ({n})'],
 	};
@@ -904,7 +904,8 @@
 		const lost = misses > 1, none = !(app.console || {}).name && !(app.console || {}).address;
 		const working = queue.filter((t) => t.active), converting = working.length > 0 && working.every((t) => t.convert && ['fetching', 'converting'].includes(t.state));
 		let key, view, more = '';
-		if (upload && !(lost && still() >= STILL)) { key = upload.percent < 100 || crowd ? 'sayUpload' : 'saySaving'; view = { kind: 'upload', percent: upload.percent, id: upload }; more = soon ? say('andMore', { name: upload.name, n: soon }) : upload.name; }
+		if ($('app').classList.contains('unchosen') && !lost) { key = 'sayNone'; view = { kind: 'none' }; } // nothing is told of a console before one is chosen
+		else if (upload && !(lost && still() >= STILL)) { key = upload.percent < 100 || crowd ? 'sayUpload' : 'saySaving'; view = { kind: 'upload', percent: upload.percent, id: upload }; more = soon ? say('andMore', { name: upload.name, n: soon }) : upload.name; }
 		else if (flash === 'refused') { key = 'sayRefused'; view = { kind: 'refused' }; }
 		else if (flash === 'arrived') { key = 'arrived'; view = { kind: 'done' }; }
 		else if (lost) { key = 'sayLost'; more = say('sayLostMore'); view = { kind: 'lost' }; }
@@ -1047,8 +1048,11 @@
 			node.title = own(service.hint);
 			put(node.lastElementChild, say(service.state in WORDS ? service.state : 'unknown'));
 		}
+		// Several consoles and none chosen: that comes first, and nobody chooses for the person.
+		const join = units().length > 1 && !unit.id; $('join').hidden = !join; $('app').classList.toggle('unchosen', join);
+		if (join) { drawJoin(); now(); return; }
 		if (tab < 0) openTab(queue.length ? 1 : 0);
-		for (const button of document.querySelectorAll('.which')) { button.disabled = units().length < 2; button.lastElementChild.style.display = button.disabled ? 'none' : ''; }
+		for (const button of document.querySelectorAll('.which')) { button.disabled = units().length < 2 || !unit.id; button.lastElementChild.style.display = button.disabled ? 'none' : ''; }
 		readShelf();
 		fillList($('queue'), null, queue.filter((t) => scope === 'all' || !t.console || t.console === unit.id), makeTask, updateTask);
 		if (had >= 0 && queue.length > had && tab === 1) { const row = $('queue').children[had]; had = -1; if (row) row.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
@@ -1373,7 +1377,7 @@
 	for (const node of document.querySelectorAll('dialog.ask')) node.addEventListener('click', (event) => { if (performance.now() - node.since < 450) { event.preventDefault(); event.stopPropagation(); } else if (event.target === node || event.target.matches('.leave')) node.close(); }, true); // or its own button: not by sending the form, which a page inside another may not do
 	function choose(title, more, rows, then) {
 		put($('which-title'), title); put($('which-more'), more); $('which-more').hidden = !more;
-		for (const row of rows) row.box.addEventListener('click', () => { $('which').close(); then(row.box.value); });
+		for (const row of rows) if (row.box) row.box.addEventListener('click', () => { $('which').close(); then(row.box.value); });
 		$('which-list').replaceChildren(...rows); pop($('which'));
 	}
 	// The rows of both sheets: the console, what is known of it, and a circle only where it can be chosen.
@@ -1381,27 +1385,37 @@
 		const row = el(why && kind === 'checkbox' ? 'div' : 'label', 'choice' + (why && kind === 'checkbox' ? ' no' : '')), words = el('span'), meta = el('span', 'task-meta'), more = el('span', 'task-meta');
 		const name = el('span', 'named'); name.append(el('b', 'title', one.name || say('noName')), el('span', 'soft', one.address));
 		if (kind === 'radio') meta.append(...spans([unitType(one)]), ...facts, ...spans([why], 'why'));
-		else { meta.append(...spans([unitType(one) + (one.firmware ? ' ' + say('firmware', { n: one.firmware }) : ''), one.free && !why ? say('free', { n: bytes(one.free) }) : ''])); more.append(...facts, ...spans([why], 'why')); }
+		else { meta.append(...spans([unitType(one), !why && one.free ? say('free', { n: bytes(one.free) }) : '']), ...facts, ...spans([why], 'why')); }
 		words.append(name, meta, more); row.append(words);
 		if (!why || kind === 'radio') { const box = row.box = el('input', 'tick'); box.type = kind; box.name = kind; box.value = one.id; box.checked = on; row.append(box); }
 		return row;
 	}
-	for (const button of document.querySelectorAll('.which:not(#list-name)')) button.addEventListener('click', () => choose(say('whichTitle'), say('whichMore'),
-		units().map((one) => consoleRow(one, 'radio', one.on ? spans([say('answers')], 'yes') : [], one.on ? '' : say('isOff'), one.id === unit().id)),
-		(id) => { if (id !== unit().id) act('/api/console', { id }).then(refresh); }));
+	// The console this phone is connected to: what it shows, and where one tap sends. One that is off cannot be chosen.
+	const linkRow = (one) => { const off = !one.on && one.id !== unit().id; return consoleRow(one, off ? 'checkbox' : 'radio', one.on ? spans([say('answers')], 'yes') : [], one.on ? '' : say('isOff'), one.id === unit().id); };
+	const link = (id) => { if (id !== unit().id) act('/api/console', { id }).then(refresh); };
+	for (const button of document.querySelectorAll('.which:not(#list-name)')) button.addEventListener('click', () => choose(say('whichTitle'), say('whichMore'), units().map(linkRow), link));
+	function drawJoin() {
+		const key = JSON.stringify(units().map((one) => [one.id, one.name, one.on])); if ($('join-list').key === key) return; $('join-list').key = key;
+		$('join-list').replaceChildren(...units().map((one) => { const row = linkRow(one); if (row.box) { row.box.name = 'join'; row.box.addEventListener('click', () => link(one.id)); } return row; }));
+	}
+	// Where else it goes: apart from the console one is connected to, which does not change. Nothing is ticked beforehand.
 	async function where() {
 		const picked = basket, first = picked[0], { status, data } = await api('/api/library/check', { ids: picked.map((item) => item.id) }).catch(() => ({ status: 0, data: {} }));
 		if (status !== 200) { tell(busy(status, data) || wrong(data, 'noAnswer')); return; }
 		const art = document.querySelector('#where .cover'); art.replaceChildren(); art.classList.toggle('disc', !first.cover);
 		if (first.cover) { const img = el('img'); img.alt = ''; img.src = coverOf(first); art.append(img); }
 		put($('where-game'), first.title); $('where-facts').replaceChildren(...spans([picked.length > 1 ? say('packages', { n: picked.length }) : say(first.type), bytes(picked.reduce((sum, item) => sum + item.bytes, 0))]));
-		const go = () => { const n = $('where').querySelectorAll('input:checked').length, only = data.consoles.find((c) => c.id === ($('where').querySelector('input:checked') || {}).value); $('where-go').disabled = !n; put($('where-go'), !n ? say('pickOne') : n === 1 ? say('installOn', { n: only.name || say('noName') }) : say('installOnN', { n })); };
-		$('where-list').replaceChildren(...data.consoles.map((one) => {
-			const why = one.why === 'space' ? say('lacks', { n: bytes(one.short) }) : one.why === 'off' ? say('isOff') : one.why === 'type' ? say('onlyPs5') : one.why === 'installer' ? say('installerNo') : one.why === 'installed' ? say('thereAlready') : one.why === 'queued' ? say('queuedNow') : '';
-			const facts = why ? [] : one.part ? spans([say('onlyMissing')]) : spans([say(one.free ? 'installerReady' : 'freeUnknown')]);
-			const row = consoleRow(one, 'checkbox', facts, why, one.picked); if (row.box) row.box.addEventListener('change', go); return row;
-		}));
-		$('where-go').onclick = () => { const to = [...$('where').querySelectorAll('input:checked')].map((box) => box.value); $('where').close(); install({}, to); };
+		const ticked = () => [...$('where').querySelectorAll('input:checked')].map((box) => data.consoles.find((c) => c.id === box.value));
+		const go = () => { const to = ticked(); $('where-go').disabled = !to.length; put($('where-go'), !to.length ? say('pickOne') : to.length === 1 ? say('installOn', { n: unitName(to[0]) || say('noName') }) : say('installOnN', { n: to.length })); };
+		const whyNot = (one) => one.why === 'space' ? say('lacks', { n: bytes(one.short) }) : one.why === 'off' ? say('isOff') : one.why === 'type' ? say('onlyPs5') : one.why === 'installer' ? say('installerNo') : one.why === 'installed' ? say('thereAlready') : one.why === 'queued' ? say('queuedNow') : '';
+		const rows = (list) => list.map((one) => {
+			const why = whyNot(one), row = consoleRow(one, 'checkbox', one.id === unit().id && !why ? spans([say('linkedHere')], 'yes') : one.part ? spans([say('onlyMissing')]) : [], why, false);
+			if (row.box) row.box.addEventListener('change', go); return row;
+		});
+		const able = data.consoles.filter((one) => !one.why), not = data.consoles.filter((one) => one.why);
+		$('where-list').replaceChildren(...rows(able), ...(not.length ? [el('h3', 'over', say('notNow'))] : []), ...rows(not)); $('where-list').scrollTop = 0;
+		put($('where-stays'), say('whereStays', { n: unitName() })); $('where-go').hidden = !able.length;
+		$('where-go').onclick = () => { const to = ticked().map((one) => one.id); $('where').close(); install({}, to); };
 		go(); pop($('where'));
 	}
 	$('several').addEventListener('click', where);

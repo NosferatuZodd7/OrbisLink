@@ -67,6 +67,8 @@
 	</div>
 
 	<section class="sheet">
+		<!-- With several consoles and none chosen yet, only this. -->
+		<div id="join" hidden><h2 data-t="whichTitle"></h2><p class="soft" data-t="whichLater"></p><div id="join-list" class="consoles"></div></div>
 		<!-- One line for every list: its name, which is also its filter, and one thing to do. -->
 		<div class="head" id="head">
 			<h2 id="list-title"><span id="list-plain"></span><button type="button" id="list-name" class="which" aria-haspopup="dialog"><span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button></h2>
@@ -119,9 +121,9 @@
 		<div id="install-box" class="box" hidden>
 			<div class="told"><p id="picked" class="chosen"></p><button type="button" id="unpick" class="button plain" data-t="clear"></button></div>
 			<p id="first" class="note" hidden></p>
-			<div class="pair">
+			<div class="ways">
 				<button type="button" id="install" class="button primary"></button>
-				<button type="button" id="several" class="button primary"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button>
+				<button type="button" id="several" class="button" data-t="chooseConsoles"></button>
 			</div>
 		</div>
 		<div id="send-box" class="box" hidden>
@@ -149,9 +151,9 @@
 		<p id="game-say" class="soft"></p>
 		<div id="game-list"></div>
 		<p id="game-first" class="note"></p>
-		<div class="pair">
+		<div class="ways">
 			<button type="button" id="game-go" class="button primary"></button>
-			<button type="button" id="game-several" class="button primary"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button>
+			<button type="button" id="game-several" class="button" data-t="chooseConsoles"></button>
 		</div>
 		<button type="button" id="game-other" class="button" data-t="onAnother" hidden></button>
 		<button type="button" id="game-close" class="button leave" data-t="closeSearch"></button>
@@ -175,6 +177,7 @@
 	<form method="dialog">
 		<div class="about"><span class="cover"></span><div><div class="title" id="where-game"></div><div class="task-meta" id="where-facts"></div></div></div>
 		<h2 id="where-title" data-t="whereTitle"></h2>
+		<p id="where-stays" class="soft"></p>
 		<div id="where-list" class="consoles"></div>
 		<button type="button" id="where-go" class="button primary"></button>
 		<button type="button" class="button leave" data-t="cancel"></button>

@@ -38,6 +38,20 @@ async function walk(scene, place, unit) {
 		return out; }, place);
 	if (twice.length) fault('the PC takes it again', where, twice.join(', ')); await p.close();
 }
+// With several consoles nobody chooses for the person: not the one to connect to, nor the ones to install on.
+{
+	const p = await context.newPage(); p.setDefaultTimeout(4000); p.on('pageerror', (e) => fault('error', 'choosing', e.message)); const wait = (ms) => p.waitForTimeout(ms);
+	await p.goto(pathToFileURL(held).href); await wait(500); await p.locator('#demo button[value=several]').tap(); await wait(1500);
+	const first = await p.evaluate(() => ({ join: document.getElementById('join').checkVisibility(), on: document.querySelectorAll('#join-list :checked').length, rest: ['tabs', 'head', 'status', 'pause'].filter((id) => document.getElementById(id).checkVisibility()), off: [...document.querySelectorAll('#join-list .choice')].some((n) => /Desligada/.test(n.textContent) && n.querySelector('input')) }));
+	if (!first.join || first.on || first.rest.length || first.off) fault('a console before it is chosen', JSON.stringify(first));
+	await p.locator('#join-list .choice', { hasText: '192.0.2.11' }).tap(); await wait(1500);
+	if (await p.innerText('#console-name') !== 'Quarto PS5') fault('not the one chosen');
+	await p.locator('#tab-0').tap(); await wait(600); await p.locator('#games button', { hasText: 'Ilha' }).tap(); await wait(700); await p.locator('#game-several').tap(); await wait(800);
+	const pick = await p.evaluate(() => ({ on: document.querySelectorAll('#where-list :checked').length, go: !document.getElementById('where-go').disabled, here: [...document.querySelectorAll('#where-list .choice')].filter((n) => /Ligado agora/.test(n.textContent)).map((n) => n.querySelector('.title').textContent), stays: document.getElementById('where-stays').textContent }));
+	if (pick.on || pick.go || pick.here.join() !== 'Quarto PS5' || !pick.stays.includes('Quarto PS5')) fault('ticked beforehand, or the wrong one said to be connected', JSON.stringify(pick));
+	await p.locator('#where-list .choice', { hasText: '192.0.2.10' }).tap(); await p.locator('#where-go').tap(); await wait(1300);
+	if (await p.innerText('#console-name') !== 'Quarto PS5') fault('installing elsewhere changed the connection'); await p.close();
+}
 const jobs = (process.argv[3] || 'busy,convert,several,other,cap-ps5,tv,offline').split(',').flatMap((s) => s === 'tv' ? [[s, 'console']] : [[s, 'pc'], [s, 'console']]).concat(process.argv[3] ? [] : [['busy', 'pc', 'c2'], ['busy', 'pc', 'c4'], ['several', 'pc', 'c3'], ['several', 'pc', 'c5']]);
 await Promise.all(Array.from({ length: 5 }, async () => { for (let one; (one = jobs.shift());) await walk(...one).catch((e) => fault('stopped', one.join(' '), e.message.split('\n')[0])); }));
 console.log(seen + ' games opened, ' + faults + ' faults'); await browser.close(); fs.unlinkSync(held); process.exit(faults ? 1 : 0);

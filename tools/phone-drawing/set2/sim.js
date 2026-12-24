@@ -93,14 +93,14 @@
 		const GB = 1073741824, MB = 1048576;
 		// The console the page shows, those on pause, and what others did that was cleared.
 		let unitId = 'c1', held = new Set(), cleared = false, there = new Set();
-		const has = (id, x) => HAS[id].includes(keyOf(x)) || there.has(id + '/' + keyOf(x)), waits = (id, x) => queue.some((t) => t.key === keyOf(x) && (t.console || 'c1') === id);
+		const has = (id, x) => (HAS[id] || []).includes(keyOf(x)) || there.has(id + '/' + keyOf(x)), waits = (id, x) => queue.some((t) => t.key === keyOf(x) && (t.console || 'c1') === id);
 		const look = (place) => list(place, scene, here().type === 'ps5').map((x) => ({ ...x, installed: has(unitId, x), queued: waits(unitId, x) }));
-		const here = () => UNITS.find((one) => one.id === unitId);
+		const here = () => UNITS.find((one) => one.id === unitId) || { name: '', address: '' };
 		const labels = { pending: 'Pending', sending: 'Sending', installing: 'Installing', completed: 'Done', error: 'Error', cancelled: 'Cancelled' };
 		const task = (title, titleId, state, total, done, install, message) => ({ id: 't' + (++seq), title, titleId, state, total, done, install, message: message || '', at: now() });
 		const up = (name, bytes, hasPkg, files) => ({ id: 'u' + (++seq), name, folder: !!files, bytes, files: files || 1, hasPkg });
-		function set(name) {
-			scene = name; unitId = /ps5|^tv/.test(name) ? 'c2' : 'c1'; held = new Set(/several/.test(name) ? ['c3'] : []); cleared = false; there = new Set(); t0 = now(); paused = false; wrong = 0; queue = []; history = []; uploads = [];
+		function set(name, ask) {
+			scene = name; unitId = ask && !/^(cap|tv|offline|login)/.test(name) ? '' : /ps5|^tv/.test(name) ? 'c2' : 'c1'; held = new Set(/several/.test(name) ? ['c3'] : []); cleared = false; there = new Set(); t0 = now(); paused = false; wrong = 0; queue = []; history = []; uploads = [];
 			paired = !/^login/.test(name);
 			if (name === 'busy' || name === 'paused' || name === 'full') {
 				queue = [task('Jogo de Exemplo', 'CUSA00000', 'sending', 38.4 * GB, 14.2 * GB, true), task('Jogo de Exemplo — Update 1.08', 'CUSA00000', 'pending', 2.1 * GB, 0, true), task('capturas-de-exemplo.zip', '', 'pending', 312 * MB, 0, false)];
@@ -120,7 +120,7 @@
 		}
 		const size = (n) => n >= GB ? (n / GB).toFixed(1) + ' GB' : n >= MB ? (n / MB).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB';
 		function step() {
-			if (scene === 'offline' || !here().on) return;
+			if (scene === 'offline') return;
 			const active = queue.find((x) => !held.has(x.console) && ['sending', 'fetching', 'converting', 'installing'].includes(x.state));
 			const next = queue.find((x) => x.state === 'pending' && !held.has(x.console)); if (!paused && !active && next) { next.state = next.convert ? 'converting' : 'sending'; next.at = now(); }
 			for (const t of queue) if (t !== active && t.console && !held.has(t.console) && t.state === 'installing') t.done = Math.min(t.total * .97, t.done + 30 * MB);
