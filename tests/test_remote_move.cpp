@@ -50,6 +50,14 @@ struct Rig
 		faults.*fault = true;
 		server.setFaults(faults);
 	}
+	// `real`: the path it says for "%r", when not where the links on the way lead.
+	void refuseWith(std::string refusal, const std::string &real = std::string())
+	{
+		if(const size_t at = refusal.find("%r"); !real.empty() && at != std::string::npos)
+			refusal.replace(at, 2, real);
+		faults.refusal = refusal;
+		server.setFaults(faults);
+	}
 	bool romsAreThere() const
 	{
 		return server.file("/mnt/roms/game.bin") == "game" && server.file("/mnt/roms/sub/other.bin") == "other";
@@ -142,8 +150,6 @@ ORBISLINK_TEST(a_link_the_console_does_not_delete_stops_it)
 	CHECK(move.server.hasFile("/data/app/sub/deep/two.bin"));
 }
 
-// ps4-ftp's words: "550 Directory is not empty." of a real folder; of a link,
-// "550 Could not delete the directory.", which leaves a doubt.
 // What a PS4 with ftpsrv answered, word for word, when the app deleted this
 // folder (2026-12-23).
 ORBISLINK_TEST(ftpsrv_on_a_ps4_is_understood)
@@ -163,6 +169,8 @@ ORBISLINK_TEST(ftpsrv_on_a_ps4_is_understood)
 	CHECK(rig.server.refusals() == answers);
 }
 
+// ps4-ftp's words: "550 Directory is not empty." of a real folder; of a link,
+// "550 Could not delete the directory.", which leaves a doubt.
 ORBISLINK_TEST(ps4_ftp_is_understood_and_its_doubt_stops_it)
 {
 	Rig rig(false);
@@ -232,6 +240,26 @@ ORBISLINK_TEST(a_folder_that_only_looks_empty_says_what_may_be_in_it)
 	}
 }
 
+// Emptied, and then refused itself: the message does not say that nothing was touched.
+ORBISLINK_TEST(a_folder_refused_after_what_was_in_it_went_says_so)
+{
+	const std::string why = "What was in it was deleted, but the console did not delete the folder itself: /data/one "
+		"(550 Operation not permitted)";
+	for(const bool move : { false, true })
+	{
+		Rig rig(true);
+		rig.set(&test::FakeFtpServer::Faults::keepsFolders);
+		rig.server.makeFolder("/data/one");
+		rig.server.putFile("/data/one/one.bin", "one");
+		const FtpResult result = move ? moveOnConsole(*rig.ftp, "/data/one", "/usb/one", kScratch)
+									  : removeOnConsole(*rig.ftp, "/data/one", true);
+		CHECK(!result.ok);
+		CHECK_EQ(result.message, (move ? "Copied, but the original could not be deleted: " : "") + why);
+		CHECK(!rig.server.hasFile("/data/one/one.bin"));
+		CHECK_EQ(rig.server.hasFile("/usb/one/one.bin"), move);
+	}
+}
+
 ORBISLINK_TEST(an_answer_that_does_not_say_what_it_is_stops_it)
 {
 	Rig rig(true);
@@ -247,6 +275,228 @@ ORBISLINK_TEST(an_answer_that_does_not_say_what_it_is_stops_it)
 	// A link needs no words: DELE takes it.
 	CHECK(removeOnConsole(*rig.ftp, "/data/app/sub/roms", true).ok);
 	CHECK(rig.romsAreThere());
+}
+
+// Some servers repeat the path, and a folder can be called anything: with the
+// words of an answer in it, nothing the console says is taken for one.
+ORBISLINK_TEST(a_folders_own_name_is_no_answer)
+{
+	for(const std::string name : { "box not empty", "NOT Empty", "Not a Directory", "not empty/game" })
+		for(const bool repeats : { true, false })
+		{
+			const std::string game = "/data/app/" + name;
+			// A folder like any other, one with something mounted on it, and a link the console does not delete.
+			for(const std::string kind : { "folder", "mounted", "link" })
+			{
+				Rig rig(true);
+				if(repeats)
+					rig.refuseWith("%a: %w");
+				if(kind == "link")
+				{
+					rig.set(&test::FakeFtpServer::Faults::keepsLinks);
+					rig.server.makeFolder(game.substr(0, game.rfind('/')));
+					rig.server.putLink(game, "/mnt/roms");
+				}
+				else
+				{
+					rig.server.makeFolder(game);
+					rig.server.putFile(game + "/eboot.bin", "eboot");
+					if(kind == "mounted")
+						rig.server.mountOn(game);
+				}
+				const auto refused = [&kind](const FtpResult &result) {
+					const bool mounted = kind == "mounted";
+					return !result.ok && result.message.find(mounted ? "It is in use, or a mounted folder"
+						: "Its name, or that of a folder it is in, has the words") == 0
+						&& result.message.find(mounted ? "Unmount it first" : "Rename that folder first") != std::string::npos;
+				};
+				CHECK(refused(removeOnConsole(*rig.ftp, game, true)));
+				CHECK(refused(moveOnConsole(*rig.ftp, game, "/usb/moved", kScratch)));
+				CHECK(!rig.server.hasFolder("/usb/moved"));
+				CHECK(rig.romsAreThere());
+				if(kind != "link")
+					CHECK_EQ(rig.server.file(game + "/eboot.bin"), std::string("eboot"));
+			}
+			// Empty, it goes: RMD alone takes it.
+			Rig rig(true);
+			rig.server.makeFolder(game);
+			CHECK(removeOnConsole(*rig.ftp, game, true).ok);
+			CHECK(!rig.server.hasFolder(game));
+		}
+	// Both answers in one is none either.
+	Rig both(true);
+	both.set(&test::FakeFtpServer::Faults::bothWords);
+	CHECK(!removeOnConsole(*both.ftp, "/data/app", true).ok);
+	CHECK(!moveOnConsole(*both.ftp, "/data/app", "/usb/app", kScratch).ok);
+	CHECK(!both.server.hasFolder("/usb/app"));
+	CHECK(both.server.hasFile("/data/app/one.bin"));
+}
+
+// The words alone, as ftpsrv and ps4-ftp say them, or with the path as it was asked: everything goes as before.
+ORBISLINK_TEST(an_answer_with_no_path_or_the_one_asked_is_understood)
+{
+	for(const std::string refusal : { "%w", "%w.", "%a: %w", "%a/: %w", "%w: %a", "%w: %a/", "%w (%a)", "%a: %w (39)",
+			"\"%a\": %w", "'%a/' %w", "RMD %a: %w: %a", "Cannot remove %a: %w", "`%a': %w", "%a - %w", "Can't remove %a, %w",
+			"%a: %w (os error 39)", "%w (os error 39)", "ENOTEMPTY: %w, rmdir '%a'",
+			"Could not delete dir %a: remove %a: %w", "Directory delete failed: remove %a: %w", "[Errno 39] %w: '%a'",
+			"Can't remove directory: %w" })
+		for(const bool ps4 : { false, true })
+		{
+			if(ps4 && refusal != "%w") // it never says the path
+				continue;
+			const auto start = [&](Rig &rig) {
+				rig.refuseWith(refusal);
+				if(ps4)
+					rig.set(&test::FakeFtpServer::Faults::ps4);
+				rig.server.putFile("/data/app/sub 2/three.bin", "three");
+				rig.server.makeFolder("/data/app/sub 2");
+			};
+			Rig rig(true);
+			start(rig);
+			CHECK(removeOnConsole(*rig.ftp, "/data/app/", true).ok);
+			CHECK(rig.server.under("/data/app").empty() && !rig.server.hasFolder("/data/app"));
+			CHECK(rig.romsAreThere());
+			// Moving asks in the same way.
+			if(refusal != "%w" && refusal != "%a: %w" && refusal != "%a/: %w")
+				continue;
+			Rig move(true);
+			start(move);
+			if(ps4) // it says nothing clear of a link: that one stops the copy
+				CHECK(removeOnConsole(*move.ftp, "/data/app/sub/roms", true).ok);
+			CHECK(moveOnConsole(*move.ftp, "/data/app", "/usb/app", kScratch).ok);
+			CHECK_EQ(move.server.file("/usb/app/sub/deep/two.bin"), std::string("two"));
+			CHECK(!move.server.hasFolder("/data/app"));
+			CHECK(move.romsAreThere());
+		}
+}
+
+// The path a link leads to instead, with the words in a name the app never sees or not.
+ORBISLINK_TEST(an_answer_about_another_path_is_none_and_says_what_to_do)
+{
+	const auto elsewhere = [](const FtpResult &result) {
+		return !result.ok && result.message.find("The console's answer may be about another path") == 0
+			&& result.message.find("open the folder by its real path and delete, move or change it there") != std::string::npos;
+	};
+	for(const std::string drive : { "/mnt/not empty", "/mnt/not a directory", "/mnt/usual", "/data/drive2", "/data/drive 2" })
+		for(const std::string refusal : { "%r: %w", "%r/: %w", "%w: %r", "\"%r\": %w", "%r: %w: %a",
+				"%r: Operation not permitted" })
+		{
+			Rig rig(true);
+			rig.refuseWith(refusal);
+			rig.server.makeFolder(drive + "/app/game");
+			rig.server.putFile(drive + "/app/one.bin", "one");
+			rig.server.mountOn(drive + "/app/game");
+			rig.server.putFile(drive + "/app/game/eboot.bin", "eboot");
+			rig.server.putLink("/data/drive", drive);
+			for(const std::string folder : { "/data/drive/app/game", "/data/drive/app" })
+			{
+				CHECK(elsewhere(removeOnConsole(*rig.ftp, folder, true)));
+				if(refusal != "%r: %w")
+					continue;
+				CHECK(elsewhere(moveOnConsole(*rig.ftp, folder, "/usb/moved", kScratch)));
+				CHECK(!rig.server.hasFolder("/usb/moved"));
+			}
+			CHECK_EQ(rig.server.file(drive + "/app/game/eboot.bin"), std::string("eboot"));
+			CHECK_EQ(rig.server.file(drive + "/app/one.bin"), std::string("one"));
+		}
+	// And there it goes, as the message says.
+	Rig rig(true);
+	rig.refuseWith("%r: %w");
+	rig.server.putLink("/data/drive", "/mnt/roms");
+	rig.server.makeFolder("/mnt/roms/sub");
+	CHECK(elsewhere(removeOnConsole(*rig.ftp, "/data/drive/sub", true)));
+	CHECK(rig.romsAreThere());
+	CHECK(removeOnConsole(*rig.ftp, "/mnt/roms/sub", true).ok);
+	CHECK(!rig.server.hasFolder("/mnt/roms/sub"));
+}
+
+// A server that resolves the link itself answers about where it leads, whose name may only go on from the link's.
+ORBISLINK_TEST(a_path_that_only_starts_like_the_one_asked_is_another)
+{
+	for(const std::string real : { "/data/one2", "/data/one 2", "/data/one-old", "/data/one.old", "/data/one/2", "/data/One", "/x/data/one",
+			"/data/one: Two", "/data/one, Two", "/data/one - Two", "/data/one' old", "/data/one: 2", "/data/one (2)", "/data/one directory",
+			"/data/one.", "/data/one ", "/data/one:", "/data/one: Directory", "/data/one - Directory", "/data/one'",
+			"mnt/usb0/games", "data/one", "mnt\\games", "games", "%2Fmnt%2Fgames" })
+		for(const std::string refusal : { "%r: %w", "%r/: %w", "'%r': %w", "%w: %r", "%w (%r)", "Cannot remove %r: %w", "ENOTEMPTY: %w, rmdir '%r'", "%r is not empty",
+				"-%r\r\n550 %w", "-Cannot remove %r:\r\n 550 or so\r\n550-\r\n550 %w", "-%w\r\n550-%r\r\n550 %w" })
+		{
+			Rig rig(true);
+			rig.server.makeFolder("/data/one");
+			rig.server.putFile("/data/one/one.bin", "one");
+			rig.refuseWith(refusal, real);
+			const FtpResult result = removeOnConsole(*rig.ftp, "/data/one", true);
+			CHECK(!result.ok && result.message.find("The console's answer may be about another path") == 0);
+			CHECK(!moveOnConsole(*rig.ftp, "/data/one", "/usb/one", kScratch).ok);
+			CHECK(rig.server.hasFile("/data/one/one.bin"));
+			CHECK(!rig.server.hasFolder("/usb/one"));
+		}
+}
+
+// A real link, to a folder whose name goes on from the link's own, at a server that goes through it by itself.
+ORBISLINK_TEST(a_link_named_like_the_start_of_where_it_leads_keeps_what_is_there)
+{
+	for(const std::string real : { "/data/Ratchet: Deadlocked", "/data/Ratchet 2", "/data/Ratchet - Gladiator", "/data/Ratchet.", "/data/Ratchet: Directory",
+			"/mnt/usb0/Ratchet" })
+		for(const std::string refusal : { "%r: %w", "%w: %r", "'%r': %w", "ENOTEMPTY: %w, rmdir '%r'", "Could not delete dir %r: remove %r: %w", "%r is not empty",
+				"-Cannot remove %r\r\n550 %w" })
+		{
+			Rig rig(true);
+			rig.set(&test::FakeFtpServer::Faults::entersLinks);
+			rig.refuseWith(refusal);
+			rig.server.makeFolder(real);
+			rig.server.putFile(real + "/save.bin", "save");
+			rig.server.putLink("/data/Ratchet", real);
+			for(const FtpResult &result : { removeOnConsole(*rig.ftp, "/data/Ratchet", true),
+					moveOnConsole(*rig.ftp, "/data", "/usb/data", kScratch) })
+				CHECK(!result.ok && result.message.find("The console's answer may be about another path") != std::string::npos);
+			CHECK_EQ(rig.server.file(real + "/save.bin"), std::string("save"));
+			CHECK(!rig.server.hasFolder("/usb/data"));
+			CHECK(rig.server.hasLink("/data/Ratchet"));
+		}
+}
+
+// The path asked for with words of the server's own around it, on a real folder: understood, never "another path".
+ORBISLINK_TEST(the_path_asked_for_in_a_sentence_is_understood)
+{
+	for(const std::string refusal : { "%a is not empty", "Directory %a is not empty.", "The directory %a/ is not empty" })
+	{
+		Rig rig(true);
+		rig.refuseWith(refusal);
+		rig.server.makeFolder("/data/one");
+		rig.server.putFile("/data/one/one.bin", "one");
+		CHECK(removeOnConsole(*rig.ftp, "/data/one", true).ok);
+		CHECK(!rig.server.hasFolder("/data/one"));
+	}
+	for(const std::string refusal : { "%a is busy", "%a: Device busy", "Device busy: %a/" })
+	{
+		Rig rig(true);
+		rig.refuseWith(refusal);
+		const FtpResult result = removeOnConsole(*rig.ftp, "/data/app", true);
+		CHECK(!result.ok && result.message.find("Unmount it first") != std::string::npos);
+		CHECK(rig.server.hasFile("/data/app/one.bin"));
+	}
+}
+
+// "Device busy" about a mounted folder whose real name has the words, said in every way a name can hide in it.
+ORBISLINK_TEST(the_words_in_a_real_name_are_never_the_reason)
+{
+	for(const std::string &refusal : std::vector<std::string> { "\\mnt\\not empty\\app: Device busy", "Device busy: \\mnt\\not empty", "\\mnt\\usual: Directory not empty", "/data/one: Resource in use: not empty",
+			"/data/one not empty: Device busy", "/data/one: not empty: Device busy", "Device busy: /data/one: not empty",
+			"not empty: Device busy", "Device busy: not empty", "not empty: Operation not permitted",
+			"%2Fmnt%2Fnot empty: Device busy", "/data/data/one/one not empty/data/one: Device busy",
+			"x/data/one: Directory not empty", "not/data/one empty: Device busy", "not empty \xc3\xa9: 16",
+			"\x01: Directory not empty", "Input/output error", "Remove failed: Directory not empty",
+			"Directory not empty (" + std::string(300, '1') + ")" })
+	{
+		Rig rig(true);
+		rig.server.makeFolder("/data/one");
+		rig.server.putFile("/data/one/one.bin", "one");
+		rig.refuseWith(refusal);
+		CHECK(!removeOnConsole(*rig.ftp, "/data/one", true).ok);
+		CHECK(!moveOnConsole(*rig.ftp, "/data/one", "/usb/one", kScratch).ok);
+		CHECK(rig.server.hasFile("/data/one/one.bin"));
+		CHECK(!rig.server.hasFolder("/usb/one"));
+	}
 }
 
 ORBISLINK_TEST(a_mounted_folder_is_neither_emptied_nor_moved)

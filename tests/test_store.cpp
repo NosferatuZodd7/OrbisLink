@@ -6,12 +6,14 @@
 
 #include "orbislink/fpkg/targz.h"
 #include "orbislink/ftp/ftp_client.h"
+#include "orbislink/store/ftp_store_remote.h"
 #include "orbislink/store/hb_store.h"
 #include "orbislink/store/shadowmount_log.h"
 #include "orbislink/store/store_catalog.h"
 #include "orbislink/store/store_installer.h"
 #include "orbislink/store/zip_reader.h"
 
+#include "fake_ftp_server.h"
 #include "store_fixtures.h"
 #include "test_support.h"
 
@@ -174,7 +176,7 @@ public:
 		return fs::remove(at(path), ignored);
 	}
 	// As FtpClient's with ftpsrv: remove() takes a link or an empty folder.
-	bool removeFolderOrLink(const std::string &path, std::string *error, bool *full) override
+	bool removeFolderOrLink(const std::string &path, std::string *error, bool *full, bool) override
 	{
 		*full = false;
 		if(path != mounted && removeFile(path, error))
@@ -521,6 +523,60 @@ ORBISLINK_TEST(a_folder_mounted_in_an_app_stops_its_removal)
 	on.console.mounted = "/data/homebrew/PPSA99999/game";
 	CHECK(!on.installer.uninstall(on.console, "PPSA99999", &on.error));
 	CHECK_EQ(readAll(on.app / "game/eboot.bin"), std::string("mounted"));
+}
+
+// Over the app's own FTP client, with a server that repeats the path.
+ORBISLINK_TEST(an_app_with_a_folder_named_like_an_answer_stops_its_removal)
+{
+	const std::string app = "/data/homebrew/PPSA99999";
+	for(const std::string name : { "Not Empty", "not a directory", "saves" })
+	{
+		test::FakeFtpServer server;
+		CHECK(server.start());
+		test::FakeFtpServer::Faults faults;
+		faults.refusal = "%a: %w";
+		faults.keepsLinks = name != "saves";
+		server.setFaults(faults);
+		server.makeFolder(app + "/links");
+		server.makeFolder("/mnt/usb0/roms");
+		server.putFile("/mnt/usb0/roms/game.bin", "game");
+		server.putLink(app + "/links/" + name, "/mnt/usb0/roms");
+		server.makeFolder(app + "/" + name);
+		server.putFile(app + "/" + name + "/save.bin", "save");
+		FtpClient::Config config;
+		config.host = "127.0.0.1";
+		config.port = server.port();
+		config.maxRetries = 1;
+		FtpClient ftp(config);
+		FtpStoreRemote remote(ftp);
+		std::string error;
+		CHECK_EQ(remote.isRealFolder(app + "/" + name), name == "saves");
+		CHECK(!remote.isRealFolder(app + "/links/" + name));
+		if(name == "saves")
+		{
+			// Emptied, and then refused itself: never "nothing in it was touched".
+			faults.keepsFolders = true;
+			server.setFaults(faults);
+			server.makeFolder("/data/homebrew/PPSA00000");
+			server.putFile("/data/homebrew/PPSA00000/eboot.bin", "eboot");
+			CHECK(!StoreInstaller("/data/homebrew").uninstall(remote, "PPSA00000", &error));
+			CHECK(!server.hasFile("/data/homebrew/PPSA00000/eboot.bin"));
+			CHECK_EQ(error, std::string("What was in it was deleted, but the console did not delete the folder itself: "
+				"/data/homebrew/PPSA00000 (550 /data/homebrew/PPSA00000: Operation not permitted)"));
+			faults.keepsFolders = false;
+			server.setFaults(faults);
+			CHECK(StoreInstaller("/data/homebrew").uninstall(remote, "PPSA99999", &error));
+			CHECK(!server.hasFolder(app));
+		}
+		else
+		{
+			CHECK(!removeRemoteTree(remote, app + "/" + name, &error));
+			CHECK(error.find("Rename that folder first") != std::string::npos);
+			CHECK(!StoreInstaller("/data/homebrew").uninstall(remote, "PPSA99999", &error));
+			CHECK_EQ(server.file(app + "/" + name + "/save.bin"), std::string("save"));
+		}
+		CHECK_EQ(server.file("/mnt/usb0/roms/game.bin"), std::string("game"));
+	}
 }
 
 ORBISLINK_TEST(the_app_folder_is_found_deeper_in_the_archive)

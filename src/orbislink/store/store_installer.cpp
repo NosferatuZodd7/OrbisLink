@@ -123,7 +123,7 @@ void carryOver(StoreRemote &remote, const std::string &from, const std::string &
 bool removeRemoteTree(StoreRemote &remote, const std::string &path, std::string *error)
 {
 	bool full = false;
-	if(remote.removeFolderOrLink(path, error, &full))
+	if(remote.removeFolderOrLink(path, error, &full, false))
 		return true;
 	std::vector<FtpEntry> entries;
 	if(!full || !remote.list(path, &entries, error))
@@ -136,7 +136,7 @@ bool removeRemoteTree(StoreRemote &remote, const std::string &path, std::string 
 		if(entry.isDirectory ? !removeRemoteTree(remote, child, error) : !remote.removeFile(child, error))
 			return false;
 	}
-	return remote.removeFolderOrLink(path, error, &full);
+	return remote.removeFolderOrLink(path, error, &full, true);
 }
 
 StoreInstaller::StoreInstaller(std::string installRoot) : installRoot_(std::move(installRoot)) {}

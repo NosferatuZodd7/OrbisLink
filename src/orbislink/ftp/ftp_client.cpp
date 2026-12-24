@@ -15,6 +15,7 @@
 #include <curl/curl.h>
 #include <filesystem>
 #include <fstream>
+#include <regex>
 #include <sstream>
 #include <thread>
 
@@ -1220,7 +1221,7 @@ FtpResult FtpClient::tryRemoval(const std::string &verb, const std::string &path
 		const FtpResult sent = command("*" + verb + " " + path, said);
 		if(!sent.ok || startsWith(*said, "2"))
 			return sent;
-		FtpResult refused = FtpResult::failure(*said);
+		FtpResult refused = FtpResult::failure(std::regex_replace(*said, std::regex("\n"), " "));
 		refused.final = startsWith(*said, "5");
 		return refused;
 	});
@@ -1229,7 +1230,56 @@ FtpResult FtpClient::tryRemoval(const std::string &verb, const std::string &path
 	return result;
 }
 
-FtpClient::FolderIs FtpClient::askFolder(const std::string &remotePath, FtpResult *why)
+namespace {
+
+// What a refused RMD says of the folder `path`. The words that tell a folder
+// from a link may also be in a name: that of a folder in the path, or in the
+// real one of a folder reached through a link, which a server that follows it
+// says instead. Anything read wrongly here is files deleted.
+struct Refusal
+{
+	bool full = false;  // "not empty", and nothing else
+	bool link = false;  // "not a directory", and nothing else
+	bool busy = false;
+	bool other = false; // perhaps about another path
+};
+
+Refusal readRefusal(const std::string &answer, const std::string &path)
+{
+	std::string said = std::regex_replace(answer, std::regex("^[0-9]{3}[ -]"), "");
+	// The very path asked for, which some servers repeat, becomes one sign.
+	const char sign = '\x01';
+	const bool strange = said.find(sign) != std::string::npos;
+	for(size_t at = 0; (at = said.find(path, at)) != std::string::npos; ++at)
+		said.replace(at, path.size(), 1, sign);
+	said = toLower(said);
+	const auto has = [&said](const char *words) { return said.find(words) != std::string::npos; };
+	const bool saysFull = has("not empty"), saysLink = has("not a directory");
+	// Only the forms servers are known to use count, the whole answer to the
+	// letter: "Directory not empty", "PATH: Directory not empty", "ENOTEMPTY:
+	// directory not empty, rmdir 'PATH'"... Any other word may be a name or
+	// another path: "PATH: Two: Directory not empty" is about "PATH: Two".
+	static const std::regex known("(?:(?:enotempty|enotdir|error|\\[errno [0-9]+\\]|rmd|rmdir|remove|directory delete failed"
+		"|(?:can't|cannot|could not) (?:remove|delete)(?: (?:the )?(?:directory|dir))?|(?:the )?directory):? ){0,4}"
+		"(?:(?:\\x01/?(?::|,| -)|[\"'`(<\\[]\\x01/?[\"')>\\]](?::|,| -)?) (?:remove \\x01: )?(?:directory not empty|not a directory)"
+		"|(?:(?:\\x01/?|[\"'`(<\\[]\\x01/?[\"')>\\]]) is |is )?(?:not empty|not a directory))"
+		"\\.?(?: \\((?:os error |errno )?[0-9]+\\))?"
+		"(?: *|(?::|,)? (?:rmd |rmdir )?(?:\\x01/?|[\"'`(<\\[]\\x01/?[\"')>\\]]))");
+	const bool clear = !strange && said.size() < 200 && std::regex_match(said, known);
+	Refusal is;
+	is.full = clear && saysFull;
+	is.link = clear && saysLink;
+	is.busy = has("busy");
+	// For the message alone: a slash that starts a path ("Input/output error" has none), or the words in no known form.
+	for(size_t at = 0; (at = said.find_first_of("/\\", at)) != std::string::npos; ++at)
+		is.other = is.other || at == 0 || (said[at - 1] != sign && !std::isalnum(static_cast<unsigned char>(said[at - 1])));
+	is.other = is.other || (!clear && saysFull != saysLink);
+	return is;
+}
+
+} // namespace
+
+FtpClient::FolderIs FtpClient::askFolder(const std::string &remotePath, FtpResult *why, bool emptied)
 {
 	const std::string path = normalizeRemotePath(remotePath);
 	std::string said;
@@ -1238,24 +1288,37 @@ FtpClient::FolderIs FtpClient::askFolder(const std::string &remotePath, FtpResul
 		return FolderIs::Gone;
 	if(!why->final || said.empty()) // empty: never asked, a line break in the name
 		return FolderIs::Unsure;
-	const std::string words = toLower(said);
-	const bool full = words.find("not empty") != std::string::npos;
-	const bool link = words.find("not a directory") != std::string::npos;
+	// Never when the path itself has the words: they could be the name repeated.
+	const std::string name = toLower(path);
+	const bool named = name.find("not empty") != std::string::npos || name.find("not a directory") != std::string::npos;
+	const Refusal is = readRefusal(said, path);
+	const bool full = is.full && !named;
+	const bool link = is.link && !named;
 	const std::string text = full
 		? QT_TRANSLATE_NOOP("Messages", "Something the listing does not show is still in it, perhaps a link to a "
 			"drive that is not connected")
+		: emptied
+		? QT_TRANSLATE_NOOP("Messages", "What was in it was deleted, but the console did not delete the folder itself")
 		: link
 		? QT_TRANSLATE_NOOP("Messages", "It is a link the console did not delete; what it leads to was not touched")
-		: words.find("busy") != std::string::npos
+		: is.other
+		? QT_TRANSLATE_NOOP("Messages", "The console's answer may be about another path, perhaps the real one of a "
+			"folder reached through a link: nothing in it was touched. If so, open the folder by its real path and "
+			"delete, move or change it there")
+		: is.busy
 		? QT_TRANSLATE_NOOP("Messages", "It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing "
 			"in it was touched. Unmount it first")
+		: named
+		? QT_TRANSLATE_NOOP("Messages", "Its name, or that of a folder it is in, has the words the console answers "
+			"with (\"not empty\", \"not a directory\"), so the answer cannot be trusted: nothing in it was touched. "
+			"Rename that folder first")
 		: QT_TRANSLATE_NOOP("Messages", "The console did not say whether it is a folder or a link: nothing in it "
 			"was touched");
 	why->message = text + ": " + path + " (" + said + ")";
 	return full ? FolderIs::Full : link ? FolderIs::Link : FolderIs::Unsure;
 }
 
-FtpResult FtpClient::removeFolderOrLink(const std::string &remotePath, bool *full)
+FtpResult FtpClient::removeFolderOrLink(const std::string &remotePath, bool *full, bool emptied)
 {
 	*full = false;
 	std::string said;
@@ -1263,7 +1326,7 @@ FtpResult FtpClient::removeFolderOrLink(const std::string &remotePath, bool *ful
 	if(link.ok || !link.final)
 		return link;
 	FtpResult why;
-	*full = askFolder(remotePath, &why) == FolderIs::Full;
+	*full = askFolder(remotePath, &why, emptied) == FolderIs::Full;
 	return why;
 }
 
@@ -1336,17 +1399,26 @@ FtpResult FtpClient::command(const std::string &line, std::string *reply)
 	const FtpResult result = runCommands({ line }, &replies);
 	if(reply)
 	{
-		// Only what answered the command, not the login's lines before it.
-		std::string last;
+		// Only what answered the command, not the login's lines before it: the
+		// code, then the words of every line of the answer.
+		std::string code, said, text;
+		bool ended = true;
 		std::istringstream lines(replies);
-		std::string text;
 		while(std::getline(lines, text))
 		{
-			text = trim(text);
-			if(text.size() >= 4 && std::isdigit(static_cast<unsigned char>(text[0])))
-				last = text;
+			// The line's end alone: a space before it may be a name's.
+			if(!text.empty() && text.back() == '\r')
+				text.pop_back();
+			const bool coded = std::regex_search(text, std::regex("^[0-9]{3}[ -]"));
+			const std::string words = coded ? text.substr(4) : text;
+			said = coded && ended ? words : said + "\n" + words;
+			if(coded)
+			{
+				code = text.substr(0, 3);
+				ended = text[3] == ' ';
+			}
 		}
-		*reply = last;
+		*reply = code.empty() ? code : code + " " + said;
 	}
 	return result;
 }
