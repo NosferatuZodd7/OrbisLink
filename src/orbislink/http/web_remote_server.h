@@ -11,6 +11,7 @@
 #include <functional>
 #include <future>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <set>
 #include <string>
@@ -225,6 +226,9 @@ private:
 		int64_t expiresAtMs = 0;
 		int64_t createdAtMs = 0;
 		std::vector<Install> installs; // oldest first
+		// Set when the device is disconnected or signs out, which ends what is on
+		// its way too; its time being up does not.
+		std::shared_ptr<std::atomic<bool>> removed = std::make_shared<std::atomic<bool>>(false);
 	};
 	struct Request;
 	struct Response;

@@ -351,6 +351,7 @@ struct WebRemoteServer::Request
 	// What came after the head in the same reads: the start of the body.
 	std::string bodyStart;
 	bool bodyUnread = false; // the other side may still be sending it
+	std::shared_ptr<const std::atomic<bool>> removed; // its session's
 
 	std::string header(const std::string &name) const
 	{
@@ -895,6 +896,8 @@ std::string WebRemoteServer::rotatePairingCode()
 void WebRemoteServer::revokeAllSessions()
 {
 	std::lock_guard<std::mutex> lock(mutex_);
+	for(const auto &entry : sessions_)
+		entry.second.removed->store(true);
 	sessions_.clear();
 	logInfo("Phone page: every device disconnected.");
 }
@@ -1246,6 +1249,7 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 		response->error(401, "pairing needed");
 		return;
 	}
+	request.removed = session.removed;
 
 	// Every change: a POST that says it comes from the page (a header no
 	// form and no cross-site request without our consent can carry) with
@@ -1352,6 +1356,7 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 	{
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
+			session.removed->store(true);
 			sessions_.erase(cookieValue(request.header("cookie"), kSessionCookie));
 		}
 		response->headers.push_back(std::string("Set-Cookie: ") + kSessionCookie
@@ -1815,7 +1820,7 @@ void WebRemoteServer::handleUpload(socket_t client, Request &request, Response *
 		if(now - allowedAtMs >= 500)
 		{
 			allowedAtMs = now;
-			const bool paired = sessionFor(request, nullptr);
+			const bool paired = !request.removed->load();
 			if(!paired || !libraryAllowed())
 			{
 				release();

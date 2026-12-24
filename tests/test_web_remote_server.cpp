@@ -1766,6 +1766,28 @@ ORBISLINK_TEST(an_upload_ends_when_it_is_no_longer_allowed)
 	}
 }
 
+// Hours of a large file are not thrown away because the session's time ran out.
+ORBISLINK_TEST(an_upload_goes_on_to_its_end_past_the_sessions_time)
+{
+	WebRemoteServer::Config config;
+	config.sessionLifetimeSeconds = 1;
+	LibraryFixture fixture("uploadexpired", config);
+	socket_t sock = connectTo(fixture.server.port());
+	sendRaw(sock, "POST /api/upload?path=big.bin HTTP/1.1\r\nHost: " + fixture.host() + "\r\n" + fixture.authHeaders()
+			+ "Content-Type: application/octet-stream\r\nContent-Length: 30\r\n\r\n");
+	const RawResponse response = [&]() {
+		for(int i = 0; i < 30; ++i)
+		{
+			std::this_thread::sleep_for(std::chrono::milliseconds(70));
+			sendRaw(sock, "x");
+		}
+		return readResponse(sock);
+	}();
+	closeSocketHandle(sock);
+	CHECK_EQ(response.status, 201);
+	CHECK_EQ(fixture.library().status, 401); // for anything new it has to pair again
+}
+
 ORBISLINK_TEST(no_game_is_named_while_the_library_is_off)
 {
 	Fixture fixture("stateoff");
