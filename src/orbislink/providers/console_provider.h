@@ -26,6 +26,44 @@ struct ProviderTarget
 	int probeTimeoutMs = 4000; // one detection request
 	int maxAttempts = 3;       // a request nothing answers is sent again after 1 s, 2 s, 4 s
 	int backoffBaseMs = 1000;
+
+	// The setting is one for every console: on a PS4, a payload loader may
+	// listen on the PS5's 9090, so it is never asked there.
+	uint16_t askedPort() const { return !ps5 && installerPort == 9090 ? 12800 : installerPort; }
+};
+
+// What says which jailbreak runs.
+enum class JailbreakBy : uint8_t { Unknown, Api, Greeting, Port, RpiAndFolder, Folder };
+
+// Which jailbreak a console runs, and which installer answers (tellJailbreak
+// decides).
+struct Jailbreak
+{
+	std::string name;    // "GoldHEN", "etaHEN", "nexHEN"; "" when it is not known which
+	std::string version; // its own, from its greeting; "" when it does not say it
+	JailbreakBy by = JailbreakBy::Unknown;
+	std::string installer; // the id of the provider whose installer answers; "" when none does
+	std::vector<std::string> folders; // the known ones in /data, looked for when nothing names it
+
+	// It named itself; otherwise `name` is from the folder it once left in /data.
+	bool answered() const
+	{
+		return by == JailbreakBy::Api || by == JailbreakBy::Greeting || by == JailbreakBy::Port;
+	}
+
+	bool operator==(const Jailbreak &other) const
+	{
+		return name == other.name && version == other.version && by == other.by && installer == other.installer
+			&& folders == other.folders;
+	}
+	bool operator!=(const Jailbreak &other) const { return !(*this == other); }
+};
+
+// What an installer said when it was asked.
+struct InstallerAnswer
+{
+	bool ok = false;
+	std::string detail;
 };
 
 // What the app's other checks found; no provider asks for it again.
@@ -34,7 +72,10 @@ struct ProviderFacts
 	bool ftpOk = false;
 	uint16_t ftpPort = 0;
 	std::string ftpGreeting;
-	std::string henFolder; // the enabler's folder in /data, over FTP ("GoldHEN", "etaHEN"), or ""
+	// Both filled by findJailbreak: the installers that tell the jailbreaks
+	// apart, by provider id.
+	Jailbreak jailbreak;
+	std::map<std::string, InstallerAnswer> installers;
 	NovaHello nova;
 	uint16_t klogPort = 3232;      // the Logs page's port
 };
@@ -81,6 +122,9 @@ public:
 	// Knocks on its own ports only, never with credentials, and reads the
 	// facts it knows. Blocks: call it off the GUI thread.
 	virtual ProviderReport detect(const ProviderFacts &facts) = 0;
+	// Whether its installer, when this console is asked for it, says which
+	// jailbreak runs: findJailbreak asks it once, and detect() reads that.
+	virtual bool tellsJailbreak() const { return false; }
 	// Its install, uninstall and installQueue operations; nullptr when it
 	// has none.
 	virtual IInstallerBackend *installer() { return nullptr; }
@@ -145,9 +189,14 @@ struct ProviderListing
 };
 std::vector<ProviderListing> listConsoleProviders();
 
-// Every provider's detect(), side by side, in the same order.
-std::vector<ProviderReport> detectAll(const std::vector<std::unique_ptr<ConsoleProvider>> &providers,
-	const ProviderFacts &facts);
+// Asks the installers that tell the jailbreaks apart, side by side, and
+// decides (tellJailbreak); /data is listed over FTP, at most once a minute,
+// only when no answer names one. Fills `facts` for detect().
+void findJailbreak(const ProviderTarget &target, const std::vector<std::unique_ptr<ConsoleProvider>> &providers,
+	ProviderFacts &facts);
 
+// findJailbreak, then every provider's detect(), side by side, in the same order.
+std::vector<ProviderReport> detectAll(const ProviderTarget &target,
+	const std::vector<std::unique_ptr<ConsoleProvider>> &providers, ProviderFacts &facts);
 
 } // namespace orbislink::provider

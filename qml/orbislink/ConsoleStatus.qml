@@ -214,24 +214,15 @@ Plate {
                 ? details.ftpServer + (details.ftpServerVersion.length > 0 ? " " + details.ftpServerVersion : "")
                 : details.ftpGreeting.length > 0 ? qsTr("not named in its greeting") : qsTr("no greeting")
             out.push({ label: qsTr("FTP server"), state: "", value: server, note: details.ftpGreeting, mono: true })
-            var hen = app.jailbreaks[address] || ""
-            var henVersion = app.henVersions[address] || ""
-            // Its folders in /data not found, but the FTP server it runs
-            // names it: that says which, without two rows that disagree.
-            if (hen === "HEN" && (details.ftpServer === "GoldHEN" || details.ftpServer === "etaHEN")) {
-                hen = details.ftpServer
-                henVersion = details.ftpServerVersion
-            }
-            out.push({ label: qsTr("Jailbreak"), state: "",
-                       value: hen.length === 0 ? qsTr("not looked at yet")
-                            : hen === "HEN" ? qsTr("not told apart: no GoldHEN or etaHEN folder found in /data")
-                            : henVersion.length > 0 ? hen + " " + henVersion
-                            : qsTr("%1 (its greeting gives no version)").arg(hen),
-                       note: "" })
-        } else {
-            out.push({ label: qsTr("Jailbreak"), state: "",
-                       value: qsTr("not known: it is read through FTP"), note: "" })
         }
+        var hen = app.jailbreaks[address] || ""
+        var henVersion = app.henVersions[address] || ""
+        out.push({ label: qsTr("Jailbreak"), state: "",
+                   value: hen.length === 0 ? (ftpUp ? qsTr("not looked at yet") : qsTr("not known: it is read through FTP"))
+                        : hen === "HEN" ? qsTr("not known which")
+                        : henVersion.length > 0 ? hen + " " + henVersion
+                        : qsTr("%1 (its greeting gives no version)").arg(hen),
+                   note: app.jailbreakNotes[address] || "" })
         // Free space: AVBL, where the server says it.
         var disks = details.freeSpace
         var free = []

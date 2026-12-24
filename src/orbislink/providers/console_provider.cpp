@@ -1,9 +1,73 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/providers/console_provider.h"
 
+#include "orbislink/common/util.h"
+#include "orbislink/console/console_manager.h"
+#include "orbislink/ftp/ftp_client.h"
+
+#include <algorithm>
+#include <mutex>
 #include <thread>
 
 namespace orbislink::provider {
+namespace {
+
+constexpr int64_t kFoldersReadEveryMs = 60000;
+
+// GoldHEN keeps /data/GoldHEN, etaHEN /data/etaHEN and nexHEN /data/nexHEN.
+// Read at most once a minute per console, and again when its FTP comes back
+// (`port` 0: it does not answer).
+std::vector<std::string> jailbreakFolders(const std::string &host, uint16_t port)
+{
+	static std::mutex mutex;
+	struct Read
+	{
+		int64_t at;
+		uint16_t port;
+		std::vector<std::string> folders;
+	};
+	static std::map<std::string, Read> known; // by host
+	const int64_t now = monotonicMillis();
+	std::vector<std::string> folders;
+	{
+		std::lock_guard<std::mutex> lock(mutex);
+		if(port == 0)
+		{
+			known.erase(host);
+			return folders;
+		}
+		const auto found = known.find(host);
+		if(found != known.end() && found->second.port == port)
+		{
+			folders = found->second.folders;
+			if(now - found->second.at < kFoldersReadEveryMs)
+				return folders;
+		}
+	}
+	FtpClient::Config config;
+	config.host = host;
+	config.port = port;
+	config.connectTimeoutSeconds = 3;
+	config.idleTimeoutSeconds = 5;
+	config.maxRetries = 0;
+	FtpClient ftp(config);
+	std::vector<FtpEntry> entries;
+	if(ftp.list("/data/", &entries).ok)
+	{
+		folders.clear();
+		for(const char *hen : { "GoldHEN", "etaHEN", "nexHEN" })
+			if(std::any_of(entries.begin(), entries.end(),
+				   [hen](const FtpEntry &entry) {
+					   return (entry.isDirectory || entry.isSymlink) && toLower(entry.name) == toLower(hen);
+				   }))
+				folders.push_back(hen);
+	}
+	std::lock_guard<std::mutex> lock(mutex);
+	known[host] = { now, port, folders };
+	return folders;
+}
+
+} // namespace
 
 const char *toString(Capability capability)
 {
@@ -118,9 +182,37 @@ std::vector<ProviderListing> listConsoleProviders()
 	return listing;
 }
 
-std::vector<ProviderReport> detectAll(const std::vector<std::unique_ptr<ConsoleProvider>> &providers,
-	const ProviderFacts &facts)
+void findJailbreak(const ProviderTarget &target, const std::vector<std::unique_ptr<ConsoleProvider>> &providers,
+	ProviderFacts &facts)
 {
+	facts.installers.clear();
+	std::vector<std::thread> threads;
+	for(const auto &provider : providers)
+		if(provider->tellsJailbreak())
+			threads.emplace_back([installer = provider->installer(), &answer = facts.installers[provider->id()]]() {
+				answer.ok = installer->probe(&answer.detail);
+			});
+	for(std::thread &thread : threads)
+		thread.join();
+	JailbreakSigns signs;
+	signs.ps5 = target.ps5;
+	signs.nexHen = facts.installers["nexhen"].ok;
+	signs.etaHen = facts.installers["etahen"].ok;
+	signs.rpi = facts.installers["goldhen"].ok;
+	signs.greeting = facts.ftpGreeting;
+	signs.ftpPort = facts.ftpOk ? facts.ftpPort : 0;
+	facts.jailbreak = tellJailbreak(signs);
+	if(signs.ftpPort == 0 || !facts.jailbreak.answered())
+	{
+		signs.folders = jailbreakFolders(target.host, signs.ftpPort);
+		facts.jailbreak = tellJailbreak(signs);
+	}
+}
+
+std::vector<ProviderReport> detectAll(const ProviderTarget &target,
+	const std::vector<std::unique_ptr<ConsoleProvider>> &providers, ProviderFacts &facts)
+{
+	findJailbreak(target, providers, facts);
 	std::vector<ProviderReport> reports(providers.size());
 	std::vector<std::thread> threads;
 	for(size_t i = 0; i < providers.size(); ++i)

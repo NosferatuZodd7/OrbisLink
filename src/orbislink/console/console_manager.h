@@ -81,6 +81,25 @@ struct FtpServerInfo
 };
 FtpServerInfo ftpServerFromGreeting(const std::string &greeting);
 
+// What a console said about its jailbreak, each installer in its own form.
+struct JailbreakSigns
+{
+	bool ps5 = false;
+	bool nexHen = false; // its package server's queue
+	bool etaHen = false; // DPI v2's page
+	bool rpi = false;    // the Remote Package Installer's is_exists
+	std::string greeting;
+	uint16_t ftpPort = 0; // where FTP answers
+	std::vector<std::string> folders; // "GoldHEN", "etaHEN", "nexHEN" in /data
+};
+
+// Which jailbreak and which installer run: the rule of docs/PROVIDERS.md,
+// "Which jailbreak runs", shared with the TV app. nexHEN's queue comes first
+// because only its daemon serves it, while a greeting is a text any FTP
+// server can send; the Remote Package Installer is an app any jailbreak can
+// run; the folders in /data outlive a restart.
+provider::Jailbreak tellJailbreak(const JailbreakSigns &signs);
+
 struct ConsoleStatus
 {
 	ServiceStatus remotePlay;
@@ -96,6 +115,8 @@ struct ConsoleStatus
 	// What each console provider found, in makeConsoleProviders' order
 	// (empty until the first check).
 	std::vector<provider::ProviderReport> providers;
+	// Which jailbreak those reports were made for.
+	provider::Jailbreak jailbreak;
 	// What the NOVA Bridge's port said the last time it was asked.
 	NovaHello nova;
 
@@ -117,13 +138,15 @@ struct ProbeResult
 	uint16_t ftpPort = 0;
 	std::vector<PortAnswer> ftpPorts;
 	std::vector<provider::ProviderReport> providers; // in makeConsoleProviders' order
+	provider::Jailbreak jailbreak;
 	bool anyOk() const { return ftpOk || installerOk; }
 	bool allOk() const { return ftpOk && installerOk; }
 };
 
 // Connects to the console and returns what answered: probeFtp, then
 // detectProviders. `timeoutMs` is the FTP limit. `known`: what the other
-// checks found (NOVA's hello, the enabler's folder, the Logs page's port).
+// checks found (NOVA's hello, the Logs page's port, the last greeting for an
+// FTP server too busy to greet now).
 ProbeResult probeConsoleServices(const std::string &address, uint16_t ftpPort,
 	uint16_t installerPort, int timeoutMs = 2000, const std::vector<uint16_t> &otherFtpPorts = {},
 	bool ps5 = false, const provider::ProviderFacts &known = {});
@@ -183,14 +206,6 @@ public:
 		novaPort_ = port;
 	}
 
-	// The enabler's folder found in /data over FTP ("GoldHEN", "etaHEN"),
-	// for the providers' detection.
-	void setHenFolder(const std::string &folder)
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		henFolder_ = folder;
-	}
-
 	void setFtpAnsweredAt(std::function<int64_t()> answeredAt)
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -212,9 +227,9 @@ private:
 	// moment); for longer it is a console in rest mode, whose port stays
 	// open with nothing behind it.
 	int64_t lastFtpGreetingMs_ = -1;
+	std::string lastFtpGreeting_;
 	std::function<int64_t()> ftpAnsweredAt_;
 	uint16_t novaPort_ = kNovaBridgePort;
-	std::string henFolder_;
 	// The NOVA Bridge is asked at most once a minute, and again when the
 	// address changes.
 	int64_t lastNovaProbeMs_ = -1;

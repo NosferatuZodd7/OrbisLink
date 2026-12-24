@@ -530,6 +530,13 @@ ORBISLINK_TEST(pauses_the_queue_when_the_installer_goes_down)
 	CHECK(task.state == TaskState::Pending);
 	CHECK(!queue.pauseReason().empty());
 
+	// On a PS5 it names no jailbreak's way: the pages say the one that applies.
+	installer.ps5.store(true);
+	queue.resume();
+	CHECK(waitFor([&]() { return queue.paused() && queue.pauseReason().find("Waiting for an installer") == 0; }));
+	CHECK(queue.pauseReason().find("etaHEN") == std::string::npos);
+	installer.ps5.store(false);
+
 	// When the service comes back, the queue resumes and the task finishes.
 	installer.available.store(true);
 	queue.resume();

@@ -398,6 +398,8 @@ add_test(NAME no_exploit_links COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DI
 add_test(NAME nova_notice_text COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/nova_notice_text.cmake)
 # The release a NOVA Bridge announces only informs: nothing decides by it.
 add_test(NAME nova_release_only_informs COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/nova_release_only_informs.cmake)
+# The pages take the way to an installer from AppController::installerWays().
+add_test(NAME installer_ways COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/installer_ways.cmake)
 # Every string has its translation in every language.
 add_test(NAME translations_complete COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/translations_complete.cmake)
 
@@ -435,6 +437,16 @@ if(Python3_Interpreter_FOUND AND APT_GET AND NOT CMAKE_CROSSCOMPILING)
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_ci_packages.py
 			${CMAKE_SOURCE_DIR}/scripts/ci-packages.sh)
 	set_tests_properties(ci_packages PROPERTIES TIMEOUT 120)
+endif()
+
+# The window as built against the fake console: which jailbreak and which
+# installer it shows as the console restarts with another.
+if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
+	add_test(NAME integration_jailbreak
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_jailbreak.py
+			--gui $<TARGET_FILE:orbislink-gui>
+			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
+	set_tests_properties(integration_jailbreak PROPERTIES TIMEOUT 480)
 endif()
 
 # Pairing with NOVA-HEN's nova-bridge-host (simulated platform), when built.
