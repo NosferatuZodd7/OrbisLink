@@ -184,7 +184,7 @@ bool parseUnixLine(const std::string &line, FtpEntry *entry)
 
 	std::string name;
 	std::getline(stream, name);
-	name = trim(name);
+	name.erase(0, 1); // one space: any other is the name's, and "one " is not "one"
 	if(name.empty())
 		return false;
 
@@ -218,7 +218,7 @@ bool parseDosLine(const std::string &line, FtpEntry *entry)
 
 	std::string name;
 	std::getline(stream, name);
-	name = trim(name);
+	name.erase(0, name.find_first_not_of(' ')); // columns
 	if(name.empty())
 		return false;
 
@@ -444,9 +444,7 @@ std::vector<FtpEntry> FtpClient::parseListing(const std::string &listing, const 
 		{
 			// Unusual server: takes the line as a plain name instead of losing it.
 			entry = FtpEntry();
-			entry.name = trim(line);
-			if(entry.name.empty())
-				continue;
+			entry.name = line;
 		}
 		if(entry.name == "." || entry.name == "..")
 			continue;

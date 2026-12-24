@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <memory>
 
 using namespace orbislink;
@@ -220,6 +221,52 @@ ORBISLINK_TEST(what_cannot_be_asked_is_not_and_says_why)
 	CHECK(result.message.find("(/system/app)") != std::string::npos);
 	CHECK(rig.ftp->removeFolderOrLink("/data/a\rb", &full).message.find("The path contains a line break") == 0);
 	CHECK_EQ(rig.server.count("DELE") + rig.server.count("RMD"), 0);
+}
+
+ORBISLINK_TEST(a_folder_whose_name_ends_in_a_space_is_not_the_one_without_it)
+{
+	for(const bool machine : { false, true })
+		for(const std::string name : { "one ", " one" })
+		{
+			Rig rig(machine);
+			rig.server.makeFolder("/data/pair/one");
+			rig.server.putFile("/data/pair/one/save.bin", "save");
+			rig.server.makeFolder("/data/pair/" + name);
+			rig.server.putFile("/data/pair/" + name + "/old.bin", "old");
+			std::vector<FtpEntry> entries;
+			CHECK(rig.ftp->list("/data/pair", &entries).ok);
+			CHECK_EQ(entries.size(), size_t(2));
+			for(const FtpEntry &entry : entries)
+				if(entry.name != "one")
+					CHECK(removeOnConsole(*rig.ftp, entry.path, entry.isDirectory).ok);
+			CHECK_EQ(rig.server.file("/data/pair/one/save.bin"), std::string("save"));
+			CHECK(!rig.server.hasFolder("/data/pair/" + name));
+		}
+}
+
+ORBISLINK_TEST(a_file_whose_name_ends_in_a_space_is_the_one_downloaded)
+{
+	for(const bool machine : { false, true })
+	{
+		Rig rig(machine);
+		rig.server.makeFolder("/data/pair");
+		rig.server.putFile("/data/pair/save.bin", "one");
+		rig.server.putFile("/data/pair/save.bin ", "another");
+		std::vector<FtpEntry> entries;
+		CHECK(rig.ftp->list("/data/pair", &entries).ok);
+		CHECK_EQ(entries.size(), size_t(2));
+		for(const FtpEntry &entry : entries)
+		{
+			std::filesystem::create_directories(kScratch);
+			const std::string local = kScratch + "/got.bin";
+			CHECK(rig.ftp->download(entry.path, local).ok);
+			std::ifstream in(local, std::ios::binary);
+			CHECK_EQ(std::string(std::istreambuf_iterator<char>(in), {}), rig.server.file(entry.path));
+			CHECK_EQ(rig.server.file(entry.path), std::string(entry.name == "save.bin" ? "one" : "another"));
+		}
+		CHECK(entries[0].path != entries[1].path);
+	}
+	std::filesystem::remove_all(kScratch);
 }
 
 // A link that leads nowhere (its drive unplugged) is in no listing.

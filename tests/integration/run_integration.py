@@ -218,6 +218,17 @@ def main() -> int:
                      "ftp-rm --recursive deletes a folder with everything in it")
         runner.check(os.path.exists(os.path.join(games, "game.bin")),
                      "and never what a link in it leads to")
+        # "twin " is not "twin": the space reaches the server.
+        if os.name != "nt":
+            twin = os.path.join(console_root, "data", "pkg", "twin")
+            for folder in (twin, twin + " "):
+                os.makedirs(os.path.join(folder, "a "))
+                with open(os.path.join(folder, "a ", "save.bin"), "w") as handle:
+                    handle.write("save")
+            removed = runner.run("ftp-rm", *common, "--recursive", "/data/pkg/twin ")
+            runner.check(removed.returncode == 0 and not os.path.exists(twin + " ")
+                         and os.path.exists(os.path.join(twin, "a ", "save.bin")),
+                         "ftp-rm of a folder whose name ends in a space leaves the one without it")
         # One that leads nowhere (its drive unplugged) is in no listing.
         if os.name != "nt":
             os.makedirs(full)
