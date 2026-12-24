@@ -43,7 +43,8 @@ DiscInfo inspectDisc(const std::string &path);
 using ByteReader = std::function<bool(uint64_t offset, uint8_t *out, size_t size)>;
 DiscInfo inspectDisc(const std::string &fileName, uint64_t size, const ByteReader &read);
 
-// The image a cue sheet names (its first FILE line), as written there.
+// The image a cue sheet names (its first FILE line), as written there; "" when
+// it names none, or one outside the sheet's own folder.
 std::string cueImageName(const std::string &cueText);
 
 // Walks `folder` (and up to three levels below) for disc images. `progress`
