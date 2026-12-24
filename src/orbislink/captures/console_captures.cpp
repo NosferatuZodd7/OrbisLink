@@ -56,7 +56,7 @@ int64_t timeFromName(const std::string &name)
 	// clocks skip) to one that does.
 	std::tm real = taken;
 	const std::time_t seconds = std::mktime(&real);
-	return real.tm_mon == taken.tm_mon && real.tm_mday == taken.tm_mday && real.tm_hour == taken.tm_hour
+	return seconds > 0 && real.tm_mon == taken.tm_mon && real.tm_mday == taken.tm_mday && real.tm_hour == taken.tm_hour
 			&& real.tm_min == taken.tm_min && real.tm_sec == taken.tm_sec ? static_cast<int64_t>(seconds) : 0;
 }
 

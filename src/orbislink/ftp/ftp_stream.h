@@ -23,6 +23,9 @@ namespace orbislink {
 // one left halfway closes it, and the next logs in again. The old connection
 // is always closed before the new one opens.
 //
+// Only for what is watched, never to keep or install a file: a server that
+// takes REST, does not obey it and does not say the size would pass unseen.
+//
 // read() and error() are for one thread at a time; cancel() for any.
 class FtpStream
 {
