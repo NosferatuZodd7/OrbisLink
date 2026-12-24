@@ -40,6 +40,7 @@ constexpr size_t kMaxRememberedBatches = 1000;
 // Addresses whose wrong codes are remembered at once.
 constexpr size_t kMaxLoginGuards = 4096;
 constexpr size_t kMaxLibraryItems = 100;
+constexpr const char *kLibraryOff = "seeing and installing files is turned off in OrbisLink";
 // The same install asked for again this soon after it was accepted is a second tap.
 constexpr int64_t kSameInstallMs = 2000;
 // Installs remembered for each session; past this the oldest is forgotten.
@@ -855,6 +856,12 @@ void WebRemoteServer::setPermissions(std::set<Permission> permissions)
 	permissions_ = std::move(permissions);
 }
 
+bool WebRemoteServer::libraryAllowed() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	return permissions_.count(Permission::Library) != 0;
+}
+
 std::string WebRemoteServer::newPairingCode() const
 {
 	std::random_device device;
@@ -1275,14 +1282,10 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 		response->error(405, "method not allowed");
 		return;
 	}
-	if(match->library)
+	if(match->library && !libraryAllowed())
 	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		if(permissions_.count(Permission::Library) == 0)
-		{
-			response->error(403, "seeing and installing files is turned off in OrbisLink");
-			return;
-		}
+		response->error(403, kLibraryOff);
+		return;
 	}
 
 	if(request.path == "/api/upload")
@@ -1363,16 +1366,27 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 		int64_t maxUpload = 0;
 		// The other permissions join when the backend can do what they allow.
 		Json can = Json::makeArray();
+		bool allowed = false;
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
 			backend = backend_;
-			if(backend.library && permissions_.count(Permission::Library))
+			allowed = permissions_.count(Permission::Library) != 0;
+			if(backend.library && allowed)
 				can.push(Json::fromString("library"));
-			uploads = uploads_;
+			if(allowed)
+				uploads = uploads_;
 			maxUpload = config_.maxUploadBytes;
 		}
 		Json value = Json::makeObject();
-		value.set("app", backend.state ? backend.state() : Json::makeObject());
+		Json app = backend.state ? backend.state() : Json::makeObject();
+		// All of the app's that can name a game.
+		if(!allowed)
+		{
+			app.set("queue", Json::makeArray());
+			app.set("history", Json::makeArray());
+			app.set("statusMessage", Json::fromString(std::string()));
+		}
+		value.set("app", app);
 		Json list = Json::makeArray();
 		for(auto it = uploads.rbegin(); it != uploads.rend(); ++it)
 		{
@@ -1788,6 +1802,7 @@ void WebRemoteServer::handleUpload(socket_t client, Request &request, Response *
 	};
 	int64_t lastDataMs = bodyStartMs;
 	int64_t unreservedAt = written;
+	int64_t allowedAtMs = bodyStartMs;
 	while(written < length && !stopping_.load())
 	{
 		const size_t want = static_cast<size_t>(std::min<int64_t>(length - written, static_cast<int64_t>(buffer.size())));
@@ -1796,6 +1811,23 @@ void WebRemoteServer::handleUpload(socket_t client, Request &request, Response *
 		const int received = receiveBefore(client, buffer.data(), want,
 			std::min(lastDataMs + config.bodyIdleTimeoutMs, monotonicMillis() + 1000));
 		const int64_t now = monotonicMillis();
+		// A device removed, or the permission turned off, ends what is on its way too.
+		if(now - allowedAtMs >= 500)
+		{
+			allowedAtMs = now;
+			const bool paired = sessionFor(request, nullptr);
+			if(!paired || !libraryAllowed())
+			{
+				release();
+				logWarning("Phone page: an upload of " + name + " was stopped: it is no longer allowed.");
+				request.bodyUnread = true;
+				if(paired)
+					response->error(403, kLibraryOff);
+				else
+					response->error(401, "pairing needed");
+				return;
+			}
+		}
 		auto cutOff = [&]() {
 			release();
 			logWarning("Phone page: an upload of " + name + " from " + request.peer + " was too slow and was cut off.");

@@ -1739,6 +1739,59 @@ ORBISLINK_TEST(a_permission_counts_from_the_next_request)
 	CHECK_EQ(without.post("/api/library/install", kInstall).status, 403);
 }
 
+ORBISLINK_TEST(an_upload_ends_when_it_is_no_longer_allowed)
+{
+	for(const bool removed : { false, true })
+	{
+		LibraryFixture fixture("uploadended");
+		socket_t sock = connectTo(fixture.server.port());
+		sendRaw(sock, "POST /api/upload?path=big.pkg HTTP/1.1\r\nHost: " + fixture.host() + "\r\n" + fixture.authHeaders()
+				+ "Content-Type: application/octet-stream\r\nContent-Length: 100000000\r\n\r\n");
+		std::thread later([&]() {
+			std::this_thread::sleep_for(std::chrono::milliseconds(300));
+			if(removed)
+				fixture.server.revokeAllSessions();
+			else
+				fixture.server.setPermissions({});
+		});
+		const auto started = std::chrono::steady_clock::now();
+		const RawResponse response = trickle(sock, 50, 8000);
+		later.join();
+		closeSocketHandle(sock);
+		CHECK_EQ(response.status, removed ? 401 : 403);
+		CHECK(millisSince(started) >= 300);
+		CHECK(millisSince(started) < 4000);
+		CHECK(fixture.filesOnDisk().empty());
+		CHECK_EQ(fixture.server.reservedUploadBytes(), int64_t(0));
+	}
+}
+
+ORBISLINK_TEST(no_game_is_named_while_the_library_is_off)
+{
+	Fixture fixture("stateoff");
+	WebRemoteServer::Backend backend;
+	backend.state = []() {
+		return Json::parse(R"({"console":{"name":"Living room"},"queue":[{"title":"A game"}],"history":[{"title":"A game"}],"statusMessage":"A game was sent"})");
+	};
+	fixture.server.setBackend(backend);
+	fixture.pair();
+	CHECK_EQ(fixture.upload("A game.pkg", "abc").status, 201);
+	CHECK_EQ(fixture.getState().json()["uploads"].size(), size_t(1));
+	CHECK_EQ(fixture.getState().json()["app"]["queue"].size(), size_t(1));
+
+	fixture.server.setPermissions({});
+	const RawResponse state = fixture.getState();
+	CHECK_EQ(state.status, 200);
+	CHECK(state.body.find("A game") == std::string::npos);
+	CHECK(state.json()["app"]["queue"].isArray());
+	CHECK(state.json()["app"]["history"].isArray());
+	CHECK(state.json()["uploads"].isArray());
+	CHECK_EQ(state.json()["app"]["console"]["name"].toString(), std::string("Living room"));
+
+	fixture.server.setPermissions({ WebRemoteServer::Permission::Library });
+	CHECK_EQ(fixture.getState().json()["uploads"].size(), size_t(1));
+}
+
 ORBISLINK_TEST(two_taps_install_once)
 {
 	const std::string turned = R"({"items":["b2","a1"],"console":"3f9a1c07"})";

@@ -51,7 +51,8 @@ namespace orbislink {
 //   still comes of it is dropped for a while: a browser that is still sending
 //   when the connection closes shows a network error instead of the answer;
 // - what a paired device may do is turned on and off here, the same for every
-//   device, and looked at on every request (`can` in GET /api/state);
+//   device, and looked at on every request and while an upload comes in (`can`
+//   in GET /api/state, which names no game while Library is off);
 // - GET /api/library and POST /api/library/install ({"console", "items"}) need
 //   the Library permission: things are named by identifiers, never by a path,
 //   and a request that does not name its console is refused.
@@ -247,6 +248,7 @@ private:
 	void handleSend(const Json &body, Response *response);
 	void handleLibrary(const Request &request, const Json &body, Response *response);
 	bool sessionFor(const Request &request, Session *out);
+	bool libraryAllowed() const;
 	std::string newPairingCode() const;
 	// Claims a name in `directory` no file has: "name", then "name (2)"…
 	std::string claimFreeName(const std::string &directory, const std::string &name, bool folder);
