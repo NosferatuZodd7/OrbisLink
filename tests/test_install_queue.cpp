@@ -37,6 +37,7 @@ public:
 	std::string foundFor;
 	// Like etaHEN's DPI v2: starts installs and says nothing more.
 	std::atomic<bool> onlyStarts { false };
+	std::atomic<int> task { 42 }; // what an install is given; -1: none
 	std::atomic<int> installCalls { 0 };
 	std::atomic<int> stopCalls { 0 };
 	std::atomic<int64_t> totalBytes { 0 };
@@ -83,7 +84,7 @@ public:
 		transferred.store(0);
 		if(handle)
 		{
-			handle->taskId = 42;
+			handle->taskId = task.load();
 			handle->title = "Console title";
 		}
 		return InstallerResult::success();
@@ -706,6 +707,52 @@ ORBISLINK_TEST(an_install_without_progress_is_followed_by_what_the_pc_serves)
 	CHECK(task.state == TaskState::Completed);
 	CHECK_EQ(task.doneBytes, task.totalBytes);
 	CHECK(task.message.find("notifications") != std::string::npos);
+	server.stop();
+}
+
+// It may be busy with another package: the firewall is not blamed as if it were
+// known, and the package is still there when the console asks for it.
+ORBISLINK_TEST(an_install_not_asked_for_yet_keeps_its_address)
+{
+	PkgFile game("waiting-game.pkg", gameOptions("CUSA00018", "Waiting Game"));
+
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+
+	FakeInstaller installer;
+	installer.task.store(-1); // as nexHEN's, when its queue cannot be read after the install
+	InstallQueue::Dependencies deps;
+	deps.httpServer = &server;
+	deps.installer = &installer;
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+
+	InstallQueue queue(deps, settings, fastTuning());
+	const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+	queue.start();
+	QueueTask task;
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.isTerminal(); }));
+	CHECK(task.state == TaskState::Error);
+	CHECK_EQ(task.message.find("The console's installer took the package but has not asked"), static_cast<size_t>(0));
+	const std::string first = installer.lastUrls.at(0);
+	const HttpResponse taken = HttpClient(4000).get(first);
+	CHECK_EQ(taken.status, 200);
+	CHECK_EQ(static_cast<int64_t>(taken.body.size()), fileSize(game.path));
+
+	// Sent again, or taken off the list, it is no longer offered.
+	CHECK(queue.retry(id));
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.isTerminal(); }));
+	const std::string second = installer.lastUrls.at(0);
+	CHECK(second != first);
+	CHECK_EQ(HttpClient(4000).get(first).status, 404);
+	CHECK_EQ(HttpClient(4000).get(second).status, 200);
+	CHECK(queue.remove(id));
+	CHECK_EQ(HttpClient(4000).get(second).status, 404);
+	queue.stop();
 	server.stop();
 }
 
