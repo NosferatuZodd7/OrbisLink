@@ -728,27 +728,78 @@ jobs:
             when this release has it, `OrbisLink-*-x86_64.AppImage` (the
             graphical interface with its Qt: make it executable and run it).
 
-            **Fixed in this version, links on the console:** deleting a
-            folder over FTP, moving it to another drive, or updating or
-            removing a homebrew app no longer touches what a link inside it
-            leads to, such as games on a USB drive. Older versions could
-            delete those files. A mounted folder is refused, and says so.
-            When the console does not say clearly what something is, the app
-            stops with an error and does not delete it. Tested on a PS4 with
-            ftpsrv; not yet on a PS5 or with GoldHEN, nor with real links or
-            mounted folders.
-            *(pt) Apagar uma pasta por FTP, movê-la para outro disco, ou
-            atualizar ou remover uma app de homebrew já não mexe naquilo
-            para onde aponta um atalho que lá esteja, como jogos num disco
-            USB. As versões anteriores podiam apagar esses ficheiros. Uma
-            pasta montada é recusada, com aviso. Se a consola não disser
-            claramente o que é, a app pára com erro e não apaga. Testado numa
-            PS4 com ftpsrv; ainda não numa PS5 nem com o GoldHEN, nem com
-            atalhos ou pastas montadas reais.*
+            **Fixed in this version, folders and files on the console:** the
+            answer of the console's FTP is read whole when it has several
+            lines, and only an answer the app knows counts before a folder is
+            opened to delete, move or replace what is in it. A folder with
+            something in it and "not empty" or "not a directory" in its name
+            or path is refused: rename it first. When the console answers
+            about another path, open the folder by its real path. A name that
+            starts or ends with a space is no longer mistaken for another.
+            Reading a small file, such as a game's icon, no longer fails with
+            some versions of the FTP library (libcurl). Only this was tried on
+            a console, a PS4 with ftpsrv: deleting a folder with everything in
+            it. Not yet tried on a console: names with those spaces, links,
+            mounted folders, the PS5 and GoldHEN.
+            *(pt) A resposta do FTP da consola é lida inteira quando tem
+            várias linhas, e só uma resposta que a app conhece conta antes de
+            abrir uma pasta para apagar, mover ou substituir o que lá está.
+            Uma pasta com alguma coisa dentro e "not empty" ou "not a
+            directory" no nome ou no caminho é recusada: muda-lhe primeiro o
+            nome. Se a consola responder sobre outro caminho, abre a pasta
+            pelo caminho real. Um nome que começa ou acaba com um espaço já
+            não é confundido com outro. Ler um ficheiro pequeno, como o ícone
+            de um jogo, já não falha com algumas versões da biblioteca de FTP
+            (libcurl). Numa consola só se experimentou isto, numa PS4 com
+            ftpsrv: apagar uma pasta com tudo o que tinha dentro. Ainda não
+            foram experimentados numa consola: os nomes com esses espaços, os
+            atalhos, as pastas montadas, a PS5 e o GoldHEN.*
 
-            **Fixed in this version, on Windows:** the network search could
-            miss a console. *(pt) Em Windows, a procura na rede podia não
-            encontrar uma consola.*
+            **Fixed in this version, which jailbreak runs:** a folder an older
+            jailbreak left on the console could give the wrong name. The app
+            now goes by what answers: nexHEN or etaHEN by its installer,
+            GoldHEN or etaHEN by the name its FTP gives. A folder counts only
+            when it is the only one and nothing answers against it. When it is
+            not known which, the app shows HEN and says why. After a restart
+            with another jailbreak, the name follows. Not yet tried on a
+            console.
+            *(pt) Uma pasta deixada na consola por um jailbreak anterior podia
+            dar o nome errado. A app guia-se agora pelo que responde: o nexHEN
+            ou o etaHEN pelo instalador, o GoldHEN ou o etaHEN pelo nome que o
+            FTP dá. Uma pasta só conta quando é a única e nada responde em
+            contrário. Se não se souber qual é, a app mostra HEN e diz porquê.
+            Depois de reiniciar com outro jailbreak, o nome acompanha. Ainda
+            não foi experimentado numa consola.*
+
+            **Installing with nexHEN:** packages go to nexHEN's installer as
+            in 1.4.4, whatever name is shown. The PC now keeps offering each
+            one until nexHEN has read it: 1.4.4 could withdraw it after a few
+            seconds with an error, so a big package, or an update sent right
+            after its game, might not install. nexHEN takes one at a time: if
+            one is still waiting there after 20 seconds, the app says so. Keep
+            the app open and see the console. The progress of the install in
+            nexHEN shows only in the testing versions; here the app shows what
+            was sent. Tried with a simulated nexHEN, not on a console.
+            *(pt) Os pacotes vão para o instalador do nexHEN como na 1.4.4,
+            seja qual for o nome mostrado. O PC continua agora a oferecer cada
+            um até o nexHEN o ler: a 1.4.4 podia retirá-lo ao fim de poucos
+            segundos, com um erro, e um pacote grande, ou uma atualização
+            enviada logo a seguir ao jogo, podia não ficar instalado. O nexHEN
+            recebe um de cada vez: se um ainda lá estiver à espera ao fim de
+            20 segundos, a app avisa. Mantém a app aberta e vê a consola. O
+            progresso da instalação no nexHEN só aparece nas versões de teste;
+            aqui a app mostra o que foi enviado. Experimentado com um nexHEN
+            simulado, não numa consola.*
+
+            **Fixed in this version, on Linux:** the app no longer closes when
+            the console cuts the connection in the middle of Remote Play, or
+            of a package it is downloading from the PC. Tried with simulated
+            consoles, the package with the app's window too; not yet on a
+            console.
+            *(pt) Em Linux, a app já não se fecha quando a consola corta a
+            ligação a meio do Remote Play, ou de um pacote que está a
+            descarregar do PC. Experimentado com consolas simuladas, no caso
+            do pacote também com a janela da app; ainda não numa consola.*
 
             The installer creates the firewall rule that lets the console
             download the pkg files from the PC — without it the install stays
