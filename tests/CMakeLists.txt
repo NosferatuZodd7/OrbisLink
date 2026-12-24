@@ -439,6 +439,12 @@ if(Python3_Interpreter_FOUND AND APT_GET AND NOT CMAKE_CROSSCOMPILING)
 	set_tests_properties(ci_packages PROPERTIES TIMEOUT 120)
 endif()
 
+# The FFmpeg the Windows builds are made with: this file and no other.
+if(Python3_Interpreter_FOUND AND UNIX AND NOT CMAKE_CROSSCOMPILING)
+	add_test(NAME fetch_ffmpeg
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_fetch_ffmpeg.py ${CMAKE_SOURCE_DIR})
+endif()
+
 # The window as built against the fake console: which jailbreak and which
 # installer it shows as the console restarts with another.
 if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)

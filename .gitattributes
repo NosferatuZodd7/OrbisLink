@@ -1,0 +1,2 @@
+# A Windows runner runs some of these in its bash, which does not take CRLF.
+*.sh text eol=lf

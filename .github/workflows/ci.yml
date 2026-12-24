@@ -271,16 +271,12 @@ jobs:
           path: C:\vcpkg\installed
           key: ${{ steps.vcpkg-key.outputs.key }}
       - name: Install FFmpeg (prebuilt LGPL build)
+        # Which one, and its SHA-256: in the script, checked on every run.
+        shell: bash
         run: |
-          # LGPL and not GPL: that is what can be distributed with the rest
-          # without dragging extra obligations onto whoever uses the package.
-          $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl-shared.zip"
-          Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip
-          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-dist
-          $ffmpegRoot = (Get-ChildItem ffmpeg-dist -Directory | Select-Object -First 1).FullName
-          "FFMPEG_ROOT=$ffmpegRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          Write-Host "FFmpeg in $ffmpegRoot"
-          Get-ChildItem "$ffmpegRoot/bin" -Filter *.dll | Select-Object Name | Format-Table
+          ./scripts/fetch-ffmpeg.sh ffmpeg-dist
+          echo "FFMPEG_ROOT=$(cygpath -m "$PWD/ffmpeg-dist")" >> "$GITHUB_ENV"
+          ls ffmpeg-dist/bin
       - name: Prepare pkg-config for chiaki-lib
         run: |
           # chiaki-lib looks for json-c, miniupnpc and libevent through
@@ -407,6 +403,7 @@ jobs:
           # location), so they are copied from here by hand.
           if ($env:FFMPEG_ROOT) {
             Copy-Item "$env:FFMPEG_ROOT/bin/*.dll" dist/gui/ -Force
+            Copy-Item "$env:FFMPEG_ROOT/LICENSE.txt" dist/gui/LICENSE-FFmpeg.txt
           }
           # Qt (plugins, QML) and the MSVC runtime (MSVCP140, VCRUNTIME140...).
           & "${env:QT_ROOT_DIR}\bin\windeployqt.exe" --qmldir qml/orbislink `
@@ -518,7 +515,7 @@ jobs:
           if (-not ((Test-Path "dist/gui/QtMultimedia") -or (Test-Path "dist/gui/qml/QtMultimedia"))) {
             throw "The QtMultimedia QML folder is missing (neither windeployqt nor the manual copy brought it)"
           }
-          # FFmpeg's version number changes with every build, so it is
+          # The number in the name of FFmpeg's DLLs changes with its version, so it is
           # searched by pattern instead of a fixed name.
           foreach ($lib in @('avcodec','avutil','avformat')) {
             if (-not (Get-ChildItem dist/gui -Filter "$lib-*.dll")) {
