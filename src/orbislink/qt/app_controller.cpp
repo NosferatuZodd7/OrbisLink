@@ -752,9 +752,7 @@ QString AppController::kindFromJailbreak(const QString &address) const
 	const auto found = jailbreaks_.constFind(address);
 	if(found == jailbreaks_.cend())
 		return QString();
-	const std::vector<std::string> &folders = found->folders;
-	return found->name == "etaHEN" || std::find(folders.begin(), folders.end(), "etaHEN") != folders.end()
-		? QStringLiteral("ps5") : QStringLiteral("ps4");
+	return QString::fromStdString(orbislink::kindFromJailbreak(*found, settings_.installerPort));
 }
 
 void AppController::setJailbreak(const QString &address, const Jailbreak *jailbreak)

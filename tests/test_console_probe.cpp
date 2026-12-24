@@ -389,6 +389,26 @@ ORBISLINK_TEST(a_ps4_is_never_asked_on_9090)
 	CHECK_EQ(port("ps4"), 12801);
 }
 
+// The kind of a console that never said it: the payloads and store packages
+// offered go by it. When nexHEN answers, the folders in /data are not read.
+ORBISLINK_TEST(nexhen_on_9090_is_a_ps5)
+{
+	const auto kind = [](const std::string &name, const std::string &installer, uint16_t port,
+		const std::vector<std::string> &folders) {
+		Jailbreak jailbreak;
+		jailbreak.name = name;
+		jailbreak.installer = installer;
+		jailbreak.folders = folders;
+		return kindFromJailbreak(jailbreak, port);
+	};
+	CHECK_EQ(kind("nexHEN", "nexhen", 9090, {}), std::string("ps5"));
+	CHECK_EQ(kind("nexHEN", "nexhen", 12800, {}), std::string("ps4"));
+	CHECK_EQ(kind("", "", 9090, {}), std::string("ps4"));
+	CHECK_EQ(kind("etaHEN", "", 12800, {}), std::string("ps5"));
+	CHECK_EQ(kind("", "", 12800, { "etaHEN", "nexHEN" }), std::string("ps5"));
+	CHECK_EQ(kind("GoldHEN", "goldhen", 12800, {}), std::string("ps4"));
+}
+
 // etaHEN's port and DPI v2 count only on a PS5, and the port only when an FTP
 // server greets there: in rest mode it may stay open with nothing behind it.
 ORBISLINK_TEST(an_open_1337_without_a_greeting_is_not_etahen)
