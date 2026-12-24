@@ -77,6 +77,7 @@ struct ProviderFacts
 	Jailbreak jailbreak;
 	std::map<std::string, InstallerAnswer> installers;
 	NovaHello nova;
+	std::string choice = "auto";   // the provider set for this console
 	uint16_t klogPort = 3232;      // the Logs page's port
 };
 

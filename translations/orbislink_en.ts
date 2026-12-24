@@ -4644,48 +4644,48 @@
         <translation>The console returned an error</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="35"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="34"/>
         <source>nexHEN does not offer the Remote Package Installer API: its package server installs and manages its own queue, but cannot say what is installed or uninstall it.</source>
         <translation>nexHEN does not offer the Remote Package Installer API: its package server installs and manages its own queue, but cannot say what is installed or uninstall it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="47"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="46"/>
         <source>nexHEN&apos;s package server is not answering: check that nexHEN is running.</source>
         <translation>nexHEN&apos;s package server is not answering: check that nexHEN is running.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="59"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="58"/>
         <source>What answers on the installer port is not nexHEN&apos;s package server.</source>
         <translation>What answers on the installer port is not nexHEN&apos;s package server.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="253"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="255"/>
         <source>nexHEN refused the install</source>
         <translation>nexHEN refused the install</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="296"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="301"/>
         <source>nexHEN&apos;s package server did not answer on the installer port: set it to 12800 on a PS4 or 9090 on a PS5.</source>
         <translation>nexHEN&apos;s package server did not answer on the installer port: set it to 12800 on a PS4 or 9090 on a PS5.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="301"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="306"/>
         <source>Open the Remote Package Installer on the PS4 and try again.</source>
         <translation>Open the Remote Package Installer on the PS4 and try again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="178"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="180"/>
         <source>nexHEN could not install the package.</source>
         <translation>nexHEN could not install the package.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="179"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="181"/>
         <source>nexHEN could not install the package</source>
         <translation>nexHEN could not install the package</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="163"/>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="218"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="165"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="220"/>
         <source>nexHEN&apos;s package server no longer lists this install.</source>
         <translation>nexHEN&apos;s package server no longer lists this install.</translation>
     </message>
@@ -4706,17 +4706,17 @@
         <translation>Prospero Manager did not say whether the console took the install.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/prospero_provider.cpp" line="186"/>
+        <location filename="../src/orbislink/providers/prospero_provider.cpp" line="187"/>
         <source>Its package API answered.</source>
         <translation>Its package API answered.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/prospero_provider.cpp" line="197"/>
+        <location filename="../src/orbislink/providers/prospero_provider.cpp" line="195"/>
         <source>It does not say its version, so it is not one OrbisLink was checked against (1.1, 1.2, 1.2.1).</source>
         <translation>It does not say its version, so it is not one OrbisLink was checked against (1.1, 1.2, 1.2.1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/prospero_provider.cpp" line="199"/>
+        <location filename="../src/orbislink/providers/prospero_provider.cpp" line="197"/>
         <source>Not a version OrbisLink was checked against (1.1, 1.2, 1.2.1).</source>
         <translation>Not a version OrbisLink was checked against (1.1, 1.2, 1.2.1).</translation>
     </message>
@@ -4748,7 +4748,7 @@
     <message>
         <location filename="../src/orbislink/providers/etahen_provider.cpp" line="57"/>
         <location filename="../src/orbislink/providers/goldhen_rpi_provider.cpp" line="54"/>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="141"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="143"/>
         <location filename="../src/orbislink/providers/prospero_provider.cpp" line="67"/>
         <source>No package given to install.</source>
         <translation>No package given to install.</translation>
@@ -6136,7 +6136,7 @@
     <message>
         <location filename="../src/orbislink/providers/etahen_provider.cpp" line="138"/>
         <location filename="../src/orbislink/providers/goldhen_rpi_provider.cpp" line="282"/>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="285"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="290"/>
         <source>Its folder in /data, over FTP.</source>
         <translation>Its folder in /data, over FTP.</translation>
     </message>
@@ -6151,7 +6151,7 @@
         <translation>etaHEN&apos;s DPI v2 installer did not answer: turn it on (DPI_v2=1 in config.ini).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="284"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="289"/>
         <source>Its package server answered.</source>
         <translation>Its package server answered.</translation>
     </message>
@@ -6171,22 +6171,22 @@
         <translation>NOVA protocol v1 has no package-install method.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/provider_router.cpp" line="100"/>
+        <location filename="../src/orbislink/providers/provider_router.cpp" line="102"/>
         <source>The console has not been checked yet.</source>
         <translation>The console has not been checked yet.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/provider_router.cpp" line="137"/>
+        <location filename="../src/orbislink/providers/provider_router.cpp" line="139"/>
         <source>Chosen for this console, and it did not answer: choose Automatic in the console&apos;s settings, or check that it runs.</source>
         <translation>Chosen for this console, and it did not answer: choose Automatic in the console&apos;s settings, or check that it runs.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/provider_router.cpp" line="149"/>
+        <location filename="../src/orbislink/providers/provider_router.cpp" line="151"/>
         <source>No installer answers on the console: send the package over FTP and install it on the console, or start an installer there.</source>
         <translation>No installer answers on the console: send the package over FTP and install it on the console, or start an installer there.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/provider_router.cpp" line="152"/>
+        <location filename="../src/orbislink/providers/provider_router.cpp" line="154"/>
         <source>Nothing on this console offers it.</source>
         <translation>Nothing on this console offers it.</translation>
     </message>

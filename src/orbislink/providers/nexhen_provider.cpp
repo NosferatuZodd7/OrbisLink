@@ -30,7 +30,6 @@ namespace orbislink::provider {
 namespace {
 
 constexpr uint16_t kNexHenKlogPort = 3232; // klogsrv
-constexpr int64_t kVersionReadEveryMs = 60000;
 
 const char *const kNotOffered = QT_TRANSLATE_NOOP("Messages",
 	"nexHEN does not offer the Remote Package Installer API: its package server installs and manages its own "
@@ -63,19 +62,22 @@ InstallerResult queueIn(const HttpResponse &response, NexHenQueue *queue)
 	return InstallerResult::success();
 }
 
-// The version in its log files over FTP, read at most once a minute per
-// console: a restarted or updated nexHEN writes a new line there.
-std::string versionOverFtp(const std::string &host, uint16_t ftpPort)
+// The version in its log files over FTP, read once while its package server
+// goes on answering: a restarted or updated nexHEN writes a new line there.
+std::string versionOverFtp(const std::string &host, uint16_t ftpPort, bool answers)
 {
 	static std::mutex mutex;
-	static std::map<std::string, std::pair<int64_t, std::string>> known; // host:port -> (read at, version)
-	const std::string key = host + ":" + std::to_string(ftpPort);
-	const int64_t now = monotonicMillis();
+	static std::map<std::string, std::string> known; // by console
 	{
 		std::lock_guard<std::mutex> lock(mutex);
-		const auto found = known.find(key);
-		if(found != known.end() && now - found->second.first < kVersionReadEveryMs)
-			return found->second.second;
+		const auto found = known.find(host);
+		if(found != known.end() && answers)
+			return found->second;
+		if(!answers)
+		{
+			known.erase(host);
+			return std::string();
+		}
 	}
 	FtpClient::Config config;
 	config.host = host;
@@ -105,7 +107,7 @@ std::string versionOverFtp(const std::string &host, uint16_t ftpPort)
 			break;
 	}
 	std::lock_guard<std::mutex> lock(mutex);
-	known[key] = { now, version };
+	known[host] = version;
 	return version;
 }
 
@@ -276,7 +278,10 @@ public:
 		ProviderReport report = emptyReport(id(), displayName());
 		report.present = facts.jailbreak.name == "nexHEN";
 		if(!report.present)
+		{
+			versionOverFtp(target_.host, 0, false);
 			return report;
+		}
 		// Its queue in its shape is nexHEN's; anything else is not. The
 		// version is only shown: the package server's API is the same in
 		// the versions checked, so another one is not held back.
@@ -284,7 +289,7 @@ public:
 		report.detectedBy = answered ? QT_TRANSLATE_NOOP("Messages", "Its package server answered.")
 									 : QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.");
 		if(facts.ftpOk)
-			report.version = versionOverFtp(target_.host, facts.ftpPort);
+			report.version = versionOverFtp(target_.host, facts.ftpPort, answered);
 		for(Capability capability : { Capability::Install, Capability::InstallQueue })
 		{
 			CapabilityInfo &item = report.capabilities[capability];

@@ -6,6 +6,7 @@
 // docs/PROVIDER.md. A payload whose answers change makes these fail here, not
 // on the user's console. No real console is involved.
 
+#include "fake_ftp_server.h"
 #include "fake_http_server.h"
 #include "orbislink/common/json.h"
 #include "orbislink/console/console_manager.h"
@@ -15,6 +16,7 @@
 #include "orbislink/providers/provider_router.h"
 #include "test_support.h"
 
+#include <atomic>
 #include <chrono>
 #include <fstream>
 #include <iostream>
@@ -27,6 +29,7 @@
 
 using namespace orbislink;
 using namespace orbislink::provider;
+using orbislink::test::FakeFtpServer;
 using orbislink::test::FakeHttpServer;
 using orbislink::test::closedPort;
 
@@ -716,6 +719,36 @@ ORBISLINK_TEST(nexhen_version_is_read_from_its_log_lines)
 	CHECK(nexHenVersionInLog("").empty());
 }
 
+ORBISLINK_TEST(nexhen_version_is_read_once_while_it_answers)
+{
+	std::atomic<int> logins { 0 };
+	FakeFtpServer ftp;
+	FakeFtpServer::Faults faults;
+	faults.instead = [&logins](const std::string &line) {
+		logins += line.rfind("USER", 0) == 0;
+		return std::string();
+	};
+	ftp.setFaults(faults);
+	ftp.makeFolder("/data/nexHEN/logs");
+	ftp.putFile("/data/nexHEN/logs/daemon.txt", "[Daemon] v1.05 build 63 starting; IPC ports 9028 and 9030 (local)\n");
+	CHECK(ftp.start());
+	const auto provider = makeNexHenProvider(targetAt(closedPort()));
+	ProviderFacts facts;
+	facts.ftpOk = true;
+	facts.ftpPort = ftp.port();
+	const ProviderFacts gone = facts;
+	facts.jailbreak = tellJailbreak({ false, true, false, false, "", ftp.port(), {} });
+	CHECK_EQ(provider->detect(facts).version, std::string("v1.05 build 63"));
+	const int once = logins;
+	CHECK(once > 0);
+	ftp.putFile("/data/nexHEN/logs/daemon.txt", "[Daemon] v1.10 build 75 starting; IPC ports 9028 and 9030 (local)\n");
+	CHECK_EQ(provider->detect(facts).version, std::string("v1.05 build 63"));
+	CHECK_EQ(logins.load(), once);
+	// It stopped and came back: it may be another one.
+	CHECK(!provider->detect(gone).present);
+	CHECK_EQ(provider->detect(facts).version, std::string("v1.10 build 75"));
+}
+
 ORBISLINK_TEST(nexhen_found_by_its_folder_says_which_port)
 {
 	// On a PS5, its package server is on 9090, not the usual 12800: its
@@ -821,7 +854,8 @@ ORBISLINK_TEST(prospero_installs_when_its_version_was_checked)
 	CHECK(!makeProsperoProvider(targetAt(closedPort(), false), server.port(), 1000)->detect(ProviderFacts()).present);
 }
 
-ORBISLINK_TEST(prospero_version_not_checked_is_untested_and_not_used)
+// Its next version goes on installing: its answers' form is what counts, as in 1.4.4.
+ORBISLINK_TEST(prospero_version_not_checked_still_installs)
 {
 	FakeHttpServer server;
 	CHECK(server.serveFixture(fixture("prospero.json")));
@@ -834,15 +868,37 @@ ORBISLINK_TEST(prospero_version_not_checked_is_untested_and_not_used)
 	const ProviderReport report = router.reports().front();
 	CHECK(report.present);
 	CHECK_EQ(report.version, std::string("9.0"));
-	CHECK(report.info(Capability::Install).support == Support::Untested);
 	CHECK(contains(report.info(Capability::Install).note, "1.1, 1.2, 1.2.1"));
-
-	// Only that action is off, and the console is not asked to install.
+	server.prefer("pkg_queued");
 	InstallTaskHandle handle;
-	const InstallerResult result = router.installDirect({ "/data/pkg/x.pkg" }, &handle);
-	CHECK(result.kind == ErrorKind::VersionUntested);
-	CHECK(contains(result.message, "9.0"));
-	CHECK(server.lastPath() != "/api/pkg/install");
+	CHECK(router.installDirect({ "/data/pkg/x.pkg" }, &handle).ok);
+
+	// What answers in another form is not it, whatever it calls itself.
+	FakeHttpServer other;
+	other.setHandler([](const std::string &, const std::string &path, const std::string &) {
+		return FakeHttpServer::Answer { 200, path == "/api/status" ? R"({"name":"Prospero Manager","version":"9.0"})" : "{}" };
+	});
+	CHECK(other.start());
+	CHECK(!makeProsperoProvider(target, other.port(), 1000)->detect(ProviderFacts()).present);
+}
+
+// The check runs every few seconds: where another installer answers it is not
+// asked, unless it is the one chosen.
+ORBISLINK_TEST(prospero_is_asked_when_no_other_installer_answers)
+{
+	FakeHttpServer server;
+	CHECK(server.serveFixture(fixture("prospero.json")));
+	CHECK(server.start());
+	const auto prospero = makeProsperoProvider(targetAt(closedPort(), true), server.port(), 1000);
+	ProviderFacts facts;
+	facts.jailbreak.installer = "etahen";
+	CHECK(!prospero->detect(facts).present);
+	CHECK_EQ(server.requests(), 0);
+	facts.choice = "prospero";
+	CHECK(prospero->detect(facts).present);
+	facts.choice = "auto";
+	facts.jailbreak.installer.clear();
+	CHECK(prospero->detect(facts).present);
 }
 
 ORBISLINK_TEST(prospero_waits_while_busy_and_reports_the_console_s_code)
@@ -1234,14 +1290,44 @@ ORBISLINK_TEST(a_nexhen_console_uninstalls_where_the_rpi_api_answers)
 	CHECK(contains(only.uninstallGame("CUSA00001").message, "Open the Remote Package Installer on the PS4"));
 	CHECK_EQ(uninstalls.size(), static_cast<size_t>(2));
 
-	// Opened then: the next try finds it.
+	// Opened then: trying again, with what the last check found, finds it.
+	only.reports();
 	set(true, true);
-	ProviderRouter later(targetAt(server.port()));
-	CHECK(later.uninstallGame("CUSA00001").ok);
+	CHECK(only.uninstallGame("CUSA00001").ok);
 	InstallTaskHandle handle;
-	CHECK(later.installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle).ok);
-	CHECK_EQ(later.pick(Capability::Install), std::string("nexhen"));
+	CHECK(only.installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle).ok);
+	CHECK_EQ(only.pick(Capability::Install), std::string("nexhen"));
 	CHECK_EQ(uninstalls.size(), static_cast<size_t>(3));
+}
+
+// "Try again" keeps the router: what was opened since the last check is found,
+// asking once, and a poll does not ask at all.
+ORBISLINK_TEST(router_asks_again_before_it_says_nothing_can)
+{
+	std::atomic<bool> open { false };
+	std::atomic<int> uninstalls { 0 };
+	FakeHttpServer server;
+	server.setHandler([&](const std::string &method, const std::string &path, const std::string &) {
+		if(!open || method != "POST")
+			return FakeHttpServer::Answer { 404, "not found", "text/plain" };
+		uninstalls += path == "/api/uninstall_game";
+		return FakeHttpServer::Answer { 200, path == "/api/is_exists" ? R"({ "status": "success", "exists": "true" })"
+																	  : R"({ "status": "success" })" };
+	});
+	CHECK(server.start());
+	ProviderRouter router(targetAt(server.port()));
+	router.reports();
+	int before = server.requests();
+	router.reports();
+	CHECK_EQ(server.requests(), before);
+	CHECK(router.findTask("EP0000-CUSA00001_00-EXAMPLE000000001", TaskSubType::Game, nullptr).kind != ErrorKind::Failed);
+	CHECK_EQ(server.requests(), before); // a poll
+	CHECK(!router.uninstallGame("CUSA00001").ok);
+	const int asked = server.requests() - before;
+	CHECK(asked > 0 && asked <= 3);
+	open = true;
+	CHECK(router.uninstallGame("CUSA00001").ok);
+	CHECK_EQ(uninstalls.load(), 1);
 }
 
 ORBISLINK_TEST(router_follows_a_console_that_restarts_with_another_jailbreak)
