@@ -217,6 +217,11 @@ ORBISLINK_TEST(logs_carry_no_sensitive_data)
 	CHECK(redacted.find("[REDACTED]") != std::string::npos);
 	CHECK(redacted.find("Game") != std::string::npos);
 
+	// As before, whatever is around the value; and one of any length ends no process (it overflowed the stack).
+	CHECK_EQ(redactSensitive("token = \"abc\", rp_key:  def} password=\"\" Token=x"),
+		std::string("token = \"[REDACTED]\", rp_key:  [REDACTED]} password=\"\" Token=[REDACTED]"));
+	CHECK_EQ(redactSensitive("token=" + std::string(4000000, 'a') + " end"), std::string("token=[REDACTED] end"));
+
 	const std::string plain = redactSensitive("account_id=AABBCCDD and password=secret");
 	CHECK(plain.find("AABBCCDD") == std::string::npos);
 	CHECK(plain.find("secret") == std::string::npos);

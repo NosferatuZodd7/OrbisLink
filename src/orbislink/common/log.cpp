@@ -2,6 +2,7 @@
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <vector>
@@ -179,9 +180,10 @@ std::string redactSensitive(const std::string &text)
 		std::vector<std::regex> compiled;
 		try
 		{
-			// Keys/secrets in key=value pairs or JSON.
+			// The name of a key or secret in key=value pairs or JSON. Its value is looked for by hand below:
+			// libstdc++ recurses once per character matched, and a long value overflowed the stack.
 			compiled.emplace_back(
-				R"((?:"?)(account_?id|psn_?account_?id|rp_?key|rp_?regist_?key|regist_?key|remote_?play_?pin|login_?pin|morning|apssid|ap_?bssid|ap_?key|ap_?name|user_?credential|password|token|device_?secret|session_?key|pairing_?code)("?\s*[:=]\s*)("?)([^",}\s]+))",
+				R"re((account_?id|psn_?account_?id|rp_?key|rp_?regist_?key|regist_?key|remote_?play_?pin|login_?pin|morning|apssid|ap_?bssid|ap_?key|ap_?name|user_?credential|password|token|device_?secret|session_?key|pairing_?code)"?\s{0,16}[:=])re",
 				std::regex::icase);
 		}
 		catch(const std::exception &)
@@ -196,7 +198,24 @@ std::string redactSensitive(const std::string &text)
 	{
 		std::string out = text;
 		for(const auto &re : patterns)
-			out = std::regex_replace(out, re, "$1$2$3[REDACTED]");
+		{
+			std::string masked;
+			size_t at = 0;
+			std::smatch found;
+			while(std::regex_search(out.cbegin() + static_cast<std::ptrdiff_t>(at), out.cend(), found, re))
+			{
+				size_t value = at + static_cast<size_t>(found.position(0) + found.length(0));
+				value = std::min(out.find_first_not_of(" \t\r\n\v\f", value), out.size());
+				if(value < out.size() && out[value] == '"')
+					++value;
+				const size_t end = std::min(out.find_first_of("\",} \t\r\n\v\f", value), out.size());
+				masked.append(out, at, value - at);
+				if(end > value)
+					masked += "[REDACTED]";
+				at = end;
+			}
+			out = masked + out.substr(at);
+		}
 		return out;
 	}
 	catch(const std::exception &)
