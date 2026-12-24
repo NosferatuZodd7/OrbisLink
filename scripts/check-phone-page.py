@@ -276,6 +276,10 @@ PAGE = r"""
 			const there = (n) => { pc.uploads = Array.from({ length: n }, (_, i) => ({ id: 'n' + n + '-' + i, name: i + '.jpg', folder: false, files: 1, bytes: 1, hasPkg: false })); return pass(1500); };
 			await there(40); moved = 0; await there(41);
 			check('each row of a long list moves', moved === 0, moved);
+			// The session ended while the files were being chosen: none is sent, and the page says why.
+			sent.done = 0; pc.paired = false; choose('e.pkg', 'f.pkg'); await pass(3000);
+			check('files go to a PC that no longer knows this phone', sent.done === 0 && sent.now === 0, sent.done);
+			check('a session that ended is not told', !document.getElementById('login').hidden && text('login-error') === 'Este telemóvel já não está emparelhado.', text('login-error'));
 		},
 		async low() {
 			const state = document.getElementById('status').getBoundingClientRect(), dock = document.getElementById('dock').getBoundingClientRect();

@@ -45,7 +45,10 @@ namespace orbislink {
 // - requests with broken or huge headers, or that take too long to send
 //   them, are answered 4xx and closed; small requests have a deadline for the
 //   whole of them, uploads a minimum pace; the number of connections is
-//   capped, in all and for each address.
+//   capped, in all and for each address;
+// - a request refused before its body was read is answered at once, and what
+//   still comes of it is dropped for a while: a browser that is still sending
+//   when the connection closes shows a network error instead of the answer.
 //
 // The app's side (what the queue holds, what a button does) comes through the
 // callbacks in Backend, called from the server's threads.
@@ -85,6 +88,11 @@ public:
 		int uploadGraceMs = 10 * 1000;
 		int uploadRateWindowMs = 30 * 1000;
 		size_t maxHeaderBytes = 16 * 1024;
+		// An answer given before the body was read whole: what still comes is
+		// dropped for this long, up to this many bytes, and only then is the
+		// connection closed. It keeps its place until then.
+		int refusedDrainMs = 10 * 1000;
+		int64_t refusedDrainBytes = int64_t(256) * 1024 * 1024;
 		int maxConnections = 16;
 		int maxConnectionsPerClient = 4;    // from one address at once
 		int backlog = 16;
@@ -185,7 +193,10 @@ private:
 	};
 
 	void acceptLoop(socket_t listener);
-	void handleConnection(socket_t client, const std::string &peerAddress);
+	// Forgets an address with no connection left (mutex_ held).
+	void forgetIfGoneLocked(const std::string &peerAddress);
+	// True when it was answered with some of its body not read.
+	bool handleConnection(socket_t client, const std::string &peerAddress);
 	void route(socket_t client, Request &request, Response *response);
 	void handleLogin(const Request &request, const std::string &body, Response *response);
 	void handleUpload(socket_t client, Request &request, Response *response);
@@ -217,6 +228,7 @@ private:
 	struct Client
 	{
 		int places = 0;                // of config_.maxConnectionsPerClient
+		int refused = 0;               // told "too many connections", not closed yet
 		std::deque<socket_t> answered; // of those: answered, the other side has not closed yet (oldest first)
 	};
 	std::map<std::string, Client> connectionsByClient_; // by address

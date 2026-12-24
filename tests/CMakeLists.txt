@@ -48,12 +48,31 @@ if(ORBISLINK_ENABLE_STREAM AND TARGET orbislink_stream)
 	if(NOT WIN32)
 		list(APPEND ORBISLINK_STREAM_TESTS test_stream_dropped)
 	endif()
+	# A session's picture and sound without a console: --wrap (GNU ld, lld)
+	# puts the test in the place of chiaki's network threads.
+	if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+		list(APPEND ORBISLINK_STREAM_TESTS test_stream_video)
+	endif()
 	foreach(test_name ${ORBISLINK_STREAM_TESTS})
 		add_executable(${test_name} ${test_name}.cpp)
 		target_link_libraries(${test_name} PRIVATE orbislink_stream)
 		target_include_directories(${test_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 		add_test(NAME ${test_name} COMMAND ${test_name})
 	endforeach()
+	if(TARGET test_stream_video)
+		foreach(name chiaki_session_start chiaki_session_stop chiaki_session_join chiaki_connect_video_profile_preset)
+			target_link_options(test_stream_video PRIVATE "LINKER:--wrap=${name}")
+		endforeach()
+		# On to the window's own frames, where it is built.
+		if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6::Multimedia)
+			target_sources(test_stream_video PRIVATE
+				${CMAKE_SOURCE_DIR}/src/orbislink/qt/video_bridge.cpp
+				${CMAKE_SOURCE_DIR}/src/orbislink/qt/video_bridge.h)
+			set_target_properties(test_stream_video PROPERTIES AUTOMOC ON)
+			target_link_libraries(test_stream_video PRIVATE Qt6::Gui Qt6::Multimedia)
+			target_compile_definitions(test_stream_video PRIVATE ORBISLINK_TEST_VIDEO_BRIDGE=1)
+		endif()
+	endif()
 endif()
 
 # Recording the Remote Play stream: a small H.264 stream into Matroska, read

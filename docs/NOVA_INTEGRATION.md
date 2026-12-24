@@ -112,7 +112,7 @@ a Bridge said hello. Never a pairing that did not happen.
   **Check again** and **Forget the pairing**. The pairing dialog asks for the
   6-digit code, which is on the console's screen, or in the output of the tool
   that loaded NOVA while that tool still listens. NOVA-HEN v0.1.0-dev.2 and
-  before give it through that output only, and may also show it for a moment on
+  before give it through that output, and may also show it for a moment on
   the TV. The dialog says when the code is wrong, when the console asks to wait
   (`retry_after_ms`), and when the pairing expired.
   Forgetting only drops this PC's copy: the device is removed on the console.

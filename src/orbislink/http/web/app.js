@@ -15,6 +15,7 @@
 		pair: ['Emparelhar', 'Pair'],
 		code: ['Código de emparelhamento', 'Pairing code'],
 		staysPaired: ['Fica emparelhado até saíres, a sessão acabar ou o PC o desligar.', 'It stays paired until you sign out, the session ends or the PC disconnects it.'],
+		notPaired: ['Este telemóvel já não está emparelhado.', 'This phone is no longer paired.'],
 		wrong: ['Código errado.', 'Wrong code.'],
 		triesLeft: ['Código errado. Tens mais {n} tentativas.', 'Wrong code. {n} tries left.'],
 		lastTry: ['Código errado. Tens mais uma tentativa.', 'Wrong code. One try left.'],
@@ -605,7 +606,7 @@
 			response = await fetch(path, options);
 			try { data = await response.json(); } catch (e) { if (response.status === 200) throw e; /* else an empty body */ }
 		} finally { clearTimeout(limit); }
-		if (response.status === 401 && path !== '/api/session') showLogin(); // start() sees to that one
+		if (response.status === 401 && path !== '/api/session') sessionOver(); // start() sees to that one
 		return { status: response.status, data };
 	}
 	// A line over the page for a few seconds, wherever it is scrolled to.
@@ -641,6 +642,8 @@
 		field.resize();
 		drawCode();
 	}
+	// The PC does not know this phone (any more): said once, when it was paired before.
+	function sessionOver() { if ($('login').hidden) showLogin(csrf && say('notPaired')); }
 	function drawCode(tone) {
 		const input = $('code');
 		if (locked && !input.value) return;
@@ -994,7 +997,7 @@
 				resolve(xhr.status === 201); // before what is drawn, which must never hold up the next file
 				let data = {};
 				try { data = JSON.parse(xhr.responseText); } catch (e) { /* empty */ }
-				if (xhr.status === 401) showLogin();
+				if (xhr.status === 401) { sessionOver(); fail(say('notPaired')); return; }
 				if (xhr.status !== 201) { fail(busy(xhr.status, data) || say('failed', { n: own(data.error) || xhr.status })); return; }
 				row.li.className = 'task quick state-completed';
 				row.meta.textContent = (data.renamed ? say('arrivedAs', { n: data.name }) : say('arrived')) + ', ' + bytes(data.bytes);
@@ -1022,7 +1025,8 @@
 	}
 
 	async function uploadAll(files, folder) {
-		const limit = (lastState && lastState.maxUploadBytes) || Infinity;
+		// The session may have ended while the files were being chosen: nothing is sent before this is known.
+		const asked = api('/api/session').then(({ status }) => { if (status === 401) sessionOver(); }).catch(() => 0);
 		const batch = folder ? Math.random().toString(36).slice(2, 12) : '';
 		let ok = true, left = files.length, row = null;
 		crowd = left > 8;
@@ -1031,6 +1035,9 @@
 				const relative = folder && file.webkitRelativePath ? file.webkitRelativePath : file.name;
 				--left; --soon; row = null;
 				row = transferRow(relative, file.size);
+				await asked;
+				if (!csrf) { fell(row, say('notPaired')); ok = false; continue; }
+				const limit = (lastState && lastState.maxUploadBytes) || Infinity;
 				if (file.size > limit) { fell(row, say('tooLarge', { n: bytes(limit) })); ok = false; hold('refused'); continue; }
 				row.meta.textContent = say('sending') + ', ' + bytes(file.size);
 				row.li.className = 'task quick state-sending moving';

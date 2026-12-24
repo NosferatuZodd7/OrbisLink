@@ -452,6 +452,8 @@ NovaConsoleFiles novaFtpFiles(const std::string &host, uint16_t ftpPort)
 	files.write = [ftp, scratch, read = files.read](const std::string &path, const std::string &text, const std::string *was,
 					  std::string *why) {
 		ftp->makeDirectory(path.substr(0, path.rfind('/'))); // there already: fine
+		// shortcut: the same names for every app; two that write in the same second can undo each other's change, a name
+		// for each when that is ever seen.
 		const std::string local = scratch(), part = path + ".orbislink-new", aside = path + ".orbislink-old";
 		std::ofstream out(std::filesystem::u8path(local), std::ios::binary);
 		out << text;
