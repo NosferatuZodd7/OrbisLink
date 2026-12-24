@@ -843,7 +843,9 @@ QString AppController::kindFromJailbreak(const QString &address) const
 	const auto found = jailbreaks_.constFind(address);
 	if(found == jailbreaks_.cend())
 		return QString();
-	return QString::fromStdString(orbislink::kindFromJailbreak(*found));
+	const std::vector<std::string> &folders = found->folders;
+	return found->name == "etaHEN" || std::find(folders.begin(), folders.end(), "etaHEN") != folders.end()
+		? QStringLiteral("ps5") : QStringLiteral("ps4");
 }
 
 void AppController::setJailbreak(const QString &address, const provider::Jailbreak *jailbreak)
@@ -879,13 +881,12 @@ void AppController::probeFtp(const QStringList &addresses)
 			!jailbreaks_.value(address).name.empty() && now < keptUntil + kJailbreakSilentGraceMs,
 			address.toStdString() != settings_.consoleAddress && now >= keptUntil };
 		target.console.host = address.trimmed().toStdString();
-		target.console.installerPort = installerPortOnPs4(settings_.installerPort);
+		target.console.installerPort = settings_.installerPort;
 		target.console.probeTimeoutMs = 3000;
 		for(const ConsoleEntry &console : settings_.consoles)
 			if(console.address == target.console.host && console.type == "ps5")
 			{
 				target.console.ps5 = true;
-				target.console.installerPort = settings_.installerPort;
 				target.ftpPort = settings_.ftpPortPs5;
 			}
 		targets.push_back(target);
@@ -1011,12 +1012,12 @@ std::string AppController::activeAccountId() const
 	return settings_.streamAccountId;
 }
 
-bool AppController::activeIsPs5() const
+std::string AppController::activeConsoleType() const
 {
 	for(const ConsoleEntry &console : settings_.consoles)
 		if(console.address == settings_.consoleAddress)
-			return console.type == "ps5";
-	return false;
+			return console.type;
+	return std::string();
 }
 
 uint16_t AppController::activeFtpPort() const
@@ -1116,6 +1117,12 @@ QString AppController::installerWays() const
 	const auto found = jailbreaks_.constFind(QString::fromStdString(settings_.consoleAddress));
 	const std::string name = found == jailbreaks_.cend() ? std::string() : found->name;
 	QStringList ways;
+	if(settings_.installerPort == 9090
+		&& std::any_of(settings_.consoles.begin(), settings_.consoles.end(), [this](const ConsoleEntry &console) {
+			   return console.address == settings_.consoleAddress && console.type.empty();
+		   }))
+		ways << tr("• It is not known whether this is a PS4 or a PS5, so it was asked on port 12800 and not on 9090. The "
+				   "app learns which once it finds the console on the network, turned on.");
 	if(ps5)
 		ways << tr("• In Payloads, press ▶ on Prospero Manager (when it is on the console).");
 	if(ps5 ? name.empty() || name == "etaHEN" : name == "etaHEN")
@@ -1649,7 +1656,8 @@ void AppController::refreshQueueModel()
 		return;
 	// Pending/running tasks first, then the recent history.
 	std::vector<QueueTask> combined = queue_->tasks();
-	const std::vector<QueueTask> history = queue_->history();
+	// Its newest only: with a big folder to recover it keeps thousands more.
+	const std::vector<QueueTask> history = queue_->history(100);
 	const size_t historyShown = 20;
 	for(size_t i = 0; i < history.size() && i < historyShown; ++i)
 		combined.push_back(history[i]);
@@ -1715,7 +1723,7 @@ void AppController::refreshQueueModel()
 			task.mode != TransferMode::FtpUpload ? QStringLiteral("install") : QStringLiteral("send");
 		transfers[key] = item;
 	}
-	for(const QueueTask &task : queue_->history())
+	for(const QueueTask &task : history)
 	{
 		const QString key = transferKey(QString::fromStdString(task.localPath));
 		if(transfers.contains(key))
@@ -1920,7 +1928,7 @@ std::shared_ptr<provider::ProviderRouter> AppController::installerRouter() const
 	provider::ProviderTarget target;
 	target.host = settings_.consoleAddress;
 	target.ps5 = activeIsPs5();
-	target.installerPort = installerPortInUse(settings_);
+	target.installerPort = settings_.installerPort;
 	auto router = std::make_shared<provider::ProviderRouter>(target, activeProviderChoice(settings_));
 	router->setFacts(providerFacts());
 	router->adopt(status_.providers);
@@ -1957,7 +1965,7 @@ void AppController::nexHenQueueAction(const QString &action, int id)
 	provider::ProviderTarget target;
 	target.host = settings_.consoleAddress;
 	target.ps5 = activeIsPs5();
-	target.installerPort = installerPortInUse(settings_);
+	target.installerPort = settings_.installerPort;
 	target.timeoutMs = 4000;
 	const std::string command = action.toStdString();
 	std::thread([this, life = lifeline_, target, command, id]() {
@@ -2418,10 +2426,10 @@ void AppController::addPaths(const QStringList &paths, int mode, const QString &
 				rest << path;
 		}
 		loose = rest;
-		if(!discs.isEmpty())
-			emit discsDropped(discs);
 	}
 	const QStringList files = collectPkgFiles(loose);
+	if(!discs.isEmpty())
+		emit discsDropped(discs, files.isEmpty());
 	if(files.isEmpty())
 	{
 		if(discs.isEmpty())
@@ -2482,11 +2490,6 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 	};
 	std::map<std::string, Staged> stagedOf;
 	const std::string base = normalizeRemotePath(baseDir.toStdString());
-	if(library::firmwareLibraryPath(base))
-	{
-		setStatusMessage(translateMessage(QT_TRANSLATE_NOOP("Messages", "Firmware library overrides are not sent by this app.")));
-		return;
-	}
 	bool refused = false;
 	for(const QString &folder : folders)
 	{
@@ -2504,7 +2507,7 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 		{
 			const QString file = it.next();
 			const std::string relative = root.relativeFilePath(file).toStdString();
-			libraries = libraries || library::firmwareLibraryPath(relative);
+			libraries = libraries || library::firmwareLibraryPath(base + "/" + relative);
 			const QString inside = safePath(root.relativeFilePath(QFileInfo(file).path()));
 			const std::string local = QDir::toNativeSeparators(file).toStdString();
 			const int rank = library::folderUploadRank(relative);
@@ -2515,9 +2518,11 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 		}
 		// A game folder on one of the console's drives goes up outside where
 		// ShadowMountPlus looks and is put in place whole (the queue's
-		// stagedFolder): never half a game there, never one written over.
+		// stagedFolder): never half a game there, never one written over. A
+		// PS4 has no ShadowMountPlus: its files go into the folder itself.
 		const std::string finalFolder = normalizeRemotePath(base + "/" + top.toStdString());
-		const std::string stagingFolder = game ? library::jobStagingFolder(finalFolder, randomToken(8)) : std::string();
+		const std::string stagingFolder = game
+			? library::gameFolderStaging(finalFolder, activeConsoleType(), randomToken(8)) : std::string();
 		const std::string staged = stagingFolder.empty() ? std::string() : stagingFolder + "/" + top.toStdString();
 		for(const auto &[local, inside] : insideOf)
 		{
@@ -4168,8 +4173,7 @@ void AppController::probeConsole(const QString &address, int ftpPort, int instal
 		return (value > 0 && value < 65536) ? static_cast<uint16_t>(value) : fallback;
 	};
 	const uint16_t ftp = port(ftpPort, 2121);
-	const uint16_t asked = port(installerPort, 12800);
-	const uint16_t rpi = ps5 ? asked : installerPortOnPs4(asked);
+	const uint16_t rpi = port(installerPort, 12800);
 	const uint64_t generation = ++probeGeneration_;
 
 	std::thread([this, life = lifeline_, address, host, ftp, rpi, ps5, generation]() {
@@ -4543,7 +4547,15 @@ void AppController::checkForUpdatesNow(bool silentWhenUpToDate)
 					updateVersion_.clear();
 					updateAssetUrl_.clear();
 					setUpdateState(QStringLiteral("up-to-date"), text);
-					if(!silentWhenUpToDate)
+					// At the start, a newer stable version is told once; asked for, always.
+					const std::string stable = stableUpdateVersion_.toStdString();
+					const bool toldNow = !stable.empty() && stable != settings_.stableUpdateTold;
+					if(toldNow)
+					{
+						settings_.stableUpdateTold = stable;
+						store_.save(settings_);
+					}
+					if(!silentWhenUpToDate || toldNow)
 						emit notify(tr("Updates"), text, false);
 					return;
 				}

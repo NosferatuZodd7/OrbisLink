@@ -954,7 +954,9 @@ update and the game go from the console through Remote Package Installer
 version it was installed with. Both ask first, have their card in the Queue
 tab, and the list is read again after; a card that failed (Remote Package
 Installer not open, say) has ↻ to try again once it is — as do a game put on
-the home screen and a payload run from the library. A PS5's installer (etaHEN's DPI) has
+the home screen and a payload run from the library. With nexHEN it works while
+the Remote Package Installer's API answers too; if not, the card says to open it.
+A PS5's installer (etaHEN's DPI) has
 no such call: there, the console's own menu uninstalls. How much room the
 console's drives have left is not shown: its FTP does not say.
 

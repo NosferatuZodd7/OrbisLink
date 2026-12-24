@@ -159,6 +159,11 @@ std::string jobStagingFolder(const std::string &path, const std::string &job)
 		: staging + "/" + installationId() + "/" + (folder.empty() ? std::string("upload") : folder);
 }
 
+std::string gameFolderStaging(const std::string &finalFolder, const std::string &consoleType, const std::string &job)
+{
+	return consoleType == "ps4" ? std::string() : jobStagingFolder(finalFolder, job);
+}
+
 std::string stagingPath(const std::string &remotePath, const std::string &job)
 {
 	static const std::string suffix = ".orbislink-part";
@@ -191,6 +196,9 @@ bool firmwareLibraryPath(const std::string &path)
 {
 	std::string lower = toLower(path);
 	std::replace(lower.begin(), lower.end(), '\\', '/');
+	// A package is not a library: a folder of that name may hold some.
+	if(endsWith(lower, ".pkg"))
+		return false;
 	const std::string wrapped = "/" + lower + "/";
 	return wrapped.find("/fakelib/") != std::string::npos || wrapped.find("/backports/") != std::string::npos;
 }

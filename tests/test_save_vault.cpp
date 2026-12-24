@@ -1097,6 +1097,11 @@ char secondByte(const fs::path &path)
 	return static_cast<char>(in.get());
 }
 
+bool endsWithText(const std::string &text, const std::string &end)
+{
+	return text.size() >= end.size() && text.compare(text.size() - end.size(), end.size(), end) == 0;
+}
+
 const SaveInfo *findOn(const std::vector<SaveInfo> &saves, SavePlatform platform, const std::string &dir)
 {
 	for(const SaveInfo &save : saves)
@@ -1306,6 +1311,53 @@ ORBISLINK_TEST(a_ps5_game_save_is_not_put_where_the_console_lacks_it)
 	CHECK_EQ(secondByte(f.prospero / "sdimg_SAVEDATA00"), 'a');
 }
 
+// Closed half way, the console's own save is aside: the next try finds it, and
+// does not say that the console lacks the save.
+ORBISLINK_TEST(a_ps5_restore_cut_half_way_goes_on_the_next_time)
+{
+	Ps5Fixture f;
+	TestConsole console(f.consoleRoot);
+	SaveVault vault((f.base / "vault").string());
+	vault.setLinks({ { "5a6b7c8d", kPsid } });
+	std::string error;
+	SaveInfo save = *findOn(vault.scan(console, &error), SavePlatform::Ps5, "SAVEDATA00");
+	CHECK(vault.backup(console, save, &error));
+	const fs::path image = f.prospero / "sdimg_SAVEDATA00", aside = f.prospero / ".orbislink-old-sdimg_SAVEDATA00";
+	writePs5Image(image, 8192, 'c'); // the game wrote a newer one
+	console.refuseRenameOverExisting = true;
+	struct Closed {};
+	console.refuseRename = [&](const std::string &from, const std::string &) -> bool {
+		if(endsWithText(from, "/.orbislink-part-sdimg_SAVEDATA00") && !fs::exists(image))
+			throw Closed();
+		return false;
+	};
+	bool closed = false;
+	try
+	{
+		vault.restore(console, save, std::string(), &error);
+	}
+	catch(const Closed &)
+	{
+		closed = true;
+	}
+	CHECK(closed && !fs::exists(image) && secondByte(aside) == 'c');
+
+	// It cannot go back: the message says where it is, and nothing is touched.
+	console.refuseRename = [](const std::string &, const std::string &) { return true; };
+	CHECK(!vault.restore(console, save, std::string(), &error));
+	CHECK(secondByte(aside) == 'c' && error.find("/.orbislink-old-sdimg_SAVEDATA00") != std::string::npos);
+
+	// Back, and the new one does not go up: the console's own is in its place.
+	console.refuseRename = nullptr;
+	console.cutUploads = true;
+	CHECK(!vault.restore(console, save, std::string(), &error));
+	CHECK(secondByte(image) == 'c' && !fs::exists(aside));
+	console.cutUploads = false;
+	CHECK(vault.restore(console, save, std::string(), &error));
+	CHECK_EQ(secondByte(image), 'a');
+	CHECK(!fs::exists(aside));
+}
+
 // Re-signing is for PS4 games' saves: a PS5 game's is refused before the
 // helper is asked anything, and nothing is made.
 ORBISLINK_TEST(a_ps5_game_save_is_not_resigned)
@@ -1362,11 +1414,6 @@ std::string readText(const fs::path &path)
 {
 	std::ifstream in(path, std::ios::binary);
 	return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-}
-
-bool endsWithText(const std::string &text, const std::string &end)
-{
-	return text.size() >= end.size() && text.compare(text.size() - end.size(), end.size(), end) == 0;
 }
 
 // What the PS5's save helper makes from a decrypted save: a PS4 game's image

@@ -761,6 +761,36 @@ const FtpEntry *listedFile(const std::vector<FtpEntry> &entries, const std::stri
 	return nullptr;
 }
 
+// The console's own file, which an earlier try moved aside and may be the only
+// copy of the save, back to its name when that is free: the newest, when there
+// are more; none is deleted. `there`: its folder's listing. `next`: the name for
+// the file's own when it has to move now. False: it could not go back.
+bool putAsideBack(SaveRemote &remote, const std::string &path, const std::vector<FtpEntry> &there, std::string *next,
+	bool *back, std::string *error)
+{
+	// shortcut: 999 of them; more when a save is really cut that often.
+	int newest = 0;
+	for(int n = 1; n < 1000; ++n)
+		if(listedFile(there, nameOf(asidePath(path, n))))
+			newest = n;
+	*next = asidePath(path, newest + 1);
+	*back = false;
+	if(newest == 0 || listedFile(there, nameOf(path)))
+		return true;
+	*next = asidePath(path, newest);
+	std::string why;
+	if(!remote.rename(*next, path, &why))
+	{
+		if(error)
+			*error = std::string(QT_TRANSLATE_NOOP("Messages", "The console's own file, which an earlier try "
+				"had moved aside, could not be put back")) + ": " + *next + (why.empty() ? "" : " (" + why + ")");
+		return false;
+	}
+	logInfo("Saves: " + path + " put back from " + nameOf(*next));
+	*back = true;
+	return true;
+}
+
 // Puts files on the console without ever leaving one there in part. Each
 // goes up under a temporary name in its own folder; only once all of them
 // are there whole (their sizes as listed) does each take its real name,
@@ -768,9 +798,7 @@ const FtpEntry *listedFile(const std::vector<FtpEntry> &entries, const std::stri
 // gets the old one moved aside first, and deleted only once the new one is
 // in its place (put back when it cannot be). A failed or cut upload leaves
 // the console's files as they were, and the temporary ones are deleted.
-// A file found aside is one an earlier try stopped at, and may be the only
-// copy of the save: it goes back to its name when that is free (the newest,
-// when there are more), and is never deleted.
+// A file found aside is one an earlier try stopped at (putAsideBack).
 bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, const std::string &what,
 	const SaveVault::Progress &progress, std::string *error)
 {
@@ -804,21 +832,9 @@ bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, con
 		std::string why;
 		if(listedFile(there, nameOf(partPath(file.remote))))
 			remote.removeFile(partPath(file.remote), &why);
-		// shortcut: 999 of them; more when a save is really cut that often.
-		int newest = 0;
-		for(int n = 1; n < 1000; ++n)
-			if(listedFile(there, nameOf(asidePath(file.remote, n))))
-				newest = n;
-		std::string aside = asidePath(file.remote, newest + 1);
-		if(newest > 0 && !listedFile(there, nameOf(file.remote)))
-		{
-			aside = asidePath(file.remote, newest);
-			if(!remote.rename(aside, file.remote, &why))
-				return fail(std::string(QT_TRANSLATE_NOOP("Messages", "The console's own file, which an earlier try "
-					"had moved aside, could not be put back")) + ": " + aside + (why.empty() ? "" : " (" + why + ")"));
-			logInfo("Saves: " + file.remote + " put back from " + nameOf(aside));
-		}
-		asides[file.remote] = aside;
+		bool back = false;
+		if(!putAsideBack(remote, file.remote, there, &asides[file.remote], &back, error))
+			return false;
 	}
 
 	for(size_t i = 0; i < files.size(); ++i)
@@ -2221,7 +2237,14 @@ bool SaveVault::restorePs5(SaveRemote &remote, const SaveInfo &save, const std::
 	};
 	std::vector<FtpEntry> before;
 	listError.clear();
-	if(!remote.list(target, &before, &listError) || !imageIn(before))
+	bool there = remote.list(target, &before, &listError);
+	if(there && !imageIn(before))
+	{
+		std::string aside;
+		if(!putAsideBack(remote, target + "/" + name, before, &aside, &there, error))
+			return false;
+	}
+	if(!there)
 		return fail("This PS5 game's save (" + save.titleId + "/" + save.dir + ") is not on the console for user "
 			+ user + ": a PS5 game's save only goes back over the same save. Start the game once to make it, "
 			"close it, and put the backup back then.");

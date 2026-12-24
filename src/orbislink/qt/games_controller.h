@@ -158,10 +158,11 @@ public:
 	// A disc anywhere on this PC (not only in the games folder): converted
 	// and, when asked, sent and installed.
 	Q_INVOKABLE void convertFile(const QString &path, bool install);
-	// The PS1/PS2 discs in dropped paths: a disc image is read as it is (with
-	// `problem` set when it is not a disc this converts), a folder is
-	// searched. Each entry: path, fileName, title, titleId, platform, problem.
-	Q_INVOKABLE QVariantList discsIn(const QStringList &paths) const;
+	// Looks for PS1/PS2 discs in dropped paths, off the interface thread, and
+	// answers with discsFound; a newer drop leaves the older one unanswered.
+	// `nothingElse`: with none found, nothing of the drop can be used, and it
+	// is said.
+	Q_INVOKABLE void findDiscs(const QStringList &paths, bool nothingElse);
 	// A PS4 app or game folder on this PC (what a converter leaves before
 	// packing): made into a package, following its .gp4 when it has one,
 	// and, when asked, sent and installed (library/folder_package.h).
@@ -188,6 +189,10 @@ signals:
 	void progressChanged();
 	void assetsChanged();
 	void drivesChanged();
+	// What findDiscs found, never empty: a disc image dropped as it is (with
+	// `problem` set when it is not a disc this converts), and the discs in a
+	// folder. Each entry: path, fileName, title, titleId, platform, problem.
+	void discsFound(const QVariantList &discs);
 
 private:
 	// The output folder, made in the documents when none was chosen.
@@ -261,6 +266,7 @@ private:
 	QString scanStatus_;
 	QVariantList games_;
 	quint64 scanRun_ = 0;
+	quint64 dropRun_ = 0;
 
 	QVariantList conversions_;
 	QVariantMap progress_;

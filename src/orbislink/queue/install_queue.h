@@ -10,6 +10,7 @@
 
 #include <atomic>
 #include <condition_variable>
+#include <cstdint>
 #include <deque>
 #include <functional>
 #include <mutex>
@@ -121,6 +122,9 @@ public:
 		int progressPollMs = 1000;  // §5.4: polling de 1 s
 		int stallTimeoutMs = 20000; // §7: task created but 0 bytes after 20 s
 		size_t historyLimit = 100;  // §5.7: history of the last 100 tasks
+		// Folders whose files that did not arrive stay past that limit, for
+		// Retry to send them all; older ones are let go.
+		size_t recoverableFolders = 5;
 	};
 
 	InstallQueue(Dependencies dependencies, Settings settings);
@@ -162,12 +166,15 @@ public:
 
 	bool cancel(const std::string &id);
 	bool retry(const std::string &id);
+	// A file of a staged folder that did not arrive takes the others with it:
+	// without all of them the folder cannot be put in place.
 	bool remove(const std::string &id);
 	bool moveUp(const std::string &id);
 	bool moveDown(const std::string &id);
 
 	std::vector<QueueTask> tasks() const;
-	std::vector<QueueTask> history() const;
+	// The `newest` last ones (all: with a big folder to recover, thousands).
+	std::vector<QueueTask> history(size_t newest = SIZE_MAX) const;
 	bool task(const std::string &id, QueueTask *out) const;
 
 	// Notified on every state/progress change (the UI hooks in here).
@@ -195,6 +202,8 @@ private:
 	void runConsoleInstall(QueueTask task);
 	void runFtpUpload(QueueTask task);
 	void finishTask(QueueTask task);
+	// Down to the limit, but for what Retry still needs. With mutex_ held.
+	void trimHistory();
 	void updateTask(const QueueTask &task);
 	void notify(const QueueTask &task);
 	// Nothing answered the install: the installer is not running.

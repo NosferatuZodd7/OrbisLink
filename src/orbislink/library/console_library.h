@@ -85,6 +85,12 @@ std::string stagingFolderFor(const std::string &path);
 // is on none of the console's drives.
 std::string jobStagingFolder(const std::string &path, const std::string &job);
 
+// Where a game folder bound for `finalFolder` waits until it is whole (see
+// jobStagingFolder). It is for a PS5's ShadowMountPlus: on a console known to
+// be a PS4 (`consoleType`: "ps4", "ps5" or empty, not known) it is empty, and
+// the files go straight into the folder, one already there included.
+std::string gameFolderStaging(const std::string &finalFolder, const std::string &consoleType, const std::string &job);
+
 // Where a file bound for `remotePath` is sent first: in that folder, under a
 // name ShadowMountPlus never takes for an image (<name>.orbislink-part), to be
 // renamed into place once whole. `job` (the queue's task id) keeps a retry going
@@ -100,7 +106,7 @@ bool imageOnADrive(const std::string &remotePath);
 int folderUploadRank(const std::string &relative);
 
 // A path with a "fakelib" or "backports" folder in it: firmware library
-// overrides, which this app does not send.
+// overrides, which this app does not send. Never a .pkg file: packages go.
 bool firmwareLibraryPath(const std::string &path);
 
 // What an app's sce_sys says about it.
