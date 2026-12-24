@@ -839,9 +839,7 @@ QString AppController::kindFromJailbreak(const QString &address) const
 	const auto found = jailbreaks_.constFind(address);
 	if(found == jailbreaks_.cend())
 		return QString();
-	const std::vector<std::string> &folders = found->folders;
-	return found->name == "etaHEN" || std::find(folders.begin(), folders.end(), "etaHEN") != folders.end()
-		? QStringLiteral("ps5") : QStringLiteral("ps4");
+	return QString::fromStdString(orbislink::kindFromJailbreak(*found));
 }
 
 void AppController::setJailbreak(const QString &address, const provider::Jailbreak *jailbreak)
@@ -877,12 +875,13 @@ void AppController::probeFtp(const QStringList &addresses)
 			!jailbreaks_.value(address).name.empty() && now < keptUntil + kJailbreakSilentGraceMs,
 			address.toStdString() != settings_.consoleAddress && now >= keptUntil };
 		target.console.host = address.trimmed().toStdString();
-		target.console.installerPort = settings_.installerPort;
+		target.console.installerPort = installerPortOnPs4(settings_.installerPort);
 		target.console.probeTimeoutMs = 3000;
 		for(const ConsoleEntry &console : settings_.consoles)
 			if(console.address == target.console.host && console.type == "ps5")
 			{
 				target.console.ps5 = true;
+				target.console.installerPort = settings_.installerPort;
 				target.ftpPort = settings_.ftpPortPs5;
 			}
 		targets.push_back(target);
@@ -1917,7 +1916,7 @@ std::shared_ptr<provider::ProviderRouter> AppController::installerRouter() const
 	provider::ProviderTarget target;
 	target.host = settings_.consoleAddress;
 	target.ps5 = activeIsPs5();
-	target.installerPort = settings_.installerPort;
+	target.installerPort = installerPortInUse(settings_);
 	auto router = std::make_shared<provider::ProviderRouter>(target, activeProviderChoice(settings_));
 	router->setFacts(providerFacts());
 	router->adopt(status_.providers);
@@ -1954,7 +1953,7 @@ void AppController::nexHenQueueAction(const QString &action, int id)
 	provider::ProviderTarget target;
 	target.host = settings_.consoleAddress;
 	target.ps5 = activeIsPs5();
-	target.installerPort = settings_.installerPort;
+	target.installerPort = installerPortInUse(settings_);
 	target.timeoutMs = 4000;
 	const std::string command = action.toStdString();
 	std::thread([this, life = lifeline_, target, command, id]() {
@@ -4167,7 +4166,8 @@ void AppController::probeConsole(const QString &address, int ftpPort, int instal
 		return (value > 0 && value < 65536) ? static_cast<uint16_t>(value) : fallback;
 	};
 	const uint16_t ftp = port(ftpPort, 2121);
-	const uint16_t rpi = port(installerPort, 12800);
+	const uint16_t asked = port(installerPort, 12800);
+	const uint16_t rpi = ps5 ? asked : installerPortOnPs4(asked);
 	const uint64_t generation = ++probeGeneration_;
 
 	std::thread([this, life = lifeline_, address, host, ftp, rpi, ps5, generation]() {

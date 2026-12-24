@@ -31,7 +31,7 @@ public:
 	std::string name() const override { return "Remote Package Installer"; }
 	std::string endpoint() const override
 	{
-		return "http://" + target_.host + ":" + std::to_string(target_.askedPort());
+		return "http://" + target_.host + ":" + std::to_string(target_.installerPort);
 	}
 
 	bool probe(std::string *detail) override
@@ -288,7 +288,7 @@ public:
 		{
 			CapabilityInfo &item = report.capabilities[capability];
 			item.support = Support::Supported;
-			item.port = target_.askedPort();
+			item.port = target_.installerPort;
 			item.reach = api ? Reach::Answered : Reach::Silent;
 			item.note = api ? std::string() : silent;
 		}

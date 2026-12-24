@@ -207,6 +207,7 @@ void findJailbreak(const ProviderTarget &target, const std::vector<std::unique_p
 		signs.folders = jailbreakFolders(target.host, signs.ftpPort);
 		facts.jailbreak = tellJailbreak(signs);
 	}
+	facts.jailbreak.installerPort = facts.jailbreak.installer.empty() ? 0 : target.installerPort;
 }
 
 std::vector<ProviderReport> detectAll(const ProviderTarget &target,
