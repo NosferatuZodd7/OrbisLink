@@ -95,8 +95,8 @@ inline int runAll()
 #define CHECK_EQ(actual, expected)                                                                \
 	do                                                                                            \
 	{                                                                                             \
-		const auto &actualValue = (actual);                                                       \
-		const auto &expectedValue = (expected);                                                   \
+		const auto actualValue = (actual); /* a copy: list().back() dies with its list */         \
+		const auto expectedValue = (expected);                                                    \
 		if(!(actualValue == expectedValue))                                                       \
 		{                                                                                         \
 			std::ostringstream detail;                                                            \

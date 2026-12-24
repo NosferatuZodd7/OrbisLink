@@ -243,9 +243,9 @@ struct Setup
 		std::filesystem::remove_all(kept);
 	}
 
-	static int &counter()
+	static std::atomic<int> &counter()
 	{
-		static int n = 0;
+		static std::atomic<int> n{0};
 		return n;
 	}
 
@@ -1352,6 +1352,15 @@ ORBISLINK_TEST(merging_the_lan_setting)
 	CHECK(!mergeNovaLanSetting("{\"schema_version\":3}", true, &merged, &why));
 	CHECK(!mergeNovaLanSetting("{\"schema_version\":2,\"bridge\":true}", true, &merged, &why));
 	CHECK(!mergeNovaLanSetting("{\"schema_version\":2,\"error_code\":0x10}", true, &merged, &why)); // not JSON
+	// A number no program can hold, alone or in a list, is refused too, never written back as something else.
+	for(const char *number : { "1e999", "-1e999" })
+		for(const char *place : { "%s", "[%s]", "{\"y\":[0,%s]}" })
+		{
+			std::string value = place;
+			value.replace(value.find("%s"), 2, number);
+			CHECK(!mergeNovaLanSetting("{\"schema_version\":2,\"x\":" + value + "}", true, &merged, &why));
+			CHECK(why.find("left as it is") != std::string::npos);
+		}
 	CHECK(mergeNovaLanSetting("{\"schema_version\":2,\"telemetry\":{\"poll_interval_ms\":500}}", true, &merged, &why));
 	CHECK(nlohmann::json::parse(merged)["telemetry"]["poll_interval_ms"] == 500);
 }

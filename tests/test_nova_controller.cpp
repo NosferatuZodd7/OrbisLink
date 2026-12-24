@@ -1141,7 +1141,8 @@ ORBISLINK_TEST(notices_go_out_only_while_the_switch_is_on)
 	settings.language = "pt_PT";
 	nova.jobEnded(kConsole, true, console.port);
 	CHECK(waitFor([&]() { return !nova.sendingNotice(); }));
-	CHECK_EQ(console.notices().back(), std::string("NOVA (OrbisLink): Instalação terminada."));
+	const std::vector<std::string> sent = console.notices();
+	CHECK_EQ(sent.back(), std::string("NOVA (OrbisLink): Instalação terminada."));
 
 	nova.setNotices(kHostId, kConsole, false);
 	everything();
