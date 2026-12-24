@@ -731,44 +731,68 @@ jobs:
             sends it to the jailbreak's ELF loader and pairs through that
             connection; *Reconnect NOVA* sends the last checked file again,
             without internet. *Choose a file from this PC…* sends one of
-            yours instead, as it is, with no checksum the app knows. Tried
-            on one PS4 with nexHEN 1.10 (build 75), OrbisLink v1.4.5-dev.172
-            and NOVA v0.1.0-dev.1: connecting, pairing, restarting the
-            console and reconnecting. Not yet tried: the newer NOVA, the PS5,
-            other jailbreaks. Testing builds only, not in the stables.
+            yours instead, as it is, with no checksum the app knows. New in
+            this build: when a NOVA already runs on the console, sent by
+            another PC or by OrbisLink TV, *Connect NOVA* does not send a
+            second one: it pairs by the 6-digit code that NOVA shows on the
+            console's screen (NOVA v0.1.0-dev.3 or newer). Tried on one PS4
+            with nexHEN 1.10 (build 75): connecting, pairing, restarting the
+            console and reconnecting (OrbisLink v1.4.5-dev.172, NOVA
+            v0.1.0-dev.1), and updating to NOVA v0.1.0-dev.2 (OrbisLink
+            v1.4.5-dev.173). Not yet tried: the code on the console's screen,
+            the PS5, other jailbreaks. Testing builds only, not in the
+            stables.
             *(pt)
-            NOVA, experimental (painel da consola → Ligar o NOVA…): a app
+            NOVA, experimental (painel da consola → Ligar a NOVA…): a app
             descarrega a versão de teste mais recente do NOVA-HEN para a
             tua consola (PS4 ou PS5) a partir do GitHub do próprio, pergunta
             antes da primeira descarga, verifica o SHA-256, envia-a para o
             carregador de ELF do jailbreak e emparelha por essa ligação.
-            «Voltar a ligar o NOVA» envia outra vez o último ficheiro
+            «Voltar a ligar a NOVA» envia outra vez o último ficheiro
             verificado, sem internet. «Escolher um ficheiro deste PC…» envia
             antes um teu, tal como está, sem soma de verificação que a app
-            conheça. Experimentado numa PS4 com nexHEN 1.10 (build 75),
-            OrbisLink v1.4.5-dev.172 e NOVA v0.1.0-dev.1: ligar, emparelhar,
-            reiniciar a consola e voltar a ligar. Ainda não foram
-            experimentados: o NOVA mais recente, a PS5 e outros jailbreaks.
-            Só nas versões de teste.*
-            
-            **New in this build, experimental:** with NOVA v0.1.0-dev.2 or
-            newer, the *NOVA* card can show the console's free space
-            (internal, external and USB drives) and send a short notice to
-            the TV when a transfer or an install you started ends well. Both
-            are off on the console until you turn them on in NOVA's
-            `config.json`; the notices also have a switch in the app, off by
-            default, and need pairing again with that permission. Not yet
-            tried on a console. How to turn them on and try them: *Ten-step
-            test* in `docs/NOVA_INTEGRATION.md`. *(pt) Novo nesta versão,
-            experimental: com o NOVA v0.1.0-dev.2 ou mais recente, o cartão
-            «NOVA» pode mostrar o espaço livre da consola (disco interno,
-            externo e USB) e enviar um aviso curto para a TV quando uma
-            transferência ou instalação que começaste acaba bem. Os dois estão
-            desligados na consola até os ligares no `config.json` do NOVA; os
-            avisos têm também um interruptor na app, desligado por defeito, e
-            precisam de emparelhar outra vez com essa permissão. Ainda não
-            foram experimentados numa consola. Como ligar e experimentar:
-            «Ten-step test» em `docs/NOVA_INTEGRATION.md`.*
+            conheça. Novo nesta versão: quando já há uma NOVA a correr na
+            consola, enviada por outro PC ou pelo OrbisLink TV, «Ligar a
+            NOVA» não envia uma segunda: emparelha pelo código de 6 dígitos
+            que a NOVA mostra no ecrã da consola (NOVA v0.1.0-dev.3 ou mais
+            recente). Experimentado numa PS4 com nexHEN 1.10 (build 75):
+            ligar, emparelhar, reiniciar a consola e voltar a ligar
+            (OrbisLink v1.4.5-dev.172, NOVA v0.1.0-dev.1), e atualizar para a
+            NOVA v0.1.0-dev.2 (OrbisLink v1.4.5-dev.173). Ainda não foram
+            experimentados: o código no ecrã da consola, a PS5 e outros
+            jailbreaks. Só nas versões de teste.*
+
+            **Experimental, on in this build:** with NOVA v0.1.0-dev.2 or
+            newer, the *NOVA* card and the console's status show the
+            console's free space (internal, external and USB drives), now
+            read every 5 seconds while they are on the screen, and the app
+            can send a short notice to the TV when a transfer or an install
+            you started ends well. Both are off on the console until you turn
+            them on in NOVA's `config.json`; the notices also have a switch
+            in the app, off by default, and need pairing again with that
+            permission. Tried on one PS4 (nexHEN 1.10 build 75, OrbisLink
+            v1.4.5-dev.173, NOVA v0.1.0-dev.2): the free space of the
+            internal disk and of a USB drive, the test notice in the menu and
+            during a game, and "Transfer finished.". Not yet tried: "Install
+            finished.", the free space after a file is deleted, the reading
+            every 5 seconds, an external disk and the PS5. How to turn them
+            on: *Ten-step test* in `docs/NOVA_INTEGRATION.md`.
+            *(pt) Experimental, ligado nesta versão: com a NOVA v0.1.0-dev.2
+            ou mais recente, o cartão «NOVA» e o estado da consola mostram o
+            espaço livre da consola (disco interno, externo e USB), agora
+            lido a cada 5 segundos enquanto estão no ecrã, e a app pode
+            enviar um aviso curto para a TV quando uma transferência ou
+            instalação que começaste acaba bem. Os dois estão desligados na
+            consola até os ligares no `config.json` da NOVA; os avisos têm
+            também um interruptor na app, desligado por defeito, e precisam
+            de emparelhar outra vez com essa permissão. Experimentados numa
+            PS4 (nexHEN 1.10 build 75, OrbisLink v1.4.5-dev.173, NOVA
+            v0.1.0-dev.2): o espaço livre do disco interno e de um disco USB,
+            o aviso de teste no menu e durante um jogo, e «Transfer
+            finished.». Ainda não foram experimentados: «Install finished.»,
+            o espaço livre depois de apagar um ficheiro, a leitura a cada 5
+            segundos, um disco externo e a PS5. Como ligar: «Ten-step test»
+            em `docs/NOVA_INTEGRATION.md`.*
       # Only the 3 latest testing builds stay; without this the releases
       # page would fill up with one per push. Any whose commit is no longer
       # in this branch's history is deleted too (after the history is
