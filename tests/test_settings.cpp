@@ -341,7 +341,13 @@ ORBISLINK_TEST(console_list)
 	// Notices on the console's screen: off unless that console's were turned on.
 	CHECK(!typed.consoles[0].novaNotices);
 	withType.consoles[0].novaNotices = true;
-	CHECK(Settings::fromJson(withType.toJson()).consoles[0].novaNotices);
+	withType.consoles[0].novaNoticesAsked = withType.consoles[0].novaDiskSpaceRuns = true;
+	CHECK(!typed.consoles[0].novaNoticesAsked && !typed.consoles[0].novaDiskSpaceRuns && !typed.consoles[0].novaDiskSpace);
+	const Settings kept = Settings::fromJson(withType.toJson());
+	CHECK(kept.consoles[0].novaNotices && kept.consoles[0].novaNoticesAsked && kept.consoles[0].novaDiskSpaceRuns);
+	CHECK(!kept.consoles[0].novaDiskSpace); // not chosen is neither on nor off
+	withType.consoles[0].novaDiskSpace = false;
+	CHECK(Settings::fromJson(withType.toJson()).consoles[0].novaDiskSpace == false);
 	const Settings odd = Settings::fromJson(
 		R"({"consoles":[{"name":"X","address":"10.0.0.7","type":"xbox"}]})");
 	CHECK(odd.consoles[0].type.empty());

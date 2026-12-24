@@ -6,6 +6,8 @@
 
 #ifdef ORBISLINK_HAS_NOVA
 #include "orbislink/nova/nova_link.h"
+#include "orbislink/nova/nova_panel.h"
+#include "orbislink/nova/nova_release.h"
 #include "orbislink/nova/nova_setup.h"
 #include "orbislink/providers/nova_probe.h"
 #endif
@@ -18,6 +20,7 @@
 
 #include <algorithm>
 #include <thread>
+#include <utility>
 
 namespace orbislink {
 
@@ -38,6 +41,8 @@ constexpr qint64 kDisksEveryMs = 5000;
 constexpr int kDisksTickMs = 500;
 constexpr qint64 kDisksOldestMs = 15000;
 constexpr qint64 kDisksLongestPauseMs = 60000;
+constexpr qint64 kNewestEveryMs = 3600000; // how often GitHub is asked for the newest release
+constexpr size_t kLogLines = 200;
 
 QVariantMap diskRow(const QString &name, const NovaDisk &disk)
 {
@@ -52,6 +57,40 @@ QVariantMap diskRow(const QString &name, const NovaDisk &disk)
 		row[QStringLiteral("total")] = static_cast<qint64>(disk.totalBytes);
 	}
 	return row;
+}
+
+// Whether the console has a function on (functionState()): refused or not now, it is on all the same.
+bool runs(const QString &state)
+{
+	return !state.isEmpty() && state != QLatin1String("off") && state != QLatin1String("missing");
+}
+
+const char *panelState(NovaPanelState state)
+{
+	switch(state)
+	{
+	case NovaPanelState::NotConnected: return "off";
+	case NovaPanelState::NoAnswer: return "silent";
+	case NovaPanelState::Working: return "busy";
+	case NovaPanelState::Connected: return "on";
+	case NovaPanelState::Failed: break;
+	}
+	return "error";
+}
+
+const char *panelAction(NovaPanelAction action)
+{
+	switch(action)
+	{
+	case NovaPanelAction::Connect: return "connect";
+	case NovaPanelAction::Pair: return "pair";
+	case NovaPanelAction::Reconnect: return "reconnect";
+	case NovaPanelAction::Update: return "update";
+	case NovaPanelAction::InstallNewest: return "install";
+	case NovaPanelAction::CheckAgain: return "check";
+	case NovaPanelAction::None: break;
+	}
+	return "";
 }
 
 // The console cancels a pairing after this many wrong codes (PROTOCOL.md §4.2).
@@ -199,6 +238,7 @@ NovaController::NovaController(Host host, QObject *parent) : QObject(parent), ho
 		host_.now = &QDateTime::currentMSecsSinceEpoch;
 	disksTimer_ = new QTimer(this);
 	connect(disksTimer_, &QTimer::timeout, this, &NovaController::tickDisks);
+	connect(this, &NovaController::changed, this, &NovaController::goOn, Qt::QueuedConnection);
 	loadPaired();
 	// Quitting while it still says "Cancel" cancels: what runs could otherwise change the console on the way out.
 	connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, &NovaController::cancelSetup);
@@ -232,6 +272,7 @@ void NovaController::say(const QString &text, bool error)
 {
 	message_ = text;
 	messageIsError_ = error;
+	messageUntil_ = Until::Replaced;
 	emit changed();
 }
 
@@ -258,6 +299,10 @@ void NovaController::clearSession()
 	diskReadAt_.clear();
 	setDisks({});
 	noticeMessage_.clear();
+	++logGeneration_;
+	log_.clear();
+	logNote_.clear();
+	emit logChanged();
 }
 
 void NovaController::beginPairing(const QString &consoleId, const QString &address, int port, bool notices)
@@ -333,21 +378,28 @@ void NovaController::completePairing(const QString &code)
 	}
 	busy_ = true;
 	const int generation = generation_;
+	const QString who = pairConsoleId_ + QLatin1Char('|') + pairAddress_;
 	say(tr("Checking the code…"), false);
-	std::thread([this, life = lifeline_, link = pairLink_, generation, code = digits.toStdString(),
+	std::thread([this, life = lifeline_, link = pairLink_, generation, who, code = digits.toStdString(),
 					consoleId = pairConsoleId_.toStdString()]() {
 		NovaDeviceCredential credential;
 		const NovaLinkResult result = link->completePairing(code, &credential);
 		credential.consoleId = consoleId;
 		// Stored here, off the GUI thread: the secret never crosses to it.
 		const bool saved = result.ok && store().save(credential);
-		life->post([this, generation, result, saved, open = link->pairing()]() {
+		life->post([this, generation, who, result, saved, open = link->pairing()]() {
 			if(saved)
 				loadPaired();
 			if(generation != generation_)
 			{
 				if(saved) // given up as the console said yes: the new pairing is the one it knows
+				{
+					if(failed_ == who)
+						failed_.clear();
+					noticed_.clear(); // a session made with the old one logs in again
+					letGo(disksLink_);
 					emit changed();
+				}
 				return;
 			}
 			busy_ = false;
@@ -367,7 +419,7 @@ void NovaController::completePairing(const QString &code)
 				else
 					say(tr("Paired."), false);
 				noticed_.clear();
-				refresh(pairConsoleId_, pairAddress_, pairPort_);
+				logIn(pairConsoleId_, pairAddress_, pairPort_);
 				return;
 			}
 			// Asked to wait: not a wrong code, and the pairing stays.
@@ -394,6 +446,11 @@ void NovaController::cancelPairing()
 {
 	if((!pairLink_ && !busy_) || setupCancel_)
 		return;
+	if(loggingIn_) // not a pairing: it ends by itself
+	{
+		letGo(pairLink_);
+		return;
+	}
 	// A call still running is answered into the void.
 	++generation_;
 	busy_ = false;
@@ -415,10 +472,11 @@ void NovaController::forget(const QString &consoleId, const QString &address)
 		return;
 	store().forget(consoleId.toStdString(), address.toStdString());
 	loadPaired();
-	storeNotices(consoleId, address, false);
+	clearFunctions(consoleId, address);
 	if(sessionAddress_ == address)
 		clearSession();
 	noticed_.clear();
+	failed_.clear();
 	say(tr("This PC no longer uses the pairing with %1. Remove the device on the console too.").arg(address), false);
 }
 
@@ -492,12 +550,19 @@ NovaSetupTarget NovaController::setupTarget(const QString &consoleId, const QStr
 	target.consoleId = consoleId.toStdString();
 	target.host = address.toStdString();
 	if(const ConsoleEntry *found = consoleEntry(consoleId, address))
+	{
 		target.console = found->type;
+		// What was turned on and the console's NOVA has not started with yet.
+		if(found->novaDiskSpace.value_or(false) && !found->novaDiskSpaceRuns)
+			target.functions.diskSpace = true;
+		if(found->novaNoticesAsked)
+			target.functions.notices = true;
+	}
 	return target;
 }
 
 void NovaController::runSetup(const QString &consoleId, const QString &address,
-	std::function<NovaSetupResult(NovaSetupDeps &)> job, const QString &success, bool login, bool notices)
+	std::function<NovaSetupResult(NovaSetupDeps &)> job, const QString &success, Then then, bool notices)
 {
 	if(busy_ || address.isEmpty())
 		return;
@@ -505,33 +570,30 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 	busy_ = true;
 	const auto cancel = std::make_shared<std::atomic<bool>>(false);
 	setupCancel_ = cancel;
-	cancellable_ = login; // Remove is never stopped halfway
+	const bool saving = then == Then::Nothing || then == Then::Quietly;
+	cancellable_ = then == Then::LogIn; // the others are never stopped halfway
+	if(!saving)
+		failed_.clear();
 	const int generation = ++generation_;
-	say(stageText(NovaSetupStage::Checking), false);
-	NovaReleaseDeps release;
-	release.download = [get = host_.download ? host_.download : novaDownload, cancel](const std::string &url,
-						   size_t maxBytes) { return get(url, maxBytes, cancel.get()); };
-	const Settings &settings = host_.settings();
-	if(const auto tag = settings.payloadFetchAgreed.find(kNovaHen); tag != settings.payloadFetchAgreed.end())
-		release.agreedTag = tag->second;
-	release.autoUpdate = autoUpdate();
-	release.pins = settings.payloadPins;
-	release.keptFolder = defaultNovaKeptFolder();
-	release.keepPin = [this, life = lifeline_](const payloads::CatalogPayload &payload) {
-		life->post([this, payload]() {
-			host_.updateSettings([&payload](Settings &s) { payloads::pinOnFirstUse(&s.payloadPins, payload); });
-		});
-	};
-	std::thread([this, life = lifeline_, generation, job = std::move(job), success, login, notices, consoleId,
-					address, release = std::move(release), cancel]() {
+	if(then == Then::Quietly)
+		emit changed();
+	else
+		say(stageText(NovaSetupStage::Checking), false);
+	std::thread([this, life = lifeline_, generation, job = std::move(job), success, then, notices, consoleId,
+					address, saving, release = releaseDeps(cancel), cancel]() {
 		NovaSetupDeps deps;
 		deps.release = release;
 		deps.credentialsPath = NovaCredentialStore::defaultPath();
 		deps.cancel = cancel.get();
-		deps.stage = [this, life, generation](NovaSetupStage stage) {
-			life->post([this, generation, stage]() {
-				if(generation != generation_)
+		deps.stage = [this, life, generation, then](NovaSetupStage stage) {
+			life->post([this, generation, stage, then]() {
+				if(generation != generation_ || then == Then::Quietly)
 					return;
+				if(then == Then::Nothing)
+				{
+					say(stageText(stage), false);
+					return;
+				}
 				cancellable_ = stage == NovaSetupStage::Checking || stage == NovaSetupStage::Downloading;
 				say(cancellable_ ? stageText(stage)
 								 : stageText(stage) + QLatin1Char(' ') + tr("It goes on even if you close this window: keep OrbisLink open until it ends."),
@@ -539,12 +601,31 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 			});
 		};
 		const NovaSetupResult result = job(deps);
-		life->post([this, generation, result, success, login, notices, consoleId, address]() {
+		life->post([this, generation, result, success, then, saving, notices, consoleId, address]() {
 			if(generation != generation_)
 				return;
 			busy_ = false;
 			cancellable_ = false;
 			setupCancel_.reset();
+			if(saving) // the session, if there is one, goes on
+			{
+				// Not asked for just now: said when it wrote, or when it never will by itself.
+				if(then == Then::Quietly && !result.wroteConfig
+					&& (result.ok() || result.error == NovaSetupError::JailbreakInactive))
+				{
+					emit changed();
+					return;
+				}
+				say(!result.ok()                          ? explainSetup(result, 0)
+						: !functionsWait(consoleId, address) ? QString() // turned off again meanwhile
+						: result.wroteConfig                 ? success
+															 : tr("NOVA's settings on the console had it on already. If it does not "
+																  "work here yet, restart the console, run the jailbreak again and "
+																  "connect NOVA."),
+					!result.ok());
+				messageUntil_ = Until::FunctionsRun;
+				return;
+			}
 			loadPaired();
 			noticed_.clear();
 			if(sessionAddress_ == address)
@@ -563,14 +644,43 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 									   "PC: %1.").arg(QString::fromStdString(result.release.tag))
 								  : success,
 				!result.ok() && result.error != NovaSetupError::Cancelled);
-			if(result.ok() && !login)
-				storeNotices(consoleId, address, false);
+			if(!result.ok() && result.error != NovaSetupError::Cancelled && then == Then::LogIn)
+			{
+				failed_ = consoleId + QLatin1Char('|') + address;
+				failure_ = Failure::Setup;
+				// In these NOVA runs, and what they say to do next holds after a login with the pairing there was.
+				const NovaSetupError what = result.error;
+				if(what != NovaSetupError::StillRunning && what != NovaSetupError::OldElf && what != NovaSetupError::NoCode
+					&& what != NovaSetupError::Pairing)
+					messageUntil_ = Until::Login;
+			}
+			if(result.ok() && then == Then::Removed)
+				clearFunctions(consoleId, address);
 			if(result.ok() && notices)
 				turnNoticesOn(consoleId, address);
-			if(result.ok() && login)
-				refresh(consoleId, address, kNovaBridgePort);
+			if(result.ok() && then == Then::LogIn)
+				logIn(consoleId, address, kNovaBridgePort);
 		});
 	}).detach();
+}
+
+NovaReleaseDeps NovaController::releaseDeps(const std::shared_ptr<std::atomic<bool>> &cancel)
+{
+	NovaReleaseDeps release;
+	release.download = [get = host_.download ? host_.download : novaDownload, cancel](const std::string &url,
+						   size_t maxBytes) { return get(url, maxBytes, cancel.get()); };
+	const Settings &settings = host_.settings();
+	if(const auto tag = settings.payloadFetchAgreed.find(kNovaHen); tag != settings.payloadFetchAgreed.end())
+		release.agreedTag = tag->second;
+	release.autoUpdate = autoUpdate();
+	release.pins = settings.payloadPins;
+	release.keptFolder = defaultNovaKeptFolder();
+	release.keepPin = [this, life = lifeline_](const payloads::CatalogPayload &payload) {
+		life->post([this, payload]() {
+			host_.updateSettings([&payload](Settings &s) { payloads::pinOnFirstUse(&s.payloadPins, payload); });
+		});
+	};
+	return release;
 }
 #endif
 
@@ -583,11 +693,13 @@ void NovaController::connectNova(const QString &consoleId, const QString &addres
 	const QUrl url(elfFile);
 	const std::string picked = (url.isLocalFile() ? url.toLocalFile() : elfFile).toStdString();
 	NovaSetupTarget target = setupTarget(consoleId, address);
+	if(target.functions.notices && !noticesGranted(consoleId, address))
+		notices = true;
 	target.notices = notices;
 	runSetup(consoleId, address, [target, picked, ftpPort, lanConfirmed](NovaSetupDeps &deps) {
 		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort));
 		return orbislink::connectNova(target, picked, lanConfirmed, deps);
-	}, tr("NOVA is connected. After the console restarts, use \"Reconnect NOVA\"."), true, notices);
+	}, tr("NOVA is connected. After the console restarts, use \"Reconnect NOVA\"."), Then::LogIn, notices);
 #else
 	Q_UNUSED(consoleId)
 	Q_UNUSED(address)
@@ -599,13 +711,20 @@ void NovaController::connectNova(const QString &consoleId, const QString &addres
 #endif
 }
 
-void NovaController::reconnectNova(const QString &consoleId, const QString &address)
+void NovaController::reconnectNova(const QString &consoleId, const QString &address, int ftpPort)
 {
 #ifdef ORBISLINK_HAS_NOVA
-	runSetup(consoleId, address, [target = setupTarget(consoleId, address)](NovaSetupDeps &deps) {
+	NovaSetupTarget target = setupTarget(consoleId, address);
+	const bool files = ftpPort > 0 && ftpPort <= 65535;
+	if(!files)
+		target.functions = NovaFunctions(); // they go on waiting
+	runSetup(consoleId, address, [target, files, ftpPort](NovaSetupDeps &deps) {
+		if(files)
+			deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort));
 		return orbislink::reconnectNova(target, deps);
-	}, tr("NOVA is connected again."), true);
+	}, tr("NOVA is connected again."), Then::LogIn);
 #else
+	Q_UNUSED(ftpPort)
 	Q_UNUSED(consoleId)
 	Q_UNUSED(address)
 	say(tr("This build of OrbisLink has no NOVA support."), true);
@@ -621,7 +740,7 @@ void NovaController::removeNova(const QString &consoleId, const QString &address
 		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort));
 		return orbislink::removeNova(target, confirmed, deps);
 	}, tr("NOVA's devices were removed from the console and its LAN access is off. Restart the console to finish."),
-		false);
+		Then::Removed);
 #else
 	Q_UNUSED(consoleId)
 	Q_UNUSED(address)
@@ -633,14 +752,46 @@ void NovaController::removeNova(const QString &consoleId, const QString &address
 
 void NovaController::refresh(const QString &consoleId, const QString &address, int port)
 {
+	if(!busy_ && messageIsError_)
+		say(QString(), false);
+	logIn(consoleId, address, port);
+}
+
+bool NovaController::loginDue() const
+{
+	const QString who = seenId_ + QLatin1Char('|') + seenAddress_;
+	return built() && seenPort_ > 0 && failed_ != who && pairedWith(seenId_, seenAddress_)
+		&& (sessionAddress_ != seenAddress_ || noticed_ != who + QLatin1Char(':') + QString::number(seenPort_));
+}
+
+void NovaController::goOn()
+{
+#ifdef ORBISLINK_HAS_NOVA
+	if(busy_ || pairLink_)
+		return;
+	if(const int ftpPort = std::exchange(saveFtpPort_, 0); ftpPort > 0 && functionsWait(saveId_, saveAddress_))
+		runSetup(saveId_, saveAddress_, [target = setupTarget(saveId_, saveAddress_), ftpPort](NovaSetupDeps &deps) {
+			deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort));
+			return setNovaFunctions(target.functions, deps);
+		}, tr("Saved on the console, and a copy of the old settings was kept. NOVA reads them only as it starts: restart the "
+			  "console, run the jailbreak again and connect NOVA."), saveQuietly_ ? Then::Quietly : Then::Nothing);
+	else if(loginDue())
+		logIn(seenId_, seenAddress_, seenPort_);
+#endif
+}
+
+// What was said of anything else stays: "Paired.", or a Remove that failed.
+void NovaController::logIn(const QString &consoleId, const QString &address, int port)
+{
 #ifdef ORBISLINK_HAS_NOVA
 	if(busy_ || port <= 0 || port > 65535 || !pairedWith(consoleId, address))
 		return;
 	busy_ = true;
 	noticed_ = consoleId + QLatin1Char('|') + address + QLatin1Char(':') + QString::number(port);
-	const int generation = ++generation_;
+	failed_.clear();
+	loggingIn_ = true;
 	emit changed();
-	std::thread([this, life = lifeline_, generation, id = consoleId.toStdString(), consoleId, address, port]() {
+	std::thread([this, life = lifeline_, id = consoleId.toStdString(), consoleId, address, port]() {
 		const std::string host = address.toStdString();
 		NovaDeviceCredential credential = store().load(id, host);
 		NovaSessionInfo session;
@@ -656,36 +807,36 @@ void NovaController::refresh(const QString &consoleId, const QString &address, i
 				credential.consoleId = id;
 			moved = store().save(credential);
 		}
-		life->post([this, generation, consoleId, address, result, session, moved]() {
+		life->post([this, consoleId, address, result, session, moved]() {
 			if(moved)
 				loadPaired();
-			if(generation != generation_)
-			{
-				if(moved)
-					emit changed();
-				return;
-			}
-			busy_ = false;
+			busy_ = loggingIn_ = false;
+			const QString who = consoleId + QLatin1Char('|') + address;
 			if(!result.ok)
 			{
+				failed_ = who;
+				failure_ = result.code == "UNAUTHENTICATED" ? Failure::Refused : Failure::Login;
 				if(sessionAddress_ == address)
 					clearSession();
 				say(explain(result, false), true);
+				messageUntil_ = Until::Login;
 				return;
 			}
 			// The provider that answered the first login must answer every
 			// later one; another one is dropped and detected anew.
-			const QString who = consoleId + QLatin1Char('|') + address;
 			const auto known = identities_.constFind(who);
 			const std::string change =
 				known == identities_.constEnd() ? std::string() : provider::novaIdentityChange(*known, session.identity);
 			if(!change.empty())
 			{
 				identities_.remove(who);
+				failed_ = who;
+				failure_ = Failure::Login;
 				if(sessionAddress_ == address)
 					clearSession();
 				say(tr("What answers on the NOVA port of %1 is no longer what this PC logged in to (%2). Check "
 					"again to detect it anew.").arg(address, QString::fromStdString(change)), true);
+				messageUntil_ = Until::Login;
 				return;
 			}
 			identities_.insert(who, session.identity);
@@ -721,8 +872,16 @@ void NovaController::refresh(const QString &consoleId, const QString &address, i
 			for(const auto &[capability, support] : provider::novaSupport(manifest, session.bridgeVersion))
 				providerSupport_[QString::fromLatin1(provider::toString(capability))] =
 					QString::fromLatin1(provider::toString(support));
-			// "Paired." stays; an earlier failure does not.
-			if(messageIsError_)
+			settleFunctions(consoleId, address);
+			// Chosen while no NOVA answered, and another app loaded this one.
+			if(saveFtpPort_ == 0 && seenId_ == consoleId && seenAddress_ == address && functionsWait(consoleId, address))
+			{
+				saveId_ = consoleId;
+				saveAddress_ = address;
+				saveFtpPort_ = seenFtpPort_;
+				saveQuietly_ = true;
+			}
+			if(messageUntil_ == Until::Login || (messageUntil_ == Until::FunctionsRun && !functionsWait(consoleId, address)))
 				say(QString(), false);
 			else
 				emit changed();
@@ -737,24 +896,229 @@ void NovaController::refresh(const QString &consoleId, const QString &address, i
 #endif
 }
 
-void NovaController::noticeBridge(const QString &consoleId, const QString &address, int port)
+void NovaController::noticeBridge(const QString &consoleId, const QString &address, int port, int ftpPort)
 {
 	if(port <= 0)
 	{
-		// The Bridge went away: what it granted is not shown as current.
-		if(sessionAddress_ == address)
-		{
-			clearSession();
-			emit changed();
-		}
+		// The Bridge went away: what it granted is not shown as current, nor a login that failed.
 		noticed_.clear();
+		seenPort_ = 0; // of whichever console: the page is on this one now
+		const bool failed = failure_ != Failure::Setup && failed_ == consoleId + QLatin1Char('|') + address;
+		const bool session = sessionAddress_ == address;
+		if(failed)
+			failed_.clear();
+		if(session)
+			clearSession();
+		if(failed || session)
+			emit changed();
 		return;
 	}
-	const QString key = consoleId + QLatin1Char('|') + address + QLatin1Char(':') + QString::number(port);
-	if(!built() || busy_ || pairLink_ || noticed_ == key || !pairedWith(consoleId, address))
-		return;
-	refresh(consoleId, address, port);
+	// It came back, or the page changed: a failure from before says nothing of this one.
+	if((seenId_ != consoleId || seenAddress_ != address || seenPort_ != port) && pairedWith(consoleId, address)
+		&& failed_ == consoleId + QLatin1Char('|') + address)
+		failed_.clear();
+	seenId_ = consoleId;
+	seenAddress_ = address;
+	seenPort_ = port;
+	seenFtpPort_ = ftpPort > 0 && ftpPort <= 65535 ? ftpPort : 0;
+	goOn();
 }
+
+QVariantMap NovaController::panel(const QString &consoleId, const QString &address, int port, const QString &release,
+	const QString &version) const
+{
+	QVariantMap map;
+#ifdef ORBISLINK_HAS_NOVA
+	const std::string type = setupTarget(consoleId, address).console;
+	NovaPanelFacts facts;
+	facts.session = !address.isEmpty() && sessionAddress_ == address;
+	facts.answers = port > 0 || facts.session; // the status check comes a little after a login
+	facts.paired = pairedWith(consoleId, address);
+	facts.busy = busy_ || (seenId_ == consoleId && seenAddress_ == address && loginDue());
+	facts.failed = failed_ == consoleId + QLatin1Char('|') + address;
+	facts.refused = facts.failed && failure_ == Failure::Refused;
+	const ConsoleEntry *console = consoleEntry(consoleId, address);
+	facts.needsPermission = console && console->novaNoticesAsked && !noticesGranted(consoleId, address)
+		&& (!facts.session || runs(noticeState()));
+	facts.running = release.toStdString();
+	facts.runningBase = version.toStdString();
+	facts.kept = keptNovaTag(type, defaultNovaKeptFolder());
+	facts.newest = newest_.value(QString::fromStdString(type)).toStdString();
+	const NovaPanelView view = novaPanelView(facts);
+	map[QStringLiteral("state")] = QLatin1String(panelState(view.state));
+	map[QStringLiteral("action")] = QLatin1String(panelAction(view.action));
+	map[QStringLiteral("orReconnect")] = view.orReconnect;
+	map[QStringLiteral("restartFirst")] = view.restartFirst;
+	map[QStringLiteral("version")] = view.upToDev2 ? tr("%1, dev.2 or earlier").arg(version)
+		: release.isEmpty()                         ? version
+													: release;
+	map[QStringLiteral("newest")] = QString::fromStdString(facts.newest);
+#else
+	Q_UNUSED(consoleId)
+	Q_UNUSED(address)
+	Q_UNUSED(port)
+	Q_UNUSED(release)
+	Q_UNUSED(version)
+#endif
+	return map;
+}
+
+void NovaController::checkNewest(const QString &consoleId, const QString &address, bool now)
+{
+#ifdef ORBISLINK_HAS_NOVA
+	const std::string console = setupTarget(consoleId, address).console;
+	const QString type = QString::fromStdString(console);
+	const auto asked = newestAskedAt_.constFind(type);
+	const qint64 age = asked == newestAskedAt_.constEnd() ? kNewestEveryMs : host_.now() - *asked;
+	if(type.isEmpty() || (!now && age >= 0 && age < kNewestEveryMs))
+		return;
+	newestAskedAt_[type] = host_.now();
+	const auto cancel = std::make_shared<std::atomic<bool>>(false); // never set: a few seconds at most
+	std::thread([this, life = lifeline_, console, type, release = releaseDeps(cancel)]() {
+		const NovaSetupResult result = newestNovaRelease(console, release);
+		life->post([this, type, result]() {
+			const QString tag = QString::fromStdString(result.release.tag);
+			if(!result.ok() || newest_.value(type) == tag)
+				return;
+			newest_[type] = tag;
+			emit changed();
+		});
+	}).detach();
+#else
+	Q_UNUSED(consoleId)
+	Q_UNUSED(address)
+	Q_UNUSED(now)
+#endif
+}
+
+void NovaController::readLog(const QString &consoleId, const QString &address, int port)
+{
+#ifdef ORBISLINK_HAS_NOVA
+	if(port <= 0 || port > 65535 || address.isEmpty() || sessionAddress_ != address)
+		return;
+	const int generation = ++logGeneration_;
+	logNote_ = tr("Reading…");
+	emit logChanged();
+	std::thread([this, life = lifeline_, generation, id = consoleId.toStdString(), host = address.toStdString(), port,
+					known = identities_.value(consoleId + QLatin1Char('|') + address)]() {
+		std::vector<NovaLogLine> lines;
+		const NovaLinkResult result =
+			NovaLink().readLog(host, static_cast<uint16_t>(port), store().load(id, host), known, kLogLines, &lines);
+		life->post([this, generation, result, lines = std::move(lines)]() {
+			if(generation != logGeneration_)
+				return;
+			log_.clear();
+			for(const NovaLogLine &line : lines)
+				log_.append(QVariantMap { { QStringLiteral("time"), QString::fromStdString(line.time) },
+					{ QStringLiteral("level"), QString::fromStdString(line.level) },
+					{ QStringLiteral("source"), QString::fromStdString(line.source) },
+					{ QStringLiteral("message"), QString::fromStdString(line.message) } });
+			logNote_ = result.ok ? QString() : explain(result, false);
+			emit logChanged();
+		});
+	}).detach();
+#else
+	Q_UNUSED(consoleId)
+	Q_UNUSED(address)
+	Q_UNUSED(port)
+#endif
+}
+
+void NovaController::updateConsole(const QString &consoleId, const QString &address,
+	const std::function<void(ConsoleEntry &)> &change)
+{
+	const ConsoleEntry *entry = consoleEntry(consoleId, address);
+	if(!entry)
+		return;
+	host_.updateSettings([index = entry - host_.settings().consoles.data(), &change](
+							 Settings &s) { change(s.consoles[static_cast<size_t>(index)]); });
+}
+
+void NovaController::clearFunctions(const QString &consoleId, const QString &address)
+{
+	updateConsole(consoleId, address, [](ConsoleEntry &console) { console.forgetNova(); });
+}
+
+bool NovaController::functionOn(const QString &consoleId, const QString &address, bool notices) const
+{
+	const ConsoleEntry *console = built() ? consoleEntry(consoleId, address) : nullptr;
+	return console && (notices ? console->novaNotices || console->novaNoticesAsked
+							   : console->novaDiskSpace.value_or(console->novaDiskSpaceRuns));
+}
+
+bool NovaController::functionsWait(const QString &consoleId, const QString &address) const
+{
+#ifdef ORBISLINK_HAS_NOVA
+	const NovaFunctions waiting = setupTarget(consoleId, address).functions;
+	// Refused: on there, and it is the pairing that lacks the permission.
+	return waiting.diskSpace || (waiting.notices && !(sessionAddress_ == address && runs(noticeState())));
+#else
+	Q_UNUSED(consoleId)
+	Q_UNUSED(address)
+	return false;
+#endif
+}
+
+void NovaController::chooseFunctions(const QString &consoleId, const QString &address, int ftpPort, int port,
+	bool diskSpace, bool notices)
+{
+#ifdef ORBISLINK_HAS_NOVA
+	updateConsole(consoleId, address, [&](ConsoleEntry &entry) {
+		entry.novaDiskSpace = diskSpace;
+		entry.novaNoticesAsked = notices && !entry.novaNotices;
+		entry.novaNotices = notices && entry.novaNotices;
+	});
+	if(sessionAddress_ == address)
+		settleFunctions(consoleId, address);
+	if(port > 0 && ftpPort > 0 && ftpPort <= 65535)
+	{
+		saveId_ = consoleId;
+		saveAddress_ = address;
+		saveFtpPort_ = ftpPort;
+		saveQuietly_ = false;
+	}
+	if(messageUntil_ == Until::FunctionsRun && !functionsWait(consoleId, address))
+		say(QString(), false); // turned off again
+	emit changed();
+	goOn();
+#else
+	Q_UNUSED(consoleId)
+	Q_UNUSED(address)
+	Q_UNUSED(ftpPort)
+	Q_UNUSED(port)
+	Q_UNUSED(diskSpace)
+	Q_UNUSED(notices)
+#endif
+}
+
+#ifdef ORBISLINK_HAS_NOVA
+void NovaController::settleFunctions(const QString &consoleId, const QString &address)
+{
+	const ConsoleEntry *console = consoleEntry(consoleId, address);
+	if(!console)
+		return;
+	const QString space = spaceState(), notices = noticeState();
+	const bool noSpace = space == QLatin1String("missing") && console->novaDiskSpace.value_or(false);
+	const bool wanted = console->novaNotices || console->novaNoticesAsked;
+	// Off there, or on and this PC's pairing lacks the permission: they wait. A NOVA without them ends that.
+	const bool ready = wanted && notices == QLatin1String("ready");
+	const bool asked = wanted && (notices == QLatin1String("off") || notices == QLatin1String("refused"));
+	const bool settled = notices == QLatin1String("unavailable")
+		|| (console->novaNotices == ready && console->novaNoticesAsked == asked);
+	if(settled && !noSpace && console->novaDiskSpaceRuns == runs(space))
+		return;
+	updateConsole(consoleId, address, [&](ConsoleEntry &entry) {
+		entry.novaDiskSpaceRuns = runs(space);
+		if(noSpace)
+			entry.novaDiskSpace.reset();
+		if(!settled)
+		{
+			entry.novaNotices = ready;
+			entry.novaNoticesAsked = asked;
+		}
+	});
+}
+#endif
 
 const ConsoleEntry *NovaController::consoleEntry(const QString &consoleId, const QString &address) const
 {
@@ -979,13 +1343,12 @@ bool NovaController::noticesGranted(const QString &consoleId, const QString &add
 
 void NovaController::storeNotices(const QString &consoleId, const QString &address, bool on)
 {
-	if(noticesOn(consoleId, address) == on)
+	if(noticesOn(consoleId, address) == on && functionOn(consoleId, address, true) == on)
 		return;
-	const ConsoleEntry *entry = consoleEntry(consoleId, address);
-	if(!entry)
-		return;
-	host_.updateSettings([index = entry - host_.settings().consoles.data(), on](
-							 Settings &s) { s.consoles[static_cast<size_t>(index)].novaNotices = on; });
+	updateConsole(consoleId, address, [on](ConsoleEntry &console) {
+		console.novaNotices = on;
+		console.novaNoticesAsked = false;
+	});
 }
 
 void NovaController::setNotices(const QString &consoleId, const QString &address, bool on)

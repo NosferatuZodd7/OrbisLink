@@ -26,6 +26,7 @@ namespace orbislink {
 
 class NovaLink;
 enum class NovaNotice;
+struct NovaReleaseDeps;
 struct NovaSetupDeps;
 struct NovaSetupResult;
 struct NovaSetupTarget;
@@ -81,6 +82,10 @@ class NovaController : public QObject
 	// one asks again), and whether newer ones may come without asking.
 	Q_PROPERTY(bool agreed READ agreed NOTIFY changed)
 	Q_PROPERTY(bool autoUpdate READ autoUpdate NOTIFY changed)
+	// The last lines of NOVA's own log, oldest first, once readLog() asked:
+	// {time, level, source, message}. `logNote` says why there are none.
+	Q_PROPERTY(QVariantList log READ log NOTIFY logChanged)
+	Q_PROPERTY(QString logNote READ logNote NOTIFY logChanged)
 
 public:
 	// What it needs of the app (AppController), on the GUI thread.
@@ -119,6 +124,38 @@ public:
 	bool noticeMessageIsError() const { return noticeMessageIsError_; }
 	bool agreed() const;
 	bool autoUpdate() const;
+	QVariantList log() const { return log_; }
+	QString logNote() const { return logNote_; }
+
+	// The NOVA panel (nova/nova_panel.h), again after every changed(). `port`,
+	// `release` and `version` are the status check's (consoleStatusDetails()).
+	//   state: "off", "silent" (paired, no answer), "busy", "on", "error"
+	//   action, its one button: "" (none), "connect", "pair" (with the NOVA that
+	//     runs; with the notices' permission when functionOn() says they are on),
+	//     "reconnect", "update", "install" (the newest, not known to be
+	//     newer), "check". "update" and "install" go through connectNova().
+	//   orReconnect: beside "update" or "connect", reconnectNova() works too, with the file kept here
+	//   restartFirst: the console has to restart before that can be done
+	//   version: of the NOVA that runs, in words; newest: the newest release's
+	//     tag, "" while not known
+	Q_INVOKABLE QVariantMap panel(const QString &consoleId, const QString &address, int port, const QString &release,
+		const QString &version) const;
+	// Asks GitHub which release is the newest: once an hour, or `now`. Nothing is downloaded and a failure is only in the log.
+	Q_INVOKABLE void checkNewest(const QString &consoleId, const QString &address, bool now = false);
+	Q_INVOKABLE void readLog(const QString &consoleId, const QString &address, int port);
+
+	// The panel's two switches: whether this PC shows the free space, and whether
+	// it sends its notices. On, the console's config.json has to have them on:
+	// it is written now when a NOVA answers (`port`), and always before one is
+	// sent; functionsWait() is true until NOVA started with them. Off is this
+	// PC's own, never the console's: another app may use them. Reading files is
+	// never turned on. While something else runs the choice is kept, and written
+	// after; one that is still not there at a later login is written then
+	// (noticeBridge(), with `ftpPort`).
+	Q_INVOKABLE void chooseFunctions(const QString &consoleId, const QString &address, int ftpPort, int port,
+		bool diskSpace, bool notices);
+	Q_INVOKABLE bool functionOn(const QString &consoleId, const QString &address, bool notices) const;
+	Q_INVOKABLE bool functionsWait(const QString &consoleId, const QString &address) const;
 
 	Q_INVOKABLE bool pairedWith(const QString &consoleId, const QString &address) const;
 	// Asks for a 6-digit code: on the console's screen, or in the output of the
@@ -136,8 +173,8 @@ public:
 	// Logs in with the stored pairing and reads the manifest again.
 	Q_INVOKABLE void refresh(const QString &consoleId, const QString &address, int port);
 	// What the status check saw (port 0: no Bridge answered). Logs in once
-	// per console and port when it is paired; refresh() asks again.
-	Q_INVOKABLE void noticeBridge(const QString &consoleId, const QString &address, int port);
+	// per console and port when it is paired, after what runs now; refresh() asks again.
+	Q_INVOKABLE void noticeBridge(const QString &consoleId, const QString &address, int port, int ftpPort = 0);
 
 	// Reads the free space of that console's disks now and every 5 s, when the
 	// login says it may, over one connection kept open until stopDisks() (or the
@@ -175,13 +212,15 @@ public:
 	// Whether the last good file for that console is on this PC, and, after
 	// the console restarted, that file again and a login with the pairing.
 	Q_INVOKABLE bool canReconnect(const QString &consoleId, const QString &address) const;
-	Q_INVOKABLE void reconnectNova(const QString &consoleId, const QString &address);
+	// With `ftpPort`, what chooseFunctions() left waiting is written first.
+	Q_INVOKABLE void reconnectNova(const QString &consoleId, const QString &address, int ftpPort = 0);
 	// Deletes the console's devices.json, turns LAN access off, forgets here.
 	Q_INVOKABLE void removeNova(const QString &consoleId, const QString &address, int ftpPort, bool confirmed);
 
 signals:
 	void changed();
 	void disksChanged();
+	void logChanged();
 	// Every login that worked: refresh(), Connect NOVA, a new pairing.
 	void loggedIn();
 	void releaseAsked(const QString &tag, const QString &origin, const QString &licence);
@@ -190,8 +229,12 @@ private:
 #ifdef ORBISLINK_HAS_NOVA
 	// Runs one Connect NOVA step off the GUI thread; `job` gets the stage
 	// reporting and the pairing store filled in.
+	enum class Then { LogIn, Removed, Nothing, Quietly }; // the last two only write config.json
 	void runSetup(const QString &consoleId, const QString &address,
-		std::function<NovaSetupResult(NovaSetupDeps &)> job, const QString &success, bool login, bool notices = false);
+		std::function<NovaSetupResult(NovaSetupDeps &)> job, const QString &success, Then then, bool notices = false);
+	NovaReleaseDeps releaseDeps(const std::shared_ptr<std::atomic<bool>> &cancel);
+	// What the last login says of the two functions, against what was chosen.
+	void settleFunctions(const QString &consoleId, const QString &address);
 	NovaSetupTarget setupTarget(const QString &consoleId, const QString &address) const;
 	QString askedTag_;
 	void sendNotice(const QString &consoleId, const QString &address, int port, NovaNotice notice);
@@ -203,16 +246,24 @@ private:
 	const ConsoleEntry *consoleEntry(const QString &consoleId, const QString &address) const;
 	void setDisks(const QVariantList &disks);
 	void storeNotices(const QString &consoleId, const QString &address, bool on);
+	void clearFunctions(const QString &consoleId, const QString &address);
+	void updateConsole(const QString &consoleId, const QString &address, const std::function<void(ConsoleEntry &)> &change);
 	QString functionState(bool notices) const;
 	QString functionNote(const QString &state, bool notices) const;
 	void say(const QString &text, bool error);
 	void loadPaired();
 	void clearSession();
+	void logIn(const QString &consoleId, const QString &address, int port);
+	// The console on the page answers, and this PC is paired with it and not logged in.
+	bool loginDue() const;
+	// What waited for the last thing to end: the switches to write, then that login.
+	void goOn();
 
 	Host host_;
 	LifelinePtr lifeline_ = std::make_shared<Lifeline>(this);
 	bool busy_ = false;
 	bool cancellable_ = false;
+	bool loggingIn_ = false;
 	std::shared_ptr<std::atomic<bool>> setupCancel_; // set while Connect NOVA (or Reconnect, Remove) runs
 	int generation_ = 0;
 	std::shared_ptr<NovaLink> pairLink_;
@@ -229,6 +280,23 @@ private:
 	QStringList paired_;
 	std::vector<NovaDeviceCredential> pairings_; // without their secrets
 	QString noticed_;
+	// The console on the page, while its Bridge answers.
+	QString seenId_, seenAddress_;
+	int seenPort_ = 0, seenFtpPort_ = 0;
+	// Whose switches are to be written, and through which port.
+	QString saveId_, saveAddress_;
+	int saveFtpPort_ = 0;
+	bool saveQuietly_ = false;
+	enum class Until { Replaced, Login, FunctionsRun }; // besides being replaced: a login that works, or one that sees them run
+	Until messageUntil_ = Until::Replaced;
+	enum class Failure { Setup, Login, Refused };
+	QString failed_; // the console whose last connection or login failed, and how
+	Failure failure_ = Failure::Setup;
+	QHash<QString, QString> newest_; // by console type
+	QHash<QString, qint64> newestAskedAt_;
+	QVariantList log_;
+	QString logNote_;
+	int logGeneration_ = 0;
 	QString sessionAddress_;
 	QString bridgeVersion_;
 	QStringList grantedScopes_;

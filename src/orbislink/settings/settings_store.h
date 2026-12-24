@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <vector>
 #include <string>
 
@@ -69,6 +70,19 @@ struct ConsoleEntry
 	// Whether the ends of this app's transfers and installs are told on the
 	// console's screen through NOVA (NOVA builds only; off until turned on).
 	bool novaNotices = false;
+	// Turned on here, and the console's NOVA has not started with it yet.
+	bool novaNoticesAsked = false;
+	// Whether this PC shows the free space NOVA says. Unset: when the console
+	// has it on. On while it does not run: turned on here, as above.
+	std::optional<bool> novaDiskSpace;
+	bool novaDiskSpaceRuns = false; // on the console, as the last login saw it
+
+	// It may be another console, or NOVA was removed from it.
+	void forgetNova()
+	{
+		novaNotices = novaNoticesAsked = novaDiskSpaceRuns = false;
+		novaDiskSpace.reset();
+	}
 };
 
 // A place on the games page's shelf: a folder of this PC (a drive's root

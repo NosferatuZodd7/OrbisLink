@@ -641,13 +641,13 @@ bool AppController::updateConsole(const QString &oldAddress, const QString &name
 	target->name = newName.empty() ? to : newName;
 	target->address = to;
 	// A new address may be a different console: what was learned about
-	// the old one (type, host-id) no longer applies.
+	// the old one (type, host-id, NOVA) no longer applies.
 	if(addressChanged)
 	{
 		target->type.clear();
 		target->hostId.clear();
 		target->mac.clear();
-		target->novaNotices = false;
+		target->forgetNova();
 	}
 	const bool active = from == settings_.consoleAddress;
 	if(active)
@@ -1885,6 +1885,8 @@ QVariantMap AppController::consoleStatusDetails() const
 	details[QStringLiteral("providers")] = providers;
 	details[QStringLiteral("providerChoice")] = QString::fromStdString(activeProviderChoice(settings_));
 	details[QStringLiteral("novaPort")] = status_.nova.found ? static_cast<int>(status_.nova.port) : 0;
+	details[QStringLiteral("novaRelease")] = QString::fromStdString(status_.nova.bridgeRelease);
+	details[QStringLiteral("novaVersion")] = QString::fromStdString(status_.nova.bridgeVersion);
 	// Which provider an install goes through now, or why none.
 	std::string why;
 	const std::string via = installer_ ? installer_->pick(provider::Capability::Install, &why) : std::string();

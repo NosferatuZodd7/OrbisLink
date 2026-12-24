@@ -482,8 +482,8 @@ public:
 	// ftpGreeting, ftpServer, ftpServerVersion, installerPort, freeSpace:
 	// [{ disk, bytes }], freeSpaceRefused, titanCore, providers: [{ id, name,
 	// present, version, detectedBy, capabilitiesUnknown, capabilities: [{ id,
-	// support, reach, port, note }] }], novaPort, installVia: { id, name,
-	// port, why } }. Nothing is asked of the console for it.
+	// support, reach, port, note }] }], novaPort, novaRelease and novaVersion
+	// (what NOVA says it is), installVia: { id, name, port, why } }. Nothing is asked of the console for it.
 	Q_INVOKABLE QVariantMap consoleStatusDetails() const;
 	Q_INVOKABLE QString exportDiagnostics(const QString &directory = QString());
 	// The same with addresses, MAC addresses, ids and names taken out, for

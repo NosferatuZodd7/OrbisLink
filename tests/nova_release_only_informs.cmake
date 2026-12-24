@@ -3,12 +3,14 @@
 # The release a NOVA Bridge announces (bridge_release) is the console's word: it may be shown, and nothing decides
 # permissions, compatibility or security by it. Only the files named here may use it, so that a new use is looked at.
 #   cmake -DROOT=<source> -P nova_release_only_informs.cmake
-# nova_panel: which version runs, and whether a newer one is offered.
+# nova_panel: which version runs, and whether a newer one is offered; app_controller hands it the status check's.
 set(allowed
 	src/orbislink/nova/nova_panel.cpp
 	src/orbislink/nova/nova_panel.h
 	src/orbislink/providers/nova_probe.cpp
-	src/orbislink/providers/nova_probe.h)
+	src/orbislink/providers/nova_probe.h
+	src/orbislink/qt/app_controller.cpp
+	src/orbislink/qt/app_controller.h)
 file(GLOB_RECURSE sources RELATIVE "${ROOT}" "${ROOT}/src/*.cpp" "${ROOT}/src/*.h" "${ROOT}/tools/*.cpp" "${ROOT}/qml/*.qml" "${ROOT}/qml/*.js")
 set(used "")
 foreach(source ${sources})

@@ -119,6 +119,12 @@ std::string Settings::toJson() const
 			input.set("provider", Json::fromString(console.provider));
 		if(console.novaNotices)
 			input.set("nova_notices", Json::fromBool(true));
+		if(console.novaNoticesAsked)
+			input.set("nova_notices_asked", Json::fromBool(true));
+		if(console.novaDiskSpace)
+			input.set("nova_disk_space", Json::fromBool(*console.novaDiskSpace));
+		if(console.novaDiskSpaceRuns)
+			input.set("nova_disk_space_runs", Json::fromBool(true));
 		items.push(input);
 	}
 	root.set("consoles", items);
@@ -360,6 +366,10 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 				&& std::all_of(chosen.begin(), chosen.end(), [](char c) { return c >= 'a' && c <= 'z'; }))
 				entry.provider = chosen;
 			entry.novaNotices = input["nova_notices"].toBool(false);
+			entry.novaNoticesAsked = input["nova_notices_asked"].toBool(false);
+			if(input["nova_disk_space"].type() == Json::Type::Bool)
+				entry.novaDiskSpace = input["nova_disk_space"].toBool(false);
+			entry.novaDiskSpaceRuns = input["nova_disk_space_runs"].toBool(false);
 			settings.consoles.push_back(entry);
 		}
 	}

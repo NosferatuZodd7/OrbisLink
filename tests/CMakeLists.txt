@@ -205,6 +205,7 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 			NOVA_SDK_FIXTURES="${ORBISLINK_NOVA_SDK_SOURCE}/fixtures")
 	endif()
 	add_test(NAME test_nova_controller COMMAND test_nova_controller)
+	set_tests_properties(test_nova_controller PROPERTIES RESOURCE_LOCK nova_port) # Connect NOVA looks for one there first
 	add_executable(test_nova_dialog test_nova_dialog.cpp)
 	target_link_libraries(test_nova_dialog PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
 	target_include_directories(test_nova_dialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

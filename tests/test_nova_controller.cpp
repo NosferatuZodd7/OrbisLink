@@ -7,6 +7,7 @@
 #include "orbislink/common/log.h"
 #include "orbislink/nova/nova_credentials.h"
 #include "orbislink/nova/nova_link.h"
+#include "orbislink/providers/nova_probe.h"
 #include "orbislink/qt/nova_controller.h"
 #include "test_support.h"
 
@@ -42,12 +43,12 @@ using namespace orbislink;
 
 namespace {
 
-// Runs the event loop until `done` or 10 s.
-bool waitFor(const std::function<bool()> &done)
+// Runs the event loop until `done` or `ms`.
+bool waitFor(const std::function<bool()> &done, qint64 ms = 10000)
 {
 	QElapsedTimer timer;
 	timer.start();
-	while(!done() && timer.elapsed() < 10000)
+	while(!done() && timer.elapsed() < ms)
 		QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
 	return done();
 }
@@ -918,6 +919,349 @@ ORBISLINK_TEST(not_there_turned_off_and_not_allowed_are_told_apart)
 		CHECK(nova.spaceNote().contains("READ_TELEMETRY"));
 		CHECK(nova.noticeNote().contains("NOTIFY_CONSOLE") && nova.noticeNote().contains("pair again"));
 	}
+}
+
+// The panel's two switches: written on the console, waiting until NOVA started with them, and this PC's own once it did.
+ORBISLINK_TEST(the_panels_switches_are_saved_on_the_console_and_wait_for_nova_to_start_again)
+{
+	PairedConsole console;
+	console.pairWithNotices();
+	console.turnOff("storage.space");
+	console.turnOff("console.notify");
+	test::FakeFtpServer ftp;
+	CHECK(ftp.start());
+	const std::string before = "{\"schema_version\":2,\"bridge\":{\"lan_enabled\":true},\"features\":{\"files\":false}}";
+	ftp.makeFolder("/data/nova");
+	ftp.putFile("/data/nova/config.json", before);
+	const auto features = [&ftp]() { return nlohmann::json::parse(ftp.file("/data/nova/config.json"))["features"]; };
+	NovaController nova(host());
+	const auto choose = [&](bool space, bool notices) {
+		nova.chooseFunctions(kHostId, kConsole, ftp.port(), console.port, space, notices);
+		CHECK(waitFor([&]() { return !nova.busy(); }));
+	};
+	const auto on = [&](bool space, bool notices) {
+		return nova.functionOn(kHostId, kConsole, false) == space && nova.functionOn(kHostId, kConsole, true) == notices;
+	};
+	const auto waits = [&]() { return nova.functionsWait(kHostId, kConsole); };
+	const auto state = [&](int port) { return nova.panel(kHostId, kConsole, port, "0.1.0-dev.3", "0.1.0")["state"].toString(); };
+	CHECK(state(console.port) == "off"); // not logged in, and nothing is about to
+	console.login(nova);
+	CHECK(state(console.port) == "on");
+	CHECK(on(false, false) && !waits());
+
+	// On and off again before the first is written: the last one counts.
+	nova.chooseFunctions(kHostId, kConsole, ftp.port(), console.port, true, false);
+	CHECK(nova.busy() && state(console.port) == "busy");
+	choose(false, false);
+	CHECK(on(false, false) && !waits() && nova.message().isEmpty());
+	ftp.putFile("/data/nova/config.json", before);
+	// Chosen while something else runs: written once that ends.
+	nova.refresh(kHostId, kConsole, console.port);
+	nova.chooseFunctions(kHostId, kConsole, ftp.port(), console.port, true, false);
+	CHECK(on(true, false));
+	CHECK(waitFor([&]() { return !nova.busy() && nova.message().contains("Saved on the console"); }));
+	CHECK(features()["disk_space"] == true);
+	// Another app had it on: nothing is written, and that is what is said.
+	const int sent = ftp.count("STOR");
+	choose(true, false);
+	CHECK(!nova.messageIsError() && nova.message().contains("had it on already"));
+	CHECK_EQ(ftp.count("STOR"), sent);
+	choose(false, false);
+	ftp.putFile("/data/nova/config.json", before);
+
+	// The console does not take it: said, still wanted, and done by the next press.
+	test::FakeFtpServer::Faults faults;
+	faults.fullAfter = 5;
+	ftp.setFaults(faults);
+	choose(true, true);
+	CHECK(nova.messageIsError() && on(true, true) && waits());
+	CHECK_EQ(ftp.file("/data/nova/config.json"), before);
+	ftp.setFaults({});
+	choose(true, true);
+	CHECK(!nova.messageIsError() && nova.message().contains("Saved on the console"));
+	CHECK(nova.sessionAddress() == kConsole); // NOVA goes on
+	CHECK(features() == nlohmann::json::parse(R"({"files":false,"disk_space":true,"notify":true})"));
+	CHECK_EQ(ftp.file("/data/nova/config.json.orbislink-backup"), before);
+	CHECK(on(true, true) && waits());
+	CHECK(!nova.noticesOn(kHostId, kConsole)); // nothing is sent yet
+	console.login(nova); // the same NOVA: still waiting
+	CHECK(on(true, true) && waits());
+
+	// Off is this PC's own, before and after it runs: another app may have it on.
+	const int uploads = ftp.count("STOR");
+	choose(false, true);
+	CHECK(on(false, true));
+	choose(false, false);
+	CHECK(on(false, false) && !waits());
+	CHECK_EQ(ftp.count("STOR"), uploads);
+	choose(true, true);
+	CHECK(waits());
+
+	// NOVA started with them.
+	const auto turnOn = [&](const char *id, nova::Scope scope, bool has = true) {
+		nova::Capability capability;
+		capability.id = id;
+		capability.supported = capability.available = has;
+		capability.permission_required = scope;
+		console.bridge->set_capability(capability);
+	};
+	turnOn("storage.space", nova::Scope::ReadTelemetry);
+	turnOn("console.notify", nova::Scope::NotifyConsole);
+	console.login(nova);
+	CHECK(on(true, true) && !waits() && nova.noticesOn(kHostId, kConsole));
+	choose(false, false);
+	CHECK(on(false, false) && !waits() && !nova.noticesOn(kHostId, kConsole));
+	console.login(nova);
+	CHECK(on(false, false)); // and stays so
+	turnOn("storage.space", nova::Scope::ReadTelemetry, false); // also after a NOVA without it
+	console.login(nova);
+	turnOn("storage.space", nova::Scope::ReadTelemetry);
+	console.login(nova);
+	CHECK(on(false, false));
+	choose(true, true);
+	CHECK(on(true, true) && nova.noticesOn(kHostId, kConsole));
+	CHECK_EQ(ftp.count("STOR"), uploads);
+
+	// Chosen with no NOVA there, and another app loaded one with them off: written after the login, and no longer said once
+	// a NOVA runs with them.
+	choose(false, false);
+	console.turnOff("storage.space");
+	nova.noticeBridge(kHostId, kConsole, 0);
+	ftp.putFile("/data/nova/config.json", before);
+	nova.chooseFunctions(kHostId, kConsole, ftp.port(), 0, true, false);
+	CHECK(!nova.busy() && nova.message().isEmpty());
+	nova.noticeBridge(kHostId, kConsole, console.port, ftp.port());
+	CHECK(waitFor([&]() { return !nova.busy() && nova.message().contains("Saved on the console"); }));
+	CHECK(features()["disk_space"] == true && waits());
+	choose(false, false); // turned off again: no restart to wait for
+	CHECK(nova.message().isEmpty());
+	choose(true, false);
+	// One it can never write is said, though nobody asked just now.
+	ftp.putFile("/data/nova/config.json", "{not json");
+	nova.refresh(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { return !nova.busy() && nova.messageIsError(); }));
+	CHECK(nova.message().contains("left as it is"));
+	ftp.putFile("/data/nova/config.json", R"({"schema_version":2,"bridge":{"lan_enabled":true},"features":{"files":false,"disk_space":true}})");
+	choose(true, false);
+	const int saved = ftp.count("STOR");
+	nova.refresh(kHostId, kConsole, console.port); // still waiting: it is there, so nothing is written nor said again
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	CHECK(!waitFor([&]() { return ftp.count("STOR") != saved; }, 300));
+	CHECK(waits() && !nova.busy() && !nova.message().isEmpty());
+	turnOn("storage.space", nova::Scope::ReadTelemetry);
+	nova.refresh(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { return !nova.busy() && !waits(); }));
+	CHECK(nova.message().isEmpty());
+	choose(true, true);
+
+	// Turned off on the console since: wanted here, so both wait to be written again.
+	console.turnOff("storage.space");
+	console.turnOff("console.notify");
+	console.login(nova);
+	CHECK(on(true, true) && waits() && !nova.noticesOn(kHostId, kConsole));
+	nova.noticeBridge(kHostId, kConsole, 0);
+	CHECK(state(0) == "silent" && on(true, true) && waits());
+	nova.forget(kHostId, kConsole);
+	CHECK(on(false, false) && !waits());
+	CHECK(state(0) == "off");
+}
+
+// Paired the usual way, so without the notices' permission: the choice is kept, and the button gets it.
+ORBISLINK_TEST(notices_turned_on_without_their_permission_lead_to_pairing_again)
+{
+	PairedConsole console;
+	NovaController nova(host());
+	const auto panel = [&](int port) { return nova.panel(kHostId, kConsole, port, "0.1.0-dev.3", "0.1.0"); };
+	console.login(nova);
+	CHECK(nova.noticeState() == "refused");
+	CHECK(panel(console.port)["action"] == "check");
+	nova.chooseFunctions(kHostId, kConsole, test::closedPort(), console.port, true, true);
+	CHECK(!nova.busy()); // on there already: nothing to write, and no restart to wait for
+	CHECK(nova.functionOn(kHostId, kConsole, true) && !nova.functionsWait(kHostId, kConsole));
+	CHECK(!nova.noticesOn(kHostId, kConsole));
+	CHECK(panel(console.port)["state"] == "on" && panel(console.port)["action"] == "pair");
+	console.login(nova);
+	CHECK(panel(console.port)["action"] == "pair");
+	nova.noticeBridge(kHostId, kConsole, 0);
+	CHECK(panel(0)["action"] == "connect"); // Reconnect would not ask for it
+
+	nova.beginPairing(kHostId, kConsole, console.port, nova.functionOn(kHostId, kConsole, true));
+	CHECK(waitFor([&]() { return nova.waitingForCode(); }));
+	nova.completePairing("246810");
+	CHECK(waitFor([&]() { return !nova.busy() && nova.sessionAddress() == kConsole; }));
+	CHECK(nova.noticesOn(kHostId, kConsole) && panel(console.port)["action"] == "check");
+}
+
+// The window closed as the console was about to say yes: the session gets what the new pairing brings.
+ORBISLINK_TEST(a_pairing_stored_after_its_window_closed_is_logged_in_with)
+{
+	PairedConsole console;
+	NovaController nova(host());
+	nova.noticeBridge(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { return nova.sessionAddress() == kConsole; }));
+	CHECK(nova.noticeState() == "refused");
+	nova.beginPairing(kHostId, kConsole, console.port, true);
+	CHECK(waitFor([&]() { return nova.waitingForCode(); }));
+	nova.completePairing("246810");
+	nova.cancelPairing();
+	CHECK(waitFor([&]() { return !nova.busy() && nova.noticeState() == "ready"; }));
+}
+
+// NOVA's own port, as Connect NOVA looks there first.
+ORBISLINK_TEST(what_connect_says_to_do_next_outlives_a_login_with_the_old_pairing)
+{
+	PairedConsole console;
+	console.bridge->stop();
+	NovaController nova(host());
+	console.port = console.bridge->listen(kConsole, kNovaBridgePort).value();
+	nova.connectNova(kHostId, kConsole, test::closedPort(), true, "", true);
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	const QString said = nova.message();
+	CHECK(nova.messageIsError() && said.contains("nothing was sent"));
+	nova.noticeBridge(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { return !nova.busy() && nova.sessionAddress() == kConsole; }));
+	CHECK(nova.message() == said && nova.messageIsError());
+}
+
+// A paired console on the page is logged in to whatever ran when it was seen, so the panel never waits with no button.
+ORBISLINK_TEST(a_login_that_could_not_start_is_made_when_what_ran_ends)
+{
+	PairedConsole console;
+	NovaController nova(host());
+	const auto panel = [&]() { return nova.panel(kHostId, kConsole, console.port, "0.1.0-dev.3", "0.1.0"); };
+	const auto connected = [&]() { return waitFor([&]() { return !nova.busy() && nova.sessionAddress() == kConsole; }); };
+	// The code window was open as it was seen.
+	nova.beginPairing(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { return nova.waitingForCode(); }));
+	nova.noticeBridge(kHostId, kConsole, console.port);
+	CHECK(nova.waitingForCode());
+	nova.cancelPairing();
+	CHECK(panel()["state"] == "busy");
+	CHECK(connected() && panel()["state"] == "on");
+	// A login, and the status check that has not seen it yet.
+	CHECK(nova.panel(kHostId, kConsole, 0, "", "")["state"] == "on");
+
+	// A Remove that failed logs in again, and what failed stays said.
+	nova.removeNova(kHostId, kConsole, test::closedPort(), true);
+	CHECK(waitFor([&]() { return nova.messageIsError(); }));
+	CHECK(connected() && nova.messageIsError());
+	nova.refresh(kHostId, kConsole, console.port);
+	CHECK(connected() && !nova.messageIsError());
+
+	// The page went to another console while something ran for this one, and came back.
+	nova.refresh(kHostId, kConsole, console.port);
+	nova.noticeBridge("another", "192.0.2.10", 0);
+	nova.noticeBridge(kHostId, kConsole, console.port);
+	CHECK(connected());
+
+	// A Connect that failed is no longer said once NOVA is there after all.
+	nova.noticeBridge(kHostId, kConsole, 0);
+	nova.reconnectNova(kHostId, kConsole);
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	CHECK(nova.messageIsError() && nova.panel(kHostId, kConsole, 0, "", "")["state"] == "error");
+	nova.noticeBridge(kHostId, kConsole, console.port);
+	CHECK(connected() && nova.message().isEmpty() && panel()["state"] == "on");
+
+	// Left for another console, this one is not logged in to again.
+	nova.noticeBridge("another", "192.0.2.10", 0);
+	const int logins = console.logins;
+	nova.removeNova(kHostId, kConsole, test::closedPort(), true);
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	CHECK(!waitFor([&]() { return nova.busy() || console.logins != logins; }, 300));
+	nova.noticeBridge(kHostId, kConsole, console.port);
+	CHECK(connected());
+
+	// One the console refuses is not asked again and again.
+	{
+		NovaCredentialStore store(NovaCredentialStore::defaultPath());
+		NovaDeviceCredential gone = store.load(kHostId, kConsole);
+		gone.deviceId = "a-device-it-forgot";
+		CHECK(store.save(gone));
+	}
+	nova.refresh(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { return !nova.busy() && nova.messageIsError(); }));
+	const int lines = console.lines;
+	nova.noticeBridge(kHostId, kConsole, console.port);
+	CHECK(!waitFor([&]() { return nova.busy() || console.lines != lines; }, 300));
+	CHECK(panel()["state"] == "error" && panel()["action"] == "pair");
+	// Paired again, with the window closed before the answer came.
+	nova.beginPairing(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { return nova.waitingForCode(); }));
+	nova.completePairing("246810");
+	nova.cancelPairing();
+	CHECK(connected() && panel()["state"] == "on");
+}
+
+ORBISLINK_TEST(the_panel_says_what_failed_the_newest_release_and_novas_log)
+{
+	PairedConsole console;
+	settings.consoles[0].type = "ps5"; // no file of its own is kept yet
+	test::FakeGitHub github;
+	const std::string elf = "\x7f" "ELF" "ps5";
+	github.publish("0.1.0", 4, elf, elf);
+	NovaController::Host app = host();
+	app.download = [&github](const std::string &url, size_t maxBytes, const std::atomic<bool> *) {
+		return github.answer(url, maxBytes);
+	};
+	NovaController nova(app);
+	const auto panel = [&](int port, const char *release) { return nova.panel(kHostId, kConsole, port, release, "0.1.0"); };
+	console.login(nova);
+	CHECK(panel(console.port, "0.1.0-dev.3")["action"] == "check");
+	nova.checkNewest(kHostId, kConsole);
+	CHECK(waitFor([&]() { return panel(console.port, "0.1.0-dev.3")["action"] == "update"; }));
+	CHECK(panel(console.port, "0.1.0-dev.3")["newest"] == "v0.1.0-dev.4");
+	CHECK(panel(console.port, "0.1.0-dev.3")["restartFirst"].toBool());
+	CHECK_EQ(github.elvesAsked(), 0);
+	CHECK(panel(console.port, "0.1.0-dev.4")["action"] == "check");
+	CHECK(panel(console.port, "0.1.0-dev.4")["version"] == "0.1.0-dev.4");
+	CHECK(panel(console.port, "")["action"] == "install");
+	CHECK(panel(console.port, "")["version"] == "0.1.0, dev.2 or earlier");
+	// Once an hour, or when asked.
+	const size_t asked = github.asked.size();
+	nova.checkNewest(kHostId, kConsole);
+	CHECK_EQ(github.asked.size(), asked);
+	github.publish("0.1.0", 5, elf, elf);
+	nova.checkNewest(kHostId, kConsole, true);
+	CHECK(waitFor([&]() { return panel(console.port, "0.1.0-dev.4")["action"] == "update"; }));
+
+	nova.readLog(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { return nova.logNote().isEmpty(); }));
+	CHECK(nova.log().size() > 2 && nova.log().first().toMap()["message"] == "bridge started");
+	console.turnOff("diagnostics");
+	nova.readLog(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { return nova.log().isEmpty(); }));
+	CHECK(!nova.logNote().isEmpty());
+
+	// The console no longer knows this PC: an error, until its NOVA goes away.
+	{
+		NovaCredentialStore store(NovaCredentialStore::defaultPath());
+		NovaDeviceCredential gone = store.load(kHostId, kConsole);
+		gone.deviceId = "a-device-it-forgot";
+		CHECK(store.save(gone));
+	}
+	nova.refresh(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	CHECK(panel(console.port, "0.1.0-dev.4")["state"] == "error");
+	CHECK(panel(console.port, "0.1.0-dev.4")["action"] == "pair");
+	// Saving a choice on the console changes nothing of that, whether it works or not.
+	console.turnOff("storage.space");
+	nova.chooseFunctions(kHostId, kConsole, test::closedPort(), console.port, true, false);
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	CHECK(panel(console.port, "0.1.0-dev.4")["state"] == "error");
+	nova.noticeBridge(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	nova.noticeBridge(kHostId, kConsole, 0);
+	CHECK(panel(0, "")["state"] == "silent");
+	// Nothing kept and no FTP: Connect fails, and says so until the next try.
+	CHECK(panel(0, "")["action"] == "connect");
+	nova.connectNova(kHostId, kConsole, test::closedPort(), true);
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	CHECK(panel(0, "")["state"] != "error"); // a question: the release to agree to
+	nova.agreeToFetch("v0.1.0-dev.5");
+	nova.connectNova(kHostId, kConsole, test::closedPort(), true);
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	nova.noticeBridge(kHostId, kConsole, 0);
+	CHECK(panel(0, "")["state"] == "error" && panel(0, "")["action"] == "reconnect");
 }
 
 ORBISLINK_TEST(giving_up_the_new_pairing_leaves_the_one_there_is_and_the_switch_off)
