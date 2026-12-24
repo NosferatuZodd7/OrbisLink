@@ -102,6 +102,9 @@ WebRemoteController::WebRemoteController(AppController *app, QObject *parent)
 
 	snapshotTimer_.setInterval(500);
 	connect(&snapshotTimer_, &QTimer::timeout, this, &WebRemoteController::refreshSnapshot);
+	const auto allow = [this]() { server_.setPermissions(WebRemoteServer::permissionsOf(app_->settings().webPermissions)); };
+	allow();
+	connect(app_, &AppController::settingsChanged, this, allow);
 	// Another console may be on another network: the server follows it.
 	connect(app_, &AppController::settingsChanged, this, [this]() {
 		if(enabled() && running() && chooseBindAddress() != boundFor_)

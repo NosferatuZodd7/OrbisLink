@@ -1473,6 +1473,30 @@ ORBISLINK_TEST(the_upload_limit_setting_is_clamped)
 	CHECK_EQ(Settings::fromJson(R"({"web_max_upload_mib":2048})", &ok).webMaxUploadMiB, int64_t(2048));
 }
 
+ORBISLINK_TEST(what_the_phone_may_do_is_kept_in_the_settings)
+{
+	using Permission = WebRemoteServer::Permission;
+	const auto allowed = [](const std::string &json) {
+		bool ok = false;
+		return WebRemoteServer::permissionsOf(Settings::fromJson(json, &ok).webPermissions);
+	};
+	const std::set<Permission> library { Permission::Library };
+	CHECK(allowed("{}") == library);
+	CHECK(allowed(R"({"web_permissions":[]})").empty());
+	CHECK(allowed(R"({"web_permissions":["captures","delete","later",7]})")
+		== std::set<Permission>({ Permission::Captures, Permission::Delete }));
+
+	Settings settings;
+	settings.webPermissions = { "library", "store", "payloads", "later" };
+	settings.webSharedFolders = { "D:\\jogos", "/home/user/Transfer\xC3\xAAncias" };
+	bool ok = false;
+	const Settings back = Settings::fromJson(settings.toJson(), &ok);
+	CHECK(ok);
+	CHECK(back.webPermissions == settings.webPermissions); // the one not known too
+	CHECK(back.webSharedFolders == settings.webSharedFolders);
+	CHECK(Settings().webSharedFolders.empty());
+}
+
 ORBISLINK_TEST(stopping_during_an_answer_does_not_end_the_app)
 {
 	// The page turned off, or the app closed, while a phone is being

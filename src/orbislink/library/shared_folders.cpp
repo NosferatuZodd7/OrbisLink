@@ -378,6 +378,41 @@ std::vector<SharedItem> SharedFolders::items() const
 	return items;
 }
 
+Json SharedFolders::listing() const
+{
+	std::vector<SharedItem> found = items();
+	std::sort(found.begin(), found.end(), [](const SharedItem &a, const SharedItem &b) {
+		return std::make_pair(toLower(a.title), a.name) < std::make_pair(toLower(b.title), b.name);
+	});
+	Json list = Json::makeArray();
+	for(const SharedItem &item : found)
+	{
+		Json one = Json::makeObject();
+		for(const auto &[key, value] : { std::make_pair("id", &item.id), std::make_pair("name", &item.name),
+				std::make_pair("title", &item.title), std::make_pair("titleId", &item.titleId),
+				std::make_pair("version", &item.version), std::make_pair("platform", &item.platform),
+				std::make_pair("kind", &item.kind), std::make_pair("action", &item.action) })
+			one.set(key, Json::fromString(*value));
+		one.set("size", Json::fromInt(item.size));
+		list.push(one);
+	}
+	Json partial = Json::makeArray();
+	for(const auto &[folder, why] : notWhole())
+	{
+		fs::path path = fs::u8path(folder);
+		if(!path.has_filename()) // it ends in a slash
+			path = path.parent_path();
+		Json one = Json::makeObject();
+		one.set("folder", Json::fromString(path.filename().u8string()));
+		one.set("why", Json::fromString(why == Seen::Unreadable ? "unreadable" : "too_many"));
+		partial.push(one);
+	}
+	Json value = Json::makeObject();
+	value.set("items", list);
+	value.set("notWhole", partial);
+	return value;
+}
+
 bool SharedFolders::resolve(const std::string &id, SharedItem *item, std::string *error) const
 {
 	auto fail = [error](const char *why) {

@@ -5,6 +5,8 @@
 // the TV app: what is in them that can be installed, each thing by an
 // identifier. Who asks never sees a path, and never gives one.
 
+#include "orbislink/common/json.h"
+
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -58,6 +60,10 @@ public:
 		TooMany, // it has more than is looked at
 	};
 	std::map<std::string, Seen> notWhole() const;
+	// Both, as GET /api/library gives them: { "items": [{ id, name, title,
+	// titleId, version, platform, kind, action, size }], "notWhole": [{ "folder":
+	// its own name, "why": "unreadable" or "too_many" }] }. No path in it.
+	Json listing() const;
 	// The thing with that identifier, looked at again now: still in a chosen
 	// folder, through no link, and the same file. Else false, and `error` says why.
 	bool resolve(const std::string &id, SharedItem *item, std::string *error) const;

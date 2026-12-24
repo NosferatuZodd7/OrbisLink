@@ -857,6 +857,18 @@ void WebRemoteServer::setPermissions(std::set<Permission> permissions)
 	permissions_ = std::move(permissions);
 }
 
+std::set<WebRemoteServer::Permission> WebRemoteServer::permissionsOf(const std::vector<std::string> &codes)
+{
+	static const std::map<std::string, Permission> known = { { "library", Permission::Library },
+		{ "captures", Permission::Captures }, { "store", Permission::StoreCheats }, { "payloads", Permission::Payloads },
+		{ "delete", Permission::Delete } };
+	std::set<Permission> permissions;
+	for(const std::string &code : codes)
+		if(const auto found = known.find(code); found != known.end())
+			permissions.insert(found->second);
+	return permissions;
+}
+
 bool WebRemoteServer::libraryAllowed() const
 {
 	std::lock_guard<std::mutex> lock(mutex_);

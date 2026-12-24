@@ -134,6 +134,8 @@ public:
 		Payloads, // "payloads"
 		Delete, // "delete"
 	};
+	// Those codes, as the settings keep them; one not known allows nothing.
+	static std::set<Permission> permissionsOf(const std::vector<std::string> &codes);
 
 	struct LibraryAnswer
 	{

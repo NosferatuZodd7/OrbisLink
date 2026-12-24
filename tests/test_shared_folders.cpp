@@ -540,6 +540,19 @@ ORBISLINK_TEST(a_folder_that_cannot_be_read_is_told)
 	CHECK_EQ(shared.notWhole().size(), size_t(1));
 	CHECK(shared.notWhole().at(both[1]) == SharedFolders::Seen::Unreadable);
 
+	const orbislink::Json listing = shared.listing();
+	CHECK_EQ(listing["items"].size(), size_t(1));
+	const orbislink::Json &one = listing["items"].at(0);
+	const SharedItem seen = named(shared, "seen.pkg");
+	CHECK_EQ(one["id"].toString(), seen.id);
+	CHECK_EQ(one["title"].toString(), std::string("Example Game"));
+	CHECK_EQ(one["titleId"].toString(), std::string("CUSA00000"));
+	CHECK_EQ(one["version"].toString(), std::string("01.02"));
+	CHECK_EQ(one["platform"].toString() + one["kind"].toString() + one["action"].toString(), std::string("ps4gameinstall"));
+	CHECK_EQ(one["size"].toInt(), seen.size);
+	CHECK_EQ(listing["notWhole"].dump(), std::string(R"([{"folder":"missing","why":"unreadable"}])"));
+	CHECK(listing.dump().find("orbislink-test") == std::string::npos); // no path
+
 	// One no longer chosen has nothing to tell, nor one that is back.
 	shared.setFolders({ both[0] });
 	CHECK(shared.notWhole().empty());
