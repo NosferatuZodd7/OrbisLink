@@ -279,7 +279,8 @@ PendingExtras pendingExtras(const InstalledTitle &title, const std::vector<PcPac
 			continue;
 		if(package.category == "gp")
 		{
-			if(updateSizes.count(package.size))
+			// By its size only when a version is missing: another update can be as big.
+			if((package.version.empty() || title.version.empty()) && updateSizes.count(package.size))
 				continue;
 			// Newer than what is installed, and the newest of them.
 			if(compareVersions(package.version, title.version) > 0

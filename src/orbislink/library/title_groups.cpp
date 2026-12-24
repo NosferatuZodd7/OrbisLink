@@ -41,10 +41,11 @@ void mark(TitleGroup *group, const InstalledTitle &title)
 		std::vector<GroupPart> &parts = dlc ? group->dlc : have.kind == "patch" ? group->updates : group->games;
 		bool here = false;
 		for(GroupPart &part : parts)
-			// A game goes by its title ID alone, an update by its version, or by
-			// its size: the console keeps a package as it came.
+			// A game goes by its title ID alone, an update by its version; by
+			// its size only when one of the two does not say it.
 			if(have.kind == "app" || (dlc ? toLower(part.label) == toLower(have.label)
-					: part.size == have.size || compareVersions(part.version, title.version) == 0))
+					: part.version.empty() || title.version.empty() ? part.size == have.size
+																	: compareVersions(part.version, title.version) == 0))
 				here = part.installed = true;
 		if(here)
 			continue;
@@ -59,18 +60,18 @@ void mark(TitleGroup *group, const InstalledTitle &title)
 	group->installed = group->installed || title.parts.empty();
 }
 
-void choose(TitleGroup *group, const std::string &installedVersion)
+void choose(TitleGroup *group, const std::string &installedVersion, bool known)
 {
 	const bool gameHere = std::any_of(group->games.begin(), group->games.end(),
 		[](const GroupPart &part) { return !part.id.empty(); });
-	if(!group->installed && !gameHere)
+	if(known && !group->installed && !gameHere)
 	{
 		group->state = TitleGroup::State::NeedsGame;
 		return;
 	}
-	if(!group->installed)
+	if(!group->installed && gameHere)
 		group->games.front().chosen = true;
-	const std::string version = group->installed ? installedVersion : group->games.front().version;
+	const std::string version = group->installed || !gameHere ? installedVersion : group->games.front().version;
 	if(!group->updates.empty())
 	{
 		GroupPart &newest = group->updates.front();
@@ -78,8 +79,8 @@ void choose(TitleGroup *group, const std::string &installedVersion)
 	}
 	for(GroupPart &part : group->dlc)
 		part.chosen = !part.id.empty() && !part.installed;
-	if(group->chosen().empty())
-		group->state = TitleGroup::State::Complete;
+	group->state = !known ? TitleGroup::State::Unknown
+		: group->chosen().empty() ? TitleGroup::State::Complete : TitleGroup::State::Ready;
 }
 
 } // namespace
@@ -95,11 +96,12 @@ std::vector<std::string> TitleGroup::chosen() const
 }
 
 std::vector<TitleGroup> groupTitles(const std::vector<GroupPackage> &packages,
-	const std::vector<InstalledTitle> &installed)
+	const std::vector<InstalledTitle> *installed)
 {
 	std::map<std::string, const InstalledTitle *> onConsole;
-	for(const InstalledTitle &title : installed)
-		onConsole.emplace(toLower(title.titleId), &title);
+	if(installed)
+		for(const InstalledTitle &title : *installed)
+			onConsole.emplace(toLower(title.titleId), &title);
 
 	std::vector<TitleGroup> groups;
 	std::map<std::string, size_t> places;
@@ -149,7 +151,7 @@ std::vector<TitleGroup> groupTitles(const std::vector<GroupPackage> &packages,
 			group.title = group.titleId;
 		std::stable_sort(group.games.begin(), group.games.end(), newer);
 		std::stable_sort(group.updates.begin(), group.updates.end(), newer);
-		choose(&group, title == onConsole.end() ? std::string() : title->second->version);
+		choose(&group, title == onConsole.end() ? std::string() : title->second->version, installed != nullptr);
 	}
 	return groups;
 }

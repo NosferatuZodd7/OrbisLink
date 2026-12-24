@@ -44,6 +44,7 @@ struct TitleGroup
 		Ready,
 		Complete,  // nothing here that the console lacks
 		NeedsGame, // an update or DLC of a game that is neither here nor on the console
+		Unknown,   // what the console has was not read: nothing is said to be installed or missing
 	};
 	std::string titleId; // empty for an entry of its own
 	std::string title;
@@ -58,8 +59,10 @@ struct TitleGroup
 
 // In the order their first package came. Regions of a game have title IDs of
 // their own and are not joined; the same DLC, update or game twice counts once.
+// `installed` null: not known (the console is off, or its FTP does not answer),
+// which is not the same as a console with nothing on it.
 std::vector<TitleGroup> groupTitles(const std::vector<GroupPackage> &packages,
-	const std::vector<InstalledTitle> &installed);
+	const std::vector<InstalledTitle> *installed);
 
 } // namespace library
 } // namespace orbislink

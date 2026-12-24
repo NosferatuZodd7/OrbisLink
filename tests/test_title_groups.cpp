@@ -40,7 +40,8 @@ std::string said(const std::vector<TitleGroup> &groups)
 	for(const TitleGroup &group : groups)
 		text += (text.empty() ? "" : " / ") + (group.titleId.empty() ? "-" : group.titleId) + " " + group.title + " "
 			+ (group.state == TitleGroup::State::Ready ? "ready"
-					: group.state == TitleGroup::State::Complete ? "complete" : "needsGame")
+					: group.state == TitleGroup::State::Complete ? "complete"
+					: group.state == TitleGroup::State::Unknown ? "unknown" : "needsGame")
 			+ ":" + said("game", group.games) + said("update", group.updates) + said("dlc", group.dlc);
 	return text;
 }
@@ -67,7 +68,7 @@ ORBISLINK_TEST(every_case_of_the_table)
 			packages.push_back({ f[0], f[1], f[2], f[6], f[3], f[4], std::atoll(f[5].c_str()) });
 		}
 		std::vector<InstalledTitle> installed;
-		if(row[2] != "-")
+		if(row[2] != "-" && row[2] != "?")
 		{
 			const std::vector<std::string> f = split(row[2], "|");
 			CHECK_EQ(f.size(), size_t(4));
@@ -88,22 +89,22 @@ ORBISLINK_TEST(every_case_of_the_table)
 			}
 			installed.push_back(title);
 		}
-		const std::string got = said(groupTitles(packages, installed));
+		const std::string got = said(groupTitles(packages, row[2] == "?" ? nullptr : &installed));
 		if(got != row[3])
 			orbislink_test::failCheck(row[0].c_str(), __FILE__, __LINE__, "got: " + got + "\n        expected: " + row[3]);
 		++cases;
 	}
-	CHECK(cases >= 23);
+	CHECK(cases >= 27);
 }
 
 ORBISLINK_TEST(installs_in_the_order_that_works)
 {
 	const std::vector<TitleGroup> groups = groupTitles({ { "d", "dlc", "CUSA00001", "Extra", "1.00", "EXTRA1", 1 },
-		{ "u", "update", "CUSA00001", "Game", "1.02", "", 2 }, { "g", "game", "CUSA00001", "Game", "1.00", "", 3 } }, {});
+		{ "u", "update", "CUSA00001", "Game", "1.02", "", 2 }, { "g", "game", "CUSA00001", "Game", "1.00", "", 3 } }, nullptr);
 	CHECK_EQ(groups.size(), size_t(1));
 	const std::vector<std::string> order = { "g", "u", "d" };
 	CHECK(groups[0].chosen() == order);
-	CHECK(groupTitles({}, {}).empty());
+	CHECK(groupTitles({}, nullptr).empty());
 }
 
 TEST_MAIN()

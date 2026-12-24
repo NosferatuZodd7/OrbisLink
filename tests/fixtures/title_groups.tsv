@@ -1,6 +1,6 @@
 # A game is one entry of a library: what is in it, and what comes chosen. Shared by the PC app, the phone page and the TV app.
 # packages: id|kind|title ID|version|DLC label|size|title, one after another with " ; "
-# installed: title ID|version|title|parts (app:size, patch:size, addon:label), or "-" for none
+# installed: title ID|version|title|parts (app:size, patch:size, addon:label); "-" for none, "?" when it was not read
 # expected: title ID (or -), name, state: then the parts, the newest first. "+" comes chosen, "!" is on the console,
 #   "-" is on the console and not here (its version or DLC label after it)
 case	packages	installed	expected
@@ -27,3 +27,7 @@ title_ids_in_small_letters	g1|game|cusa00001|1.00||40|Jogo ; u1|update|CUSA00001
 a_disc_is_alone	i1|disc|SLES00012|||29|Cartas ; i2|disc|SLES00012|||29|Cartas	-	- Cartas ready: game i1+ / - Cartas ready: game i2+
 a_package_that_does_not_say	p1|package||||5|tema.pkg	-	- tema.pkg ready: game p1+
 started_by_the_console_itself	u1|update|CUSA00001|1.08||2|Jogo	CUSA00001|1.00|Jogo|	CUSA00001 Jogo ready: update u1+
+another_version_of_the_same_size	g1|game|CUSA00001|1.00||40|Jogo ; u1|update|CUSA00001|1.08||2|Jogo	CUSA00001|1.02|Jogo|app:40,patch:2	CUSA00001 Jogo ready: game g1! update u1+ -1.02!
+an_update_that_does_not_say_its_version	g1|game|CUSA00001|1.00||40|Jogo ; u1|update|CUSA00001|||2|Jogo	CUSA00001|1.02|Jogo|app:40,patch:2	CUSA00001 Jogo complete: game g1! update u1!
+the_console_was_not_read	g1|game|CUSA00001|1.00||40|Jogo ; u1|update|CUSA00001|1.08||2|Jogo ; d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	?	CUSA00001 Jogo unknown: game g1+ update u1+ dlc d1+
+not_read_and_no_game_here	u1|update|CUSA00001|1.08||2|Jogo ; d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	?	CUSA00001 Jogo unknown: update u1+ dlc d1+
