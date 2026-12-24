@@ -85,6 +85,7 @@ struct Jailbreak
 	// By its form: "nexhen", "etahen" or "goldhen" (the Remote Package
 	// Installer); "" when none answers, or one in no known form.
 	std::string installer;
+	uint16_t installerPort = 0; // where that installer answered; 0 while none does
 	std::vector<std::string> folders; // the known ones in /data, looked for when nothing names it
 
 	// It named itself; otherwise `name` is from the folder it once left in /data.
@@ -96,7 +97,7 @@ struct Jailbreak
 	bool operator==(const Jailbreak &other) const
 	{
 		return name == other.name && version == other.version && by == other.by && installer == other.installer
-			&& folders == other.folders;
+			&& installerPort == other.installerPort && folders == other.folders;
 	}
 	bool operator!=(const Jailbreak &other) const { return !(*this == other); }
 };
@@ -134,9 +135,9 @@ struct JailbreakSigns
 // run; the folders in /data outlive a restart.
 Jailbreak tellJailbreak(const JailbreakSigns &signs);
 
-// "ps5" or "ps4", for a console that never said which it is. `installerPort` is
-// where its installer answered: nexHEN's is on 9090 only on a PS5.
-std::string kindFromJailbreak(const Jailbreak &jailbreak, uint16_t installerPort);
+// "ps5" or "ps4", for a console that never said which it is: nexHEN's installer
+// answers on 9090 only on a PS5.
+std::string kindFromJailbreak(const Jailbreak &jailbreak);
 
 struct ConsoleStatus
 {

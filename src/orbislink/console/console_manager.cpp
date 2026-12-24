@@ -260,11 +260,11 @@ Jailbreak tellJailbreak(const JailbreakSigns &signs)
 	return signs.folders.front() == "GoldHEN" ? named("GoldHEN", JailbreakBy::RpiAndFolder) : found;
 }
 
-std::string kindFromJailbreak(const Jailbreak &jailbreak, uint16_t installerPort)
+std::string kindFromJailbreak(const Jailbreak &jailbreak)
 {
 	const std::vector<std::string> &folders = jailbreak.folders;
 	return jailbreak.name == "etaHEN" || std::find(folders.begin(), folders.end(), "etaHEN") != folders.end()
-			|| (jailbreak.installer == "nexhen" && installerPort == 9090)
+			|| (jailbreak.installer == "nexhen" && jailbreak.installerPort == 9090)
 		? "ps5" : "ps4";
 }
 
@@ -334,6 +334,7 @@ void findJailbreak(ProbeResult &result, const std::string &address, uint16_t ins
 		signs.folders = jailbreakFolders(address, signs.ftpPort);
 		result.jailbreak = tellJailbreak(signs);
 	}
+	result.jailbreak.installerPort = result.installerOk ? installerPort : 0;
 }
 
 ConsoleManager::ConsoleManager(Settings settings) : settings_(std::move(settings))

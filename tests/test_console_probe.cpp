@@ -398,8 +398,9 @@ ORBISLINK_TEST(nexhen_on_9090_is_a_ps5)
 		Jailbreak jailbreak;
 		jailbreak.name = name;
 		jailbreak.installer = installer;
+		jailbreak.installerPort = port;
 		jailbreak.folders = folders;
-		return kindFromJailbreak(jailbreak, port);
+		return kindFromJailbreak(jailbreak);
 	};
 	CHECK_EQ(kind("nexHEN", "nexhen", 9090, {}), std::string("ps5"));
 	CHECK_EQ(kind("nexHEN", "nexhen", 12800, {}), std::string("ps4"));
@@ -407,6 +408,24 @@ ORBISLINK_TEST(nexhen_on_9090_is_a_ps5)
 	CHECK_EQ(kind("etaHEN", "", 12800, {}), std::string("ps5"));
 	CHECK_EQ(kind("", "", 12800, { "etaHEN", "nexHEN" }), std::string("ps5"));
 	CHECK_EQ(kind("GoldHEN", "goldhen", 12800, {}), std::string("ps4"));
+}
+
+// The port that answered, not the one in the settings: with 9090 set for a PS5,
+// a console of unknown kind is asked on 12800, and nexHEN there is a PS4's.
+ORBISLINK_TEST(the_port_nexhen_answered_on_goes_with_the_jailbreak)
+{
+	const std::string body = R"({"deleteAfter":false,"items":[]})";
+	FakeService nexhen("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+			+ std::to_string(body.size()) + "\r\nConnection: close\r\n\r\n" + body,
+		true);
+	CHECK(nexhen.start());
+	ProbeResult probe;
+	findJailbreak(probe, "127.0.0.1", nexhen.port(), 1500, false);
+	CHECK_EQ(probe.jailbreak.installer, std::string("nexhen"));
+	CHECK_EQ(probe.jailbreak.installerPort, nexhen.port());
+	CHECK_EQ(kindFromJailbreak(probe.jailbreak), std::string("ps4"));
+	findJailbreak(probe, "127.0.0.1", closedPort(), 500, false);
+	CHECK_EQ(probe.jailbreak.installerPort, 0);
 }
 
 // etaHEN's port and DPI v2 count only on a PS5, and the port only when an FTP

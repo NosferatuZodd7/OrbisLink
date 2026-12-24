@@ -752,7 +752,7 @@ QString AppController::kindFromJailbreak(const QString &address) const
 	const auto found = jailbreaks_.constFind(address);
 	if(found == jailbreaks_.cend())
 		return QString();
-	return QString::fromStdString(orbislink::kindFromJailbreak(*found, settings_.installerPort));
+	return QString::fromStdString(orbislink::kindFromJailbreak(*found));
 }
 
 void AppController::setJailbreak(const QString &address, const Jailbreak *jailbreak)
