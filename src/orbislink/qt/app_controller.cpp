@@ -16,6 +16,7 @@ extern "C" {
 }
 #endif
 
+#include "orbislink/common/installation.h"
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 #include "orbislink/ftp/remote_move.h"
@@ -106,6 +107,7 @@ AppController::AppController(QObject *parent)
 	// which step it stopped at.
 	qInfo("Startup: data folder");
 	SettingsStore::ensureDirectory(SettingsStore::defaultDirectory());
+	keepInstallationId(installationDirectory());
 	qInfo("Startup: reading settings");
 	store_.load(&settings_);
 	prepareBackdrop();

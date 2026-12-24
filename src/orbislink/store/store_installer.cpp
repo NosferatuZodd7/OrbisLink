@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/store/store_installer.h"
 
+#include "orbislink/common/installation.h"
 #include "orbislink/common/json.h"
 #include "orbislink/common/log.h"
 #include "orbislink/common/tr.h"
@@ -403,11 +404,21 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 	// Into a staging folder outside what ShadowMountPlus scans.
 	ensureDir(remote, "/data/orbislink");
 	ensureDir(remote, stagingRoot());
-	const std::string staging = stagingRoot() + "/" + titleId;
-	const std::optional<bool> unfinished = there(remote, staging, error);
-	if(!unfinished || (*unfinished && !removeRemoteTree(remote, staging, error)))
-		return false;
+	// This installation's, and this install's: another app at work on the same
+	// title has its own, and nothing here touches it.
+	const std::string own = stagingRoot() + "/" + installationId();
+	const std::string job = randomToken(8);
+	const std::string staging = own + "/" + job;
+	ensureDir(remote, own);
 	remote.makeDirectory(staging);
+	// Always false, for the returns below. Only files of the archive are in it.
+	auto drop = [&]() {
+		std::string ignored;
+		bool full = false;
+		removeRemoteTree(remote, staging, &ignored);
+		remote.removeFolderOrLink(own, &ignored, &full, false); // full: another install is in it
+		return false;
+	};
 
 	std::set<std::string> folders;
 	std::vector<const ZipEntry *> files;
@@ -452,8 +463,7 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 			|| !remote.upload(temporary, staging + "/" + relative, &why, sending))
 		{
 			fs::remove(fs::u8path(temporary), ignored);
-			std::string cleanup;
-			removeRemoteTree(remote, staging, &cleanup);
+			drop();
 			return fail(error, why == "cancelled" ? why : relative + ": " + why);
 		}
 		done += entry->size;
@@ -468,9 +478,9 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 	std::vector<std::string> pending = { staging };
 	std::vector<FtpEntry> top;
 	std::string why;
-	if(remote.list(stagingRoot(), &top, &why))
+	if(remote.list(own, &top, &why))
 		for(const FtpEntry &entry : top)
-			if(entry.name == titleId && !openToAll(entry))
+			if(entry.name == job && !openToAll(entry))
 				chmodWorks = remote.chmod(staging, "777", &why);
 	while(chmodWorks && !pending.empty())
 	{
@@ -513,17 +523,17 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 	// The app first, then previous/: what left the one by now is in the other.
 	const std::optional<bool> still = there(remote, app, error);
 	if(!still || (*still && !contents(remote, app, &now, error)))
-		return false;
+		return drop();
 	if(*still != *replacing || now != before)
 	{
-		removeRemoteTree(remote, staging, &why);
+		drop();
 		return fail(error, QT_TRANSLATE_NOOP("Messages", "This app changed on the console meanwhile. Nothing was "
 			"replaced. Close it there and try again."));
 	}
 	const std::string kept = previousRoot() + "/" + titleId;
 	std::vector<FtpEntry> earlier;
 	if(!remote.list(previousRoot(), &earlier, error))
-		return false;
+		return drop();
 	std::set<int> moving; // the copies still to go through
 	bool old = false;     // up to 1.4.4 a copy had no more than the title ID
 	for(const FtpEntry &entry : earlier)
@@ -543,16 +553,22 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 	{
 		const int next = moving.empty() ? 1 : *moving.rbegin() + 1;
 		if(!moved(remote, app, movingName(next), error))
+		{
+			drop();
 			return cut(next);
+		}
 		moving.insert(next);
 	}
 	if(!moved(remote, staging, app, error))
 	{
+		drop();
 		if(*replacing && moved(remote, movingName(*moving.rbegin()), app, &why))
 			return false;
 		return moving.empty() ? false : cut(*moving.rbegin());
 	}
 	report->replaced = *replacing;
+	bool full = false;
+	remote.removeFolderOrLink(own, &why, &full, false);
 
 	// The newest first: of two files with one name, that is the one in use.
 	std::vector<std::pair<std::string, std::vector<std::string>>> copies;

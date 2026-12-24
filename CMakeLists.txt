@@ -91,6 +91,7 @@ endif()
 
 add_library(orbislink_core STATIC
 	src/orbislink/cheats/cheats.cpp
+	src/orbislink/common/installation.cpp
 	src/orbislink/common/json.cpp
 	src/orbislink/common/log.cpp
 	src/orbislink/common/pcm_convert.cpp
