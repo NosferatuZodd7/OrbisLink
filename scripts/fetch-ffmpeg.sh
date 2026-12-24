@@ -39,6 +39,11 @@ GOT="$(sha256sum < "$WORK/ffmpeg.zip" | cut -d' ' -f1)"
 	echo "  got      $GOT" >&2
 	exit 1
 }
-unzip -q "$WORK/ffmpeg.zip" -d "$WORK"
+# The bash of a Windows runner has no unzip; the runner has 7-Zip.
+if command -v unzip >/dev/null; then
+	unzip -q "$WORK/ffmpeg.zip" -d "$WORK"
+else
+	7z x -y -bd -o"$WORK" "$WORK/ffmpeg.zip" >/dev/null
+fi
 mv "$WORK/$NAME" "$DEST"
 echo "$NAME ($BUILD) in $DEST"
