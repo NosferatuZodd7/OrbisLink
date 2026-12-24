@@ -1170,7 +1170,7 @@ void StoreController::checkHomeScreen(const QString &titleId)
 	});
 }
 
-void StoreController::install(const QString &titleId, const QString &storeUrl)
+void StoreController::install(const QString &titleId, const QString &storeUrl, bool confirmed)
 {
 	if(!working_.isEmpty())
 		return;
@@ -1210,6 +1210,12 @@ void StoreController::install(const QString &titleId, const QString &storeUrl)
 	if(!canInstall())
 		return;
 	const std::string id = titleId.toStdString();
+	if(!confirmed && installed_.count(id))
+	{
+		emit updateAsked({ { QStringLiteral("titleId"), titleId }, { QStringLiteral("name"), name },
+			{ QStringLiteral("store"), storeUrl } });
+		return;
+	}
 	const std::string address = target().toStdString();
 	const QString console = targetName();
 	const FtpClient::Config config = app_->ftpClientConfigFor(address);
@@ -1337,8 +1343,17 @@ void StoreController::putOnConsole(const std::string &id, const QString &name, c
 		QStringList left;
 		for(const std::string &name : report.left)
 			left << QString::fromStdString(name);
-		message += QStringLiteral(" ") + tr("Some of your files could not be moved to the new version; they are "
-			"in %1: %2").arg(QString::fromStdString(report.earlierCopy), left.join(QStringLiteral(", ")));
+		message += QStringLiteral(" ") + tr("Some files of the earlier version could not be moved to the new one. "
+			"They are still on the console: %1").arg(left.join(QStringLiteral(", ")));
+	}
+	if(!report.earlierCopies.empty())
+	{
+		QStringList copies;
+		for(const std::string &name : report.earlierCopies)
+			copies << QString::fromStdString(name);
+		message += QStringLiteral(" ") + tr("Its earlier copies are kept on the console, in %1 (%2): delete them "
+			"in Files (FTP) when you are sure that nothing is missing in the app.")
+			.arg(QString::fromStdString(store::StoreInstaller::previousRoot()), copies.join(QStringLiteral(", ")));
 	}
 	if(!report.permissionsSet)
 		message += QStringLiteral(" ") + tr("The console's FTP cannot set permissions: if the app does not "
@@ -1744,7 +1759,7 @@ void StoreController::scanLocal()
 	});
 }
 
-void StoreController::installLocal(const QString &path)
+void StoreController::installLocal(const QString &path, bool confirmed)
 {
 	// One at a time, as the catalog's.
 	if(!canInstall() || !working_.isEmpty())
@@ -1769,6 +1784,12 @@ void StoreController::installLocal(const QString &path)
 	const std::string cache = cacheDir();
 	const std::string id = app.titleId;
 	const std::string version = app.contentVersion;
+	if(!confirmed && installed_.count(id))
+	{
+		emit updateAsked({ { QStringLiteral("titleId"), titleId }, { QStringLiteral("name"), name },
+			{ QStringLiteral("path"), local } });
+		return;
+	}
 	logInfo("Store: installing " + id + " from " + zip);
 	startWork(titleId, tr("Installing %1…").arg(name), QStringLiteral("install"),
 		[this, id, name, zip, address, console, config, cache, version]() {
@@ -1802,8 +1823,8 @@ void StoreController::uninstall(const QString &titleId, bool confirmed)
 		FtpClient ftp(config);
 		store::FtpStoreRemote remote(ftp);
 		store::StoreInstaller installer;
-		std::string why;
-		const bool ok = installer.uninstall(remote, id, &why);
+		std::string why, kept;
+		const bool ok = installer.uninstall(remote, id, &kept, &why);
 		QString message;
 		if(!ok)
 			message = tr("%1 could not be removed: %2").arg(name, translateMessage(why));
@@ -1812,6 +1833,9 @@ void StoreController::uninstall(const QString &titleId, bool confirmed)
 		else
 			message = tr("%1's folder was removed from %2. Its icon goes when ShadowMountPlus removes missing "
 				"games; or delete it on the console.").arg(name, console);
+		if(ok && !kept.empty())
+			message += QStringLiteral(" ") + tr("Nothing in the folder was deleted, as it may have files of yours: it "
+				"is now in %1. Delete it in Files (FTP) when you no longer need it.").arg(QString::fromStdString(kept));
 		QMetaObject::invokeMethod(this, [this, id, ok, message]() {
 			if(ok)
 				installed_.erase(id);

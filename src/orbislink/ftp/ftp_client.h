@@ -114,6 +114,12 @@ public:
 	// `length` bytes of a file from `offset` (fewer at its end), into memory:
 	// enough to read a package's or a disc's header without fetching it.
 	FtpResult read(const std::string &remotePath, int64_t offset, size_t length, std::vector<uint8_t> *bytes);
+	// A small text file, whole. One the console says is not there reads as
+	// empty; any other failure to read it is a failure, never an empty file.
+	FtpResult readText(const std::string &remotePath, std::string *text);
+	// Writes what `change` makes of that text, when it is something else.
+	// Nothing is written when the text could not be read.
+	FtpResult editText(const std::string &remotePath, const std::function<std::string(const std::string &)> &change);
 	FtpResult makeDirectory(const std::string &remotePath);
 	FtpResult removeFile(const std::string &remotePath);
 	FtpResult removeDirectory(const std::string &remotePath);
@@ -169,6 +175,8 @@ public:
 private:
 	struct Slot;
 	FtpResult withRetries(const std::string &what, const std::function<FtpResult()> &operation);
+	// Whether a listing shows that the path, or a folder on its way, is not there.
+	bool isMissing(const std::string &path);
 	// One SIZE, without retries: remoteSize() and the upload's own retries use it.
 	FtpResult querySize(const std::string &path, int64_t *size);
 	FtpResult uploadOnce(const std::string &localPath, const std::string &path,

@@ -1097,6 +1097,11 @@ char secondByte(const fs::path &path)
 	return static_cast<char>(in.get());
 }
 
+bool endsWithText(const std::string &text, const std::string &end)
+{
+	return text.size() >= end.size() && text.compare(text.size() - end.size(), end.size(), end) == 0;
+}
+
 const SaveInfo *findOn(const std::vector<SaveInfo> &saves, SavePlatform platform, const std::string &dir)
 {
 	for(const SaveInfo &save : saves)
@@ -1306,6 +1311,53 @@ ORBISLINK_TEST(a_ps5_game_save_is_not_put_where_the_console_lacks_it)
 	CHECK_EQ(secondByte(f.prospero / "sdimg_SAVEDATA00"), 'a');
 }
 
+// Closed half way, the console's own save is aside: the next try finds it, and
+// does not say that the console lacks the save.
+ORBISLINK_TEST(a_ps5_restore_cut_half_way_goes_on_the_next_time)
+{
+	Ps5Fixture f;
+	TestConsole console(f.consoleRoot);
+	SaveVault vault((f.base / "vault").string());
+	vault.setLinks({ { "5a6b7c8d", kPsid } });
+	std::string error;
+	SaveInfo save = *findOn(vault.scan(console, &error), SavePlatform::Ps5, "SAVEDATA00");
+	CHECK(vault.backup(console, save, &error));
+	const fs::path image = f.prospero / "sdimg_SAVEDATA00", aside = f.prospero / ".orbislink-old-sdimg_SAVEDATA00";
+	writePs5Image(image, 8192, 'c'); // the game wrote a newer one
+	console.refuseRenameOverExisting = true;
+	struct Closed {};
+	console.refuseRename = [&](const std::string &from, const std::string &) -> bool {
+		if(endsWithText(from, "/.orbislink-part-sdimg_SAVEDATA00") && !fs::exists(image))
+			throw Closed();
+		return false;
+	};
+	bool closed = false;
+	try
+	{
+		vault.restore(console, save, std::string(), &error);
+	}
+	catch(const Closed &)
+	{
+		closed = true;
+	}
+	CHECK(closed && !fs::exists(image) && secondByte(aside) == 'c');
+
+	// It cannot go back: the message says where it is, and nothing is touched.
+	console.refuseRename = [](const std::string &, const std::string &) { return true; };
+	CHECK(!vault.restore(console, save, std::string(), &error));
+	CHECK(secondByte(aside) == 'c' && error.find("/.orbislink-old-sdimg_SAVEDATA00") != std::string::npos);
+
+	// Back, and the new one does not go up: the console's own is in its place.
+	console.refuseRename = nullptr;
+	console.cutUploads = true;
+	CHECK(!vault.restore(console, save, std::string(), &error));
+	CHECK(secondByte(image) == 'c' && !fs::exists(aside));
+	console.cutUploads = false;
+	CHECK(vault.restore(console, save, std::string(), &error));
+	CHECK_EQ(secondByte(image), 'a');
+	CHECK(!fs::exists(aside));
+}
+
 // Re-signing is for PS4 games' saves: a PS5 game's is refused before the
 // helper is asked anything, and nothing is made.
 ORBISLINK_TEST(a_ps5_game_save_is_not_resigned)
@@ -1362,11 +1414,6 @@ std::string readText(const fs::path &path)
 {
 	std::ifstream in(path, std::ios::binary);
 	return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-}
-
-bool endsWithText(const std::string &text, const std::string &end)
-{
-	return text.size() >= end.size() && text.compare(text.size() - end.size(), end.size(), end) == 0;
 }
 
 // What the PS5's save helper makes from a decrypted save: a PS4 game's image
@@ -1681,6 +1728,95 @@ ORBISLINK_TEST(a_cut_upload_leaves_the_consoles_save_intact)
 	noLeftovers();
 	const std::vector<SaveInfo> after = vault.scan(console, &error);
 	CHECK(find(after, "SAVE0")->sync() == SaveSync::Same);
+}
+
+// On a server that does not rename over a file the console's own save goes
+// aside first. Stopped there, it is the only copy of it.
+ORBISLINK_TEST(a_save_left_aside_goes_back_and_is_never_deleted)
+{
+	Fixture f;
+	TestConsole console(f.consoleRoot);
+	SaveVault vault((f.base / "vault").string());
+	std::string error;
+	const std::vector<SaveInfo> scanned = vault.scan(console, &error);
+	SaveInfo save = *find(scanned, "SAVE0");
+	CHECK(vault.backup(console, save, &error));
+	const fs::path folder = f.home / "savedata/CUSA00001";
+	const fs::path image = folder / "sdimg_SAVE0", aside = folder / ".orbislink-old-sdimg_SAVE0";
+	writeBytes(image, 5000, 'c'); // the game wrote a newer one
+	console.refuseRenameOverExisting = true;
+
+	// The app is closed right after: the next try, cut too, brings it back.
+	struct Closed {};
+	console.refuseRename = [&](const std::string &from, const std::string &) -> bool {
+		if(endsWithText(from, "/.orbislink-part-sdimg_SAVE0") && !fs::exists(image))
+			throw Closed();
+		return false;
+	};
+	bool closed = false;
+	try
+	{
+		vault.restore(console, save, std::string(), &error);
+	}
+	catch(const Closed &)
+	{
+		closed = true;
+	}
+	CHECK(closed && !fs::exists(image) && byteAt(aside, 0) == 'c');
+	console.refuseRename = nullptr;
+	console.cutUploads = true;
+	CHECK(!vault.restore(console, save, std::string(), &error));
+	CHECK(byteAt(image, 0) == 'c' && !fs::exists(aside));
+	console.cutUploads = false;
+
+	// It went aside, but the answer got lost.
+	console.refuseRename = [&](const std::string &from, const std::string &to) {
+		if(!endsWithText(to, "/.orbislink-old-sdimg_SAVE0"))
+			return false;
+		fs::rename(console.at(from), console.at(to));
+		return true;
+	};
+	CHECK(!vault.restore(console, save, std::string(), &error));
+	CHECK(byteAt(image, 0) == 'c' && !fs::exists(aside));
+
+	// Nor could it go back: the message says where it is.
+	console.refuseRename = [&](const std::string &from, const std::string &to) {
+		return endsWithText(to, "/sdimg_SAVE0") && !endsWithText(from, "/sdimg_SAVE0") && !fs::exists(image);
+	};
+	CHECK(!vault.restore(console, save, std::string(), &error));
+	CHECK(byteAt(aside, 0) == 'c' && endsWithText(error, "/.orbislink-old-sdimg_SAVE0"));
+	CHECK(!vault.restore(console, save, std::string(), &error)); // still not: nothing else is touched
+	CHECK(byteAt(aside, 0) == 'c' && !fs::exists(image));
+	console.refuseRename = nullptr;
+
+	// The game made another meanwhile: both are the user's, and the one aside stays.
+	writeBytes(image, 5000, 'n');
+	CHECK(vault.restore(console, save, std::string(), &error));
+	CHECK_EQ(byteAt(image, 0), 'x');
+	CHECK_EQ(byteAt(aside, 0), 'c');
+	const fs::path second = folder / ".orbislink-old2-sdimg_SAVE0";
+	CHECK(!fs::exists(second));
+
+	// Closed again half way, with that older one still aside: the newest goes
+	// back, and the older one stays.
+	writeBytes(image, 5000, 'm');
+	console.refuseRename = [&](const std::string &from, const std::string &) -> bool {
+		if(endsWithText(from, "/.orbislink-part-sdimg_SAVE0") && !fs::exists(image))
+			throw Closed();
+		return false;
+	};
+	try
+	{
+		vault.restore(console, save, std::string(), &error);
+	}
+	catch(const Closed &)
+	{
+	}
+	CHECK(!fs::exists(image) && byteAt(second, 0) == 'm');
+	console.refuseRename = nullptr;
+	console.cutUploads = true;
+	CHECK(!vault.restore(console, save, std::string(), &error));
+	CHECK(byteAt(image, 0) == 'm' && byteAt(aside, 0) == 'c' && !fs::exists(second));
 }
 
 // Only a title id ever becomes a folder of the vault.
