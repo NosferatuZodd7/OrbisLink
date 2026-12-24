@@ -68,6 +68,27 @@ struct Rig
 		std::filesystem::remove_all(local);
 	}
 
+	// Whether everything queued has ended.
+	bool drained(int ms = 60000)
+	{
+		const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
+		while(!queue->tasks().empty() && std::chrono::steady_clock::now() < until)
+			std::this_thread::sleep_for(std::chrono::milliseconds(20));
+		return queue->tasks().empty();
+	}
+
+	// The app closed and opened again: another queue, from what was saved.
+	void reopen()
+	{
+		const std::string saved = queue->toJson();
+		queue->stop();
+		InstallQueue::Dependencies deps;
+		deps.ftp = ftp.get();
+		queue = std::make_unique<InstallQueue>(deps, Settings());
+		CHECK(queue->fromJson(saved));
+		queue->start();
+	}
+
 	std::string send(const std::string &path, const std::string &into = "/data/homebrew")
 	{
 		const auto ids = queue->enqueue({ path }, TransferMode::FtpUpload, nullptr, nullptr,
@@ -242,6 +263,38 @@ ORBISLINK_TEST(a_file_that_does_not_arrive_holds_back_eboot_and_param)
 		CHECK(rig.ended(id).state == TaskState::Completed);
 	CHECK(rig.server.file("/data/homebrew/Jogo/sce_sys/param.json") == "{}");
 	CHECK(rig.server.under("/data/orbislink/staging").empty());
+}
+
+ORBISLINK_TEST(a_big_folder_is_put_in_place_after_one_file_failed)
+{
+	// More files than the history keeps, tried again at once and after the app was closed.
+	for(const bool reopened : { false, true })
+	{
+		Rig rig;
+		std::vector<std::pair<std::string, std::string>> files;
+		for(int i = 0; i < 160; ++i)
+			files.emplace_back("f" + std::to_string(1000 + i) + ".dat", "abc");
+		files.emplace_back("eboot.bin", "xy");
+		files.emplace_back("sce_sys/param.json", "{}");
+		test::FakeFtpServer::Faults refuse;
+		refuse.refusedName = "f1005.dat";
+		rig.server.setFaults(refuse);
+		rig.sendFolder(files);
+		CHECK(rig.drained());
+		CHECK(!rig.server.hasFolder("/data/homebrew/Jogo"));
+
+		rig.server.setFaults({});
+		if(reopened)
+			rig.reopen();
+		CHECK(rig.queue->retry(rig.queue->history().front().id));
+		CHECK(rig.drained());
+		CHECK(rig.server.hasFolder("/data/homebrew/Jogo"));
+		for(const auto &[relative, content] : files)
+			CHECK(rig.server.file("/data/homebrew/Jogo/" + relative) == content);
+		CHECK(rig.server.under("/data/orbislink/staging").empty());
+		// Nothing left to recover: back to the usual length.
+		CHECK_EQ(rig.queue->history().size(), static_cast<size_t>(100));
+	}
 }
 
 ORBISLINK_TEST(a_game_folder_already_there_is_never_written_over)
