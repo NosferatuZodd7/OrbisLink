@@ -121,13 +121,19 @@ std::string readSystemCnf(SectorReader &reader)
 	return {};
 }
 
-// Whether a name in a cue sheet, joined to its folder, stays in it: no absolute
-// path, drive or other computer, and no way up.
-bool staysInFolder(const std::string &name)
+// The name a cue sheet gives, kept in the sheet's own folder: of an absolute path,
+// a drive, another computer or a way up, the file's name alone (some programs
+// write the whole path of the PC the sheet was made on).
+std::string inOwnFolder(const std::string &name)
 {
 	std::string path = name;
 	std::replace(path.begin(), path.end(), '\\', '/');
-	return !path.empty() && path[0] != '/' && path.find(':') != 1 && ("/" + path + "/").find("/../") == std::string::npos;
+	if(!path.empty() && path[0] != '/' && path.find(':') != 1 && ("/" + path + "/").find("/../") == std::string::npos)
+		return name;
+	if(path.find(':') == 1)
+		path.erase(0, 2);
+	const std::string last = path.substr(path.rfind('/') + 1);
+	return last == ".." ? std::string() : last;
 }
 
 std::string firstCueFile(const std::string &cuePath)
@@ -165,7 +171,7 @@ std::string cueImageName(const std::string &cueText)
 			if(space != std::string::npos)
 				name.resize(space);
 		}
-		return staysInFolder(name) ? name : std::string();
+		return inOwnFolder(name);
 	}
 	return {};
 }
