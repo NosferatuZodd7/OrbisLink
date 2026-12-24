@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/common/log.h"
+#include "orbislink/common/util.h"
+#include "orbislink/queue/install_queue.h"
 #include "orbislink/settings/settings_store.h"
 #include "test_support.h"
 
 #include <cmath>
 
 #include <cstdio>
+#include <cstdlib>
+#include <filesystem>
 #include <sstream>
 
 using namespace orbislink;
@@ -205,6 +209,57 @@ ORBISLINK_TEST(save_and_read_from_disk)
 	CHECK(store.load(&loaded));
 	CHECK_EQ(loaded.consoleAddress, std::string("10.0.0.5"));
 	std::remove(path.c_str());
+}
+
+// Windows reads a narrow path in the ANSI code page: with an accent in the user's
+// name, one part of the app would not find what another wrote.
+ORBISLINK_TEST(a_user_folder_in_any_alphabet_is_the_same_folder_for_all)
+{
+	namespace fs = std::filesystem;
+	const fs::path home = fs::temp_directory_path() / fs::u8path("orbislink-José-日本-" + randomToken(6));
+	fs::create_directory(home);
+#ifdef _WIN32
+	const fs::path folder = home / "OrbisLink";
+	_wputenv_s(L"APPDATA", home.c_str());
+#else
+	const fs::path folder = home / "orbislink";
+	const char *variable = std::getenv("XDG_CONFIG_HOME");
+	const std::string before = variable ? variable : "";
+	setenv("XDG_CONFIG_HOME", home.c_str(), 1);
+#endif
+	CHECK(fs::u8path(SettingsStore::defaultDirectory()) == folder);
+
+	Settings settings;
+	settings.consoleAddress = "192.0.2.10";
+	const SettingsStore store(SettingsStore::defaultSettingsPath());
+	CHECK(store.save(settings));
+	CHECK(fs::exists(folder / "settings.json"));
+	Settings loaded;
+	CHECK(store.load(&loaded));
+	CHECK_EQ(loaded.consoleAddress, settings.consoleAddress);
+
+	InstallQueue queue({}, settings);
+	CHECK(queue.save(SettingsStore::defaultQueuePath()));
+	CHECK(fs::exists(folder / "queue.json"));
+	CHECK(queue.load(SettingsStore::defaultQueuePath()));
+
+	Logger &logger = Logger::instance();
+	const LogLevel level = logger.level();
+	logger.setLevel(LogLevel::Info);
+	CHECK(logger.setFile(SettingsStore::defaultLogPath(), 1, 3)); // a new file for every line
+	for(const char *line : { "one", "two", "three", "four" })
+		logger.log(LogLevel::Info, line);
+	logger.setFile(""); // closed, or Windows does not delete it
+	logger.setLevel(level);
+	CHECK(fs::exists(folder / "orbislink.log"));
+	CHECK(fs::exists(folder / "orbislink.log.2"));
+	CHECK(!fs::exists(folder / "orbislink.log.3"));
+
+	std::error_code ignored;
+	fs::remove_all(home, ignored);
+#ifndef _WIN32
+	before.empty() ? unsetenv("XDG_CONFIG_HOME") : setenv("XDG_CONFIG_HOME", before.c_str(), 1);
+#endif
 }
 
 ORBISLINK_TEST(logs_carry_no_sensitive_data)

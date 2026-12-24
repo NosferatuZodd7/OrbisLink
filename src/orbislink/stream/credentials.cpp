@@ -11,6 +11,7 @@
 #include <chiaki/common.h>
 
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 
@@ -87,15 +88,16 @@ std::string CredentialStore::defaultPath()
 	const std::string path = joinPath(directory, "registered-consoles.json");
 	// Older versions used a Portuguese file name; carry it over once.
 	const std::string legacy = joinPath(directory, "consolas-registadas.json");
-	if(!std::ifstream(path) && std::ifstream(legacy))
-		std::rename(legacy.c_str(), path.c_str());
+	std::error_code ignored;
+	if(!fileExists(path) && fileExists(legacy))
+		std::filesystem::rename(std::filesystem::u8path(legacy), std::filesystem::u8path(path), ignored);
 	return path;
 }
 
 std::vector<StreamCredentials> CredentialStore::all() const
 {
 	std::vector<StreamCredentials> out;
-	std::ifstream file(path_, std::ios::binary);
+	std::ifstream file(std::filesystem::u8path(path_), std::ios::binary);
 	if(!file)
 		return out;
 	std::ostringstream buffer;
@@ -251,7 +253,8 @@ bool CredentialStore::forget(const std::string &hostId, const std::string &accou
 		return false;
 	if(stored.empty())
 	{
-		std::remove(path_.c_str());
+		std::error_code ignored;
+		std::filesystem::remove(std::filesystem::u8path(path_), ignored);
 		return true;
 	}
 	return writeAll(path_, stored);

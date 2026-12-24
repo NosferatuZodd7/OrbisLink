@@ -528,6 +528,21 @@ ORBISLINK_TEST(nexhen_install_error_reaches_the_progress)
 	CHECK(contains(progress.errorText, "install failed 0x80990085"));
 }
 
+ORBISLINK_TEST(nexhen_says_which_installs_wait)
+{
+	for(const std::string state : { "waiting", "paused", "installing", "done" })
+	{
+		FakeHttpServer server;
+		server.setHandler([state](const std::string &, const std::string &, const std::string &) {
+			return FakeHttpServer::Answer { 200, R"({"items":[{"id":7,"state":")" + state + R"("}]})", "application/json", false };
+		});
+		CHECK(server.start());
+		TaskProgress progress;
+		CHECK(makeNexHenProvider(targetAt(server.port()))->installer()->taskProgress(7, &progress).ok);
+		CHECK_EQ(progress.waiting, state == "waiting" || state == "paused");
+	}
+}
+
 ORBISLINK_TEST(nexhen_queue_in_another_shape_is_another_provider)
 {
 	FakeHttpServer server;
@@ -1039,14 +1054,9 @@ ORBISLINK_TEST(an_answer_in_no_known_form_is_no_answer)
 	CHECK_EQ(installer("<html></html>", true), std::string());
 }
 
-// The setting is one for every console: a PS4's 9090 is a payload loader's.
-ORBISLINK_TEST(a_ps4_is_never_asked_on_9090)
+ORBISLINK_TEST(only_nexhen_is_asked_on_a_ps5s_9090)
 {
-	ProviderTarget target = targetAt(9090);
-	for(const auto &provider : makeConsoleProviders(target))
-		if(provider->tellsJailbreak())
-			CHECK(contains(provider->installer()->endpoint(), ":12800"));
-	target.ps5 = true;
+	const ProviderTarget target = targetAt(9090, true);
 	CHECK(contains(makeNexHenProvider(target)->installer()->endpoint(), ":9090"));
 	CHECK(contains(makeEtaHenProvider(target)->installer()->endpoint(), ":12800")); // DPI v2's, always
 }

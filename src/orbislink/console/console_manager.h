@@ -100,6 +100,16 @@ struct JailbreakSigns
 // run; the folders in /data outlive a restart.
 provider::Jailbreak tellJailbreak(const JailbreakSigns &signs);
 
+// "ps5" or "ps4", for a console that never said which it is: nexHEN's installer
+// answers on 9090 only on a PS5.
+std::string kindFromJailbreak(const provider::Jailbreak &jailbreak);
+
+// The installer port is one setting for every console: on a PS4, a payload loader
+// may listen on the PS5's 9090, so it is asked on 12800 then.
+uint16_t installerPortOnPs4(uint16_t port);
+// The console in use's: the setting as it is while its kind is not known.
+uint16_t installerPortInUse(const Settings &settings);
+
 struct ConsoleStatus
 {
 	ServiceStatus remotePlay;

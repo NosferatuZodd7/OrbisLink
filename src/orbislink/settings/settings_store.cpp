@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <sys/stat.h>
 #ifdef _WIN32
@@ -849,7 +850,7 @@ SettingsStore::SettingsStore(std::string path) : path_(std::move(path)) {}
 
 bool SettingsStore::load(Settings *settings) const
 {
-	std::ifstream file(path_, std::ios::binary);
+	std::ifstream file(std::filesystem::u8path(path_), std::ios::binary);
 	if(!file)
 		return false;
 	std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
@@ -883,9 +884,10 @@ bool SettingsStore::save(const Settings &settings) const
 std::string SettingsStore::defaultDirectory()
 {
 #ifdef _WIN32
-	const char *appData = std::getenv("APPDATA");
+	// Every path in the app is UTF-8; the narrow variable is in the ANSI code page.
+	const wchar_t *appData = _wgetenv(L"APPDATA");
 	if(appData && *appData)
-		return joinPath(appData, "OrbisLink");
+		return joinPath(std::filesystem::path(appData).u8string(), "OrbisLink");
 	return "OrbisLink";
 #else
 	const char *xdg = std::getenv("XDG_CONFIG_HOME");
@@ -915,7 +917,7 @@ bool SettingsStore::ensureDirectory(const std::string &path)
 	if(slash != std::string::npos && slash > 0)
 		ensureDirectory(path.substr(0, slash));
 #ifdef _WIN32
-	return _mkdir(path.c_str()) == 0 || directoryExists(path);
+	return _wmkdir(std::filesystem::u8path(path).c_str()) == 0 || directoryExists(path);
 #else
 	return mkdir(path.c_str(), 0755) == 0 || directoryExists(path);
 #endif

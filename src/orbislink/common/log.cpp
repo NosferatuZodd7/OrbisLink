@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <vector>
 #include <ctime>
+#include <filesystem>
 #include <iostream>
 #include <regex>
 
@@ -63,7 +64,7 @@ bool Logger::setFile(const std::string &path, uint64_t maxBytes, int maxFiles)
 	path_ = path;
 	maxBytes_ = maxBytes > 0 ? maxBytes : 1;
 	maxFiles_ = maxFiles > 1 ? maxFiles : 1;
-	file_.open(path_, std::ios::app | std::ios::binary);
+	file_.open(std::filesystem::u8path(path_), std::ios::app | std::ios::binary);
 	if(!file_.is_open())
 		return false;
 	file_.seekp(0, std::ios::end);
@@ -77,17 +78,14 @@ void Logger::rotateIfNeeded()
 		return;
 	file_.close();
 	// orbislink.log -> orbislink.log.1 -> ... -> orbislink.log.(maxFiles_-1)
-	std::string oldest = path_ + "." + std::to_string(maxFiles_ - 1);
-	std::remove(oldest.c_str());
-	for(int i = maxFiles_ - 2; i >= 1; --i)
-	{
-		std::string from = path_ + "." + std::to_string(i);
-		std::string to = path_ + "." + std::to_string(i + 1);
-		std::rename(from.c_str(), to.c_str());
-	}
-	std::string first = path_ + ".1";
-	std::rename(path_.c_str(), first.c_str());
-	file_.open(path_, std::ios::trunc | std::ios::binary);
+	const auto file = [this](int i) {
+		return std::filesystem::u8path(i > 0 ? path_ + "." + std::to_string(i) : path_);
+	};
+	std::error_code ignored;
+	std::filesystem::remove(file(maxFiles_ - 1), ignored);
+	for(int i = maxFiles_ - 2; i >= 0; --i)
+		std::filesystem::rename(file(i), file(i + 1), ignored);
+	file_.open(file(0), std::ios::trunc | std::ios::binary);
 	written_ = 0;
 }
 

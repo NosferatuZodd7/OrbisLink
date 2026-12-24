@@ -38,7 +38,7 @@ const char *const kNotOffered = QT_TRANSLATE_NOOP("Messages",
 
 std::string endpointOf(const ProviderTarget &target)
 {
-	return "http://" + target.host + ":" + std::to_string(target.askedPort());
+	return "http://" + target.host + ":" + std::to_string(target.installerPort);
 }
 
 InstallerResult away(const std::string &why)
@@ -170,6 +170,7 @@ public:
 		progress->transferredTotal = progress->transferred = item->sent;
 		// Finished when it says so, whatever the figures say before.
 		progress->reportedPercent = item->state == "done" ? 100 : std::clamp(item->pct, 0.0, 99.9);
+		progress->waiting = item->state == "waiting" || item->state == "paused";
 		if(item->state == "done")
 			progress->transferredTotal = progress->transferred = item->size;
 		else if(item->state == "error")
@@ -289,7 +290,7 @@ public:
 			CapabilityInfo &item = report.capabilities[capability];
 			item.support = Support::Supported;
 			item.reach = answered ? Reach::Answered : Reach::Silent;
-			item.port = target_.askedPort();
+			item.port = target_.installerPort;
 			// Its folder is there, its package server not on this port.
 			if(!answered)
 				item.note = QT_TRANSLATE_NOOP("Messages", "nexHEN's package server did not answer on the installer "

@@ -30,6 +30,11 @@
 #include <sstream>
 #include <thread>
 
+#ifdef _WIN32
+#include <windows.h>
+#include <shellapi.h>
+#endif
+
 using namespace orbislink;
 
 namespace {
@@ -545,10 +550,22 @@ int commandInstall(const Options &options)
 
 	const auto deadline =
 		std::chrono::steady_clock::now() + std::chrono::seconds(options.getInt("timeout", 600));
+	// An install the console took but has not asked for yet still needs this
+	// server: the wait goes on until it was served whole.
+	const auto stillAwaited = [&]() {
+		for(const QueueTask &task : queue.history())
+		{
+			ServedFileStats stats;
+			if(!task.httpToken.empty()
+				&& (!server.statsForToken(task.httpToken, &stats) || stats.bytesCovered < task.totalBytes))
+				return true;
+		}
+		return false;
+	};
 	bool timedOut = false;
 	for(;;)
 	{
-		if(queue.tasks().empty())
+		if(queue.tasks().empty() && !stillAwaited())
 			break;
 		if(std::chrono::steady_clock::now() > deadline)
 		{
@@ -563,7 +580,8 @@ int commandInstall(const Options &options)
 	int failures = 0;
 	for(const QueueTask &task : queue.history())
 	{
-		if(task.state != TaskState::Completed)
+		// One that still has its address was served whole after its card ended.
+		if(task.state != TaskState::Completed && task.httpToken.empty())
 			++failures;
 	}
 	if(timedOut)
@@ -662,7 +680,7 @@ int commandFtp(const std::string &command, const Options &options)
 			return 2;
 		}
 		bool throughPc = false;
-		const std::string scratch = (std::filesystem::temp_directory_path() / "orbislink-cli-move").string();
+		const std::string scratch = (std::filesystem::temp_directory_path() / "orbislink-cli-move").u8string();
 		const FtpResult result = moveOnConsole(client, options.positional[0], options.positional[1], scratch,
 			nullptr, &throughPc);
 		if(!result.ok)
@@ -700,6 +718,20 @@ int commandFtp(const std::string &command, const Options &options)
 
 int main(int argc, char **argv)
 {
+#ifdef _WIN32
+	// Every path in the app is UTF-8; main()'s arguments are in the ANSI code page.
+	std::vector<std::string> utf8;
+	std::vector<char *> arguments;
+	if(wchar_t **wide = CommandLineToArgvW(GetCommandLineW(), &argc))
+	{
+		for(int i = 0; i < argc; ++i)
+			utf8.push_back(std::filesystem::path(wide[i]).u8string());
+		LocalFree(wide);
+		for(std::string &argument : utf8)
+			arguments.push_back(argument.data());
+		argv = arguments.data();
+	}
+#endif
 	if(argc < 2)
 	{
 		printUsage();
