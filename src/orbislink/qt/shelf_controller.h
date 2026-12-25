@@ -60,6 +60,7 @@ public:
 	void setCards(const QVariantList &cards, bool sectioned, int columns);
 	void updateCard(int index, const QVariantMap &card);
 	QVariantMap card(int index) const;
+	int indexOf(const QString &key) const; // the card of that key, or -1
 	int count() const { return static_cast<int>(cards_.size()); }
 	int rowOfCard(int index) const;
 	// The card in the same column `step` rows of cards away (clamped).
@@ -173,6 +174,7 @@ public:
 	// Reads again where it is (at home: every place's covers).
 	Q_INVOKABLE void refresh();
 	Q_INVOKABLE QVariantMap card(int index) const;
+	Q_INVOKABLE int indexOf(const QString &key) const { return rows_.indexOf(key); }
 	// A place or a folder opens; a game shows its details in the view.
 	Q_INVOKABLE void openCard(int index);
 	Q_INVOKABLE void back();
@@ -223,6 +225,7 @@ public:
 
 signals:
 	void placeChanged();
+	void placeOpened(); // another one, and not the same one told again
 	void stateChanged();
 	void viewChanged();
 	void activeChanged();

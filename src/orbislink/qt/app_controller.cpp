@@ -3431,7 +3431,7 @@ void AppController::ftpDeleteMany(const QVariantList &items, const QString &cons
 {
 	if(console != consoleAddress())
 	{
-		emit notify(tr("Delete"), tr("Another console is in use by now: nothing was deleted."), true);
+		emit notify(tr("Delete"), tr("Another console is in use by now, or its address changed: nothing was deleted."), true);
 		return;
 	}
 	if(items.isEmpty() || !ftpReady(tr("Delete")))

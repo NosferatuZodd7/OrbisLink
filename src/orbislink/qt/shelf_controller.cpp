@@ -302,6 +302,14 @@ QVariantMap ShelfRows::card(int index) const
 	return index >= 0 && index < cards_.size() ? cards_[index].toMap() : QVariantMap();
 }
 
+int ShelfRows::indexOf(const QString &key) const
+{
+	for(int i = 0; i < cards_.size(); ++i)
+		if(cards_[i].toMap().value(QStringLiteral("key")).toString() == key)
+			return i;
+	return -1;
+}
+
 int ShelfRows::rowOfCard(int index) const
 {
 	return index >= 0 && index < static_cast<int>(rowOf_.size()) ? rowOf_[static_cast<size_t>(index)] : -1;
@@ -1346,6 +1354,7 @@ void ShelfController::openPlace(const QString &sourceId, const QString &path)
 	if(!query_.isEmpty())
 		query_.clear();
 	emit placeChanged();
+	emit placeOpened();
 	watchPlace();
 	loadPlace();
 }
@@ -1936,7 +1945,10 @@ void ShelfController::setQuery(const QString &query)
 	const QString before = level();
 	query_ = query;
 	if(level() != before)
+	{
 		emit placeChanged();
+		emit placeOpened();
+	}
 	showCards();
 }
 
@@ -2215,6 +2227,7 @@ void ShelfController::home()
 	loading_ = false;
 	emit stateChanged();
 	emit placeChanged();
+	emit placeOpened();
 	watchPlace();
 	showCards();
 	for(const Source &item : sources_)

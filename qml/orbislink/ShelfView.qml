@@ -52,18 +52,17 @@ FocusScope {
     onCurrentChanged: follow()
     // The card a person chose: the list comes in pieces, sorted, and another one would take its place.
     property string chosenKey: ""
+    // Not in the list yet, as it is read again: no other card is the one picked until it is read.
+    property bool awaited: false
     function keepChosen() {
-        if (chosenKey.length === 0 || shelf.count === 0 || shelf.card(Math.min(current, shelf.count - 1)).key === chosenKey)
-            return
-        for (var i = 0; i < shelf.count; ++i)
-            if (shelf.card(i).key === chosenKey) {
-                current = i
-                return
-            }
+        var at = chosenKey.length > 0 ? shelf.indexOf(chosenKey) : -1
+        awaited = at < 0 && chosenKey.length > 0 && shelf.loading
+        if (at >= 0)
+            current = at
     }
     // The inspector shows the card picked.
     function follow() {
-        if (inspecting && shelf.count > 0) {
+        if (inspecting && shelf.count > 0 && !awaited) {
             details.card = shelf.card(Math.min(current, shelf.count - 1))
         }
     }
@@ -350,17 +349,18 @@ FocusScope {
             current = 0
             return
         }
+        restoreKey = "" // chosen by hand while the way back was still read
+        awaited = false
         current = Math.max(0, Math.min(shelf.count - 1, index))
         chosenKey = shelf.card(current).key || ""
+        follow()
         list.positionViewAtIndex(shelf.rowOf(current), ListView.Contain)
     }
     function selectKey(key) {
-        for (var i = 0; i < shelf.count; ++i)
-            if (shelf.card(i).key === key) {
-                select(i)
-                return true
-            }
-        return false
+        var at = shelf.indexOf(key)
+        if (at >= 0)
+            select(at)
+        return at >= 0
     }
     function activate(index, modifiers) {
         var card = shelf.card(index)
@@ -400,10 +400,11 @@ FocusScope {
 
     Connections {
         target: shelf
-        function onPlaceChanged() {
+        function onPlaceOpened() {
             view.stopPicking()
             view.current = 0
             view.chosenKey = ""
+            view.awaited = false
             list.positionViewAtBeginning()
             enter.restart()
             if (shelf.level === "home" && view.restoreKey.length === 0)
@@ -417,6 +418,10 @@ FocusScope {
             if (view.current >= shelf.count)
                 view.current = Math.max(0, shelf.count - 1)
             view.readConsoleDown()
+            view.follow()
+        }
+        function onStateChanged() {
+            view.keepChosen()
             view.follow()
         }
         function onNotice(message, error) { toast.show(message, error) }
@@ -657,6 +662,8 @@ FocusScope {
                         case Qt.Key_Return:
                         case Qt.Key_Enter:
                         case Qt.Key_Space: {
+                            if (view.awaited)
+                                break
                             var kind = shelf.card(view.current).card
                             view.activate(view.current, event.modifiers)
                             // Beside the grid, Enter goes on to the game's actions.
@@ -757,7 +764,7 @@ FocusScope {
                                     required property var modelData
                                     width: view.cellWidth
                                     height: view.cellHeight
-                                    readonly property bool picked: view.current === modelData.index
+                                    readonly property bool picked: !view.awaited && view.current === modelData.index
 
                                     SourceCard {
                                         visible: cell.modelData.card === "source"

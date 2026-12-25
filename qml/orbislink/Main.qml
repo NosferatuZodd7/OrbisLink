@@ -957,6 +957,7 @@ ApplicationWindow {
     SettingsDialog {
         id: settingsDialog
         objectName: "settingsDialog"
+        onAboutToLoad: streamArea.commitForget() // it lists the consoles, and edits the one in use
         onOpenWizard: {
             settingsDialog.close()
             firstRunWizard.begin()
@@ -1201,9 +1202,10 @@ ApplicationWindow {
         readonly property Item room: over ? sheet.Overlay.overlay : sheet
         parent: over ? noticeWindow.contentItem : sheet
         readonly property bool overPicture: streamArea.playing && window.view === "home" && window.overSection.length === 0
-        // Between the corners of a window tall enough to reach up to it: its close button stays in reach.
+        // Between the corners of a window tall enough for its three lines to reach the close button, which stays in reach.
         readonly property var under: over ? Theme.openDialogs[Theme.openDialogs.length - 1] : null
-        width: Math.min(implicitWidth, under && under.y < 3 * (Theme.lineBody + Theme.space2) + Theme.space2
+        readonly property Item closes: under && under.header && under.header.closeButton ? under.header.closeButton : null
+        width: Math.min(implicitWidth, closes && closes.visible && under.y + closes.y < 3 * Theme.lineBody + 3 * Theme.space2
                         ? under.width - 2 * (Theme.space4 + Theme.controlHeight + Theme.space2)
                         : room.width - 2 * Theme.space4
                           - (overPicture && jobsOverPicture.visible ? 2 * (jobsOverPicture.width + Theme.space4) : 0))

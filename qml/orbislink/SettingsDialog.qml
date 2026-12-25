@@ -46,6 +46,7 @@ GlassDialog {
     // The first-run wizard lives in Main.qml; from here we only ask for it
     // to appear again.
     signal openWizard()
+    signal aboutToLoad()
 
     function resolutionToIndex(resolution) {
         var order = [1080, 720, 540, 360]
@@ -175,6 +176,7 @@ GlassDialog {
     }
 
     function loadValues() {
+        dialog.aboutToLoad()
         values = app.settingsMap()
         nameField.text = values.consoleName
         addressField.text = values.consoleAddress

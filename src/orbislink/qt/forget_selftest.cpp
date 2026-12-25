@@ -32,14 +32,14 @@ QObject *find(QQmlApplicationEngine &engine, const char *name)
 	return nullptr;
 }
 
-// The first card of a console that is not the one in use, by the item tree
+// The first card of a console that is not the one in use (or is), by the item tree
 // (a Repeater's items are not QObject children of the page).
-QQuickItem *otherCard(QQuickItem *item)
+QQuickItem *otherCard(QQuickItem *item, bool inUse = false)
 {
-	if(item->objectName() == QLatin1String("consoleCard") && !item->property("current").toBool())
+	if(item->objectName() == QLatin1String("consoleCard") && item->property("current").toBool() == inUse)
 		return item;
 	for(QQuickItem *child : item->childItems())
-		if(QQuickItem *found = otherCard(child))
+		if(QQuickItem *found = otherCard(child, inUse))
 			return found;
 	return nullptr;
 }
@@ -102,6 +102,14 @@ void choose(QQmlApplicationEngine &engine, QQuickWindow *window)
 	evaluate(QStringLiteral("shelf.refresh()"));
 	settle(1000);
 	say(QStringLiteral("Chosen in the library: %1, then %2").arg(before, shown()));
+	// The places told again, as when a console stops answering: the same place is still open.
+	evaluate(QStringLiteral("shelf.onlyGames = true; shelf.onlyGames = false"));
+	settle(1000);
+	say(QStringLiteral("Its places told again: %1").arg(shown()));
+	// Not in the list yet, as it is read again: the panel waits for it, and only then goes to another.
+	const QString meanwhile = evaluate(QStringLiteral("view.chosenKey = 'gone'; shelf.refresh(); view.current = 0; details.card.name")).toString();
+	settle(1000);
+	say(QStringLiteral("Read again without it: %1, then %2").arg(meanwhile, shown()));
 	evaluate(QStringLiteral("window.view = 'home'"));
 	settle();
 }
@@ -178,7 +186,17 @@ void run(QQmlApplicationEngine &engine)
 	QMetaObject::invokeMethod(app, "ftpDeleteMany", Q_ARG(QVariantList, file), Q_ARG(QString, QStringLiteral("192.0.2.99")));
 	settle();
 	say(QStringLiteral("Delete asked of another console: %1").arg(toast->property("text").toString()));
-	// With a question open the notice goes and the console stays, until it closes.
+	// Settings lists the consoles, and edits the one in use: done before it opens.
+	card = otherCard(window->contentItem());
+	if(!card)
+		return;
+	forget();
+	evaluate("settingsDialog.loadValues()");
+	say(QStringLiteral("Forget, and open Settings: %1 saved").arg(saved()));
+	QMetaObject::invokeMethod(app, "addConsole", Q_ARG(QString, QStringLiteral("Example PS4")), Q_ARG(QString, QStringLiteral("192.0.2.26")),
+		Q_ARG(QString, QStringLiteral("ps4")), Q_ARG(bool, false), Q_ARG(QString, QString()));
+	settle();
+	// With a question open the notice goes and the console stays, until it closes. Another notice does not take its Undo.
 	card = otherCard(window->contentItem());
 	if(!card)
 		return;
@@ -186,6 +204,8 @@ void run(QQmlApplicationEngine &engine)
 	settle();
 	evaluate("diagnosticsDialog.open()");
 	settle();
+	evaluate("toast.show('Example notice', 'info')");
+	say(QStringLiteral("Another notice: the action \"%1\"").arg(toast->property("actionText").toString()));
 	evaluate("toast.hide()");
 	settle();
 	const auto during = saved();
@@ -207,6 +227,31 @@ void run(QQmlApplicationEngine &engine)
 		QLatin1String(!left || left == window->contentItem() || left == window->contentItem()->parentItem() ? "the window has them" : "and kept them")));
 	settle();
 	say(QStringLiteral("Forget after the notice: %1 saved").arg(saved()));
+	// What was sent to it from a question answered meanwhile is still to go: it stays in use. The last one: a window on its installer opens later.
+	const QString first = QStringLiteral("192.0.2.27"); // a PS4: what it is to install waits for its installer
+	QMetaObject::invokeMethod(app, "addConsole", Q_ARG(QString, QStringLiteral("Example PS4")), Q_ARG(QString, first),
+		Q_ARG(QString, QStringLiteral("ps4")), Q_ARG(bool, true), Q_ARG(QString, QString()));
+	settle();
+	card = otherCard(window->contentItem(), true);
+	const QTemporaryDir folder;
+	QFile package(folder.filePath(QStringLiteral("x.pkg")));
+	QByteArray bytes(8192, '\0'); // a package's start, and a table of one entry at 0x1000
+	bytes.replace(0, 4, "\x7F" "CNT");
+	bytes[0x13] = 1;
+	bytes[0x1A] = 0x10;
+	if(!card || !package.open(QIODevice::WriteOnly) || package.write(bytes) != bytes.size())
+		return;
+	package.close();
+	forget();
+	evaluate("diagnosticsDialog.open()");
+	settle();
+	evaluate("toast.hide()");
+	settle();
+	QMetaObject::invokeMethod(app, "addPaths", Q_ARG(QStringList, QStringList(package.fileName())), Q_ARG(int, 0), Q_ARG(QString, QString()));
+	evaluate("diagnosticsDialog.close()");
+	settle();
+	say(QStringLiteral("Forget with a file on its way: %1, %2 saved, %3").arg(QLatin1String(app->property("consoleAddress").toString() == first
+		? "in use" : "not in use")).arg(saved()).arg(toast->property("text").toString()));
 }
 
 } // namespace orbislink::forgetselftest

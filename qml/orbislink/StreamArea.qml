@@ -78,15 +78,27 @@ Item {
 
     // Forget, with Undo: the card goes at once, the console leaves the list
     // when the notice does (5 s), unless Undo was pressed.
-    // shortcut: a forget still pending when the app quits is not done (the console stays), fine for 5 s.
+    // shortcut: a forget still pending when the app quits (under a window, say) is not done: the console stays.
     property string forgetting: ""
     property string forgetText: ""
     function forget(address, name) {
         commitForget(true)
+        if (keepsForget(address))
+            return
         forgetting = address
         forgetText = qsTr("%1 was forgotten.").arg(name)
         toast.actionText = qsTr("Undo")
         toast.show(forgetText, "info")
+    }
+    // Forgetting the console in use puts another in its place, and what is on its way to this one would go there: it stays, and says why.
+    function keepsForget(address) {
+        var block = address === addressInUse ? app.consoleSwitchBlock() : ""
+        if (block.length === 0)
+            return false
+        for (const one of app.consoles)
+            if (one.active)
+                toast.show(qsTr("%1 stays in the list.").arg(one.name) + " " + block, "warn")
+        return true
     }
     // Not under an open window, whose question may be about that console: once it closes.
     function commitForget(atOnce) {
@@ -95,7 +107,8 @@ Item {
         var address = forgetting
         forgetting = ""
         toast.actionText = ""
-        app.removeConsole(address)
+        if (!keepsForget(address))
+            app.removeConsole(address)
     }
     Connections {
         target: Theme
@@ -124,7 +137,12 @@ Item {
         }
         function onShownChanged() { if (!toast.shown) root.commitForget() }
         // Another notice took its place: the Undo goes with it.
-        function onTextChanged() { if (toast.text !== root.forgetText) root.commitForget() }
+        function onTextChanged() {
+            if (root.forgetting.length === 0 || toast.text === root.forgetText)
+                return
+            toast.actionText = ""
+            root.commitForget()
+        }
     }
 
     // FTP only: the console becomes the one in use (if it was not) and the
