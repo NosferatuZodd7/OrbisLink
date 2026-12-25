@@ -70,7 +70,7 @@
 	const UNITS = [
 		{ id: 'c1', type: 'ps4', name: 'Sala PS4', address: '192.0.2.10', on: true, firmware: '9.00', free: 212 * G, picked: true },
 		{ id: 'c2', type: 'ps5', name: 'Quarto PS5', address: '192.0.2.11', on: true, firmware: '7.61', picked: true },
-		{ id: 'c3', type: 'ps4', name: 'Sala PS4', address: '192.0.2.12', on: true, firmware: '9.00', free: 4 * G },
+		{ id: 'c3', type: 'ps4', name: 'Sala PS4', address: '192.0.2.12', on: true, firmware: '9.00', free: 29 * G },
 		{ id: 'c4', type: 'ps4', name: '', address: '192.0.2.13', on: true, firmware: '11.00', free: 96 * G },
 		{ id: 'c5', type: 'ps5', name: 'Escritório PS5', address: '192.0.2.14', on: false, firmware: '', why: 'off' },
 	];
@@ -98,7 +98,7 @@
 		const has = (id, x) => on(id).includes(keyOf(x)), waits = (id, x) => coming(id).includes(keyOf(x));
 		const newer = (id, x) => x.type === 'update' && [...on(id), ...coming(id)].some((k) => k.startsWith(x.titleId + '/update') && k.split('/update')[1].localeCompare(x.version, undefined, { numeric: true }) > 0);
 		const gameIs = (id, x) => on(id).includes(x.titleId + '/game') ? 'installed' : coming(id).includes(x.titleId + '/game') ? 'queued' : '';
-		const room = (u) => u.free === undefined ? undefined : Math.max(0, u.free - (used[u.id] || 0) - queue.filter((t) => t.console === u.id && t.install).reduce((sum, t) => sum + (t.disc || t.total), 0));
+		const room = (u) => u.free === undefined ? undefined : u.free - (used[u.id] || 0) - queue.filter((t) => t.console === u.id && t.install).reduce((sum, t) => sum + (t.disc || t.total), 0);
 		// Why this does not go to that console, whoever asks and by whichever door: from the library, received, or tried again.
 		const no = (id, x, along = []) => { const u = UNITS.find((one) => one.id === id); return has(id, x) ? 'installed' : waits(id, x) ? 'queued' : newer(id, x) ? 'old' : x.needs === 'ps5' && u.type !== 'ps5' ? 'type' : ['update', 'addon'].includes(x.type) && !gameIs(id, x) && !along.some((one) => one.titleId === x.titleId && one.type === 'game') ? 'nogame' : ''; };
 		// What of it goes to one console, or why nothing does.
@@ -115,7 +115,7 @@
 		// Without its game an update or a DLC is of no use: when the game does not get there, they do not go either.
 		function end(t, state, message) {
 			queue.splice(queue.indexOf(t), 1); t.state = state; if (message) t.message = message; history.unshift(t);
-			if (t.kind === 'game' && state !== 'completed' && !on(t.console).includes(t.key)) for (const x of queue.filter((one) => one.console === t.console && one.titleId === t.titleId && ['update', 'addon'].includes(one.kind))) end(x, 'cancelled', 'The game was not installed.');
+			if (t.kind === 'game' && state !== 'completed' && !on(t.console).includes(t.key)) for (const x of queue.filter((one) => one.console === t.console && one.titleId === t.titleId && ['update', 'addon'].includes(one.kind))) { x.order = t.order; end(x, 'cancelled', 'The game was not installed.'); }
 		}
 		const labels = { pending: 'Pending', sending: 'Sending', installing: 'Installing', completed: 'Done', error: 'Error', cancelled: 'Cancelled' };
 		const task = (title, titleId, state, total, done, install, message) => ({ id: 't' + (++seq), title, titleId, state, total, done, install, message: message || '', at: now() });
@@ -147,7 +147,9 @@
 			// A pause stops what is being sent; what the console or a conversion is already doing goes on to its end.
 			const goes = (x) => isOn(UNITS.find((u) => u.id === x.console)) && !(held.has(x.console) && ['pending', 'sending'].includes(x.state));
 			const active = queue.find((x) => ['sending', 'fetching', 'converting', 'installing'].includes(x.state) && goes(x));
-			const next = queue.find((x) => x.state === 'pending' && goes(x)); if (!active && next) { next.state = next.convert ? 'converting' : 'sending'; next.at = now(); }
+			const next = queue.find((x) => x.state === 'pending' && goes(x)); const u = next && UNITS.find((one) => one.id === next.console);
+			if (!active && next && next.install && u.free !== undefined && (next.disc || next.total) > u.free - (used[u.id] || 0)) end(next, 'error', SAID.space);
+			else if (!active && next) { next.state = next.convert ? 'converting' : 'sending'; next.at = now(); }
 			for (const t of queue) if (t !== active && goes(t) && t.state === 'installing') t.done = Math.min(t.total * .97, t.done + 30 * MB);
 			if (active) {
 				const s = (now() - active.at) / 1000; active.at = now(); active.speed = active.state === 'installing' ? 0 : active.state !== 'sending' ? (active.state === 'fetching' ? 9 : 38) * MB + 4 * MB * Math.sin(now() / 1700) : active.fromPhone ? 21 * MB + 2 * MB * Math.sin(now() / 1700) : 92 * MB + 14 * MB * Math.sin(now() / 1700);

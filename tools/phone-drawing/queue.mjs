@@ -32,11 +32,11 @@ await Promise.all([
 		const row = (console) => p.locator('#queue .row', { hasText: console }), head = () => p.innerText('.now');
 		await row('Quarto PS5').tap(); await wait(600); await p.locator('#job-deeds .pause').tap(); await wait(); const text = await p.innerText('#job'); check('installing goes on, and it says so', !/Em pausa/.test(text) && /para quando isto acabar/.test(text) && await p.locator('#job-deeds .resume').isVisible(), text);
 		check('the other is not touched', /A enviar/.test(await head()) && await p.locator('#pause.pause').count() === 1, await head()); await p.locator('#job-close').tap(); await wait(300);
-		await p.locator('#pause').tap(); await wait(); check('the head pauses its own console', await p.evaluate(() => demoSim.api('GET', '/api/state').data.app.consoles.filter((u) => u.paused).map((u) => u.id).join()) === 'c1,c2,c3'); check('the row and the head agree', /Em pausa/.test(await row('.10').innerText()));
+		await p.locator('#pause').tap(); await wait(); check('the head pauses its own console, and gives it back', await p.locator('#pause.resume').count() === 1 && /\.10/.test(await head()), await head()); await p.locator('#pause').tap(); await wait(); check('resumed', await p.evaluate(() => demoSim.api('GET', '/api/state').data.app.consoles.filter((u) => u.paused).map((u) => u.id).join()) === 'c2,c3'); await p.locator('#pause').tap(); await wait(); check('only that one', await p.evaluate(() => demoSim.api('GET', '/api/state').data.app.consoles.filter((u) => u.paused).map((u) => u.id).join()) === 'c1,c2,c3'); check('the row and the head agree', /Em pausa/.test(await row('.10').innerText()));
 	}),
 	run('busy', async (p, wait) => { // seen from another console
 		await p.evaluate(() => demoSim.api('POST', '/api/console', { id: 'c2' })); await wait(); check('whose job it is', /Sala PS4/.test(await p.innerText('.now')) && /Sala PS4/.test(await p.innerText('#queue')), await p.innerText('.now')); check('its number is not beside this one', !/%/.test(await p.innerText('#mini-now')));
-		await p.locator('#list-name').tap(); await wait(600); await p.locator('#which-list .choice').last().tap(); await wait(); check('only this one: nothing, and it says so', await p.locator('#queue .row, #history .row').count() === 0 && await p.locator('#queue-empty').isVisible() && await p.innerText('#queue-count') === '');
+		await p.locator('#list-name').tap(); await wait(600); await p.locator('#which-list .choice').last().tap(); await wait(); check('only this one: nothing, and it says so', await p.locator('#queue .row, #history .row').count() === 0 && await p.locator('#queue-empty').isVisible());
 	}),
 	run('busy', async (p, wait) => {
 		await p.locator('#queue .row', { hasText: 'capturas' }).tap(); await wait(600); check('what only waits has no pause', await p.locator('#job-deeds .pause').count() === 0); await p.locator('#job-deeds .cancel').tap(); await wait(400); check('nothing was sent, nothing is lost', !/não se aproveita/.test(await p.innerText('#job'))); await p.locator('#job-deeds button', { hasText: 'Voltar' }).tap(); await p.locator('#job-close').tap(); await wait(400);
@@ -63,6 +63,28 @@ await Promise.all([
 	}),
 	run('several', async (p, wait) => { // what one console lacks is not what another lacks
 		await p.locator('#tab-0').tap(); await wait(500); await p.evaluate(() => scrollTo(0, 9e4)); await wait(400); await p.locator('#games button', { hasText: 'Vale dos' }).tap(); await wait(600); await p.locator('#game-several').tap(); await wait(600); await p.locator('#where-list .choice', { hasText: '192.0.2.11' }).tap(); await p.locator('#where-go').tap(); await wait(); check('the whole game goes where there is none', (await jobs(p)).filter((t) => /Vale.*@c2/.test(t)).length === 2, (await jobs(p)).join());
+	}),
+	run('several', async (p, wait) => { // sent elsewhere while only this console is shown: it is seen all the same
+		await p.locator('#list-name').tap(); await wait(600); await p.locator('#which-list .choice').last().tap(); await wait(); check('the badge counts all that waits', await p.innerText('#queue-count') === '3', await p.innerText('#queue-count'));
+		await p.locator('#tab-0').tap(); await wait(500); await p.locator('#games button', { hasText: 'Relojoeiro' }).tap(); await wait(700); await p.locator('#game-several').tap(); await wait(600); await p.locator('#where-list .choice', { hasText: '192.0.2.13' }).tap(); await p.locator('#where-go').tap(); await wait(); check('what was sent elsewhere is in sight', await p.locator('#queue .row', { hasText: 'Relojoeiro' }).count() === 1);
+	}),
+	run('busy', async (p, wait) => { // the DLC came later: it falls with its game, in one entry that says why
+		await p.evaluate(() => { const items = demoSim.api('GET', '/api/library?place=pc').data.items.filter((x) => x.titleId === 'CUSA00000' && (x.type || x.kind) === 'addon'); demoSim.api('POST', '/api/library/install', { place: 'pc', console: 'c1', ids: items.map((x) => x.id), answers: {} }); }); await wait(); await p.locator('#queue .row').first().tap(); await wait(600); check('all in one', await p.locator('#job-parts .part').count() === 4);
+		await p.evaluate(() => demoSim.fail(demoSim.api('GET', '/api/state').data.app.queue[0].id, 'Not enough space on the console')); await wait(); check('the reason stays, and all of it can be tried again', /Não há espaço/.test(await p.innerText('#job')) && await p.locator('#job-parts .part').count() === 4 && await p.locator('#job-deeds .retry').isVisible(), await p.innerText('#job'));
+	}),
+	run('several', async (p, wait) => { // no room: it does not start
+		await p.evaluate(() => { demoSim.api('POST', '/api/console', { id: 'c3' }); const x = demoSim.api('GET', '/api/library?place=pc').data.items.find((one) => one.title === 'Xadrez do Vento'); demoSim.api('POST', '/api/library/install', { place: 'pc', console: 'c3', ids: [x.id], answers: {} }); }); const free = await p.evaluate(() => demoSim.api('GET', '/api/state').data.app.console.free / 1073741824); check('what is queued takes room', Math.abs(free - 2) < .1, free);
+		const short = await p.evaluate(() => { const x = demoSim.api('GET', '/api/library?place=pc').data.items.find((one) => one.title === 'Ilha de Papelão'); return demoSim.api('POST', '/api/library/check', { ids: [x.id] }).data.consoles.find((c) => c.id === 'c3').short / 1073741824; }); check('how much it lacks', Math.abs(short - 9.6) < .1, short);
+	}),
+	run('other', async (p, wait) => { // paused with nothing of ours: the other device is told of
+		await p.evaluate(() => { demoSim.api('POST', '/api/queue', { action: 'pause', console: 'c1' }); for (const t of demoSim.api('GET', '/api/state').data.app.queue) demoSim.api('POST', '/api/queue', { action: 'cancel', ids: [t.id] }); }); await wait(); check('a paused empty queue does not hide the other device', /Outro aparelho/.test(await p.innerText('.now')), await p.innerText('.now'));
+	}),
+	run('busy', async (p, wait) => { // paired again: nothing is still chosen
+		await p.locator('#tab-0').tap(); await wait(500); await p.locator('#choose').tap(); await wait(300); await p.locator('#games button', { hasText: 'Ilha' }).tap(); await wait(400); check('the bar is there', await p.locator('#install').isVisible()); await p.evaluate(() => { demoSim.api('POST', '/api/logout'); }); await wait(1600);
+		await p.fill('#code', '123456'); await p.locator('#pair').tap(); await wait(1800); check('a new session starts clean', !await p.locator('#install').isVisible() && await p.locator('#tabs').isVisible());
+	}),
+	run('busy', async (p, wait) => { // no button that leads nowhere
+		await p.locator('#tab-0').tap(); await wait(500); for (const name of ['Ponte de Vidro']) { await p.locator('#games button', { hasText: name }).tap(); await wait(700); check('no other console can take it: not offered', !await p.locator('#game-other').isVisible() && !await p.locator('#game-several').isVisible(), name); }
 	}),
 	run('convert', async (p) => { check('a disc says so', /Disco|Converter|A converter/.test(await p.innerText('#queue'))); }),
 ]);
