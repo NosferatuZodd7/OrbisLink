@@ -236,6 +236,7 @@ void SavesController::saveLastAutoBackup() const
 
 void SavesController::maybeAutoBackup()
 {
+	backupWaits_ = busy_;
 	if(!app_->settings().autoSaveBackup || busy_ || !online())
 		return;
 	// The console in use only (the setting says so), and not while its
@@ -402,33 +403,26 @@ void SavesController::setSource(const QString &address)
 	if(next == source_)
 		return;
 	source_ = next;
-	reread_ = true;
 	emit consolesChanged();
 }
 
 // The list is never another console's: emptied as soon as the console it is
-// of changes, here or in the app, and read again once this one answers.
+// of changes, here or in the app.
 void SavesController::followSource()
 {
-	const bool changed = source() != listedFor_;
-	if(changed)
-	{
-		reread_ = reread_ || scanned_ || busy_;
-		listedFor_ = source();
-		{
-			std::lock_guard<std::mutex> lock(mutex_);
-			current_.clear();
-		}
-		saves_.clear();
-		asides_.clear();
-		users_.clear();
-		scanned_ = false;
-		emit savesChanged();
-	}
-	if(busy_ || !reread_ || !(changed || online()))
+	if(source() == listedFor_)
 		return;
-	reread_ = !online(); // what this PC keeps is listed meanwhile
-	refresh();
+	listedFor_ = source();
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		current_.clear();
+	}
+	saves_.clear();
+	asides_.clear();
+	users_.clear();
+	scanned_ = false;
+	emit savesChanged();
+	emit readWanted();
 }
 
 SavesController::Console SavesController::consoleAt(const QString &address) const
@@ -546,7 +540,8 @@ std::vector<SaveInfo> SavesController::pick(const QStringList &keys) const
 	return picked;
 }
 
-void SavesController::publish(const std::vector<SaveInfo> &list, SaveVault &vault, SaveRemote *remote)
+void SavesController::publish(const std::vector<SaveInfo> &list, SaveVault &vault, SaveRemote *remote,
+	const QString &address)
 {
 	QVariantList items;
 	std::map<std::string, std::string> gameIcons;
@@ -619,7 +614,9 @@ void SavesController::publish(const std::vector<SaveInfo> &list, SaveVault &vaul
 		items << item;
 	}
 	const std::vector<ConsoleUser> users = remote ? vault.users() : std::vector<ConsoleUser>();
-	QMetaObject::invokeMethod(this, [this, items, list, users]() {
+	QMetaObject::invokeMethod(this, [this, items, list, users, address]() {
+		if(address != consoleAt(source()).address)
+			return;
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
 			current_ = list;
@@ -708,7 +705,7 @@ void SavesController::run(const QString &what, Job job, bool quiet)
 		{
 			list = vault.vaultSaves();
 		}
-		publish(list, vault, look && scanError.empty() ? &remote : nullptr);
+		publish(list, vault, look && scanError.empty() ? &remote : nullptr, shown.address);
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
 			missingMeta_[shown.address] = vault.missingMeta();
@@ -717,20 +714,19 @@ void SavesController::run(const QString &what, Job job, bool quiet)
 		const std::vector<SaveAside> asides = vault.asides();
 		QMetaObject::invokeMethod(this, [this, message, error, reachable, address, asides]() {
 			busy_ = false;
-			if(address != consoleAt(source()).address) // it read the console that was in use before
-			{
-				listedFor_ = address;
-				reread_ = true;
-				QMetaObject::invokeMethod(this, &SavesController::followSource, Qt::QueuedConnection);
-			}
-			asides_ = asides;
 			resigning_ = false;
 			preparing_ = false;
-			scanned_ = scanned_ || reachable;
-			if(reachable)
+			// Else it read the console that was shown before: nothing of it is.
+			const bool shownStill = address == consoleAt(source()).address;
+			if(shownStill)
 			{
-				lastScan_.restart();
-				lastScanned_ = address;
+				asides_ = asides;
+				scanned_ = scanned_ || reachable;
+				if(reachable)
+				{
+					lastScan_.restart();
+					lastScanned_ = address;
+				}
 			}
 			status_.clear();
 			progress_ = 0.0;
@@ -738,6 +734,13 @@ void SavesController::run(const QString &what, Job job, bool quiet)
 			emit savesChanged();
 			if(!message.isEmpty())
 				emit finished(message, error);
+			if(!shownStill)
+				emit readWanted();
+			if(backupWaits_)
+			{
+				backupWaits_ = false;
+				maybeAutoBackup();
+			}
 		}, Qt::QueuedConnection);
 	});
 }

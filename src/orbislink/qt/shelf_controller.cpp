@@ -386,16 +386,20 @@ ShelfController::ShelfController(AppController *app, GamesController *games, Lib
 		}
 	});
 	ps5_ = app_->installsFromConsole();
+	listedFor_ = app_->settings().consoleAddress;
 	connect(app_, &AppController::settingsChanged, this, [this]() {
+		const bool other = app_->settings().consoleAddress != listedFor_;
+		if(other)
+			forgetConsole();
 		rebuildSources();
 		// What a card of this PC offers (install, mount, make a PS5 package)
 		// depends on the console in use: the folder open is read again.
 		const bool ps5 = app_->installsFromConsole();
-		if(ps5 == ps5_)
+		if(ps5 == ps5_ && !other)
 			return;
 		ps5_ = ps5;
 		const Source *current = source(place_.sourceId);
-		if(current && current->where == QLatin1String("pc"))
+		if(current && (current->where == QLatin1String("pc") || (other && current->available)))
 			loadPlace();
 	});
 	connect(consoleLibrary_, &LibraryController::itemsChanged, this, [this]() {
@@ -756,6 +760,32 @@ void ShelfController::checkVolumes()
 	rebuildSources();
 }
 
+void ShelfController::forgetConsole()
+{
+	listedFor_ = app_->settings().consoleAddress;
+	sourcesCancel_->store(true);
+	sourcesCancel_ = std::make_shared<std::atomic<bool>>(false);
+	installedCards_.clear();
+	installedScanning_ = false;
+	consoleDrives_.clear();
+	for(const Source &item : sources_)
+		if(item.where == QLatin1String("console"))
+		{
+			sourceLooks_.remove(item.id);
+			searchIndex_.remove(item.id);
+		}
+	const Source *current = source(place_.sourceId);
+	if(current && current->where == QLatin1String("console"))
+	{
+		placeCancel_->store(true);
+		++placeGeneration_;
+		all_.clear();
+	}
+	showCards();
+	if(consoleUsable())
+		scanConsoleDrives();
+}
+
 void ShelfController::scanConsoleDrives()
 {
 	const FtpClient::Config config = ftpConfig();
@@ -776,8 +806,8 @@ void ShelfController::scanConsoleDrives()
 					drives << QStringLiteral("/mnt/") + name;
 			}
 		drives.sort();
-		onUi([this, drives]() {
-			if(drives == consoleDrives_)
+		onUi([this, drives, config]() {
+			if(drives == consoleDrives_ || config.host != listedFor_)
 				return;
 			consoleDrives_ = drives;
 			rebuildSources();
@@ -838,7 +868,9 @@ void ShelfController::refreshSourcePreview(const Source &item)
 		std::vector<library::ShelfEntry> entries;
 		if(!files->list(copy.path.toStdString(), &entries, nullptr))
 		{
-			onUi([this, copy]() {
+			onUi([this, copy, cancel]() {
+				if(cancel->load())
+					return;
 				sourceLooks_[copy.id] = QVariantMap { { QStringLiteral("count"), 0 } };
 				if(place_.sourceId.isEmpty())
 					showCards();
@@ -958,7 +990,9 @@ void ShelfController::refreshSourcePreview(const Source &item)
 			}
 		}
 		cache_->save();
-		onUi([this, copy, cards, previews, count]() {
+		onUi([this, copy, cards, previews, count, cancel]() {
+			if(cancel->load())
+				return;
 			sourceLooks_[copy.id] = QVariantMap { { QStringLiteral("count"), count },
 				{ QStringLiteral("previews"), previews } };
 			searchIndex_[copy.id] = cards;
@@ -974,7 +1008,7 @@ QSet<QString> ShelfController::installedOnConsole(FtpClient *ftp)
 {
 	{
 		std::lock_guard<std::mutex> lock(consoleMutex_);
-		if(installedAge_.isValid() && installedAge_.elapsed() < 60000)
+		if(installedOn_ == ftp->config().host && installedAge_.isValid() && installedAge_.elapsed() < 60000)
 			return installed_;
 	}
 	QSet<QString> ids;
@@ -984,6 +1018,7 @@ QSet<QString> ShelfController::installedOnConsole(FtpClient *ftp)
 			ids.insert(QString::fromStdString(app.name).toUpper());
 	std::lock_guard<std::mutex> lock(consoleMutex_);
 	installed_ = ids;
+	installedOn_ = ftp->config().host;
 	installedAge_.start();
 	return ids;
 }
@@ -2213,7 +2248,7 @@ void ShelfController::goTo(int crumb)
 void ShelfController::act(const QString &key, const QString &action)
 {
 	const QVariantMap card = cardByKey(key);
-	if(!card.isEmpty())
+	if(card.value(QStringLiteral("actions")).toStringList().contains(action))
 		actOn(card, action);
 }
 
@@ -2694,8 +2729,14 @@ void ShelfController::loadInstalled(bool forPlace)
 		flushed.start();
 		// The titles so far; the last time, all of them, and whether this PC's
 		// places are looked through after.
-		auto show = [this](const QVariantList &list, bool last, bool scanning) {
-			onUi([this, list, last, scanning]() {
+		auto show = [this, cancel](const QVariantList &list, bool last, bool scanning) {
+			onUi([this, cancel, list, last, scanning]() {
+				if(cancel->load())
+				{
+					if(last && !scanning)
+						installedReadEnded();
+					return;
+				}
 				installedCards_ = list;
 				searchIndex_[kConsoleInstalled] = list;
 				if(last)
@@ -2771,7 +2812,7 @@ void ShelfController::loadInstalled(bool forPlace)
 		if(cancel->load())
 		{
 			onUi([this]() {
-				if(place_.sourceId == kConsoleInstalled)
+				if(place_.sourceId == kConsoleInstalled && !installedAgain_)
 					setLoading(false);
 				installedReadEnded();
 			});
@@ -2795,7 +2836,7 @@ void ShelfController::loadInstalled(bool forPlace)
 			installedScanning_ = false;
 			if(cancel->load())
 			{
-				if(place_.sourceId == kConsoleInstalled)
+				if(place_.sourceId == kConsoleInstalled && !installedAgain_)
 					setLoading(false);
 				installedReadEnded();
 				return;

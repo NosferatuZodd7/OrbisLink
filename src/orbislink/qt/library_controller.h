@@ -168,6 +168,7 @@ private:
 	QVariantList jobs_;
 	int nextJob_ = 1;
 	QSet<QString> finishedSeen_;
+	std::string listedFor_; // the console items_ is of
 	bool scanning_ = false;
 	bool scanned_ = false;
 	bool busy_ = false;

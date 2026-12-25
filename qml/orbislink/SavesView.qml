@@ -397,6 +397,7 @@ Item {
             root.askAside()
         }
         function onFinished(message, error) { toast.show(message, error) }
+        function onReadWanted() { if (root.visible && !saves.busy) saves.refresh() }
         // Another vault: its decrypted saves.
         function onVaultFolderChanged() { saves.refreshDecrypted() }
         function onBusyChanged() {

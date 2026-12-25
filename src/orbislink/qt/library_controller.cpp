@@ -119,6 +119,16 @@ LibraryController::LibraryController(AppController *app, GamesController *games,
 				return;
 			}
 	});
+	// Another console in use: what the last one has is not its.
+	listedFor_ = app_->settings().consoleAddress;
+	connect(app_, &AppController::settingsChanged, this, [this]() {
+		if(app_->settings().consoleAddress == listedFor_)
+			return;
+		listedFor_ = app_->settings().consoleAddress;
+		items_.clear();
+		scanned_ = false;
+		emit itemsChanged();
+	});
 	loadUnfinishedCopies();
 }
 
@@ -174,7 +184,7 @@ void LibraryController::refresh()
 	const bool onPs5 = app_->installsFromConsole();
 	const payloads::Kind consoleKind = onPs5 ? payloads::Kind::Ps5 : payloads::Kind::Ps4;
 	GamesController *games = games_;
-	scanner_ = std::thread([this, config, onPs5, consoleKind, games]() {
+	scanner_ = std::thread([this, address, config, onPs5, consoleKind, games]() {
 		FtpClient ftp(config);
 		// The folder in the console's memory is made, so it is there to fill.
 		ftp.makeDirectory(std::string("/data/") + library::kFolderName);
@@ -432,9 +442,14 @@ void LibraryController::refresh()
 		});
 		if(cancel_)
 			return;
-		QMetaObject::invokeMethod(this, [this, items]() {
-			items_ = items;
+		QMetaObject::invokeMethod(this, [this, address, items]() {
 			scanning_ = false;
+			if(address != listedFor_)
+			{
+				refresh();
+				return;
+			}
+			items_ = items;
 			scanned_ = true;
 			finishedSeen_ = finishedTasks();
 			emit itemsChanged();

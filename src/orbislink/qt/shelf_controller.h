@@ -280,6 +280,8 @@ private:
 	// The place of what the console has installed: read over FTP, shown as
 	// it is read; at home, its covers.
 	void loadInstalled(bool forPlace);
+	// Another console in use: nothing of the last one stays listed.
+	void forgetConsole();
 	// The read of what is installed is over: the one asked for meanwhile next.
 	void installedReadEnded();
 	// An installed title's card with what this PC has for it that the
@@ -328,6 +330,7 @@ private:
 
 	Place place_;
 	bool ps5_ = false; // the console in use, for what the cards offer
+	std::string listedFor_; // its address
 	bool organizing_ = false;
 	QString organizeFolder_;
 	std::vector<library::OrganizeStep> organizePlan_;
@@ -359,6 +362,7 @@ private:
 
 	std::mutex consoleMutex_;
 	QSet<QString> installed_;
+	std::string installedOn_; // the console installed_ is of
 	QElapsedTimer installedAge_;
 	QSet<QString> noCover_;
 	// What the console has installed, as last read (interface thread only).
