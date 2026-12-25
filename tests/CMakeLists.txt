@@ -783,7 +783,7 @@ if(TARGET orbislink-gui)
 	set_tests_properties(gui_forget_console PROPERTIES
 		FIXTURES_REQUIRED gui_forget_console
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${forget_home};XDG_CONFIG_HOME=${forget_home}/config"
-		PASS_REGULAR_EXPRESSION "Use: in use\nForget: armed yes\nForget: card hidden, 2 saved\nForget after Undo: card shown, 2 saved\nForget after the notice: 1 saved\n"
+		PASS_REGULAR_EXPRESSION "Use once: in use\n.*Use twice: in use\n.*Forget: armed yes\n.*Forget: card hidden, 2 saved\n.*Forget after Undo: card shown, 2 saved\n.*Forget, and choose it: in use, 2 saved\n.*Forget: the card had the keys, the window has them\nForget after the notice: 1 saved\n"
 		TIMEOUT 60)
 	# The card about OrbisLink TV, with a made-up console: clicked through in
 	# English and in Portuguese (details, the releases URL, "Don't show again",

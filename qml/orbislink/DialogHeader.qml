@@ -25,6 +25,7 @@ Item {
     property bool backable: false
     property string backText: qsTr("Back")
     signal back()
+    readonly property alias closeButton: closeButton
 
     implicitHeight: Theme.dialogPadding + titleColumn.implicitHeight + Theme.space3
 

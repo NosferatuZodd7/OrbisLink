@@ -365,8 +365,7 @@ ApplicationWindow {
         if (!item)
             return
         if (!item.parent || item === window.contentItem) {
-            if (pageFocus && pageFocus.visible && pageFocus.enabled)
-                pageFocus.forceActiveFocus()
+            Qt.callLater(window.focusPage)
             return
         }
         let inDialog = false
@@ -375,6 +374,13 @@ ApplicationWindow {
         if (!inDialog)
             pageFocus = item
         window.reveal(item)
+    }
+    // Later, and only while nothing else has it: what had it may be losing it because it is being destroyed, and drawing it
+    // after that ends the app.
+    function focusPage() {
+        const now = activeFocusItem
+        if (pageFocus && pageFocus.visible && pageFocus.enabled && (!now || !now.parent || now === window.contentItem))
+            pageFocus.forceActiveFocus()
     }
     function reveal(item) {
         for (let p = item.parent; p; p = p.parent) {

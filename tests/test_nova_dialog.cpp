@@ -135,7 +135,8 @@ QtObject {
 	function consoleStatusDetails() { return details }
 	function consoleProviders() { return [] }
 	function firmwareAdvice() { return ({}) }
-	function settingsMap() { return ({}) }
+	property bool updates: true
+	function settingsMap() { return ({ checkForUpdates: updates }) }
 })";
 
 constexpr const char *kWindow = R"(import QtQuick
@@ -344,6 +345,11 @@ ORBISLINK_TEST(which_of_novas_settings_stay_is_asked_and_what_was_being_done_goe
 			QQuickItem *const all = made.window->property("contentItem").value<QQuickItem *>()->window()->contentItem();
 			for(QQuickItem *cancel : named(all, "confirmCancel")) // two answers, and the corner or Esc for none
 				CHECK(!cancel->isVisible());
+			// Each answer writes over something: Enter on what has the keys at first gives neither.
+			CHECK(question->property("firstButton").value<QQuickItem *>()->hasActiveFocus());
+			for(const char *answer : { "confirmAccept", "confirmOther" })
+				for(QQuickItem *one : named(all, answer))
+					CHECK(!one->hasActiveFocus());
 			const QList<QQuickItem *> found = named(all, button);
 			if(*button)
 				CHECK_EQ(found.size(), 1);
@@ -558,7 +564,7 @@ ORBISLINK_TEST(the_page_reads_while_seen_and_pairing_again_is_explained_first)
 	CHECK(!pairDialog->findChild<QObject *>(QStringLiteral("novaPairAsk"))->property("visible").toBool()); // the code is typed: nothing more to ask
 }
 
-// NovaPanel's word for the state (test_nova_panel) and nothing else decides the button.
+// NovaPanel's word for the state (test_nova_setup) and nothing else decides the button.
 ORBISLINK_TEST(the_button_does_what_the_state_asks)
 {
 	Window made;
@@ -643,6 +649,7 @@ ORBISLINK_TEST(the_button_does_what_the_state_asks)
 	call(confirm, "close");
 	CHECK(press(named(page, "novaRemove").value(0)).isEmpty());
 	CHECK(dialog->property("visible").toBool() && dialog->property("removing").toBool());
+	CHECK(dialog->findChild<QQuickItem *>(QStringLiteral("novaClose"))->hasActiveFocus()); // Enter does not remove it
 	call(dialog, "close");
 	CHECK(asked().isEmpty());
 }
@@ -665,6 +672,16 @@ ORBISLINK_TEST(the_page_asks_for_nothing_on_a_timer)
 	CHECK_EQ(nova->property("watches").toInt(), 1);
 	call(named(made.page(), "novaLog").value(0), "clicked");
 	CHECK(nova->property("asked").toStringList() == QStringList({ "newest", "log 7710" }));
+	// Shown again: asked only while looking for updates is on in Settings.
+	for(const bool updates : { false, true })
+	{
+		made.app->setProperty("updates", updates);
+		nova->setProperty("asked", QStringList());
+		made.page()->setVisible(false);
+		made.page()->setVisible(true);
+		settle();
+		CHECK_EQ(nova->property("asked").toStringList().contains("newest"), updates);
+	}
 	const QDir folder(QStringLiteral(NOVA_QML_DIR));
 	const QStringList files = folder.entryList({ "Nova*.qml" });
 	CHECK(files.size() >= 7);

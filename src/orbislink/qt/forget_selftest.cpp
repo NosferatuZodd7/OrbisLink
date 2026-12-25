@@ -41,29 +41,36 @@ QQuickItem *otherCard(QQuickItem *item)
 	return nullptr;
 }
 
-void settle()
+void settle(int milliseconds = 400)
 {
 	QEventLoop loop;
-	QTimer::singleShot(400, &loop, &QEventLoop::quit);
+	QTimer::singleShot(milliseconds, &loop, &QEventLoop::quit);
 	loop.exec();
 }
 
 // Another console's card, clicked as a person does, and the window made
 // smaller after it: the click changes the list its own card is drawn from.
-void use(QQuickWindow *window, QObject *app)
+// Twice in a row, the second click finds the card that took its place.
+void use(QQuickWindow *window, QObject *app, int clicks)
 {
 	QQuickItem *card = otherCard(window->contentItem());
 	const QString wanted = card->property("address").toString();
 	const QPointF at = card->mapToScene(QPointF(card->width() / 2, 24));
-	QMouseEvent press(QEvent::MouseButtonPress, at, window->mapToGlobal(at), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-	QCoreApplication::sendEvent(window, &press);
-	// Made only now: the two share the pointer's state, and an earlier one would undo the press.
-	QMouseEvent release(QEvent::MouseButtonRelease, at, window->mapToGlobal(at), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-	QCoreApplication::sendEvent(window, &release);
+	for(int click = 0; click < clicks; ++click)
+	{
+		if(click)
+			settle(120);
+		QMouseEvent press(QEvent::MouseButtonPress, at, window->mapToGlobal(at), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+		QCoreApplication::sendEvent(window, &press);
+		// Made only now: the two share the pointer's state, and an earlier one would undo the press.
+		QMouseEvent release(QEvent::MouseButtonRelease, at, window->mapToGlobal(at), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+		QCoreApplication::sendEvent(window, &release);
+	}
+	settle(700); // past the time of a double click
+	window->resize(window->width() - 40, window->height() - 30);
 	settle();
-	window->resize(window->width() - 160, window->height() - 120);
-	settle();
-	say(QStringLiteral("Use: %1").arg(QLatin1String(app->property("consoleAddress").toString() == wanted ? "in use" : "not in use")));
+	say(QStringLiteral("Use %1: %2").arg(QLatin1String(clicks > 1 ? "twice" : "once"),
+		QLatin1String(app->property("consoleAddress").toString() == wanted ? "in use" : "not in use")));
 }
 
 } // namespace
@@ -74,8 +81,11 @@ void run(QQmlApplicationEngine &engine)
 	QQuickWindow *window = engine.rootObjects().isEmpty() ? nullptr
 		: qobject_cast<QQuickWindow *>(engine.rootObjects().first());
 	if(app && window && otherCard(window->contentItem()))
-		use(window, app);
-	QObject *card = window ? otherCard(window->contentItem()) : nullptr;
+	{
+		use(window, app, 1);
+		use(window, app, 2);
+	}
+	QQuickItem *card = window ? otherCard(window->contentItem()) : nullptr;
 	QObject *toast = find(engine, "toast");
 	if(!app || !card || !toast)
 	{
@@ -84,8 +94,10 @@ void run(QQmlApplicationEngine &engine)
 		return;
 	}
 	const auto saved = [app]() { return app->property("consoles").toList().size(); };
-	const auto shown = [card]() { return QLatin1String(card->property("visible").toBool() ? "shown" : "hidden"); };
-	const auto forget = [card]() {
+	const auto shown = [&card]() { return QLatin1String(card->property("visible").toBool() ? "shown" : "hidden"); };
+	// As by hand: the button that was clicked has the focus when the card goes.
+	const auto forget = [&card]() {
+		card->forceActiveFocus();
 		QMetaObject::invokeMethod(card, "arm");
 		if(QObject *armed = card->findChild<QObject *>(QStringLiteral("forgetArmed")))
 			QMetaObject::invokeMethod(armed, "clicked");
@@ -100,8 +112,29 @@ void run(QQmlApplicationEngine &engine)
 	QMetaObject::invokeMethod(toast, "action");
 	QMetaObject::invokeMethod(toast, "hide");
 	say(QStringLiteral("Forget after Undo: card %1, %2 saved").arg(shown()).arg(saved()));
+	// Chosen before the notice went: it stays, and is the one in use.
+	const QString address = card->property("address").toString();
 	forget();
+	QMetaObject::invokeMethod(app, "selectConsole", Q_ARG(QString, address));
+	settle();
 	QMetaObject::invokeMethod(toast, "hide");
+	settle();
+	say(QStringLiteral("Forget, and choose it: %1, %2 saved").arg(QLatin1String(app->property("consoleAddress").toString() == address
+		? "in use" : "not in use")).arg(saved()));
+	card = otherCard(window->contentItem());
+	if(!card)
+		return;
+	forget();
+	const QQuickItem *left = window->activeFocusItem();
+	const bool held = left == card;
+	QMetaObject::invokeMethod(toast, "hide");
+	// The keys left with a card that is out of the window end the app when it is next drawn.
+	left = window->activeFocusItem();
+	while(left && left->parentItem())
+		left = left->parentItem();
+	say(QStringLiteral("Forget: %1, %2").arg(QLatin1String(held ? "the card had the keys" : "the card had no keys"),
+		QLatin1String(!left || left == window->contentItem() || left == window->contentItem()->parentItem() ? "the window has them" : "and kept them")));
+	settle();
 	say(QStringLiteral("Forget after the notice: %1 saved").arg(saved()));
 }
 

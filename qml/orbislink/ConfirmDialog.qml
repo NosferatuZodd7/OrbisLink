@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Asks before something that cannot be undone on the console. It opens with
-// the focus on Cancel; Esc cancels; Enter presses only the button that has
-// the focus, so the destructive one is never the default. With `checkText`
+// the focus on Cancel, or on the corner when there are two answers and no
+// Cancel; Esc cancels; Enter presses only the button that has the focus, so
+// what changes something is never the default. With `checkText`
 // set, the confirm button stays off until that box is ticked; with
 // `confirmEnabled` false, until the caller can act.
 // The C++ side still refuses the action without its own `confirmed` flag.
@@ -33,7 +34,7 @@ GlassDialog {
     // Where the keyboard goes back to once it closes: what had it when it
     // opened, unless the caller names the control (a menu's button).
     property Item opener: null
-    readonly property Item firstButton: otherText.length > 0 ? otherButton : cancelButton
+    readonly property Item firstButton: otherText.length > 0 ? header.closeButton : cancelButton
 
     signal confirmed(var payload)
     signal otherChosen(var payload)
@@ -120,7 +121,7 @@ GlassDialog {
             visible: dialog.otherText.length > 0
             text: dialog.otherText
             KeyNavigation.tab: consent.visible ? consent : confirmButton
-            KeyNavigation.backtab: confirmButton
+            KeyNavigation.backtab: dialog.firstButton
             Keys.onReturnPressed: clicked()
             Keys.onEnterPressed: clicked()
             onClicked: {

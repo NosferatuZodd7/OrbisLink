@@ -17,8 +17,8 @@ Item {
     // cards, and a handler whose card has just been destroyed stops halfway,
     // so the connection would only start on a second click.
     function chooseAndConnect(address) {
-        app.selectConsole(address)
-        root.connectConsole()
+        if (root.useConsole(address))
+            root.connectConsole()
     }
     // Every connection starts here, with the account shown on the card; with
     // two or more saved accounts and none chosen for this console, which one
@@ -49,14 +49,31 @@ Item {
                             : app.ftpReachable[entry.address] === true
     }
 
-    // A click on a card's body: that console becomes the one in use, unless
-    // something under way would be cut (the console chip says the same).
+    readonly property string addressInUse: {
+        for (const one of app.consoles)
+            if (one.active)
+                return one.address
+        return ""
+    }
+    // What makes a card's console the one in use, unless something under way would be cut (the console chip says the same).
+    // Not the second half of a double click: the cards have changed places, and it finds another one under the mouse.
     function useConsole(address) {
+        if (address === root.addressInUse)
+            return true
+        if (justUsed.running)
+            return false
         var block = app.consoleSwitchBlock()
-        if (block.length > 0)
+        if (block.length > 0) {
             toast.show(block, "warn")
-        else
-            app.selectConsole(address)
+            return false
+        }
+        justUsed.start()
+        app.selectConsole(address)
+        return true
+    }
+    Timer {
+        id: justUsed
+        interval: Qt.styleHints.mouseDoubleClickInterval
     }
 
     // Forget, with Undo: the card goes at once, the console leaves the list
@@ -79,6 +96,14 @@ Item {
         toast.actionText = ""
         app.removeConsole(address)
     }
+    // Chosen before the notice goes, from the console chip say: it stays.
+    onAddressInUseChanged: {
+        if (forgetting.length === 0 || forgetting !== addressInUse)
+            return
+        forgetting = ""
+        toast.actionText = ""
+        toast.hide()
+    }
     Connections {
         target: toast
         function onAction() {
@@ -95,8 +120,8 @@ Item {
     // FTP only: the console becomes the one in use (if it was not) and the
     // file browser opens on it.
     function openFtp(address) {
-        app.selectConsole(address)
-        app.openFiles()
+        if (root.useConsole(address))
+            app.openFiles()
     }
 
     // Where things go. Without a picture this is a page like the others: it
