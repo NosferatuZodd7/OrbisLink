@@ -320,8 +320,8 @@ public:
 	// Whether that console's FTP answers: the services say for the one in
 	// use, the last probe for the others.
 	bool ftpAnswers(const std::string &address) const;
-	// The queue's tasks, waiting and past. From any thread.
-	std::vector<QueueTask> queueTasks() const;
+	// The jobs of the console now in use, waiting and past: of that one, whichever is in use when it is called. From any thread.
+	std::function<std::vector<QueueTask>()> queueTasks() const;
 	QString uploadDirectory() const;
 	// Changes settings that need nothing rebuilt (folders remembered by
 	// other parts of the app) and saves them.
@@ -429,8 +429,15 @@ public:
 	// file: a conversion card that goes away takes its queue tasks along.
 	void removeFinishedTasksOf(const QString &localPath);
 	// A converted game: over FTP into `directory` and, with `install`,
-	// installed once there and the copy on the console deleted after it.
-	void sendTo(const QString &pkg, const QString &directory, bool install);
+	// installed once there and the copy on the console deleted after it. To `console` (its identifier), whichever is in
+	// use by now; to the one in use when empty.
+	void sendTo(const QString &pkg, const QString &directory, bool install, const std::string &console = std::string());
+	// What was got ready for `console`, put in its queue to install, whichever is in use by now.
+	void installOn(const std::string &console, const QString &pkg);
+	// The identifier of the console in use; empty before there is any.
+	std::string consoleInUse() const;
+	// Whether `what`, stopped half way, may go on: only with its own console in use (or none of its own). Says why not.
+	bool mayGoOnHere(const std::string &console, const QString &what);
 	Q_INVOKABLE void moveTaskUp(const QString &id);
 	Q_INVOKABLE void moveTaskDown(const QString &id);
 	Q_INVOKABLE void pauseQueue();
@@ -798,8 +805,6 @@ private:
 	void adoptFtpPort(const ConsolePost &post, uint16_t port);
 	static bool unfinished(const InstallQueue &queue);
 	InstallQueue *queueWith(const QString &taskId) const;
-	// The identifier of the console in use; empty before there is any.
-	std::string consoleInUse() const;
 	// That console's queue, to put a job in; nullptr, and a notice, when it
 	// is no longer in the list. workIfAny() after, for the job to go.
 	std::shared_ptr<InstallQueue> queueFor(const std::string &console);

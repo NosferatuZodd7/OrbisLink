@@ -230,6 +230,16 @@ def main() -> int:
             nothing_strayed("tried again")
             print("[ok]   a failed job goes to its own console, or says which one to choose", flush=True)
 
+            # What took its time to get ready (a Store's package, a conversion) goes to the console it was got ready for.
+            app.use("B")
+            app.wait("the other one answers", ready)
+            for command, name in (("send-to", "made"), ("install-on", "fetched")):
+                app.ask(f"{command} {CONSOLES['A']} {package('A', name)}")
+                app.wait(f"{command}: done", lambda seen: states(seen).get("A-" + name) == "completed" and not seen["busy"])
+            nothing_strayed("ready later")
+            assert "A-made.pkg" in on_disk("A")
+            print("[ok]   what gets ready while another console is in use goes to its own", flush=True)
+
             # The other one gets a new address with work to do: it goes on there.
             app.use("B")
             app.wait("it answers", ready)

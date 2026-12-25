@@ -1381,12 +1381,13 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 	const std::shared_ptr<provider::ProviderRouter> installer = app_->installerRouter();
 	logInfo("Store: downloading " + app.titleId + " from " + source.url);
 	startWork(titleId, tr("Getting %1 from %2…").arg(name, storeName), QStringLiteral("download"),
-		[this, app, name, console, storeName, file, replace, installer]() {
-			auto finish = [this](const QString &message, bool error, const QString &queued) {
-				QMetaObject::invokeMethod(this, [this, message, error, queued]() {
-					// The console installs it from the queue, beside the rest.
+		[this, app, name, console, storeName, file, replace, installer, forConsole = app_->consoleInUse()]() {
+			auto finish = [this, forConsole](const QString &message, bool error, const QString &queued) {
+				QMetaObject::invokeMethod(this, [this, message, error, queued, forConsole]() {
+					// The console installs it from the queue, beside the rest: the one it was asked for, whose
+					// older version may be gone already.
 					if(!queued.isEmpty())
-						app_->addPaths({ queued }, 0);
+						app_->installOn(forConsole, queued);
 					endWork(message, error);
 				}, Qt::QueuedConnection);
 			};

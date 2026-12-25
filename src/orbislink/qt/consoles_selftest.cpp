@@ -83,6 +83,15 @@ void run(AppController &controller)
 				else if(command == QLatin1String("send") || command == QLatin1String("install"))
 					controller.addPaths({ what }, command == QLatin1String("send") ? 1 : 0,
 						command == QLatin1String("send") ? controller.ftpPath() : QString());
+				else if(command == QLatin1String("install-on") || command == QLatin1String("send-to")) // "<its address> <file>"
+				{
+					const QString address = what.section(QLatin1Char(' '), 0, 0), file = what.section(QLatin1Char(' '), 1);
+					for(const ConsoleEntry &console : controller.settings().consoles)
+						if(console.address == address.toStdString() && command == QLatin1String("send-to"))
+							controller.sendTo(file, controller.ftpPath(), false, console.id);
+						else if(console.address == address.toStdString())
+							controller.installOn(console.id, file);
+				}
 				else if(command == QLatin1String("retry"))
 					controller.retryTask(taskOf(what));
 				else if(command == QLatin1String("move"))

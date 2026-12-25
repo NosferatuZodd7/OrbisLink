@@ -132,13 +132,14 @@ void LeftoversController::run(Job job)
 		worker_.join();
 	stopping_ = std::make_shared<std::atomic<bool>>(false);
 	std::vector<std::string> besides { app_->uploadDirectory().toStdString() };
-	for(const QueueTask &task : app_->queueTasks())
+	const auto jobs = app_->queueTasks();
+	for(const QueueTask &task : jobs())
 		if(const size_t slash = task.remotePath.rfind('/'); slash != std::string::npos && slash > 0)
 			besides.push_back(task.remotePath.substr(0, slash));
-	worker_ = std::thread([this, besides, life = lifeline_, stop = stopping_, job = std::move(job), config = app_->ftpClientConfigFor(address)]() {
+	worker_ = std::thread([this, besides, jobs, life = lifeline_, stop = stopping_, job = std::move(job), config = app_->ftpClientConfigFor(address)]() {
 		FtpClient ftp(config);
 		library::LeftoverWork work;
-		work.job = [this](const std::string &folder) { return library::leftoverJob(app_->queueTasks(), folder); };
+		work.job = [jobs](const std::string &folder) { return library::leftoverJob(jobs(), folder); };
 		work.store = [this]() { return storeBusy_.load(); };
 		work.besides = besides;
 		work.stopped = [stop]() { return stop->load(); };

@@ -262,9 +262,25 @@ std::shared_ptr<InstallQueue> AppController::queueFor(const std::string &console
 				makePost({ entry, false, its == posts_.end() ? std::string() : its->second.queue->toJson() });
 			return posts_[console].queue;
 		}
-	const QString name = its == posts_.end() ? QString() : QString::fromStdString(its->second.entry.name);
-	emit notify(tr("Consoles"), tr("This was for %1, which is no longer in the list.").arg(name), true);
+	mayGoOnHere(console, tr("Consoles"));
 	return nullptr;
+}
+
+bool AppController::mayGoOnHere(const std::string &console, const QString &what)
+{
+	if(console.empty() || console == consoleInUse())
+		return true;
+	const auto shown = [](const ConsoleEntry &entry) { return QString::fromStdString(entry.name.empty() ? entry.address : entry.name); };
+	for(const ConsoleEntry &entry : settings_.consoles)
+		if(entry.id == console)
+		{
+			emit notify(what, tr("This was for %1: choose that console first.").arg(shown(entry)), true);
+			return false;
+		}
+	const auto its = posts_.find(console);
+	emit notify(what, tr("This was for %1, which is no longer in the list.")
+		.arg(its == posts_.end() ? tr("another console") : shown(its->second.entry)), true);
+	return false;
 }
 
 // A console that is not the one in use got another address: what it still has
@@ -1505,12 +1521,14 @@ std::function<bool(std::string *)> AppController::mayChangeAt(const std::string 
 	return [](std::string *) { return true; }; // not one of the list
 }
 
-std::vector<QueueTask> AppController::queueTasks() const
+std::function<std::vector<QueueTask>()> AppController::queueTasks() const
 {
-	std::vector<QueueTask> tasks = queue_->tasks();
-	for(QueueTask &past : queue_->history())
-		tasks.push_back(std::move(past));
-	return tasks;
+	return [queue = queue_]() {
+		std::vector<QueueTask> tasks = queue->tasks();
+		for(QueueTask &past : queue->history())
+			tasks.push_back(std::move(past));
+		return tasks;
+	};
 }
 
 bool AppController::ftpAnswers(const std::string &address) const
@@ -2912,17 +2930,27 @@ void AppController::installFromConsole(const QString &remotePath)
 	}).detach();
 }
 
-void AppController::sendTo(const QString &pkg, const QString &directory, bool install)
+void AppController::installOn(const std::string &console, const QString &pkg)
 {
-	if(!queue_)
+	if(console.empty() || console == consoleInUse())
+		addPaths({ pkg }, 0);
+	else
+		enqueueFiles(console, { pkg }, TransferMode::DirectInstall);
+}
+
+void AppController::sendTo(const QString &pkg, const QString &directory, bool install, const std::string &console)
+{
+	const std::shared_ptr<InstallQueue> queue = queueFor(console);
+	if(!queue)
 		return;
 	std::string error;
-	const std::string id = queue_->enqueueUploadTo(pkg.toStdString(), directory.toStdString(), install, &error);
+	const std::string id = queue->enqueueUploadTo(pkg.toStdString(), directory.toStdString(), install, &error);
 	if(id.empty())
 	{
 		setStatusMessage(translateMessage(error));
 		return;
 	}
+	workIfAny(console);
 	readPackageFacts(QStringList { pkg }, QStringList { QString::fromStdString(id) });
 	refreshQueueModel();
 	emit showPanel(QStringLiteral("queue"));
@@ -3385,10 +3413,7 @@ void AppController::retryTask(const QString &id, bool clearForeignTask)
 		for(const auto &[consoleId, post] : posts_)
 			if(post.queue.get() == queue)
 			{
-				const QString name = QString::fromStdString(post.entry.name.empty() ? post.entry.address : post.entry.name);
-				emit notify(QString::fromStdString(task.title), post.gone
-					? tr("This was for %1, which is no longer in the list.").arg(name)
-					: tr("This was for %1: choose that console first.").arg(name), true);
+				mayGoOnHere(consoleId, QString::fromStdString(task.title));
 				return;
 			}
 	if(!clearForeignTask && task.state == TaskState::Error && task.foreignTaskId >= 0)
