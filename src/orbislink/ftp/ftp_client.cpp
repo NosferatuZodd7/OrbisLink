@@ -243,12 +243,21 @@ std::string curlMessage(CURLcode code, const char *errorBuffer)
 	return detail;
 }
 
+// The server's last reply; asked before giveBack(), which ends the handle.
+long lastReply(CURL *curl)
+{
+	long reply = 0;
+	curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &reply);
+	return reply;
+}
+
 // A failure to read: the server refusing, or the file not being there, is
 // its answer and not a dropped connection.
-FtpResult readFailure(CURLcode code, const char *errorBuffer)
+FtpResult readFailure(CURLcode code, const char *errorBuffer, long reply = 0)
 {
 	FtpResult result = FtpResult::failure(curlMessage(code, errorBuffer));
 	result.final = code == CURLE_REMOTE_ACCESS_DENIED || code == CURLE_REMOTE_FILE_NOT_FOUND;
+	result.refused = result.final || (code == CURLE_FTP_COULDNT_RETR_FILE && reply >= 500);
 	return result;
 }
 
@@ -654,6 +663,7 @@ FtpResult FtpClient::list(const std::string &remoteDir, std::vector<FtpEntry> *e
 			curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, "MLSD");
 
 		const CURLcode code = curl_easy_perform(curl);
+		const long reply = lastReply(curl);
 		giveBack(curl, code == CURLE_OK);
 		if(code != CURLE_OK)
 		{
@@ -663,7 +673,7 @@ FtpResult FtpClient::list(const std::string &remoteDir, std::vector<FtpEntry> *e
 				mlsdBroken_.store(true);
 				logInfo("FTP: the server offers MLSD but did not answer it; listing with LIST.");
 			}
-			return readFailure(code, errorBuffer);
+			return readFailure(code, errorBuffer, reply);
 		}
 		bool unread = false;
 		std::vector<FtpEntry> parsed = machine ? parseMachineListing(listing, dir, nowUnixSeconds(), &unread)
@@ -1143,11 +1153,12 @@ FtpResult FtpClient::read(const std::string &remotePath, int64_t offset, size_t 
 		curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, appendRange);
 		curl_easy_setopt(curl, CURLOPT_WRITEDATA, &state);
 		const CURLcode code = curl_easy_perform(curl);
+		const long reply = lastReply(curl);
 		giveBack(curl, code == CURLE_OK);
 		// Stopped on purpose once it had everything.
 		if(bytes->size() >= length || code == CURLE_OK)
 			return FtpResult::success();
-		return readFailure(code, errorBuffer);
+		return readFailure(code, errorBuffer, reply);
 	});
 }
 

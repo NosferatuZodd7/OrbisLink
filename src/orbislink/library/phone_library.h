@@ -56,9 +56,9 @@ public:
 		State state = State::Open;
 	};
 	// One that is seen to end well counts as on its way until the console is
-	// seen to have it (or kArrives goes by
-	// with nothing more going there and `readable`: it is not read meanwhile): a console goes on installing after
-	// the queue is done, and what it has is read later. One that had ended when
+	// seen to have it, or kArrives goes by with it `readable` (nothing is going
+	// there now, and somebody looks): a console goes on installing after the
+	// queue is done, and what it has is read later. One that had ended when
 	// it was first seen may be another console's, and says nothing.
 	void setJobs(const std::vector<Job> &jobs, bool readable = true,
 		std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now());

@@ -287,16 +287,16 @@ ORBISLINK_TEST(what_got_there_is_waited_for_while_something_big_still_goes)
 	fixture.connect();
 	fixture.installed({});
 	fixture.library.setJobs({ fixture.job("t1", "game.pkg"), fixture.job("t2", "lonely.pkg") }, true, now);
-	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done), fixture.job("t2", "lonely.pkg") }, true, now);
-	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done), fixture.job("t2", "lonely.pkg") }, true, now + minutes(90));
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done), fixture.job("t2", "lonely.pkg") }, false, now);
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done), fixture.job("t2", "lonely.pkg") }, false, now + minutes(90));
 	CHECK_EQ(fixture.stands("game.pkg"), std::string("arriving/queued"));
 	// Nobody is looking, so it is not read: the same.
 	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done), fixture.job("t2", "lonely.pkg", State::Failed) }, false, now + minutes(180));
 	CHECK_EQ(fixture.stands("game.pkg"), std::string("arriving/queued"));
-	// The rest failed, and nobody can say whether the console has it: not for ever.
-	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done), fixture.job("t2", "lonely.pkg", State::Failed) }, true, now + minutes(189));
+	// The rest waits in a paused queue, and the console does not show it: not for ever.
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done), fixture.job("t2", "lonely.pkg") }, true, now + minutes(189));
 	CHECK_EQ(fixture.stands("game.pkg"), std::string("arriving/queued"));
-	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done), fixture.job("t2", "lonely.pkg", State::Failed) }, true, now + minutes(191));
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done), fixture.job("t2", "lonely.pkg") }, true, now + minutes(191));
 	CHECK_EQ(fixture.order({ "game.pkg" }), std::string("game.pkg"));
 }
 

@@ -50,6 +50,16 @@ ORBISLINK_TEST(a_no_is_an_answer_and_a_dropped_connection_is_not)
 	CHECK(source.list("/user/app", &entries, nullptr) && entries.size() == 1 && !source.lost());
 	CHECK(!source.list("/user/patch", &entries, nullptr));
 	CHECK(!source.lost());
+	// Entered, and then refused by LIST: a no as well. One that may be otherwise in a moment is not.
+	rig.faults.instead = [](const std::string &line) { return lists(line) ? "550 Permission denied" : ""; };
+	rig.server.setFaults(rig.faults);
+	CHECK(!source.list("/user/app", &entries, nullptr) && !source.lost());
+	{
+		FtpSource busy(ftp);
+		rig.faults.instead = [](const std::string &line) { return lists(line) ? "425 try later" : ""; };
+		rig.server.setFaults(rig.faults);
+		CHECK(!busy.list("/user/app", &entries, nullptr) && busy.lost());
+	}
 	rig.faults.instead = [](const std::string &line) { return lists(line) ? "close" : ""; };
 	rig.server.setFaults(rig.faults);
 	CHECK(!source.list("/user/app", &entries, nullptr));

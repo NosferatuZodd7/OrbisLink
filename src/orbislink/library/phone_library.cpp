@@ -176,7 +176,7 @@ void PhoneLibrary::setJobs(const std::vector<Job> &jobs, bool readable, std::chr
 	InstallTarget there;
 	there.queued = queued_;
 	for(Coming &one : coming_)
-		if(one.arrived && (!open_.empty() || !readable))
+		if(one.arrived && !readable)
 			one.until = now + kArrives;
 	const size_t before = coming_.size();
 	coming_.erase(std::remove_if(coming_.begin(), coming_.end(), [&](const Coming &one) {
