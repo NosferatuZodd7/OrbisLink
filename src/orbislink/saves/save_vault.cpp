@@ -14,7 +14,6 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -50,8 +49,9 @@ bool sameModified(const std::string &a, const std::string &b)
 	return aTime != bTime ? a.substr(0, a.rfind(' ')) == b.substr(0, b.rfind(' ')) : a == b;
 }
 
-std::string localStamp(const char *format, std::time_t now = std::time(nullptr))
+std::string localStamp(const char *format)
 {
+	const std::time_t now = std::time(nullptr);
 	std::tm parts {};
 #ifdef _WIN32
 	localtime_s(&parts, &now);
@@ -843,18 +843,19 @@ std::string twinOf(const std::string &name)
 }
 
 constexpr int kDay = 24 * 60, kYear = 366 * kDay; // in minutes
-constexpr int kMonths[] = { 0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335 }; // the days before each one
 
 // A date of a listing: whether it has a year ("Dec 25 2013") or an hour ("Dec 25 08:15"), and its minutes, -1 for one that cannot be read.
 std::pair<bool, int> readDate(const std::string &date)
 {
+	static const std::map<std::string, int> months { { "Jan", 0 }, { "Feb", 31 }, { "Mar", 60 }, { "Apr", 91 }, { "May", 121 },
+		{ "Jun", 152 }, { "Jul", 182 }, { "Aug", 213 }, { "Sep", 244 }, { "Oct", 274 }, { "Nov", 305 }, { "Dec", 335 } };
 	char month[4] = {};
 	int dayOf = 0, hour = 0, minute = 0;
 	const int parts = std::sscanf(date.c_str(), "%3s %d %d:%d", month, &dayOf, &hour, &minute);
-	const size_t at = std::string("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec").find(month);
-	if(at % 4 || std::strlen(month) != 3 || parts < 3) // npos too
+	const auto at = months.find(month);
+	if(at == months.end() || parts < 3)
 		return { false, -1 };
-	const int start = (kMonths[at / 4] + dayOf) * kDay;
+	const int start = (at->second + dayOf) * kDay;
 	return parts == 3 ? std::pair(true, hour % 1000 * kYear + start) : std::pair(false, start + hour * 60 + minute);
 }
 
@@ -869,21 +870,17 @@ bool nearInTime(const std::string &a, const std::string &b)
 	return one < 0 || other < 0 || (yearA == yearB && (yearA ? apart <= kDay : std::min(apart, kYear - apart) <= 10));
 }
 
-// Whether, of two dates of one listing, the first is the later one. Those with no year are of the last months on some servers and
-// of this year on others: of the last twelve months on both, so the later one is the less old today, which may be a day ahead there.
-// shortcut: by this PC's date; a console whose clock is months away from it may have the order of two such copies wrong.
-bool laterThan(const std::string &a, const std::string &b, std::time_t today)
+// How long before `today` (the date of a mark just put there, so by the console's own clock) a date of the same listing is, in
+// minutes; -1 for not known. One with no year is of the last months on some servers and of this year on others: of the last
+// twelve months on both, and later than one with a year, but where today has one too (a console's clock ahead of this PC's).
+int ageOf(const std::string &date, const std::string &today)
 {
-	const auto [yearA, one] = readDate(a);
-	const auto [yearB, other] = readDate(b);
-	if(one < 0 || other < 0 || yearA != yearB)
-		return one >= 0 && other >= 0 && yearB;
-	if(yearA)
-		return one > other;
-	int month = 1, day = 1, hour = 0, minute = 0;
-	std::sscanf(localStamp("%m %d %H %M", today).c_str(), "%d %d %d %d", &month, &day, &hour, &minute);
-	const int tomorrow = (kMonths[month - 1] + day + 1) * kDay + hour * 60 + minute;
-	return (tomorrow - one + kYear) % kYear < (tomorrow - other + kYear) % kYear;
+	const auto [dated, at] = readDate(date);
+	const auto [todayDated, start] = readDate(today);
+	const int now = todayDated ? start + kDay : start; // the end of it
+	if(at < 0 || start < 0)
+		return -1;
+	return !dated ? (now - at + kYear) % kYear : todayDated ? std::max(now - at, 0) : 1000 * kYear - at;
 }
 
 // The copy `whose` left aside that a save's file can go back from. Not an image's without its key's (`alone`: it has none, a PS5
@@ -899,14 +896,15 @@ const FtpEntry *asideToPutBack(const std::vector<FtpEntry> &there, const std::st
 
 // One from each device that left one, the last to be in its place first: each was written there after the one before had gone.
 // Where the dates do not say, this installation's.
-std::vector<const FtpEntry *> asidesToPutBack(const std::vector<FtpEntry> &there, const std::string &name, bool alone, std::time_t today)
+std::vector<const FtpEntry *> asidesToPutBack(const std::vector<FtpEntry> &there, const std::string &name, bool alone,
+	const std::string &today)
 {
 	std::vector<const FtpEntry *> left;
 	for(const FtpEntry &entry : there)
 		if(const Aside one = asideFrom(entry.name); one.name == name && asideToPutBack(there, one.whose, name, alone) == &entry)
 			left.insert(one.whose == installationId() ? left.begin() : left.end(), &entry);
 	for(size_t i = 1; i < left.size(); ++i)
-		if(laterThan(left[i]->modified, left.front()->modified, today))
+		if(const int age = ageOf(left[i]->modified, today); age >= 0 && age < ageOf(left.front()->modified, today))
 			std::swap(left[i], left.front());
 	return left;
 }
@@ -926,7 +924,9 @@ bool moveIn(SaveRemote &remote, const std::string &folder, const std::string &fr
 // old image goes back, and its key last. Stopped at any of these, what is on the console can still be put back the same way:
 // so nothing is undone.
 // All is as it was then, dates too, and a device that was copying the save may have the image of one and the key of another:
-// `leaveNote` comes first, for it to see (SaveVault::backup).
+// `leaveNote` comes first, for it to see (SaveVault::backup). The note stays: a small file for each device, in the few folders
+// where something went back; deleted, the next of the game's saves to be put back would hide it.
+// shortcut: where the console refuses that file alone, or leaves it out of a listing, such a copy is not told from a whole one.
 bool putAsideBack(SaveRemote &remote, const std::string &folder, const std::string &aside, const std::vector<FtpEntry> &there,
 	const std::function<void()> &leaveNote, std::string *error)
 {
@@ -1003,7 +1003,7 @@ bool longThere(const std::string &path, const FtpEntry &entry, std::chrono::stea
 // always of the image that is there (asideToPutBack). A failed or cut upload leaves the console's files as they were.
 // `stillAlone` is asked between the uploads, which may take longer than another device waits, and the first change.
 bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, const std::string &what,
-	const std::function<bool(std::string *)> &stillAlone, const std::function<void()> &leaveNote, std::time_t today,
+	const std::function<bool(std::string *)> &stillAlone, const std::function<void()> &leaveNote,
 	const SaveVault::Progress &progress, std::string *error)
 {
 	auto fail = [error](const std::string &why) {
@@ -1028,6 +1028,8 @@ bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, con
 	std::string why;
 	if(!remote.list(folder, &there, &why))
 		return fail(why);
+	const FtpEntry *const mark = listedFile(there, ownPrefix() + "busy"); // put there now
+	const std::string today = mark ? mark->modified : std::string();
 	std::vector<bool> own; // whether the console has its own
 	for(const Placement &file : files)
 		own.push_back(!isGone(remote, folder, nameOf(file.remote), there));
@@ -1163,8 +1165,6 @@ bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, con
 			logWarning("Saves: " + aside + " could not be deleted: " + why);
 			break;
 		}
-	if(const std::string note = ownPrefix() + "undone"; listedFile(there, note)) // the dates say it from now on
-		remote.removeFile(folder + "/" + note, &why);
 	return true;
 }
 
@@ -1833,13 +1833,29 @@ bool SaveVault::listSaves(SaveRemote &remote, const std::string &dir, std::vecto
 	if(!remote.list(dir, files, error))
 		return false;
 	std::map<std::string, const FtpEntry *> left;
-	for(const FtpEntry &file : *files)
+	const auto gather = [&](const FtpEntry *mark) {
+		bool several = false;
+		left.clear();
+		for(const FtpEntry &file : *files)
+		{
+			const Aside one = asideFrom(file.name);
+			if(file.isDirectory || one.name.empty() || !isGone(remote, dir, one.name, *files))
+				continue;
+			const std::vector<const FtpEntry *> all = asidesToPutBack(*files, one.name, isProspero(dir), mark ? mark->modified : "");
+			if(!all.empty() && (all.size() == 1 || mark))
+				left[one.name] = all.front();
+			several = several || all.size() > 1;
+		}
+		return several;
+	};
+	// Which of two devices' copies was the last one there takes the console's own date, from a mark put there now. Without it
+	// (another device is at it, or nothing can be written) neither is offered: the next look at the saves asks again.
+	std::vector<FtpEntry> now;
+	std::string why;
+	if(gather(nullptr) && alone(remote, dir, &why, [&]() { return remote.list(dir, &now, &why); }))
 	{
-		const Aside one = asideFrom(file.name);
-		if(file.isDirectory || one.name.empty() || !isGone(remote, dir, one.name, *files))
-			continue;
-		if(const std::vector<const FtpEntry *> all = asidesToPutBack(*files, one.name, isProspero(dir), date()); !all.empty())
-			left[one.name] = all.front();
+		*files = now;
+		gather(listedFile(*files, ownPrefix() + "busy"));
 	}
 	for(const auto &[name, file] : left)
 	{
@@ -1858,7 +1874,7 @@ bool SaveVault::leave(SaveRemote &remote, const std::string &path, std::string *
 	const std::string local = joinPath(joinPath(root_, ".cache"), nameOf(path));
 	ensureDir(folderOf(local));
 	const auto put = [&](size_t size) { return writeFileReplacing(local, std::string(size, 'b')) && remote.upload(local, path, why); };
-	const size_t size = 1 + static_cast<size_t>(date() % 3600);
+	const size_t size = 1 + static_cast<size_t>(std::time(nullptr) % 3600);
 	return put(size) || (remote.removeFile(path, why) && put(size)) || put(0);
 }
 
@@ -2518,7 +2534,7 @@ bool SaveVault::putOnConsole(SaveRemote &remote, const SaveInfo &save, const std
 	const std::string target = consoleSaveDir(user, save.titleId);
 	if(!placeOnConsole(remote, { { image, target + "/sdimg_" + save.dir, fileSize(image) },
 			{ key, target + "/" + save.dir + ".bin", fileSize(key) } }, save.key(),
-			[&](std::string *why) { return takeTurn(remote, target, why); }, [&]() { leaveNote(remote, target); }, date(), progress, error))
+			[&](std::string *why) { return takeTurn(remote, target, why); }, [&]() { leaveNote(remote, target); }, progress, error))
 		return false;
 
 	// Both there, and whole: a save put back in part is worse than none.
@@ -2658,7 +2674,7 @@ bool SaveVault::restorePs5(SaveRemote &remote, const SaveInfo &save, const std::
 
 	return alone(remote, target, error, [&]() {
 		if(!placeOnConsole(remote, { { image, target + "/" + name, fileSize(image) } }, save.key(),
-			   [&](std::string *why) { return takeTurn(remote, target, why); }, [&]() { leaveNote(remote, target); }, date(), progress, error))
+			   [&](std::string *why) { return takeTurn(remote, target, why); }, [&]() { leaveNote(remote, target); }, progress, error))
 			return false;
 
 		// There, and whole: a save put back in part is worse than none.

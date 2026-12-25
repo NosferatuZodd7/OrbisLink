@@ -3,7 +3,6 @@
 
 #include <chrono>
 #include <cstdint>
-#include <ctime>
 #include <functional>
 #include <map>
 #include <set>
@@ -256,7 +255,6 @@ public:
 	// Such a file back to its name, while that is still free.
 	bool putBack(SaveRemote &remote, const std::string &aside, std::string *error);
 	std::function<std::chrono::steady_clock::time_point()> now = [] { return std::chrono::steady_clock::now(); }; // the tests have their own
-	std::function<std::time_t()> date = [] { return std::time(nullptr); }; // and this one
 	// The console's users, read now: their names, and the PSIDs linked.
 	std::vector<ConsoleUser> readUsers(SaveRemote &remote, std::string *error);
 

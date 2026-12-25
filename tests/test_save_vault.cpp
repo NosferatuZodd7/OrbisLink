@@ -2788,6 +2788,7 @@ ORBISLINK_TEST(a_backup_beside_a_restore_that_is_undone_is_not_kept)
 	for(const bool closed : { false, true }) // undone at once, or with the app closed there, by the person's yes later
 		for(const bool full : { false, true })
 		{
+			const bool another = closed == full; // save of the same game
 			Fixture f;
 			BusyConsole console(f.consoleRoot);
 			SaveVault other((f.base / "other").string()), vault((f.base / "vault").string());
@@ -2796,6 +2797,9 @@ ORBISLINK_TEST(a_backup_beside_a_restore_that_is_undone_is_not_kept)
 			SaveInfo theirs = *find(saves, "SAVE0");
 			theirs.consoleMeta.clear();
 			CHECK(other.backup(console, theirs, &error)); // x and k
+			SaveInfo second = *find(saves, "SAVE1");
+			second.consoleMeta.clear();
+			CHECK(other.backup(console, second, &error));
 			console.put(image, 4096, 'c', "Dec 20 10:00");
 			console.put(key, 96, 'q', "Dec 20 10:00");
 			saves = vault.scan(console, &error);
@@ -2814,7 +2818,7 @@ ORBISLINK_TEST(a_backup_beside_a_restore_that_is_undone_is_not_kept)
 					if(!endsWith(from, mine("-part-SAVE0.bin")))
 						return false;
 					console.reads = byteAt(console.at(image), 0); // it is in its place by now, and the download begins
-					console.onlyEmpty = full;
+					console.onlyEmpty = full; // from here on
 					if(closed)
 						throw Stopped();
 					return true;
@@ -2831,6 +2835,9 @@ ORBISLINK_TEST(a_backup_beside_a_restore_that_is_undone_is_not_kept)
 					CHECK(other.putBack(console, other.asides()[0].path, &error));
 				}
 				console.refuseRename = nullptr;
+				console.onlyEmpty = false;
+				if(another) // sent next: it does not hide what was done to this one
+					CHECK(other.restore(console, second, std::string(), &error));
 			};
 			error.clear();
 			CHECK(!vault.backup(console, save, &error));
@@ -2838,14 +2845,13 @@ ORBISLINK_TEST(a_backup_beside_a_restore_that_is_undone_is_not_kept)
 			CHECK(error.find("meanwhile") != std::string::npos);
 			CHECK(vault.vaultSaves().empty());
 			CHECK(byteAt(console.at(image), 0) == 'c' && byteAt(console.at(key), 0) == 'q');
-			// By itself it goes, and the note stops nobody; the next restore that is done takes it away.
+			// By itself it goes: the note stops nobody.
 			console.meanwhile = nullptr;
 			console.reads = 0;
-			console.onlyEmpty = false;
 			CHECK(vault.backup(console, save, &error));
 			CHECK(other.restore(console, theirs, std::string(), &error));
 			for(const auto &entry : fs::directory_iterator(console.at(folder)))
-				CHECK(entry.path().filename().string()[0] != '.');
+				CHECK(entry.path().filename().string()[0] != '.' || endsWith(entry.path().string(), "-undone"));
 		}
 }
 
@@ -2955,22 +2961,30 @@ ORBISLINK_TEST(a_restore_stops_when_the_save_changed_during_its_uploads)
 // there: a restore does not say which by itself, and the app asks about the last one that was in its place.
 ORBISLINK_TEST(of_two_devices_copies_a_person_says_which_and_the_last_is_offered)
 {
-	struct { std::string ours, theirs; bool oursIsLast; int month = 11; } const cases[] = { // the PC's: December
+	struct { std::string ours, theirs; bool oursIsLast; std::string today = "Dec 25 08:15"; } const cases[] = {
 		{ "Dec 01 10:00", "Dec 20 10:00", false },
 		{ "Dec 20 10:00", "Dec 01 10:00", true },
-		{ "Dec 30 10:00", "Jan 02 10:00", false, 0 },
-		{ "Jan 02 10:00", "Dec 30 10:00", true, 0 },
+		{ "Dec 30 10:00", "Jan 02 10:00", false, "Jan 02 10:00" },
+		{ "Jan 02 10:00", "Dec 30 10:00", true, "Jan 02 10:01" },
 		{ "Jan 06 10:00", "Dec 01 10:00", false }, // a server that gives the hour of all of this year's files
 		{ "Dec 01 10:00", "Jan 06 10:00", true },
-		{ "Mar 01 10:00", "Dec 01 10:00", true, 4 },
-		{ "Dec 01 10:00", "Mar 01 10:00", false, 4 },
+		{ "Mar 01 10:00", "Dec 01 10:00", true, "May 25 08:15" },
+		{ "Dec 01 10:00", "Mar 01 10:00", false, "May 25 08:15" },
+		{ "Jan 01 10:00", "Dec 31 10:00", false, "Dec 31 23:59" },
 		{ "Dec 30 2024", "Dec 20 10:00", false },
 		{ "Dec 20 10:00", "Dec 30 2024", true },
 		{ "Mar 01 2023", "Feb 01 2024", false },
 		{ "Mar 01 2024", "Feb 01 2023", true },
+		{ "Dec 01 10:00", "Dec 27 2026", false, "Dec 27 2026" }, // the console's clock is ahead, and this PC wrote its dates so
+		{ "Dec 27 2026", "Dec 01 10:00", true, "Dec 27 2026" },
+		{ "Dec 01 2025", "Dec 20 10:00", false, "Dec 27 2026" },
+		{ "Mar 01 2024", "Feb 01 2023", true, "Dec 27 2026" },
+		{ "Dec 27 09:00", "Dec 01 10:00", true, "Dec 27 2026" }, // and of today itself, with no hour said
+		{ "Dec 20 10:00", "Dec 30 10:00", false, "Jan 05 10:00" },
 		{ "Dec 20 10:00", "Dec 20 10:00", true }, // not known: this one's
 		{ "01-03-26 08:15AM", "Dec 20 10:00", true },
 		{ "Dec 20 10:00", "", true },
+		{ "Dec 01 10:00", "Dec 20 10:00", true, "" },
 	};
 	for(const auto &one : cases)
 		for(const std::string whose : { ".orbislink-0a1b2c3d-old-", ".orbislink-old-" }) // or a version before the names said whose
@@ -2978,12 +2992,10 @@ ORBISLINK_TEST(of_two_devices_copies_a_person_says_which_and_the_last_is_offered
 			Fixture f;
 			BusyConsole console(f.consoleRoot);
 			SaveVault vault((f.base / "vault").string());
-			std::tm day {};
-			day.tm_year = 126;
-			day.tm_mon = one.month;
-			day.tm_mday = 25;
-			day.tm_hour = 12;
-			vault.date = [when = std::mktime(&day)] { return when; };
+			console.meanwhile = [&](const std::string &when, const std::string &path) {
+				if(when == "sent" && endsWith(path, "-busy"))
+					console.touch(path, one.today);
+			};
 			std::string error;
 			const std::vector<SaveInfo> saves = vault.scan(console, &error);
 			SaveInfo save = *find(saves, "SAVE0");
@@ -2997,9 +3009,14 @@ ORBISLINK_TEST(of_two_devices_copies_a_person_says_which_and_the_last_is_offered
 			CHECK(!vault.restore(console, save, std::string(), &error));
 			CHECK(error.find(last) != std::string::npos);
 			CHECK(!fs::exists(console.at(key)) && fs::exists(console.at(ours)) && fs::exists(console.at(theirs)));
-			vault.scan(console, &error);
-			CHECK_EQ(vault.asides().size(), size_t(1));
+			for(const bool takes : { false, true }) // where the console's date cannot be had, neither is offered
+			{
+				console.takesNothing = !takes;
+				CHECK(!vault.scan(console, &error).empty());
+				CHECK_EQ(vault.asides().size(), size_t(takes ? 1 : 0));
+			}
 			CHECK_EQ(vault.asides()[0].path, last);
+			CHECK(!fs::exists(console.at(folder + mine("-busy"))));
 			CHECK(vault.putBack(console, last, &error));
 			CHECK_EQ(byteAt(console.at(key), 0), one.oursIsLast ? 'o' : 't');
 			CHECK(vault.restore(console, save, std::string(), &error));

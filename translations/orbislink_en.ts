@@ -6117,23 +6117,23 @@
         <translation>The console&apos;s own file, which an earlier try had moved aside, could not be put back</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1069"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1888"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1071"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1904"/>
         <source>The console did not take the file</source>
         <translation>The console did not take the file</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1091"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1093"/>
         <source>The console did not take the file whole; its own file was left as it was</source>
         <translation>The console did not take the file whole; its own file was left as it was</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1157"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1159"/>
         <source>The console did not let the new file take the old one&apos;s place</source>
         <translation>The console did not let the new file take the old one&apos;s place</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1125"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1127"/>
         <source>The console did not let the new file take the old one&apos;s place, and part of the save was already put back: send it again</source>
         <translation>The console did not let the new file take the old one&apos;s place, and part of the save was already put back: send it again</translation>
     </message>
@@ -6148,36 +6148,36 @@
         <translation>The save was not put back, and the console&apos;s own file may still be aside. Look at the saves again, and the app asks to put it back in its place</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1885"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1901"/>
         <source>Another device is changing saves on this console, or was stopped while it did. Nothing was changed: try again once it is done, or in ten minutes</source>
         <translation>Another device is changing saves on this console, or was stopped while it did. Nothing was changed: try again once it is done, or in ten minutes</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1913"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1929"/>
         <source>It is no longer missing: nothing was changed</source>
         <translation>It is no longer missing: nothing was changed</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2396"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2830"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2983"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2412"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2846"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2999"/>
         <source>Could not write to the vault folder; the vault was left as it was</source>
         <translation>Could not write to the vault folder; the vault was left as it was</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2451"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2880"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="3029"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2467"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2896"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="3045"/>
         <source>Could not write the save&apos;s info.json to the vault folder; the vault was left as it was.</source>
         <translation>Could not write the save&apos;s info.json to the vault folder; the vault was left as it was.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2652"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2668"/>
         <source>The console&apos;s own save is not in its place, and a copy of it was left aside. Look at the saves again, let the app put that copy back, and then put back the backup.</source>
         <translation>The console&apos;s own save is not in its place, and a copy of it was left aside. Look at the saves again, let the app put that copy back, and then put back the backup.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="3113"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="3129"/>
         <source>Not a save name the vault keeps</source>
         <translation>Not a save name the vault keeps</translation>
     </message>
