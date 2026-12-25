@@ -14,6 +14,7 @@ namespace {
 
 // The queue did not take what was asked for, if it says nothing of it by then.
 constexpr std::chrono::seconds kPromised(10);
+constexpr const char *kOtherConsole = "the PC is connected to another console";
 
 const char *gameCode(GameThere there)
 {
@@ -41,8 +42,47 @@ std::string saysInstalled(const std::vector<InstalledTitle> *titles)
 		say(&text, title.version);
 		for(const InstalledPart &part : title.parts)
 			say(&text, part.kind + "/" + part.label + "/" + std::to_string(part.size));
+		for(const std::string &kind : title.unread)
+			say(&text, "?" + kind);
 	}
 	return text;
+}
+
+bool unread(const InstalledTitle &title, const std::string &kind, const std::string &label)
+{
+	return title.unread.count(kind) != 0 || title.unread.count(kind + "/" + label) != 0;
+}
+
+// What `titles` could not say of a game, as it was known before.
+std::shared_ptr<const std::vector<InstalledTitle>> filledIn(std::shared_ptr<const std::vector<InstalledTitle>> titles,
+	const std::vector<InstalledTitle> *before)
+{
+	if(!titles || !before || std::all_of(titles->begin(), titles->end(), [](const InstalledTitle &one) { return one.unread.empty(); }))
+		return titles;
+	auto filled = std::make_shared<std::vector<InstalledTitle>>(*titles);
+	for(InstalledTitle &title : *filled)
+	{
+		const auto was = std::find_if(before->begin(), before->end(), [&](const InstalledTitle &one) { return one.titleId == title.titleId; });
+		if(title.unread.empty() || was == before->end())
+			continue;
+		for(const InstalledPart &part : was->parts)
+			if(unread(title, part.kind, part.label) && std::none_of(title.parts.begin(), title.parts.end(),
+				   [&part](const InstalledPart &one) { return one.path == part.path && one.kind == part.kind && one.label == part.label; }))
+				title.parts.push_back(part);
+	}
+	return filled;
+}
+
+// Whether the console was not able to say if it has this. What was known of it
+// before says so by itself.
+bool unsure(const InstallPackage &package, const std::vector<InstalledTitle> *titles)
+{
+	return titles && std::any_of(titles->begin(), titles->end(), [&](const InstalledTitle &one) {
+		return toLower(one.titleId) == toLower(package.titleId)
+			&& ((package.kind == "addon" && unread(one, "addon", package.label))
+				// A version, when there is one, says it without the folder.
+				|| (package.kind == "update" && (package.version.empty() || one.version.empty()) && unread(one, "patch", {})));
+	});
 }
 
 std::string saysQueued(const std::vector<InstallPackage> &queued)
@@ -111,11 +151,11 @@ void PhoneLibrary::setConsole(const Console &console)
 void PhoneLibrary::setInstalled(const std::string &console, std::shared_ptr<const std::vector<InstalledTitle>> titles,
 	int64_t freeBytes)
 {
-	std::string says = saysInstalled(titles.get());
 	const std::lock_guard<std::mutex> lock(mutex_);
 	if(console != console_.id)
 		return;
-	installed_ = std::move(titles);
+	installed_ = filledIn(std::move(titles), installed_.get());
+	std::string says = saysInstalled(installed_.get());
 	freeBytes_ = freeBytes;
 	if(says != installedSays_)
 		++changes_;
@@ -320,10 +360,11 @@ std::shared_ptr<const Json> PhoneLibrary::made() const
 			if(coming != queued.end())
 				target.queued = coming->second;
 			// Without its game is for the page to say, with the whole of the game in sight.
-			const Refusal refusal = refusalOf(packageOf(*shared->second), target);
-			const bool arriving = refusal == Refusal::Queued && refusalOf(packageOf(*shared->second), waiting) != Refusal::Queued;
+			const InstallPackage package = packageOf(*shared->second);
+			const Refusal refusal = refusalOf(package, target);
+			const bool arriving = refusal == Refusal::Queued && refusalOf(package, waiting) != Refusal::Queued;
 			item.set("refusal", Json::fromString(refusal == Refusal::NoGame ? "" : arriving ? "arriving" : refusalCode(refusal)));
-			item.set("game", Json::fromString(gameCode(gameThere(shared->second->titleId, target))));
+			item.set("game", Json::fromString(gameCode(refusal != Refusal::Installed && unsure(package, target.installed) ? GameThere::Unknown : gameThere(package.titleId, target))));
 		}
 		marked.push(item);
 	}
@@ -349,9 +390,14 @@ Json PhoneLibrary::summary() const
 	return value;
 }
 
-PhoneLibrary::Taken PhoneLibrary::takeLocked(const std::vector<InstallPackage> &packages)
+PhoneLibrary::Taken PhoneLibrary::takeLocked(const std::string &console, const std::vector<InstallPackage> &packages, bool all)
 {
 	Taken taken;
+	if(!console_.id.empty() && console != console_.id)
+	{
+		taken.error = kOtherConsole;
+		return taken;
+	}
 	if(console_.id.empty() || !console_.on)
 	{
 		taken.error = "The console is off or not on the network.";
@@ -359,6 +405,12 @@ PhoneLibrary::Taken PhoneLibrary::takeLocked(const std::vector<InstallPackage> &
 	}
 	const InstallPlan plan = whatGoes(packages, target());
 	taken.error = refusalText(plan.nothing);
+	if(all && taken.error.empty())
+		if(const auto kept = std::find_if(plan.each.begin(), plan.each.end(), [](Refusal one) { return one != Refusal::None; });
+			kept != plan.each.end())
+			taken.error = refusalText(*kept);
+	if(!taken.error.empty())
+		return taken;
 	taken.goes = plan.goes;
 	for(const size_t place : plan.goes)
 		coming_.push_back({ packages[place], std::chrono::steady_clock::now() + kPromised, false });
@@ -367,10 +419,16 @@ PhoneLibrary::Taken PhoneLibrary::takeLocked(const std::vector<InstallPackage> &
 	return taken;
 }
 
-PhoneLibrary::Taken PhoneLibrary::take(const std::vector<InstallPackage> &packages)
+std::string PhoneLibrary::elsewhere(const std::string &console) const
 {
 	const std::lock_guard<std::mutex> lock(mutex_);
-	return takeLocked(packages);
+	return console == console_.id ? "" : kOtherConsole;
+}
+
+PhoneLibrary::Taken PhoneLibrary::take(const std::string &console, const std::vector<InstallPackage> &packages, bool all)
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	return takeLocked(console, packages, all);
 }
 
 PhoneLibrary::Order PhoneLibrary::order(const std::string &console, const std::vector<std::string> &ids)
@@ -394,17 +452,17 @@ PhoneLibrary::Order PhoneLibrary::order(const std::string &console, const std::v
 	if(console_.id.empty() || console != console_.id)
 	{
 		order.unknown = true;
-		order.error = "the PC is connected to another console";
+		order.error = kOtherConsole;
 		return order;
 	}
-	const Taken taken = takeLocked(packages);
+	const Taken taken = takeLocked(console, packages);
 	order.error = taken.error;
 	for(const size_t place : taken.goes)
 		order.goes.push_back(asked[place]);
 	return order;
 }
 
-std::vector<std::string> PhoneLibrary::retry(const std::vector<std::string> &jobIds, std::string *error)
+std::vector<std::string> PhoneLibrary::retry(const std::string &console, const std::vector<std::string> &jobIds, std::string *error)
 {
 	const std::lock_guard<std::mutex> lock(mutex_);
 	std::vector<InstallPackage> packages;
@@ -417,7 +475,7 @@ std::vector<std::string> PhoneLibrary::retry(const std::vector<std::string> &job
 		ids.push_back(id);
 		packages.push_back(job->second.package);
 	}
-	const Taken taken = takeLocked(packages);
+	const Taken taken = takeLocked(console, packages);
 	*error = taken.error;
 	for(const size_t place : taken.goes)
 		goes.push_back(ids[place]);
@@ -429,7 +487,8 @@ std::pair<std::string, std::string> PhoneLibrary::stands(const InstallPackage &p
 	const std::lock_guard<std::mutex> lock(mutex_);
 	const InstallTarget now = target();
 	const Refusal refusal = refusalOf(package, now);
-	return { refusal == Refusal::NoGame ? "" : refusalCode(refusal), gameCode(gameThere(package.titleId, now)) };
+	return { refusal == Refusal::NoGame ? "" : refusalCode(refusal),
+		gameCode(refusal != Refusal::Installed && unsure(package, now.installed) ? GameThere::Unknown : gameThere(package.titleId, now)) };
 }
 
 PhoneLibrary::Face PhoneLibrary::face(const std::string &titleId) const

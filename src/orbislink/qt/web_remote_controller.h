@@ -48,6 +48,8 @@ class WebRemoteController : public QObject
 	Q_PROPERTY(int deviceCount READ deviceCount NOTIFY devicesChanged)
 	Q_PROPERTY(QString incomingDirectory READ incomingDirectory NOTIFY changed)
 	Q_PROPERTY(int maxUploadGiB READ maxUploadGiB NOTIFY changed)
+	// Whether paired phones see and install, or only look at the queue's state.
+	Q_PROPERTY(bool libraryAllowed READ libraryAllowed WRITE setLibraryAllowed NOTIFY changed)
 	// The folders of this PC the phones see, chosen one by one.
 	Q_PROPERTY(QStringList sharedFolders READ sharedFolders NOTIFY changed)
 	Q_PROPERTY(QString error READ error NOTIFY changed)
@@ -63,6 +65,7 @@ public:
 	int deviceCount() const { return deviceCount_; }
 	QString incomingDirectory() const;
 	int maxUploadGiB() const;
+	bool libraryAllowed() const;
 	QStringList sharedFolders() const;
 	QString error() const { return error_; }
 
@@ -72,6 +75,7 @@ public:
 	Q_INVOKABLE void disconnectDevices();
 	Q_INVOKABLE void setIncomingDirectory(const QString &path);
 	Q_INVOKABLE void setMaxUploadGiB(int gib);
+	void setLibraryAllowed(bool on);
 	Q_INVOKABLE void openIncomingFolder() const;
 	Q_INVOKABLE void addSharedFolder(const QString &path);
 	// Out of the list only: nothing in it is touched.
@@ -84,6 +88,9 @@ signals:
 private:
 	void restart();
 	void refreshSnapshot();
+	void followSettings();
+	std::string consoleId() const; // the one in use, as the phones are told
+	bool stillOn(const std::string &console) const;
 	std::string chooseBindAddress() const;
 	Json snapshot() const;
 	// What the phones see of the library, told how things are now; then the
@@ -98,12 +105,14 @@ private:
 	AppController *app_;
 	GamesController *games_;
 	LibraryController *library_;
-	// Shared: a cover may still be read from the disk after this object is gone.
+	// Shared: a file may still be read from the disk after this object is gone.
 	struct Shared
 	{
 		explicit Shared(library::SharedFolders::DiscReader discs) : folders(std::move(discs)) {}
 		library::SharedFolders folders;
 		library::PhoneLibrary library { folders };
+		std::atomic<bool> ftpAvailable { false };
+		std::atomic<bool> installsCopies { false }; // the queue installs what it sends over FTP
 	};
 	std::shared_ptr<Shared> shared_;
 	// One thread for both readings, each only when asked for.
@@ -125,6 +134,7 @@ private:
 	bool consoleOn_ = false;
 	bool looking_ = false;
 	bool reading_ = false;
+	bool scanSoon_ = false; // the folders are others, or a phone has come back
 	bool readSoon_ = false; // something may have changed on the console
 	qint64 readWaitMs_ = 0; // before it is read again for that
 	std::string idSalt_;
@@ -137,7 +147,6 @@ private:
 	mutable std::mutex snapshotMutex_;
 	Json snapshot_;
 	std::set<std::string> installs_; // the jobs of the queue that install something
-	std::atomic<bool> ftpAvailable_ { false };
 };
 
 } // namespace orbislink

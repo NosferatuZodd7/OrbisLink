@@ -9,6 +9,7 @@
 #include "orbislink/update/sha256.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <deque>
 #include <exception>
 #include <filesystem>
@@ -32,6 +33,16 @@ namespace {
 
 // How deep a chosen folder is looked in.
 constexpr int kMaxDepth = 4;
+
+fs::path homeFolder()
+{
+#ifdef _WIN32
+	const wchar_t *home = _wgetenv(L"USERPROFILE");
+#else
+	const char *home = std::getenv("HOME");
+#endif
+	return home ? fs::path(home).lexically_normal() : fs::path();
+}
 
 const char *const kNotShared = "This is no longer shared.";
 const char *const kGone = "The file is no longer in its folder.";
@@ -503,7 +514,10 @@ void SharedFolders::relist()
 			fs::path path = fs::u8path(folder);
 			if(!path.has_filename()) // it ends in a slash
 				path = path.parent_path();
-			name = path.filename().u8string();
+			// The folder of a person of this PC has that person's name.
+			const std::string in = toLower(path.parent_path().filename().u8string());
+			if(in != "users" && in != "home" && path.lexically_normal() != homeFolder())
+				name = path.filename().u8string();
 		}
 		catch(const std::exception &)
 		{

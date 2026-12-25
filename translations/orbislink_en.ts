@@ -9684,6 +9684,14 @@
         <translation>Verbose log (debug)</translation>
     </message>
     <message>
+        <source>See and install</source>
+        <translation>See and install</translation>
+    </message>
+    <message>
+        <source>What paired phones may do. When off, they see only whether the console is on.</source>
+        <translation>What paired phones may do. When off, they see only whether the console is on.</translation>
+    </message>
+    <message>
         <source>Folders the phone sees</source>
         <translation>Folders the phone sees</translation>
     </message>

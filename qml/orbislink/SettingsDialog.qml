@@ -941,6 +941,18 @@ Dialog {
                                 }
                             }
                             SettingRow {
+                                label: qsTr("See and install")
+                                description: qsTr("What paired phones may do. When off, they see only whether the console is on.")
+                                controlWidth: 0
+                                StyledCheck {
+                                    Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                    checked: phoneGroup.ready && webRemote.libraryAllowed
+                                    enabled: phoneGroup.ready
+                                    Accessible.name: qsTr("See and install")
+                                    onToggled: webRemote.libraryAllowed = checked
+                                }
+                            }
+                            SettingRow {
                                 label: qsTr("Folders the phone sees")
                                 description: phoneGroup.ready && webRemote.sharedFolders.length > 0
                                     ? qsTr("The packages and the PS1 and PS2 discs in them, ready to install from the phone.")

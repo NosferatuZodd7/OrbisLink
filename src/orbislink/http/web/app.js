@@ -1123,7 +1123,7 @@
 		box.replaceChildren(...(stopped ? [] : [
 			waiting.length && (held || now.active) && deedButton(held ? 'resume' : 'pause', say(held ? 'resume' : 'pause'), () => order({ action: held ? 'resume' : 'pause', console: one.console }), false, drawn && ($('job').sign || '')),
 			waiting.length && deedButton('cancel', say('cancel'), () => { sure = true; drawJob(); }, false, drawn && 'cancel'),
-			!waiting.length && bad.length && deedButton('retry', say('retry'), () => { $('job').close(); order({ action: 'retry', ids: bad.map((t) => t.id) }); })].filter(Boolean)));
+			!waiting.length && bad.length && deedButton('retry', say('retry'), () => { $('job').close(); order({ action: 'retry', console: one.console || unit().id, ids: bad.map((t) => t.id) }); })].filter(Boolean)));
 		box.hidden = !box.children.length; $('job').sign = held ? 'resume' : 'pause';
 	}
 	// The queue moved under an open sheet: the same game is found again, or the sheet goes.

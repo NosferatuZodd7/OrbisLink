@@ -5,6 +5,7 @@
 // moment, also while the server says nothing.
 #include "fake_ftp_server.h"
 #include "orbislink/ftp/ftp_client.h"
+#include "orbislink/library/installed_titles.h"
 #include "orbislink/library/shelf.h"
 #include "test_support.h"
 
@@ -92,6 +93,42 @@ ORBISLINK_TEST(a_stopped_client_does_not_wait_for_a_silent_server)
 	over.store(true);
 	CHECK(!result.ok && result.cancelled && !next.ok && next.cancelled);
 	CHECK(took < std::chrono::seconds(5));
+}
+
+ORBISLINK_TEST(a_folder_of_one_game_that_is_refused_is_said_to_be_unread)
+{
+	Rig rig;
+	for(const char *folder : { "/user/app/CUSA00002", "/user/addcont/CUSA00001/EXTRA1", "/user/addcont/CUSA00002/EXTRA2", "/user/patch/CUSA00001" })
+		rig.server.makeFolder(folder);
+	rig.server.putFile("/user/app/CUSA00001/app.pkg", "xxxx");
+	rig.server.putFile("/user/app/CUSA00002/app.pkg", "xxxx");
+	rig.server.putFile("/user/addcont/CUSA00001/EXTRA1/ac.pkg", "xx");
+	rig.server.putFile("/user/addcont/CUSA00002/EXTRA2/ac.pkg", "xx");
+	std::string at, refused;
+	rig.faults.instead = [&](const std::string &line) -> std::string {
+		if(line.rfind("USER", 0) == 0)
+			at.clear(); // another connection
+		if(line.rfind("CWD ", 0) == 0)
+			at = line[4] == '/' ? line.substr(4) : at + "/" + line.substr(4);
+		while(!at.empty() && at.back() == '/')
+			at.pop_back();
+		return lists(line) && at == refused ? "550 Permission denied" : "";
+	};
+	rig.server.setFaults(rig.faults);
+	for(const char *folder : { "none", "/user/addcont/CUSA00001", "/user/addcont/CUSA00001/EXTRA1", "/user/patch/CUSA00001" })
+	{
+		refused = folder;
+		FtpClient ftp(rig.config());
+		FtpSource source(ftp);
+		const std::vector<InstalledTitle> titles = readInstalled(source);
+		CHECK_EQ(titles.size(), size_t(2));
+		CHECK(!source.lost());
+		const std::string dir = "/user/addcont/CUSA00001";
+		CHECK(titles[0].unread == (refused == "none" ? std::set<std::string>()
+				: std::set<std::string> { refused == dir ? "addon" : refused == dir + "/EXTRA1" ? "addon/EXTRA1" : "patch" }));
+		CHECK_EQ(titles[0].parts.size(), size_t(refused == "none" || refused == "/user/patch/CUSA00001" ? 2 : 1));
+		CHECK(titles[1].unread.empty() && titles[1].parts.size() == 2);
+	}
 }
 
 TEST_MAIN()

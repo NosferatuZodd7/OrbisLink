@@ -3,9 +3,9 @@
 #include "orbislink/common/util.h"
 #include "orbislink/http/web_remote_server.h"
 #include "orbislink/library/shared_folders.h"
-#include "orbislink/net/socket_compat.h"
 #include "orbislink/settings/settings_store.h"
 #include "orbislink/update/sha256.h"
+#include "raw_http.h"
 #include "test_support.h"
 
 #include <algorithm>
@@ -24,65 +24,10 @@
 #include <vector>
 
 using namespace orbislink;
+using namespace orbislink::test;
 namespace fs = std::filesystem;
 
 namespace {
-
-struct RawResponse
-{
-	int status = 0;
-	std::string headers;
-	std::string body;
-	bool closed = false;
-
-	std::string header(const std::string &name) const
-	{
-		const std::string needle = toLower(name) + ":";
-		std::istringstream stream(headers);
-		std::string line;
-		while(std::getline(stream, line))
-		{
-			if(!line.empty() && line.back() == '\r')
-				line.pop_back();
-			if(startsWith(toLower(line), needle))
-				return trim(line.substr(needle.size()));
-		}
-		return std::string();
-	}
-	Json json() const { return Json::parse(body); }
-};
-
-void setReceiveTimeout(socket_t sock, int ms)
-{
-#ifdef _WIN32
-	DWORD value = static_cast<DWORD>(ms);
-	setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char *>(&value), sizeof(value));
-#else
-	struct timeval value {};
-	value.tv_sec = ms / 1000;
-	value.tv_usec = (ms % 1000) * 1000;
-	setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char *>(&value), sizeof(value));
-#endif
-}
-
-socket_t connectTo(uint16_t port)
-{
-	initSocketsOnce();
-	socket_t sock = socket(AF_INET, SOCK_STREAM, 0);
-	if(sock == ORBISLINK_INVALID_SOCKET)
-		throw std::runtime_error("socket");
-	struct sockaddr_in addr {};
-	addr.sin_family = AF_INET;
-	addr.sin_port = htons(port);
-	inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
-	if(connect(sock, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0)
-	{
-		closeSocketHandle(sock);
-		throw std::runtime_error("connect");
-	}
-	setReceiveTimeout(sock, 10000);
-	return sock;
-}
 
 // A connection from another loopback address (127.0.0.2…), to stand for a
 // second device. Invalid where the system does not route the whole of
@@ -108,54 +53,6 @@ socket_t connectFrom(uint16_t port, const std::string &source)
 	}
 	setReceiveTimeout(sock, 10000);
 	return sock;
-}
-
-bool sendRaw(socket_t sock, const std::string &data)
-{
-	size_t sent = 0;
-	while(sent < data.size())
-	{
-		const int n = static_cast<int>(send(sock, data.data() + sent, static_cast<int>(data.size() - sent), 0));
-		if(n <= 0)
-			return false;
-		sent += static_cast<size_t>(n);
-	}
-	return true;
-}
-
-RawResponse readResponse(socket_t sock)
-{
-	RawResponse response;
-	std::string raw;
-	char buffer[4096];
-	for(;;)
-	{
-		const int received = static_cast<int>(recv(sock, buffer, sizeof(buffer), 0));
-		if(received <= 0)
-		{
-			response.closed = received == 0;
-			break;
-		}
-		raw.append(buffer, static_cast<size_t>(received));
-	}
-	const size_t split = raw.find("\r\n\r\n");
-	if(split == std::string::npos)
-		return response;
-	response.headers = raw.substr(0, split);
-	response.body = raw.substr(split + 4);
-	const size_t firstSpace = response.headers.find(' ');
-	if(firstSpace != std::string::npos)
-		response.status = std::atoi(response.headers.c_str() + firstSpace + 1);
-	return response;
-}
-
-RawResponse rawRequest(uint16_t port, const std::string &request)
-{
-	socket_t sock = connectTo(port);
-	sendRaw(sock, request);
-	RawResponse response = readResponse(sock);
-	closeSocketHandle(sock);
-	return response;
 }
 
 // Sends `size` bytes of body and stops at the first that is not taken; how
@@ -239,20 +136,23 @@ struct Fixture
 			value.set("consoleName", Json::fromString("Test PS4"));
 			return value;
 		};
-		backend.queueAction = [this](const std::string &action, const std::vector<std::string> &ids, std::string *) {
+		backend.queueAction = [this](const std::string &action, const std::vector<std::string> &ids,
+								  const std::string &console, std::string *) {
 			std::lock_guard<std::mutex> guard(lock);
-			std::string text = action + ":";
+			std::string text = (console.empty() ? "" : console + " ") + action + ":";
 			for(const std::string &id : ids)
 				text += (text.back() == ':' ? "" : ",") + id;
 			actions.push_back(text);
 			return true;
 		};
-		backend.send = [this](const std::vector<std::string> &paths, bool install, const std::string &directory,
-						   std::string *) {
-			std::lock_guard<std::mutex> guard(lock);
-			for(const std::string &path : paths)
-				sent.push_back(std::string(install ? "install:" : "ftp:") + directory + ":" + path);
-			return true;
+		backend.send = [this](const std::string &console, const std::vector<std::string> &paths, bool install,
+						   const std::string &directory) {
+			using Answer = WebRemoteServer::LibraryAnswer;
+			return Answer { Answer::Result::Accepted, "", "", -1, [=]() {
+				std::lock_guard<std::mutex> guard(lock);
+				for(const std::string &path : paths)
+					sent.push_back(console + (install ? " install:" : " ftp:") + directory + ":" + path);
+			} };
 		};
 		server.setBackend(backend);
 		server.setAssets({ { "/", { "text/html; charset=utf-8", "<!doctype html><title>t</title>" } } });
@@ -836,20 +736,22 @@ ORBISLINK_TEST(folder_upload_keeps_its_tree)
 	// Sent on with the app's flows: by id, never by a path from the phone.
 	const std::string id = first["id"].toString();
 	const std::string other = state["uploads"].at(0)["id"].toString();
-	CHECK_EQ(fixture.post("/api/send", "{\"ids\":[\"" + id + "\"],\"target\":\"ftp\",\"directory\":\"/data/homebrew/\"}")
+	CHECK_EQ(fixture.post("/api/send", "{\"console\":\"3f9a1c07\",\"ids\":[\"" + id + "\"],\"target\":\"ftp\",\"directory\":\"/data/homebrew/\"}")
 				 .status,
 		202);
-	CHECK_EQ(fixture.post("/api/send", "{\"ids\":[\"" + id + "\"],\"target\":\"install\"}").status, 202);
-	CHECK_EQ(fixture.post("/api/send", "{\"ids\":[\"" + other + "\"],\"target\":\"install\"}").status, 400);
-	CHECK_EQ(fixture.post("/api/send", "{\"ids\":[\"" + id + "\"],\"target\":\"ftp\",\"directory\":\"/data/../etc\"}")
+	CHECK_EQ(fixture.post("/api/send", "{\"console\":\"3f9a1c07\",\"ids\":[\"" + id + "\"],\"target\":\"install\"}").status, 202);
+	CHECK_EQ(fixture.post("/api/send", "{\"console\":\"3f9a1c07\",\"ids\":[\"" + other + "\"],\"target\":\"install\"}").status, 400);
+	CHECK_EQ(fixture.post("/api/send", "{\"console\":\"3f9a1c07\",\"ids\":[\"" + id + "\"],\"target\":\"ftp\",\"directory\":\"/data/../etc\"}")
 				 .status,
 		400);
-	CHECK_EQ(fixture.post("/api/send", "{\"ids\":[\"nope\"],\"target\":\"ftp\"}").status, 404);
-	CHECK_EQ(fixture.post("/api/send", "{\"ids\":[\"" + id + "\"],\"target\":\"delete\"}").status, 400);
+	CHECK_EQ(fixture.post("/api/send", "{\"console\":\"3f9a1c07\",\"ids\":[\"nope\"],\"target\":\"ftp\"}").status, 404);
+	CHECK_EQ(fixture.post("/api/send", "{\"console\":\"3f9a1c07\",\"ids\":[\"" + id + "\"],\"target\":\"delete\"}").status, 400);
+	for(const char *console : { "", "\"console\":\"\",", "\"console\":\"192.0.2.10\",", "\"console\":7," })
+		CHECK_EQ(fixture.post("/api/send", std::string("{") + console + "\"ids\":[\"" + id + "\"],\"target\":\"install\"}").status, 400);
 	CHECK_EQ(fixture.sent.size(), size_t(2));
 	const std::string folderPath = (fs::u8path(fixture.incoming) / "Homebrew").u8string();
-	CHECK_EQ(fixture.sent[0], "ftp:/data/homebrew/:" + folderPath);
-	CHECK_EQ(fixture.sent[1], "install::" + folderPath);
+	CHECK_EQ(fixture.sent[0], "3f9a1c07 ftp:/data/homebrew/:" + folderPath);
+	CHECK_EQ(fixture.sent[1], "3f9a1c07 install::" + folderPath);
 }
 
 ORBISLINK_TEST(malformed_requests_are_refused)
@@ -1620,7 +1522,7 @@ struct LibraryFixture : Fixture
 	std::atomic<int> installs { 0 };
 	std::string lastConsole;
 	std::vector<std::string> lastItems;
-	std::function<Answer()> answer = []() { return Answer { Answer::Result::Accepted, "", "", -1 }; };
+	std::function<Answer()> answer = []() { return Answer { Answer::Result::Accepted, "", "", -1, {} }; };
 
 	explicit LibraryFixture(const std::string &name, WebRemoteServer::Config config = WebRemoteServer::Config())
 		: Fixture(name, config)
@@ -1679,7 +1581,7 @@ ORBISLINK_TEST(the_library_lists_and_installs_on_the_console_it_is_told)
 	response = fixture.install(R"({"console":"3f9a1c07","items":["c3"]})");
 	CHECK_EQ(response.status, 404);
 	CHECK(!response.json()["error"].toString().empty());
-	fixture.answer = []() { return Answer { Answer::Result::Question, "other", "Another device is installing it.", -1 }; };
+	fixture.answer = []() { return Answer { Answer::Result::Question, "other", "Another device is installing it.", -1, {} }; };
 	response = fixture.install(R"({"console":"3f9a1c07","items":["c3"]})");
 	CHECK_EQ(response.status, 409);
 	CHECK_EQ(response.json()["code"].toString(), std::string("other"));
@@ -1690,7 +1592,7 @@ ORBISLINK_TEST(the_library_lists_and_installs_on_the_console_it_is_told)
 	CHECK_EQ(response.status, 500);
 	CHECK(response.body.find("secret") == std::string::npos);
 	// None of the refused is remembered: asked again, it goes through.
-	fixture.answer = []() { return Answer { Answer::Result::Accepted, "", "", -1 }; };
+	fixture.answer = []() { return Answer { Answer::Result::Accepted, "", "", -1, {} }; };
 	CHECK_EQ(fixture.install(R"({"console":"3f9a1c07","items":["c3"]})").status, 202);
 	CHECK_EQ(fixture.installs.load(), 7);
 }
@@ -1783,6 +1685,119 @@ ORBISLINK_TEST(a_permission_counts_from_the_next_request)
 	CHECK_EQ(without.post("/api/library/install", kInstall).status, 409);
 	without.server.setPermissions({});
 	CHECK_EQ(without.post("/api/library/install", kInstall).status, 403);
+}
+
+// A phone that sends the head of a request, and its body only after `meanwhile`.
+int slowPost(const Fixture &fixture, const std::string &path, const std::string &json, const std::function<void()> &meanwhile)
+{
+	const socket_t sock = connectTo(fixture.server.port());
+	sendRaw(sock, "POST " + path + " HTTP/1.1\r\nHost: " + fixture.host() + "\r\n" + fixture.authHeaders()
+			+ "Content-Type: application/json\r\nContent-Length: " + std::to_string(json.size()) + "\r\n\r\n");
+	std::this_thread::sleep_for(std::chrono::milliseconds(200));
+	meanwhile();
+	sendRaw(sock, json);
+	const int status = readResponse(sock).status;
+	closeSocketHandle(sock);
+	return status;
+}
+
+ORBISLINK_TEST(what_is_no_longer_allowed_when_the_body_ends_is_refused)
+{
+	for(const bool removed : { false, true })
+	{
+		Fixture fixture(removed ? "slowremoved" : "slowoff");
+		LibraryFixture library(removed ? "slowlibraryremoved" : "slowlibraryoff");
+		fixture.pair();
+		CHECK_EQ(fixture.upload("a.pkg", "abc").status, 201);
+		const std::string send = R"({"console":"3f9a1c07","target":"install","ids":[")" + fixture.server.uploads()[0].id + R"("]})";
+		const auto during = [removed](Fixture &one, const std::string &path, const std::string &json) {
+			const int status = slowPost(one, path, json, [&]() {
+				removed ? one.server.revokeAllSessions() : one.server.setPermissions({});
+			});
+			if(removed)
+				one.pair();
+			one.server.setPermissions({ WebRemoteServer::Permission::Library });
+			return status;
+		};
+		const int no = removed ? 401 : 403;
+		CHECK_EQ(during(fixture, "/api/send", send), no);
+		CHECK_EQ(during(fixture, "/api/queue", R"({"action":"cancel","id":"t1"})"), no);
+		CHECK_EQ(during(library, "/api/library/install", kInstall), no);
+		CHECK(fixture.sent.empty() && fixture.actions.empty());
+		CHECK_EQ(library.installs.load(), 0);
+		// As slow, and allowed.
+		CHECK_EQ(slowPost(fixture, "/api/send", send, []() {}), 202);
+	}
+}
+
+ORBISLINK_TEST(an_upload_that_ends_when_it_is_no_longer_allowed_is_not_kept)
+{
+	Fixture fixture("uploadlast");
+	fixture.pair();
+	const socket_t sock = connectTo(fixture.server.port());
+	sendRaw(sock, "POST /api/upload?path=a.bin HTTP/1.1\r\nHost: " + fixture.host() + "\r\n" + fixture.authHeaders()
+			+ "Content-Type: application/octet-stream\r\nContent-Length: 6\r\n\r\nabc");
+	std::this_thread::sleep_for(std::chrono::milliseconds(200));
+	fixture.server.setPermissions({});
+	sendRaw(sock, "def"); // before the next look at what is allowed
+	CHECK_EQ(readResponse(sock).status, 403);
+	closeSocketHandle(sock);
+	CHECK(fixture.filesOnDisk().empty() && fixture.server.uploads().empty());
+}
+
+ORBISLINK_TEST(a_retry_says_on_which_console)
+{
+	Fixture fixture("retry");
+	fixture.pair();
+	CHECK_EQ(fixture.post("/api/queue", R"({"action":"retry","ids":["t1"]})").status, 400);
+	CHECK_EQ(fixture.post("/api/queue", R"({"action":"retry","ids":["t1"],"console":"192.0.2.10"})").status, 400);
+	CHECK_EQ(fixture.post("/api/queue", R"({"action":"retry","ids":["t1"],"console":"3f9a1c07"})").status, 202);
+	CHECK_EQ(fixture.post("/api/queue", R"({"action":"cancel","ids":["t1"]})").status, 202);
+	CHECK(fixture.actions == (std::vector<std::string> { "3f9a1c07 retry:t1", "cancel:t1" }));
+}
+
+ORBISLINK_TEST(a_disk_that_does_not_answer_holds_neither_the_close_nor_what_is_allowed)
+{
+	using Answer = LibraryFixture::Answer;
+	std::atomic<int> sent { 0 };
+	std::promise<void> disk;
+	const std::shared_future<void> answers = disk.get_future().share();
+	const auto look = [answers, &sent]() {
+		answers.wait();
+		return Answer { Answer::Result::Accepted, "", "", 1, [&sent]() { ++sent; } };
+	};
+	Fixture closing("diskclose"), off("diskoff");
+	for(Fixture *one : { &closing, &off })
+	{
+		WebRemoteServer::Backend backend;
+		backend.installShared = [look](const std::string &, const std::vector<std::string> &) { return look(); };
+		backend.send = [look](const std::string &, const std::vector<std::string> &, bool, const std::string &) { return look(); };
+		one->server.setBackend(backend);
+		one->pair();
+		CHECK_EQ(one->upload("a.pkg", "abc").status, 201);
+	}
+	const auto ask = [](Fixture &one, bool sendIt) {
+		const std::string id = one.server.uploads()[0].id;
+		return std::async(std::launch::async, [&one, sendIt, id]() {
+			return sendIt ? one.post("/api/send", R"({"console":"3f9a1c07","target":"install","ids":[")" + id + R"("]})").status
+						  : one.post("/api/library/install", kInstall).status;
+		});
+	};
+	auto first = ask(closing, false), firstSent = ask(closing, true), second = ask(off, false), secondSent = ask(off, true);
+	std::this_thread::sleep_for(std::chrono::milliseconds(300));
+	const auto started = std::chrono::steady_clock::now();
+	closing.server.stop();
+	CHECK(millisSince(started) < 2000);
+	first.wait();
+	firstSent.wait();
+	// Turned off while the disk was awaited: nothing is sent when it answers.
+	off.server.setPermissions({});
+	disk.set_value();
+	CHECK_EQ(second.get(), 403);
+	CHECK_EQ(secondSent.get(), 403);
+	off.server.setPermissions({ WebRemoteServer::Permission::Library });
+	CHECK_EQ(off.post("/api/library/install", kInstall).status, 202);
+	CHECK_EQ(sent.load(), 1);
 }
 
 // The real folders behind the server: what a phone gets of a picture.

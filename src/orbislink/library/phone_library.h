@@ -43,7 +43,7 @@ public:
 	void setConsole(const Console &console);
 	// What that console has, as last read, and its free space (-1: not known);
 	// null when it could not be read whole. Left alone when it is no longer the
-	// console in use.
+	// console in use. Of a game with a folder that did not list, what was known stays.
 	void setInstalled(const std::string &console, std::shared_ptr<const std::vector<InstalledTitle>> titles,
 		int64_t freeBytes = -1);
 
@@ -88,14 +88,18 @@ public:
 	Order order(const std::string &console, const std::vector<std::string> &ids);
 	// The same for things that are not of the list (received from a phone): the
 	// places in `packages` of what goes, in the order that installs.
+	// Empty when that is the console in use, on or not; else what to say.
+	std::string elsewhere(const std::string &console) const;
+	// With `all`, everything goes or nothing does; none at all may be asked for, to
+	// know only that this is the console and that it is on.
 	struct Taken
 	{
 		std::string error; // empty when something goes
 		std::vector<size_t> goes;
 	};
-	Taken take(const std::vector<InstallPackage> &packages);
+	Taken take(const std::string &console, const std::vector<InstallPackage> &packages, bool all = false);
 	// The failed jobs of these that may be tried again, in the order that installs.
-	std::vector<std::string> retry(const std::vector<std::string> &jobIds, std::string *error);
+	std::vector<std::string> retry(const std::string &console, const std::vector<std::string> &jobIds, std::string *error);
 	// How a thing stands on the console: refusalCode() and the game's, as in listing().
 	std::pair<std::string, std::string> stands(const InstallPackage &package) const;
 	// What is left of the free space once all that is queued is there; -1 when not known.
@@ -111,7 +115,7 @@ public:
 
 private:
 	InstallTarget target() const; // with mutex_ held; it points into installed_
-	Taken takeLocked(const std::vector<InstallPackage> &packages);
+	Taken takeLocked(const std::string &console, const std::vector<InstallPackage> &packages, bool all = false);
 	std::shared_ptr<const Json> made() const;
 	std::string rev(const std::string &folders) const; // with mutex_ held
 

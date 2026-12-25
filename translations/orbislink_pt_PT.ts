@@ -9684,6 +9684,14 @@
         <translation>Registo detalhado (debug)</translation>
     </message>
     <message>
+        <source>See and install</source>
+        <translation>Ver e instalar</translation>
+    </message>
+    <message>
+        <source>What paired phones may do. When off, they see only whether the console is on.</source>
+        <translation>O que os telemóveis emparelhados podem fazer. Desligado, só veem se a consola está ligada.</translation>
+    </message>
+    <message>
         <source>Folders the phone sees</source>
         <translation>Pastas que o telemóvel vê</translation>
     </message>

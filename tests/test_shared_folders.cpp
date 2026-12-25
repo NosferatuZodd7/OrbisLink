@@ -797,4 +797,24 @@ ORBISLINK_TEST(asked_from_other_threads_during_scans)
 	CHECK_EQ(shared.items().size(), size_t(8));
 }
 
+ORBISLINK_TEST(the_folder_of_a_person_is_not_named)
+{
+	SharedFolders shared({}, 2);
+	shared.setFolders({ "/nowhere/Users/someone", "/nowhere/home/someone/", "/nowhere/home/someone/Games" });
+	shared.scan();
+	const std::string listing = shared.listing().dump();
+	CHECK(listing.find("someone") == std::string::npos);
+	CHECK(listing.find("Games") != std::string::npos);
+	CHECK_EQ(shared.listing()["notWhole"].size(), size_t(3));
+#ifndef _WIN32
+	const char *was = std::getenv("HOME");
+	const std::string before = was ? was : "";
+	setenv("HOME", "/nowhere/people/someone", 1);
+	shared.setFolders({ "/nowhere/people/someone/" });
+	shared.scan();
+	CHECK(shared.listing().dump().find("someone") == std::string::npos);
+	was ? setenv("HOME", before.c_str(), 1) : unsetenv("HOME");
+#endif
+}
+
 TEST_MAIN()

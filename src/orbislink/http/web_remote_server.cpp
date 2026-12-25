@@ -45,6 +45,7 @@ constexpr int kCoverWaitMs = 3000;
 // A drive that was asleep takes some seconds to start turning.
 constexpr int kCoverReadMs = 8000;
 constexpr const char *kLibraryOff = "seeing and installing files is turned off in OrbisLink";
+constexpr const char *kWhichConsole = "which console is missing or malformed";
 // The same install asked for again this soon after it was accepted is a second tap.
 constexpr int64_t kSameInstallMs = 2000;
 // Installs remembered for each session; past this the oldest is forgotten.
@@ -227,6 +228,14 @@ bool sameSecret(const std::string &a, const std::string &b)
 std::string mediaType(const std::string &contentType)
 {
 	return toLower(trim(contentType.substr(0, contentType.find(';'))));
+}
+
+// The console a request is for: 8 lowercase hex digits, or empty when it does not say.
+std::string consoleIn(const Json &body)
+{
+	const std::string id = toLower(body["console"].isString() ? body["console"].toString() : std::string());
+	const bool one = id.size() == 8 && std::all_of(id.begin(), id.end(), [](unsigned char c) { return std::isxdigit(c) != 0; });
+	return one ? id : std::string();
 }
 
 bool simpleId(const std::string &text, size_t maxSize)
@@ -889,6 +898,40 @@ bool WebRemoteServer::libraryAllowed() const
 	return permissions_.count(Permission::Library) != 0;
 }
 
+bool WebRemoteServer::noLongerAllowed(const Request &request, bool library, Response *response) const
+{
+	if(stopping_.load())
+		response->error(503, "OrbisLink is closing");
+	else if(request.removed->load())
+		response->error(401, "pairing needed");
+	else if(library && !libraryAllowed())
+		response->error(403, kLibraryOff);
+	else
+		return false;
+	return true;
+}
+
+void WebRemoteServer::lookApart(const std::shared_ptr<std::promise<LibraryAnswer>> &promise, std::function<LibraryAnswer()> look)
+{
+	std::thread([promise, look = std::move(look)]() {
+		try
+		{
+			promise->set_value(look());
+		}
+		catch(...)
+		{
+			promise->set_exception(std::current_exception());
+		}
+	}).detach();
+}
+
+bool WebRemoteServer::awaited(const Request &request, const std::shared_future<LibraryAnswer> &answer, Response *response) const
+{
+	while(answer.wait_for(std::chrono::milliseconds(100)) != std::future_status::ready && !stopping_.load())
+		continue;
+	return !noLongerAllowed(request, true, response);
+}
+
 std::string WebRemoteServer::newPairingCode() const
 {
 	std::random_device device;
@@ -1370,6 +1413,9 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 			response->error(400, "the body is not a JSON object");
 			return;
 		}
+		// The body may have taken seconds to come.
+		if(noLongerAllowed(request, match->library, response))
+			return;
 	}
 
 	if(request.path == "/api/session")
@@ -1463,6 +1509,13 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 			response->error(400, "bad task id");
 			return;
 		}
+		// A retry installs: on the console the phone shows, or on none.
+		const std::string console = action == "retry" ? consoleIn(body) : std::string();
+		if(action == "retry" && console.empty())
+		{
+			response->error(400, kWhichConsole);
+			return;
+		}
 		Backend backend;
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
@@ -1471,7 +1524,7 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 		std::string error;
 		if(!needsId)
 			ids.clear();
-		if(!backend.queueAction || !backend.queueAction(action, ids, &error))
+		if(!backend.queueAction || !backend.queueAction(action, ids, console, &error))
 		{
 			response->error(409, error.empty() ? "not possible now" : error);
 			return;
@@ -1481,7 +1534,7 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 	}
 	if(request.path == "/api/send")
 	{
-		handleSend(body, response);
+		handleSend(request, body, response);
 		return;
 	}
 	if(request.path == "/api/library" || request.path == "/api/library/install" || request.path == "/api/library/cover")
@@ -1923,6 +1976,11 @@ void WebRemoteServer::handleUpload(socket_t client, Request &request, Response *
 		response->error(stopping_.load() ? 503 : 500, "the file could not be written whole");
 		return;
 	}
+	if(noLongerAllowed(request, true, response))
+	{
+		release();
+		return;
+	}
 	// Only now does it take its name, and never a name another file has.
 	if(fs::exists(finalPath, ec))
 	{
@@ -1985,7 +2043,7 @@ void WebRemoteServer::handleUpload(socket_t client, Request &request, Response *
 	response->json(201, value);
 }
 
-void WebRemoteServer::handleSend(const Json &body, Response *response)
+void WebRemoteServer::handleSend(const Request &request, const Json &body, Response *response)
 {
 	const std::string target = body["target"].toString();
 	if(target != "install" && target != "ftp")
@@ -2014,6 +2072,12 @@ void WebRemoteServer::handleSend(const Json &body, Response *response)
 	if(install)
 		directory.clear();
 
+	const std::string console = consoleIn(body);
+	if(console.empty())
+	{
+		response->error(400, kWhichConsole);
+		return;
+	}
 	const Json &ids = body["ids"];
 	if(!ids.isArray() || ids.size() == 0 || ids.size() > 256)
 	{
@@ -2043,12 +2107,24 @@ void WebRemoteServer::handleSend(const Json &body, Response *response)
 			paths.push_back(it->path);
 		}
 	}
-	std::string error;
-	if(!backend.send || !backend.send(paths, install, directory, &error))
+	if(!backend.send)
 	{
-		response->error(409, error.empty() ? "not possible now" : error);
+		response->error(409, "not possible now");
 		return;
 	}
+	const auto promise = std::make_shared<std::promise<LibraryAnswer>>();
+	const std::shared_future<LibraryAnswer> answer = promise->get_future().share();
+	lookApart(promise, [look = backend.send, console, paths, install, directory]() { return look(console, paths, install, directory); });
+	if(!awaited(request, answer, response))
+		return;
+	const LibraryAnswer &given = answer.get();
+	if(given.result != LibraryAnswer::Result::Accepted)
+	{
+		response->error(409, given.error.empty() ? "not possible now" : given.error);
+		return;
+	}
+	if(given.then)
+		given.then();
 	Json value = Json::makeObject();
 	value.set("queued", Json::fromInt(static_cast<int64_t>(paths.size())));
 	response->json(202, value);
@@ -2084,17 +2160,7 @@ void WebRemoteServer::handleLibrary(const Request &request, const Json &body, Re
 		};
 		const auto picture = std::make_shared<Picture>();
 		// Turned off, or this device removed, while it waited: nothing more is read nor sent.
-		const auto refused = [&]() {
-			if(stopping_.load())
-				response->error(503, "OrbisLink is closing");
-			else if(request.removed->load())
-				response->error(401, "pairing needed");
-			else if(!libraryAllowed())
-				response->error(403, kLibraryOff);
-			else
-				return false;
-			return true;
-		};
+		const auto refused = [&]() { return noLongerAllowed(request, true, response); };
 		const auto waited = [&](std::unique_lock<std::mutex> &lock, int ms, const auto &ready) {
 			const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
 			while(!ready() && !stopping_.load() && std::chrono::steady_clock::now() < until)
@@ -2157,11 +2223,10 @@ void WebRemoteServer::handleLibrary(const Request &request, const Json &body, Re
 		return;
 	}
 
-	const std::string console = toLower(body["console"].isString() ? body["console"].toString() : std::string());
-	if(console.size() != 8
-		|| !std::all_of(console.begin(), console.end(), [](unsigned char c) { return std::isxdigit(c) != 0; }))
+	const std::string console = consoleIn(body);
+	if(console.empty())
 	{
-		response->error(400, "which console is missing or malformed");
+		response->error(400, kWhichConsole);
 		return;
 	}
 	// The page can ask for several; the queue of this PC is of one. Nothing goes
@@ -2206,7 +2271,7 @@ void WebRemoteServer::handleLibrary(const Request &request, const Json &body, Re
 	key = sha256Hex(key);
 	const auto sameKey = [&key](const Install &install) { return install.key == key; };
 	const std::string token = cookieValue(request.header("cookie"), kSessionCookie);
-	std::promise<LibraryAnswer> promise;
+	const auto promise = std::make_shared<std::promise<LibraryAnswer>>();
 	std::shared_future<LibraryAnswer> answer;
 	bool first = false;
 	{
@@ -2226,7 +2291,7 @@ void WebRemoteServer::handleLibrary(const Request &request, const Json &body, Re
 		first = same == installs.end();
 		if(first)
 		{
-			answer = promise.get_future().share();
+			answer = promise->get_future().share();
 			if(installs.size() >= kMaxRememberedInstalls)
 				installs.erase(installs.begin());
 			installs.push_back({ key, answer });
@@ -2235,17 +2300,24 @@ void WebRemoteServer::handleLibrary(const Request &request, const Json &body, Re
 			answer = same->answer;
 	}
 	if(first)
+		lookApart(promise, [look = backend.installShared, console, items]() { return look(console, items); });
+	// The second tap waits here for the first one's answer.
+	const bool refused = !awaited(request, answer, response);
+	if(first)
 	{
 		bool accepted = false;
-		try
+		if(!refused)
 		{
-			const LibraryAnswer given = backend.installShared(console, items);
-			accepted = given.result == LibraryAnswer::Result::Accepted;
-			promise.set_value(given);
-		}
-		catch(...)
-		{
-			promise.set_exception(std::current_exception());
+			try
+			{
+				accepted = answer.get().result == LibraryAnswer::Result::Accepted;
+				if(accepted && answer.get().then)
+					answer.get().then();
+			}
+			catch(...)
+			{
+				accepted = false; // said below
+			}
 		}
 		// One that was refused can be asked for again at once.
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -2256,7 +2328,8 @@ void WebRemoteServer::handleLibrary(const Request &request, const Json &body, Re
 					install.forgetAtMs = accepted ? monotonicMillis() + kSameInstallMs : 0;
 	}
 
-	// The second tap waits here for the first one's answer.
+	if(refused)
+		return;
 	const LibraryAnswer &result = answer.get();
 	Json value = Json::makeObject();
 	switch(result.result)

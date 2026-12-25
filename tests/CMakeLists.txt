@@ -219,6 +219,21 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	add_test(NAME test_folder_picker COMMAND test_folder_picker)
 endif()
 
+# The phone page as the app runs it, with the window's controllers stood in for.
+if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
+	add_executable(test_phone_page_controller
+		test_phone_page_controller.cpp
+		phone_page/orbislink/qt/app_controller.h
+		phone_page/orbislink/qt/games_controller.h
+		phone_page/orbislink/qt/library_controller.h
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/web_remote_controller.cpp)
+	set_target_properties(test_phone_page_controller PROPERTIES AUTOMOC ON)
+	target_link_libraries(test_phone_page_controller PRIVATE orbislink_core Qt6::Core)
+	target_include_directories(test_phone_page_controller BEFORE PRIVATE
+		${CMAKE_CURRENT_SOURCE_DIR}/phone_page ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_phone_page_controller COMMAND test_phone_page_controller)
+endif()
+
 # The pairing as the window drives it; against the SDK's mock Bridge when
 # built with NOVA, else the "no NOVA support" answer.
 if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)

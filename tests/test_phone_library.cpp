@@ -316,7 +316,7 @@ ORBISLINK_TEST(a_copy_is_followed_by_its_install)
 	fixture.library.setJobs({ fixture.job("copy", "game.pkg", State::Done), fixture.job("install", "game.pkg", State::Failed) });
 	CHECK(fixture.library.again("install"));
 	std::string error;
-	CHECK(fixture.library.retry({ "install" }, &error) == std::vector<std::string> { "install" });
+	CHECK(fixture.library.retry(kConsole, { "install" }, &error) == std::vector<std::string> { "install" });
 }
 
 ORBISLINK_TEST(what_a_reading_cannot_show_is_not_waited_for)
@@ -366,11 +366,11 @@ ORBISLINK_TEST(tried_again_with_what_failed_with_it)
 	fixture.library.setJobs({ fixture.job("u", "update.pkg", State::Failed), fixture.job("g", "game.pkg", State::Failed) });
 	CHECK(fixture.library.again("g") && fixture.library.again("u") && !fixture.library.again("?"));
 	std::string error;
-	CHECK(fixture.library.retry({ "u" }, &error).empty());
+	CHECK(fixture.library.retry(kConsole, { "u" }, &error).empty());
 	CHECK_EQ(error, std::string("the game is not on that console"));
-	CHECK(fixture.library.retry({ "u", "g" }, &error) == (std::vector<std::string> { "g", "u" }) && error.empty());
+	CHECK(fixture.library.retry(kConsole, { "u", "g" }, &error) == (std::vector<std::string> { "g", "u" }) && error.empty());
 	// Asked for a second time before the queue says it.
-	CHECK(fixture.library.retry({ "u", "g" }, &error).empty());
+	CHECK(fixture.library.retry(kConsole, { "u", "g" }, &error).empty());
 	CHECK_EQ(error, std::string("already in the queue"));
 	fixture.installed({ title("01.08", { { "app", "" }, { "patch", "" } }) });
 	CHECK(!fixture.library.again("g") && !fixture.library.again("u"));
@@ -380,16 +380,95 @@ ORBISLINK_TEST(what_a_phone_sent_keeps_the_same_rules)
 {
 	Fixture fixture("received");
 	const std::vector<InstallPackage> game = { fixture.job("", "game.pkg").package };
-	CHECK_EQ(fixture.library.take(game).error, std::string("The console is off or not on the network."));
+	CHECK_EQ(fixture.library.take(kConsole, game).error, std::string("The console is off or not on the network."));
 	fixture.connect();
 	fixture.installed({});
 	CHECK(fixture.library.stands(game[0]) == std::make_pair(std::string(), std::string()));
 	const std::string before = fixture.rev();
-	CHECK(fixture.library.take(game).goes == std::vector<size_t> { 0 });
+	CHECK(fixture.library.take(kConsole, game).goes == std::vector<size_t> { 0 });
 	CHECK(fixture.rev() != before); // the list says it at once
-	CHECK_EQ(fixture.library.take(game).error, std::string("already in the queue"));
+	CHECK_EQ(fixture.library.take(kConsole, game).error, std::string("already in the queue"));
 	CHECK_EQ(fixture.order({ "game.pkg" }), std::string("already in the queue"));
 	CHECK(fixture.library.stands(game[0]) == std::make_pair(std::string("queued"), std::string("queued")));
+}
+
+ORBISLINK_TEST(nothing_asked_for_another_console_goes_to_this_one)
+{
+	using State = Fixture::State;
+	Fixture fixture("other");
+	const std::string other = "11111111", said = "the PC is connected to another console";
+	const std::vector<InstallPackage> game = { fixture.job("", "game.pkg").package };
+	fixture.connect();
+	fixture.installed({});
+	fixture.library.setJobs({ fixture.job("g", "game.pkg", State::Failed) });
+	std::string error;
+	CHECK(fixture.library.retry(other, { "g" }, &error).empty());
+	CHECK_EQ(error, said);
+	CHECK_EQ(fixture.library.take(other, game).error, said);
+	CHECK_EQ(fixture.library.take(other, {}).error, said);
+	CHECK_EQ(fixture.library.take("", {}).error, said);
+	CHECK(fixture.library.take(kConsole, {}).error.empty());
+	CHECK(fixture.library.stands(game[0]).first.empty()); // nor is any of it on its way
+}
+
+ORBISLINK_TEST(a_copy_that_installs_goes_whole_or_not_at_all)
+{
+	Fixture fixture("whole");
+	fixture.connect();
+	fixture.installed({ title("01.00", { { "app", "" } }) });
+	const InstallPackage game = fixture.job("", "game.pkg").package, update = fixture.job("", "update.pkg").package;
+	const PhoneLibrary::Taken none = fixture.library.take(kConsole, { game, update }, true);
+	CHECK(none.goes.empty());
+	CHECK_EQ(none.error, std::string("already installed on that console"));
+	CHECK(fixture.library.stands(update).first.empty());
+	CHECK_EQ(fixture.library.take(kConsole, { update }, true).goes.size(), size_t(1));
+}
+
+ORBISLINK_TEST(a_folder_that_did_not_list_takes_nothing_from_what_was_known)
+{
+	Fixture fixture("unread");
+	fixture.connect();
+	const InstallPackage extra = fixture.job("", "extra.pkg").package;
+	InstalledTitle half = title("01.00", { { "app", "" } });
+	half.unread = { "addon" };
+	// Never read: whether it is there is not known.
+	fixture.installed({ half });
+	CHECK_EQ(fixture.stands("extra.pkg"), std::string("/unknown"));
+	CHECK(fixture.library.stands(extra) == std::make_pair(std::string(), std::string("unknown")));
+	CHECK_EQ(fixture.stands("game.pkg"), std::string("installed/installed"));
+	const InstalledTitle all = title("01.00", { { "app", "" }, { "addon", "EXTRAPACK0000001" } });
+	fixture.installed({ all });
+	CHECK_EQ(fixture.stands("extra.pkg"), std::string("installed/installed"));
+	for(int again = 0; again < 2; ++again)
+	{
+		fixture.installed({ half });
+		CHECK_EQ(fixture.stands("extra.pkg"), std::string("installed/installed"));
+	}
+	// Another add-on of it: it was not there, and may be by now.
+	half.unread = { "addon" };
+	fixture.installed({ title("01.00", { { "app", "" }, { "addon", "OTHERPACK0000001" } }) });
+	fixture.installed({ half });
+	CHECK_EQ(fixture.stands("extra.pkg"), std::string("/unknown"));
+	// Only the folder of another one did not list: this one is known not to be there.
+	fixture.installed({ all });
+	half.unread = { "addon/OTHERPACK0000001" };
+	fixture.installed({ half });
+	CHECK_EQ(fixture.stands("extra.pkg"), std::string("/installed"));
+	half.unread = { "addon/EXTRAPACK0000001" };
+	fixture.installed({ all });
+	fixture.installed({ half });
+	CHECK_EQ(fixture.stands("extra.pkg"), std::string("installed/installed"));
+	// An update, when neither the folder nor the version says it.
+	InstalledTitle nameless = title("", { { "app", "" } });
+	nameless.unread = { "patch" };
+	fixture.installed({ nameless });
+	CHECK_EQ(fixture.stands("update.pkg"), std::string("/unknown"));
+	nameless.version = "01.00";
+	fixture.installed({ nameless });
+	CHECK_EQ(fixture.stands("update.pkg"), std::string("/installed"));
+	// Read, and gone.
+	fixture.installed({ title("01.00", { { "app", "" } }) });
+	CHECK_EQ(fixture.stands("extra.pkg"), std::string("/installed"));
 }
 
 TEST_MAIN()

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/qt/web_remote_controller.h"
 
+#include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 #include "orbislink/library/shelf.h"
 #include "orbislink/net/net_utils.h"
@@ -158,10 +159,13 @@ WebRemoteController::WebRemoteController(AppController *app, GamesController *ga
 	const QPointer<AppController> target(app_);
 	const QPointer<GamesController> converter(games_);
 	backend.queueAction = [this, target, converter](const std::string &action, const std::vector<std::string> &ids,
-							  std::string *error) {
+							  const std::string &console, std::string *error) {
 		std::vector<std::string> jobs = ids, conversions;
 		if(action == "retry")
 		{
+			*error = shared_->library.elsewhere(console);
+			if(!error->empty())
+				return false;
 			// What installs keeps the rules; a copy that failed is only made again.
 			std::vector<std::string> installs, copies;
 			{
@@ -169,7 +173,7 @@ WebRemoteController::WebRemoteController(AppController *app, GamesController *ga
 				for(const std::string &id : jobs)
 					(installs_.count(id) ? installs : copies).push_back(id);
 			}
-			jobs = shared_->library.retry(installs, error);
+			jobs = shared_->library.retry(console, installs, error);
 			jobs.insert(jobs.end(), copies.begin(), copies.end());
 			if(jobs.empty())
 				return false;
@@ -181,8 +185,8 @@ WebRemoteController::WebRemoteController(AppController *app, GamesController *ga
 			conversions.push_back(id->substr(std::string(kConversion).size()));
 		jobs.erase(converted, jobs.end());
 		const QString name = QString::fromStdString(action);
-		return QMetaObject::invokeMethod(target.data(), [target, converter, name, jobs, conversions]() {
-			if(!target)
+		return QMetaObject::invokeMethod(this, [this, target, converter, name, jobs, conversions, console]() {
+			if(!target || (name == QLatin1String("retry") && !stillOn(console)))
 				return;
 			if(name == QLatin1String("pause"))
 				target->pauseQueue();
@@ -203,63 +207,58 @@ WebRemoteController::WebRemoteController(AppController *app, GamesController *ga
 						   : converter->retryConversion(QString::fromStdString(id));
 		}, Qt::QueuedConnection);
 	};
-	backend.send = [this, target](const std::vector<std::string> &paths, bool install, const std::string &directory,
-					   std::string *error) {
-		if(!install && !ftpAvailable_.load())
+	// Looking at the files may go on after this object is gone: only `then` uses it.
+	using Answer = WebRemoteServer::LibraryAnswer;
+	backend.send = [this, shared = shared_, target](const std::string &console, const std::vector<std::string> &paths,
+					   bool install, const std::string &directory) {
+		const auto refused = [](const std::string &why) { return Answer { Answer::Result::Question, "refused", why, -1, {} }; };
+		if(!install && !shared->ftpAvailable.load())
+			return refused("FTP is not running on the console");
+		// The packages, one by one, so that each keeps the rules, a folder's too: also
+		// those of a copy, when the queue installs what it copied.
+		std::vector<library::InstallPackage> packages;
+		QStringList files, list;
+		for(const std::string &path : install || shared->installsCopies.load() ? paths : std::vector<std::string>())
 		{
-			*error = "FTP is not running on the console";
-			return false;
+			const QFileInfo info(QString::fromStdString(path));
+			QStringList found { info.filePath() };
+			if(info.isDir())
+			{
+				found.clear();
+				for(QDirIterator it(info.filePath(), { QStringLiteral("*.pkg") }, QDir::Files, QDirIterator::Subdirectories);
+					it.hasNext();)
+					found << it.next();
+			}
+			for(const QString &file : found)
+			{
+				library::SharedItem item;
+				if(!library::inspectFile(file.toStdString(), &item))
+					continue;
+				packages.push_back(library::packageOf(item));
+				files << file;
+			}
 		}
-		QStringList list;
+		if(install && packages.empty())
+			return refused("not a package that can be installed");
+		// A copy goes as it is, so all of it or nothing.
+		const library::PhoneLibrary::Taken taken = shared->library.take(console, packages, !install);
+		if(!taken.error.empty())
+			return refused(taken.error);
 		if(install)
-		{
-			// The packages, one by one, so that each keeps the rules: a folder's too.
-			std::vector<library::InstallPackage> packages;
-			QStringList files;
-			for(const std::string &path : paths)
-			{
-				const QFileInfo info(QString::fromStdString(path));
-				QStringList found { info.filePath() };
-				if(info.isDir())
-				{
-					found.clear();
-					for(QDirIterator it(info.filePath(), { QStringLiteral("*.pkg") }, QDir::Files, QDirIterator::Subdirectories);
-						it.hasNext();)
-						found << it.next();
-				}
-				for(const QString &file : found)
-				{
-					library::SharedItem item;
-					if(!library::inspectFile(file.toStdString(), &item))
-						continue;
-					packages.push_back(library::packageOf(item));
-					files << file;
-				}
-			}
-			if(packages.empty())
-			{
-				*error = "not a package that can be installed";
-				return false;
-			}
-			const library::PhoneLibrary::Taken taken = shared_->library.take(packages);
-			if(!taken.error.empty())
-			{
-				*error = taken.error;
-				return false;
-			}
 			for(const size_t place : taken.goes)
 				list << files[static_cast<int>(place)];
-		}
 		else
 			for(const std::string &path : paths)
 				list << QString::fromStdString(path);
 		const QString folder = QString::fromStdString(directory);
 		// The same entry point as files dropped on the window: the same
 		// checks, the same conflict questions, the same queue.
-		return QMetaObject::invokeMethod(target.data(), [target, list, install, folder]() {
-			if(target)
+		const auto add = [this, target, list, install, folder, console]() {
+			if(target && stillOn(console))
 				target->addPaths(list, install ? 0 : 1, folder);
-		}, Qt::QueuedConnection);
+		};
+		return Answer { Answer::Result::Accepted, "", "", -1,
+			[this, add]() { QMetaObject::invokeMethod(this, add, Qt::QueuedConnection); } };
 	};
 	// What a received file says it is: read once, and again only when it grows.
 	backend.aboutUpload = [shared = shared_, seen = std::make_shared<Received>()](const WebRemoteServer::Upload &upload) {
@@ -302,24 +301,26 @@ WebRemoteController::WebRemoteController(AppController *app, GamesController *ga
 	backend.libraryCover = [shared = shared_](const std::string &id, std::string *bytes, std::string *version) {
 		return shared->folders.cover(id, bytes, version);
 	};
-	backend.installShared = [shared = shared_, target, converter](const std::string &console,
+	backend.installShared = [this, shared = shared_, target, converter](const std::string &console,
 								const std::vector<std::string> &items) {
-		using Answer = WebRemoteServer::LibraryAnswer;
 		const library::PhoneLibrary::Order order = shared->library.order(console, items);
 		if(!order.error.empty())
-			return Answer { order.unknown ? Answer::Result::Unknown : Answer::Result::Question, "refused", order.error, -1 };
+			return Answer { order.unknown ? Answer::Result::Unknown : Answer::Result::Question, "refused", order.error, -1, {} };
 		QStringList packages, discs;
 		for(const library::SharedItem &item : order.goes)
 			(item.action == "convert" ? discs : packages) << QString::fromStdString(item.path);
 		// The same entry points as in the window: the same checks, the same queue.
-		QMetaObject::invokeMethod(target.data(), [target, converter, packages, discs]() {
+		const auto send = [this, target, converter, packages, discs, console]() {
+			if(!stillOn(console))
+				return;
 			if(target && !packages.isEmpty())
 				target->addPaths(packages, 0);
 			if(converter)
 				for(const QString &disc : discs)
 					converter->convertFile(disc, true);
-		}, Qt::QueuedConnection);
-		return Answer { Answer::Result::Accepted, "", "", static_cast<int>(order.goes.size()) };
+		};
+		return Answer { Answer::Result::Accepted, "", "", static_cast<int>(order.goes.size()),
+			[this, send]() { QMetaObject::invokeMethod(this, send, Qt::QueuedConnection); } };
 	};
 	server_.setBackend(backend);
 	readWaitMs_ = kArrivalsMs;
@@ -327,9 +328,8 @@ WebRemoteController::WebRemoteController(AppController *app, GamesController *ga
 
 	snapshotTimer_.setInterval(500);
 	connect(&snapshotTimer_, &QTimer::timeout, this, &WebRemoteController::refreshSnapshot);
-	const auto allow = [this]() { server_.setPermissions(WebRemoteServer::permissionsOf(app_->settings().webPermissions)); };
-	allow();
-	connect(app_, &AppController::settingsChanged, this, allow);
+	followSettings();
+	connect(app_, &AppController::settingsChanged, this, &WebRemoteController::followSettings);
 	// Another console may be on another network: the server follows it.
 	connect(app_, &AppController::settingsChanged, this, [this]() {
 		if(enabled() && running() && chooseBindAddress() != boundFor_)
@@ -438,12 +438,38 @@ void WebRemoteController::work()
 	}
 }
 
-void WebRemoteController::refreshLibrary(const QVariantList &rows)
+std::string WebRemoteController::consoleId() const
+{
+	const std::string &address = app_->settings().consoleAddress;
+	return address.empty() ? std::string() : sha256Hex(idSalt_ + address).substr(0, 8);
+}
+
+// Asked on the interface thread, right before something goes: the console may
+// have been changed since the phone was told that it would.
+bool WebRemoteController::stillOn(const std::string &console) const
+{
+	if(console == consoleId())
+		return true;
+	logWarning("Phone page: nothing was sent, the console in use changed meanwhile.");
+	return false;
+}
+
+// What a phone may do, on which console and with what of this PC, from the next
+// request on: never what it was half a second ago.
+void WebRemoteController::followSettings()
 {
 	const Settings &settings = app_->settings();
+	server_.setPermissions(WebRemoteServer::permissionsOf(settings.webPermissions));
+	shared_->installsCopies.store(settings.installAfterUpload);
+	if(settings.webSharedFolders != sharedFolders_)
+	{
+		sharedFolders_ = settings.webSharedFolders;
+		shared_->folders.setFolders(sharedFolders_);
+		cancelScan_.store(true); // of the others
+		scanSoon_ = true;
+	}
 	library::PhoneLibrary::Console console;
-	if(!settings.consoleAddress.empty())
-		console.id = sha256Hex(idSalt_ + settings.consoleAddress).substr(0, 8);
+	console.id = consoleId();
 	console.platform = app_->activeConsoleType();
 	console.on = !console.id.empty() && !app_->consoleAway();
 	if(console.id != console_)
@@ -455,6 +481,12 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 	}
 	consoleOn_ = console.on;
 	shared_->library.setConsole(console);
+}
+
+void WebRemoteController::refreshLibrary(const QVariantList &rows)
+{
+	followSettings(); // whether the console is on is no setting
+	const Settings &settings = app_->settings();
 
 	// What installs something: from here, from the console, once copied there,
 	// or once converted.
@@ -509,21 +541,19 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 	const bool opened = looking && !looking_;
 	looking_ = looking;
 	shared_->library.setJobs(jobs, looking && !inTheWay);
-	const bool changed = settings.webSharedFolders != sharedFolders_;
-	if(changed)
-	{
-		// At once, whoever is looking: what is no longer chosen is no longer given.
-		sharedFolders_ = settings.webSharedFolders;
-		shared_->folders.setFolders(sharedFolders_);
-		cancelScan_.store(true); // of the others
-	}
-	if(!looking && !changed)
+	// By itself only with the disk and the network free. A phone that comes back sees
+	// what is there, also during a long queue; during a session, once it ends.
+	scanSoon_ = scanSoon_ || opened;
+	const bool soon = scanSoon_ && !app_->streaming();
+	if(!looking && !soon)
 		return;
-	const bool scan = opened || changed || !scanAge_.isValid() || scanAge_.elapsed() > kScanAgainMs;
+	if(soon)
+		scanSoon_ = false;
+	const bool scan = soon || (!inTheWay && (!scanAge_.isValid() || scanAge_.elapsed() > kScanAgainMs));
 	const bool waited = reading_ || readSoon_ || shared_->library.arrivals();
 	if(!waited)
 		readWaitMs_ = kArrivalsMs;
-	const bool read = looking && !reading_ && !inTheWay && !console.id.empty() && app_->canUseFtp()
+	const bool read = looking && !reading_ && !inTheWay && !console_.empty() && app_->canUseFtp()
 		&& (!readAge_.isValid() || readAge_.elapsed() > kReadAgainMs
 			|| (waited && readAge_.elapsed() > readWaitMs_));
 	if(!scan && !read)
@@ -537,7 +567,7 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 		if(read)
 		{
 			read_ = true;
-			readConsole_ = console.id;
+			readConsole_ = console_;
 			readFrom_ = app_->ftpClientConfigFor(settings.consoleAddress);
 			readFrom_.maxRetries = 1; // it is asked again later
 			readFrom_.maxConnections = 1;
@@ -701,6 +731,25 @@ void WebRemoteController::setMaxUploadGiB(int gib)
 		emit changed();
 }
 
+bool WebRemoteController::libraryAllowed() const
+{
+	const std::vector<std::string> &may = app_->settings().webPermissions;
+	return std::find(may.begin(), may.end(), "library") != may.end();
+}
+
+void WebRemoteController::setLibraryAllowed(bool on)
+{
+	if(on == libraryAllowed())
+		return;
+	app_->updateSettings([on](Settings &settings) {
+		std::vector<std::string> &may = settings.webPermissions;
+		may.erase(std::remove(may.begin(), may.end(), "library"), may.end());
+		if(on)
+			may.push_back("library");
+	});
+	emit changed();
+}
+
 void WebRemoteController::openIncomingFolder() const
 {
 	QDir().mkpath(incomingDirectory());
@@ -768,7 +817,7 @@ void WebRemoteController::refreshSnapshot()
 	services.set("ftp", service(app_->ftpState(), app_->ftpHint()));
 	services.set("installer", service(app_->installerState(), app_->installerHint()));
 	value.set("services", services);
-	ftpAvailable_.store(app_->canUseFtp());
+	shared_->ftpAvailable.store(app_->canUseFtp());
 	value.set("canUseFtp", Json::fromBool(app_->canUseFtp()));
 	value.set("queuePaused", Json::fromBool(app_->queuePaused()));
 	value.set("pauseReason", fromString(app_->pauseReason()));

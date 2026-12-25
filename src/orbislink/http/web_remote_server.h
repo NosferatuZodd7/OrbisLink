@@ -152,6 +152,7 @@ public:
 		std::string code;
 		std::string error;
 		int queued = -1; // how many of the things asked for go, when not all of them do
+		std::function<void()> then; // what sends them, called once and only while it is still allowed
 	};
 
 	// What these say goes to the browser as it is: no path of this PC in it.
@@ -160,14 +161,18 @@ public:
 		// The app's state as a JSON object (console, services, queue).
 		std::function<Json()> state;
 		// "cancel", "retry" (with the jobs), "pause", "resume", "clear"
-		// (takes what has ended off the list; with none).
+		// (takes what has ended off the list; with none). `console` is the one
+		// a retry is for, and empty for the others.
 		// Returns false with `error` set when it does not apply.
-		std::function<bool(const std::string &action, const std::vector<std::string> &ids, std::string *error)> queueAction;
-		// Sends uploaded files or folders on: `install` true installs them
+		std::function<bool(const std::string &action, const std::vector<std::string> &ids, const std::string &console,
+			std::string *error)>
+			queueAction;
+		// Sends uploaded files or folders on to that console: `install` true installs them
 		// (their .pkg), false uploads them over FTP to `directory` (empty:
 		// the app's upload folder). The paths are ones this server wrote.
-		std::function<bool(const std::vector<std::string> &paths, bool install, const std::string &directory,
-			std::string *error)>
+		// Runs as installShared does.
+		std::function<LibraryAnswer(const std::string &console, const std::vector<std::string> &paths, bool install,
+			const std::string &directory)>
 			send;
 		// More of what came in, for GET /api/state (an object, every second for
 		// every device): what it is and how it stands on the console.
@@ -181,7 +186,9 @@ public:
 		// has none. One at a time, and never more than a cover's bytes. It may
 		// still be running after stop(), so it must own whatever it uses.
 		std::function<bool(const std::string &id, std::string *bytes, std::string *version)> libraryCover;
-		// Installs some of it on that console (its identifier: 8 lowercase hex digits).
+		// What of it can be installed on that console (its identifier: 8 lowercase
+		// hex digits). It may wait for a disk and still be running after stop(), so
+		// it must own whatever it uses; the answer's `then` is never called after stop().
 		std::function<LibraryAnswer(const std::string &console, const std::vector<std::string> &items)> installShared;
 	};
 
@@ -266,10 +273,17 @@ private:
 	void route(socket_t client, Request &request, Response *response);
 	void handleLogin(const Request &request, const std::string &body, Response *response);
 	void handleUpload(socket_t client, Request &request, Response *response);
-	void handleSend(const Json &body, Response *response);
+	void handleSend(const Request &request, const Json &body, Response *response);
 	void handleLibrary(const Request &request, const Json &body, Response *response);
 	bool sessionFor(const Request &request, Session *out);
 	bool libraryAllowed() const;
+	// After any wait: closing, the device removed, or the permission it needs
+	// (`library`) turned off. The answer is then written.
+	bool noLongerAllowed(const Request &request, bool library, Response *response) const;
+	// What looks at files may wait for a disk, which stop() does not: it runs apart.
+	static void lookApart(const std::shared_ptr<std::promise<LibraryAnswer>> &promise, std::function<LibraryAnswer()> look);
+	// Waits for that; false when it is no longer allowed, with the answer written.
+	bool awaited(const Request &request, const std::shared_future<LibraryAnswer> &answer, Response *response) const;
 	std::string newPairingCode() const;
 	// Claims a name in `directory` no file has: "name", then "name (2)"…
 	std::string claimFreeName(const std::string &directory, const std::string &name, bool folder);
