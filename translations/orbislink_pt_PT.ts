@@ -6112,72 +6112,67 @@
         <translation>A imagem do save é demasiado curta para conter uma chave selada em 0x800.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="884"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="902"/>
         <source>The console&apos;s own file, which an earlier try had moved aside, could not be put back</source>
         <translation>Não foi possível repor o ficheiro da própria consola, que uma tentativa anterior tinha posto de parte</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="970"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1782"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1015"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1819"/>
         <source>The console did not take the file</source>
         <translation>A consola não aceitou o ficheiro</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="992"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1037"/>
         <source>The console did not take the file whole; its own file was left as it was</source>
         <translation>A consola não recebeu o ficheiro inteiro; o ficheiro dela ficou como estava</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1053"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1098"/>
         <source>The console did not let the new file take the old one&apos;s place</source>
         <translation>A consola não deixou o ficheiro novo ocupar o lugar do antigo</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1016"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1061"/>
         <source>The console did not let the new file take the old one&apos;s place, and part of the save was already put back: send it again</source>
         <translation>A consola não deixou o ficheiro novo ocupar o lugar do antigo, e parte do save já tinha sido reposta: envia-o outra vez</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1019"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1064"/>
         <source>The save was not put back, and the console&apos;s own file may still be aside. Look at the saves again, and the app asks to put it back in its place</source>
         <translation>O save não foi reposto, e o ficheiro da própria consola pode ainda estar posto de parte. Volta a ver os saves, e a app pergunta se o queres repor no lugar</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1062"/>
-        <source>The save was sent, but it could not be seen whole on the console. What it had before may still be aside: look at the saves again before you open the game</source>
-        <translation>O save foi enviado, mas não se conseguiu ver inteiro na consola. O que lá estava antes pode ter ficado posto de parte: volta a ver os saves antes de abrires o jogo</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1778"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1816"/>
         <source>Another device is changing saves on this console, or was stopped while it did. Nothing was changed: try again once it is done, or in ten minutes</source>
         <translation>Outro aparelho está a mudar saves nesta consola, ou parou a meio. Nada foi mudado: tenta outra vez quando ele acabar, ou daqui a dez minutos</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1801"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1844"/>
         <source>It is no longer missing: nothing was changed</source>
         <translation>Já não está em falta: nada foi mudado</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2241"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2674"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2827"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2284"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2721"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2874"/>
         <source>Could not write to the vault folder; the vault was left as it was</source>
         <translation>Não foi possível escrever na pasta do baú; o baú ficou como estava</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2299"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2724"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2873"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2342"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2771"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2920"/>
         <source>Could not write the save&apos;s info.json to the vault folder; the vault was left as it was.</source>
         <translation>Não foi possível escrever o info.json do save na pasta do baú; o baú ficou como estava.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2497"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2543"/>
         <source>The console&apos;s own save is not in its place, and a copy of it was left aside. Look at the saves again, let the app put that copy back, and then put back the backup.</source>
         <translation>O save da própria consola não está no lugar, e ficou uma cópia posta de parte. Volta a ver os saves, deixa a app repor essa cópia, e só depois repõe a cópia de segurança.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2957"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="3004"/>
         <source>Not a save name the vault keeps</source>
         <translation>Não é um nome de save que o baú guarde</translation>
     </message>

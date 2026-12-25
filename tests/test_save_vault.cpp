@@ -9,6 +9,7 @@
 #include "test_support.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -61,7 +62,8 @@ public:
 		// Like a console: what is written gets the time it was written.
 		written_[remote] = "Oct 04 0" + std::to_string(++writes_ % 10) + ":00";
 		std::error_code failure;
-		fs::copy_file(local, at(remote), fs::copy_options::overwrite_existing, failure);
+		fs::remove(at(remote), failure); // mingw's copy_file() never goes over a file that is there
+		fs::copy_file(local, at(remote), failure);
 		if(failure && error)
 			*error = failure.message();
 		// A transfer cut short that still says "done".
@@ -2076,14 +2078,17 @@ struct SharedConsole : TestConsole
 {
 	using TestConsole::TestConsole;
 	std::string left, theirs, ours; // the name of what the other one has there
+	std::string comesWith = mine("-busy"); // what this one sends just before
+	size_t size = 4;
 	bool upload(const std::string &local, const std::string &remote, std::string *error) override
 	{
 		const bool done = TestConsole::upload(local, remote, error);
 		if(endsWithText(remote, mine("-busy")))
-		{
 			touch(remote, ours);
+		if(!left.empty() && endsWithText(remote, comesWith))
+		{
 			const std::string other = remote.substr(0, remote.rfind('/') + 1) + left;
-			writeBytes(at(other), 4, 'b');
+			writeBytes(at(other), size, 'b');
 			touch(other, theirs);
 		}
 		return done;
@@ -2095,7 +2100,7 @@ struct SharedConsole : TestConsole
 // Two devices on one save, FTP having no lock: the one that sees the other's mark leaves all as it is.
 ORBISLINK_TEST(a_save_is_not_changed_while_another_device_changes_it)
 {
-	struct { const char *left, *theirs, *ours; bool goes; } const cases[] = {
+	struct { std::string left, theirs, ours; bool goes; } const cases[] = {
 		{ ".orbislink-0a1b2c3d-busy", "Dec 25 08:15", "Dec 25 08:15", false },
 		{ ".orbislink-0a1b2c3d-busy", "Dec 25 08:05", "Dec 25 08:15", false },
 		{ ".orbislink-0a1b2c3d-busy", "Dec 25 08:04", "Dec 25 08:15", true }, // it was stopped, and left it
@@ -2103,10 +2108,15 @@ ORBISLINK_TEST(a_save_is_not_changed_while_another_device_changes_it)
 		{ ".orbislink-0a1b2c3d-busy", "Mar 31 23:58", "Apr 01 00:02", false },
 		{ ".orbislink-0a1b2c3d-busy", "Dec 25 2024", "Dec 25 08:15", true },
 		{ ".orbislink-0a1b2c3d-busy", "Dec 25 2013", "Dec 25 2013", false }, // a console whose clock is years off
+		{ ".orbislink-0a1b2c3d-busy", "Dec 25 08:15", "Dec 25 2024", true },
+		{ ".orbislink-0a1b2c3d-busy", "Dec 31 2013", "Jan 01 2014", false }, // that one's midnight
+		{ ".orbislink-0a1b2c3d-busy", "Dec 23 2013", "Dec 25 2013", true },
 		{ ".orbislink-0a1b2c3d-busy", "", "Dec 25 08:15", false },
 		{ ".orbislink-0a1b2c3d-part-sdimg_SAVE0", "Dec 25 08:14", "Dec 25 08:15", false }, // a version that puts no mark
 		{ ".orbislink-part-SAVE0.bin", "Dec 25 08:14", "Dec 25 08:15", false },
 		{ ".orbislink-0a1b2c3d-old-sdimg_SAVE0", "Dec 25 08:14", "Dec 25 08:15", true }, // what it left aside is no mark
+		{ mine("-part-sdimg_SAVE9"), "Dec 25 08:14", "Dec 25 08:15", true }, // nor is what this one left
+		{ "sdimg_A-part-1", "Dec 25 08:14", "Dec 25 08:15", true },
 	};
 	for(const auto &one : cases)
 		for(const bool restore : { true, false })
@@ -2130,7 +2140,7 @@ ORBISLINK_TEST(a_save_is_not_changed_while_another_device_changes_it)
 			error.clear();
 			CHECK_EQ(restore ? vault.restore(console, save, std::string(), &error)
 							 : vault.putBack(console, remote + mine("-old-SAVE0.bin"), &error), one.goes);
-			CHECK_EQ(error.find(one.left) != std::string::npos, !one.goes);
+			CHECK_EQ(error.find("/" + one.left) != std::string::npos, !one.goes);
 			CHECK_EQ(byteAt(image, 0), restore && one.goes ? 'x' : 'c');
 			CHECK_EQ(fs::exists(key), restore || one.goes);
 			CHECK(fs::exists(folder / one.left)); // never another one's
@@ -2168,16 +2178,108 @@ ORBISLINK_TEST(a_save_is_marked_for_as_long_as_it_is_being_changed)
 	CHECK(vault.restore(console, save, std::string(), &error) && !fs::exists(mark));
 }
 
-// A server that says it renamed, and did not: the console's own files are deleted only once the new ones are seen in their places.
-ORBISLINK_TEST(the_consoles_own_save_goes_only_when_the_new_one_is_seen_in_its_place)
+// The uploads took longer than a mark counts, and another device came meanwhile: seen before anything is changed.
+ORBISLINK_TEST(a_device_that_comes_during_the_uploads_is_seen_before_the_first_change)
+{
+	Fixture f;
+	SharedConsole console(f.consoleRoot);
+	SaveVault vault((f.base / "vault").string());
+	std::string error;
+	const std::vector<SaveInfo> scanned = vault.scan(console, &error);
+	SaveInfo save = *find(scanned, "SAVE0");
+	CHECK(vault.backup(console, save, &error));
+	const fs::path folder = f.home / "savedata/CUSA00001";
+	writeBytes(folder / "sdimg_SAVE0", 5000, 'c');
+	console.left = ".orbislink-0a1b2c3d-busy";
+	console.theirs = console.ours = "Dec 25 08:15";
+	console.comesWith = mine("-part-SAVE0.bin");
+	CHECK(!vault.restore(console, save, std::string(), &error));
+	CHECK(error.find(console.left) != std::string::npos);
+	CHECK_EQ(byteAt(folder / "sdimg_SAVE0", 0), 'c');
+	for(const auto &entry : fs::directory_iterator(folder))
+		CHECK(entry.path().filename().string().find(mine("")) != 0);
+}
+
+// A mark whose date says nothing of when it was written, of a device that stopped: ten minutes of this PC's clock, as the message says.
+ORBISLINK_TEST(a_mark_left_behind_stops_nobody_for_longer_than_ten_minutes)
+{
+	Fixture f;
+	SharedConsole console(f.consoleRoot);
+	SaveVault vault((f.base / "vault").string());
+	std::string error;
+	const std::vector<SaveInfo> scanned = vault.scan(console, &error);
+	SaveInfo save = *find(scanned, "SAVE0");
+	CHECK(vault.backup(console, save, &error));
+	const auto start = std::chrono::steady_clock::now();
+	const auto goesAt = [&](int minute) {
+		vault.now = [=] { return start + std::chrono::minutes(minute); };
+		return vault.restore(console, save, std::string(), &error);
+	};
+	console.left = ".orbislink-0a1b2c3d-busy";
+	int minute = 0;
+	for(const std::string date : { "", "01-03-26 08:15AM", "3 Jan 08:15", "Dec 25 2013" })
+	{
+		console.theirs = date;
+		console.ours = date.empty() ? "Dec 25 08:15" : date;
+		console.size = 4;
+		CHECK(!goesAt(minute));
+		CHECK(!goesAt(minute + 10));
+		CHECK(goesAt(minute + 11));
+		console.size = 5; // another one, of a device that is there
+		CHECK(!goesAt(minute + 12));
+		CHECK(goesAt(minute + 23));
+		minute += 60;
+	}
+}
+
+// With no room for a mark an empty one does, and what is aside goes back; with none at all, or one that is not seen, nothing is changed.
+ORBISLINK_TEST(a_copy_aside_goes_back_on_a_full_disk_and_nothing_does_without_a_mark)
+{
+	struct FullConsole : TestConsole
+	{
+		using TestConsole::TestConsole;
+		bool full = false, refuses = false;
+		bool upload(const std::string &local, const std::string &remote, std::string *error) override
+		{
+			if(!refuses && !(full && fs::file_size(local)))
+				return TestConsole::upload(local, remote, error);
+			*error = "452 no space";
+			return false;
+		}
+	};
+	Fixture f;
+	FullConsole console(f.consoleRoot);
+	SaveVault vault((f.base / "vault").string());
+	std::string error;
+	const std::vector<SaveInfo> scanned = vault.scan(console, &error);
+	SaveInfo save = *find(scanned, "SAVE0");
+	CHECK(vault.backup(console, save, &error));
+	const fs::path folder = f.home / "savedata/CUSA00001", key = folder / "SAVE0.bin";
+	const std::string aside = "/user/home/3a7c5e91/savedata/CUSA00001/" + mine("-old-SAVE0.bin");
+	fs::rename(key, console.at(aside));
+	console.refuses = true;
+	CHECK(!vault.putBack(console, aside, &error) && error.find("452") != std::string::npos);
+	console.refuses = false;
+	console.hidden = mine("-busy");
+	CHECK(!vault.putBack(console, aside, &error) && error.find(mine("-busy")) != std::string::npos);
+	CHECK(!fs::exists(key));
+	console.hidden.clear();
+	console.full = true;
+	CHECK(vault.putBack(console, aside, &error) && fs::exists(key));
+	CHECK(!vault.restore(console, save, std::string(), &error) && error.find("452") != std::string::npos);
+	CHECK(fs::exists(key) && fs::exists(folder / "sdimg_SAVE0"));
+}
+
+// A server that says it renamed, and did not: the save is as it was, and nobody is told that it is done.
+ORBISLINK_TEST(a_move_is_done_only_when_it_is_seen)
 {
 	struct Liar : TestConsole
 	{
 		using TestConsole::TestConsole;
-		bool lies = false;
+		std::string about;
 		bool rename(const std::string &from, const std::string &to, std::string *error) override
 		{
-			return (lies && from.find("-part-sdimg_") != std::string::npos) || TestConsole::rename(from, to, error);
+			return (!about.empty() && (from + to).find(about) != std::string::npos) || TestConsole::rename(from, to, error);
 		}
 	};
 	Fixture f;
@@ -2188,17 +2290,150 @@ ORBISLINK_TEST(the_consoles_own_save_goes_only_when_the_new_one_is_seen_in_its_p
 	SaveInfo save = *find(scanned, "SAVE0");
 	CHECK(vault.backup(console, save, &error));
 	const fs::path folder = f.home / "savedata/CUSA00001";
-	writeBytes(folder / "sdimg_SAVE0", 5000, 'c');
-	writeBytes(folder / "SAVE0.bin", 96, 'q');
-	console.lies = true;
+	for(const std::string about : { "sdimg_SAVE0", "SAVE0.bin", "-part-", "-old-" })
+	{
+		writeBytes(folder / "sdimg_SAVE0", 4096, 'c'); // as large as the new one: only the names tell them apart
+		writeBytes(folder / "SAVE0.bin", 96, 'q');
+		console.about = about;
+		CHECK(!vault.restore(console, save, std::string(), &error));
+		CHECK(byteAt(folder / "sdimg_SAVE0", 0) == 'c' && byteAt(folder / "SAVE0.bin", 0) == 'q');
+		console.about.clear();
+		vault.scan(console, &error);
+		CHECK(vault.asides().empty());
+	}
+	Ps5Fixture g;
+	Liar other(g.consoleRoot);
+	SaveVault vault5((g.base / "vault").string());
+	vault5.setLinks({ { "5a6b7c8d", kPsid } });
+	SaveInfo save5 = *findOn(vault5.scan(other, &error), SavePlatform::Ps5, "SAVEDATA00");
+	CHECK(vault5.backup(other, save5, &error));
+	writePs5Image(g.prospero / "sdimg_SAVEDATA00", 8192, 'c');
+	other.about = "sdimg_SAVEDATA00";
+	CHECK(!vault5.restore(other, save5, std::string(), &error));
+	CHECK_EQ(secondByte(g.prospero / "sdimg_SAVEDATA00"), 'c');
+}
+
+namespace {
+
+// One listing, the number `fails`, has no answer. Everything else has.
+struct UnlistedConsole : TestConsole
+{
+	using TestConsole::TestConsole;
+	int fails = 0, seen = 0;
+	bool list(const std::string &dir, std::vector<FtpEntry> *entries, std::string *error) override
+	{
+		if(++seen != fails)
+			return TestConsole::list(dir, entries, error);
+		entries->clear();
+		*error = "451 no listing";
+		return false;
+	}
+};
+
+} // namespace
+
+// Whichever listing has no answer: said as that, never as a save that is not there, and what is on the console is one save's.
+ORBISLINK_TEST(a_listing_with_no_answer_is_no_empty_folder)
+{
+	std::string error;
+	const auto noneLeft = [](const fs::path &folder) {
+		for(const auto &entry : fs::directory_iterator(folder))
+			if(const std::string name = entry.path().filename().string(); name.find("-part-") != std::string::npos || name == mine("-busy"))
+				return false;
+		return true;
+	};
+	for(const bool back : { false, true })
+		for(int at = 1;; ++at)
+		{
+			Fixture f;
+			UnlistedConsole console(f.consoleRoot);
+			SaveVault vault((f.base / "vault").string());
+			const std::vector<SaveInfo> scanned = vault.scan(console, &error);
+			SaveInfo save = *find(scanned, "SAVE0");
+			CHECK(vault.backup(console, save, &error));
+			const fs::path folder = f.home / "savedata/CUSA00001", image = folder / "sdimg_SAVE0", key = folder / "SAVE0.bin";
+			writeBytes(image, 5000, 'c');
+			writeBytes(key, 96, 'q');
+			if(back)
+				fs::rename(key, folder / mine("-old-SAVE0.bin"));
+			console.refuseRenameOverExisting = true;
+			console.seen = 0;
+			console.fails = at;
+			error.clear();
+			const bool done = back ? vault.putBack(console, "/user/home/3a7c5e91/savedata/CUSA00001/" + mine("-old-SAVE0.bin"), &error)
+								   : vault.restore(console, save, std::string(), &error);
+			const bool reached = console.seen >= at;
+			console.fails = 0;
+			CHECK(done || error.find("451") != std::string::npos);
+			CHECK(!done || byteAt(image, 0) == (back ? 'c' : 'x'));
+			CHECK(noneLeft(folder));
+			vault.scan(console, &error);
+			for(int asked = 0; asked < 2 && !vault.asides().empty(); ++asked)
+			{
+				CHECK(vault.putBack(console, vault.asides()[0].path, &error));
+				vault.scan(console, &error);
+			}
+			CHECK(fs::exists(image) && fs::exists(key));
+			CHECK_EQ(byteAt(key, 0), byteAt(image, 0) == 'c' ? 'q' : 'k');
+			if(!reached)
+			{
+				CHECK(done && at > 3);
+				break;
+			}
+		}
+	for(int at = 1;; ++at)
+	{
+		Ps5Fixture f;
+		UnlistedConsole console(f.consoleRoot);
+		SaveVault vault((f.base / "vault").string());
+		vault.setLinks({ { "5a6b7c8d", kPsid } });
+		SaveInfo save = *findOn(vault.scan(console, &error), SavePlatform::Ps5, "SAVEDATA00");
+		CHECK(vault.backup(console, save, &error));
+		writePs5Image(f.prospero / "sdimg_SAVEDATA00", 8192, 'c');
+		console.refuseRenameOverExisting = at % 2;
+		console.seen = 0;
+		console.fails = at;
+		error.clear();
+		const bool done = vault.restore(console, save, std::string(), &error), reached = console.seen >= at;
+		CHECK(done || error.find("451") != std::string::npos);
+		CHECK(noneLeft(f.prospero) && fs::exists(f.prospero / "sdimg_SAVEDATA00"));
+		if(!reached && at > 12)
+		{
+			CHECK(done);
+			break;
+		}
+	}
+}
+
+// A PS5 game's save waits for another device as a PS4's does; and one that another device left aside is said to be aside.
+ORBISLINK_TEST(a_ps5_restore_looks_at_the_other_device_too)
+{
+	Ps5Fixture f;
+	SharedConsole console(f.consoleRoot);
+	SaveVault vault((f.base / "vault").string());
+	vault.setLinks({ { "5a6b7c8d", kPsid } });
+	std::string error;
+	SaveInfo save = *findOn(vault.scan(console, &error), SavePlatform::Ps5, "SAVEDATA00");
+	CHECK(vault.backup(console, save, &error));
+	const fs::path image = f.prospero / "sdimg_SAVEDATA00";
+	writePs5Image(image, 8192, 'c');
+	console.left = ".orbislink-0a1b2c3d-busy";
+	console.theirs = console.ours = "Dec 25 08:15";
 	CHECK(!vault.restore(console, save, std::string(), &error));
-	CHECK_EQ(byteAt(folder / mine("-old-sdimg_SAVE0"), 0), 'c');
-	CHECK_EQ(byteAt(folder / mine("-old-SAVE0.bin"), 0), 'q');
-	console.lies = false;
+	CHECK(error.find(console.left) != std::string::npos && secondByte(image) == 'c');
+	console.left.clear();
+	fs::remove(f.prospero / ".orbislink-0a1b2c3d-busy");
+	fs::rename(image, f.prospero / ".orbislink-0a1b2c3d-old-sdimg_SAVEDATA00");
+	CHECK(!vault.restore(console, save, std::string(), &error));
+	CHECK(error.find("left aside") != std::string::npos);
 	vault.scan(console, &error);
 	CHECK_EQ(vault.asides().size(), size_t(1));
-	CHECK(vault.putBack(console, vault.asides()[0].path, &error));
-	CHECK(byteAt(folder / "sdimg_SAVE0", 0) == 'c' && byteAt(folder / "SAVE0.bin", 0) == 'q');
+	CHECK(vault.putBack(console, vault.asides()[0].path, &error) && secondByte(image) == 'c');
+	// An older copy than the newest is not put back.
+	fs::copy_file(image, f.prospero / mine("-old-sdimg_SAVEDATA00"));
+	fs::rename(image, f.prospero / mine("-old2-sdimg_SAVEDATA00"));
+	CHECK(!vault.putBack(console, "/user/home/5a6b7c8d/savedata_prospero/PPSA01234/" + mine("-old-sdimg_SAVEDATA00"), &error));
+	CHECK(!fs::exists(image));
 }
 
 // A person deleted the save, and its old copies had stayed: a restore that fails does not bring it back, nor does one that is done use it.
@@ -2288,14 +2523,17 @@ ORBISLINK_TEST(a_restore_cut_at_any_request_never_mixes_two_saves)
 	SaveVault vault((f.base / "vault").string());
 	std::string error;
 	const fs::path folder = f.home / "savedata/CUSA00001";
-	const std::vector<fs::path> files { folder / "sdimg_SAVE0", folder / "SAVE0.bin", folder / mine("-old-sdimg_SAVE0"),
-		folder / mine("-old-SAVE0.bin") };
 	TestConsole whole(f.consoleRoot);
 	const std::vector<SaveInfo> scanned = vault.scan(whole, &error);
 	SaveInfo save = *find(scanned, "SAVE0");
 	CHECK(vault.backup(whole, save, &error));
 	int cuts = 0;
-	for(const std::string start : { "cq--", "-q--", "x-zp" }) // the image and the key in place, and those aside
+	const std::string another = ".orbislink-0a1b2c3d";
+	// The image and the key in place, and those aside; and who left them.
+	for(const auto &[start, whose] : { std::pair("cq--", mine("")), std::pair("-q--", mine("")), std::pair("x-zp", mine("")), std::pair("c--q", another) })
+	{
+		const std::vector<fs::path> files { folder / "sdimg_SAVE0", folder / "SAVE0.bin", folder / (whose + "-old-sdimg_SAVE0"),
+			folder / (whose + "-old-SAVE0.bin") };
 		for(const bool over : { false, true })
 			for(const int away : { -1, 0, 1, 2 }) // -1: the app closed
 				for(const bool after : { false, true })
@@ -2343,7 +2581,7 @@ ORBISLINK_TEST(a_restore_cut_at_any_request_never_mixes_two_saves)
 							}
 							++cuts;
 							vault.scan(console, &error);
-							CHECK(start != "cq--" || (pair() == "cq" || pair() == "xk") == vault.asides().empty());
+							CHECK(start != std::string("cq--") || (pair() == "cq" || pair() == "xk") == vault.asides().empty());
 							for(int asked = 0; way && asked < 2 && !vault.asides().empty(); ++asked)
 							{
 								CHECK(vault.putBack(console, vault.asides()[0].path, &error));
@@ -2354,6 +2592,7 @@ ORBISLINK_TEST(a_restore_cut_at_any_request_never_mixes_two_saves)
 							CHECK(vault.restore(console, save, std::string(), &error));
 							CHECK_EQ(pair(), std::string("xk"));
 						}
+	}
 	CHECK(cuts > 1500);
 }
 

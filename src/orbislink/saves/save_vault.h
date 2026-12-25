@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -248,11 +249,12 @@ public:
 	const std::vector<SaveAside> &asides() const { return asides_; }
 	// Runs `change` on a folder of saves while no other device changes it. FTP has no lock: so each app first puts its mark there,
 	// and only then looks for another's. Of two at once, at least one sees the other, and leaves all as it is. What an app that was
-	// stopped left counts for ten minutes after it was written, by the console's own dates.
+	// stopped left counts for ten minutes after it was written, by the console's own dates, or since it was first seen here.
 	// shortcut: a device that stops answering for longer than that, and then goes on, is not seen; only a lock the console holds is.
 	bool alone(SaveRemote &remote, const std::string &folder, std::string *error, const std::function<bool()> &change) const;
 	// Such a file back to its name, while that is still free.
 	bool putBack(SaveRemote &remote, const std::string &aside, std::string *error);
+	std::function<std::chrono::steady_clock::time_point()> now = [] { return std::chrono::steady_clock::now(); }; // the tests have their own
 	// The console's users, read now: their names, and the PSIDs linked.
 	std::vector<ConsoleUser> readUsers(SaveRemote &remote, std::string *error);
 
@@ -338,6 +340,8 @@ public:
 	static bool validTitleId(const std::string &titleId);
 
 private:
+	// Puts this device's mark in the folder, anew, and looks for another's.
+	bool takeTurn(SaveRemote &remote, const std::string &folder, std::string *error) const;
 	bool listUsers(SaveRemote &remote, std::vector<ConsoleUser> *users, std::string *error);
 	bool listSaves(SaveRemote &remote, const std::string &dir, std::vector<FtpEntry> *files, std::string *error);
 	std::string psidFor(const SaveInfo &save) const;
