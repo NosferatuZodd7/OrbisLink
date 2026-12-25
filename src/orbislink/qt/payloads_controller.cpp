@@ -100,6 +100,13 @@ std::vector<uint8_t> bytesOf(const QByteArray &data)
 		reinterpret_cast<const uint8_t *>(data.constData()) + data.size());
 }
 
+// The payload itself changed, and what starts by itself did not follow.
+QString listUnchanged(const FtpResult &listed)
+{
+	return PayloadsController::tr("Done, but the list of what starts by itself could not be changed: %1")
+		.arg(translateMessage(listed.message));
+}
+
 // A small text file on the console; a missing one reads as empty.
 bool readRemoteText(FtpClient &ftp, const std::string &path, std::string *text)
 {
@@ -521,10 +528,14 @@ void PayloadsController::remove(const QString &path)
 			ftp.removeDirectory(parentOf(remote));
 		}
 		if(copy.autoStart == AutoStart::List || copy.autoStart == AutoStart::Ini)
-			ftp.editText(copy.configPath, [&](const std::string &text) {
+			if(const FtpResult listed = ftp.editText(copy.configPath, [&](const std::string &text) {
 				return copy.autoStart == AutoStart::List ? autoloadSet(text, nameOf(remote), false)
 														 : pluginRemove(text, remote);
-			});
+			}); !listed.ok)
+			{
+				*error = true;
+				return listUnchanged(listed);
+			}
 		return tr("%1 deleted.").arg(QString::fromStdString(nameOf(remote)));
 	}, true);
 }
@@ -552,10 +563,14 @@ void PayloadsController::rename(const QString &path, const QString &newName)
 		if(copy.nested)
 			ftp.rename(from + ".json", to + ".json");
 		if(copy.autoStart == AutoStart::List || copy.autoStart == AutoStart::Ini)
-			ftp.editText(copy.configPath, [&](const std::string &text) {
+			if(const FtpResult listed = ftp.editText(copy.configPath, [&](const std::string &text) {
 				return copy.autoStart == AutoStart::List ? autoloadRename(text, nameOf(from), nameOf(to))
 														 : pluginRename(text, from, to);
-			});
+			}); !listed.ok)
+			{
+				*error = true;
+				return listUnchanged(listed);
+			}
 		return QString();
 	}, true);
 }
@@ -1241,12 +1256,16 @@ void PayloadsController::installFromCatalog(const QString &name, const QString &
 		if(into.autoStart == AutoStart::List && !replaced.empty())
 		{
 			// The new file takes the old one's place in the order.
-			ftp.editText(into.configPath, [&](std::string text) {
+			if(const FtpResult listed = ftp.editText(into.configPath, [&](std::string text) {
 				for(const std::string &old : replaced)
 					text = autoloadListed(text, payload.filename) ? autoloadSet(text, old, false)
 																  : autoloadRename(text, old, payload.filename);
 				return text;
-			});
+			}); !listed.ok)
+			{
+				*error = true;
+				return listUnchanged(listed);
+			}
 		}
 		logInfo("Payloads: " + payload.name + " " + payload.version + " installed in " + dir + ".");
 		return autoStart ? tr("%1 %2 is in %3, and still starts by itself.")

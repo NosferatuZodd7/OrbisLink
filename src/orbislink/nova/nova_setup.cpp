@@ -767,8 +767,8 @@ NovaSetupResult removeNova(const NovaSetupTarget &target, bool confirmed, const 
 	if(!confirmed)
 		return fail(NovaSetupError::NotConfirmed, "removing NOVA was not confirmed");
 	stage(deps, NovaSetupStage::Removing);
-	// Its question comes before anything is removed.
-	if(NovaSetupResult lan = writeConfig(deps, false, NovaFunctions(), true); lan.error == NovaSetupError::SettingsDiffer)
+	// Its question, and whether it can go on at all, come before anything is removed.
+	if(NovaSetupResult lan = writeConfig(deps, false, NovaFunctions(), true); !lan.ok())
 		return lan;
 	std::string why;
 	if(!deps.files.remove || !deps.files.remove(kNovaDevicesPath, &why))

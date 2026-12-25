@@ -44,6 +44,8 @@ struct LeftoverWork
 	enum class Job { Unknown, Active, Handed, Ended };
 	std::function<Job(const std::string &folder)> job; // by the name of its staging folder
 	std::function<bool()> store; // the store is putting an app in, or taking one out
+	// Where files may have been sent beside their place, as a folder with another drive mounted on it takes no rename from staging.
+	std::vector<std::string> besides;
 	std::function<bool()> stopped; // the page is gone: a big folder is not measured to its end
 };
 

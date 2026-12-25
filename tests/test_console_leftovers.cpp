@@ -121,6 +121,47 @@ ORBISLINK_TEST(each_leftover_says_whose_it_is_and_how_much)
 	CHECK(meanwhile.count(kStaging + "0a1b2c3d/bbbbbbbbbbbbbbb1"));
 }
 
+// A folder with another drive mounted on it takes no rename: what was cut there is beside its place, and may be a whole game.
+ORBISLINK_TEST(what_was_left_beside_its_place_is_listed_too)
+{
+	Rig rig;
+	rig.server.makeFolder("/data/pkg");
+	rig.server.mountOn("/data/pkg");
+	const std::string mine = ".orbislink-" + installationId() + "-";
+	rig.put("/data/pkg/Jogo.pkg", "theirs");
+	rig.put("/data/pkg/Jogo.pkg" + mine + "aaaaaaaaaaaaaaa1-new", "12345");
+	rig.put("/data/pkg/Outro.pkg" + mine + "aaaaaaaaaaaaaaa3-new", "1");
+	rig.put("/data/pkg/Jogo 2.pkg.orbislink-0a1b2c3d-bbbbbbbbbbbbbbb1-new", "123");
+	rig.put("/data/pkg/x.elf" + mine + "new", "1"); // a small file, on its way there right now
+	rig.put("/data/pkg/x.elf" + mine + "old", "1"); // the only one of that name
+	rig.put("/data/pkg/Jogo.pkg" + mine + "2-old", "1234567"); // the game before the one that is there
+	rig.put("/data/pkg/notes.orbislink-0a1b2c3d-my-new", "1"); // the user's, whatever the name
+	rig.put("/data/pkg/notes" + mine + "2-new", "1");
+	rig.task("aaaaaaaaaaaaaaa1", TaskState::Error);
+	rig.task("aaaaaaaaaaaaaaa3", TaskState::Sending);
+	CHECK(rig.find().empty());
+	rig.work.besides = { "/data/pkg", "/data/pkg", "/data/gone" };
+	const auto found = rig.find();
+	CHECK_EQ(found.size(), size_t(3));
+	const ConsoleLeftover &old = found.at("/data/pkg/Jogo.pkg" + mine + "2-old");
+	CHECK(old.kind == Kind::Forgotten && old.name == "Jogo.pkg" && old.size == 7);
+	const ConsoleLeftover &own = found.at("/data/pkg/Jogo.pkg" + mine + "aaaaaaaaaaaaaaa1-new");
+	CHECK(own.kind == Kind::Mine && own.name == "Jogo.pkg" && own.size == 5 && !own.folder);
+	CHECK(found.at("/data/pkg/Jogo 2.pkg.orbislink-0a1b2c3d-bbbbbbbbbbbbbbb1-new").kind == Kind::Other);
+	LeftoverBusy busy;
+	CHECK(removeLeftover(*rig.ftp, rig.work, own, &busy).ok && !rig.server.hasFile(own.path));
+	ConsoleLeftover active = own;
+	active.path = "/data/pkg/Outro.pkg" + mine + "aaaaaaaaaaaaaaa3-new";
+	active.size = 1;
+	CHECK(!removeLeftover(*rig.ftp, rig.work, active, &busy).ok && busy == LeftoverBusy::ThisApp);
+	// The one that took its name is gone: it is the only one now.
+	CHECK(rig.ftp->rename("/data/pkg/Jogo.pkg", "/data/Jogo.pkg").ok);
+	CHECK(!removeLeftover(*rig.ftp, rig.work, old, &busy).ok && busy == LeftoverBusy::Changed);
+	CHECK(rig.ftp->rename("/data/Jogo.pkg", "/data/pkg/Jogo.pkg").ok);
+	CHECK(removeLeftover(*rig.ftp, rig.work, old, &busy).ok);
+	CHECK_EQ(rig.server.under("/data/pkg").size(), size_t(7));
+}
+
 ORBISLINK_TEST(only_that_one_is_deleted_and_never_one_in_use)
 {
 	Rig rig;
@@ -155,6 +196,28 @@ ORBISLINK_TEST(only_that_one_is_deleted_and_never_one_in_use)
 	CHECK_EQ(rig.server.file("/data/homebrew/PPSA00001/eboot.bin"), std::string("1"));
 	// Gone already: said, not taken for done.
 	CHECK(!removeLeftover(*rig.ftp, rig.work, found.at("/data/orbislink/previous/PPSA00001-1"), &busy).ok && busy == LeftoverBusy::Changed);
+}
+
+// Between the list and the yes the app went, or the other device's job ended: what was asked is not true any more.
+ORBISLINK_TEST(what_became_something_else_since_it_was_listed_stays)
+{
+	Rig rig;
+	const std::string kept = "/data/orbislink/previous/PPSA00001-1", theirs = kStaging + "0a1b2c3d/bbbbbbbbbbbbbbb1";
+	rig.put(kept + "/save.dat", "1");
+	rig.put("/data/homebrew/PPSA00001/eboot.bin", "1");
+	rig.put(theirs + "/Jogo.pkg.orbislink-part", "12345");
+	const auto found = rig.find();
+	CHECK(found.at(kept).kind == ConsoleLeftover::Kind::Previous);
+	CHECK(rig.ftp->rename("/data/homebrew/PPSA00001", "/data/PPSA00001").ok);
+	LeftoverBusy busy = LeftoverBusy::No;
+	CHECK(!removeLeftover(*rig.ftp, rig.work, found.at(kept), &busy).ok && busy == LeftoverBusy::Changed);
+	CHECK_EQ(rig.server.file(kept + "/save.dat"), std::string("1"));
+	CHECK(rig.ftp->rename(kStaging + "0a1b2c3d", "/data/elsewhere").ok);
+	CHECK(!removeLeftover(*rig.ftp, rig.work, found.at(theirs), &busy).ok && busy == LeftoverBusy::Changed);
+	CHECK_EQ(rig.server.count("DELE") + rig.server.count("RMD"), 0);
+	// Asked again as what it is now.
+	CHECK(rig.find().at(kept).kind == ConsoleLeftover::Kind::Only);
+	CHECK(removeLeftover(*rig.ftp, rig.work, rig.find().at(kept), &busy).ok);
 }
 
 // The consoles' servers list a link as the folder it leads to.

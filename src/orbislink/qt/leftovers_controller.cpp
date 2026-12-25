@@ -131,11 +131,16 @@ void LeftoversController::run(Job job)
 	if(worker_.joinable())
 		worker_.join();
 	stopping_ = std::make_shared<std::atomic<bool>>(false);
-	worker_ = std::thread([this, life = lifeline_, stop = stopping_, job = std::move(job), config = app_->ftpClientConfigFor(address)]() {
+	std::vector<std::string> besides { app_->uploadDirectory().toStdString() };
+	for(const QueueTask &task : app_->queueTasks())
+		if(const size_t slash = task.remotePath.rfind('/'); slash != std::string::npos && slash > 0)
+			besides.push_back(task.remotePath.substr(0, slash));
+	worker_ = std::thread([this, besides, life = lifeline_, stop = stopping_, job = std::move(job), config = app_->ftpClientConfigFor(address)]() {
 		FtpClient ftp(config);
 		library::LeftoverWork work;
 		work.job = [this](const std::string &folder) { return library::leftoverJob(app_->queueTasks(), folder); };
 		work.store = [this]() { return storeBusy_.load(); };
+		work.besides = besides;
 		work.stopped = [stop]() { return stop->load(); };
 		bool error = false;
 		const QString message = job(ftp, work, &error);

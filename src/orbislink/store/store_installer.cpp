@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <optional>
 #include <set>
 #include <utility>
@@ -541,6 +542,23 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 		if(const int n = numberAfter(entry.name, titleId + "-moving-"))
 			moving.insert(n);
 		old = old || entry.name == titleId;
+	}
+	// Whole still, right before the change: the user of another device may have deleted it in Storage since it was sent.
+	std::set<std::string> sent;
+	if(!contents(remote, staging, &sent, error, -20) && there(remote, staging) != false) // as deep as the queue looks
+		return drop();
+	std::map<std::string, uint64_t> sizes; // of a name the archive has twice, the last one is there
+	for(const ZipEntry *entry : files)
+		sizes[entry->name.substr(prefix.size())] = entry->size;
+	for(const auto &[name, size] : sizes)
+	{
+		const std::string line = staging + "/" + name + " " + std::to_string(size) + " ";
+		const auto found = sent.lower_bound(line);
+		if(found != sent.end() && startsWith(*found, line))
+			continue;
+		drop();
+		return fail(error, QT_TRANSLATE_NOOP("Messages", "What was sent is not whole on the console any more: it may have "
+			"been deleted there, or from another device. Nothing was replaced. Try again."));
 	}
 	auto movingName = [&](int n) { return kept + "-moving-" + std::to_string(n); };
 	auto cut = [&](int n) {

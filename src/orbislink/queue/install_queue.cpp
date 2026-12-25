@@ -1457,9 +1457,7 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		// Both folders (one already there is fine): the rename needs the one
 		// it lands in, and this check its listing.
 		makeFolders(task.remotePath);
-		if(replaces)
-			deps_.ftp->putBackAside(task.remotePath);
-		else if(!passing)
+		if(!replaces && !passing)
 			if(const std::optional<bool> taken = nameTaken(*deps_.ftp, task.remotePath); taken != false)
 				return fail(!taken ? unseen : QT_TRANSLATE_NOOP("Messages", "A file of that name is already there: nothing "
 					"was overwritten. Delete or rename the one on the console first."));

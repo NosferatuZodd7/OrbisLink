@@ -82,6 +82,10 @@ public:
 			*error = result.message;
 		return result.ok;
 	}
+	bool isThere(const std::string &path) override
+	{
+		return ftp_.isThere(path);
+	}
 
 private:
 	FtpClient &ftp_;
@@ -401,6 +405,7 @@ void SavesController::setSource(const QString &address)
 		current_.clear();
 	}
 	saves_.clear();
+	asides_.clear(); // of the other console
 	users_.clear();
 	scanned_ = false;
 	emit consolesChanged();
@@ -685,13 +690,6 @@ void SavesController::run(const QString &what, Job job, bool quiet)
 		{
 			list = vault.vaultSaves();
 		}
-		// Told, as it changed something on the console.
-		QStringList back;
-		for(const std::string &name : vault.putBackAlone())
-			back << QString::fromStdString(name);
-		if(!back.isEmpty())
-			message += (message.isEmpty() ? QString() : QStringLiteral(" "))
-				+ tr("Back in its place on the console: %1. An earlier send had stopped half way.").arg(back.join(QStringLiteral(", ")));
 		publish(list, vault, look && scanError.empty() ? &remote : nullptr);
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
@@ -722,6 +720,7 @@ void SavesController::run(const QString &what, Job job, bool quiet)
 
 void SavesController::refresh()
 {
+	asidesAsked_.clear(); // looked at again: asked again
 	run(tr("Reading the console's saves…"), nullptr);
 }
 
