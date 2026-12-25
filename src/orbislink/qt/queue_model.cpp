@@ -139,6 +139,7 @@ QVariantList QueueModel::rows() const
 		map[QStringLiteral("message")] = row.message;
 		map[QStringLiteral("mode")] = row.mode;
 		map[QStringLiteral("install")] = row.install;
+		map[QStringLiteral("after")] = row.after;
 		map[QStringLiteral("active")] = row.active;
 		map[QStringLiteral("localKey")] = row.localKey;
 		map[QStringLiteral("superseded")] = row.superseded;
@@ -182,7 +183,10 @@ void QueueModel::applySnapshot(const std::vector<QueueTask> &tasks)
 			case PkgCategory::DeltaPatch: row.kind = QStringLiteral("update"); break;
 			case PkgCategory::Dlc: row.kind = QStringLiteral("addon"); break;
 			case PkgCategory::Theme: row.kind = QStringLiteral("theme"); break;
-			case PkgCategory::Unknown: break;
+			case PkgCategory::Unknown:
+				if((task.localPath.empty() ? task.remotePath : task.localPath).rfind(".pkg") != std::string::npos)
+					row.kind = QStringLiteral("package");
+				break;
 		}
 		row.version = QString::fromStdString(task.appVersion);
 		if(task.category == PkgCategory::Dlc)
@@ -223,6 +227,7 @@ void QueueModel::applySnapshot(const std::vector<QueueTask> &tasks)
 			|| task.state == TaskState::Validating;
 		// An install (from the PC, or of what is on the console), not a copy.
 		row.install = task.mode != TransferMode::FtpUpload;
+		row.after = task.copyOnly ? QStringLiteral("nothing") : task.installAfter ? QStringLiteral("install") : QString();
 		row.bytesPerSecond = row.active ? task.bytesPerSecond : 0.0;
 		row.remainingBytes = task.totalBytes > task.doneBytes ? task.totalBytes - task.doneBytes : 0;
 		row.totalBytes = task.totalBytes;

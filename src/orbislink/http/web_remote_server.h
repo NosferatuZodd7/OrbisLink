@@ -159,15 +159,18 @@ public:
 	{
 		// The app's state as a JSON object (console, services, queue).
 		std::function<Json()> state;
-		// "cancel", "retry" (with "id"), "pause", "resume". Returns false with
-		// `error` set when it does not apply.
-		std::function<bool(const std::string &action, const std::string &id, std::string *error)> queueAction;
+		// "cancel", "retry" (with the jobs), "pause", "resume" (with none).
+		// Returns false with `error` set when it does not apply.
+		std::function<bool(const std::string &action, const std::vector<std::string> &ids, std::string *error)> queueAction;
 		// Sends uploaded files or folders on: `install` true installs them
 		// (their .pkg), false uploads them over FTP to `directory` (empty:
 		// the app's upload folder). The paths are ones this server wrote.
 		std::function<bool(const std::vector<std::string> &paths, bool install, const std::string &directory,
 			std::string *error)>
 			send;
+		// More of what came in, for GET /api/state (an object, every second for
+		// every device): what it is and how it stands on the console.
+		std::function<Json(const Upload &upload)> aboutUpload;
 		// What of this PC can be installed.
 		std::function<Json()> library;
 		// `library` in GET /api/state: how much there is and whether it changed.

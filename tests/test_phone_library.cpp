@@ -60,13 +60,18 @@ struct Fixture
 		std::ofstream out(path / name, std::ios::binary);
 		out.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
 	}
-	void connect(int64_t freeBytes = -1, bool on = true)
+	void connect(bool on = true) { library.setConsole({ kConsole, "ps4", on }); }
+	void installed(std::vector<InstalledTitle> titles, int64_t freeBytes = -1)
 	{
-		library.setConsole({ kConsole, "ps4", on, freeBytes });
+		library.setInstalled(kConsole, std::make_shared<const std::vector<InstalledTitle>>(std::move(titles)), freeBytes);
 	}
-	void installed(std::vector<InstalledTitle> titles)
+	using State = PhoneLibrary::Job::State;
+	PhoneLibrary::Job job(const std::string &id, const std::string &name, State state = State::Open) const
 	{
-		library.setInstalled(kConsole, std::make_shared<const std::vector<InstalledTitle>>(std::move(titles)));
+		for(const SharedItem &item : folders.items())
+			if(item.name == name)
+				return { id, packageOf(item), state };
+		throw Failure { "not listed: " + name };
 	}
 	std::string id(const std::string &name) const
 	{
@@ -131,11 +136,11 @@ ORBISLINK_TEST(the_list_says_how_each_thing_stands_there)
 	CHECK_EQ(fixture.stands("update.pkg"), std::string("installed/installed"));
 	CHECK_EQ(fixture.stands("extra.pkg"), std::string("/installed"));
 	CHECK_EQ(fixture.stands("lonely.pkg"), std::string("/"));
-	fixture.library.setQueue({ packageOf(fixture.folders.items().front()) });
+	fixture.library.setJobs({ fixture.job("t1", "lonely.pkg") });
 	fixture.installed({ title("01.09", { { "app", "" }, { "patch", "" } }) });
 	CHECK_EQ(fixture.stands("update.pkg"), std::string("old/installed"));
 	// Another console: nothing of the last one is said of it.
-	fixture.library.setConsole({ "11111111", "ps4", true, -1 });
+	fixture.library.setConsole({ "11111111", "ps4", true });
 	CHECK_EQ(fixture.stands("game.pkg"), std::string("/unknown"));
 	fixture.installed({ title("01.08", { { "app", "" } }) }); // read of the one before, and late
 	CHECK_EQ(fixture.stands("game.pkg"), std::string("/unknown"));
@@ -147,7 +152,9 @@ ORBISLINK_TEST(the_revision_changes_with_what_the_list_says_and_only_then)
 	fixture.connect();
 	const std::string first = fixture.rev();
 	CHECK_EQ(fixture.library.listing()["rev"].toString(), first);
-	fixture.connect(1000); // its room is not in the list
+	fixture.connect(false); // nor whether it is on
+	CHECK_EQ(fixture.rev(), first);
+	fixture.connect();
 	CHECK_EQ(fixture.rev(), first);
 	fixture.installed({});
 	const std::string read = fixture.rev();
@@ -160,7 +167,7 @@ ORBISLINK_TEST(the_revision_changes_with_what_the_list_says_and_only_then)
 	fixture.installed({ title("01.08", { { "app", "" }, { "patch", "" } }) });
 	CHECK(fixture.rev() != game);
 	const std::string before = fixture.rev();
-	fixture.library.setQueue({ packageOf(fixture.folders.items().front()) });
+	fixture.library.setJobs({ fixture.job("t1", "lonely.pkg") });
 	CHECK(fixture.rev() != before);
 	CHECK_EQ(fixture.library.listing()["rev"].toString(), fixture.rev());
 }
@@ -169,7 +176,7 @@ ORBISLINK_TEST(what_is_asked_for_goes_whole_or_says_why)
 {
 	Fixture fixture("order");
 	CHECK_EQ(fixture.order({ "game.pkg" }), std::string("unknown: the PC is connected to another console"));
-	fixture.connect(-1, false);
+	fixture.connect(false);
 	CHECK_EQ(fixture.order({ "game.pkg" }), std::string("The console is off or not on the network."));
 	fixture.connect();
 	fixture.installed({});
@@ -200,13 +207,10 @@ ORBISLINK_TEST(two_phones_at_once_get_it_there_once)
 	for(std::thread &phone : phones)
 		phone.join();
 	CHECK_EQ(went.load(), 1);
-	// The queue has it, then it is over and gone: it can go again.
-	fixture.library.setQueue({ packageOf(fixture.folders.items().front()) });
-	std::vector<InstallPackage> all;
-	for(const SharedItem &item : fixture.folders.items())
-		all.push_back(packageOf(item));
-	fixture.library.setQueue(all);
-	fixture.library.setQueue({});
+	// The queue has it, then it is cancelled: it can go again.
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg") });
+	CHECK_EQ(fixture.order({ "game.pkg" }), std::string("already in the queue"));
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg", Fixture::State::Failed) });
 	CHECK_EQ(fixture.order({ "game.pkg" }), std::string("game.pkg"));
 }
 
@@ -218,24 +222,114 @@ ORBISLINK_TEST(room_counts_what_is_queued)
 	for(const SharedItem &item : fixture.folders.items())
 		if(item.name == "game.pkg")
 			size = item.size;
-	fixture.connect(size + 10);
-	fixture.installed({});
+	fixture.connect();
+	CHECK_EQ(fixture.library.room(), int64_t(-1));
+	fixture.installed({}, size + 10);
+	CHECK_EQ(fixture.library.room(), size + 10);
 	CHECK_EQ(fixture.order({ "game.pkg" }), std::string("game.pkg"));
 	CHECK_EQ(fixture.order({ "update.pkg" }), std::string("Not enough space on the console"));
+	CHECK_EQ(fixture.library.room(), int64_t(10));
 }
 
 ORBISLINK_TEST(a_job_shows_the_name_and_picture_of_its_game)
 {
 	Fixture fixture("face");
 	fixture.connect();
+	CHECK(fixture.library.face("CUSA00001").title.empty()); // the window's thread does not wait for it
+	fixture.library.refresh();
 	CHECK_EQ(fixture.library.face("cusa00001").title, std::string("Example Game"));
 	CHECK_EQ(fixture.library.face("CUSA00002").title, std::string("Another Game")); // its update's name, better than none
 	CHECK(fixture.library.face("CUSA00009").title.empty() && fixture.library.face("").title.empty());
 	fixture.installed({ title("01.00", { { "app", "" } }) });
+	fixture.library.refresh();
 	CHECK_EQ(fixture.library.face("CUSA00001").title, std::string("Example Game"));
 	fs::remove(fixture.path / "game.pkg");
 	fixture.folders.scan();
+	fixture.library.refresh();
 	CHECK_EQ(fixture.library.face("CUSA00001").title, std::string("Example Game, on the console"));
+}
+
+ORBISLINK_TEST(what_has_just_got_there_is_not_offered_until_it_is_seen)
+{
+	using State = Fixture::State;
+	Fixture fixture("arrives");
+	fixture.connect();
+	fixture.installed({});
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg") });
+	CHECK(!fixture.library.arrivals());
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done) });
+	CHECK(fixture.library.arrivals());
+	CHECK_EQ(fixture.stands("game.pkg"), std::string("arriving/queued"));
+	// The console was read while it was still installing: it does not have it yet.
+	fixture.installed({});
+	CHECK(fixture.library.arrivals());
+	CHECK_EQ(fixture.order({ "game.pkg" }), std::string("already in the queue"));
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done) });
+	CHECK_EQ(fixture.stands("game.pkg"), std::string("arriving/queued"));
+	// Not read whole: nothing is known, and nothing is forgotten.
+	fixture.library.setInstalled(kConsole, nullptr);
+	CHECK_EQ(fixture.stands("game.pkg"), std::string("arriving/queued"));
+	fixture.installed({ title("01.00", { { "app", "" } }) });
+	CHECK(!fixture.library.arrivals());
+	CHECK_EQ(fixture.stands("game.pkg"), std::string("installed/installed"));
+	// Taken off the console: it can go again, though the job is in the history.
+	fixture.installed({});
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done) });
+	CHECK_EQ(fixture.order({ "game.pkg" }), std::string("game.pkg"));
+}
+
+ORBISLINK_TEST(a_job_that_had_ended_may_be_of_another_console)
+{
+	using State = Fixture::State;
+	Fixture fixture("history");
+	fixture.connect();
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done) });
+	CHECK_EQ(fixture.stands("game.pkg"), std::string("/unknown"));
+	fixture.library.setJobs({ fixture.job("t2", "game.pkg") });
+	fixture.library.setConsole({ "11111111", "ps4", true });
+	fixture.library.setJobs({ fixture.job("t2", "game.pkg", State::Done) });
+	CHECK_EQ(fixture.stands("game.pkg"), std::string("/unknown"));
+}
+
+ORBISLINK_TEST(tried_again_with_what_failed_with_it)
+{
+	using State = Fixture::State;
+	Fixture fixture("again");
+	fixture.connect();
+	fixture.installed({});
+	fixture.library.setJobs({ fixture.job("g", "game.pkg"), fixture.job("u", "update.pkg"), fixture.job("x", "lonely.pkg") });
+	CHECK(!fixture.library.orderOf("g").empty() && fixture.library.orderOf("g") == fixture.library.orderOf("u"));
+	CHECK(fixture.library.orderOf("g") != fixture.library.orderOf("x") && fixture.library.orderOf("?").empty());
+	// Asked for later, while its game is still open: one with it.
+	fixture.library.setJobs({ fixture.job("g", "game.pkg"), fixture.job("u", "update.pkg"), fixture.job("d", "extra.pkg") });
+	CHECK(fixture.library.orderOf("d") == fixture.library.orderOf("g"));
+	fixture.library.setJobs({ fixture.job("u", "update.pkg", State::Failed), fixture.job("g", "game.pkg", State::Failed) });
+	CHECK(fixture.library.again("g") && fixture.library.again("u") && !fixture.library.again("?"));
+	std::string error;
+	CHECK(fixture.library.retry({ "u" }, &error).empty());
+	CHECK_EQ(error, std::string("the game is not on that console"));
+	CHECK(fixture.library.retry({ "u", "g" }, &error) == (std::vector<std::string> { "g", "u" }) && error.empty());
+	// Asked for a second time before the queue says it.
+	CHECK(fixture.library.retry({ "u", "g" }, &error).empty());
+	CHECK_EQ(error, std::string("already in the queue"));
+	fixture.installed({ title("01.08", { { "app", "" }, { "patch", "" } }) });
+	CHECK(!fixture.library.again("g") && !fixture.library.again("u"));
+}
+
+ORBISLINK_TEST(what_a_phone_sent_keeps_the_same_rules)
+{
+	Fixture fixture("received");
+	const std::vector<InstallPackage> game = { fixture.job("", "game.pkg").package };
+	CHECK_EQ(fixture.library.take(game).error, std::string("The console is off or not on the network."));
+	fixture.connect();
+	fixture.installed({});
+	CHECK(fixture.library.stands(game[0]) == std::make_pair(std::string(), std::string()));
+	const std::string before = fixture.rev();
+	CHECK(fixture.library.take(game).goes == std::vector<size_t> { 0 });
+	CHECK(fixture.rev() != before); // the list says it at once
+	CHECK_EQ(fixture.library.take(game).error, std::string("already in the queue"));
+	CHECK_EQ(fixture.order({ "game.pkg" }), std::string("already in the queue"));
+	CHECK(fixture.library.stands(game[0]) == std::make_pair(std::string("queued"), std::string("queued")));
 }
 
 TEST_MAIN()

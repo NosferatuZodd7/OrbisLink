@@ -38,6 +38,10 @@ struct SharedItem
 	std::string cover;    // its picture's version, another when the picture changes; empty: it has none
 };
 
+// What a package file (.pkg) says it is: fills all of `item` but its identifier,
+// folder and cover. False when it is none, or only a part of one.
+bool inspectFile(const std::string &path, SharedItem *item);
+
 class SharedFolders
 {
 public:

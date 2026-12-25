@@ -112,6 +112,7 @@ private:
 		QString mode;
 		bool active = false;
 		bool install = false;
+		QString after; // of a copy over FTP: "install", "nothing", or empty: as the settings say
 		double bytesPerSecond = 0.0;
 		qint64 remainingBytes = 0;
 		qint64 totalBytes = 0;
@@ -125,7 +126,7 @@ private:
 				&& kind == o.kind && version == o.version && label == o.label && etaSeconds == o.etaSeconds
 				&& state == o.state && stateLabel == o.stateLabel && percent == o.percent
 				&& sizeText == o.sizeText && speedText == o.speedText && etaText == o.etaText
-				&& message == o.message && mode == o.mode && active == o.active && install == o.install
+				&& message == o.message && mode == o.mode && active == o.active && install == o.install && after == o.after
 				&& bytesPerSecond == o.bytesPerSecond && remainingBytes == o.remainingBytes
 				&& totalBytes == o.totalBytes
 				&& localKey == o.localKey && superseded == o.superseded

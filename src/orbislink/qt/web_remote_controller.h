@@ -8,7 +8,6 @@
 
 #include <QElapsedTimer>
 #include <QObject>
-#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QTimer>
@@ -18,6 +17,7 @@
 #include <condition_variable>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 #include <utility>
@@ -27,6 +27,7 @@ namespace orbislink {
 
 class AppController;
 class GamesController;
+class LibraryController;
 
 // The phone page in the app: turns WebRemoteServer on and off from the
 // settings, shows its address and pairing code, and connects it to the queue.
@@ -52,7 +53,7 @@ class WebRemoteController : public QObject
 	Q_PROPERTY(QString error READ error NOTIFY changed)
 
 public:
-	WebRemoteController(AppController *app, GamesController *games, QObject *parent = nullptr);
+	WebRemoteController(AppController *app, GamesController *games, LibraryController *library, QObject *parent = nullptr);
 	~WebRemoteController() override;
 
 	bool enabled() const;
@@ -91,9 +92,12 @@ private:
 	// The jobs as the page shows them: by game, with its name and its picture.
 	void describe(const QVariantMap &row, Json *task) const;
 	void work();
+	std::shared_ptr<const std::vector<library::InstalledTitle>> readConsole(FtpClient &ftp, int64_t *freeBytes);
+	void stopReading(); // the console's FTP is given back at once
 
 	AppController *app_;
 	GamesController *games_;
+	LibraryController *library_;
 	// Shared: a cover may still be read from the disk after this object is gone.
 	struct Shared
 	{
@@ -111,14 +115,18 @@ private:
 	bool read_ = false;
 	std::string readConsole_; // which one, and how to reach it
 	FtpClient::Config readFrom_;
-	std::atomic<bool> cancelWork_ { false };
-	// On the interface thread: when each was last asked for, and what for.
-	QElapsedTimer scanAge_, readAge_;
-	std::vector<std::string> sharedFolders_;
+	FtpClient *readClient_ = nullptr; // the one reading now
+	std::vector<std::string> scanFolders_;
+	std::atomic<bool> cancelScan_ { false }, cancelRead_ { false };
+	std::atomic<int64_t> askedAtMs_ { 0 }; // when a phone last asked for the state
+	// On the interface thread.
+	QElapsedTimer scanAge_, readAge_; // since each was last asked for
+	std::vector<std::string> sharedFolders_; // the ones last looked in
 	std::string console_;
-	int devicesSeen_ = 0;
+	bool consoleOn_ = false;
+	bool looking_ = false;
 	bool reading_ = false;
-	QSet<QString> readAfter_; // the installs that had ended when the console was last read
+	bool readSoon_ = false; // something may have changed on the console
 	std::string idSalt_;
 	WebRemoteServer server_;
 	QTimer snapshotTimer_;
@@ -128,6 +136,7 @@ private:
 
 	mutable std::mutex snapshotMutex_;
 	Json snapshot_;
+	std::set<std::string> installs_; // the jobs of the queue that install something
 	std::atomic<bool> ftpAvailable_ { false };
 };
 

@@ -40,7 +40,7 @@ bool same(const InstallPackage &a, const InstallPackage &b)
 	if(a.kind == "addon")
 		return a.label.empty() || b.label.empty() ? a.title == b.title && a.size == b.size
 												  : toLower(a.label) == toLower(b.label);
-	return a.title == b.title && a.version == b.version && a.size == b.size;
+	return a.title == b.title && a.size == b.size; // a theme often says no version
 }
 
 bool installedThere(const InstallPackage &package, const InstalledTitle &title)

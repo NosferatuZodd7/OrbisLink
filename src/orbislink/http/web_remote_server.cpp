@@ -39,7 +39,7 @@ constexpr size_t kMaxRememberedUploads = 1000;
 constexpr size_t kMaxRememberedBatches = 1000;
 // Addresses whose wrong codes are remembered at once.
 constexpr size_t kMaxLoginGuards = 4096;
-constexpr size_t kMaxLibraryItems = 100;
+constexpr size_t kMaxLibraryItems = 1000; // within kMaxJsonBody
 // Covers are read from the disk one at a time; one that waited this long is refused.
 constexpr int kCoverWaitMs = 3000;
 // A drive that was asleep takes some seconds to start turning.
@@ -1425,7 +1425,7 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 		Json list = Json::makeArray();
 		for(auto it = uploads.rbegin(); it != uploads.rend(); ++it)
 		{
-			Json item = Json::makeObject();
+			Json item = backend.aboutUpload ? backend.aboutUpload(*it) : Json::makeObject();
 			item.set("id", Json::fromString(it->id));
 			item.set("name", Json::fromString(it->name));
 			item.set("folder", Json::fromBool(it->folder));
@@ -1469,11 +1469,9 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 			backend = backend_;
 		}
 		std::string error;
-		bool done = false;
-		if(backend.queueAction)
-			for(const std::string &id : needsId ? ids : std::vector<std::string> { std::string() })
-				done = backend.queueAction(action, id, &error) || done;
-		if(!done)
+		if(!needsId)
+			ids.clear();
+		if(!backend.queueAction || !backend.queueAction(action, ids, &error))
 		{
 			response->error(409, error.empty() ? "not possible now" : error);
 			return;

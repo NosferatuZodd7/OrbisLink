@@ -51,7 +51,7 @@
 		waiting: ['À espera', 'Waiting'], arrived: ['Chegou ao PC', 'On the PC'], arrivedAs: ['Chegou ao PC como {n}', 'On the PC as {n}'], goesNext: ['Vai a seguir ao envio que está a decorrer.', 'It goes after the upload under way.'], andMore: ['{name}, mais {n} à espera', '{name}, {n} more waiting'],
 		allCaptures: ['Todas as capturas', 'All captures'],
 		and: ['e', 'and'], olderOnes: ['Versões anteriores', 'Earlier versions'], every: ['Todos', 'All'], none: ['Nenhum', 'None'], pick: ['Escolher', 'Choose'],
-		toGo: ['{n} para instalar', '{n} to install'], nothingPicked: ['Nada escolhido', 'Nothing chosen'], allThere: ['Já está tudo nesta consola.', 'It is all on this console.'], allQueued: ['Já está na fila.', 'Already in the queue.'], queuedNow: ['Na fila', 'In the queue'], newerThere: ['A consola tem uma mais recente', 'The console has a newer one'], pickOne: ['Escolhe as consolas', 'Choose the consoles'], onAnother: ['Instalar noutra consola', 'Install on another console'], onlyMissing: ['Envia só o que falta', 'Sends only what is missing'], thereAlready: ['Já instalado', 'Already installed'],
+		toGo: ['{n} para instalar', '{n} to install'], nothingPicked: ['Nada escolhido', 'Nothing chosen'], allThere: ['Já está tudo nesta consola.', 'It is all on this console.'], allQueued: ['Já está na fila.', 'Already in the queue.'], queuedNow: ['Na fila', 'In the queue'], finishing: ['A acabar na consola', 'Finishing on the console'], newerThere: ['A consola tem uma mais recente', 'The console has a newer one'], pickOne: ['Escolhe as consolas', 'Choose the consoles'], onAnother: ['Instalar noutra consola', 'Install on another console'], onlyMissing: ['Envia só o que falta', 'Sends only what is missing'], thereAlready: ['Já instalado', 'Already installed'],
 		gameNotOnPc: ['O jogo não está nas pastas do PC.', 'The game is not in the folders on the PC.'], gameNotOnConsole: ['O pacote do jogo não está na consola.', 'The package of the game is not on the console.'], gameFirst: ['Instala primeiro o jogo.', 'Install the game first.'],
 		whatToSee: ['O que queres ver?', 'What do you want to see?'], byFtp: ['Copiar', 'Copy'],
 		library: ['Biblioteca', 'Library'], onThisPc: ['No PC', 'On the PC'], onConsole: ['Ficheiros na consola', 'Files on the console'],
@@ -88,6 +88,7 @@
 		today: ['Hoje', 'Today'], yesterday: ['Ontem', 'Yesterday'], noGame: ['Outras', 'Others'], photo: ['Imagem', 'Picture'], video: ['Vídeo', 'Video'],
 		ps5Captures: ['A PS5 cifra os originais. O que se consegue ver são as imagens pequenas que ela própria faz.', 'A PS5 encrypts the originals. What can be seen are the small pictures it makes itself.'],
 		ps5Originals: ['Para teres os originais, copia-os na consola para uma pen USB, na Galeria multimédia.', 'To have the originals, copy them to a USB drive on the console, in Media Gallery.'],
+		libraryOff: ['Liga a Biblioteca no PC', 'Turn on the Library on the PC'], libraryOffMore: ['No OrbisLink do PC, em Definições, Página para o telemóvel, liga Ver e instalar.', 'In OrbisLink on the PC, in Settings, Phone page, turn on See and install.'], noConsoleYet: ['Escolhe uma consola no PC.', 'Choose a console on the PC.'],
 		capturesOff: ['Liga as Capturas no PC', 'Turn on Captures on the PC'], capturesOffMore: ['No OrbisLink do PC, em Definições, Telemóvel e TV, abre as Permissões de «{n}» e liga Capturas.', 'In OrbisLink on the PC, in Settings, Phone and TV, open the Permissions of “{n}” and turn on Captures.'],
 		capturesOffTv: ['Liga as Capturas na TV', 'Turn on Captures on the TV'], capturesOffMoreTv: ['Na app da TV, em Definições, Página para o telemóvel, abre as Permissões de «{n}» e liga Capturas. Aparecem aqui logo a seguir.', 'In the TV app, in Settings, Phone page, open the Permissions of “{n}” and turn on Captures. They appear here right away.'],
 		prev: ['Anterior', 'Previous'], next: ['Seguinte', 'Next'], placeOf: ['{n} de {of}', '{n} of {of}'], saveHere: ['Guardar no telemóvel', 'Save on the phone'], savesHere: ['Na consola fica como está.', 'On the console it stays as it is.'],
@@ -119,6 +120,8 @@
 		['O instalador não responde', 'The installer does not answer'],
 		['Não há espaço na consola.', 'Not enough space on the console.'],
 		['Já está instalado nessa consola.', 'Already installed on that console.', 'already installed on that console'],
+		['Já não está nas pastas escolhidas.', 'It is no longer in the chosen folders.', 'This is no longer shared.', 'The file is no longer in its folder.', 'The file has changed: look in the folders again.'],
+		['Não é um pacote que se possa instalar.', 'It is not a package that can be installed.', 'not a package that can be installed'],
 		['Já está na fila.', 'Already in the queue.', 'already in the queue'],
 		['Essa consola tem uma versão mais recente.', 'That console has a newer version.', 'that console has a newer version'],
 		['Só para PS5.', 'Only for PS5.', 'only for PS5'],
@@ -1036,7 +1039,7 @@
 	const whereIs = (id) => units().find((u) => u.id === id);
 	const nameOf = (task) => task.game || task.title || task.id;
 	// Which of the game's packages it is. The PC says it; a name alone does not tell a game from its update.
-	const partOf = (task) => task.kind === 'game' ? say('game') : task.kind === 'update' ? say('update') + (task.version ? ' ' + task.version : '') : task.kind === 'addon' ? 'DLC ' + (task.title.startsWith(task.game) ? task.title.slice(task.game.length).replace(/^[\s:–—-]+/, '') : task.title) : /^ps[12]$/.test(task.kind) ? say(task.kind) : task.titleId ? say('game') : say('aFile');
+	const partOf = (task) => task.kind === 'game' ? say('game') : task.kind === 'update' ? say('update') + (task.version ? ' ' + plainly(task.version) : '') : task.kind === 'addon' ? 'DLC ' + (task.title.startsWith(task.game) ? task.title.slice(task.game.length).replace(/^[\s:–—-]+/, '') : task.title) : /^ps[12]$/.test(task.kind) ? say(task.kind) : task.titleId ? say('game') : say('aFile');
 	const gist = (parts) => { const dlc = parts.filter((t) => t.kind === 'addon'), all = [...parts.filter((t) => t.kind !== 'addon').map(partOf), ...(dlc.length > 1 ? [dlc.length + ' DLC'] : dlc.map(partOf))]; return all.length > 1 ? all.slice(0, -1).join(', ') + ' ' + say('and') + ' ' + all[all.length - 1] : all[0] || ''; };
 	// Together: what goes to one console of one game. What ended of it stays with it until the rest does.
 	function entries(queue, history) {
@@ -1199,12 +1202,14 @@
 	let searching = false;
 	const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 	const RANK = { game: 0, ps1: 0, ps2: 0, update: 1, addon: 2 };
+	// What this PC lets a phone do; one that does not say it lets it.
+	const mayInstall = () => { const { can } = lastState || {}; return !can || can.includes('library'); };
 	const unit = () => ((lastState || {}).app || {}).console || {};
 	const unitName = (one = unit()) => { if (!one || !one.name && !one.address) return ''; const twin = units().filter((u) => u.name === one.name).length > 1; return (one.name || say('noName')) + (twin ? ' ' + one.address.slice(one.address.lastIndexOf('.')) : ''); }; // two of the same name: the end of the address too
 
 	async function readShelf(again) {
 		const { rev = {}, folders = 0 } = (lastState || {}).library || {}, place = shelf.place, key = unit().id + '/' + place + '/' + rev[place] + '/' + folders;
-		if (tab !== 0 || shelf.reading || !again && shelf.read === key) return;
+		if (tab !== 0 || !mayInstall() || shelf.reading || !again && shelf.read === key) return;
 		shelf.reading = true;
 		const { status, data } = await api('/api/library?place=' + place).catch(() => ({ status: 0, data: {} }));
 		shelf.reading = false;
@@ -1218,12 +1223,13 @@
 		showLibrary();
 	}
 	// What the PC says of a thing, in the words of this page: a disc by its console, why it does not go there, how its game stands.
-	const fromPc = (one) => ({ ...one, type: one.kind === 'disc' ? one.platform : one.kind, bytes: one.size, way: one.refusal === 'type' ? '' : one.action, why: one.refusal === 'type' ? 'onlyPs5' : '', needs: one.platform === 'ps5' ? 'ps5' : '', installed: one.refusal === 'installed', queued: one.refusal === 'queued', old: one.refusal === 'old', gameIs: one.game });
+	const plainly = (version) => String(version || '').replace(/^0+(?=\d)/, ''); // 1.08, not 01.08
+	const fromPc = (one) => ({ ...one, type: one.kind === 'disc' ? one.platform : one.kind, bytes: one.size, way: one.refusal === 'type' ? '' : one.action, why: one.refusal === 'type' ? 'onlyPs5' : '', needs: one.platform === 'ps5' ? 'ps5' : '', installed: one.refusal === 'installed', queued: one.refusal === 'queued' || one.refusal === 'arriving', arriving: one.refusal === 'arriving', version: plainly(one.version), old: one.refusal === 'old', gameIs: one.game });
 	// A game is one entry: with it go its updates, the newest first, and its DLC. A disc, or what only the PC app installs, stands alone.
 	const can = (item) => item.way === 'install' || item.way === 'convert', isDisc = (item) => /^ps[12]$/.test(item.type);
 	// Why something is not sent to the console in sight: it is there, on its way, or older than what is there. Nothing of the
 	// page offers it then: no circle, no button. Every list, sheet and count asks here.
-	const held = (item) => item.installed ? 'installed' : item.queued ? 'queuedNow' : item.old ? 'newerThere' : '', free = (item) => can(item) && !held(item);
+	const held = (item) => item.installed ? 'installed' : item.arriving ? 'finishing' : item.queued ? 'queuedNow' : item.old ? 'newerThere' : '', free = (item) => can(item) && !held(item);
 	function gather(items) {
 		const all = new Map();
 		for (const item of items) { const key = item.way === 'app' || !item.titleId ? item.id : item.titleId + (isDisc(item) ? item.type : ''); if (all.has(key)) all.get(key).push(item); else all.set(key, [item]); }
@@ -1329,7 +1335,7 @@
 	// Why nothing at all goes to the console in sight now.
 	function blocked(size) {
 		const { console: one = {}, services = {} } = (lastState || {}).app || {}, all = ['remotePlay', 'ftp', 'installer'].map((key) => (services[key] || {}).state);
-		return one.on === false || all.every((state) => state === 'unavailable') ? say('sayOff') + '.' : Number.isFinite(one.free) && size > one.free ? say('lacks', { n: bytes(size - one.free) }) + '.' : '';
+		return !one.id ? say('noConsoleYet') : one.on === false || all.every((state) => state === 'unavailable') ? say('sayOff') + '.' : Number.isFinite(one.free) && size > one.free ? say('lacks', { n: bytes(size - one.free) }) + '.' : '';
 	}
 	$('game-other').addEventListener('click', () => { const { all } = $('game').of; $('game').close(); where(all); });
 	$('game-go').addEventListener('click', () => { $('game').close(); install({}); });
@@ -1383,7 +1389,7 @@
 		const ps4 = !pc && unit().type === 'ps4' && !byTv() && shelf.items.length; $('games-say').hidden = !ps4 && !byTv() || searching; put($('games-say'), say(ps4 ? 'ps4Here' : 'needsPc'));
 		sift(); drawGames();
 		// Why there is nothing, and the one thing to do.
-		const key = shelf.shown.length ? '' : searching && $('search').value.trim() ? 'nothingFound' : !pc && !((lastState || {}).app || {}).canUseFtp ? 'noFtp' : !shelf.read ? 'reading' : pc ? folders ? 'noGames' : 'noFolders' : 'noneOnConsole';
+		const key = shelf.shown.length ? '' : searching && $('search').value.trim() ? 'nothingFound' : !mayInstall() ? 'libraryOff' : !pc && !((lastState || {}).app || {}).canUseFtp ? 'noFtp' : !shelf.read ? 'reading' : pc ? folders ? 'noGames' : 'noFolders' : 'noneOnConsole';
 		const box = $('games-empty'); box.hidden = !key;
 		if (key) { put(box.firstElementChild, say(key, { n: $('search').value.trim() })); put(box.lastElementChild, key + 'More' in WORDS ? say(key + 'More') : ''); }
 		updateInstallBox();

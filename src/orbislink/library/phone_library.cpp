@@ -4,6 +4,7 @@
 #include "orbislink/common/util.h"
 
 #include <algorithm>
+#include <iterator>
 #include <utility>
 
 namespace orbislink {
@@ -11,6 +12,7 @@ namespace library {
 
 namespace {
 
+// The queue did not take what was asked for, if it says nothing of it by then.
 constexpr std::chrono::seconds kPromised(10);
 
 const char *gameCode(GameThere there)
@@ -92,42 +94,119 @@ void PhoneLibrary::setConsole(const Console &console)
 	{
 		installed_.reset();
 		installedSays_ = saysInstalled(nullptr);
+		freeBytes_ = -1;
 		queued_.clear();
 		queuedSays_.clear();
-		promised_.clear();
+		coming_.clear();
+		open_.clear();
+		failed_.clear();
+		orders_.clear();
 	}
-	// The list says nothing of its room, nor of whether it is on.
+	// The list does not say whether it is on.
 	if(other || console.platform != console_.platform)
 		++changes_;
 	console_ = console;
 }
 
-void PhoneLibrary::setInstalled(const std::string &console, std::shared_ptr<const std::vector<InstalledTitle>> titles)
+void PhoneLibrary::setInstalled(const std::string &console, std::shared_ptr<const std::vector<InstalledTitle>> titles,
+	int64_t freeBytes)
 {
 	std::string says = saysInstalled(titles.get());
 	const std::lock_guard<std::mutex> lock(mutex_);
 	if(console != console_.id)
 		return;
 	installed_ = std::move(titles);
+	freeBytes_ = freeBytes;
 	if(says != installedSays_)
 		++changes_;
 	installedSays_ = std::move(says);
+	if(!installed_)
+		return;
+	InstallTarget there;
+	there.installed = installed_.get();
+	const size_t before = coming_.size();
+	coming_.erase(std::remove_if(coming_.begin(), coming_.end(), [&there](const Coming &one) {
+		const Refusal refusal = refusalOf(one.package, there);
+		return one.arrived && (refusal == Refusal::Installed || refusal == Refusal::Older);
+	}), coming_.end());
+	if(coming_.size() != before)
+		++changes_;
 }
 
-void PhoneLibrary::setQueue(std::vector<InstallPackage> queued)
+void PhoneLibrary::setJobs(const std::vector<Job> &jobs)
 {
-	std::string says = saysQueued(queued);
-	const std::lock_guard<std::mutex> lock(mutex_);
-	queued_ = std::move(queued);
 	const auto now = std::chrono::steady_clock::now();
-	promised_.erase(std::remove_if(promised_.begin(), promised_.end(), [&](const Promised &one) {
-		InstallTarget there;
-		there.queued = queued_;
-		return one.until <= now || refusalOf(one.package, there) == Refusal::Queued;
-	}), promised_.end());
+	const std::lock_guard<std::mutex> lock(mutex_);
+	std::vector<InstallPackage> queued;
+	std::set<std::string> open, known;
+	std::map<std::string, std::string> openOrder; // of each title
+	failed_.clear();
+	for(const Job &job : jobs)
+		if(job.state == Job::State::Open && !job.package.titleId.empty() && orders_.count(job.id))
+			openOrder.emplace(toLower(job.package.titleId), orders_[job.id]);
+	for(const Job &job : jobs)
+	{
+		known.insert(job.id);
+		if(!orders_.count(job.id))
+		{
+			// New: with what is open of its game, or that came at the same time.
+			const std::string fresh = "o" + std::to_string(nextOrder_++);
+			orders_[job.id] = job.package.titleId.empty()
+				? fresh : openOrder.emplace(toLower(job.package.titleId), fresh).first->second;
+		}
+		if(job.state == Job::State::Open)
+		{
+			open.insert(job.id);
+			queued.push_back(job.package);
+		}
+		else if(job.state == Job::State::Failed)
+			failed_[job.id] = job;
+		else if(open_.count(job.id))
+			coming_.push_back({ job.package, now + kArrives, true });
+	}
+	for(auto it = orders_.begin(); it != orders_.end();)
+		it = known.count(it->first) ? std::next(it) : orders_.erase(it);
+	open_ = std::move(open);
+
+	std::string says = saysQueued(queued);
+	queued_ = std::move(queued);
 	if(says != queuedSays_)
 		++changes_;
 	queuedSays_ = std::move(says);
+	InstallTarget there;
+	there.queued = queued_;
+	const size_t before = coming_.size();
+	coming_.erase(std::remove_if(coming_.begin(), coming_.end(), [&](const Coming &one) {
+		return one.until <= now || (!one.arrived && refusalOf(one.package, there) == Refusal::Queued);
+	}), coming_.end());
+	if(coming_.size() != before)
+		++changes_;
+}
+
+bool PhoneLibrary::arrivals() const
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	return std::any_of(coming_.begin(), coming_.end(), [](const Coming &one) { return one.arrived; });
+}
+
+std::string PhoneLibrary::orderOf(const std::string &jobId) const
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	const auto order = orders_.find(jobId);
+	return order == orders_.end() ? std::string() : order->second;
+}
+
+bool PhoneLibrary::again(const std::string &jobId) const
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	const auto job = failed_.find(jobId), none = failed_.end();
+	if(job == none)
+		return false;
+	std::vector<InstallPackage> along;
+	for(const auto &[id, other] : failed_)
+		if(orders_.at(id) == orders_.at(jobId))
+			along.push_back(other.package);
+	return refusalOf(job->second.package, target(), along) == Refusal::None;
 }
 
 InstallTarget PhoneLibrary::target() const
@@ -137,38 +216,49 @@ InstallTarget PhoneLibrary::target() const
 	target.installed = installed_.get();
 	target.queued = queued_;
 	const auto now = std::chrono::steady_clock::now();
-	for(const Promised &one : promised_)
+	for(const Coming &one : coming_)
 		if(one.until > now)
 			target.queued.push_back(one.package);
-	target.freeBytes = console_.freeBytes;
+	target.freeBytes = freeBytes_;
 	return target;
+}
+
+int64_t PhoneLibrary::room() const
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	int64_t room = freeBytes_;
+	if(room >= 0)
+		for(const InstallPackage &one : target().queued)
+			room -= one.size;
+	return freeBytes_ < 0 ? -1 : std::max<int64_t>(0, room);
 }
 
 std::string PhoneLibrary::rev(const std::string &folders) const { return folders + "." + std::to_string(changes_); }
 
-Json PhoneLibrary::listing() const
+std::shared_ptr<const Json> PhoneLibrary::made() const
 {
-	Json list = folders_.listing();
-	const std::string folders = list["rev"].toString();
-	const std::map<std::string, SharedItem> known = [this]() {
-		std::map<std::string, SharedItem> items;
-		for(SharedItem &item : folders_.items())
-		{
-			std::string id = item.id;
-			items.emplace(std::move(id), std::move(item));
-		}
-		return items;
-	}();
-
 	std::string now;
 	InstallTarget all;
+	InstallTarget waiting; // without what the queue is done with
 	std::shared_ptr<const std::vector<InstalledTitle>> titles; // kept while `all` points at it
 	{
+		const std::string folders = folders_.summary()["rev"].toString();
 		const std::lock_guard<std::mutex> lock(mutex_);
 		now = rev(folders);
 		if(listed_ && listedAs_ == now)
-			return *listed_;
+			return listed_;
+	}
+	Json list = folders_.listing();
+	const std::vector<SharedItem> items = folders_.items();
+	{
+		const std::string folders = list["rev"].toString();
+		const std::lock_guard<std::mutex> lock(mutex_);
+		now = rev(folders);
 		all = target();
+		for(const Coming &one : coming_)
+			if(!one.arrived)
+				waiting.queued.push_back(one.package);
+		waiting.queued.insert(waiting.queued.end(), queued_.begin(), queued_.end());
 		titles = installed_;
 	}
 
@@ -183,14 +273,41 @@ Json PhoneLibrary::listing() const
 		queued[toLower(one.titleId)].push_back(one);
 	static const std::vector<InstalledTitle> kNone;
 
-	Json items = Json::makeArray();
-	for(const Json &from : list["items"].items())
+	std::map<std::string, const SharedItem *> known;
+	std::map<std::string, Face> faces;
+	std::map<std::string, int> from; // whose name it is: the game's is the best, then its update's
+	for(const SharedItem &item : items)
 	{
-		Json item = from;
-		const auto shared = known.find(from["id"].toString());
+		known.emplace(item.id, &item);
+		const int rank = item.kind == "game" || item.kind == "disc" ? 3 : item.kind == "update" ? 1 : 0;
+		if(item.titleId.empty() || rank == 0)
+			continue;
+		const std::string key = toLower(item.titleId);
+		Face &face = faces[key];
+		if(rank > from[key])
+		{
+			from[key] = rank;
+			face.title = item.title;
+		}
+		if(!item.cover.empty() && (face.cover.empty() || rank == 3))
+		{
+			face.id = item.id;
+			face.cover = item.cover;
+		}
+	}
+	if(titles)
+		for(const InstalledTitle &title : *titles)
+			if(!title.title.empty() && from[toLower(title.titleId)] < 2)
+				faces[toLower(title.titleId)].title = title.title;
+
+	Json marked = Json::makeArray();
+	for(const Json &one : list["items"].items())
+	{
+		Json item = one;
+		const auto shared = known.find(one["id"].toString());
 		if(shared != known.end())
 		{
-			const std::string title = toLower(shared->second.titleId);
+			const std::string title = toLower(shared->second->titleId);
 			const auto here = installed.find(title);
 			const auto coming = queued.find(title);
 			InstallTarget target;
@@ -199,20 +316,26 @@ Json PhoneLibrary::listing() const
 			if(coming != queued.end())
 				target.queued = coming->second;
 			// Without its game is for the page to say, with the whole of the game in sight.
-			const Refusal refusal = refusalOf(packageOf(shared->second), target);
-			item.set("refusal", Json::fromString(refusal == Refusal::NoGame ? "" : refusalCode(refusal)));
-			item.set("game", Json::fromString(gameCode(gameThere(shared->second.titleId, target))));
+			const Refusal refusal = refusalOf(packageOf(*shared->second), target);
+			const bool arriving = refusal == Refusal::Queued && refusalOf(packageOf(*shared->second), waiting) != Refusal::Queued;
+			item.set("refusal", Json::fromString(refusal == Refusal::NoGame ? "" : arriving ? "arriving" : refusalCode(refusal)));
+			item.set("game", Json::fromString(gameCode(gameThere(shared->second->titleId, target))));
 		}
-		items.push(item);
+		marked.push(item);
 	}
-	list.set("items", items);
+	list.set("items", marked);
 	list.set("rev", Json::fromString(now));
 
 	const std::lock_guard<std::mutex> lock(mutex_);
 	listedAs_ = now;
-	listed_ = std::make_shared<const Json>(list);
-	return list;
+	listed_ = std::make_shared<const Json>(std::move(list));
+	faces_ = std::make_shared<const std::map<std::string, Face>>(std::move(faces));
+	return listed_;
 }
+
+Json PhoneLibrary::listing() const { return *made(); }
+
+void PhoneLibrary::refresh() const { made(); }
 
 Json PhoneLibrary::summary() const
 {
@@ -220,6 +343,30 @@ Json PhoneLibrary::summary() const
 	const std::lock_guard<std::mutex> lock(mutex_);
 	value.set("rev", Json::fromString(rev(value["rev"].toString())));
 	return value;
+}
+
+PhoneLibrary::Taken PhoneLibrary::takeLocked(const std::vector<InstallPackage> &packages)
+{
+	Taken taken;
+	if(console_.id.empty() || !console_.on)
+	{
+		taken.error = "The console is off or not on the network.";
+		return taken;
+	}
+	const InstallPlan plan = whatGoes(packages, target());
+	taken.error = refusalText(plan.nothing);
+	taken.goes = plan.goes;
+	for(const size_t place : plan.goes)
+		coming_.push_back({ packages[place], std::chrono::steady_clock::now() + kPromised, false });
+	if(!plan.goes.empty())
+		++changes_;
+	return taken;
+}
+
+PhoneLibrary::Taken PhoneLibrary::take(const std::vector<InstallPackage> &packages)
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	return takeLocked(packages);
 }
 
 PhoneLibrary::Order PhoneLibrary::order(const std::string &console, const std::vector<std::string> &ids)
@@ -246,73 +393,48 @@ PhoneLibrary::Order PhoneLibrary::order(const std::string &console, const std::v
 		order.error = "the PC is connected to another console";
 		return order;
 	}
-	if(!console_.on)
-	{
-		order.error = "The console is off or not on the network.";
-		return order;
-	}
-	const InstallPlan plan = whatGoes(packages, target());
-	order.error = refusalText(plan.nothing);
-	for(const size_t place : plan.goes)
-	{
+	const Taken taken = takeLocked(packages);
+	order.error = taken.error;
+	for(const size_t place : taken.goes)
 		order.goes.push_back(asked[place]);
-		promised_.push_back({ packages[place], std::chrono::steady_clock::now() + kPromised });
-	}
 	return order;
 }
 
-Refusal PhoneLibrary::refusal(const InstallPackage &package, const std::vector<InstallPackage> &along) const
+std::vector<std::string> PhoneLibrary::retry(const std::vector<std::string> &jobIds, std::string *error)
 {
 	const std::lock_guard<std::mutex> lock(mutex_);
-	return refusalOf(package, target(), along);
+	std::vector<InstallPackage> packages;
+	std::vector<std::string> ids, goes;
+	for(const std::string &id : jobIds)
+	{
+		const auto job = failed_.find(id);
+		if(job == failed_.end())
+			continue;
+		ids.push_back(id);
+		packages.push_back(job->second.package);
+	}
+	const Taken taken = takeLocked(packages);
+	*error = taken.error;
+	for(const size_t place : taken.goes)
+		goes.push_back(ids[place]);
+	return goes;
+}
+
+std::pair<std::string, std::string> PhoneLibrary::stands(const InstallPackage &package) const
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	const InstallTarget now = target();
+	const Refusal refusal = refusalOf(package, now);
+	return { refusal == Refusal::NoGame ? "" : refusalCode(refusal), gameCode(gameThere(package.titleId, now)) };
 }
 
 PhoneLibrary::Face PhoneLibrary::face(const std::string &titleId) const
 {
-	const std::string folders = folders_.summary()["rev"].toString();
-	std::shared_ptr<const std::map<std::string, Face>> faces;
-	std::shared_ptr<const std::vector<InstalledTitle>> titles;
-	std::string now;
-	{
-		const std::lock_guard<std::mutex> lock(mutex_);
-		now = rev(folders);
-		if(facesOf_ == now)
-			faces = faces_;
-		titles = installed_;
-	}
-	if(!faces)
-	{
-		std::map<std::string, Face> made;
-		std::map<std::string, int> from; // whose name it is: the game's is the best, then its update's
-		for(const SharedItem &item : folders_.items())
-		{
-			const int rank = item.kind == "game" || item.kind == "disc" ? 3 : item.kind == "update" ? 1 : 0;
-			if(item.titleId.empty() || rank == 0)
-				continue;
-			const std::string key = toLower(item.titleId);
-			Face &face = made[key];
-			if(rank > from[key])
-			{
-				from[key] = rank;
-				face.title = item.title;
-			}
-			if(!item.cover.empty() && (face.cover.empty() || rank == 3))
-			{
-				face.id = item.id;
-				face.cover = item.cover;
-			}
-		}
-		if(titles)
-			for(const InstalledTitle &title : *titles)
-				if(!title.title.empty() && from[toLower(title.titleId)] < 2)
-					made[toLower(title.titleId)].title = title.title;
-		faces = std::make_shared<const std::map<std::string, Face>>(std::move(made));
-		const std::lock_guard<std::mutex> lock(mutex_);
-		facesOf_ = now;
-		faces_ = faces;
-	}
-	const auto found = faces->find(toLower(titleId));
-	return found == faces->end() ? Face() : found->second;
+	const std::lock_guard<std::mutex> lock(mutex_);
+	if(!faces_)
+		return Face();
+	const auto found = faces_->find(toLower(titleId));
+	return found == faces_->end() ? Face() : found->second;
 }
 
 } // namespace library

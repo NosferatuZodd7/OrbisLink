@@ -241,7 +241,39 @@ const char *kindOf(PkgCategory category)
 	return "package";
 }
 
+bool describe(const PkgInfo &info, int64_t size, SharedItem *item)
+{
+	if(!info.valid || isPkgPart(info, size))
+		return false;
+	item->title = info.title;
+	item->titleId = info.titleId;
+	item->version = info.appVersion.empty() ? info.version : info.appVersion;
+	item->platform = info.ps5 ? "ps5" : "ps4";
+	item->kind = kindOf(info.kind);
+	if(item->kind == "addon")
+		item->label = contentLabel(info.contentId);
+	item->action = "install";
+	return true;
+}
+
 } // namespace
+
+bool inspectFile(const std::string &path, SharedItem *item)
+{
+	std::error_code ec;
+	const fs::path file = fs::u8path(path);
+	const uintmax_t size = fs::file_size(file, ec);
+	if(ec || toLower(file.extension().u8string()) != ".pkg")
+		return false;
+	item->size = static_cast<int64_t>(size);
+	item->path = path;
+	item->name = file.filename().u8string();
+	if(!describe(inspectPackage(path, item->size), item->size, item))
+		return false;
+	if(item->title.empty())
+		item->title = item->name;
+	return true;
+}
 
 SharedFolders::SharedFolders(DiscReader discs, size_t mostEntries)
 	: discs_(std::move(discs)), mostEntries_(mostEntries), salt_(randomToken())
@@ -279,16 +311,8 @@ bool SharedFolders::identify(Entry *entry, const Pictures &pictures) const
 	if(toLower(path.extension().u8string()) == ".pkg")
 	{
 		const PkgInfo info = inspectPackage(entry->listed, entry->listedSize);
-		if(!info.valid || isPkgPart(info, entry->listedSize))
+		if(!describe(info, entry->listedSize, &item))
 			return false;
-		item.title = info.title;
-		item.titleId = info.titleId;
-		item.version = info.appVersion.empty() ? info.version : info.appVersion;
-		item.platform = info.ps5 ? "ps5" : "ps4";
-		item.kind = kindOf(info.kind);
-		if(item.kind == "addon")
-			item.label = contentLabel(info.contentId);
-		item.action = "install";
 		item.path = entry->listed;
 		iconSize = info.iconSize;
 	}

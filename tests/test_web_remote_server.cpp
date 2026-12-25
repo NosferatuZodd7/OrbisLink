@@ -239,9 +239,12 @@ struct Fixture
 			value.set("consoleName", Json::fromString("Test PS4"));
 			return value;
 		};
-		backend.queueAction = [this](const std::string &action, const std::string &id, std::string *) {
+		backend.queueAction = [this](const std::string &action, const std::vector<std::string> &ids, std::string *) {
 			std::lock_guard<std::mutex> guard(lock);
-			actions.push_back(action + ":" + id);
+			std::string text = action + ":";
+			for(const std::string &id : ids)
+				text += (text.back() == ':' ? "" : ",") + id;
+			actions.push_back(text);
 			return true;
 		};
 		backend.send = [this](const std::vector<std::string> &paths, bool install, const std::string &directory,
@@ -607,7 +610,7 @@ ORBISLINK_TEST(changes_need_post_csrf_and_json)
 	CHECK_EQ(fixture.post("/api/queue", "{\"action\":\"delete\",\"id\":\"x\"}").status, 400);
 	// Those of a game together, each one asked for; none, or one that is no identifier, and nothing is.
 	CHECK_EQ(fixture.post("/api/queue", "{\"action\":\"cancel\",\"ids\":[\"t1\",\"t2\"]}").status, 202);
-	CHECK(fixture.actions.size() >= 2 && fixture.actions[fixture.actions.size() - 2] == "cancel:t1" && fixture.actions.back() == "cancel:t2");
+	CHECK_EQ(fixture.actions.back(), std::string("cancel:t1,t2"));
 	CHECK_EQ(fixture.post("/api/queue", "{\"action\":\"cancel\",\"ids\":[]}").status, 400);
 	CHECK_EQ(fixture.post("/api/queue", "{\"action\":\"cancel\",\"ids\":[\"t1\",7]}").status, 400);
 	CHECK_EQ(fixture.post("/api/queue", "{\"action\":\"cancel\",\"ids\":[\"t1\",\"../x\"]}").status, 400);
@@ -1705,7 +1708,7 @@ ORBISLINK_TEST(a_refused_library_request_never_reaches_the_app)
 	CHECK_EQ(rawRequest(port, fixture.request("POST", install, fixture.authHeaders(), kInstall)).status, 415);
 
 	std::string many;
-	for(int i = 0; i < 101; ++i)
+	for(int i = 0; i < 1001; ++i)
 		many += (i ? ",\"i" : "\"i") + std::to_string(i) + "\"";
 	const std::string bad[] = {
 		R"({"items":["a1"]})",
@@ -1731,9 +1734,9 @@ ORBISLINK_TEST(a_refused_library_request_never_reaches_the_app)
 			orbislink_test::failCheck("refused: " + body.substr(0, 100), __FILE__, __LINE__, "");
 	CHECK_EQ(fixture.listed.load(), 0);
 	CHECK_EQ(fixture.installs.load(), 0);
-	// A hundred is still taken.
+	// A thousand is still taken.
 	CHECK_EQ(fixture.install(R"({"console":"3f9a1c07","items":[)" + many.substr(0, many.rfind(',')) + "]}").status, 202);
-	CHECK_EQ(fixture.lastItems.size(), size_t(100));
+	CHECK_EQ(fixture.lastItems.size(), size_t(1000));
 }
 
 ORBISLINK_TEST(a_permission_counts_from_the_next_request)
