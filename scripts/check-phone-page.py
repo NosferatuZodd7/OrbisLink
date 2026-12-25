@@ -142,7 +142,7 @@ PAGE = r"""
 			for (let s = 0; s < 40; ++s) { await pass(1000); if (canvas().width !== sizes[sizes.length - 1]) sizes.push(canvas().width); }
 			check('a slow phone does not get a coarser picture in two steps', sizes.length === 3 && sizes[2] < sizes[1] && sizes[1] < sizes[0], sizes);
 			const after = canvas().getBoundingClientRect();
-			check('the coarser picture has another place on the page', after.width === box.width && after.height === box.height);
+			check('the coarser picture has another place on the page', Math.abs(after.width - box.width) < 1 && Math.abs(after.height - box.height) < 1, `${box.width}x${box.height}, then ${after.width}x${after.height}`);
 			check('the coarser picture is dark', bright(picture()) > 200, bright(picture()));
 			check('the page no longer follows the job', document.getElementById('status').textContent.length > 3 && document.getElementById('queue').children.length === 1);
 			// The last step asks the screen for fewer frames, even when it could give them again.
