@@ -65,9 +65,9 @@ struct PcPackage
 
 // What this PC has for an installed title that the console does not: an
 // update newer than the version installed, and add-ons that are not among
-// the installed ones. An update of the same size as the one the console has
-// is that one (the console keeps a package as it was installed); an add-on
-// goes by its label.
+// the installed ones. Where a version is missing, an update of the same size
+// as the one the console has is that one (the console keeps a package as it
+// was installed); an add-on goes by its label.
 struct PendingExtras
 {
 	PcPackage update;               // its path empty when there is none

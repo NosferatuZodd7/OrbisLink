@@ -39,6 +39,17 @@ constexpr size_t kMaxRememberedUploads = 1000;
 constexpr size_t kMaxRememberedBatches = 1000;
 // Addresses whose wrong codes are remembered at once.
 constexpr size_t kMaxLoginGuards = 4096;
+constexpr size_t kMaxLibraryItems = 100;
+constexpr const char *kLibraryOff = "seeing and installing files is turned off in OrbisLink";
+// The same install asked for again this soon after it was accepted is a second tap.
+constexpr int64_t kSameInstallMs = 2000;
+// Installs remembered for each session; past this the oldest is forgotten.
+constexpr size_t kMaxRememberedInstalls = 64;
+constexpr const char *kCapturesOff = "seeing captures is turned off in OrbisLink";
+// Capture files sent at once to one address: one playing and one being saved.
+constexpr int kMaxCaptureFiles = 2;
+// Read from the console at a time: all that is held of a file.
+constexpr int64_t kCapturePieceBytes = 1024 * 1024;
 
 bool wouldBlock(int error)
 {
@@ -111,6 +122,12 @@ int receiveUnlessStopping(socket_t sock, char *buffer, size_t size, int64_t dead
 // read: a browser reads it only once its body has gone out.
 void drainBeforeClose(socket_t sock, int forMs, int64_t bytes, const std::atomic<bool> &stopping)
 {
+	// Cut off on purpose (dropUnsentOnClose): saying "that was all" first would
+	// let the other side take what it has for the end.
+	struct linger set {};
+	socklen_t size = sizeof(set);
+	if(getsockopt(sock, SOL_SOCKET, SO_LINGER, reinterpret_cast<char *>(&set), &size) == 0 && set.l_onoff != 0)
+		return;
 #ifdef _WIN32
 	shutdown(sock, SD_SEND);
 #else
@@ -141,8 +158,10 @@ void shutdownSocket(socket_t sock)
 // every 250 ms, so that stop() is not held up by a phone that reads nothing:
 // on Windows a shutdown does not wake a waiting send, only fails the next one.
 // Given up after idleMs in which nothing at all was taken: a phone that never
-// reads would keep its place for good. A slow one is never cut off.
-bool sendAll(socket_t sock, const char *data, size_t size, int idleMs)
+// reads would keep its place for good. A slow one is never cut off, but by
+// `goOn`, asked every 250 ms.
+bool sendAll(socket_t sock, const char *data, size_t size, int idleMs,
+	const std::function<bool()> &goOn = nullptr)
 {
 #ifdef MSG_NOSIGNAL
 	// A phone that drops the connection must not take the app with it.
@@ -152,8 +171,15 @@ bool sendAll(socket_t sock, const char *data, size_t size, int idleMs)
 #endif
 	size_t sent = 0;
 	int64_t lastTakenMs = monotonicMillis();
+	int64_t askedMs = lastTakenMs;
 	while(sent < size)
 	{
+		if(goOn && monotonicMillis() - askedMs >= 250)
+		{
+			if(!goOn())
+				return false;
+			askedMs = monotonicMillis();
+		}
 		const int chunk = static_cast<int>(std::min<size_t>(size - sent, 64 * 1024));
 		const int written = static_cast<int>(send(sock, data + sent, chunk, flags));
 		if(written > 0)
@@ -169,6 +195,21 @@ bool sendAll(socket_t sock, const char *data, size_t size, int idleMs)
 	return true;
 }
 
+// Closing `sock` then drops what was sent and not taken yet, and tells the
+// other side that it was cut off.
+void dropUnsentOnClose(socket_t sock)
+{
+	struct linger now {};
+	now.l_onoff = 1;
+	setsockopt(sock, SOL_SOCKET, SO_LINGER, reinterpret_cast<const char *>(&now), sizeof(now));
+}
+
+struct AtEnd
+{
+	std::function<void()> run;
+	~AtEnd() { run(); }
+};
+
 const char *reasonPhrase(int code)
 {
 	switch(code)
@@ -176,6 +217,7 @@ const char *reasonPhrase(int code)
 		case 200: return "OK";
 		case 201: return "Created";
 		case 202: return "Accepted";
+		case 206: return "Partial Content";
 		case 400: return "Bad Request";
 		case 401: return "Unauthorized";
 		case 403: return "Forbidden";
@@ -186,6 +228,7 @@ const char *reasonPhrase(int code)
 		case 411: return "Length Required";
 		case 413: return "Content Too Large";
 		case 415: return "Unsupported Media Type";
+		case 416: return "Range Not Satisfiable";
 		case 421: return "Misdirected Request";
 		case 429: return "Too Many Requests";
 		case 431: return "Request Header Fields Too Large";
@@ -227,6 +270,14 @@ bool simpleId(const std::string &text, size_t maxSize)
 		if(!std::isalnum(c) && c != '-' && c != '_')
 			return false;
 	return true;
+}
+
+// A console's identifier in lower case; empty when it is not one.
+std::string consoleId(const std::string &text)
+{
+	const bool valid = text.size() == 8
+		&& std::all_of(text.begin(), text.end(), [](unsigned char c) { return std::isxdigit(c) != 0; });
+	return valid ? toLower(text) : std::string();
 }
 
 bool isReservedDeviceName(const std::string &segment)
@@ -345,6 +396,7 @@ struct WebRemoteServer::Request
 	// What came after the head in the same reads: the start of the body.
 	std::string bodyStart;
 	bool bodyUnread = false; // the other side may still be sending it
+	std::shared_ptr<const std::atomic<bool>> removed; // its session's
 
 	std::string header(const std::string &name) const
 	{
@@ -383,12 +435,12 @@ struct WebRemoteServer::Response
 namespace {
 
 std::string renderResponse(int status, const std::string &contentType,
-	const std::string &body, const std::vector<std::string> &extra, bool headOnly)
+	const std::string &body, const std::vector<std::string> &extra, bool headOnly, int64_t length = -1)
 {
 	std::ostringstream os;
 	os << "HTTP/1.1 " << status << ' ' << reasonPhrase(status) << "\r\n"
 	   << "Server: OrbisLink\r\n"
-	   << "Content-Length: " << body.size() << "\r\n"
+	   << "Content-Length: " << (length < 0 ? static_cast<int64_t>(body.size()) : length) << "\r\n"
 	   << "Connection: close\r\n"
 	   << "Cache-Control: no-store\r\n"
 	   << "X-Content-Type-Options: nosniff\r\n"
@@ -397,7 +449,7 @@ std::string renderResponse(int status, const std::string &contentType,
 	   << "Cross-Origin-Opener-Policy: same-origin\r\n"
 	   << "Cross-Origin-Resource-Policy: same-origin\r\n"
 	   << "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; "
-		  "img-src 'self' data:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; "
+		  "img-src 'self' data:; media-src 'self'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; "
 		  "base-uri 'none'\r\n";
 	if(!contentType.empty())
 		os << "Content-Type: " << contentType << "\r\n";
@@ -575,6 +627,71 @@ int64_t contentLength(const std::string &value)
 		result = result * 10 + (c - '0');
 	}
 	return result;
+}
+
+enum class RangeResult { Whole, Part, Unsatisfiable };
+
+// One range of a file of `size` bytes: "bytes=a-b", "bytes=a-" or "bytes=-n".
+// Anything else, several ranges among them, is the whole file (RFC 9110, 14.2).
+RangeResult parseRange(const std::string &value, int64_t size, int64_t *first, int64_t *last)
+{
+	const size_t dash = value.find('-');
+	if(!startsWith(toLower(value), "bytes=") || dash == std::string::npos)
+		return RangeResult::Whole;
+	const std::string from = trim(value.substr(6, dash - 6));
+	const std::string to = trim(value.substr(dash + 1));
+	const std::string digits = from + to;
+	if(digits.empty() || !std::all_of(digits.begin(), digits.end(), [](unsigned char c) { return std::isdigit(c) != 0; }))
+		return RangeResult::Whole;
+	// Only digits, so contentLength() refuses just what is past any file.
+	const auto number = [](const std::string &text) {
+		const int64_t parsed = contentLength(text);
+		return parsed < 0 ? INT64_MAX : parsed;
+	};
+	if(from.empty())
+	{
+		const int64_t suffix = number(to);
+		if(suffix == 0 || size == 0)
+			return RangeResult::Unsatisfiable;
+		*first = suffix >= size ? 0 : size - suffix;
+		*last = size - 1;
+		return RangeResult::Part;
+	}
+	const int64_t start = number(from);
+	const int64_t end = to.empty() ? INT64_MAX : number(to);
+	if(end < start)
+		return RangeResult::Whole;
+	if(start >= size)
+		return RangeResult::Unsatisfiable;
+	*first = start;
+	*last = std::min(end, size - 1);
+	return RangeResult::Part;
+}
+
+// What a capture is sent as: nothing from a console is ever run as a page.
+std::string captureType(const std::string &contentType)
+{
+	const std::string type = mediaType(contentType);
+	for(const char *known : { "image/jpeg", "image/png", "video/mp4", "video/webm" })
+		if(type == known)
+			return type;
+	return "application/octet-stream";
+}
+
+// The header that has a capture saved under `name`, whatever is in it.
+std::string saveAs(std::string name)
+{
+	name = baseName(name);
+	for(char &c : name)
+		if(static_cast<unsigned char>(c) < 0x20 || c == 0x7F || c == ':')
+			c = '_';
+	std::vector<std::string> parts;
+	name = WebRemoteServer::sanitizeRelativePath(name, &parts) ? parts.back() : "capture";
+	std::string plain = name;
+	for(char &c : plain)
+		if(static_cast<unsigned char>(c) >= 0x80 || c == '%')
+			c = '_';
+	return "Content-Disposition: attachment; filename=\"" + plain + "\"; filename*=UTF-8''" + urlEncodePath(name);
 }
 
 // Reads a body of `length` bytes, of which `start` already came with the
@@ -844,6 +961,18 @@ void WebRemoteServer::setAssets(std::map<std::string, Asset> assets)
 	assets_ = std::move(assets);
 }
 
+void WebRemoteServer::setPermissions(std::set<Permission> permissions)
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	permissions_ = std::move(permissions);
+}
+
+bool WebRemoteServer::allowed(Permission permission) const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	return permissions_.count(permission) != 0;
+}
+
 std::string WebRemoteServer::newPairingCode() const
 {
 	std::random_device device;
@@ -877,6 +1006,8 @@ std::string WebRemoteServer::rotatePairingCode()
 void WebRemoteServer::revokeAllSessions()
 {
 	std::lock_guard<std::mutex> lock(mutex_);
+	for(const auto &entry : sessions_)
+		entry.second.removed->store(true);
 	sessions_.clear();
 	logInfo("Phone page: every device disconnected.");
 }
@@ -1045,7 +1176,7 @@ bool WebRemoteServer::handleConnection(socket_t client, const std::string &peerA
 	{
 		logWarning("Phone page: refused " + peerAddress + " (not on a local network).");
 		sendResponse(client, config_, 403, "not on a local network");
-		return true;
+		return false; // a stranger keeps no place while what it sends is dropped
 	}
 
 	std::string head;
@@ -1086,7 +1217,7 @@ bool WebRemoteServer::handleConnection(socket_t client, const std::string &peerA
 		response.error(500, "internal error");
 	}
 	if(response.status == 0)
-		return false; // the other side went away; nothing to answer
+		return false; // the other side went away, or it was answered already
 	const std::string text =
 		renderResponse(response.status, response.contentType, response.body, response.headers, response.headOnly);
 	sendAll(client, text.data(), text.size(), config_.bodyIdleTimeoutMs);
@@ -1228,6 +1359,7 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 		response->error(401, "pairing needed");
 		return;
 	}
+	request.removed = session.removed;
 
 	// Every change: a POST that says it comes from the page (a header no
 	// form and no cross-site request without our consent can carry) with
@@ -1242,10 +1374,15 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 	{
 		const char *path;
 		bool post;
+		bool library; // needs that permission
+		bool captures = false; // or that one
 	};
 	static const Route routes[] = {
-		{ "/api/session", false }, { "/api/state", false }, { "/api/logout", true },
-		{ "/api/queue", true }, { "/api/upload", true }, { "/api/send", true },
+		{ "/api/session", false, false }, { "/api/state", false, false }, { "/api/logout", true, false },
+		{ "/api/queue", true, true }, { "/api/upload", true, true }, { "/api/send", true, true },
+		{ "/api/library", false, true }, { "/api/library/install", true, true },
+		{ "/api/captures", false, false, true }, { "/api/captures/thumb", false, false, true },
+		{ "/api/captures/file", false, false, true },
 	};
 	const Route *match = nullptr;
 	for(const Route &candidate : routes)
@@ -1260,6 +1397,19 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 	{
 		response->headers.push_back(match->post ? "Allow: POST" : "Allow: GET");
 		response->error(405, "method not allowed");
+		return;
+	}
+	if(match->library && !allowed(Permission::Library))
+	{
+		response->error(403, kLibraryOff);
+		return;
+	}
+	if(match->captures)
+	{
+		if(allowed(Permission::Captures))
+			handleCaptures(client, request, response);
+		else
+			response->error(403, kCapturesOff);
 		return;
 	}
 
@@ -1327,6 +1477,7 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 	{
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
+			session.removed->store(true);
 			sessions_.erase(cookieValue(request.header("cookie"), kSessionCookie));
 		}
 		response->headers.push_back(std::string("Set-Cookie: ") + kSessionCookie
@@ -1339,14 +1490,32 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 		Backend backend;
 		std::vector<Upload> uploads;
 		int64_t maxUpload = 0;
+		// The other permissions join when the backend can do what they allow.
+		Json can = Json::makeArray();
+		bool library = false;
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
 			backend = backend_;
-			uploads = uploads_;
+			library = permissions_.count(Permission::Library) != 0;
+			if(backend.library && library)
+				can.push(Json::fromString("library"));
+			if(backend.captures && backend.captureThumb && backend.captureOpen
+				&& permissions_.count(Permission::Captures) != 0)
+				can.push(Json::fromString("captures"));
+			if(library)
+				uploads = uploads_;
 			maxUpload = config_.maxUploadBytes;
 		}
 		Json value = Json::makeObject();
-		value.set("app", backend.state ? backend.state() : Json::makeObject());
+		Json app = backend.state ? backend.state() : Json::makeObject();
+		// All of the app's that can name a game.
+		if(!library)
+		{
+			app.set("queue", Json::makeArray());
+			app.set("history", Json::makeArray());
+			app.set("statusMessage", Json::fromString(std::string()));
+		}
+		value.set("app", app);
 		Json list = Json::makeArray();
 		for(auto it = uploads.rbegin(); it != uploads.rend(); ++it)
 		{
@@ -1360,6 +1529,7 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 			list.push(item);
 		}
 		value.set("uploads", list);
+		value.set("can", can);
 		value.set("maxUploadBytes", Json::fromInt(maxUpload));
 		value.set("expiresIn", Json::fromInt((session.expiresAtMs - monotonicMillis()) / 1000));
 		response->json(200, value);
@@ -1397,6 +1567,11 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 	if(request.path == "/api/send")
 	{
 		handleSend(body, response);
+		return;
+	}
+	if(request.path == "/api/library" || request.path == "/api/library/install")
+	{
+		handleLibrary(request, body, response);
 		return;
 	}
 }
@@ -1630,11 +1805,7 @@ void WebRemoteServer::handleUpload(socket_t client, Request &request, Response *
 		reservedBytes_ -= reserved - keep;
 		reserved = keep;
 	};
-	struct Unreserve
-	{
-		std::function<void()> run;
-		~Unreserve() { run(); }
-	} unreserveAtEnd { [&]() { unreserve(0); } };
+	const AtEnd unreserveAtEnd { [&]() { unreserve(0); } };
 
 	// Where it goes: a single file in the incoming folder; a file of a folder
 	// upload under that folder's top, which the first file of the batch picks.
@@ -1756,6 +1927,7 @@ void WebRemoteServer::handleUpload(socket_t client, Request &request, Response *
 	};
 	int64_t lastDataMs = bodyStartMs;
 	int64_t unreservedAt = written;
+	int64_t allowedAtMs = bodyStartMs;
 	while(written < length && !stopping_.load())
 	{
 		const size_t want = static_cast<size_t>(std::min<int64_t>(length - written, static_cast<int64_t>(buffer.size())));
@@ -1764,6 +1936,23 @@ void WebRemoteServer::handleUpload(socket_t client, Request &request, Response *
 		const int received = receiveBefore(client, buffer.data(), want,
 			std::min(lastDataMs + config.bodyIdleTimeoutMs, monotonicMillis() + 1000));
 		const int64_t now = monotonicMillis();
+		// A device removed, or the permission turned off, ends what is on its way too.
+		if(now - allowedAtMs >= 500)
+		{
+			allowedAtMs = now;
+			const bool paired = !request.removed->load();
+			if(!paired || !allowed(Permission::Library))
+			{
+				release();
+				logWarning("Phone page: an upload of " + name + " was stopped: it is no longer allowed.");
+				request.bodyUnread = true;
+				if(paired)
+					response->error(403, kLibraryOff);
+				else
+					response->error(401, "pairing needed");
+				return;
+			}
+		}
 		auto cutOff = [&]() {
 			release();
 			logWarning("Phone page: an upload of " + name + " from " + request.peer + " was too slow and was cut off.");
@@ -1944,6 +2133,287 @@ void WebRemoteServer::handleSend(const Json &body, Response *response)
 	Json value = Json::makeObject();
 	value.set("queued", Json::fromInt(static_cast<int64_t>(paths.size())));
 	response->json(202, value);
+}
+
+void WebRemoteServer::handleLibrary(const Request &request, const Json &body, Response *response)
+{
+	Backend backend;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		backend = backend_;
+	}
+	if(request.path == "/api/library")
+	{
+		if(backend.library)
+			response->json(200, backend.library());
+		else
+			response->error(409, "not possible now");
+		return;
+	}
+
+	const std::string console = consoleId(body["console"].isString() ? body["console"].toString() : std::string());
+	if(console.empty())
+	{
+		response->error(400, "which console is missing or malformed");
+		return;
+	}
+	const Json &ids = body["items"];
+	if(!ids.isArray() || ids.size() == 0 || ids.size() > kMaxLibraryItems)
+	{
+		response->error(400, "nothing chosen, or too much at once");
+		return;
+	}
+	std::vector<std::string> items;
+	for(const Json &id : ids.items())
+	{
+		if(!id.isString() || !simpleId(id.toString(), 128))
+		{
+			response->error(400, "bad item id");
+			return;
+		}
+		items.push_back(id.toString());
+	}
+	std::vector<std::string> sorted = items;
+	std::sort(sorted.begin(), sorted.end());
+	if(std::adjacent_find(sorted.begin(), sorted.end()) != sorted.end())
+	{
+		response->error(400, "the same item twice");
+		return;
+	}
+	if(!backend.installShared)
+	{
+		response->error(409, "not possible now");
+		return;
+	}
+
+	std::string key = console;
+	for(const std::string &id : sorted)
+		key += "," + id;
+	key = sha256Hex(key);
+	const auto sameKey = [&key](const Install &install) { return install.key == key; };
+	const std::string token = cookieValue(request.header("cookie"), kSessionCookie);
+	std::promise<LibraryAnswer> promise;
+	std::shared_future<LibraryAnswer> answer;
+	bool first = false;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		const auto session = sessions_.find(token);
+		if(session == sessions_.end()) // ended while the body came in
+		{
+			response->error(401, "pairing needed");
+			return;
+		}
+		std::vector<Install> &installs = session->second.installs;
+		const int64_t now = monotonicMillis();
+		installs.erase(std::remove_if(installs.begin(), installs.end(),
+						   [now](const Install &install) { return install.forgetAtMs <= now; }),
+			installs.end());
+		const auto same = std::find_if(installs.begin(), installs.end(), sameKey);
+		first = same == installs.end();
+		if(first)
+		{
+			answer = promise.get_future().share();
+			if(installs.size() >= kMaxRememberedInstalls)
+				installs.erase(installs.begin());
+			installs.push_back({ key, answer });
+		}
+		else
+			answer = same->answer;
+	}
+	if(first)
+	{
+		bool accepted = false;
+		try
+		{
+			const LibraryAnswer given = backend.installShared(console, items);
+			accepted = given.result == LibraryAnswer::Result::Accepted;
+			promise.set_value(given);
+		}
+		catch(...)
+		{
+			promise.set_exception(std::current_exception());
+		}
+		// One that was refused can be asked for again at once.
+		std::lock_guard<std::mutex> lock(mutex_);
+		const auto session = sessions_.find(token);
+		if(session != sessions_.end())
+			for(Install &install : session->second.installs)
+				if(sameKey(install))
+					install.forgetAtMs = accepted ? monotonicMillis() + kSameInstallMs : 0;
+	}
+
+	// The second tap waits here for the first one's answer.
+	const LibraryAnswer &result = answer.get();
+	Json value = Json::makeObject();
+	switch(result.result)
+	{
+		case LibraryAnswer::Result::Accepted:
+			value.set("queued", Json::fromInt(static_cast<int64_t>(items.size())));
+			response->json(202, value);
+			return;
+		case LibraryAnswer::Result::Unknown:
+			response->error(404, result.error.empty() ? "unknown console or item" : result.error);
+			return;
+		case LibraryAnswer::Result::Question:
+			value.set("code", Json::fromString(result.code));
+			value.set("error", Json::fromString(result.error));
+			response->json(409, value);
+			return;
+	}
+}
+
+void WebRemoteServer::handleCaptures(socket_t client, const Request &request, Response *response)
+{
+	const std::string console = consoleId(request.param("console"));
+	if(console.empty())
+	{
+		response->error(400, "which console is missing or malformed");
+		return;
+	}
+	const bool listing = request.path == "/api/captures";
+	const bool file = request.path == "/api/captures/file";
+	const std::string id = request.param("id");
+	if(!listing && !simpleId(id, 128))
+	{
+		response->error(400, "bad capture id");
+		return;
+	}
+	Backend backend;
+	bool room = false;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		backend = backend_;
+		if(!backend.captures || !backend.captureThumb || !backend.captureOpen)
+		{
+			response->error(409, "not possible now");
+			return;
+		}
+		// The console may be slow to answer: one place is always left for the rest.
+		Client &from = connectionsByClient_[request.peer];
+		room = from.captures < std::max(1, config_.maxConnectionsPerClient - 1)
+			&& (!file || from.captureFiles < kMaxCaptureFiles);
+		if(room)
+		{
+			++from.captures;
+			from.captureFiles += file ? 1 : 0;
+		}
+	}
+	if(!room)
+	{
+		response->headers.push_back("Retry-After: 1");
+		response->error(503, "too many captures at once");
+		return;
+	}
+	const AtEnd leave { [&]() {
+		std::lock_guard<std::mutex> lock(mutex_);
+		Client &from = connectionsByClient_[request.peer];
+		--from.captures;
+		from.captureFiles -= file ? 1 : 0;
+	} };
+
+	Json list;
+	Asset picture;
+	CaptureFile capture;
+	const LibraryAnswer answer = listing ? backend.captures(console, &list)
+		: file ? backend.captureOpen(console, id, &capture) : backend.captureThumb(console, id, &picture);
+	// Asked again after each wait for the console, and while a file goes out.
+	const auto refused = [&]() {
+		if(request.removed->load())
+			response->error(401, "pairing needed");
+		else if(!allowed(Permission::Captures))
+			response->error(403, kCapturesOff);
+		else
+			return false;
+		return true;
+	};
+	if(refused())
+		return;
+	if(answer.result == LibraryAnswer::Result::Unknown)
+	{
+		response->error(404, "unknown console or capture");
+		return;
+	}
+	if(answer.result == LibraryAnswer::Result::Question)
+	{
+		// Its words may be the console's own, with a path in them.
+		Json value = Json::makeObject();
+		value.set("code", Json::fromString(simpleId(answer.code, 64) ? answer.code : std::string()));
+		value.set("error", Json::fromString("the console's captures cannot be read now"));
+		response->json(409, value);
+		return;
+	}
+	if(listing)
+	{
+		response->json(200, list);
+		return;
+	}
+	if(!file)
+	{
+		response->contentType = captureType(picture.contentType);
+		response->body = std::move(picture.body);
+		return;
+	}
+
+	const int64_t size = std::max<int64_t>(0, capture.size);
+	int64_t first = 0;
+	int64_t last = size - 1;
+	// No answer here has a validator, so an If-Range matches none of them.
+	const RangeResult range = request.header("if-range").empty()
+		? parseRange(request.header("range"), size, &first, &last) : RangeResult::Whole;
+	if(range == RangeResult::Unsatisfiable)
+	{
+		response->headers.push_back("Content-Range: bytes */" + std::to_string(size));
+		response->error(416, "no such part of the file");
+		return;
+	}
+	std::vector<std::string> headers { "Accept-Ranges: bytes" };
+	if(range == RangeResult::Part)
+		headers.push_back("Content-Range: bytes " + std::to_string(first) + "-" + std::to_string(last) + "/"
+			+ std::to_string(size));
+	if(request.param("save") == "1")
+		headers.push_back(saveAs(capture.name));
+	// Goes out with the first piece: until then a failure can still be told.
+	std::string out = renderResponse(range == RangeResult::Part ? 206 : 200, captureType(capture.contentType),
+		std::string(), headers, true, last - first + 1);
+	response->error(503, "the capture could not be read");
+	const auto goOn = [&]() { return !stopping_.load() && !refused(); };
+	std::vector<uint8_t> bytes;
+	bool begun = false;
+	bool whole = false;
+	while(!whole)
+	{
+		const size_t want = static_cast<size_t>(std::min(last - first + 1, kCapturePieceBytes));
+		if(want > 0)
+		{
+			bytes.clear();
+			bool read = false;
+			try
+			{
+				read = capture.read(first, want, &bytes);
+			}
+			catch(const std::exception &error)
+			{
+				// Not let out: its answer would go into the middle of the file.
+				logError(std::string("Phone page: ") + error.what());
+			}
+			if(!read || bytes.empty() || bytes.size() > want)
+				break;
+			out.append(bytes.begin(), bytes.end());
+			first += static_cast<int64_t>(bytes.size());
+		}
+		if(!goOn())
+			break;
+		begun = true;
+		if(!sendAll(client, out.data(), out.size(), config_.bodyIdleTimeoutMs, goOn))
+			break;
+		out.clear();
+		whole = first > last;
+	}
+	if(!begun)
+		return;
+	if(!whole)
+		dropUnsentOnClose(client);
+	response->status = 0;
 }
 
 } // namespace orbislink

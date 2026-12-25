@@ -4711,130 +4711,132 @@
         <translation>It does not answer the network search, but takes a direct connection: Remote Play connects all the same.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="702"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1319"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1335"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1346"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1356"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1521"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1608"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="698"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1315"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1331"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1342"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1352"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1517"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1604"/>
         <location filename="../src/orbislink/ftp/remote_move.cpp" line="208"/>
         <source>Protected system area: turn on Advanced mode in the settings.</source>
         <translation>Protected system area: turn on Advanced mode in the settings.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="706"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="702"/>
         <source>Local file not accessible</source>
         <translation>Local file not accessible</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="770"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="766"/>
         <source>The copy on the console came out a different size from the file sent.</source>
         <translation>The copy on the console came out a different size from the file sent.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="844"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="840"/>
         <source>Could not open the file</source>
         <translation>Could not open the file</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="901"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="897"/>
         <source>The console&apos;s disk is full: free some space on it and try again.</source>
         <translation>The console&apos;s disk is full: free some space on it and try again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1239"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1235"/>
         <source>The file is too big to be changed here.</source>
         <translation>The file is too big to be changed here.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1274"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1270"/>
         <source>The path contains a line break or a null character, which an FTP command cannot carry.</source>
         <translation>The path contains a line break or a null character, which an FTP command cannot carry.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1459"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1455"/>
         <source>Part of it was already deleted</source>
         <translation>Part of it was already deleted</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1460"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1456"/>
         <source>Nothing was deleted</source>
         <translation>Nothing was deleted</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1482"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1478"/>
         <source>What was in it was deleted, but the console did not delete the folder itself</source>
         <translation>What was in it was deleted, but the console did not delete the folder itself</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1496"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1492"/>
         <source>Stopped for safety: the console did not say whether it is a folder or a link: nothing in it was touched</source>
         <translation>Stopped for safety: the console did not say whether it is a folder or a link: nothing in it was touched</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1571"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1567"/>
         <source>There is a folder with that name on the console: nothing was put in its place.</source>
         <translation>There is a folder with that name on the console: nothing was put in its place.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1575"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1571"/>
         <source>The connection was lost while a file was being replaced. If it is not in its place, it is in</source>
         <translation>The connection was lost while a file was being replaced. If it is not in its place, it is in</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1579"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1575"/>
         <source>The new file did not take the old one&apos;s place, and the old one could not go back to it. It is in</source>
         <translation>The new file did not take the old one&apos;s place, and the old one could not go back to it. It is in</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1585"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1581"/>
         <source>The console says that the new file took the old one&apos;s place, but it is not there. The old one is in</source>
         <translation>The console says that the new file took the old one&apos;s place, but it is not there. The old one is in</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1493"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1489"/>
         <source>Its name, or that of a folder it is in, has the words the console answers with (&quot;not empty&quot;, &quot;not a directory&quot;), so the answer cannot be trusted: nothing in it was touched. Rename that folder first</source>
         <translation>Its name, or that of a folder it is in, has the words the console answers with (&quot;not empty&quot;, &quot;not a directory&quot;), so the answer cannot be trusted: nothing in it was touched. Rename that folder first</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1233"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1229"/>
         <source>The file is missing, and a copy of it was left aside, perhaps by a change that was cut. In Files, give that copy the file&apos;s name, or delete it to begin without one. It is in</source>
         <translation>The file is missing, and a copy of it was left aside, perhaps by a change that was cut. In Files, give that copy the file&apos;s name, or delete it to begin without one. It is in</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1479"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1475"/>
         <source>Something the listing does not show is still in it, perhaps a link to a drive that is not connected</source>
         <translation>Something the listing does not show is still in it, perhaps a link to a drive that is not connected</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1484"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1480"/>
         <source>It is a link the console did not delete; what it leads to was not touched</source>
         <translation>It is a link the console did not delete; what it leads to was not touched</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1486"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1482"/>
         <source>Stopped for safety: this app is not sure what the console&apos;s answer means. It may be about another path, perhaps the real one of a folder reached through a link: nothing in it was touched. If so, open the folder by its real path and delete, move or change it there</source>
         <translation>Stopped for safety: this app is not sure what the console&apos;s answer means. It may be about another path, perhaps the real one of a folder reached through a link: nothing in it was touched. If so, open the folder by its real path and delete, move or change it there</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1490"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1486"/>
         <source>It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing in it was touched. Unmount it first</source>
         <translation>It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing in it was touched. Unmount it first</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="743"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="893"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="974"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1055"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="739"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="889"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="970"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1051"/>
+        <location filename="../src/orbislink/ftp/ftp_stream.cpp" line="127"/>
+        <location filename="../src/orbislink/ftp/ftp_stream.cpp" line="173"/>
         <location filename="../src/orbislink/ftp/remote_move.cpp" line="315"/>
         <location filename="../src/orbislink/saves/save_decrypted.cpp" line="161"/>
         <source>Operation cancelled.</source>
         <translation>Operation cancelled.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1019"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1063"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1015"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1059"/>
         <source>Could not write to the file</source>
         <translation>Could not write to the file</translation>
     </message>
@@ -5753,7 +5755,7 @@
         <translation>Copied, but the original could not be deleted</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1260"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1256"/>
         <location filename="../src/orbislink/qt/cheats_controller.cpp" line="186"/>
         <source>Could not write a file on this PC.</source>
         <translation>Could not write a file on this PC.</translation>
@@ -6480,7 +6482,7 @@
         <translation>The console did not take the file whole; its own file was left as it was</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1013"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1024"/>
         <source>The console did not let the new file take the old one&apos;s place</source>
         <translation>The console did not let the new file take the old one&apos;s place</translation>
     </message>
@@ -6490,36 +6492,36 @@
         <translation>The console did not let the new file take the old one&apos;s place, and part of the save was already put back: send it again</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="991"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="990"/>
         <source>The save was not put back, and the console&apos;s own file may still be aside. Look at the saves again, and the app asks to put it back in its place</source>
         <translation>The save was not put back, and the console&apos;s own file may still be aside. Look at the saves again, and the app asks to put it back in its place</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1722"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1733"/>
         <source>It is no longer missing: nothing was changed</source>
         <translation>It is no longer missing: nothing was changed</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2161"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2574"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2727"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2172"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2585"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2738"/>
         <source>Could not write to the vault folder; the vault was left as it was</source>
         <translation>Could not write to the vault folder; the vault was left as it was</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2219"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2624"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2773"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2230"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2635"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2784"/>
         <source>Could not write the save&apos;s info.json to the vault folder; the vault was left as it was.</source>
         <translation>Could not write the save&apos;s info.json to the vault folder; the vault was left as it was.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2400"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2411"/>
         <source>The console&apos;s own save is not in its place, and a copy of it was left aside. Look at the saves again, let the app put that copy back, and then put back the backup.</source>
         <translation>The console&apos;s own save is not in its place, and a copy of it was left aside. Look at the saves again, let the app put that copy back, and then put back the backup.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2857"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2868"/>
         <source>Not a save name the vault keeps</source>
         <translation>Not a save name the vault keeps</translation>
     </message>
@@ -16780,37 +16782,37 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
 <context>
     <name>orbislink::CapturesController</name>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="308"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="169"/>
         <source>Reading the console&apos;s captures…</source>
         <translation>Reading the console&apos;s captures…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="328"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="189"/>
         <source>Copying the captures to this PC…</source>
         <translation>Copying the captures to this PC…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="334"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="195"/>
         <source>Copying %1 (%2 of %3)…</source>
         <translation>Copying %1 (%2 of %3)…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="364"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="225"/>
         <source>could not be written</source>
         <translation>could not be written</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="372"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="233"/>
         <source>%1 of %2 captures copied. Not done: %3</source>
         <translation>%1 of %2 captures copied. Not done: %3</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="375"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="236"/>
         <source>They were already on this PC, in %1.</source>
         <translation>They were already on this PC, in %1.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="376"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="237"/>
         <source>%n capture(s) copied to %1.</source>
         <translation>
             <numerusform>%n capture copied to %1.</numerusform>
@@ -16818,32 +16820,32 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="417"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="278"/>
         <source>Opening %1…</source>
         <translation>Opening %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="433"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="294"/>
         <source>%1 could not be opened: %2</source>
         <translation>%1 could not be opened: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="445"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="306"/>
         <source>Deleting from the console…</source>
         <translation>Deleting from the console…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="450"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="311"/>
         <source>Deleting %1 of %2…</source>
         <translation>Deleting %1 of %2…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="461"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="322"/>
         <source>%1 of %2 deleted. Not done: %3</source>
         <translation>%1 of %2 deleted. Not done: %3</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="463"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="324"/>
         <source>%n capture(s) deleted from the console.</source>
         <translation>
             <numerusform>%n capture deleted from the console.</numerusform>
@@ -16851,17 +16853,17 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="489"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="350"/>
         <source>The console&apos;s FTP is not answering: its captures are read over it.</source>
         <translation>The console&apos;s FTP is not answering: its captures are read over it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="512"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="373"/>
         <source>%1 could not be read on this console: %2</source>
         <translation>%1 could not be read on this console: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="568"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="429"/>
         <source>Making the small pictures… %1</source>
         <translation>Making the small pictures… %1</translation>
     </message>

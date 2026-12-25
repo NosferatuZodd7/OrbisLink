@@ -56,6 +56,9 @@ public:
 		std::string readRefusal = "451 read error";
 		bool cutRead = false;      // 451 only after its data: the server could not read the rest
 		std::string emptyReads;    // RETR of a file of that name sends nothing, with a 226
+		int64_t readStopsAt = -1;  // RETR gets to this byte of the file and hangs up, unless it began there
+		int lastWordMs = 0;        // RETR's 226 comes that much after its last byte
+		int readStallMs = 0;       // having stayed there so long without a word, if the client does not hang up first
 		std::string brokenList;    // LIST of that folder: 451
 		std::string hidden;        // a name LIST leaves out: its data ended early, with a 226
 		bool noRenameOver = false; // RNTO over a file that is there: 550
@@ -208,6 +211,8 @@ public:
 	}
 	// Bytes received by STOR and APPE, all files together.
 	int64_t received() const { return received_.load(); }
+	// Bytes RETR has handed to the network, whether they were read or not.
+	int64_t sent() const { return sent_.load(); }
 
 private:
 	socket_t listenOn(uint16_t *port)
@@ -559,13 +564,15 @@ private:
 			{
 				std::string bytes;
 				bool found = false;
+				const bool stops = faults.readStopsAt > rest;
 				{
 					std::lock_guard<std::mutex> lock(mutex_);
 					const auto file = files_.find(path);
 					found = file != files_.end();
 					if(found)
 						bytes = file->second.substr(static_cast<size_t>(std::min<int64_t>(rest,
-							static_cast<int64_t>(file->second.size()))));
+							static_cast<int64_t>(file->second.size()))),
+							stops ? static_cast<size_t>(faults.readStopsAt - rest) : std::string::npos);
 				}
 				rest = 0;
 				if(!found || faults.brokenRead)
@@ -580,9 +587,21 @@ private:
 				closeSocketHandle(passive);
 				passive = ORBISLINK_INVALID_SOCKET;
 				if(faults.emptyReads.empty() || path.substr(path.find_last_of('/') + 1) != faults.emptyReads)
-					send(data, bytes.data(), static_cast<int>(bytes.size()), kFtpSendFlags);
+					for(size_t at = 0; at < bytes.size();)
+					{
+						const int sent = static_cast<int>(send(data, bytes.data() + at,
+							static_cast<int>(std::min<size_t>(bytes.size() - at, 64 * 1024)), kFtpSendFlags));
+						if(sent <= 0)
+							break;
+						at += static_cast<size_t>(sent);
+						sent_ += sent;
+					}
+				for(int left = stops ? faults.readStallMs : 0; left > 0 && running_.load() && !readable(data, 50); left -= 50)
+					;
 				closeSocketHandle(data);
-				reply(client, faults.cutRead ? "451 read error" : "226 done");
+				for(int left = faults.lastWordMs; left > 0 && running_.load() && !readable(client, 50); left -= 50)
+					;
+				reply(client, stops ? "426 broken off" : faults.cutRead ? "451 read error" : "226 done");
 			}
 			else if(verb == "LIST" || verb == "NLST" || (verb == "MLSD" && faults.machine))
 			{
@@ -742,6 +761,7 @@ private:
 	uint16_t port_ = 0;
 	std::atomic<bool> running_ { false };
 	std::atomic<int64_t> received_ { 0 };
+	std::atomic<int64_t> sent_ { 0 };
 	std::thread thread_;
 	mutable std::mutex mutex_;
 	std::vector<std::thread> sessions_;
