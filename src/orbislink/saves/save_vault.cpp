@@ -986,26 +986,37 @@ bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, con
 		std::string ignored;
 		const std::string sendAgain = std::string(QT_TRANSLATE_NOOP("Messages", "The console did not let the new file take the old "
 			"one's place, and part of the save was already put back: send it again")) + (why.empty() ? std::string() : " (" + why + ")");
+		const auto lookAgain = [&](const std::string &where) {
+			return fail(std::string(QT_TRANSLATE_NOOP("Messages", "The save was not put back, and the "
+				"console's own file may still be aside. Look at the saves again, and the app asks to put it back in its place"))
+				+ ": " + where);
+		};
 		// What the console has now says how far it went: an answer may have been lost.
 		if(!remote.list(folder, &now, &ignored))
-			return fail(copy.empty() ? sendAgain : std::string(QT_TRANSLATE_NOOP("Messages", "The save was not put back, and the "
-				"console's own file may still be aside. Look at the saves again, and the app asks to put it back in its place"))
-				+ ": " + copy);
+			return copy.empty() ? fail(sendAgain) : lookAgain(copy);
 		const auto placed = [&](const Placement &file) {
 			return isGone(remote, folder, nameOf(partPath(file.remote)), now) && !isGone(remote, folder, nameOf(file.remote), now);
 		};
 		going = std::all_of(files.begin(), files.end(), placed);
 		bool asBefore = going;
+		std::string unsure; // a copy that is not listed, and that may be there: nothing leaves its place for it
 		for(size_t i = 0; i < files.size() && !asBefore; ++i)
-			if(const std::string left = nameOf(asidePath(files[i].remote, number)); own[i] && !isGone(remote, folder, left, now))
+			if(const std::string left = nameOf(asidePath(files[i].remote, number)); own[i] && listedFile(now, left))
 			{
 				if(!putAsideBack(remote, folder, left, now, error))
 					return false;
 				asBefore = true; // the other one too
 			}
+			else if(own[i] && !isGone(remote, folder, left, now))
+				unsure = folder + "/" + left;
 			else if(!own[i] && placed(files[i])
 				&& !moveIn(remote, folder, nameOf(files[i].remote), nameOf(partPath(files[i].remote)), &ignored))
 				return fail(sendAgain);
+		if(!asBefore && !unsure.empty())
+		{
+			dropParts();
+			return lookAgain(unsure);
+		}
 	}
 	if(!going)
 	{
