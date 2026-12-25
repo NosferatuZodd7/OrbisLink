@@ -336,7 +336,8 @@ html:has(dialog[open]) { overflow: hidden; }
 }
 /* A phone on its side: name, state and buttons, each on one line. */
 @media (max-width: 999px) and (min-width: 480px) and (max-height: 430px) {
-	.box { gap: 4px; padding: 2px 0 4px; }
+	.box { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 4px 12px; padding: 2px 0 4px; } /* why not, beside the buttons */
+	.box .told, .box .note[hidden] + .pair { grid-column: 1 / -1; }
 	.who { display: flex; align-items: baseline; gap: 12px; }
 	#app .stage { height: 96px; }
 	#app .now { margin: 6px 0; }
