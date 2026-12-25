@@ -133,12 +133,10 @@ AppController::AppController(QObject *parent)
 	});
 
 	qInfo("Startup: preparing the services");
-	who_->setOnAnother([this, life = lifeline_](const std::string &address) {
-		life->post([this, address]() {
-			emit notify(tr("Consoles"), QCoreApplication::translate("Messages",
-				"Another console answers at this address now. Nothing was written. If this is your new console, edit it in the console "
-				"list and save it."), true);
-			checkConsoleAddresses({ QString::fromStdString(address) }, true, {}); // where is the one that was there?
+	who_->setOnAnother([this, life = lifeline_](const std::string &, const std::string &why) {
+		life->post([this, why]() {
+			emit notify(tr("Consoles"), translateMessage(why), true);
+			checkConsoleAddresses({}, true, {}); // where is the one that was there, and where was this one?
 		});
 	});
 	connect(this, &AppController::settingsChanged, this, &AppController::knowConsoles);
@@ -166,7 +164,6 @@ AppController::~AppController()
 	lifeline_->cut();
 	Logger::instance().setSink(nullptr);
 	downloadCancel_->store(true);
-	store_.save(settings_); // before what may take long: main() does not wait for it for ever
 	stopPosts();
 }
 
@@ -182,11 +179,11 @@ bool AppController::consoleIsPs5(const std::string &address) const
 		[&address](const ConsoleEntry &console) { return console.address == address && console.type == "ps5"; });
 }
 
-std::vector<SavedQueue> AppController::stopPosts()
+std::vector<SavedQueue> AppController::saveForNextTime()
 {
+	store_.save(settings_);
 	if(posts_.empty())
 		return {};
-	// The queues as they are now, before they stop: the next ones load them.
 	std::vector<SavedQueue> queues;
 	for(const auto &[id, post] : posts_)
 	{
@@ -198,12 +195,20 @@ std::vector<SavedQueue> AppController::stopPosts()
 	}
 	if(saveQueues(SettingsStore::defaultQueuesPath(), queues) && oldQueueLeft_)
 		oldQueueLeft_ = !takeOldQueue(SettingsStore::defaultQueuePath());
+	return queues;
+}
+
+std::vector<SavedQueue> AppController::stopPosts()
+{
+	// The queues as they are now, before they stop: the next ones load them.
+	const std::vector<SavedQueue> queues = saveForNextTime();
 	for(auto &[id, post] : posts_)
 	{
 		post.queue->stop();
 		post.console->stop();
 	}
-	httpServer_->stop();
+	if(httpServer_)
+		httpServer_->stop();
 	posts_.clear();
 	return queues;
 }
@@ -305,6 +310,7 @@ void AppController::movePost(const ConsoleEntry &console)
 	if(its == posts_.end())
 		return;
 	const std::string jobs = its->second.queue->toJson();
+	its->second.ftp->stop(); // for good, whatever it was asking: the one made below has its own
 	its->second.queue->stop();
 	its->second.console->stop();
 	makePost({ console, false, jobs });
@@ -822,10 +828,13 @@ void AppController::rememberConsoleType(const QString &address, bool ps5, const 
 			if(mac != neighbours.end())
 				learnConsoleMac(trimmedAddress, mac->second);
 		}
-		if(console.type == kind && (id.empty() || console.hostId == id))
+		// Another of the list says that it is here, at an address typed for this one: WhoAnswers tells them apart by the host-id.
+		const bool others = !id.empty() && std::any_of(settings_.consoles.begin(), settings_.consoles.end(),
+			[&](const ConsoleEntry &other) { return &other != &console && normaliseHardwareId(other.hostId) == normaliseHardwareId(id); });
+		if(console.type == kind && (id.empty() || others || console.hostId == id))
 			return;
 		console.type = kind;
-		if(!id.empty())
+		if(!id.empty() && !others)
 			console.hostId = id;
 		store_.save(settings_);
 		emit settingsChanged();
@@ -5191,13 +5200,18 @@ void AppController::applySettings(const QVariantMap &values)
 	// Changing the name or IP in the settings edits the console in use, and
 	// does not add another to the list: its entry takes the new values.
 	const std::string oldAddress = settings_.consoleAddress;
-	settings_.consoleName = stringOr("consoleName", settings_.consoleName);
-	settings_.consoleAddress = stringOr("consoleAddress", settings_.consoleAddress);
+	settings_.consoleAddress = trim(stringOr("consoleAddress", oldAddress));
+	// The address of another in the list chooses that one, as it is: this one, and what it has under way, stay where they are.
+	const auto chosen = settings_.consoleAddress == oldAddress ? settings_.consoles.end()
+		: std::find_if(settings_.consoles.begin(), settings_.consoles.end(),
+			[this](const ConsoleEntry &console) { return console.address == settings_.consoleAddress; });
+	const bool another = chosen != settings_.consoles.end();
+	settings_.consoleName = another ? chosen->name : stringOr("consoleName", settings_.consoleName);
 	for(ConsoleEntry &console : settings_.consoles)
 	{
-		if(console.address == oldAddress)
+		if(!another && console.address == oldAddress)
 		{
-			console.address = trim(settings_.consoleAddress);
+			console.address = settings_.consoleAddress;
 			console.name = settings_.consoleName;
 			// Another address may be another console (as in updateConsole). Its type stays: its FTP port goes with it.
 			if(console.address != oldAddress)
@@ -5209,8 +5223,9 @@ void AppController::applySettings(const QVariantMap &values)
 		}
 	}
 	normaliseConsoles(settings_);
-	setPortsFor(settings_, settings_.consoleAddress, static_cast<uint16_t>(intOr("ftpPort", activeFtpPort())),
-		static_cast<uint16_t>(intOr("installerPort", activeInstallerPort())));
+	if(!another)
+		setPortsFor(settings_, settings_.consoleAddress, static_cast<uint16_t>(intOr("ftpPort", activeFtpPort())),
+			static_cast<uint16_t>(intOr("installerPort", activeInstallerPort())));
 	settings_.httpPort = static_cast<uint16_t>(intOr("httpPort", settings_.httpPort));
 	settings_.httpBindAddress = stringOr("httpBindAddress", settings_.httpBindAddress);
 	settings_.restrictToConsoleIp = boolOr("restrictToConsoleIp", settings_.restrictToConsoleIp);
@@ -5249,7 +5264,7 @@ void AppController::applySettings(const QVariantMap &values)
 	{
 		const std::string before = activeAccountId();
 		const std::string after = trim(stringOr("streamAccountId", before));
-		if(after != before)
+		if(after != before && !another)
 		{
 			settings_.streamAccountId = after;
 			for(ConsoleEntry &console : settings_.consoles)

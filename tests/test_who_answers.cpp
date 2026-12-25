@@ -21,7 +21,7 @@ struct Network
 		[this]() { return now; }, [this]() { return macs; } };
 	Network()
 	{
-		who.setOnAnother([this](const std::string &address) { told.push_back(address); });
+		who.setOnAnother([this](const std::string &address, const std::string &) { told.push_back(address); });
 		who.know({ { "a", { kHere, "02:00:5E:10:00:0A", "" } }, { "b", { kThere, "", "" } } });
 	}
 	bool goes(const std::string &console = "a", const std::string &address = kHere)
@@ -61,18 +61,28 @@ ORBISLINK_TEST(only_another_host_id_is_another_console)
 	CHECK_EQ(net.told.size(), size_t(2));
 }
 
-ORBISLINK_TEST(a_console_whose_host_id_is_not_known_is_not_asked)
+ORBISLINK_TEST(a_console_whose_host_id_is_not_known_is_any_but_the_others_of_the_list)
 {
 	Network net;
 	net.ids[kThere] = net.ids["192.0.2.99"] = "02005e10000b";
 	CHECK_EQ(net.who.lastAnswer(kThere), std::string());
 	CHECK(net.goes("b", kThere) && net.goes("c", "192.0.2.99"));
-	CHECK_EQ(net.asked, 0);
-	// Known since: from then on it is.
-	net.who.know({ { "a", { kHere, "", "" } }, { "b", { kThere, "02005e10000a", "" } } });
-	CHECK(!net.goes("b", kThere) && net.goes("a"));
 	CHECK_EQ(net.asked, 1);
+	// Its address was typed, and there the list's other one is: that one moved, and nothing meant for `b` goes to it.
+	net.now += 5000;
+	net.ids[kThere] = "02005e10000a";
+	CHECK(!net.goes("b", kThere));
+	CHECK(net.told == std::vector<std::string> { kThere });
+	// Known since; and with none other to tell it from, one not known is not asked.
+	net.ids[kThere] = "02005e10000b";
+	net.who.know({ { "a", { kHere, "", "" } }, { "b", { kThere, "02005e10000a", "" } } });
+	net.now += 5000;
+	CHECK(!net.goes("b", kThere) && net.goes("a"));
 	CHECK_EQ(net.who.lastAnswer(kThere), normaliseHardwareId("02005e10000b"));
+	net.who.know({ { "a", { kHere, "", "" } } });
+	net.asked = 0;
+	CHECK(net.goes("a"));
+	CHECK_EQ(net.asked, 0);
 	WhoAnswers nobody({}); // Remote Play is not in this build
 	nobody.know({ { "a", { kHere, "02005e10000a", "" } } });
 	CHECK(nobody.mayChange("a", kHere));
@@ -102,6 +112,18 @@ ORBISLINK_TEST(a_console_that_moved_is_not_changed_where_it_was)
 	who.know({ { "a", { kHere, "02005e10000a", "" } } });
 	CHECK(!who.mayChange("a", kHere));
 	CHECK(who.mayChange("a", kThere));
+
+	// Another one of the list changes meanwhile: that is no answer about this one, which is asked again.
+	int times = 0;
+	WhoAnswers busy([&](const std::string &) {
+		if(++times == 1)
+			asked->know({ { "a", { kHere, "02005e10000a", "" } }, { "b", { kThere, "", "" } } });
+		return "02005e10000a";
+	}, [] { return int64_t(1); }, [] { return std::map<std::string, std::string>(); });
+	asked = &busy;
+	busy.know({ { "a", { kHere, "02005e10000a", "" } } });
+	CHECK(busy.mayChange("a", kHere));
+	CHECK_EQ(times, 2);
 }
 
 ORBISLINK_TEST(an_answer_is_good_for_five_seconds_and_one_that_never_answered_is_asked_each_minute)
@@ -145,6 +167,12 @@ ORBISLINK_TEST(silence_takes_nothing_back)
 	net.now += 5000;
 	net.ids[kHere] = "02005e10000b";
 	CHECK(!net.goes());
+	// Nor does a change in the list, of another one: they are asked again, and that is all.
+	net.ids.clear();
+	net.who.know({ { "a", { kHere, "02:00:5E:10:00:0A", "" } }, { "b", { kThere, "", "" } }, { "c", { "192.0.2.30", "", "" } } });
+	const int before = net.asked;
+	CHECK(!net.goes());
+	CHECK_EQ(net.asked, before + 1);
 }
 
 // What a console that left the list still had under way ends there, or nowhere.

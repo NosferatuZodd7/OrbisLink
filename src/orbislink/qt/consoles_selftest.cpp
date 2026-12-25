@@ -58,7 +58,8 @@ void run(AppController &controller, LibraryController &library)
 		QJsonArray jobs;
 		for(int row = 0; row < model->rowCount(); ++row)
 			jobs.append(QJsonObject { { QStringLiteral("title"), model->data(model->index(row, 0), QueueModel::TitleRole).toString() },
-				{ QStringLiteral("state"), model->data(model->index(row, 0), QueueModel::StateRole).toString() } });
+				{ QStringLiteral("state"), model->data(model->index(row, 0), QueueModel::StateRole).toString() },
+				{ QStringLiteral("message"), model->data(model->index(row, 0), QueueModel::MessageRole).toString() } });
 		QJsonArray files;
 		for(int row = 0; row < controller.files()->rowCount(); ++row)
 			files.append(controller.files()->data(controller.files()->index(row, 0), FtpModel::NameRole).toString());

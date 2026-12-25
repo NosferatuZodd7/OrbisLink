@@ -186,6 +186,8 @@ class AppController : public QObject
 public:
 	explicit AppController(QObject *parent = nullptr);
 	~AppController() override;
+	// The settings and what each console still has to do, written: when the app closes, before what may take long.
+	std::vector<SavedQueue> saveForNextTime();
 
 	QString consoleName() const;
 	QString consoleAddress() const;

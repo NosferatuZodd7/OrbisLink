@@ -28,9 +28,12 @@ void WhoAnswers::know(std::map<std::string, Saved> consoles)
 	for(const auto &[id, console] : saved_)
 		if(!consoles.count(id))
 			left_[id] = console;
-	if(places(consoles) != places(saved_)) // one that moved is asked anew: what answered there a moment ago may have moved too
+		else if(consoles.at(id).address != console.address)
+			answers_.erase(console.address); // what was heard there went with it
+	if(places(consoles) != places(saved_)) // all are asked, and told of, anew; but a silence takes back nothing that was heard
 	{
-		answers_.clear();
+		for(auto &[address, answer] : answers_)
+			answer = { answer.id };
 		++known_;
 	}
 	saved_ = std::move(consoles);
@@ -38,17 +41,23 @@ void WhoAnswers::know(std::map<std::string, Saved> consoles)
 
 bool WhoAnswers::mayChange(const std::string &console, const std::string &address, std::string *why)
 {
-	const auto refuse = [why]() {
-		if(why)
-			*why = QT_TRANSLATE_NOOP("Messages", "Another console answers at this address now. Nothing was "
+	bool other = false; // another of the list is the one that answers
+	const auto words = [&other]() -> std::string {
+		return other ? QT_TRANSLATE_NOOP("Messages", "Another console of the list answers at this address now. Nothing was "
+				"written. Correct the addresses in the console list.")
+			: QT_TRANSLATE_NOOP("Messages", "Another console answers at this address now. Nothing was "
 				"written. If this is your new console, edit it in the console list and save it.");
+	};
+	const auto refuse = [&words, why]() {
+		if(why)
+			*why = words();
 		return false;
 	};
 	std::string wanted, mac;
 	Answer answer;
 	int known = 0;
 	bool listed = true;
-	std::set<std::string> listedIds; // the host-ids of the consoles in the list
+	std::set<std::string> othersIds; // the host-ids of the other consoles in the list
 	{
 		const std::lock_guard<std::mutex> lock(mutex_);
 		auto saved = saved_.find(console);
@@ -64,11 +73,12 @@ bool WhoAnswers::mayChange(const std::string &console, const std::string &addres
 		wanted = normaliseHardwareId(saved->second.hostId);
 		mac = normaliseHardwareId(saved->second.mac);
 		for(const auto &[id, other] : saved_)
-			listedIds.insert(normaliseHardwareId(other.hostId));
+			if(id != console && !other.hostId.empty())
+				othersIds.insert(normaliseHardwareId(other.hostId));
 		answer = answers_[address];
 		known = known_;
 	}
-	if(wanted.empty() || !ask_)
+	if((wanted.empty() && othersIds.empty()) || !ask_)
 		return true;
 	const bool asks = now_() >= answer.untilMs;
 	if(asks)
@@ -80,27 +90,32 @@ bool WhoAnswers::mayChange(const std::string &console, const std::string &addres
 		// change would wait for it otherwise. The mark on the console itself closes both (when the question about it exists).
 		answer.untilMs = now_() + (answer.id.empty() ? 60000 : 5000);
 	}
-	bool another = !answer.id.empty() && answer.id != wanted;
+	// One whose host-id was never known is any but the others of the list.
+	other = answer.id != wanted && othersIds.count(answer.id) != 0;
+	bool another = !answer.id.empty() && answer.id != wanted && (other || !wanted.empty());
 	// Answering from the adapter it had: the same one. Unless it is another of the list (an extender lends its adapter to all).
-	if(another && !mac.empty() && !listedIds.count(answer.id))
+	if(another && !mac.empty() && !other)
 		if(const auto neighbours = neighbours_(); neighbours.count(address))
 			another = normaliseHardwareId(neighbours.at(address)) != mac;
 	const bool news = listed && another && !answer.another;
 	if(listed)
 		answer.another = another;
+	bool moved = false;
 	{
 		const std::lock_guard<std::mutex> lock(mutex_);
-		if(known != known_)
-			return refuse(); // the consoles moved while it was asked: again, with what is known now
-		answers_[address] = answer;
+		moved = known != known_;
+		if(!moved)
+			answers_[address] = answer;
 	}
+	if(moved) // the list changed while it was asked: again, with what is known now
+		return mayChange(console, address, why);
 	if(asks && answer.id.empty())
 		logDebug("The console at " + address + " did not say which one it is: what is asked of it goes on.");
 	if(news)
 	{
 		logWarning("Another console answers at " + address + ", where a saved one was: nothing is changed on it.");
 		if(told_)
-			told_(address);
+			told_(address, words());
 	}
 	return another ? refuse() : true;
 }

@@ -4,8 +4,8 @@
 // Whether the console that answers at an address is still the one the work is for, asked right before anything is changed there:
 // a router hands addresses out again, and what was asked of one console would be done on another.
 //
-// Only a different host-id (what Remote Play's discovery answers) says that it is another console. One that does not answer, or
-// whose host-id was never known, is not known: then all goes on as before, and only the log says so.
+// Only a different host-id (what Remote Play's discovery answers) says that it is another console; for one whose own was never
+// known, that of another in the list. One that does not answer is not known: then all goes on as before, and only the log says so.
 
 #include <cstdint>
 #include <functional>
@@ -32,8 +32,8 @@ public:
 	// The saved consoles, by their identifiers: in place of those known before. One that left the list is still checked, for what
 	// it had under way.
 	void know(std::map<std::string, Saved> consoles);
-	// Told once each time another console starts to answer at one of those addresses, from the thread that asked.
-	void setOnAnother(std::function<void(const std::string &address)> told) { told_ = std::move(told); }
+	// Told once each time another console starts to answer at one of those addresses, and what to do, from the thread that asked.
+	void setOnAnother(std::function<void(const std::string &address, const std::string &why)> told) { told_ = std::move(told); }
 
 	// Whether what is meant for that saved console may be done at `address` now, where it was when the work began; if not, `why`
 	// says so. From any thread. It may take as long as asking does: a second, for a console that never answers.
@@ -52,7 +52,7 @@ private:
 	const Ask ask_;
 	const std::function<int64_t()> now_;
 	const std::function<std::map<std::string, std::string>()> neighbours_;
-	std::function<void(const std::string &)> told_;
+	std::function<void(const std::string &, const std::string &)> told_;
 	mutable std::mutex mutex_;
 	std::map<std::string, Saved> saved_, left_;
 	std::map<std::string, Answer> answers_; // by address

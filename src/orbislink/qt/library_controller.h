@@ -60,6 +60,10 @@ public:
 	bool scanned() const { return scanned_; }
 	bool busy() const { return busy_; }
 
+	// The copies not finished when the app closes, kept for the next time
+	// (copies.json beside the settings) and shown then, stopped, to go on.
+	void saveUnfinishedCopies() const;
+
 	// Reads the folders again.
 	Q_INVOKABLE void refresh();
 	// Deletes files of the console, one after the other, as one job.
@@ -153,6 +157,7 @@ private:
 		// use by then.
 		QString source;
 		std::string sourceConsole;
+		bool sourceGone = false; // that one is no longer in the list: another may have its address
 		FtpClient::Config config;
 		std::shared_ptr<std::atomic<bool>> cancel;
 	};
@@ -161,11 +166,8 @@ private:
 	QVariantMap copyCard(const CopyJob &job, const QString &itemKind, qint64 total) const;
 	void copyLoop();
 	void runCopy(const CopyJob &job);
-	// The copies not finished when the app closes, kept for the next time
-	// (copies.json beside the settings) and shown then, stopped, to go on.
-	void saveUnfinishedCopies() const;
-	// Which console is at `address`, the first time; after that, where that one is now (one off the list: where it was).
-	void locate(QString *address, std::string *console) const;
+	// Which console is at `address`, the first time; after that, where that one is now. False: it is no longer in the list.
+	bool locate(QString *address, std::string *console) const;
 	void loadUnfinishedCopies();
 
 	AppController *app_;

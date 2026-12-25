@@ -200,7 +200,7 @@ def main() -> int:
             app.wait("the other one answers", ready)
             app.quit()
             saved = json.load(open(os.path.join(config, "queues.json"), encoding="utf-8"))
-            assert [entry["name"] for entry in saved["consoles"].values() if entry["tasks"]] == [NAMES["A"]], saved
+            assert {entry["name"] for entry in saved["consoles"].values() if entry["tasks"]} <= {NAMES["A"]}, saved
             app = App(arguments.gui, home)
             app.wait("opened again with the other one in use: the first one's jobs go on, there",
                      lambda seen: seen["inUse"] == CONSOLES["B"] and not seen["busy"]
@@ -317,6 +317,44 @@ def main() -> int:
                     assert all(f"{name}.pkg" in on_disk(letter) for letter in CONSOLES for name in names[letter])
             print("[ok]   the two swap addresses: each job ends on its own console, wherever that is", flush=True)
 
+            # The other one's address, typed in the settings: that one is chosen, and what this one has to do stays with it.
+            app.use("A")
+            app.wait("it answers", ready)
+            for name in ("typed1", "typed2"):
+                app.ask(f"send {package('A', name, 6)}")
+            app.wait("one is under way", lambda seen: "sending" in states(seen).values())
+            app.ask("type " + CONSOLES["B"])
+            app.wait("the other one is in use, both where they were, and the jobs done", lambda seen: seen["inUse"] == CONSOLES["B"]
+                     and seen["saved"] == {NAMES[letter]: address for letter, address in CONSOLES.items()}
+                     and all(states(seen).get(title) == "completed" for title in ("A-typed1", "A-typed2")), 60)
+            nothing_strayed("typed")
+            # And where the other one is now, before the app finds that out: it goes to nobody, until each has its own.
+            app.use("A")
+            app.wait("it answers", ready)
+            app.ask(f"send {package('A', 'taken', 12)}")
+            app.wait("under way", lambda seen: states(seen).get("A-taken") == "sending")
+            for process in mocks.values():
+                process.kill()
+                process.wait()
+            was, CONSOLES["B"] = dict(CONSOLES), "127.0.0.5"
+            with open(os.path.join(config, "who-answers.json"), "w", encoding="utf-8") as out:
+                json.dump({CONSOLES["B"]: HOST_IDS["B"]}, out)
+            turn_on("B", CONSOLES["B"])
+            app.ask(f"move {was['A']} {CONSOLES['B']}")
+            app.wait("it waits, and says so", lambda seen: "another saved console also uses" in seen["said"], 40)
+            time.sleep(3)
+            nothing_strayed("an address of the other")
+            CONSOLES["A"] = "127.0.0.6"
+            who_answers()
+            turn_on("A", CONSOLES["A"])
+            app.ask(f"move {CONSOLES['B']} {CONSOLES['A']}")
+            app.ask(f"move {was['B']} {CONSOLES['B']}")
+            app.wait("each has its own", ready, 40)
+            app.ask("retry A-taken")
+            app.wait("it goes where it was meant to", lambda seen: states(seen).get("A-taken") == "completed", 60)
+            nothing_strayed("each its own address")
+            print("[ok]   the address of the other one, typed or in the list, takes nothing to it", flush=True)
+
             # Taken off the list with work to do: it ends there, and goes to nobody.
             app.use("A")
             app.wait("it answers", ready)
@@ -390,6 +428,36 @@ def main() -> int:
             app.quit()
             nothing_strayed("the copy")
             print("[ok]   a copy cut short goes on between the two consoles it was asked for, wherever they are", flush=True)
+
+            # The first one is off the list by then, and the second has its address: the rest of the file is not that one's.
+            os.remove(os.path.join(here, "copied.pkg"))
+            app = App(arguments.gui, home)
+            app.use("A")
+            app.wait("it answers", ready)
+            app.ask(f"copy {CONSOLES['B']} {len(bytes_of_it)} /data/games/copied.pkg {here}")
+            app.wait("the copy started", lambda seen: os.path.exists(os.path.join(here, "copied.pkg.part")))
+            app.quit()
+            half = os.path.getsize(os.path.join(here, "copied.pkg.part"))
+            for process in mocks.values():
+                process.kill()
+                process.wait()
+            CONSOLES["B"] = CONSOLES["A"]
+            settings("B", "B")
+            who_answers()
+            turn_on("B", CONSOLES["B"])
+            app = App(arguments.gui, home)
+            app.wait("it answers", ready)
+            app.ask("go-on copied")
+            for _ in range(100):
+                with open(os.path.join(config, "orbislink.log"), encoding="utf-8", errors="replace") as log:
+                    if '"copied" was not copied' in log.read():
+                        break
+                time.sleep(0.1)
+            else:
+                raise AssertionError("it was not refused")
+            assert os.path.getsize(os.path.join(here, "copied.pkg.part")) == half
+            app.quit()
+            print("[ok]   a copy whose console is off the list does not go on from who has its address", flush=True)
 
             # The only console is replaced by a new one, at the same address: nothing goes there until its owner says it is theirs.
             def who(address: str, host_id: str) -> None:

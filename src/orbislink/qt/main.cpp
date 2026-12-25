@@ -395,20 +395,6 @@ int main(int argc, char **argv)
 
 	startup::markLaunchStarted();
 
-	// Closing, what each console had under way is put in order there first: one that no longer answers would keep this process,
-	// without a window, and with it the next start (OneWindow), for minutes. All is saved by then. This is destroyed right
-	// before `controller`, and after all that comes next.
-	struct ClosingTime
-	{
-		~ClosingTime()
-		{
-			std::thread([]() {
-				std::this_thread::sleep_for(std::chrono::seconds(10)); // less than the next start waits
-				std::_Exit(0);
-			}).detach();
-		}
-	} closingTime;
-
 	// PS1/PS2 discs: found, sent or converted. Made before the engine, so it
 	// outlives the interface that reads it when the application closes.
 	auto games = std::make_unique<GamesController>(controller.get());
@@ -945,14 +931,24 @@ int main(int argc, char **argv)
 		});
 	}
 
+	int code = 1;
 	try
 	{
-		return app.exec();
+		code = app.exec();
 	}
 	catch(const std::exception &error)
 	{
 		startup::reportFatal(QCoreApplication::translate("main", "OrbisLink ended with an error"),
 			QString::fromUtf8(error.what()));
-		return 1;
 	}
+	// What is under way is put in order on each console before this process ends, and one that no longer answers would keep it,
+	// without a window, and with it the next start (OneWindow), for minutes: all is saved first, and it has ten seconds.
+	games->saveUnfinished();
+	consoleLibrary->saveUnfinishedCopies();
+	controller->saveForNextTime();
+	std::thread([code]() {
+		std::this_thread::sleep_for(std::chrono::seconds(10)); // less than the next start waits
+		std::_Exit(code);
+	}).detach();
+	return code;
 }

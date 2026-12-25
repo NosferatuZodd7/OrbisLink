@@ -985,7 +985,7 @@ void LibraryController::enqueueCopy(CopyJob job)
 	// on after a restart, reads that one again.
 	if(job.source.isEmpty())
 		job.source = QString::fromStdString(app_->settings().consoleAddress);
-	locate(&job.source, &job.sourceConsole);
+	job.sourceGone = !locate(&job.source, &job.sourceConsole);
 	if(!job.thenInstallOn.isEmpty())
 		locate(&job.thenInstallOn, &job.thenConsole);
 	copyRecipes_[job.id] = job;
@@ -1001,12 +1001,18 @@ void LibraryController::enqueueCopy(CopyJob job)
 	copyWake_.notify_all();
 }
 
-void LibraryController::locate(QString *address, std::string *console) const
+bool LibraryController::locate(QString *address, std::string *console) const
 {
 	if(console->empty())
+	{
 		*console = app_->consoleAt(address->toStdString());
-	else if(const std::string now = app_->addressOf(*console); !now.empty())
-		*address = QString::fromStdString(now);
+		return true;
+	}
+	const std::string now = app_->addressOf(*console);
+	if(now.empty())
+		return false;
+	*address = QString::fromStdString(now);
+	return true;
 }
 
 void LibraryController::retryJob(const QString &id)
@@ -1213,6 +1219,16 @@ void LibraryController::runCopy(const CopyJob &recipe)
 		return;
 	}
 	post({ { QStringLiteral("queued"), false } });
+	// What is here of it goes on only from the console it came from: another one's file would be the rest of it.
+	std::string other;
+	if(job.sourceGone || (job.config.mayChange && !job.config.mayChange(&other)))
+	{
+		logWarning("Library: \"" + job.title.toStdString() + "\" was not copied: its console is not at " + job.config.host + " now.");
+		finish(QStringLiteral("error"), job.sourceGone
+			? tr("The console it was being copied from is no longer in the list, and another may have its address.")
+			: translateMessage(other));
+		return;
+	}
 
 	FtpClient ftp(job.config);
 	// A folder of the console: what is in it, each file to its place here.
