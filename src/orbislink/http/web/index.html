@@ -62,7 +62,7 @@
 				<p id="status-more" class="soft" hidden></p>
 				<p id="pause-reason" class="soft" hidden></p>
 			</div>
-			<button type="button" id="pause" class="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span></span></button>
+			<button type="button" id="pause" class="deed pause"></button>
 		</div>
 	</div>
 
@@ -169,6 +169,18 @@
 		<div id="ask-choices"></div>
 		<button type="button" id="ask-go" class="button primary"></button>
 		<button type="button" class="button leave" id="ask-no"></button>
+	</form>
+</dialog>
+
+<!-- One entry of the queue: its parts, and what can be done about it. -->
+<dialog id="job" class="ask" aria-labelledby="job-name">
+	<form method="dialog">
+		<div class="about"><span class="cover" id="job-cover"></span><div><h2 id="job-name"></h2><div class="task-meta" id="job-facts"></div></div></div>
+		<p id="job-say" class="soft"></p>
+		<div class="task-meta" id="job-pace"></div>
+		<div id="job-parts"></div>
+		<div id="job-deeds" class="deeds"></div>
+		<button type="button" id="job-close" class="button leave" data-t="closeSearch"></button>
 	</form>
 </dialog>
 

@@ -95,7 +95,7 @@
 		askSameOther: ['Outro aparelho já está a instalar este jogo', 'Another device is already installing this game'], letItEndOther: ['Deixar acabar', 'Let it finish'], codeShort: ['O código tem 6 a 8 algarismos.', 'The code has 6 to 8 digits.'],
 		saved: ['A guardar. Procura-a nas transferências do telemóvel.', 'Saving. Look in the phone\'s downloads.'], cannotPlay: ['Não foi possível reproduzir este vídeo.', 'This video could not be played.'], refused: ['O PC não aceitou o pedido.', 'The PC did not accept that.'],
 		noJump: ['O FTP desta consola não deixa saltar: o vídeo vê-se desde o início.', 'FTP on this console cannot jump: the video plays from the start.'],
-		allConsoles: ['Todas as consolas', 'All consoles'], onlyOne: ['Só a {n}', 'Only {n}'], pauseHere: ['Pausar', 'Pause'], inSeveral: ['Em {n} consolas', 'On {n} consoles'], cancelAll: ['Cancelar em todas', 'Cancel on all'],
+		allConsoles: ['Todas as consolas', 'All consoles'], onlyOne: ['Só a {n}', 'Only {n}'], pauseHere: ['Pausar', 'Pause'], inSeveral: ['Em {n} consolas', 'On {n} consoles'], cancelAsk: ['Cancelar o envio?', 'Cancel this?'], cancelMore: ['O que já foi enviado não se aproveita.', 'What was already sent is lost.'], cancelIt: ['Cancelar o envio', 'Cancel it'], cancelOne: ['Só na {n}', 'Only on {n}'], cancelBoth: ['Em todas as {n} consolas', 'On all {n} consoles'], goBack: ['Voltar', 'Back'], takeOut: ['Tirar da fila', 'Take out of the queue'], nth: ['{n} de {of}', '{n} of {of}'], partDone: ['Só uma parte', 'Only a part'], aFile: ['Ficheiro', 'File'],
 		elsewhere: ['Noutro aparelho', 'On another device'], elsewhereMore: ['Só para ver. Pausa ou cancela onde começou.', 'View only. Pause or cancel it where it started.'],
 		lastOnes: ['Últimos', 'Latest'], clearHistory: ['Limpar histórico', 'Clear history'],
 		fromPc: ['Começou no PC', 'Started on the PC'], fromOtherPc: ['Começou noutro PC', 'Started on another PC'], fromTv: ['Começou na TV', 'Started on the TV'], fromPhonePc: ['Telemóvel, pelo PC', 'Phone, through the PC'], fromPhoneTv: ['Telemóvel, pela TV', 'Phone, through the TV'],
@@ -707,7 +707,7 @@
 		tell(done || status === 401 ? '' : busy(status, data) || wrong(data, 'noAnswer'));
 		return done;
 	}
-	let had = -1; // how many jobs there were when more were asked for: the first new one is brought into sight
+	let had = null; // the entries there were when more was asked for: the first new one is brought into sight
 	const order = (body) => act('/api/queue', body).then(refresh);
 
 	// ---- Pairing ---------------------------------------------------------------
@@ -826,14 +826,23 @@
 
 	const tabs = [0, 1, 2, 3].map((i) => $('tab-' + i)), ORDER = [0, 3, 1, 2]; // 3, the captures, stands second
 	// Drawn in lights, like the glass: # is a light.
+	// Drawn in dots, as the glass is: nine across.
+	const dotted = (rows) => { const lines = rows.split(' '), top = (9 - lines.length) / 2 + 0.5; return lines.flatMap((line, y) => [...line].map((dot, x) => dot === '#' ? `M${x + 0.5} ${y + top}h.001` : '')).join(''); };
+	const DEEDS = {
+		pause: '.##...##. .##...##. .##...##. .##...##. .##...##. .##...##. .##...##.',
+		resume: '..##..... ..####... ..######. ..####### ..######. ..####... ..##.....',
+		cancel: '##.....## .##...##. ..##.##.. ...###... ..##.##.. .##...##. ##.....##',
+		retry: '..####..# .##..#### ##....### ##....### ##....... .##...##. ..#####..',
+	};
+	// A round button with its sign in dots and its colour: gold waits, green goes on, red ends, blue tries again.
+	const sign = (deed) => `<svg viewBox="0 0 9 9" aria-hidden="true"><path d="${dotted(DEEDS[deed])}"/></svg>`;
 	const ICONS = [
 		'####.#### ####.#### ####.#### ####.#### ......... ####.#### ####.#### ####.#### ####.####',
 		'##.###### ##.###### ......... ##.###### ##.###### ......... ##.###### ##.######',
 		'....#.... ....#.... ....#.... ..#.#.#.. ...###... #...#...# #.......# #########',
 		'..#####.. ######### #.......# #..###..# #..#.#..# #..###..# #.......# #########'];
 	tabs.forEach((button, i) => {
-		const lines = ICONS[i].split(' '), top = (9 - lines.length) / 2 + 0.5;
-		button.querySelector('path').setAttribute('d', lines.flatMap((line, y) => [...line].map((dot, x) => dot === '#' ? `M${x + 0.5} ${y + top}h.001` : '')).join(''));
+		button.querySelector('path').setAttribute('d', dotted(ICONS[i]));
 	});
 	let tab = -1;
 	const places = [0, 0, 0, 0]; // where each list was left
@@ -943,13 +952,12 @@
 		put($('percent'), view.percent === undefined ? '' : Math.round(view.percent) + '%');
 		const does = say((app.queuePaused ? 'resume' : 'pause') + (converting ? 'Sends' : ''));
 		$('pause').setAttribute('aria-label', does); $('pause').title = does;
-		$('pause').querySelector('path').setAttribute('d', app.queuePaused ? 'M8.5 5.8v12.4l10-6.2z' : 'M8.5 6v12M15.5 6v12');
+		const deed = app.queuePaused ? 'resume' : 'pause'; if ($('pause').deed !== deed) { $('pause').deed = deed; $('pause').className = 'deed ' + deed; $('pause').innerHTML = sign(deed) + '<span></span>'; }
 		put($('pause').lastElementChild, converting ? say('sends') : ''); // a conversion is not paused, only what is sent after it: the button says so
-		$('pause').classList.toggle('held', !!app.queuePaused); $('pause').classList.toggle('plain', !app.queuePaused && !queue.length);
 		$('app').classList.toggle('lost', lost);
 		if (lost && !linkedAs) { linkedAs = 'un'; } else if (!lost) linkedAs = '';
 		for (const node of document.querySelectorAll('.linked')) put(node, say(linkedAs + 'linked' + (byTv() ? 'Tv' : 'Pc')));
-		$('pause').hidden = lost && byTv(); // nothing to press until it is back
+		$('pause').hidden = lost && byTv() || !app.queuePaused && !queue.length; // nothing to press
 		// Over the list the glass is out of sight: there its number is said small.
 		put($('mini-now'), view.percent === undefined ? $('linked').textContent : Math.round(view.percent) + '%'); $('mini-now').classList.toggle('linked', view.percent === undefined);
 		$('uploads-busy').hidden = !upload; drawHead();
@@ -958,63 +966,102 @@
 
 	$('pause').addEventListener('click', () => order({ action: lastState && lastState.app && lastState.app.queuePaused ? 'resume' : 'pause' }));
 
-	// A row says two things at most. A tap opens it: the rest, and what can be done about it.
-	let opened = '';
-	function makeRow(id) {
-		const li = el('li'), row = el('button', 'row'), words = el('span'), more = el('div', 'more');
-		const p = li.parts = { row, more, lamp: el('span', 'lamp'), title: el('span', 'title'), facts: el('span', 'task-meta'), message: el('p', 'message'), rest: el('div', 'task-meta'), steps: el('div', 'steps'), acts: el('div', 'acts') };
-		row.type = 'button'; more.id = 'more-' + id; row.setAttribute('aria-controls', more.id);
-		words.append(p.title, p.facts); row.append(p.lamp, words); row.insertAdjacentHTML('beforeend', CHEVRON);
-		more.append(p.message, p.rest, p.steps, p.acts); li.append(row, more);
-		row.addEventListener('click', () => {
-			opened = opened === id ? '' : id; render(lastState);
-			if (opened) { move(more, { y: -10, fade: 0 }, 360); li.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
-		});
-		return li;
-	}
-	const CHEVRON = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg>';
-	// What a row says is put in again only when it changed: a finger may be on it.
-	function sayFacts(node, list) { const text = list.filter(Boolean); if (node.said !== text.join('|')) { node.said = text.join('|'); node.replaceChildren(...spans(text)); } node.hidden = !text.length; }
-	function updateRow(li, id, cls, lamp, title, facts, message, rest) {
-		const p = li.parts, open = opened === id;
-		li.className = 'task ' + cls + (open ? ' open' : ''); p.lamp.className = 'lamp' + lamp;
-		put(p.title, title); sayFacts(p.facts, facts); sayFacts(p.rest, rest);
-		put(p.message, message); p.message.hidden = !message;
-		p.more.hidden = !open; p.row.setAttribute('aria-expanded', open);
-	}
+	// ---- The queue: a game is one entry here too -------------------------------------
+	const ENDED = ['completed', 'error', 'cancelled'], ended = (task) => ENDED.includes(task.state);
+	const CHEVRON = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>';
 	const left = (task) => figure(task.etaText) ? say('left', { n: task.etaText.replace(/( min) \d+ s$/, '$1') }) : ''; // seconds only when they are all there is
 	const whereIs = (id) => units().find((u) => u.id === id);
-	let ordered = 0; // when a row goes, the next slides under the finger: a second tap at once is not for it
-	function makeTask(task) {
-		const li = makeRow(task.id), p = li.parts;
-		const act = (cls, does) => { const button = el('button', 'button ' + cls); button.type = 'button'; button.addEventListener('click', () => { if (performance.now() - ordered < 700) return; ordered = performance.now(); button.disabled = true; does().then(() => { button.disabled = false; }); }); p.acts.append(button); return button; };
-		p.steps.append(...(task.fromPhone ? ['stepSend', 'stepInstall'] : ['stepConvert', 'stepSend', 'stepInstall']).map((key) => el('span', '', say(key))));
-		p.hold = act('', () => order({ action: (whereIs(task.console) || {}).paused ? 'resume' : 'pause', console: task.console }));
-		p.button = act('', () => order({ action: p.button.action, id: task.id }));
-		p.all = act('', () => order({ action: 'cancel', set: task.set }));
-		return li;
+	const nameOf = (task) => task.game || task.title || task.id;
+	// Which of the game's packages it is. The PC says it; a name alone does not tell a game from its update.
+	const partOf = (task) => task.kind === 'game' ? say('game') : task.kind === 'update' ? say('update') + (task.version ? ' ' + task.version : '') : task.kind === 'addon' ? 'DLC ' + (task.title.startsWith(task.game) ? task.title.slice(task.game.length).replace(/^[\s:–—-]+/, '') : task.title) : /^ps[12]$/.test(task.kind) ? say(task.kind) : task.titleId ? say('game') : say('aFile');
+	const gist = (parts) => { const dlc = parts.filter((t) => t.kind === 'addon'), all = [...parts.filter((t) => t.kind !== 'addon').map(partOf), ...(dlc.length > 1 ? [dlc.length + ' DLC'] : dlc.map(partOf))]; return all.length > 1 ? all.slice(0, -1).join(', ') + ' ' + say('and') + ' ' + all[all.length - 1] : all[0] || ''; };
+	// Together: what goes to one console of one game. What ended of it stays with it until the rest does.
+	function entries(queue, history) {
+		const open = new Map(), past = new Map();
+		const put = (all, key, task) => { if (!all.has(key)) all.set(key, { id: key, console: task.console, parts: [] }); all.get(key).parts.push(task); };
+		for (const task of queue) put(open, 'q' + [task.console, task.titleId || task.id].join('/'), task);
+		const orders = new Map(); for (const [key, one] of open) for (const task of one.parts) if (task.order) orders.set([task.order, task.console].join('/'), key);
+		for (const task of history) { const key = orders.get([task.order, task.console].join('/')); if (key && task.titleId === open.get(key).parts[0].titleId) open.get(key).parts.push(task); else put(past, 'h' + [task.order || task.id, task.console, task.titleId || task.id].join('/'), task); }
+		for (const one of [...open.values(), ...past.values()]) one.parts.sort((a, b) => (RANK[a.kind] || 0) - (RANK[b.kind] || 0));
+		return [[...open.values()], [...past.values()]];
 	}
-	function updateTask(li, task) {
-		const p = li.parts, paused = (lastState.app.queuePaused || task.paused) && !['fetching', 'converting'].includes(task.state), finished = ['completed', 'error', 'cancelled'].includes(task.state), moving = task.active && !paused;
-		const stopped = task.fromPhone && misses > 1, one = whereIs(task.console), glass = !finished && onGlass(task);
-		const state = say(stopped ? 'error' : task.paused || paused && task.active ? 'inPause' : task.state);
-		const message = stopped ? say('stopped') : !$('pause-reason').hidden && $('pause-reason').textContent === own(task.message) ? '' : own(task.message); // said once
-		updateRow(li, task.id,
-			stopped ? 'state-error failed' : `state-${task.state}${moving ? ' moving' : ''}${task.active && paused ? ' is-paused' : ''}`,
-			stopped ? ' no' : task.active || task.state === 'completed' ? ' on' : task.state === 'error' || task.state === 'cancelled' ? ' no' : '',
-			task.title || task.id,
-			[one && apart() && scope === 'all' ? unitName(one) : '', moving && !glass && !stopped ? Math.round(task.percent) + '%' : state],
-			message,
-			[one && apart() ? one.address : '', moving && !glass ? say(task.state) : '', ['installing', 'fetching', 'converting'].includes(task.state) ? '' : say(task.convert ? 'toConvert' : task.install ? 'toInstall' : 'overFtp'),
-				number((task.sizeText || '').replace(/\b(\d+)\.0(?= \w+$)/, '$1')), finished || stopped ? '' : number(figure(task.speedText)), glass || finished || stopped ? '' : left(task)]);
-		const at = task.fromPhone && task.active ? ['sending', 'installing'].indexOf(task.state) : task.convert ? ['converting', 'sending', 'installing'].indexOf(task.state === 'fetching' ? 'converting' : task.state) : -1;
-		p.steps.hidden = at < 0 || stopped;
-		[...p.steps.children].forEach((node, i) => { node.className = i < at ? 'past' : i === at ? 'now-step' : ''; if (i === at) node.setAttribute('aria-current', 'step'); else node.removeAttribute('aria-current'); });
-		p.acts.hidden = task.state === 'completed' || stopped;
-		p.button.action = finished ? 'retry' : 'cancel'; put(p.button, say(p.button.action)); p.button.setAttribute('aria-label', say(p.button.action) + ' ' + (task.title || ''));
-		p.all.hidden = finished || !task.set || lastState.app.queue.filter((t) => t.set === task.set).length < 2; put(p.all, say('cancelAll'));
-		p.hold.hidden = finished || !one || !apart(); put(p.hold, say(one && one.paused ? 'resume' : 'pause'));
-		if (one) p.hold.setAttribute('aria-label', p.hold.textContent + ' ' + unitName(one));
+	function makeRow(id, open) {
+		const li = el('li'), row = el('button', 'row'), words = el('span'), p = li.parts = { row, cover: el('span', 'cover'), title: el('span', 'title'), facts: el('span', 'task-meta') };
+		row.type = 'button'; row.setAttribute('aria-haspopup', 'dialog'); words.append(p.title, p.facts); row.append(p.cover, words); row.insertAdjacentHTML('beforeend', CHEVRON); li.append(row);
+		row.addEventListener('click', () => open(li)); return li;
+	}
+	// What a row says is put in again only when it changed: a finger may be on it.
+	function sayFacts(node, list) { const text = list.filter(Boolean); if (node.said !== text.join('|')) { node.said = text.join('|'); node.replaceChildren(...spans(text)); } node.hidden = !text.length; }
+	function dress(node, task) {
+		const art = task.cover ? coverOf(task.cover) : '', key = art || task.kind || (task.titleId ? 'game' : 'file'); if (node.wears === key) return; node.wears = key; node.replaceChildren();
+		node.classList.toggle('disc', !art && /^ps[12]$/.test(task.kind)); node.classList.toggle('file', !art && !task.titleId);
+		if (art) { const img = el('img'); img.alt = ''; img.src = art; node.append(img); }
+	}
+	// How the whole of it stands, in one word.
+	function standing(parts) {
+		const now = parts.find((t) => t.active) || parts.find((t) => !ended(t)), paused = now && (now.paused || lastState.app.queuePaused && now.active) && !['fetching', 'converting'].includes(now.state);
+		if (now) return { now, paused, moving: now.active && !paused, stopped: now.fromPhone && misses > 1, key: now.fromPhone && misses > 1 ? 'error' : paused ? 'inPause' : now.state };
+		const failed = parts.some((t) => t.state === 'error'), done = parts.filter((t) => t.state === 'completed').length;
+		return { key: failed ? 'error' : done === parts.length ? 'completed' : done ? 'partDone' : 'cancelled' };
+	}
+	const partWord = (task) => { const paused = task.paused || lastState.app.queuePaused && task.active && !['fetching', 'converting'].includes(task.state); return say(paused ? 'inPause' : task.state) + (task.active ? ' ' + Math.round(task.percent) + '%' : ''); };
+	const makeEntry = (one) => makeRow(one.id, (li) => openJob(li.entry));
+	function updateEntry(li, one) {
+		li.entry = one; const { parts } = one, p = li.parts, { now, paused, moving, stopped, key } = standing(parts), where = whereIs(one.console), glass = now && onGlass(now);
+		li.className = `task state-${key === 'inPause' ? now.state : key}${moving ? ' moving' : ''}${paused ? ' is-paused' : ''}`;
+		put(p.title, nameOf(parts[0])); dress(p.cover, parts.find((t) => t.cover) || parts[0]);
+		sayFacts(p.facts, [where && apart() && scope === 'all' ? unitName(where) : '', moving && !glass && !stopped ? say(key) + ' ' + Math.round(now.percent) + '%' : say(key), now && now.active && parts.length > 1 ? say('nth', { n: parts.indexOf(now) + 1, of: parts.length }) : !where || !apart() ? gist(parts) : '']);
+		p.facts.firstElementChild && p.facts.classList.toggle('bad', key === 'error');
+	}
+
+	// Its sheet, as the one the game has in the library: what goes, part by part, and the round buttons.
+	let shownJob = null, sure = false;
+	function openJob(one) { shownJob = one; sure = false; $('job').key = ''; drawJob(); pop($('job')); $('job-close').focus({ preventScroll: true }); }
+	const setOf = (one) => { const set = (one.parts.find((t) => t.set && !ended(t)) || {}).set; return set ? lastState.app.queue.filter((t) => t.set === set) : []; };
+	function deedButton(deed, word, does, small) {
+		const button = el('button', 'deed ' + deed + (small ? ' small' : '')); button.type = 'button'; button.innerHTML = sign(deed);
+		if (small) button.setAttribute('aria-label', word); else button.append(el('span', '', word));
+		button.addEventListener('click', () => { if (performance.now() - ordered < 700) return; ordered = performance.now(); does(); }); return button;
+	}
+	let ordered = 0; // when something goes, the next slides under the finger: a second tap at once is not for it
+	function drawJob() {
+		const one = shownJob; if (!one) return;
+		if (one.job) { drawTheirs(one.job); return; }
+		const { parts } = one, { now, stopped, key } = standing(parts), where = whereIs(one.console), many = [...new Set(setOf(one).map((t) => t.console))];
+		put($('job-name'), nameOf(parts[0])); dress($('job-cover'), parts.find((t) => t.cover) || parts[0]);
+		sayFacts($('job-facts'), [where ? unitName(where) : '', say(key)]);
+		const message = stopped ? say('stopped') : own((parts.find((t) => t.message) || {}).message); put($('job-say'), message); $('job-say').hidden = !message || sure;
+		sayFacts($('job-pace'), now && now.active && !stopped ? [number(figure(now.speedText)), left(now)] : []); if (sure) $('job-pace').hidden = true;
+		const shape = JSON.stringify([sure, key, many.length, where && where.paused, lastState.app.queuePaused, parts.map((t) => [t.id, t.state, t.paused])]);
+		for (const task of parts) { const row = $('job').lines && $('job').lines.get(task.id); if (row) put(row.word, partWord(task)); }
+		if ($('job').key === shape) return; $('job').key = shape; $('job').lines = new Map();
+		const waiting = parts.filter((t) => !ended(t)), bad = parts.filter((t) => ['error', 'cancelled'].includes(t.state));
+		$('job-parts').replaceChildren(...parts.map((task) => {
+			const row = el('div', 'part state-' + (partWord(task).startsWith(say('inPause')) ? 'paused' : task.state)), words = el('span'); row.word = el('span', 'task-meta', partWord(task)); words.append(el('span', 'title', partOf(task)), row.word);
+			row.append(words, el('span', 'soft', bytes(task.bytes || 0))); $('job').lines.set(task.id, row);
+			// Only what the game does not need can be taken out by itself.
+			if (waiting.length > 1 && !ended(task) && !task.active && ['update', 'addon'].includes(task.kind)) row.append(deedButton('cancel', say('takeOut') + ': ' + partOf(task), () => order({ action: 'cancel', ids: [task.id] }), true));
+			return row;
+		}));
+		$('job-parts').hidden = sure; const box = $('job-deeds'), ids = waiting.map((t) => t.id);
+		if (sure) { // asked before what was sent is thrown away
+			const choice = (cls, word, body) => { const button = el('button', 'button ' + cls, word); button.type = 'button'; button.addEventListener('click', () => { $('job').close(); order(body); }); return button; }, back = el('button', 'button', say('goBack'));
+			back.type = 'button'; back.addEventListener('click', () => { sure = false; drawJob(); });
+			box.className = 'sure'; box.replaceChildren(el('h3', '', say('cancelAsk')), el('p', 'soft', say('cancelMore')), ...(many.length > 1 ? [choice('end', say('cancelOne', { n: unitName(where) }), { action: 'cancel', ids }), choice('end', say('cancelBoth', { n: many.length }), { action: 'cancel', set: parts.find((t) => t.set).set })] : [choice('end', say('cancelIt'), { action: 'cancel', ids })]), back);
+			$('job-close').hidden = true; return;
+		}
+		$('job-close').hidden = false; box.className = 'deeds'; const held = where ? where.paused : lastState.app.queuePaused;
+		box.replaceChildren(...(stopped ? [] : [
+			waiting.length && deedButton(held ? 'resume' : 'pause', say(held ? 'resume' : 'pause'), () => order(where ? { action: held ? 'resume' : 'pause', console: one.console } : { action: held ? 'resume' : 'pause' })),
+			waiting.length && deedButton('cancel', say('cancel'), () => { sure = true; drawJob(); }),
+			!waiting.length && bad.length && deedButton('retry', say('retry'), () => { $('job').close(); order({ action: 'retry', ids: bad.map((t) => t.id) }); })].filter(Boolean)));
+		box.hidden = !box.children.length;
+	}
+	// The queue moved under an open sheet: the same game is found again, or the sheet goes.
+	function followJob(open, past) {
+		if (!$('job').open || !shownJob) return;
+		if (!shownJob.job) { const ids = new Set(shownJob.parts.map((t) => t.id)), now = [...open, ...past].find((one) => one.parts.some((t) => ids.has(t.id))); if (!now) { $('job').close(); return; } shownJob = now; }
+		drawJob();
 	}
 	function makeUpload(item) {
 		const li = el('li'), label = el('label', 'pick'), box = el('input'), words = el('span'), meta = el('span', 'task-meta');
@@ -1054,19 +1101,20 @@
 		if (tab < 0) openTab(queue.length ? 1 : 0);
 		for (const button of document.querySelectorAll('.which')) { button.disabled = units().length < 2 || !unit.id; button.lastElementChild.style.display = button.disabled ? 'none' : ''; }
 		readShelf();
-		fillList($('queue'), null, queue.filter((t) => scope === 'all' || !t.console || t.console === unit.id), makeTask, updateTask);
-		if (had >= 0 && queue.length > had && tab === 1) { const row = $('queue').children[had]; had = -1; if (row) row.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
+		const [open, past] = entries(queue, history), mine = (one) => scope === 'all' || !one.console || one.console === unit.id;
+		fillList($('queue'), null, open.filter(mine), makeEntry, updateEntry);
+		if (had && tab === 1 && open.some((one) => !had.has(one.id))) { const at = open.filter(mine).findIndex((one) => !had.has(one.id)); had = null; const row = $('queue').children[at]; if (row) row.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
 		drawOthers(state.others); readCaptures(); showCaptures();
-		fillList($('history'), null, history, makeTask, updateTask);
-		$('history-title').hidden = !history.length;
-		$('queue-empty').hidden = queue.length > 0 || history.length > 0;
+		fillList($('history'), null, past, makeEntry, updateEntry); followJob(open, past);
+		$('history-title').hidden = !past.length;
+		$('queue-empty').hidden = open.length > 0 || past.length > 0;
 
 		put($('limit'), say('limit', { n: bytes(state.maxUploadBytes || 0) }));
 		if (!ftpDirTouched && app.uploadDirectory) $('ftp-dir').value = app.uploadDirectory;
 		for (const id of [...chosen]) if (!uploads.some((u) => u.id === id)) chosen.delete(id);
 		fillList($('uploads'), $('uploads-empty'), uploads, makeUpload, updateUpload);
 		$('uploads-say').hidden = !uploads.length; $('uploads-empty').hidden = uploads.length > 0 || $('transfers').children.length > 0;
-		const waits = queue.length ? String(queue.length) : '', count = $('queue-count');
+		const waits = open.length ? String(open.length) : '', count = $('queue-count');
 		if (count.textContent !== waits) { const first = count.seen === undefined; put(count, waits); count.seen = true; if (waits && !first) move(count, { scale: 1.7 }, 600); }
 		updateSendBox();
 
@@ -1313,7 +1361,7 @@
 		updateInstallBox(); // it says whether it can be pressed again
 		if (status === 409 && data.ask) { ask(data.ask, answers, consoles); return; }
 		if (status !== 202) { tell(busy(status, data) || wrong(data, 'noAnswer')); return; }
-		had = lastState.app.queue.length; shelf.picked.clear(); choosing = searching = false; updateInstallBox(); openTab(1); fly($('dock')); put($('live'), say('queued', { n: data.queued })); // the row that arrives shows it
+		had = new Set(entries(lastState.app.queue, [])[0].map((one) => one.id)); shelf.picked.clear(); choosing = searching = false; updateInstallBox(); openTab(1); fly($('dock')); put($('live'), say('queued', { n: data.queued })); // the row that arrives shows it
 		refresh();
 	}
 	$('install').addEventListener('click', () => install({}));
@@ -1336,7 +1384,7 @@
 			return row;
 		}));
 		// Another device is at the same game: what it does, then the two ways on. A warning, not a lock.
-		if (question.other) { const list = el('ul'), li = makeOther(question.other); updateOther(li, question.other); li.parts.row.disabled = true; list.append(li); $('ask-choices').append(list); if (!/Tv$/.test(question.other.from)) put($('ask-title'), say('askSameOther')); put($('ask-go'), say(/Tv$/.test(question.other.from) ? 'letItEnd' : 'letItEndOther')); put($('ask-more'), say(asked.more, { n: (unit().name || say('noName')) + ' (' + unit().address + ')' })); $('ask-no').onclick = () => install({ ...answers, [question.id]: 'go' }, consoles); }
+		if (question.other) { const line = el('div', 'part'), words = el('span'); words.append(el('span', 'title', theirWord(question.other)), el('span', 'task-meta', say('from' + question.other.from))); line.append(words, el('span', 'soft', Math.round(question.other.percent) + '%')); $('ask-choices').append(line); if (!/Tv$/.test(question.other.from)) put($('ask-title'), say('askSameOther')); put($('ask-go'), say(/Tv$/.test(question.other.from) ? 'letItEnd' : 'letItEndOther')); put($('ask-more'), say(asked.more, { n: (unit().name || say('noName')) + ' (' + unit().address + ')' })); $('ask-no').onclick = () => install({ ...answers, [question.id]: 'go' }, consoles); }
 		$('ask-go').onclick = () => {
 			if (question.other) { $('ask').close(); return; } const said = document.querySelector('#ask-choices :checked').value; $('ask').close(); install({ ...answers, [question.id]: said }, consoles); };
 		pop($('ask'));
@@ -1353,16 +1401,18 @@
 	// Work on more than one console, of this device or of another: only then is there something to choose between.
 	const apart = () => scope === 'one' || new Set([...(((lastState || {}).app || {}).queue || []), ...(((lastState || {}).others || {}).jobs || [])].map((t) => t.console).filter(Boolean)).size > 1;
 	// What other devices do on the console, as each wrote it there: read, never commanded. Its text is only ever text.
-	function makeOther(job) {
-		const li = makeRow(job.id); li.parts.steps.remove(); li.parts.acts.remove(); return li;
-	}
+	const theirWord = (job) => job.state === 'running' ? say('doing_' + job.op) : job.state === 'silent' ? say('silent' + job.from) : job.state === 'done' ? say('did_' + job.op) : say('error');
+	const makeOther = (job) => makeRow(job.id, (li) => openJob({ job: li.job }));
 	function updateOther(li, job) {
+		li.job = job; if (shownJob && shownJob.job && shownJob.job.id === job.id) shownJob = { job };
+		li.className = `task state-${job.state === 'done' ? 'completed' : job.state === 'running' ? 'installing moving' : job.state}`; put(li.parts.title, job.title); dress(li.parts.cover, { ...job, titleId: job.titleId || 'x' });
+		sayFacts(li.parts.facts, [theirWord(job) + (job.state === 'running' ? ' ' + Math.round(job.percent) + '%' : ''), say('from' + job.from)]);
+	}
+	function drawTheirs(job) {
 		const one = whereIs(job.console), now = ['running', 'silent'].includes(job.state);
-		const what = job.state === 'running' ? say('doing_' + job.op) : job.state === 'silent' ? say('silent' + job.from) : job.state === 'done' ? say('did_' + job.op) : say('error');
-		updateRow(li, job.id, `state-${job.state}${job.state === 'running' ? ' moving' : job.state === 'error' ? ' failed' : ''}`, ['running', 'done'].includes(job.state) ? ' on' : job.state === 'error' ? ' no' : '', job.title,
-			[what, job.state === 'running' ? Math.round(job.percent) + '%' : ''],
-			own(job.message || ''),
-			[say('from' + job.from), ...(one ? [one.name || say('noName'), ...known(one)] : []), job.state === 'silent' ? say('stoppedAt', { n: job.percent }) : '', now ? say('elsewhereMore') : '']);
+		put($('job-name'), job.title); dress($('job-cover'), { ...job, titleId: job.titleId || 'x' }); sayFacts($('job-facts'), [one ? unitName(one) : '', theirWord(job) + (job.state === 'running' ? ' ' + Math.round(job.percent) + '%' : '')]);
+		const message = [say('from' + job.from) + '.', job.state === 'silent' ? say('stoppedAt', { n: job.percent }) + '.' : '', own(job.message || ''), now ? say('elsewhereMore') : ''].filter(Boolean).join(' ');
+		put($('job-say'), message); $('job-say').hidden = false; $('job-pace').hidden = $('job-parts').hidden = $('job-deeds').hidden = true; $('job-close').hidden = false; $('job').key = '';
 	}
 	function drawOthers(others) {
 		const jobs = ((others || {}).jobs || []).filter((job) => scope === 'all' || job.console === unit().id), now = jobs.filter((job) => ['running', 'silent'].includes(job.state)), past = jobs.filter((job) => !now.includes(job));
@@ -1578,7 +1628,7 @@
 		sendingOff = true;
 		const { status, data } = await api('/api/send', body).catch(() => ({ status: 0, data: { error: say('sayLost') } }));
 		sendingOff = false;
-		if (status === 202) { had = lastState.app.queue.length; chosen.clear(); updateSendBox(); openTab(1); fly($('dock')); }
+		if (status === 202) { had = new Set(entries(lastState.app.queue, [])[0].map((one) => one.id)); chosen.clear(); updateSendBox(); openTab(1); fly($('dock')); }
 		if (status === 202) put($('live'), say('queued', { n: data.queued })); else result((busy(status, data) || wrong(data, 'notSent')), true);
 		refresh();
 	}

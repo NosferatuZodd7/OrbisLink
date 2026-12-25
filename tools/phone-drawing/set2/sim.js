@@ -98,6 +98,8 @@
 		const here = () => UNITS.find((one) => one.id === unitId) || { name: '', address: '' };
 		const labels = { pending: 'Pending', sending: 'Sending', installing: 'Installing', completed: 'Done', error: 'Error', cancelled: 'Cancelled' };
 		const task = (title, titleId, state, total, done, install, message) => ({ id: 't' + (++seq), title, titleId, state, total, done, install, message: message || '', at: now() });
+		// What the PC knows of a job besides its name: the game it is of, which part, its picture.
+		const label = (t, x) => { const of = x || (t.key ? SHELF.map((r) => ({ title: r[0], titleId: r[1], type: r[2], version: r[3], cover: r[5] ? r[5] + '~' + ((r[6] || {}).tone || 0) : '' })).find((r) => keyOf(r) === t.key) : null); if (!of) return; const lead = [...SHELF, ...THERE, ...ON_PS4].find((r) => r[1] === of.titleId); Object.assign(t, { kind: of.type, version: of.version, game: lead[0].split(':')[0], cover: of.cover ? { id: 'x', cover: of.cover } : null }); };
 		const up = (name, bytes, hasPkg, files) => ({ id: 'u' + (++seq), name, folder: !!files, bytes, files: files || 1, hasPkg });
 		function set(name, ask) {
 			scene = name; unitId = ask && !/^(cap|tv|offline|login)/.test(name) ? '' : /ps5|^tv/.test(name) ? 'c2' : 'c1'; held = new Set(/several/.test(name) ? ['c3'] : []); cleared = false; there = new Set(); t0 = now(); paused = false; wrong = 0; queue = []; history = []; uploads = [];
@@ -111,7 +113,7 @@
 			if (/^several/.test(name)) queue = [for_('c1', task('Jogo de Exemplo', 'CUSA00000', 'sending', 38.4 * GB, 14.2 * GB, true), { set: 's1' }), for_('c2', task('Jogo de Exemplo', 'CUSA00000', 'installing', 38.4 * GB, 31.1 * GB, true), { set: 's1' }), for_('c3', task('Vale dos Relógios', 'CUSA00022', 'pending', 25.1 * GB, 0, true), { paused: true })];
 			if (/^tv-send|^tv-lost/.test(name)) queue = [Object.assign(task('Jogo de Exemplo.pkg', '', 'sending', 4.7 * GB, 2.16 * GB, true), { fromPhone: true })];
 			if (name === 'convert') queue = [Object.assign(task('Cartas ao Farol', 'SLES00012', 'converting', 2.9 * GB, 1.68 * GB, true), { convert: true }), Object.assign(task('Névoa Baixa', 'SLES00015', 'pending', 612 * MB, 0, true), { convert: true })];
-			const NAMES = { 'Jogo de Exemplo': 'CUSA00000/game', 'Jogo de Exemplo — Update 1.08': 'CUSA00000/update1.08', 'Vale dos Relógios': 'CUSA00022/game', 'Cartas ao Farol': 'SLES00012/ps2', 'Névoa Baixa': 'SLES00015/ps1' }; for (const t of queue) t.key = NAMES[t.title];
+			const NAMES = { 'Jogo de Exemplo': 'CUSA00000/game', 'Jogo de Exemplo — Update 1.08': 'CUSA00000/update1.08', 'Vale dos Relógios': 'CUSA00022/game', 'Cartas ao Farol': 'SLES00012/ps2', 'Névoa Baixa': 'SLES00015/ps1' }; for (const t of queue) { t.key = NAMES[t.title]; label(t); if (t.key) t.order = 'r0'; }
 			if (name === 'convert') history = [task('Torneio de Berlindes', 'CUSA00020', 'completed', 3.4 * GB, 3.4 * GB, true)];
 			if (name === 'fetching') queue = [Object.assign(task('Cartas ao Farol', 'SLES00012', 'fetching', 109 * MB, 14 * MB, true), { convert: true, disc: 2.9 * GB })];
 			if (name === 'installing') queue = [task('Outro Jogo de Exemplo', 'PPSA00000', 'installing', 61 * GB, 40 * GB, true)];
@@ -135,7 +137,7 @@
 		function row(x) {
 			const left = x.speed ? Math.max(1, Math.round((x.total - x.done) / x.speed)) : 0;
 			return { id: x.id, title: x.title, titleId: x.titleId, state: x.state, stateLabel: labels[x.state], percent: x.state === 'pending' ? 0 : 100 * x.done / x.total,
-				convert: !!x.convert, console: x.console, set: x.set, paused: held.has(x.console), fromPhone: x.fromPhone,
+				kind: x.kind, version: x.version, game: x.game, cover: x.cover, order: x.order, bytes: Math.round(x.disc || x.total), convert: !!x.convert, console: x.console, set: x.set, paused: held.has(x.console), fromPhone: x.fromPhone,
 				sizeText: ['sending', 'fetching', 'converting'].includes(x.state) ? size(x.done) + ' / ' + size(x.total) : size(x.total), speedText: ['sending', 'fetching', 'converting'].includes(x.state) && (!paused || x.state !== 'sending') && !held.has(x.console) && x.speed ? size(x.speed) + '/s' : '',
 				etaText: ['sending', 'fetching', 'converting'].includes(x.state) && (!paused || x.state !== 'sending') && left ? (left > 59 ? Math.floor(left / 60) + ' min ' + left % 60 + ' s' : left + ' s') : '', message: x.message, install: x.install, active: ['sending', 'fetching', 'converting', 'installing'].includes(x.state) };
 		}
@@ -188,7 +190,8 @@
 				if (made && !body.answers['converted:' + made.id]) return { status: 409, data: { ask: { id: 'converted:' + made.id, kind: 'converted', item: made.id, first: 'reuse' } } };
 				const plain = goes.length === 1 && goes[0][0] === 'c1' && !queue.some((x) => x.console), set = goes.length > 1 ? 's' + (++seq) : undefined;
 				if (!plain) queue.forEach((x) => { x.console = x.console || 'c1'; });
-				for (const [id, left] of goes) left.forEach((x) => queue.push(Object.assign(task(x.title, x.titleId, body.place === 'console' ? 'installing' : 'pending', x.bytes, 0, true), { convert: x.way === 'convert' && body.answers['converted:' + x.id] !== 'reuse', console: plain ? undefined : id, set, key: keyOf(x) })));
+				const order = 'r' + (++seq);
+				for (const [id, left] of goes) [...left].sort((a, b) => (RANKS[a.type] || 0) - (RANKS[b.type] || 0)).forEach((x) => queue.push(Object.assign(task(x.title, x.titleId, body.place === 'console' ? 'installing' : 'pending', x.bytes, 0, true), { convert: x.way === 'convert' && body.answers['converted:' + x.id] !== 'reuse', console: plain ? undefined : id, set, order, key: keyOf(x) }))); for (const t of queue) if (t.order === order) { const x = picked.find((one) => keyOf(one) === t.key); label(t, x); }
 				return { status: 202, data: { queued: picked.length } };
 			}
 			if (p === '/api/console') { unitId = body.id; return { status: 200, data: {} }; }
@@ -198,9 +201,11 @@
 			if (p === '/api/queue') {
 				if (body.action === 'pause') paused = true;
 				if (body.action === 'resume') { paused = false; queue.forEach((x) => { x.at = now(); }); }
-				const i = queue.findIndex((x) => x.id === body.id), h = history.findIndex((x) => x.id === body.id);
+				for (const id of body.ids || [body.id]) {
+				const i = queue.findIndex((x) => x.id === id), h = history.findIndex((x) => x.id === id);
 				if (body.action === 'cancel' && i >= 0) { const x = queue.splice(i, 1)[0]; x.state = 'cancelled'; history.unshift(x); }
 				if (body.action === 'retry' && h >= 0) { const x = history.splice(h, 1)[0]; x.state = 'pending'; x.message = ''; x.done = 0; queue.push(x); }
+				}
 				return { status: 200, data: {} };
 			}
 			if (p === '/api/send') {

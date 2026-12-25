@@ -68,34 +68,19 @@ h2 { font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -.015
 .button input::file-selector-button { cursor: pointer; }
 
 /* Pausing, as on a tape deck. */
-#pause { min-width: 48px; min-height: 48px; padding: 0 12px; gap: 6px; border-radius: 24px; }
-#pause svg, .round svg { width: 24px; height: 24px; fill: none; stroke: var(--text); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-#pause span:empty { display: none; }
-#pause span { padding-right: 6px; }
-#pause.plain { background: none; padding: 0; justify-content: flex-end; }
-#pause.plain svg { stroke: var(--soft); }
-#pause.held { background: var(--warn); color: #0B0919; }
-#pause.held svg { stroke: #0B0919; fill: #0B0919; }
+.round svg { width: 24px; height: 24px; fill: none; stroke: var(--text); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .panel { position: relative; }
 .empty { color: var(--soft); padding: 8px 0 16px; max-width: 34ch; }
 
 /* Rows. One light each: hollow waits, full is lit, a cross is a no. The row is one button; what it opens is under it. */
 .rows { position: relative; }
-.row, .task.quick, .pick { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 16px; align-items: center; width: 100%; min-height: 68px; padding: 12px 0; }
-.row { border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.task.quick, .pick { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 16px; align-items: center; width: 100%; min-height: 68px; padding: 12px 0; }
+.row { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; column-gap: 14px; align-items: center; width: 100%; min-height: 78px; padding: 12px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
 .row > span { display: block; }
 .row .title { display: block; }
-.row > .lamp { align-self: start; margin-top: 5px; }
-.row:disabled { cursor: default; }
-.row:disabled .chev { display: none; }
 .rows li + li { box-shadow: 0 -1px 0 var(--line); }
 .chev { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--edge); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .4s var(--spring); }
-.open .chev { transform: rotate(180deg); }
-.more { display: grid; gap: 16px; padding: 0 0 20px 28px; }
-.more .task-meta { margin: 0; row-gap: 4px; }
 .message { color: var(--soft); font-size: 15px; text-wrap: pretty; }
-.acts { display: flex; flex-wrap: wrap; gap: 10px; }
-.acts .button { font-size: 15px; }
 .pick .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .title { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .task-meta { display: flex; flex-wrap: wrap; column-gap: 14px; margin-top: 2px; font-size: 15px; color: var(--soft); font-variant-numeric: tabular-nums; }
@@ -427,3 +412,50 @@ h1, h2, h3 { color: inherit; }
 #where-list { overflow: auto; overscroll-behavior: contain; min-height: 0; align-content: start; }
 #where-list .over { margin: 10px 0 0; font-size: 15px; font-weight: 600; color: var(--soft); }
 .consoles .yes { color: var(--ok); }
+/* A game in the queue: its picture, with a light on its corner for how it stands. */
+.row .cover::before, #job-cover::before { z-index: 1; }
+.row .cover { overflow: visible; }
+.row .cover img { border-radius: 13px; }
+.row .cover::before { content: ""; position: absolute; inset: auto; right: -4px; bottom: -4px; width: 14px; height: 14px; border-radius: 50%; background: var(--edge); box-shadow: 0 0 0 3px #15112F; }
+.state-sending .cover::before, .state-validating .cover::before, .state-fetching .cover::before, .state-converting .cover::before { background: var(--cyan); }
+.state-installing .cover::before { background: var(--violet); }
+.state-completed .cover::before { background: var(--ok); }
+.state-error .cover::before { background: var(--bad); }
+.state-cancelled .cover::before, .state-pending .cover::before, .state-silent .cover::before, .state-partDone .cover::before { background: #6A6699; }
+.is-paused .cover::before { background: var(--warn); }
+.row .cover.disc::before { inset: auto -4px -4px auto; }
+.cover.file { background: #221C45; }
+.cover.file::after { inset: 12px 15px; border-radius: 4px; box-shadow: none; background: radial-gradient(circle, var(--soft) 1.5px, transparent 2px) 0 0 / 6px 6px; }
+.row .task-meta { flex-wrap: nowrap; column-gap: 12px; white-space: nowrap; overflow: hidden; }
+.row .task-meta span { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.row .task-meta span:first-child { flex-shrink: 0; }
+.bad span:first-child { color: #F7B2C0; }
+#job-parts .part { grid-template-columns: minmax(0, 1fr) auto; min-height: 56px; }
+#job-parts .part:has(.deed) { grid-template-columns: minmax(0, 1fr) auto 44px; }
+#job-parts { overflow: auto; overscroll-behavior: contain; }
+#job form { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
+#job-parts .state-sending .task-meta, #job-parts .state-converting .task-meta { color: var(--cyan); }
+#job-parts .state-paused .task-meta { color: var(--warn); }
+#job-parts .state-installing .task-meta { color: #C3B5FF; }
+#job-parts .state-completed .task-meta { color: #A9EFCF; }
+#job-parts .state-error .task-meta { color: #F7B2C0; }
+/* Round, with the sign in dots as on the glass, each in its own colour. */
+.deed { --c: var(--soft); display: inline-grid; justify-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--c); font: 500 14px/1.2 var(--type); cursor: pointer; touch-action: manipulation; }
+.deed svg { width: 62px; height: 62px; padding: 15px; border-radius: 50%; overflow: visible; fill: none; stroke: currentColor; stroke-width: .8; stroke-linecap: round; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 26%, #17132F), #17132F 75%); background-color: #1D1840; box-shadow: inset 0 0 0 1.5px var(--c), 0 0 18px -6px var(--c); transition: transform .35s var(--spring); }
+.deed:active svg { transform: scale(.9); }
+.deed span { color: var(--text); }
+.deed span:empty { display: none; }
+.deed.pause { --c: #F5B83D; }
+.deed.resume { --c: #4ADBA0; }
+.deed.cancel { --c: #FF6B7C; }
+.deed.retry { --c: #5AD7FF; }
+.deed.small { width: 44px; height: 44px; place-items: center; }
+.deed.small svg { width: 34px; height: 34px; padding: 8.5px; stroke-width: .95; }
+#pause svg { width: 52px; height: 52px; padding: 12.5px; }
+.deeds { display: flex; justify-content: center; gap: 44px; padding: 10px 0 8px; }
+.sure { display: grid; gap: 10px; }
+.sure h3 { font-size: 20px; }
+.sure p { margin-bottom: 6px; }
+.ask form .button.end { background: #4A1F35; color: #FFD5DA; box-shadow: inset 0 0 0 1.5px #FF6B7C; }
+.ask form .sure > .button { min-height: 50px; border-radius: 25px; }
+.ask form .sure > .button:not(.end) { background: #372F66; }
