@@ -218,7 +218,7 @@ Rectangle {
                 tone: card.tagTone
             }
             Text {
-                visible: card.showBar && card.measured
+                visible: card.showBar && card.measured && !(card.job.state === "error" && card.job.percent >= 100)
                 text: (card.job.percent || 0).toFixed(1) + "%"
                 color: Theme.text
                 font.family: Theme.fontMono
