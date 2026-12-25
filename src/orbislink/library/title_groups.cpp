@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <map>
+#include <set>
 
 namespace orbislink {
 namespace library {
@@ -105,6 +106,7 @@ std::vector<TitleGroup> groupTitles(const std::vector<GroupPackage> &packages,
 
 	std::vector<TitleGroup> groups;
 	std::map<std::string, size_t> places;
+	std::set<size_t> named; // the groups with their game's own name
 	for(const GroupPackage &package : packages)
 	{
 		GroupPart part;
@@ -130,8 +132,9 @@ std::vector<TitleGroup> groupTitles(const std::vector<GroupPackage> &packages,
 			groups.back().titleId = package.titleId;
 		}
 		TitleGroup &group = groups[place.first->second];
-		// The game says its name best, then its update; a DLC's name is not it.
-		if(!package.title.empty() && (group.title.empty() ? !dlc : game && group.games.empty()))
+		// The first copy of the game that says a name names it, then the first
+		// update that does; a DLC's name is not it.
+		if(!package.title.empty() && !dlc && ((game && named.insert(place.first->second).second) || group.title.empty()))
 			group.title = package.title;
 		add(game ? &group.games : update ? &group.updates : &group.dlc, part, dlc);
 	}
