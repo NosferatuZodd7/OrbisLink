@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <set>
 #include <sstream>
 
 using namespace orbislink;
@@ -789,6 +790,52 @@ ORBISLINK_TEST(hand_edited_theme_colours_are_checked)
 	CHECK(ok);
 	CHECK_EQ(restored.themeColors.size(), static_cast<size_t>(1));
 	CHECK_EQ(restored.themeColors.at("accent"), std::string("#12AB3F"));
+}
+
+ORBISLINK_TEST(each_console_has_an_identifier_and_ports_of_its_own)
+{
+	// Settings from before: no identifiers, and one port for every console of a kind.
+	bool ok = false;
+	Settings settings = Settings::fromJson(R"({"console_name":"Sala PS4","console_address":"192.0.2.10","ftp_port":2121,
+		"ftp_port_ps5":1337,"installer_port":12800,"consoles":[{"name":"Sala PS4","address":"192.0.2.10","type":"ps4"},
+		{"name":"Quarto PS5","address":"192.0.2.11","type":"ps5"},{"name":"Outra","address":"192.0.2.12"}]})", &ok);
+	CHECK(ok && settings.consoles.size() == 3);
+	std::set<std::string> ids;
+	for(const ConsoleEntry &console : settings.consoles)
+		CHECK(console.id.size() == 8 && ids.insert(console.id).second);
+	const auto ports = [&settings](const char *address) {
+		const Settings its = settingsFor(settings, address);
+		return std::to_string(its.ftpPort) + " " + std::to_string(its.installerPort);
+	};
+	CHECK_EQ(ports("192.0.2.10"), std::string("2121 12800"));
+	CHECK_EQ(ports("192.0.2.11"), std::string("1337 12800"));
+	CHECK_EQ(settingsFor(settings, "192.0.2.11").consoleName, std::string("Quarto PS5"));
+
+	// One console's port is nobody else's, and one that is the general one again follows it.
+	setPortsFor(settings, "192.0.2.11", 2121, 9090);
+	setPortsFor(settings, "192.0.2.10", 2021, 12800);
+	CHECK_EQ(ports("192.0.2.10"), std::string("2021 12800"));
+	CHECK_EQ(ports("192.0.2.11"), std::string("2121 9090"));
+	CHECK_EQ(ports("192.0.2.12"), std::string("2121 12800"));
+	const Settings again = Settings::fromJson(settings.toJson(), &ok);
+	CHECK(ok && again.consoles.size() == 3);
+	for(size_t i = 0; i < 3; ++i)
+		CHECK(again.consoles[i].id == settings.consoles[i].id && again.consoles[i].ftpPort == settings.consoles[i].ftpPort
+			&& again.consoles[i].installerPort == settings.consoles[i].installerPort);
+	setPortsFor(settings, "192.0.2.10", 2121, 12800);
+	CHECK_EQ(settings.consoles[0].ftpPort, uint16_t(0));
+
+	// An identifier edited by hand, or twice in the file, is made again; the first keeps its own.
+	settings.consoles[1].id = settings.consoles[0].id;
+	settings.consoles[2].id = "../../x";
+	const std::string kept = settings.consoles[0].id;
+	normaliseConsoles(settings);
+	CHECK(settings.consoles[0].id == kept && settings.consoles[1].id != kept && settings.consoles[2].id.size() == 8);
+
+	// Typed before there is any console: nowhere else to keep them.
+	Settings none;
+	setPortsFor(none, "", 2021, 9090);
+	CHECK(none.ftpPort == 2021 && none.installerPort == 9090);
 }
 
 ORBISLINK_TEST(dualsense_switches_round_trip)

@@ -227,6 +227,7 @@ public:
 	const std::vector<std::string> &pinnedFolders() const;
 	// The FTP port of the console in use (the PS4 one or the PS5 one).
 	uint16_t activeFtpPort() const;
+	uint16_t activeInstallerPort() const;
 	// What the ports asked for FTP said the last time it was looked for
 	// beyond the set port, one line each, for the diagnostics.
 	QString ftpSearchReport() const;

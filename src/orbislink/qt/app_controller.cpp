@@ -213,8 +213,7 @@ void AppController::rebuildBackends()
 
 	qInfo("Services: console manager");
 	// The services talk to the console in use, on its FTP port.
-	Settings effective = settings_;
-	effective.ftpPort = activeFtpPort();
+	const Settings effective = settingsFor(settings_, settings_.consoleAddress);
 	console_ = std::make_shared<ConsoleManager>(effective);
 	// The new manager is born knowing nothing about Remote Play; give it
 	// what was already known, otherwise the indicator goes blank mid-session.
@@ -732,11 +731,7 @@ void AppController::setConsoleProvider(const QString &address, const QString &pr
 			if(installer_)
 				installer_->setChoice(activeProviderChoice(settings_));
 			if(console_)
-			{
-				Settings effective = settings_;
-				effective.ftpPort = activeFtpPort();
-				console_->setSettings(effective);
-			}
+				console_->setSettings(settingsFor(settings_, settings_.consoleAddress));
 			// The installer's state follows the new choice at once.
 			checkServices(false);
 			emit statusChanged();
@@ -877,18 +872,15 @@ void AppController::probeFtp(const QStringList &addresses)
 	{
 		// The console in use: each status check says it (rebuildBackends).
 		const qint64 keptUntil = jailbreakKeptUntil_.value(address);
-		Target target { {}, settings_.ftpPort,
+		const Settings effective = settingsFor(settings_, address.trimmed().toStdString());
+		Target target { {}, effective.ftpPort,
 			!jailbreaks_.value(address).name.empty() && now < keptUntil + kJailbreakSilentGraceMs,
 			address.toStdString() != settings_.consoleAddress && now >= keptUntil };
-		target.console.host = address.trimmed().toStdString();
-		target.console.installerPort = settings_.installerPort;
+		target.console.host = effective.consoleAddress;
+		target.console.installerPort = effective.installerPort;
 		target.console.probeTimeoutMs = 3000;
 		for(const ConsoleEntry &console : settings_.consoles)
-			if(console.address == target.console.host && console.type == "ps5")
-			{
-				target.console.ps5 = true;
-				target.ftpPort = settings_.ftpPortPs5;
-			}
+			target.console.ps5 = target.console.ps5 || (console.address == target.console.host && console.type == "ps5");
 		targets.push_back(target);
 	}
 	std::thread([this, life = lifeline_, targets]() {
@@ -1022,13 +1014,18 @@ std::string AppController::activeConsoleType() const
 
 uint16_t AppController::activeFtpPort() const
 {
-	return activeIsPs5() ? settings_.ftpPortPs5 : settings_.ftpPort;
+	return settingsFor(settings_, settings_.consoleAddress).ftpPort;
+}
+
+uint16_t AppController::activeInstallerPort() const
+{
+	return settingsFor(settings_, settings_.consoleAddress).installerPort;
 }
 
 void AppController::adoptFtpPort(uint16_t port)
 {
 	const uint16_t before = activeFtpPort();
-	(activeIsPs5() ? settings_.ftpPortPs5 : settings_.ftpPort) = port;
+	setPortsFor(settings_, settings_.consoleAddress, port, activeInstallerPort());
 	store_.save(settings_);
 	// The console manager moved to it already; the FTP client follows. The
 	// rest asks for the port each time it connects.
@@ -1117,7 +1114,7 @@ QString AppController::installerWays() const
 	const auto found = jailbreaks_.constFind(QString::fromStdString(settings_.consoleAddress));
 	const std::string name = found == jailbreaks_.cend() ? std::string() : found->name;
 	QStringList ways;
-	if(settings_.installerPort == 9090
+	if(activeInstallerPort() == 9090
 		&& std::any_of(settings_.consoles.begin(), settings_.consoles.end(), [this](const ConsoleEntry &console) {
 			   return console.address == settings_.consoleAddress && console.type.empty();
 		   }))
@@ -1300,10 +1297,7 @@ FtpClient::Config AppController::ftpClientConfigFor(const std::string &address) 
 	if(address == settings_.consoleAddress)
 		return config;
 	config.host = address;
-	config.port = settings_.ftpPort;
-	for(const ConsoleEntry &console : settings_.consoles)
-		if(console.address == address && console.type == "ps5")
-			config.port = settings_.ftpPortPs5;
+	config.port = settingsFor(settings_, address).ftpPort;
 	return config;
 }
 
@@ -1859,7 +1853,7 @@ QVariantMap AppController::consoleStatusDetails() const
 	const FtpServerInfo server = ftpServerFromGreeting(greeting);
 	details[QStringLiteral("ftpServer")] = QString::fromStdString(server.name);
 	details[QStringLiteral("ftpServerVersion")] = QString::fromStdString(server.version);
-	details[QStringLiteral("installerPort")] = static_cast<int>(settings_.installerPort);
+	details[QStringLiteral("installerPort")] = static_cast<int>(activeInstallerPort());
 	// The room left on each disk the file list has asked about (AVBL), when
 	// the server said it.
 	QVariantList space;
@@ -1936,7 +1930,7 @@ std::shared_ptr<provider::ProviderRouter> AppController::installerRouter() const
 	provider::ProviderTarget target;
 	target.host = settings_.consoleAddress;
 	target.ps5 = activeIsPs5();
-	target.installerPort = settings_.installerPort;
+	target.installerPort = activeInstallerPort();
 	auto router = std::make_shared<provider::ProviderRouter>(target, activeProviderChoice(settings_));
 	router->setFacts(providerFacts());
 	router->adopt(status_.providers);
@@ -1973,7 +1967,7 @@ void AppController::nexHenQueueAction(const QString &action, int id)
 	provider::ProviderTarget target;
 	target.host = settings_.consoleAddress;
 	target.ps5 = activeIsPs5();
-	target.installerPort = settings_.installerPort;
+	target.installerPort = activeInstallerPort();
 	target.timeoutMs = 4000;
 	const std::string command = action.toStdString();
 	std::thread([this, life = lifeline_, target, command, id]() {
@@ -4105,11 +4099,7 @@ void AppController::setFtpUploadDirectory(const QString &path)
 	store_.save(settings_);
 	// Only the queue reads it: nothing under way is stopped for it.
 	if(queue_)
-	{
-		Settings effective = settings_;
-		effective.ftpPort = activeFtpPort();
-		queue_->setSettings(effective);
-	}
+		queue_->setSettings(settingsFor(settings_, settings_.consoleAddress));
 	emit settingsChanged();
 	setStatusMessage(tr("FTP uploads will now go to %1")
 			.arg(QString::fromStdString(settings_.ftpUploadDirectory)));
@@ -4773,7 +4763,7 @@ QVariantMap AppController::settingsMap() const
 	// The FTP port shown and edited is the one of the console in use.
 	map[QStringLiteral("ftpPort")] = activeFtpPort();
 	map[QStringLiteral("consoleIsPs5")] = activeIsPs5();
-	map[QStringLiteral("installerPort")] = settings_.installerPort;
+	map[QStringLiteral("installerPort")] = activeInstallerPort();
 	map[QStringLiteral("httpPort")] = settings_.httpPort;
 	map[QStringLiteral("httpBindAddress")] = QString::fromStdString(settings_.httpBindAddress);
 	map[QStringLiteral("restrictToConsoleIp")] = settings_.restrictToConsoleIp;
@@ -4842,11 +4832,8 @@ void AppController::applySettings(const QVariantMap &values)
 		}
 	}
 	normaliseConsoles(settings_);
-	if(activeIsPs5())
-		settings_.ftpPortPs5 = static_cast<uint16_t>(intOr("ftpPort", settings_.ftpPortPs5));
-	else
-		settings_.ftpPort = static_cast<uint16_t>(intOr("ftpPort", settings_.ftpPort));
-	settings_.installerPort = static_cast<uint16_t>(intOr("installerPort", settings_.installerPort));
+	setPortsFor(settings_, settings_.consoleAddress, static_cast<uint16_t>(intOr("ftpPort", activeFtpPort())),
+		static_cast<uint16_t>(intOr("installerPort", activeInstallerPort())));
 	settings_.httpPort = static_cast<uint16_t>(intOr("httpPort", settings_.httpPort));
 	settings_.httpBindAddress = stringOr("httpBindAddress", settings_.httpBindAddress);
 	settings_.restrictToConsoleIp = boolOr("restrictToConsoleIp", settings_.restrictToConsoleIp);
