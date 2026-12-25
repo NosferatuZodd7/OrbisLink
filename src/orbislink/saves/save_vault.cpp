@@ -11,10 +11,12 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 #include <cstdlib>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <set>
 
@@ -824,12 +826,12 @@ std::string twinOf(const std::string &name)
 	return startsWith(name, "sdimg_") ? name.substr(6) + ".bin" : "sdimg_" + name.substr(0, name.size() - 4);
 }
 
-// The copy `whose` left aside that a save's file can go back from. Not an image's whose key is in its place without a copy of
-// its own: a key goes aside before its image, and its copy is deleted first, so that image is of a key that is no more.
-const FtpEntry *asideToPutBack(const std::vector<FtpEntry> &there, const std::string &whose, const std::string &name)
+// The copy `whose` left aside that a save's file can go back from. Not an image's without its key's (`alone`: it has none, a PS5
+// game's): a key goes aside before its image, and its copy is deleted first, so that image is of a key that is no more.
+const FtpEntry *asideToPutBack(const std::vector<FtpEntry> &there, const std::string &whose, const std::string &name, bool alone)
 {
 	const FtpEntry *const left = asideThere(there, whose, name);
-	if(left && !whose.empty() && startsWith(name, "sdimg_") && listedFile(there, twinOf(name))
+	if(left && !alone && !whose.empty() && startsWith(name, "sdimg_")
 		&& !asideThere(there, whose, twinOf(name), asideFrom(left->name).number))
 		return nullptr;
 	return left;
@@ -884,6 +886,29 @@ bool putAsideBack(SaveRemote &remote, const std::string &folder, const std::stri
 	return false;
 }
 
+// Whether a folder is of a PS5's own games' saves: an image each, with no key.
+bool isProspero(const std::string &folder)
+{
+	return folder.find("/savedata_prospero/") != std::string::npos;
+}
+
+// Whether two dates of one listing ("Dec 25 08:15") are at most ten minutes apart. A date with a year is months away; one that
+// cannot be read may be near.
+bool nearInTime(const std::string &a, const std::string &b)
+{
+	const auto minutes = [](const std::string &date) {
+		static const std::map<std::string, int> months { { "Jan", 0 }, { "Feb", 31 }, { "Mar", 60 }, { "Apr", 91 }, { "May", 121 },
+			{ "Jun", 152 }, { "Jul", 182 }, { "Aug", 213 }, { "Sep", 244 }, { "Oct", 274 }, { "Nov", 305 }, { "Dec", 335 } };
+		char month[4] = {};
+		int day = 0, hour = 0, minute = 0;
+		const int read = std::sscanf(date.c_str(), "%3s %d %d:%d", month, &day, &hour, &minute);
+		const auto at = months.find(month);
+		return at == months.end() || read < 3 ? -1 : read == 3 ? -2 : ((at->second + day) * 24 + hour) * 60 + minute;
+	};
+	const int one = minutes(a), other = minutes(b), apart = std::abs(one - other);
+	return a == b || one == -1 || other == -1 || (one >= 0 && other >= 0 && std::min(apart, 366 * 24 * 60 - apart) <= 10);
+}
+
 // Puts a save's files on the console, its image and then its key, without ever leaving one there in part, nor an image beside
 // another one's key unless what is aside shows it. Each goes up under a temporary name in its own folder. Only once all are
 // there whole (their sizes as listed) do the console's own go aside, the key first, and the new ones take their places, the
@@ -915,7 +940,7 @@ bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, con
 	// Half a save is what a try that was stopped left: the console's own is made whole first. One that is all gone may have been
 	// deleted by a person: the new one just goes in, and what is aside stays there.
 	for(size_t i = 0; i < files.size() && std::count(own.begin(), own.end(), true); ++i)
-		if(const FtpEntry *const left = own[i] ? nullptr : asideToPutBack(there, installationId(), nameOf(files[i].remote)))
+		if(const FtpEntry *const left = own[i] ? nullptr : asideToPutBack(there, installationId(), nameOf(files[i].remote), files.size() == 1))
 		{
 			if(!putAsideBack(remote, folder, left->name, there, error))
 				return false;
@@ -950,7 +975,11 @@ bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, con
 
 	// All there, and whole, before any of the console's own files is touched.
 	std::vector<FtpEntry> now;
-	remote.list(folder, &now, &why);
+	if(!remote.list(folder, &now, &why))
+	{
+		dropParts();
+		return fail(why);
+	}
 	for(const Placement &file : files)
 	{
 		const FtpEntry *entry = listedFile(now, nameOf(partPath(file.remote)));
@@ -1024,6 +1053,15 @@ bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, con
 		return fail(std::string(QT_TRANSLATE_NOOP("Messages", "The console did not let the new file take the old one's place")) + ": "
 			+ nameOf(files.front().remote) + (why.empty() ? std::string() : " (" + why + ")"));
 	}
+	// A server may say that it renamed, and not have: the old ones go only once the new ones are seen in their places.
+	why.clear();
+	if(!remote.list(folder, &now, &why) || !std::all_of(files.begin(), files.end(), [&](const Placement &file) {
+		   const FtpEntry *const entry = listedFile(now, nameOf(file.remote));
+		   return entry && entry->size == file.size;
+	   }))
+		return fail(std::string(QT_TRANSLATE_NOOP("Messages", "The save was sent, but it could not be seen whole on the console. "
+			"What it had before may still be aside: look at the saves again before you open the game"))
+			+ (why.empty() ? std::string() : " (" + why + ")"));
 	for(size_t i = files.size(); i-- > 0;)
 		if(const std::string aside = asidePath(files[i].remote, number); own[i] && !remote.removeFile(aside, &why))
 		{
@@ -1703,7 +1741,7 @@ bool SaveVault::listSaves(SaveRemote &remote, const std::string &dir, std::vecto
 		const Aside one = asideFrom(file.name);
 		if(file.isDirectory || one.name.empty() || !isGone(remote, dir, one.name, *files))
 			continue;
-		const FtpEntry *const back = asideToPutBack(*files, one.whose, one.name);
+		const FtpEntry *const back = asideToPutBack(*files, one.whose, one.name, isProspero(dir));
 		if(!back)
 			continue;
 		const FtpEntry *&best = left[one.name];
@@ -1720,20 +1758,51 @@ bool SaveVault::listSaves(SaveRemote &remote, const std::string &dir, std::vecto
 	return true;
 }
 
+bool SaveVault::alone(SaveRemote &remote, const std::string &folder, std::string *error, const std::function<bool()> &change) const
+{
+	const std::string own = ".orbislink-" + installationId() + "-", mark = own + "busy", local = joinPath(joinPath(root_, ".cache"), mark);
+	ensureDir(folderOf(local));
+	std::vector<FtpEntry> there;
+	std::string why, ignored;
+	bool mine = writeFileReplacing(local, "busy") && remote.upload(local, folder + "/" + mark, &why)
+		&& remote.list(folder, &there, &why);
+	const FtpEntry *const now = mine ? listedFile(there, mark) : nullptr;
+	if(!now)
+		mine = false;
+	for(const FtpEntry &entry : there)
+		if(mine && !entry.isDirectory && startsWith(entry.name, ".orbislink-") && !startsWith(entry.name, own)
+			&& (endsWith(entry.name, "-busy") || entry.name.find("-part-") != std::string::npos) // the versions before this one: no mark
+			&& nearInTime(entry.modified, now->modified))
+		{
+			mine = false;
+			why = std::string(QT_TRANSLATE_NOOP("Messages", "Another device is changing saves on this console, or was stopped while it did. "
+				"Nothing was changed: try again once it is done, or in ten minutes")) + ": " + folder + "/" + entry.name;
+		}
+	if(!mine && error)
+		*error = why.empty() ? std::string(QT_TRANSLATE_NOOP("Messages", "The console did not take the file")) + ": " + mark : why;
+	const bool done = mine && change();
+	remote.removeFile(folder + "/" + mark, &ignored);
+	return done;
+}
+
 bool SaveVault::putBack(SaveRemote &remote, const std::string &aside, std::string *error)
 {
-	const std::string name = asideFrom(nameOf(aside)).name;
-	std::vector<FtpEntry> now;
-	// Looked at again: a rename may go over a file that is there.
-	if(name.empty() || !remote.list(folderOf(aside), &now, error))
-		return false;
-	if(!isGone(remote, folderOf(aside), name, now) || !listedFile(now, nameOf(aside)))
-	{
-		if(error)
-			*error = QT_TRANSLATE_NOOP("Messages", "It is no longer missing: nothing was changed");
-		return false;
-	}
-	return putAsideBack(remote, folderOf(aside), nameOf(aside), now, error);
+	const Aside one = asideFrom(nameOf(aside));
+	const std::string folder = folderOf(aside);
+	return !one.name.empty() && alone(remote, folder, error, [&]() {
+		std::vector<FtpEntry> now;
+		// Looked at again: a rename may go over a file that is there.
+		if(!remote.list(folder, &now, error))
+			return false;
+		const FtpEntry *const back = asideToPutBack(now, one.whose, one.name, isProspero(folder));
+		if(!back || back->name != nameOf(aside) || !isGone(remote, folder, one.name, now))
+		{
+			if(error)
+				*error = QT_TRANSLATE_NOOP("Messages", "It is no longer missing: nothing was changed");
+			return false;
+		}
+		return putAsideBack(remote, folder, back->name, now, error);
+	});
 }
 
 std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, const Progress &progress)
@@ -2280,13 +2349,30 @@ bool SaveVault::restore(SaveRemote &remote, const SaveInfo &save, const std::str
 	const std::string target = consoleSaveDir(user, save.titleId);
 	ensureRemoteDir(remote, "/user/home/" + user + "/savedata");
 	ensureRemoteDir(remote, target);
+	return alone(remote, target, error,
+		[&]() { return putOnConsole(remote, save, user, error, progress); });
+}
+
+bool SaveVault::putOnConsole(SaveRemote &remote, const SaveInfo &save, const std::string &user, std::string *error,
+	const Progress &progress)
+{
+	auto fail = [error](const std::string &why) {
+		if(error)
+			*error = why;
+		return false;
+	};
+	const std::string image = joinPath(imageDir(save.psid, save.titleId), save.dir);
+	const std::string key = image + ".bin";
+	const std::string target = consoleSaveDir(user, save.titleId);
 	if(!placeOnConsole(remote, { { image, target + "/sdimg_" + save.dir, fileSize(image) },
 			{ key, target + "/" + save.dir + ".bin", fileSize(key) } }, save.key(), progress, error))
 		return false;
 
 	// Both there, and whole: a save put back in part is worse than none.
 	std::vector<FtpEntry> now;
-	remote.list(target, &now, &listError);
+	std::string listError;
+	if(!remote.list(target, &now, &listError))
+		return fail(listError);
 	auto listed = [&now](const std::string &name) -> const FtpEntry * {
 		for(const FtpEntry &entry : now)
 			if(!entry.isDirectory && entry.name == name)
@@ -2415,42 +2501,45 @@ bool SaveVault::restorePs5(SaveRemote &remote, const SaveInfo &save, const std::
 			"close it, and put the backup back then.");
 	}
 
-	if(!placeOnConsole(remote, { { image, target + "/" + name, fileSize(image) } }, save.key(), progress, error))
-		return false;
+	return alone(remote, target, error, [&]() {
+		if(!placeOnConsole(remote, { { image, target + "/" + name, fileSize(image) } }, save.key(), progress, error))
+			return false;
 
-	// There, and whole: a save put back in part is worse than none.
-	std::vector<FtpEntry> now;
-	remote.list(target, &now, &listError);
-	const FtpEntry *entry = imageIn(now);
-	const int64_t want = fileSize(image);
-	if(!entry || entry->size != want)
-	{
-		const std::string got =
-			entry ? std::to_string(entry->size) + " of " + std::to_string(want) + " bytes" : std::string("missing");
-		logWarning("Saves: putting back " + save.key() + ": " + name + " " + got);
-		return fail("The console did not take " + name + " whole (" + got + ").");
-	}
+		// There, and whole: a save put back in part is worse than none.
+		std::vector<FtpEntry> now;
+		if(!remote.list(target, &now, &listError))
+			return fail(listError);
+		const FtpEntry *entry = imageIn(now);
+		const int64_t want = fileSize(image);
+		if(!entry || entry->size != want)
+		{
+			const std::string got =
+				entry ? std::to_string(entry->size) + " of " + std::to_string(want) + " bytes" : std::string("missing");
+			logWarning("Saves: putting back " + save.key() + ": " + name + " " + got);
+			return fail("The console did not take " + name + " whole (" + got + ").");
+		}
 
-	// That user's copy is now the latest backup, with the dates the console
-	// gave it, as for a PS4 game's save.
-	const std::string info = infoDir(save.psid, save.titleId, save.dir, SavePlatform::Ps5);
-	Json json = readJson(joinPath(info, "info.json"));
-	if(json.isObject())
-	{
-		std::vector<SaveCopy> copies = copiesFromJson(json["copies"]);
-		std::vector<std::string> been = stringsFromJson(json["users"]);
-		const std::string from = json["account"].toString();
-		addUser(been, isAccountId(from) ? from : std::string());
-		recordCopy(copies, { user, json["stamp"].toString(), { { imageRelative(save.dir), entry->size, entry->modified } } });
-		addUser(been, user);
-		json.set("copies", copiesToJson(copies));
-		json.set("users", stringsToJson(been));
-		writeJsonReplacing(joinPath(info, "info.json"), json);
-	}
-	if(progress)
-		progress(std::string(), 1.0);
-	logInfo("Saves: put back " + save.key() + " for user " + user);
-	return true;
+		// That user's copy is now the latest backup, with the dates the console
+		// gave it, as for a PS4 game's save.
+		const std::string info = infoDir(save.psid, save.titleId, save.dir, SavePlatform::Ps5);
+		Json json = readJson(joinPath(info, "info.json"));
+		if(json.isObject())
+		{
+			std::vector<SaveCopy> copies = copiesFromJson(json["copies"]);
+			std::vector<std::string> been = stringsFromJson(json["users"]);
+			const std::string from = json["account"].toString();
+			addUser(been, isAccountId(from) ? from : std::string());
+			recordCopy(copies, { user, json["stamp"].toString(), { { imageRelative(save.dir), entry->size, entry->modified } } });
+			addUser(been, user);
+			json.set("copies", copiesToJson(copies));
+			json.set("users", stringsToJson(been));
+			writeJsonReplacing(joinPath(info, "info.json"), json);
+		}
+		if(progress)
+			progress(std::string(), 1.0);
+		logInfo("Saves: put back " + save.key() + " for user " + user);
+		return true;
+	});
 }
 
 namespace {

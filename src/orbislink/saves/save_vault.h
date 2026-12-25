@@ -246,6 +246,11 @@ public:
 	const std::vector<ConsoleUser> &users() const { return users_; }
 	// The last scan's: the copies left aside of a save's missing files, which only a person puts back.
 	const std::vector<SaveAside> &asides() const { return asides_; }
+	// Runs `change` on a folder of saves while no other device changes it. FTP has no lock: so each app first puts its mark there,
+	// and only then looks for another's. Of two at once, at least one sees the other, and leaves all as it is. What an app that was
+	// stopped left counts for ten minutes after it was written, by the console's own dates.
+	// shortcut: a device that stops answering for longer than that, and then goes on, is not seen; only a lock the console holds is.
+	bool alone(SaveRemote &remote, const std::string &folder, std::string *error, const std::function<bool()> &change) const;
 	// Such a file back to its name, while that is still free.
 	bool putBack(SaveRemote &remote, const std::string &aside, std::string *error);
 	// The console's users, read now: their names, and the PSIDs linked.
@@ -344,6 +349,9 @@ private:
 	void readVault(std::map<std::string, SaveInfo> &out);
 	// The PS5 games' saves of the vault (PS5/SAVEDATA).
 	void readVaultPs5(std::map<std::string, SaveInfo> &out);
+	// restore(), from the first file sent on: only while no other device changes that folder.
+	bool putOnConsole(SaveRemote &remote, const SaveInfo &save, const std::string &user, std::string *error,
+		const Progress &progress);
 	// A PS5 game's save goes back only over that same save on the console.
 	bool restorePs5(SaveRemote &remote, const SaveInfo &save, const std::string &user, std::string *error,
 		const Progress &progress);

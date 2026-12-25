@@ -899,7 +899,13 @@ QString SavesController::sendSaves(SaveRemote &here, SaveVault &vault, const std
 		{
 			setProgress(tr("Adding them to the console's list of saves…"), 0.95);
 			QString problem;
-			const int changed = addToConsoleList(*remote, vault, pair.first, pair.second, &problem);
+			int changed = -1;
+			std::string taken; // one list for all the user's games: another device may be editing it too
+			if(!vault.alone(*remote, "/user/home/" + pair.first + "/savedata", &taken, [&]() {
+				   changed = addToConsoleList(*remote, vault, pair.first, pair.second, &problem);
+				   return true;
+			   }))
+				problem = translateMessage(taken);
 			if(changed < 0)
 				listProblems << problem;
 			else
