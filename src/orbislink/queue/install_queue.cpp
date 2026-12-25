@@ -776,9 +776,14 @@ void InstallQueue::finishTask(QueueTask task)
 	// It failed as another console answers there by now: it waits for its own (mayGoOn), and goes on from what that one has.
 	if(std::string why; task.state == TaskState::Error && deps_.mayChange && !deps_.mayChange(&why))
 	{
-		requeue(&task, why);
-		notify(task);
-		return;
+		if(!cancelCurrent_.load())
+		{
+			requeue(&task, why);
+			notify(task);
+			return;
+		}
+		task.state = TaskState::Cancelled;
+		task.message = QT_TRANSLATE_NOOP("Messages", "Cancelled by the user.");
 	}
 	task.finishedAtUnix = nowUnixSeconds();
 	{
@@ -920,7 +925,8 @@ void InstallQueue::workerLoop()
 	while(running_.load())
 	{
 		QueueTask task;
-		if(paused_.load() || !mayGoOn() || !takeNextTask(&task))
+		// Asking takes its time: paused or stopped meanwhile counts.
+		if(paused_.load() || !mayGoOn() || paused_.load() || !running_.load() || !takeNextTask(&task))
 		{
 			std::unique_lock<std::mutex> lock(wakeupMutex_);
 			wakeup_.wait_for(lock, std::chrono::milliseconds(500),

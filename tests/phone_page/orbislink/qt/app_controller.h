@@ -33,6 +33,7 @@ public:
 	QueueModel tasks;
 	QStringList did;
 	bool playing = false, away = false;
+	QStringList ofAnotherConsole; // jobs
 
 	const Settings &settings() const { return saved; }
 	void updateSettings(const std::function<void(Settings &)> &change)
@@ -57,6 +58,7 @@ public:
 		for(const QString &path : paths)
 			did << (mode == 0 ? "install " : "copy ") + path.section('/', -1) + directory;
 	}
+	bool isOfAnotherConsole(const QString &taskId) const { return ofAnotherConsole.contains(taskId); }
 	bool queuePaused() const { return false; }
 	void pauseQueue() { did << "pause"; }
 	void resumeQueue() { did << "resume"; }

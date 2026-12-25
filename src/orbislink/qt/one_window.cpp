@@ -69,8 +69,15 @@ OneWindow::Start OneWindow::start(const QString &folder, int patienceMs)
 {
 	QDir().mkpath(folder);
 	const QString path = QDir(folder).filePath(QStringLiteral("window.lock"));
-	const QString name = QStringLiteral("orbislink-")
-		+ QString::fromLatin1(QCryptographicHash::hash(QDir(folder).absolutePath().toUtf8(), QCryptographicHash::Sha256).toHex().left(24));
+	const QString place = QDir(folder).absolutePath();
+	QString name = QStringLiteral("orbislink-")
+		+ QString::fromLatin1(QCryptographicHash::hash(place.toUtf8(), QCryptographicHash::Sha256).toHex().left(24));
+#ifndef _WIN32
+	// In the folder itself: in the temporary one, which all share, another user could take the name first. A socket's path has
+	// room for some hundred characters.
+	if(const QString own = place + QStringLiteral("/window.sock"); QFile::encodeName(own).size() <= 100)
+		name = own;
+#endif
 	QElapsedTimer since;
 	since.start();
 	do

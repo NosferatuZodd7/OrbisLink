@@ -29,7 +29,8 @@ public:
 	explicit WhoAnswers(Ask ask, std::function<int64_t()> now = {},
 		std::function<std::map<std::string, std::string>()> neighbours = {});
 
-	// The saved consoles, by their identifiers: in place of those known before.
+	// The saved consoles, by their identifiers: in place of those known before. One that left the list is still checked, for what
+	// it had under way.
 	void know(std::map<std::string, Saved> consoles);
 	// Told once each time another console starts to answer at one of those addresses, from the thread that asked.
 	void setOnAnother(std::function<void(const std::string &address)> told) { told_ = std::move(told); }
@@ -37,11 +38,13 @@ public:
 	// Whether what is meant for that saved console may be done at `address` now, where it was when the work began; if not, `why`
 	// says so. From any thread. It may take as long as asking does: a second, for a console that never answers.
 	bool mayChange(const std::string &console, const std::string &address, std::string *why = nullptr);
+	// The host-id last heard from there, empty for none.
+	std::string lastAnswer(const std::string &address) const;
 
 private:
 	struct Answer
 	{
-		std::string id;
+		std::string id; // the last one heard
 		int64_t untilMs = 0; // it is asked again from then on
 		bool another = false;
 	};
@@ -50,8 +53,8 @@ private:
 	const std::function<int64_t()> now_;
 	const std::function<std::map<std::string, std::string>()> neighbours_;
 	std::function<void(const std::string &)> told_;
-	std::mutex mutex_;
-	std::map<std::string, Saved> saved_;
+	mutable std::mutex mutex_;
+	std::map<std::string, Saved> saved_, left_;
 	std::map<std::string, Answer> answers_; // by address
 	int known_ = 0;                         // how many times know() was told
 };

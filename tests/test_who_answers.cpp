@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Whether the console that answers at a saved address is the one saved there (net/who_answers.h).
 #include "orbislink/ftp/ftp_client.h"
+#include "orbislink/net/console_locator.h"
 #include "orbislink/net/who_answers.h"
 #include "test_support.h"
 
@@ -64,12 +65,14 @@ ORBISLINK_TEST(a_console_whose_host_id_is_not_known_is_not_asked)
 {
 	Network net;
 	net.ids[kThere] = net.ids["192.0.2.99"] = "02005e10000b";
+	CHECK_EQ(net.who.lastAnswer(kThere), std::string());
 	CHECK(net.goes("b", kThere) && net.goes("c", "192.0.2.99"));
 	CHECK_EQ(net.asked, 0);
 	// Known since: from then on it is.
-	net.who.know({ { "b", { kThere, "02005e10000a", "" } } });
+	net.who.know({ { "a", { kHere, "", "" } }, { "b", { kThere, "02005e10000a", "" } } });
 	CHECK(!net.goes("b", kThere) && net.goes("a"));
 	CHECK_EQ(net.asked, 1);
+	CHECK_EQ(net.who.lastAnswer(kThere), normaliseHardwareId("02005e10000b"));
 	WhoAnswers nobody({}); // Remote Play is not in this build
 	nobody.know({ { "a", { kHere, "02005e10000a", "" } } });
 	CHECK(nobody.mayChange("a", kHere));
@@ -101,23 +104,68 @@ ORBISLINK_TEST(a_console_that_moved_is_not_changed_where_it_was)
 	CHECK(who.mayChange("a", kThere));
 }
 
-ORBISLINK_TEST(an_answer_is_good_for_five_seconds_and_no_answer_for_a_minute)
+ORBISLINK_TEST(an_answer_is_good_for_five_seconds_and_one_that_never_answered_is_asked_each_minute)
 {
 	Network net;
+	CHECK(net.goes());
+	net.now += 59999;
+	CHECK(net.goes());
+	CHECK_EQ(net.asked, 1);
+	net.now += 1;
 	net.ids[kHere] = "02005e10000a";
 	CHECK(net.goes() && net.goes());
 	net.now += 4999;
 	CHECK(net.goes());
-	CHECK_EQ(net.asked, 1);
+	CHECK_EQ(net.asked, 2);
 	net.now += 1;
 	net.ids.clear();
 	CHECK(net.goes());
-	net.now += 59999;
-	CHECK(net.goes());
-	CHECK_EQ(net.asked, 2);
-	net.now += 1;
-	CHECK(net.goes());
 	CHECK_EQ(net.asked, 3);
+	net.now += 5000;
+	CHECK(net.goes());
+	CHECK_EQ(net.asked, 4);
+}
+
+// A lost reply, or a network that is coming back, is no reason to believe that the right one is there.
+ORBISLINK_TEST(silence_takes_nothing_back)
+{
+	Network net;
+	net.ids[kHere] = "02005e10000b";
+	CHECK(!net.goes());
+	net.now += 5000;
+	net.ids.clear();
+	CHECK(!net.goes());
+	net.now += 5000;
+	net.ids[kHere] = "02005e10000a";
+	CHECK(net.goes());
+	// The router restarts: nobody answers, and soon the other one has its address.
+	net.now += 5000;
+	net.ids.clear();
+	CHECK(net.goes());
+	net.now += 5000;
+	net.ids[kHere] = "02005e10000b";
+	CHECK(!net.goes());
+}
+
+// What a console that left the list still had under way ends there, or nowhere.
+ORBISLINK_TEST(a_console_that_left_the_list_is_still_checked)
+{
+	Network net;
+	net.ids[kHere] = "02005e10000a";
+	CHECK(net.goes());
+	net.who.know({ { "b", { kThere, "", "" } } });
+	CHECK(net.goes());
+	net.now += 5000;
+	net.ids[kHere] = "02005e10000b";
+	CHECK(!net.goes());
+	CHECK(net.told.empty()); // nobody is looking for it
+	net.who.know({ { "c", { kHere, "02005e10000c", "" } } }); // one of the list that has its address is
+	CHECK(!net.goes() && net.told.empty() && !net.goes("c"));
+	CHECK_EQ(net.told.size(), size_t(1));
+	net.told.clear();
+	net.who.know({ { "a", { kHere, "02005e10000a", "" } } }); // back
+	CHECK(!net.goes());
+	CHECK_EQ(net.told.size(), size_t(1));
 }
 
 // The host-id may not be the adapter's: a console that answers from the one it had is that console.
@@ -131,6 +179,12 @@ ORBISLINK_TEST(the_same_adapter_is_the_same_console)
 	net.macs[kHere] = "02-00-5E-20-00-0B";
 	CHECK(!net.goes());
 	net.macs.clear();
+	CHECK(!net.goes());
+
+	// An extender lends its adapter to all behind it: another one of the list that says who it is, is that one.
+	net.macs[kHere] = "02-00-5E-20-00-0A";
+	CHECK(net.goes());
+	net.who.know({ { "a", { kHere, "02005e10000a", "02:00:5e:20:00:0a" } }, { "b", { kThere, "02005E10000B", "02:00:5e:20:00:0a" } } });
 	CHECK(!net.goes());
 }
 

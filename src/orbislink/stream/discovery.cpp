@@ -12,6 +12,7 @@
 #include <chiaki/thread.h>
 
 #include <chrono>
+#include <condition_variable>
 #include <cstring>
 #include <mutex>
 #include <optional>
@@ -66,7 +67,8 @@ struct Harvest
 {
 	std::mutex mutex;
 	std::vector<HostInfo> hosts;
-	bool single = false;
+	std::string only; // the IPv4 address of the one asked: what any other says is not its answer
+	std::condition_variable came;
 	// When the question went out, to time the answer (one console asked).
 	std::chrono::steady_clock::time_point sentAt {};
 	bool timed = false;
@@ -78,6 +80,9 @@ void collect(ChiakiDiscoveryHost *host, void *user)
 	const auto now = std::chrono::steady_clock::now();
 	std::lock_guard<std::mutex> lock(harvest->mutex);
 	HostInfo info = fromChiaki(host);
+	if(!harvest->only.empty() && info.address != harvest->only)
+		return;
+	harvest->came.notify_all();
 	if(harvest->timed)
 		info.replyMs = std::chrono::duration<double, std::milli>(now - harvest->sentAt).count();
 	for(HostInfo &existing : harvest->hosts)
@@ -160,8 +165,12 @@ HostInfo ask(const std::string &address, int timeoutMs, uint16_t ps4Port, bool t
 	}
 
 	Harvest harvest;
+	char only[INET_ADDRSTRLEN] = {};
+	if(addr.ss_family == AF_INET
+		&& inet_ntop(AF_INET, &reinterpret_cast<struct sockaddr_in *>(&addr)->sin_addr, only, sizeof(only)))
+		harvest.only = only;
 	ChiakiDiscoveryThread thread {};
-	if(chiaki_discovery_thread_start_oneshot(&thread, &discovery, collect, &harvest)
+	if(chiaki_discovery_thread_start(&thread, &discovery, collect, &harvest)
 		!= CHIAKI_ERR_SUCCESS)
 	{
 		chiaki_discovery_fini(&discovery);
@@ -188,16 +197,13 @@ HostInfo ask(const std::string &address, int timeoutMs, uint16_t ps4Port, bool t
 			addrLen);
 	}
 
-	// chiaki's thread only ends by itself when it gets a reply; if the
-	// time runs out, it is stopped by force. chiaki_discovery_thread_stop
-	// joins and closes the stop pipe; when the thread already ended, it is
-	// joined, so only the pipe is left to close (joining twice is undefined).
-	const ChiakiErrorCode joined = chiaki_thread_timedjoin(&thread.thread, nullptr,
-		static_cast<uint64_t>(timeoutMs > 0 ? timeoutMs : 2000));
-	if(joined != CHIAKI_ERR_SUCCESS)
-		chiaki_discovery_thread_stop(&thread);
-	else
-		chiaki_stop_pipe_fini(&thread.stop_pipe);
+	// Until its own answer comes, or the time runs out.
+	{
+		std::unique_lock<std::mutex> lock(harvest.mutex);
+		harvest.came.wait_for(lock, std::chrono::milliseconds(timeoutMs > 0 ? timeoutMs : 2000),
+			[&harvest]() { return !harvest.hosts.empty(); });
+	}
+	chiaki_discovery_thread_stop(&thread);
 	chiaki_discovery_fini(&discovery);
 
 	std::lock_guard<std::mutex> lock(harvest.mutex);

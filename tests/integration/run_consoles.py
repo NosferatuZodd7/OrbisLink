@@ -353,6 +353,48 @@ def main() -> int:
             nothing_strayed("the old queue")
             assert "B-old.pkg" in on_disk("B")
             print("[ok]   the queue saved by the version before is of the console that was in use", flush=True)
+            app.quit()
+
+            # The only console is replaced by a new one, at the same address: nothing goes there until its owner says it is theirs.
+            def who(address: str, host_id: str) -> None:
+                with open(os.path.join(config, "who-answers.json"), "w", encoding="utf-8") as out:
+                    json.dump({address: host_id}, out)
+
+            settings("B", "B")
+            who(CONSOLES["B"], "02005E1000CC")
+            app = App(arguments.gui, home)
+            app.wait("it answers", ready)
+            app.ask(f"send {package('B', 'new')}")
+            app.wait("it waits, and says what to do", lambda seen: "new console" in seen["said"] and states(seen).get("B-new") == "pending")
+            app.ask(f"move {CONSOLES['B']} {CONSOLES['B']}")
+            app.wait("saved in the list: it goes", lambda seen: states(seen).get("B-new") == "completed")
+            # And another one, whose address is typed in the settings, while the queues cannot be saved: they stay as they are.
+            mocks["B"].kill()
+            mocks["B"].wait()
+            CONSOLES["B"] = "127.0.0.4"
+            turn_on("B", CONSOLES["B"])
+            who(CONSOLES["B"], "02005E1000DD")
+            os.mkdir(os.path.join(config, "queues.json.tmp"))
+            app.ask("type " + CONSOLES["B"])
+            app.wait("it answers", ready)
+            os.rmdir(os.path.join(config, "queues.json.tmp"))
+            assert states(app.seen).get("B-new") == "completed", "the queue went back to what the file had"
+            app.ask(f"send {package('B', 'newer')}")
+            app.wait("it goes there", lambda seen: states(seen).get("B-newer") == "completed")
+            print("[ok]   a console in the place of the only one gets its jobs once its owner says so", flush=True)
+
+            # It stops answering in the middle of a job: the app still closes, and the job goes on the next time.
+            app.ask(f"send {package('B', 'mute', 30)}")
+            app.wait("under way", lambda seen: states(seen).get("B-mute") == "sending")
+            mocks["B"].send_signal(signal.SIGSTOP)
+            since = time.monotonic()
+            app.quit()
+            took = time.monotonic() - since
+            mocks["B"].send_signal(signal.SIGCONT)
+            assert took < 14, f"closing took {took:.0f} s"
+            app = App(arguments.gui, home)
+            app.wait("it goes on", lambda seen: states(seen).get("B-mute") == "completed", 60)
+            print("[ok]   a console that stops answering does not keep the app from closing", flush=True)
         except Exception:
             with open(os.path.join(config, "orbislink.log"), encoding="utf-8", errors="replace") as log:
                 print("".join(log.readlines()[-60:]), file=sys.stderr)

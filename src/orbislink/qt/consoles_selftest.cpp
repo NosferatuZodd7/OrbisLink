@@ -109,6 +109,8 @@ void run(AppController &controller)
 					controller.updateConsole(from, name, to);
 					controller.rememberConsoleType(to, false, QString::fromStdString(whoAnswers(to.toStdString()))); // as the main page does
 				}
+				else if(command == QLatin1String("type")) // another address in the settings, for the console in use
+					controller.applySettings({ { QStringLiteral("consoleAddress"), what } });
 				else if(command == QLatin1String("forget"))
 					controller.removeConsole(what);
 				else if(command == QLatin1String("quit"))

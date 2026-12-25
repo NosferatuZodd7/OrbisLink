@@ -134,7 +134,9 @@ AppController::AppController(QObject *parent)
 	qInfo("Startup: preparing the services");
 	who_->setOnAnother([this, life = lifeline_](const std::string &address) {
 		life->post([this, address]() {
-			emit notify(tr("Consoles"), QCoreApplication::translate("Messages", "Another console answers at this address now. Nothing was written."), true);
+			emit notify(tr("Consoles"), QCoreApplication::translate("Messages",
+				"Another console answers at this address now. Nothing was written. If this is your new console, edit it in the console "
+				"list and save it."), true);
 			checkConsoleAddresses({ QString::fromStdString(address) }, true, {}); // where is the one that was there?
 		});
 	});
@@ -163,8 +165,8 @@ AppController::~AppController()
 	lifeline_->cut();
 	Logger::instance().setSink(nullptr);
 	downloadCancel_->store(true);
+	store_.save(settings_); // before what may take long: main() does not wait for it for ever
 	stopPosts();
-	store_.save(settings_);
 }
 
 bool AppController::unfinished(const InstallQueue &queue)
@@ -179,10 +181,10 @@ bool AppController::consoleIsPs5(const std::string &address) const
 		[&address](const ConsoleEntry &console) { return console.address == address && console.type == "ps5"; });
 }
 
-void AppController::stopPosts()
+std::vector<SavedQueue> AppController::stopPosts()
 {
 	if(posts_.empty())
-		return;
+		return {};
 	// The queues as they are now, before they stop: the next ones load them.
 	std::vector<SavedQueue> queues;
 	for(const auto &[id, post] : posts_)
@@ -193,7 +195,8 @@ void AppController::stopPosts()
 				saved.console = console;
 		queues.push_back(std::move(saved));
 	}
-	saveQueues(SettingsStore::defaultQueuesPath(), queues);
+	if(saveQueues(SettingsStore::defaultQueuesPath(), queues) && oldQueueLeft_)
+		oldQueueLeft_ = !takeOldQueue(SettingsStore::defaultQueuePath());
 	for(auto &[id, post] : posts_)
 	{
 		post.queue->stop();
@@ -201,20 +204,22 @@ void AppController::stopPosts()
 	}
 	httpServer_->stop();
 	posts_.clear();
+	return queues;
 }
 
 void AppController::rebuildBackends()
 {
-	// Without saving the queues first they would come back as they were when
-	// the app last closed (jobs added since lost, finished ones run again).
-	stopPosts();
+	// They go on as they were, and not as the file has them: when it cannot be
+	// written, jobs added since would be lost and finished ones run again.
+	const std::vector<SavedQueue> open = stopPosts();
 	httpServer_ = std::make_unique<LocalHttpServer>();
 	// The identifiers say whose each queue is: they are kept first.
 	store_.save(settings_);
 	const std::vector<SavedQueue> queues =
-		loadQueues(SettingsStore::defaultQueuesPath(), SettingsStore::defaultQueuePath(), settings_);
-	if(saveQueues(SettingsStore::defaultQueuesPath(), queues))
-		takeOldQueue(SettingsStore::defaultQueuePath());
+		loadQueues(SettingsStore::defaultQueuesPath(), SettingsStore::defaultQueuePath(), settings_, open);
+	const bool written = saveQueues(SettingsStore::defaultQueuesPath(), queues);
+	if(open.empty())
+		oldQueueLeft_ = !written || !takeOldQueue(SettingsStore::defaultQueuePath());
 	qInfo("Services: one post for each console");
 	for(const SavedQueue &saved : queues)
 		makePost(saved);
@@ -833,12 +838,19 @@ bool AppController::updateConsole(const QString &oldAddress, const QString &name
 	}
 	if(!target)
 		return false;
-	const bool addressChanged = target->address != to;
+	// A new address may be a different console: what was learned about
+	// the old one (type, host-id) no longer applies. Nor does it at the same
+	// address where another answers that is none of the list: whoever saves it
+	// has read that it does (WhoAnswers), and it is their console now.
+	const std::string answers = who_->lastAnswer(to);
+	const bool anotherConsole = target->address != to
+		|| (!answers.empty() && !target->hostId.empty()
+			&& std::none_of(settings_.consoles.begin(), settings_.consoles.end(),
+				[&answers](const ConsoleEntry &console) { return normaliseHardwareId(console.hostId) == answers; })
+			&& !who_->mayChange(target->id, to));
 	target->name = newName.empty() ? to : newName;
 	target->address = to;
-	// A new address may be a different console: what was learned about
-	// the old one (type, host-id) no longer applies.
-	if(addressChanged)
+	if(anotherConsole)
 	{
 		target->type.clear();
 		target->hostId.clear();
@@ -852,9 +864,9 @@ bool AppController::updateConsole(const QString &oldAddress, const QString &name
 		settings_.consoleAddress = target->address;
 	}
 	store_.save(settings_);
-	if(active && addressChanged)
+	if(active && anotherConsole)
 		rebuildBackends();
-	else if(addressChanged)
+	else if(anotherConsole)
 		movePost(*target);
 	if(const auto its = posts_.find(target->id); its != posts_.end())
 		its->second.entry.name = target->name;
@@ -1394,6 +1406,12 @@ QString AppController::installerHint() const
 }
 bool AppController::canInstallDirectly() const { return status_.canInstallDirectly(); }
 bool AppController::canUseFtp() const { return status_.canUseFtp(); }
+bool AppController::isOfAnotherConsole(const QString &taskId) const
+{
+	const InstallQueue *const queue = queueWith(taskId);
+	return queue && queue != queue_.get();
+}
+
 bool AppController::queuePaused() const { return queue_ && queue_->paused(); }
 bool AppController::waitingForInstaller() const { return queue_ && queue_->waitingForService(); }
 QString AppController::pauseReason() const
@@ -1884,11 +1902,13 @@ void AppController::refreshQueueModel()
 	std::vector<QueueTask> history = queue_->history(100);
 	// The other consoles' too, the newest first among them all.
 	bool others = false;
+	std::vector<QueueTask> stranded; // of consoles that left the list: they show, but nothing is on its way
 	for(const auto &[id, post] : posts_)
 		if(post.queue != queue_)
 		{
 			const std::vector<QueueTask> waiting = post.queue->tasks(), past = post.queue->history(100);
-			combined.insert(combined.end(), waiting.begin(), waiting.end());
+			std::vector<QueueTask> &to = post.gone ? stranded : combined;
+			to.insert(to.end(), waiting.begin(), waiting.end());
 			history.insert(history.end(), past.begin(), past.end());
 			others = others || !past.empty();
 		}
@@ -1896,6 +1916,7 @@ void AppController::refreshQueueModel()
 		std::stable_sort(history.begin(), history.end(),
 			[](const QueueTask &a, const QueueTask &b) { return a.finishedAtUnix > b.finishedAtUnix; });
 	const std::vector<QueueTask> tasks = combined;
+	combined.insert(combined.end(), stranded.begin(), stranded.end());
 	const size_t historyShown = 20;
 	for(size_t i = 0; i < history.size() && i < historyShown; ++i)
 		combined.push_back(history[i]);
@@ -3151,7 +3172,7 @@ void AppController::checkConsoleAddresses(const QStringList &only, bool urgent, 
 	// whose FTP answered at their address, whose hardware address can be
 	// learned there.
 	std::vector<SoughtConsole> sought;
-	std::vector<std::string> answering;
+	std::vector<std::pair<std::string, std::string>> answering; // the address, and which console it is
 	std::map<std::string, int64_t> notBefore;
 	for(const ConsoleEntry &console : settings_.consoles)
 	{
@@ -3161,7 +3182,7 @@ void AppController::checkConsoleAddresses(const QStringList &only, bool urgent, 
 		const bool ftpAnswers = ftpReachable_.value(address).toBool()
 			|| (console.address == settings_.consoleAddress && status_.ftp.state == ServiceState::Available);
 		if(ftpAnswers && console.mac.empty())
-			answering.push_back(console.address);
+			answering.emplace_back(console.address, console.id);
 		SoughtConsole item;
 		item.address = console.address;
 		if(!console.hostId.empty())
@@ -3179,13 +3200,13 @@ void AppController::checkConsoleAddresses(const QStringList &only, bool urgent, 
 
 	locating_ = true;
 	const auto search = networkSearch_;
-	std::thread([this, life = lifeline_, sought, answering, notBefore, search, only, done]() {
+	std::thread([this, life = lifeline_, who = who_, sought, answering, notBefore, search, only, done]() {
 		// A knock at each address (any port: what counts is that the PC asks
 		// who has it), then the neighbour table says who answered.
 		std::set<std::string> knocked;
 		for(const SoughtConsole &console : sought)
 			knocked.insert(console.address);
-		for(const std::string &address : answering)
+		for(const auto &[address, console] : answering)
 			knocked.insert(address);
 		for(const std::string &address : knocked)
 			tcpProbe(address, 9, 300);
@@ -3230,10 +3251,11 @@ void AppController::checkConsoleAddresses(const QStringList &only, bool urgent, 
 		// What each console's hardware address is, where it answered as
 		// itself: by FTP, or to Remote Play's search with its host-id.
 		std::map<std::string, std::string> learned;
-		for(const std::string &address : answering)
+		for(const auto &[address, console] : answering)
 		{
 			const auto mac = neighbours.find(address);
-			if(mac != neighbours.end())
+			// Not another's that says who it is: from then on it would be taken for this one.
+			if(mac != neighbours.end() && who->mayChange(console, address))
 				learned[address] = mac->second;
 		}
 		for(const SoughtConsole &console : missing)
@@ -5153,6 +5175,13 @@ void AppController::applySettings(const QVariantMap &values)
 		{
 			console.address = trim(settings_.consoleAddress);
 			console.name = settings_.consoleName;
+			// Another address may be another console (as in updateConsole). Its type stays: its FTP port goes with it.
+			if(console.address != oldAddress)
+			{
+				console.hostId.clear();
+				console.mac.clear();
+				console.novaNotices = false;
+			}
 		}
 	}
 	normaliseConsoles(settings_);

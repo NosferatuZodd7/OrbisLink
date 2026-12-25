@@ -32,9 +32,12 @@ def main() -> int:
                 with open(os.path.join(folder, "settings.json"), "w", encoding="utf-8") as out:
                     json.dump({"check_for_updates": False, "first_run_done": True, "http_port": free_port()}, out)
             config = os.path.join(home, who, "config")
+            # Each with its own temporary folder, as one opened from a terminal may have: only the settings say which app it is.
+            temporary = os.path.join(home, f"tmp{len(opened)}")
+            os.makedirs(temporary, exist_ok=True)
             environment = child_env() | ({"APPDATA": config} if os.name == "nt" else
                                          {"QT_QPA_PLATFORM": "offscreen", "HOME": os.path.join(home, who),
-                                          "XDG_CONFIG_HOME": config})
+                                          "XDG_CONFIG_HOME": config, "TMPDIR": temporary})
             with open(os.path.join(home, f"{len(opened)}.log"), "wb") as log:
                 process = subprocess.Popen([arguments.gui, "--software"], stdout=subprocess.DEVNULL, stderr=log,
                                            env=environment)

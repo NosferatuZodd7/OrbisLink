@@ -436,6 +436,8 @@ public:
 	void installOn(const std::string &console, const QString &pkg);
 	// The identifier of the console in use; empty before there is any.
 	std::string consoleInUse() const;
+	// A job of the queue shown that is of a console other than the one in use.
+	bool isOfAnotherConsole(const QString &taskId) const;
 	// Whether `what`, stopped half way, may go on: only with its own console in use (or none of its own). Says why not.
 	bool mayGoOnHere(const std::string &console, const QString &what);
 	Q_INVOKABLE void moveTaskUp(const QString &id);
@@ -794,7 +796,8 @@ private:
 	void knowConsoles(); // who_, as the settings have them now
 	uint64_t lastPost_ = 0;
 	ConsolePost *postNumber(uint64_t number);
-	void stopPosts();
+	std::vector<SavedQueue> stopPosts(); // what each still had, as it was before
+	bool oldQueueLeft_ = false; // what the version before left is loaded, and its file does not say so yet
 	void makePost(const SavedQueue &saved);
 	void movePost(const ConsoleEntry &console);
 	void useConsole();

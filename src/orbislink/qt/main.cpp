@@ -61,7 +61,10 @@
 #include <QAtomicInt>
 #include <QQuickWindow>
 #include <algorithm>
+#include <chrono>
+#include <cstdlib>
 #include <memory>
+#include <thread>
 #include <QSGRendererInterface>
 #include <QTimer>
 #ifndef _WIN32
@@ -391,6 +394,20 @@ int main(int argc, char **argv)
 		});
 
 	startup::markLaunchStarted();
+
+	// Closing, what each console had under way is put in order there first: one that no longer answers would keep this process,
+	// without a window, and with it the next start (OneWindow), for minutes. All is saved by then. This is destroyed right
+	// before `controller`, and after all that comes next.
+	struct ClosingTime
+	{
+		~ClosingTime()
+		{
+			std::thread([]() {
+				std::this_thread::sleep_for(std::chrono::seconds(10)); // less than the next start waits
+				std::_Exit(0);
+			}).detach();
+		}
+	} closingTime;
 
 	// PS1/PS2 discs: found, sent or converted. Made before the engine, so it
 	// outlives the interface that reads it when the application closes.

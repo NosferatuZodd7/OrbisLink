@@ -171,7 +171,13 @@ WebRemoteController::WebRemoteController(AppController *app, GamesController *ga
 			{
 				std::lock_guard<std::mutex> lock(snapshotMutex_);
 				for(const std::string &id : jobs)
-					(installs_.count(id) ? installs : copies).push_back(id);
+					if(!ofOthers_.count(id))
+						(installs_.count(id) ? installs : copies).push_back(id);
+			}
+			if(installs.empty() && copies.empty())
+			{
+				*error = "the PC is connected to another console";
+				return false;
 			}
 			jobs = shared_->library.retry(console, installs, error);
 			jobs.insert(jobs.end(), copies.begin(), copies.end());
@@ -492,14 +498,20 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 	// or once converted.
 	using Job = library::PhoneLibrary::Job;
 	std::vector<Job> jobs;
-	std::set<std::string> installs;
+	std::set<std::string> installs, ofOthers;
 	bool installing = false, copying = false;
 	for(const QVariant &entry : rows)
 	{
 		const QVariantMap row = entry.toMap();
 		const QString state = row.value(QStringLiteral("state")).toString(), after = row.value(QStringLiteral("after")).toString();
 		const bool active = row.value(QStringLiteral("active")).toBool();
-		const std::string id = row.value(QStringLiteral("taskId")).toString().toStdString();
+		const QString taskId = row.value(QStringLiteral("taskId")).toString();
+		const std::string id = taskId.toStdString();
+		if(app_->isOfAnotherConsole(taskId))
+		{
+			ofOthers.insert(id); // it says nothing of what this one has, or will have
+			continue;
+		}
 		Job job { id, packageOf(row), Job::State::Open };
 		const bool copy = !row.value(QStringLiteral("install")).toBool();
 		copying = copying || (copy && active);
@@ -531,6 +543,7 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 	{
 		std::lock_guard<std::mutex> lock(snapshotMutex_);
 		installs_ = std::move(installs);
+		ofOthers_ = std::move(ofOthers);
 	}
 
 	// Never in the way of a session, nor of a file on its way over the same FTP.
@@ -606,6 +619,8 @@ void WebRemoteController::describe(const QVariantMap &row, Json *task) const
 	// A pause does not stop the job under way: that one is not said to be paused.
 	task->set("paused", Json::fromBool(app_->queuePaused() && state == QLatin1String("pending")));
 	const std::string id = row.value(QStringLiteral("taskId")).toString().toStdString();
+	if(ended(state) && app_->isOfAnotherConsole(QString::fromStdString(id)))
+		task->set("again", Json::fromBool(false));
 	const std::string order = shared_->library.orderOf(id); // empty for what installs nothing
 	if(order.empty())
 		return;

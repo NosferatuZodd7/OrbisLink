@@ -592,6 +592,72 @@ ORBISLINK_TEST(jobs_wait_while_another_console_answers)
 	CHECK_EQ(late.load(), 0);
 }
 
+// Asking which console it is takes a second when nobody answers. What the person does in the meantime counts.
+ORBISLINK_TEST(paused_stopped_or_cancelled_while_the_console_is_asked)
+{
+	PkgFile game("asked-console.pkg", gameOptions("CUSA00011", "Asked Console"));
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+
+	FakeInstaller installer;
+	installer.totalBytes.store(fileSize(game.path));
+	installer.stepBytes.store(0);
+	std::atomic<bool> slow { true }, another { false };
+	std::atomic<int> asking { 0 };
+	InstallQueue::Dependencies deps;
+	deps.httpServer = &server;
+	deps.installer = &installer;
+	deps.mayChange = [&](std::string *why) {
+		++asking;
+		if(slow)
+			std::this_thread::sleep_for(std::chrono::milliseconds(400));
+		if(another && why)
+			*why = "another one";
+		return !another;
+	};
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+	QueueTask task;
+	for(const bool pauses : { true, false })
+	{
+		asking = 0;
+		InstallQueue queue(deps, settings, fastTuning());
+		const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+		queue.start();
+		CHECK(waitFor([&]() { return asking.load() > 0; }));
+		if(pauses)
+			queue.pause("");
+		else
+			queue.stop();
+		std::this_thread::sleep_for(std::chrono::milliseconds(700));
+		CHECK_EQ(installer.installCalls.load(), 0);
+		CHECK(queue.task(id, &task) && task.state == TaskState::Pending);
+		queue.stop();
+	}
+
+	// It fails as another console answers there, and is cancelled before that is known: it does not come back.
+	slow = false;
+	InstallQueue queue(deps, settings, fastTuning());
+	const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+	queue.start();
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.state == TaskState::Installing; }));
+	asking = 0;
+	slow = another = true;
+	CHECK(waitFor([&]() { return asking.load() > 0; }));
+	CHECK(queue.cancel(id));
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.isTerminal(); }));
+	CHECK(task.state == TaskState::Cancelled);
+	slow = another = false;
+	std::this_thread::sleep_for(std::chrono::milliseconds(700));
+	CHECK_EQ(installer.installCalls.load(), 1);
+	queue.stop();
+	server.stop();
+}
+
 ORBISLINK_TEST(detects_that_the_console_cannot_reach_the_pc)
 {
 	PkgFile game("stalled-game.pkg", gameOptions("CUSA00011", "Stalled Game"));
