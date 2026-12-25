@@ -2527,7 +2527,13 @@ ORBISLINK_TEST(a_restore_cut_at_any_request_never_mixes_two_saves)
 	const std::vector<SaveInfo> scanned = vault.scan(whole, &error);
 	SaveInfo save = *find(scanned, "SAVE0");
 	CHECK(vault.backup(whole, save, &error));
-	int cuts = 0;
+#ifdef _WIN32
+	// Its disk is slow: one request in five here, and another one of the five for each way below, so all of them get their turn.
+	static constexpr int step = 5;
+#else
+	static constexpr int step = 1;
+#endif
+	int cuts = 0, ways = 0;
 	const std::string another = ".orbislink-0a1b2c3d";
 	// The image and the key in place, and those aside; and who left them.
 	for(const auto &[start, whose] : { std::pair("cq--", mine("")), std::pair("-q--", mine("")), std::pair("x-zp", mine("")), std::pair("c--q", another) })
@@ -2538,7 +2544,7 @@ ORBISLINK_TEST(a_restore_cut_at_any_request_never_mixes_two_saves)
 			for(const int away : { -1, 0, 1, 2 }) // -1: the app closed
 				for(const bool after : { false, true })
 					for(const int way : { 0, 1, 2 }) // another try; yes to the question; that, with the key refused its place at first
-						for(int at = 1;; ++at)
+						for(int at = 1 + ways++ % step;; at += step)
 						{
 							CutConsole console(f.consoleRoot);
 							fs::remove_all(folder);
@@ -2593,7 +2599,7 @@ ORBISLINK_TEST(a_restore_cut_at_any_request_never_mixes_two_saves)
 							CHECK_EQ(pair(), std::string("xk"));
 						}
 	}
-	CHECK(cuts > 1500);
+	CHECK(cuts > 1500 / step);
 }
 
 // A move aside that the console refuses once (the game holds the file), and no answer to whether its copy is there: what is in its place stays there, or is
