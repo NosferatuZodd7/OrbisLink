@@ -27,6 +27,7 @@ struct ConsoleLeftover
 		Other,    // of another installation
 		OldNames, // of a published version, whose names do not say whose it is
 		Previous, // the copy of an app an update replaced
+		Only,     // the same, of an app that is not in its place: an update cut halfway leaves it so
 		Removed,  // an app taken out of its place
 	};
 	Kind kind = Kind::Other;

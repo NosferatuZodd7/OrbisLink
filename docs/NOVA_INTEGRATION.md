@@ -239,6 +239,9 @@ already has a jailbreak and pairs this PC with it in one go
   internet. With no file kept it opens the dialog. **Connect NOVA…** stays there
   too, for a newer version, and logs in with the saved pairing likewise. A
   refusal is shown, never answered with a new pairing by itself (L2).
+  It changes nothing on the console: when its LAN access was turned off
+  meanwhile (*Remove NOVA* on another device does), it sends nothing and says
+  to use *Connect NOVA…*, which asks about the network first.
 - **Remove NOVA and forget devices…** asks first, then deletes
   `/data/nova/devices.json`, turns LAN access off (merged, with a backup) and
   forgets the pairing here; the console is restarted afterwards.

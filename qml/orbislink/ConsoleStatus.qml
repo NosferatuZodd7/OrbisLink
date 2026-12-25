@@ -613,7 +613,7 @@ Plate {
                 text: qsTr("Reconnect NOVA")
                 // The last good file on this PC; with none, the dialog gets one.
                 onClicked: nova.canReconnect(panel.consoleId, panel.address)
-                           ? nova.reconnectNova(panel.consoleId, panel.address)
+                           ? nova.reconnectNova(panel.consoleId, panel.address, panel.ftpPort)
                            : connectDialog.start("connect", panel.consoleId, panel.address, panel.ps5, panel.ftpPort)
             }
             StyledButton {

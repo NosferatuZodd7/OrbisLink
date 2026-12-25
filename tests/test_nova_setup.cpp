@@ -1004,6 +1004,18 @@ ORBISLINK_TEST(reconnect_after_a_restart_sends_the_elf_and_logs_in_without_a_new
 	// The same device as before: no new pairing.
 	CHECK_EQ(NovaCredentialStore(setup.credentials).load(setup.target.consoleId, "").deviceId, pairing);
 
+	// Another device removed NOVA meanwhile, which turns its LAN access off: it would start for the console alone.
+	const std::string on = setup.console.files[kNovaConfigPath];
+	for(const char *off : { R"({"schema_version": 2, "bridge": {"lan_enabled": false}})", R"({"bridge": 1})", "" })
+	{
+		loader.restart();
+		setup.console.files[kNovaConfigPath] = off;
+		CHECK(reconnectNova(setup.target, setup.deps()).error == NovaSetupError::LanOff);
+		CHECK_EQ(loader.connections(), 2);
+		CHECK_EQ(setup.console.files[kNovaConfigPath], std::string(off));
+	}
+	setup.console.files[kNovaConfigPath] = on;
+
 	// Damaged since: nothing is sent.
 	loader.restart();
 	std::ofstream(setup.kept + "/nova-hen-ps5-" + sha256Hex(kPs5) + ".elf", std::ios::binary) << "half";
@@ -1182,6 +1194,67 @@ ORBISLINK_TEST(a_change_undone_after_it_was_seen_is_made_again_or_said)
 	}
 }
 
+// What another app writes while a change waits to be seen is neither undone nor written over.
+ORBISLINK_TEST(what_comes_during_the_wait_stays)
+{
+	struct Case
+	{
+		NovaSettingsChoice choice;
+		std::string there, backup;
+		std::vector<std::string> comes; // one at each look at whether it stayed
+		NovaSetupError error;
+		std::string left, backupLeft;
+	};
+	const std::string saved = R"({"schema_version":2,"bridge":{"lan_enabled":true,"port":7711},"mine":1})", other = R"({"schema_version":2,"bridge":{"lan_enabled":true,"port":7700},"mine":1})";
+	const auto off = [](std::string text) { return text.replace(text.find("true"), 4, "false"); };
+	const std::string later = off(R"({"schema_version":2,"bridge":{"lan_enabled":true,"port":7711},"mine":2})");
+	const std::string strange = R"({"schema_version":2,"bridge":{"lan_enabled":true},"n":1e999})", old = R"({"schema_version":1})";
+	for(const Case &one : std::vector<Case> {
+			{ NovaSettingsChoice::BringBack, other, saved, { R"({"schema_version":2,"bridge":{"lan_enabled":true,"port":7711},"mine":2})" }, NovaSetupError::None, later, saved },
+			{ NovaSettingsChoice::KeepThere, other, saved, { R"({"schema_version":2})" }, NovaSetupError::None, R"({"schema_version":2,"bridge":{"lan_enabled":false}})", other },
+			// Whole, but of no use to this app: refused, as before the first change.
+			{ NovaSettingsChoice::Ask, saved, "", { strange }, NovaSetupError::ConfigRefused, strange, saved },
+			{ NovaSettingsChoice::Ask, saved, "", { old }, NovaSetupError::ConfigRefused, old, saved },
+			// Half a file, for good, or none: made again, and in the end said.
+			{ NovaSettingsChoice::Ask, saved, "", { saved.substr(0, 30) }, NovaSetupError::None, off(saved), saved },
+			{ NovaSettingsChoice::Ask, saved, "", { "", "", "" }, NovaSetupError::SettingsNotKept, off(saved), saved } })
+	{
+		Setup setup;
+		setup.console.files[kNovaConfigPath] = one.there;
+		if(!one.backup.empty())
+			setup.console.files[kNovaConfigBackupPath] = one.backup;
+		size_t looks = 0;
+		NovaSetupDeps deps = setup.deps();
+		deps.settings = one.choice;
+		deps.stage = [&](NovaSetupStage stage) {
+			if(stage == NovaSetupStage::Confirming && looks < one.comes.size())
+				setup.console.files[kNovaConfigPath] = one.comes[looks++];
+		};
+		CHECK(removeNova(setup.target, true, deps).error == one.error);
+		const std::string &left = setup.console.files[kNovaConfigPath];
+		CHECK(left == one.left || configOf(setup.console) == nlohmann::json::parse(one.left, nullptr, false));
+		CHECK_EQ(setup.console.files[kNovaConfigBackupPath], one.backupLeft);
+	}
+	// Half a file that another app was still writing: waited for.
+	Setup slow;
+	slow.console.files[kNovaConfigPath] = saved;
+	NovaSetupDeps deps = slow.deps();
+	const auto read = deps.files.read;
+	int cut = 0;
+	deps.stage = [&](NovaSetupStage stage) { cut += stage == NovaSetupStage::Confirming && cut == 0; };
+	deps.files.read = [&](const std::string &path, std::string *text, bool *exists, std::string *why) {
+		if(path == kNovaConfigPath && cut == 1)
+		{
+			cut = 2;
+			slow.console.files[path] = later;
+			return *text = later.substr(0, 30), *exists = true;
+		}
+		return read(path, text, exists, why);
+	};
+	CHECK(removeNova(slow.target, true, deps).ok());
+	CHECK(configOf(slow.console) == nlohmann::json::parse(later));
+}
+
 // The same over a real FTP connection (to a fake server).
 struct FtpConsole
 {
@@ -1194,9 +1267,10 @@ struct FtpConsole
 		ftp.makeFolder("/data/nova");
 		ftp.putFile(kNovaConfigPath, kMine);
 	}
-	NovaSetupError turnLanOff()
+	NovaSetupError turnLanOff(NovaSettingsChoice choice = NovaSettingsChoice::Ask)
 	{
 		NovaSetupDeps deps = setup.deps();
+		deps.settings = choice;
 		deps.files = novaFtpFiles("127.0.0.1", ftp.port());
 		return removeNova(setup.target, true, deps).error;
 	}
@@ -1328,10 +1402,11 @@ ORBISLINK_TEST(config_changed_by_another_app_before_ours_takes_its_place_is_merg
 	CHECK(hidden.json(kNovaConfigPath) == kMineLanOff && hidden.kept());
 }
 
-// Stopped between two renames, config.json is only aside, whichever app and version did it: newer than the backup.
+// Stopped between two renames, config.json is only aside, whichever app and version did it.
 ORBISLINK_TEST(config_left_aside_is_the_one_that_is_used)
 {
 	const std::string old = "{\"schema_version\": 2, \"bridge\": {\"lan_enabled\": true}}";
+	const std::string base = kNovaConfigPath;
 	for(const std::string mark : { installationId() + "-old", installationId() + "-3-old", std::string("0a1b2c3d-old"), std::string("old"), std::string("tv-old"), std::string("tv-backup") })
 	{
 		FtpConsole console;
@@ -1348,6 +1423,44 @@ ORBISLINK_TEST(config_left_aside_is_the_one_that_is_used)
 		CHECK(console.turnLanOff() == NovaSetupError::None);
 		CHECK(console.json(kNovaConfigPath) == kMineLanOff);
 	}
+
+	// One that nobody cleaned up may be months older than the backup, or newer: only the user knows.
+	std::string why;
+	const std::string older = std::string(kMine).replace(kMine.find("7711"), 4, "7700");
+	for(const NovaSettingsChoice choice : { NovaSettingsChoice::KeepThere, NovaSettingsChoice::BringBack })
+	{
+		FtpConsole console;
+		CHECK(novaFtpFiles("127.0.0.1", console.ftp.port()).remove(kNovaConfigPath, &why));
+		console.ftp.putFile(base + ".orbislink-0a1b2c3d-old", older);
+		console.ftp.putFile(kNovaConfigBackupPath, kMine);
+		CHECK(console.turnLanOff() == NovaSetupError::SettingsDiffer);
+		CHECK_EQ(console.ftp.count("STOR"), 0);
+		CHECK(console.turnLanOff(choice) == NovaSetupError::None);
+		const bool back = choice == NovaSettingsChoice::BringBack;
+		CHECK_EQ(console.json(kNovaConfigPath)["bridge"]["port"].get<int>(), back ? 7711 : 7700);
+		CHECK_EQ(console.ftp.file(kNovaConfigBackupPath), back ? kMine : older);
+		CHECK(console.turnLanOff() == NovaSetupError::None);
+	}
+
+	// The backup's own is older than the backup, and a listing refused is not a folder without one.
+	FtpConsole console;
+	CHECK(novaFtpFiles("127.0.0.1", console.ftp.port()).remove(kNovaConfigPath, &why));
+	console.ftp.putFile(kNovaConfigBackupPath, kMine);
+	console.ftp.putFile(std::string(kNovaConfigBackupPath) + ".orbislink-0a1b2c3d-old", older);
+	std::vector<std::string> aside;
+	CHECK(novaFtpFiles("127.0.0.1", console.ftp.port()).leftAside(kNovaConfigPath, &aside, &why) && aside.empty());
+	test::FakeFtpServer::Faults faults;
+	const auto lists = std::make_shared<std::atomic<int>>(0);
+	faults.instead = [lists](const std::string &line) { return std::string(line == "LIST" && (*lists)++ == 0 ? "550 busy" : ""); };
+	console.ftp.setFaults(faults);
+	CHECK(!novaFtpFiles("127.0.0.1", console.ftp.port()).leftAside(kNovaConfigPath, &aside, &why));
+	NovaSetupDeps deps = console.setup.deps();
+	deps.files = novaFtpFiles("127.0.0.1", console.ftp.port());
+	deps.files.leftAside = [](const std::string &, std::vector<std::string> *, std::string *) { return false; };
+	CHECK(removeNova(console.setup.target, true, deps).error == NovaSetupError::Files);
+	CHECK_EQ(console.ftp.count("STOR"), 0);
+	CHECK(console.turnLanOff() == NovaSetupError::None);
+	CHECK(console.json(kNovaConfigPath) == kMineLanOff);
 }
 
 // A read that ends at once with a 226, from a server that does not say the size: the listing does.

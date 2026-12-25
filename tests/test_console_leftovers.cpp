@@ -83,6 +83,8 @@ ORBISLINK_TEST(each_leftover_says_whose_it_is_and_how_much)
 	rig.put("/mnt/usb1/orbislink/staging/0a1b2c3d/ddddddddddddddd1/no.pkg", "1");
 	rig.put("/data/orbislink/previous/PPSA00001-2/save.dat", "123456");
 	rig.put("/data/orbislink/previous/PPSA00001-moving-3/save.dat", "1");
+	rig.put("/data/homebrew/PPSA00001/eboot.bin", "1");
+	rig.put("/data/orbislink/previous/PPSA00006-moving-1/save.dat", "1");
 	rig.put("/data/orbislink/removed/PPSA00005/save.dat", "1");
 	rig.task("aaaaaaaaaaaaaaa1", TaskState::Error);
 	rig.task("aaaaaaaaaaaaaaa2", TaskState::Completed, true);
@@ -108,8 +110,9 @@ ORBISLINK_TEST(each_leftover_says_whose_it_is_and_how_much)
 	is("/mnt/usb1/orbislink/staging/0a1b2c3d/ddddddddddddddd1", Kind::Other, "no.pkg", 1);
 	is("/data/orbislink/previous/PPSA00001-2", Kind::Previous, "PPSA00001", 6);
 	is("/data/orbislink/previous/PPSA00001-moving-3", Kind::Previous, "PPSA00001", 1);
+	is("/data/orbislink/previous/PPSA00006-moving-1", Kind::Only, "PPSA00006", 1); // an update cut halfway: the app is only there
 	is("/data/orbislink/removed/PPSA00005", Kind::Removed, "PPSA00005", 1);
-	CHECK_EQ(found.size(), size_t(11)); // the one being sent is not left
+	CHECK_EQ(found.size(), size_t(12)); // the one being sent is not left
 
 	// The store at work: its job is not in the queue, and previous/ may be moving.
 	rig.store = true;
@@ -125,6 +128,7 @@ ORBISLINK_TEST(only_that_one_is_deleted_and_never_one_in_use)
 	rig.put(one + "/Jogo.pkg.orbislink-part", "12345");
 	rig.put(theirs + "/Jogo.pkg.orbislink-part", "12345");
 	rig.put("/data/orbislink/previous/PPSA00001-1/save.dat", "1");
+	rig.put("/data/orbislink/previous/PPSA00002-1/save.dat", "1");
 	rig.put("/data/homebrew/PPSA00001/eboot.bin", "1");
 	rig.task("aaaaaaaaaaaaaaa1", TaskState::Cancelled);
 	const auto found = rig.find();
@@ -137,7 +141,8 @@ ORBISLINK_TEST(only_that_one_is_deleted_and_never_one_in_use)
 	rig.put(theirs + "/Jogo.pkg.orbislink-part", "1234567");
 	CHECK(!removeLeftover(*rig.ftp, rig.work, found.at(theirs), &busy).ok && busy == LeftoverBusy::Changed);
 	rig.store = true;
-	CHECK(!removeLeftover(*rig.ftp, rig.work, found.at("/data/orbislink/previous/PPSA00001-1"), &busy).ok && busy == LeftoverBusy::ThisApp);
+	for(const char *kept : { "/data/orbislink/previous/PPSA00001-1", "/data/orbislink/previous/PPSA00002-1" })
+		CHECK(!removeLeftover(*rig.ftp, rig.work, found.at(kept), &busy).ok && busy == LeftoverBusy::ThisApp);
 	CHECK_EQ(rig.server.count("DELE") + rig.server.count("RMD"), 0);
 
 	rig.store = false;
@@ -145,6 +150,7 @@ ORBISLINK_TEST(only_that_one_is_deleted_and_never_one_in_use)
 	CHECK(removeLeftover(*rig.ftp, rig.work, found.at(one), &busy).ok && busy == LeftoverBusy::No);
 	CHECK(removeLeftover(*rig.ftp, rig.work, rig.find().at(theirs), &busy).ok);
 	CHECK(removeLeftover(*rig.ftp, rig.work, found.at("/data/orbislink/previous/PPSA00001-1"), &busy).ok);
+	CHECK(removeLeftover(*rig.ftp, rig.work, found.at("/data/orbislink/previous/PPSA00002-1"), &busy).ok);
 	CHECK(rig.find().empty());
 	CHECK_EQ(rig.server.file("/data/homebrew/PPSA00001/eboot.bin"), std::string("1"));
 	// Gone already: said, not taken for done.

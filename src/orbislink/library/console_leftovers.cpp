@@ -78,9 +78,13 @@ public:
 			if(entryOf(ours, "staging"))
 				staging(drive + "/orbislink/staging");
 			if(drive == "/data" && !(work_.store && work_.store()))
+			{
+				if(entryOf(ours, "previous") && entryOf(top, "homebrew"))
+					read("/data/homebrew", &inPlace_);
 				for(const auto &[name, kind] : { std::pair("previous", Kind::Previous), std::pair("removed", Kind::Removed) })
 					if(entryOf(ours, name))
 						apps(drive + "/orbislink/" + name, kind);
+			}
 			if(stopped_)
 				break;
 		}
@@ -133,7 +137,10 @@ private:
 		std::vector<FtpEntry> entries;
 		if(read(root, &entries))
 			for(const FtpEntry &entry : entries)
-				add(kind, entry, entry.name.substr(0, entry.name.find('-')));
+			{
+				const std::string app = entry.name.substr(0, entry.name.find('-'));
+				add(kind == Kind::Previous && !entryOf(inPlace_, app) ? Kind::Only : kind, entry, app);
+			}
 	}
 
 	void add(Kind kind, const FtpEntry &entry, const std::string &name)
@@ -167,6 +174,7 @@ private:
 	FtpClient &ftp_;
 	const LeftoverWork &work_;
 	const std::function<bool(const ConsoleLeftover &)> &found_;
+	std::vector<FtpEntry> inPlace_; // the apps that are; none when that could not be read
 	FtpResult failure_ = FtpResult::success();
 	bool stopped_ = false;
 };
@@ -205,7 +213,7 @@ FtpResult removeLeftover(FtpClient &ftp, const LeftoverWork &work, const Console
 	*busy = LeftoverBusy::No;
 	const std::string folder = one.path.substr(0, one.path.rfind('/')), name = one.path.substr(folder.size() + 1);
 	const bool mine = endsWith(folder, "/orbislink/staging/" + installationId());
-	const bool kept = one.kind == Kind::Previous || one.kind == Kind::Removed;
+	const bool kept = one.kind == Kind::Previous || one.kind == Kind::Only || one.kind == Kind::Removed;
 	const auto refuse = [busy](LeftoverBusy why) {
 		*busy = why;
 		return FtpResult::failure("in use");
@@ -222,7 +230,7 @@ FtpResult removeLeftover(FtpClient &ftp, const LeftoverWork &work, const Console
 	if(now && now->isDirectory)
 		if(const FtpResult measured = measure(ftp, work, one.path, &size, &first); !measured.ok)
 			return measured;
-	if(!now || now->isDirectory != one.folder || size != one.size)
+	if(!now || now->isDirectory != one.folder || size != one.size || (!one.folder && now->modified != one.modified))
 		return refuse(LeftoverBusy::Changed);
 	// Each has something in it, so that asking deletes nothing.
 	for(std::string at = folder; !endsWith(at, "/orbislink") && at.size() > 1; at.resize(at.rfind('/')))

@@ -38,6 +38,7 @@ enum class NovaSetupError
 	NoKeptFile,       // Reconnect: no good file for this console on this PC (any more)
 	LocalFile,        // the picked file could not be read or is not an ELF: not sent
 	LanNotConfirmed,  // the unencrypted-traffic warning was not accepted
+	LanOff,           // Reconnect NOVA: turned off on the console since, and turning it on takes that warning
 	JailbreakInactive,// the console's FTP server does not answer
 	ConfigRefused,    // /data/nova/config.json is not one the app may merge into
 	SettingsDiffer,   // config.json has not the values last saved: nothing changed, the user says which stay

@@ -130,6 +130,9 @@ QString explainSetup(const NovaSetupResult &result, int loaderPort, bool notices
 	case NovaSetupError::LanNotConfirmed:
 		return NovaController::tr("First confirm that NOVA's traffic is not encrypted and that you will use it only "
 								  "on your home network.");
+	case NovaSetupError::LanOff:
+		return NovaController::tr("NOVA's access from the local network was turned off on the console, so nothing was sent. "
+								  "Use \"Connect NOVA…\", which turns it on again.");
 	case NovaSetupError::JailbreakInactive:
 		return NovaController::tr("The console does not answer over FTP: the jailbreak is not active. Run it on the "
 								  "console (nexHEN, GoldHEN, etaHEN…) and try again.");
@@ -638,15 +641,19 @@ void NovaController::connectNova(const QString &consoleId, const QString &addres
 #endif
 }
 
-void NovaController::reconnectNova(const QString &consoleId, const QString &address)
+void NovaController::reconnectNova(const QString &consoleId, const QString &address, int ftpPort)
 {
 #ifdef ORBISLINK_HAS_NOVA
-	runSetup(consoleId, address, [target = setupTarget(consoleId, address)](NovaSetupDeps &deps) {
+	if(ftpPort <= 0 || ftpPort > 65535)
+		return;
+	runSetup(consoleId, address, [target = setupTarget(consoleId, address), ftpPort](NovaSetupDeps &deps) {
+		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort));
 		return orbislink::reconnectNova(target, deps);
 	}, tr("NOVA is connected again."), true);
 #else
 	Q_UNUSED(consoleId)
 	Q_UNUSED(address)
+	Q_UNUSED(ftpPort)
 	say(tr("This build of OrbisLink has no NOVA support."), true);
 #endif
 }

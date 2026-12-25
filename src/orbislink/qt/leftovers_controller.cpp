@@ -38,6 +38,7 @@ QVariantMap toMap(const ConsoleLeftover &one)
 	case Kind::Other: row = with(LeftoversController::tr("Left by another installation of OrbisLink · %1 · %2")); break;
 	case Kind::OldNames: row = with(LeftoversController::tr("Left by an earlier version · %1 · %2")); break;
 	case Kind::Previous: row = with(LeftoversController::tr("The app's earlier version · %1 · %2")); break;
+	case Kind::Only: row = with(LeftoversController::tr("Copy of an app that is not installed · %1 · %2")); break;
 	case Kind::Removed: row = with(LeftoversController::tr("The app you removed · %1 · %2")); break;
 	}
 	switch(one.kind)
@@ -54,13 +55,19 @@ QVariantMap toMap(const ConsoleLeftover &one)
 		question = LeftoversController::tr("Delete the earlier version of «%1» (%2, %3)? It may have files of yours.")
 					   .arg(name, size, date);
 		break;
+	case Kind::Only:
+		question = LeftoversController::tr("Delete this copy of «%1» (%2, %3)? The app is not in its place on the console: this may be "
+										   "its only copy, with files of yours.")
+					   .arg(name, size, date);
+		break;
 	case Kind::Removed:
 		question = LeftoversController::tr("Delete «%1», which you removed (%2, %3)? It may have files of yours.")
 					   .arg(name, size, date);
 		break;
 	default:
 		question = with(LeftoversController::tr("Delete what was left there (%1, %2)? If a PC or a TV is still sending it, "
-												"its transfer fails. The date does not prove that nobody uses it."));
+												"its transfer fails; if the console is installing it, so does that. The date does not prove "
+												"that nobody uses it."));
 	}
 	return { { QStringLiteral("path"), QString::fromStdString(one.path) }, { QStringLiteral("name"), name },
 		{ QStringLiteral("size"), static_cast<qint64>(one.size) }, { QStringLiteral("row"), row },

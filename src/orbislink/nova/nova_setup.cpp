@@ -92,6 +92,23 @@ bool wholeJson(const std::string &text)
 	return nlohmann::json::parse(text, nullptr, false).is_object();
 }
 
+// Ends before its end, as half an upload; not one that is only of no use to this app.
+bool cutShort(const std::string &text)
+{
+	try
+	{
+		return nlohmann::json::parse(text).is_discarded(); // never: it throws
+	}
+	catch(const nlohmann::json::parse_error &error)
+	{
+		return error.byte > text.size();
+	}
+	catch(const nlohmann::json::exception &)
+	{
+		return false;
+	}
+}
+
 bool isBlank(const std::string &text)
 {
 	return std::all_of(text.begin(), text.end(), [](unsigned char c) { return std::isspace(c); });
@@ -112,6 +129,18 @@ bool settingsLost(const std::string &current, const std::string &saved)
 	return false;
 }
 
+// Removing NOVA from another device turns it off, and one sent like that starts for the console alone. Unread is not off.
+bool lanIsOff(const NovaSetupDeps &deps)
+{
+	std::string current, why;
+	bool exists = false;
+	if(!deps.files.read || !deps.files.read(kNovaConfigPath, &current, &exists, &why))
+		return false;
+	const nlohmann::json json = nlohmann::json::parse(current, nullptr, false);
+	const nlohmann::json::json_pointer lan("/bridge/lan_enabled");
+	return !json.is_object() || !json.contains(lan) || json.at(lan) != true;
+}
+
 // Reads config.json, merges, writes, and reads again, at once and some seconds later, until what is there has what was
 // asked for. So what another app wrote meanwhile is merged into, not undone, and at every moment the file or its backup is
 // whole on the console. `look`: only whether it would have to ask, or fail; nothing is written.
@@ -121,19 +150,30 @@ NovaSetupResult setLan(const NovaSetupDeps &deps, bool enabled, bool look = fals
 	std::string why;
 	NovaSetupError failure = NovaSetupError::Files;
 	NovaSetupResult done;
+	bool brought = false; // the saved ones went in: what changes after that is not undone
 	bool settled = false;
+	const auto settle = [&deps]() { std::this_thread::sleep_for(std::chrono::milliseconds(deps.settleMs)); };
 	for(int tries = 0;;)
 	{
 		std::string current, reason;
 		bool exists = false;
-		if(!deps.files.read || !deps.files.read(kNovaConfigPath, &current, &exists, &reason))
+		const auto read = [&]() { return deps.files.read && deps.files.read(kNovaConfigPath, &current, &exists, &reason); };
+		bool got = read();
+		if(got && exists && tries > 0 && cutShort(current)) // another app may be halfway through it
+		{
+			settle();
+			got = read();
+		}
+		if(!got)
 			return fail(tries == 0 && !exists ? NovaSetupError::JailbreakInactive : NovaSetupError::Files,
 				"could not read config.json: " + reason);
 		// Missing or empty: a change that stopped halfway leaves it so, and the backup is then the file.
-		const bool lost = !exists || isBlank(current) || (tries > 0 && !wholeJson(current));
+		const bool lost = !exists || isBlank(current) || (tries > 0 && cutShort(current));
 		if(lost && tries == 0)
 		{
-			std::vector<std::string> copies = deps.files.leftAside ? deps.files.leftAside(kNovaConfigPath) : std::vector<std::string>();
+			std::vector<std::string> copies;
+			if(deps.files.leftAside && !deps.files.leftAside(kNovaConfigPath, &copies, &reason))
+				return fail(NovaSetupError::Files, "no config.json, and what is beside it could not be read: " + reason);
 			copies.insert(copies.end(), { kNovaConfigBackupPath, kNovaConfigTvBackupPath });
 			for(const std::string &path : copies)
 			{
@@ -150,12 +190,13 @@ NovaSetupResult setLan(const NovaSetupDeps &deps, bool enabled, bool look = fals
 		}
 		if(!lost)
 			before = current;
+		const std::string there = before; // or what stands in for it: one set aside may be older than the backup, and then it is asked about too
 		std::string backup;
 		bool kept = false;
-		if(!lost && !deps.files.read(kNovaConfigBackupPath, &backup, &kept, &reason))
+		if((!lost || tries == 0) && !deps.files.read(kNovaConfigBackupPath, &backup, &kept, &reason))
 			return fail(NovaSetupError::Files, "could not read the backup of config.json: " + reason);
-		const bool differs = !lost && kept && settingsLost(current, backup);
-		if(differs && deps.settings == NovaSettingsChoice::BringBack)
+		const bool differs = kept && settingsLost(there, backup);
+		if(differs && !brought && deps.settings == NovaSettingsChoice::BringBack)
 			before = backup;
 		std::string merged;
 		if(!mergeNovaLanSetting(before, enabled, &merged, &reason))
@@ -164,8 +205,9 @@ NovaSetupResult setLan(const NovaSetupDeps &deps, bool enabled, bool look = fals
 		{
 			if(tries == 0 || settled)
 				return done;
+			done.wroteConfig = brought = true; // also when only the answer to the write was lost
 			stage(deps, NovaSetupStage::Confirming);
-			std::this_thread::sleep_for(std::chrono::milliseconds(deps.settleMs));
+			settle();
 			settled = true;
 			continue;
 		}
@@ -180,14 +222,14 @@ NovaSetupResult setLan(const NovaSetupDeps &deps, bool enabled, bool look = fals
 			return fail(failure, why);
 		}
 		// Only a whole file replaces the backup, and one that lost what the backup has, only when the user keeps it.
-		if(!lost && backup != current && (!differs || (tries == 0 && deps.settings == NovaSettingsChoice::KeepThere))
-			&& !deps.files.write(kNovaConfigBackupPath, current, nullptr, &reason))
+		if((differs ? tries == 0 && deps.settings == NovaSettingsChoice::KeepThere : !lost && backup != current)
+			&& !deps.files.write(kNovaConfigBackupPath, there, nullptr, &reason))
 			return fail(NovaSetupError::Files, "could not back up config.json: " + reason);
 		++tries;
 		settled = false;
 		if(deps.files.write(kNovaConfigPath, merged, &current, &reason))
 		{
-			done.wroteConfig = true;
+			brought = true;
 			failure = NovaSetupError::SettingsNotKept;
 			why = "config.json did not keep what was sent";
 			continue;
@@ -439,32 +481,32 @@ NovaConsoleFiles novaFtpFiles(const std::string &host, uint16_t ftpPort)
 				+ std::to_string(counter++)))
 			.u8string();
 	};
-	// Its size as listed, -1 when it is not; false when the console did not say. A folder that does not list is only taken for
-	// one that is not there (NOVA never ran) when the folder above lists without it.
-	auto listedSize = [ftp](const std::string &path, int64_t *size, std::string *why) {
+	// False when the console did not say. A folder that does not list is only taken for one that is not there (NOVA never ran)
+	// when the folder above lists without it.
+	auto listed = [ftp](const std::string &folder, std::vector<FtpEntry> *entries, std::string *why) {
+		entries->clear();
+		const FtpResult result = ftp->list(folder, entries);
+		if(result.ok)
+			return true;
+		std::vector<FtpEntry> above;
+		const std::string name = folder.substr(folder.rfind('/') + 1);
+		entries->clear();
+		if(ftp->list(folder.substr(0, folder.rfind('/')) + "/", &above).ok
+			&& std::none_of(above.begin(), above.end(), [&name](const FtpEntry &entry) { return entry.name == name; }))
+			return true;
+		if(why)
+			*why = "could not list " + folder + ": " + result.message;
+		return false;
+	};
+	// Its size as listed, -1 when it is not.
+	auto listedSize = [listed](const std::string &path, int64_t *size, std::string *why) {
 		*size = -1;
 		std::vector<FtpEntry> entries;
-		std::string name = path.substr(path.rfind('/') + 1), folder = path.substr(0, path.rfind('/'));
-		const auto listed = [&name](const FtpEntry &entry) { return entry.name == name; };
-		FtpResult result = ftp->list(folder, &entries);
-		if(result.ok)
-		{
-			if(const auto entry = std::find_if(entries.begin(), entries.end(), listed); entry != entries.end())
-				*size = entry->size;
-		}
-		else
-		{
-			const std::string failure = result.message;
-			name = folder.substr(folder.rfind('/') + 1);
-			entries.clear();
-			result = ftp->list(folder.substr(0, folder.rfind('/')) + "/", &entries);
-			if(!result.ok || std::any_of(entries.begin(), entries.end(), listed))
-			{
-				if(why)
-					*why = "could not list " + folder + ": " + failure;
-				return false;
-			}
-		}
+		if(!listed(path.substr(0, path.rfind('/')), &entries, why))
+			return false;
+		for(const FtpEntry &entry : entries)
+			if(entry.name == path.substr(path.rfind('/') + 1))
+				*size = entry.size;
 		return true;
 	};
 	NovaConsoleFiles files;
@@ -543,19 +585,20 @@ NovaConsoleFiles novaFtpFiles(const std::string &host, uint16_t ftpPort)
 			*why = gone.message;
 		return false;
 	};
-	files.leftAside = [ftp](const std::string &path) {
-		const std::string folder = path.substr(0, path.rfind('/') + 1), name = path.substr(folder.size()) + ".orbislink-";
+	files.leftAside = [listed](const std::string &path, std::vector<std::string> *paths, std::string *why) {
+		const std::string folder = path.substr(0, path.rfind('/')), mark = ".orbislink-", name = path.substr(folder.size() + 1) + mark;
 		std::vector<FtpEntry> entries;
-		ftp->list(folder, &entries); // not listed: the backup stands in
+		if(!listed(folder, &entries, why))
+			return false;
 		std::vector<std::pair<int, std::string>> found; // this app's own first, the newest of them before the others
 		for(const FtpEntry &entry : entries)
-			if(!entry.isDirectory && startsWith(entry.name, name) && endsWith(entry.name, "-old"))
+			if(!entry.isDirectory && startsWith(entry.name, name) && endsWith(entry.name, "-old")
+				&& entry.name.find(mark, name.size()) == std::string::npos) // not the backup's own
 				found.emplace_back(-lastAside({ entry }, path), entry.path);
 		std::sort(found.begin(), found.end());
-		std::vector<std::string> paths;
 		for(const auto &one : found)
-			paths.push_back(one.second);
-		return paths;
+			paths->push_back(one.second);
+		return true;
 	};
 	return files;
 }
@@ -653,6 +696,8 @@ NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaSetupDeps
 		return fail(NovaSetupError::Cancelled, "cancelled before anything was sent to the console");
 	if(!fetched.ok())
 		return fetched;
+	if(lanIsOff(deps))
+		return fail(NovaSetupError::LanOff, "bridge.lan_enabled is not on in config.json");
 	stage(deps, NovaSetupStage::Sending);
 	LoaderSession loader(target, std::vector<uint8_t>(elf.begin(), elf.end()));
 	NovaHello hello;

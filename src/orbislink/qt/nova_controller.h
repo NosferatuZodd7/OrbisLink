@@ -177,7 +177,7 @@ public:
 	// Whether the last good file for that console is on this PC, and, after
 	// the console restarted, that file again and a login with the pairing.
 	Q_INVOKABLE bool canReconnect(const QString &consoleId, const QString &address) const;
-	Q_INVOKABLE void reconnectNova(const QString &consoleId, const QString &address);
+	Q_INVOKABLE void reconnectNova(const QString &consoleId, const QString &address, int ftpPort);
 	// Deletes the console's devices.json, turns LAN access off, forgets here.
 	Q_INVOKABLE void removeNova(const QString &consoleId, const QString &address, int ftpPort, bool confirmed,
 		const QString &settings = QString());

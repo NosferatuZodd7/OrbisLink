@@ -43,7 +43,7 @@ struct NovaConsoleFiles
 	std::function<bool(const std::string &path, const std::string &text, const std::string *was, std::string *why)> write;
 	std::function<bool(const std::string &path, std::string *why)> remove;
 	// Optional: the paths of what an app that stopped between two renames left aside of `path`; this installation's first.
-	std::function<std::vector<std::string>(const std::string &path)> leftAside;
+	std::function<bool(const std::string &path, std::vector<std::string> *found, std::string *why)> leftAside;
 };
 
 // The settings on the console are not the ones the apps last saved a copy of (SettingsDiffer): which ones stay.
@@ -115,7 +115,8 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 
 // Reconnect NOVA after the console restarted: sends the last good ELF kept on
 // this PC (when no Bridge answers) and logs in with the saved pairing; no new
-// pairing, no internet.
+// pairing, no internet. Changes nothing on the console: with its LAN access
+// off, LanOff and nothing is sent.
 NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaSetupDeps &deps);
 
 // Remove NOVA and forget devices: deletes the console's devices.json, turns
