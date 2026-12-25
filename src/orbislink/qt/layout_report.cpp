@@ -2346,7 +2346,7 @@ const RuleCase kRuleCases[] = {
 		R"(StyledCombo { x: 20; y: 20; model: ["Sala PS4", "Quarto PS5"]; Component.onCompleted: popup.open() }
 		StyledButton { x: 20; y: 70; text: "Example" }
 		StyledButton { x: 220; y: 20; text: "Example" }
-		Menu { x: 210; y: 10; visible: true; MenuItem { text: "Example" } }
+		Menu { x: 210; y: 10; Component.onCompleted: open(); MenuItem { text: "Example" } }
 		StyledButton { x: 20; y: 250; text: "Example" }
 		Popup { x: 10; y: 240; width: 200; height: 70; modal: true; visible: true })"},
 	{"cover:", 1, "a popup that is not modal over a page's button, a modal one under it (over it, nothing there can be reached)",
@@ -2453,16 +2453,12 @@ const RuleCase kRuleCases[] = {
 			Column { spacing: 4; Repeater { model: 4; NavItem { } } } })"},
 	// Qt 6.4's StackLayout sizes a page as it is first shown: the tick that
 	// went before then leaves its hole, the one that came is over its text.
-	{"place:", 2, "a row that keeps its places from before a tick came or went",
-		R"(StackLayout { id: pages; anchors.fill: parent
-			Item { }
-			ColumnLayout { Repeater { model: 2
-				RowLayout { required property int index; Layout.fillWidth: true
-					Rectangle { visible: pages.chosen === index; implicitWidth: 14; implicitHeight: 14 }
-					Text { text: "Example"; Layout.fillWidth: true } } } }
-			property int chosen: 0
-			Timer { running: true; interval: 50; onTriggered: pages.chosen = 1 }
-			Timer { running: true; interval: 150; onTriggered: pages.currentIndex = 1 } })",
+	{"place:", 1, "a row that keeps its places from before a tick came or went",
+		// As Qt 6.4 leaves it on a page that was not in sight; a later one does not, so it is put there by hand.
+		R"(RowLayout { x: 20; y: 20; width: 300
+			Rectangle { implicitWidth: 14; implicitHeight: 14 }
+			Text { id: label; text: "Example"; Layout.fillWidth: true }
+			Timer { running: true; interval: 50; onTriggered: label.x = 0 } })",
 		R"(PageStack { id: pages; anchors.fill: parent
 			Item { }
 			ColumnLayout { Repeater { model: 2
@@ -2498,21 +2494,21 @@ const RuleCase kRuleCases[] = {
 				MouseArea { anchors.fill: parent } } })"},
 	{"menu:", 3, "a menu over its own button and the window's edge, a row's text out of line with the others",
 		R"(StyledButton { x: 20; y: 200; text: "Example"
-			Menu { y: -10; height: 130; margins: 0; visible: true
+			Menu { y: -10; height: 130; margins: 0; Component.onCompleted: open()
 				StyledMenuItem { text: "Example" }
 				StyledMenuItem { text: "Out of line"; leftPadding: 30 } } })",
 		// Only the choice in use has an icon: the column is kept in every row.
 		R"(StyledButton { x: 20; y: 200; text: "Example"
-			Menu { y: -height - 8; margins: 12; visible: true
+			Menu { y: -height - 8; margins: 12; Component.onCompleted: open()
 				StyledMenuItem { text: "Example"; iconName: "check" }
 				StyledMenuItem { text: "In line" } } })"},
 	{"menu:", 1, "a menu that cuts a row and could be wider",
 		R"(StyledButton { x: 20; y: 200; text: "Example"
-			Menu { y: -height - 8; margins: 12; visible: true
+			Menu { y: -height - 8; margins: 12; Component.onCompleted: open()
 				background: Rectangle { implicitWidth: 160 }
 				StyledMenuItem { text: "Quarto PS5 with an example name" } } })",
 		R"(StyledButton { x: 20; y: 200; text: "Example"
-			StyledMenu { above: true; visible: true
+			StyledMenu { above: true; Component.onCompleted: open()
 				background: Rectangle { implicitWidth: 160 }
 				StyledMenuItem { text: "Quarto PS5 with an example name" } } })"},
 	// The correct list builds many heavy rows ahead as it is scrolled: half
