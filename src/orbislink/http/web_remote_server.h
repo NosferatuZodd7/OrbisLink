@@ -9,7 +9,9 @@
 #include <cstdint>
 #include <deque>
 #include <functional>
+#include <future>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <set>
 #include <string>
@@ -48,7 +50,19 @@ namespace orbislink {
 //   capped, in all and for each address;
 // - a request refused before its body was read is answered at once, and what
 //   still comes of it is dropped for a while: a browser that is still sending
-//   when the connection closes shows a network error instead of the answer.
+//   when the connection closes shows a network error instead of the answer;
+// - what a paired device may do is turned on and off here, the same for every
+//   device, and looked at on every request and while an upload comes in (`can`
+//   in GET /api/state, which names no game while Library is off);
+// - GET /api/library and POST /api/library/install ({"console", "items"}) need
+//   the Library permission: things are named by identifiers, never by a path,
+//   and a request that does not name its console is refused;
+// - GET /api/captures?console=, /api/captures/thumb?console=&id= and
+//   /api/captures/file?console=&id=[&save=1] need the Captures permission, off
+//   unless turned on. A file is read from the console piece by piece as the
+//   phone takes it, with one Range at most, never kept here, and is cut off when
+//   the permission is turned off or the device removed. Captures never take every place an
+//   address has, so the page's other requests go on.
 //
 // The app's side (what the queue holds, what a button does) comes through the
 // callbacks in Backend, called from the server's threads.
@@ -118,6 +132,39 @@ public:
 		int64_t addedAtUnix = 0;
 	};
 
+	enum class Permission
+	{
+		Library, // "library" in `can`: see, send and install, and the queue's buttons
+		Captures, // "captures"
+		StoreCheats, // "store"
+		Payloads, // "payloads"
+		Delete, // "delete"
+	};
+
+	struct LibraryAnswer
+	{
+		enum class Result
+		{
+			Accepted,
+			Unknown, // no such console or item
+			Question, // to be answered first: `code` says which, `error` in words
+		};
+		Result result = Result::Unknown;
+		std::string code;
+		std::string error;
+	};
+
+	// A capture opened to be read. `read` is called by one thread at a time.
+	struct CaptureFile
+	{
+		int64_t size = 0;
+		std::string contentType; // one not known here is sent as application/octet-stream
+		std::string name;        // the one to save it with
+		// From 1 to `length` bytes from `offset`; false when they cannot be read.
+		std::function<bool(int64_t offset, size_t length, std::vector<uint8_t> *bytes)> read;
+	};
+
+	// What these say goes to the browser as it is: no path of this PC in it.
 	struct Backend
 	{
 		// The app's state as a JSON object (console, services, queue).
@@ -131,6 +178,18 @@ public:
 		std::function<bool(const std::vector<std::string> &paths, bool install, const std::string &directory,
 			std::string *error)>
 			send;
+		// What of this PC can be installed.
+		std::function<Json()> library;
+		// Installs some of it on that console (its identifier: 8 lowercase hex digits).
+		std::function<LibraryAnswer(const std::string &console, const std::vector<std::string> &items)> installShared;
+		// A console's captures, all three or none. They may take a while (FTP),
+		// but stop() waits for one under way: cancel what they wait for first.
+		// Of a Question only `code` is sent on ("off"), never `error`.
+		std::function<LibraryAnswer(const std::string &console, Json *list)> captures;
+		// Its small picture, a JPEG or a PNG. Unknown when it has none.
+		std::function<LibraryAnswer(const std::string &console, const std::string &id, Asset *picture)> captureThumb;
+		// Asked for every request, so also at each jump inside a video.
+		std::function<LibraryAnswer(const std::string &console, const std::string &id, CaptureFile *file)> captureOpen;
 	};
 
 	WebRemoteServer();
@@ -147,6 +206,9 @@ public:
 
 	void setBackend(Backend backend);
 	void setAssets(std::map<std::string, Asset> assets);
+	// What every paired device may do, from the next request on. Library alone
+	// until this is called.
+	void setPermissions(std::set<Permission> permissions);
 
 	// The pairing code shown on the PC; a new one on every start.
 	std::string pairingCode() const;
@@ -175,11 +237,22 @@ public:
 	static bool hostMatches(const std::string &host, const std::string &bindAddress, uint16_t port);
 
 private:
+	// An install asked for, remembered so that a second tap gets its answer.
+	struct Install
+	{
+		std::string key; // the hash of what it asks for
+		std::shared_future<LibraryAnswer> answer;
+		int64_t forgetAtMs = INT64_MAX;
+	};
 	struct Session
 	{
 		std::string csrf;
 		int64_t expiresAtMs = 0;
 		int64_t createdAtMs = 0;
+		std::vector<Install> installs; // oldest first
+		// Set when the device is disconnected or signs out, which ends what is on
+		// its way too; its time being up does not.
+		std::shared_ptr<std::atomic<bool>> removed = std::make_shared<std::atomic<bool>>(false);
 	};
 	struct Request;
 	struct Response;
@@ -201,7 +274,10 @@ private:
 	void handleLogin(const Request &request, const std::string &body, Response *response);
 	void handleUpload(socket_t client, Request &request, Response *response);
 	void handleSend(const Json &body, Response *response);
+	void handleLibrary(const Request &request, const Json &body, Response *response);
+	void handleCaptures(socket_t client, const Request &request, Response *response);
 	bool sessionFor(const Request &request, Session *out);
+	bool allowed(Permission permission) const;
 	std::string newPairingCode() const;
 	// Claims a name in `directory` no file has: "name", then "name (2)"…
 	std::string claimFreeName(const std::string &directory, const std::string &name, bool folder);
@@ -212,6 +288,7 @@ private:
 
 	Config config_;
 	Backend backend_;
+	std::set<Permission> permissions_ { Permission::Library };
 	std::map<std::string, Asset> assets_;
 
 	std::atomic<bool> running_ { false };
@@ -230,6 +307,8 @@ private:
 		int places = 0;                // of config_.maxConnectionsPerClient
 		int refused = 0;               // told "too many connections", not closed yet
 		std::deque<socket_t> answered; // of those: answered, the other side has not closed yet (oldest first)
+		int captures = 0;              // of its places, those asking for captures
+		int captureFiles = 0;          // of those, the ones sending a file
 	};
 	std::map<std::string, Client> connectionsByClient_; // by address
 
