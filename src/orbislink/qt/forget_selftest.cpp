@@ -6,6 +6,7 @@
 #include <QMouseEvent>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQmlExpression>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QTimer>
@@ -48,6 +49,15 @@ void settle(int milliseconds = 400)
 	loop.exec();
 }
 
+void click(QQuickWindow *window, const QPointF &at)
+{
+	QMouseEvent press(QEvent::MouseButtonPress, at, window->mapToGlobal(at), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+	QCoreApplication::sendEvent(window, &press);
+	// Made only now: the two share the pointer's state, and an earlier one would undo the press.
+	QMouseEvent release(QEvent::MouseButtonRelease, at, window->mapToGlobal(at), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+	QCoreApplication::sendEvent(window, &release);
+}
+
 // Another console's card, clicked as a person does, and the window made
 // smaller after it: the click changes the list its own card is drawn from.
 // Twice in a row, the second click finds the card that took its place.
@@ -56,15 +66,11 @@ void use(QQuickWindow *window, QObject *app, int clicks)
 	QQuickItem *card = otherCard(window->contentItem());
 	const QString wanted = card->property("address").toString();
 	const QPointF at = card->mapToScene(QPointF(card->width() / 2, 24));
-	for(int click = 0; click < clicks; ++click)
+	for(int done = 0; done < clicks; ++done)
 	{
-		if(click)
+		if(done)
 			settle(120);
-		QMouseEvent press(QEvent::MouseButtonPress, at, window->mapToGlobal(at), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-		QCoreApplication::sendEvent(window, &press);
-		// Made only now: the two share the pointer's state, and an earlier one would undo the press.
-		QMouseEvent release(QEvent::MouseButtonRelease, at, window->mapToGlobal(at), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-		QCoreApplication::sendEvent(window, &release);
+		click(window, at);
 	}
 	settle(700); // past the time of a double click
 	window->resize(window->width() - 40, window->height() - 30);
@@ -112,6 +118,21 @@ void run(QQmlApplicationEngine &engine)
 	QMetaObject::invokeMethod(toast, "action");
 	QMetaObject::invokeMethod(toast, "hide");
 	say(QStringLiteral("Forget after Undo: card %1, %2 saved").arg(shown()).arg(saved()));
+	// The same by hand and over a window, with a notice up since before it opened: the window takes the presses outside it.
+	const auto evaluate = [toast](const char *what) { return QQmlExpression(qmlContext(toast), toast, QLatin1String(what)).evaluate(); };
+	evaluate("toast.show('Example notice', 'info')");
+	evaluate("diagnosticsDialog.open()");
+	settle();
+	forget();
+	settle();
+	if(auto *undo = toast->findChild<QQuickItem *>(QStringLiteral("toastAction")))
+		click(window, undo->mapToScene(QPointF(undo->width() / 2, undo->height() / 2)));
+	settle();
+	say(QStringLiteral("Undo over a window: card %1, %2 saved, the window %3").arg(shown()).arg(saved())
+		.arg(QLatin1String(evaluate("diagnosticsDialog.opened").toBool() ? "open" : "closed")));
+	evaluate("toast.hide()");
+	evaluate("diagnosticsDialog.close()");
+	settle();
 	// Chosen before the notice went: it stays, and is the one in use.
 	const QString address = card->property("address").toString();
 	forget();

@@ -22,6 +22,7 @@ Plate {
     property string actionText: ""
     property int timeout: 5000
     property bool shown: false
+    signal showing() // each time, also when one was up
     signal action()
     signal dismissed()
 
@@ -30,6 +31,7 @@ Plate {
             text = message
         if (error !== undefined)
             tone = error === true ? "error" : error === false ? "ok" : error
+        showing()
         shown = true
         if (timeout > 0)
             timer.restart()
@@ -90,6 +92,7 @@ Plate {
             text: toast.text
         }
         StyledButton {
+            objectName: "toastAction"
             Layout.alignment: Qt.AlignVCenter
             visible: toast.actionText.length > 0
             chip: true

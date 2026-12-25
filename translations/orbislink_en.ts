@@ -14721,8 +14721,8 @@
 <context>
     <name>Toast</name>
     <message>
-        <location filename="../qml/orbislink/Toast.qml" line="107"/>
-        <location filename="../qml/orbislink/Toast.qml" line="109"/>
+        <location filename="../qml/orbislink/Toast.qml" line="110"/>
+        <location filename="../qml/orbislink/Toast.qml" line="112"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>

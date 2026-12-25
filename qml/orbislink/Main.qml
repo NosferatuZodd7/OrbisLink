@@ -1127,11 +1127,13 @@ ApplicationWindow {
         }
     }
 
-    // Connect, Reconnect or Remove NOVA ended while another page is shown (its own says it by itself).
+    // How Connect, Reconnect or Remove NOVA ended, unless NOVA's page is in sight and says it itself: it does only of the
+    // console in use, which may be another by now.
     Connections {
         target: novaState.built ? nova : null
         function onSetupEnded(message, error) {
-            if (window.view !== "nova" && window.overSection !== "nova")
+            var inSight = (window.view === "nova" || window.overSection === "nova") && !sheet.Overlay.overlay.visible
+            if (!inSight || novaState.message !== message)
                 toast.show(message, error)
         }
     }
@@ -1196,15 +1198,33 @@ ApplicationWindow {
         objectName: "toast"
         // Over an open window too, not behind it. Only then: the overlay is there only for windows.
         property bool over: false
-        onShownChanged: if (shown) over = Overlay.overlay.visible
-        onVisibleChanged: if (!visible) over = false
-        parent: over ? Overlay.overlay : sheet
-        z: over ? 1000 : 0
+        onShowing: over = Overlay.overlay.visible
+        onOpacityChanged: if (opacity === 0) over = false
+        readonly property Item room: over ? Overlay.overlay : sheet
+        parent: over ? noticeWindow.contentItem : sheet
         readonly property bool overPicture: streamArea.playing && window.view === "home" && window.overSection.length === 0
-        width: Math.min(implicitWidth, parent.width - 2 * Theme.space4
+        width: Math.min(implicitWidth, room.width - 2 * Theme.space4
                                        - (overPicture && jobsOverPicture.visible ? 2 * (jobsOverPicture.width + Theme.space4) : 0))
-        x: Math.round((parent.width - width) / 2)
-        y: parent.height - statusLine.implicitHeight - height
-           - (overPicture ? streamArea.height - streamArea.barTop + Theme.space3 : Theme.space2)
+        readonly property real placeX: Math.round((room.width - width) / 2)
+        // At the top over a window, whose buttons are at its foot.
+        readonly property real placeY: over ? Theme.space2 : room.height - statusLine.implicitHeight - height
+                                       - (overPicture ? streamArea.height - streamArea.barTop + Theme.space3 : Theme.space2)
+        x: over ? 0 : placeX
+        y: over ? 0 : placeY
+    }
+    // An open window takes every press outside it, the notice's Undo and close too, unless the notice is a window as well.
+    Popup {
+        id: noticeWindow
+        parent: Overlay.overlay
+        z: 1000
+        visible: toast.over
+        closePolicy: Popup.NoAutoClose
+        padding: 0
+        background: null
+        contentItem: Item {}
+        x: toast.placeX
+        y: toast.placeY
+        width: toast.width
+        height: toast.height
     }
 }
