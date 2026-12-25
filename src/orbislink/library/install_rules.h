@@ -48,6 +48,8 @@ enum class Refusal
 	NoRoom,
 };
 // As the phone page reads it: "", "installed", "queued", "old", "type", "nogame", "space".
+// Whether what a console says it has can show this: of a theme it says nothing.
+bool canBeSeen(const InstallPackage &package);
 const char *refusalCode(Refusal refusal);
 
 enum class GameThere

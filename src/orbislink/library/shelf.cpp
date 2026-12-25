@@ -196,6 +196,7 @@ bool FtpSource::list(const std::string &dir, std::vector<ShelfEntry> *entries, s
 	const FtpResult result = ftp_.list(dir, &listed);
 	if(!result.ok)
 	{
+		lost_ = lost_ || !result.final;
 		if(error)
 			*error = result.message;
 		return false;
@@ -218,7 +219,9 @@ bool FtpSource::list(const std::string &dir, std::vector<ShelfEntry> *entries, s
 
 bool FtpSource::read(const std::string &path, int64_t offset, size_t length, std::vector<uint8_t> *bytes)
 {
-	return ftp_.read(path, offset, length, bytes).ok;
+	const FtpResult result = ftp_.read(path, offset, length, bytes);
+	lost_ = lost_ || (!result.ok && !result.final);
+	return result.ok;
 }
 
 std::string FtpSource::join(const std::string &dir, const std::string &name) const

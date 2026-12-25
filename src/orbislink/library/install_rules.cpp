@@ -59,6 +59,11 @@ bool installedThere(const InstallPackage &package, const InstalledTitle &title)
 
 } // namespace
 
+bool canBeSeen(const InstallPackage &package)
+{
+	return whole(package) || package.kind == "update" || (package.kind == "addon" && !package.label.empty());
+}
+
 const char *refusalCode(Refusal refusal)
 {
 	switch(refusal)

@@ -383,7 +383,7 @@ html:has(dialog[open]) { overflow: hidden; }
 #viewer-save { display: grid; place-items: center; text-decoration: none; }
 .which:disabled { cursor: default; opacity: 1; color: inherit; }
 .track { touch-action: none; cursor: pointer; }
-[hidden] { display: none !important; }
+[hidden], .looking :is(#pause, #history-clear, #job-deeds, #job-parts .deed, #files-label, #pickers, #by-ftp) { display: none !important; }
 html { overscroll-behavior-y: none; }
 html:has(dialog[open]) { overflow: hidden; }
 .picture { touch-action: none; }

@@ -14,6 +14,7 @@ set(ORBISLINK_TESTS
 	test_title_groups
 	test_install_rules
 	test_phone_library
+	test_console_reading
 	test_providers
 	test_settings
 	test_console_probe

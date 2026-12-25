@@ -90,6 +90,11 @@ await Promise.all([
 		const going = await jobs(p); check('there is something to clear', await p.locator('#history .row').count() > 0); await p.locator('#history-clear').tap(); await wait();
 		check('cleared, the rest as it was', await p.locator('#history .row').count() === 0 && !await p.locator('#history-title').isVisible() && await p.locator('#queue .row').count() === 2 && (await jobs(p)).length === going.length);
 	}),
+	run('busy', async (p, wait) => { // the PC lets it look and no more: no button that would be refused
+		await p.evaluate(() => demoSim.lets([])); await wait();
+		check('nothing to press', !await p.locator('#pause').isVisible() && !await p.locator('#history-clear').isVisible()); await p.locator('#queue .row').first().tap(); await wait(600); check('nor in a job', await p.locator('#job .deed:visible').count() === 0); await p.locator('#job-close').tap(); await wait(400);
+		await p.locator('#tab-2').tap(); await wait(500); check('no files to send', !await p.locator('#files-label').isVisible() && !await p.locator('#pickers').isVisible());
+	}),
 	run('convert', async (p) => { check('a disc says so', /Disco|Converter|A converter/.test(await p.innerText('#queue'))); }),
 ]);
 console.log(faults ? faults + ' faults' : 'the queue is as it should be'); await browser.close(); fs.unlinkSync(held); process.exit(faults ? 1 : 0);

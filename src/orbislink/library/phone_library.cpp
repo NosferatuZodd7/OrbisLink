@@ -127,15 +127,14 @@ void PhoneLibrary::setInstalled(const std::string &console, std::shared_ptr<cons
 	const size_t before = coming_.size();
 	coming_.erase(std::remove_if(coming_.begin(), coming_.end(), [&there](const Coming &one) {
 		const Refusal refusal = refusalOf(one.package, there);
-		return one.arrived && (refusal == Refusal::Installed || refusal == Refusal::Older);
+		return one.arrived && (refusal == Refusal::Installed || refusal == Refusal::Older || !canBeSeen(one.package));
 	}), coming_.end());
 	if(coming_.size() != before)
 		++changes_;
 }
 
-void PhoneLibrary::setJobs(const std::vector<Job> &jobs)
+void PhoneLibrary::setJobs(const std::vector<Job> &jobs, bool readable, std::chrono::steady_clock::time_point now)
 {
-	const auto now = std::chrono::steady_clock::now();
 	const std::lock_guard<std::mutex> lock(mutex_);
 	std::vector<InstallPackage> queued;
 	std::set<std::string> open, known;
@@ -149,9 +148,10 @@ void PhoneLibrary::setJobs(const std::vector<Job> &jobs)
 		known.insert(job.id);
 		if(!orders_.count(job.id))
 		{
-			// New: with what is open of its game, or that came at the same time.
+			// New: with what is open of its game, or that came at the same time. One
+			// that had ended when it was first seen may be from any day: by itself.
 			const std::string fresh = "o" + std::to_string(nextOrder_++);
-			orders_[job.id] = job.package.titleId.empty()
+			orders_[job.id] = job.package.titleId.empty() || job.state != Job::State::Open
 				? fresh : openOrder.emplace(toLower(job.package.titleId), fresh).first->second;
 		}
 		if(job.state == Job::State::Open)
@@ -175,9 +175,13 @@ void PhoneLibrary::setJobs(const std::vector<Job> &jobs)
 	queuedSays_ = std::move(says);
 	InstallTarget there;
 	there.queued = queued_;
+	for(Coming &one : coming_)
+		if(one.arrived && (!open_.empty() || !readable))
+			one.until = now + kArrives;
 	const size_t before = coming_.size();
 	coming_.erase(std::remove_if(coming_.begin(), coming_.end(), [&](const Coming &one) {
-		return one.until <= now || (!one.arrived && refusalOf(one.package, there) == Refusal::Queued);
+		// A job of the same thing stands for it: what was copied there is then installed.
+		return one.until <= now || refusalOf(one.package, there) == Refusal::Queued;
 	}), coming_.end());
 	if(coming_.size() != before)
 		++changes_;

@@ -76,9 +76,12 @@ public:
 	bool read(const std::string &path, int64_t offset, size_t length, std::vector<uint8_t> *bytes) override;
 	std::string join(const std::string &dir, const std::string &name) const override;
 	bool local() const override { return false; }
+	// Something was not answered: not a "no" of the server, which is an answer.
+	bool lost() const { return lost_; }
 
 private:
 	FtpClient &ftp_;
+	bool lost_ = false;
 };
 
 // The date of an FTP listing line ("Oct 10 20:17", "Oct 10  2025"), in

@@ -65,7 +65,8 @@ jobs:
       # tools/phone-drawing/RULES.md: every game opened, the queue used as a person does.
       - name: Check what the phone page offers and says
         run: |
-          npm install --no-save --prefix tools/phone-drawing playwright-core@1.56.1
+          export PLAYWRIGHT_AT="$RUNNER_TEMP/browser" # outside the sources, which are scanned after
+          npm install --no-save --prefix "$PLAYWRIGHT_AT" playwright-core@1.56.1
           python3 tools/phone-drawing/demo.py "$RUNNER_TEMP/page.html"
           node tools/phone-drawing/queue.mjs "$RUNNER_TEMP/page.html"
           node tools/phone-drawing/coherent.mjs "$RUNNER_TEMP/page.html"

@@ -116,7 +116,6 @@ private:
 	std::string readConsole_; // which one, and how to reach it
 	FtpClient::Config readFrom_;
 	FtpClient *readClient_ = nullptr; // the one reading now
-	std::vector<std::string> scanFolders_;
 	std::atomic<bool> cancelScan_ { false }, cancelRead_ { false };
 	std::atomic<int64_t> askedAtMs_ { 0 }; // when a phone last asked for the state
 	// On the interface thread.
@@ -127,6 +126,7 @@ private:
 	bool looking_ = false;
 	bool reading_ = false;
 	bool readSoon_ = false; // something may have changed on the console
+	qint64 readWaitMs_ = 0; // before it is read again for that
 	std::string idSalt_;
 	WebRemoteServer server_;
 	QTimer snapshotTimer_;

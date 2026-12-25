@@ -278,6 +278,63 @@ ORBISLINK_TEST(what_has_just_got_there_is_not_offered_until_it_is_seen)
 	CHECK_EQ(fixture.order({ "game.pkg" }), std::string("game.pkg"));
 }
 
+ORBISLINK_TEST(what_got_there_is_waited_for_while_something_big_still_goes)
+{
+	using State = Fixture::State;
+	using std::chrono::minutes;
+	Fixture fixture("waits");
+	const auto now = std::chrono::steady_clock::now();
+	fixture.connect();
+	fixture.installed({});
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg"), fixture.job("t2", "lonely.pkg") }, true, now);
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done), fixture.job("t2", "lonely.pkg") }, true, now);
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done), fixture.job("t2", "lonely.pkg") }, true, now + minutes(90));
+	CHECK_EQ(fixture.stands("game.pkg"), std::string("arriving/queued"));
+	// Nobody is looking, so it is not read: the same.
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done), fixture.job("t2", "lonely.pkg", State::Failed) }, false, now + minutes(180));
+	CHECK_EQ(fixture.stands("game.pkg"), std::string("arriving/queued"));
+	// The rest failed, and nobody can say whether the console has it: not for ever.
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done), fixture.job("t2", "lonely.pkg", State::Failed) }, true, now + minutes(189));
+	CHECK_EQ(fixture.stands("game.pkg"), std::string("arriving/queued"));
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done), fixture.job("t2", "lonely.pkg", State::Failed) }, true, now + minutes(191));
+	CHECK_EQ(fixture.order({ "game.pkg" }), std::string("game.pkg"));
+}
+
+ORBISLINK_TEST(a_copy_is_followed_by_its_install)
+{
+	using State = Fixture::State;
+	Fixture fixture("copy");
+	fixture.connect();
+	const int64_t size = fixture.job("", "game.pkg").package.size;
+	fixture.installed({}, size + 10);
+	fixture.library.setJobs({ fixture.job("copy", "game.pkg") });
+	fixture.library.setJobs({ fixture.job("copy", "game.pkg", State::Done) });
+	CHECK_EQ(fixture.stands("game.pkg"), std::string("arriving/queued"));
+	fixture.library.setJobs({ fixture.job("copy", "game.pkg", State::Done), fixture.job("install", "game.pkg") });
+	CHECK_EQ(fixture.stands("game.pkg"), std::string("queued/queued"));
+	CHECK_EQ(fixture.library.room(), int64_t(10)); // once, not twice
+	fixture.library.setJobs({ fixture.job("copy", "game.pkg", State::Done), fixture.job("install", "game.pkg", State::Failed) });
+	CHECK(fixture.library.again("install"));
+	std::string error;
+	CHECK(fixture.library.retry({ "install" }, &error) == std::vector<std::string> { "install" });
+}
+
+ORBISLINK_TEST(what_a_reading_cannot_show_is_not_waited_for)
+{
+	using State = Fixture::State;
+	Fixture fixture("theme");
+	fixture.connect();
+	InstallPackage theme;
+	theme.kind = "theme";
+	theme.title = "A theme";
+	theme.size = 7;
+	fixture.library.setJobs({ { "t1", theme, State::Open } });
+	fixture.library.setJobs({ { "t1", theme, State::Done } });
+	CHECK(fixture.library.arrivals());
+	fixture.installed({});
+	CHECK(!fixture.library.arrivals());
+}
+
 ORBISLINK_TEST(a_job_that_had_ended_may_be_of_another_console)
 {
 	using State = Fixture::State;
@@ -285,6 +342,9 @@ ORBISLINK_TEST(a_job_that_had_ended_may_be_of_another_console)
 	fixture.connect();
 	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done) });
 	CHECK_EQ(fixture.stands("game.pkg"), std::string("/unknown"));
+	// Nor may it be told together with another of its title: they may be from any day.
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Done), fixture.job("t0", "game.pkg", State::Failed) });
+	CHECK(fixture.library.orderOf("t0") != fixture.library.orderOf("t1"));
 	fixture.library.setJobs({ fixture.job("t2", "game.pkg") });
 	fixture.library.setConsole({ "11111111", "ps4", true });
 	fixture.library.setJobs({ fixture.job("t2", "game.pkg", State::Done) });

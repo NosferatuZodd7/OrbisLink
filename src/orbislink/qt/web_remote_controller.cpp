@@ -113,17 +113,22 @@ struct Received
 	std::map<std::string, std::pair<int64_t, library::InstallPackage>> packages; // by upload: its size then, and what it says
 };
 
-// The console's folders, remembering which could not be listed.
+// The console's folders, remembering which could not be listed; nothing more is
+// asked of one that stopped answering.
 class WatchedSource : public library::FtpSource
 {
 public:
 	using library::FtpSource::FtpSource;
 	bool list(const std::string &dir, std::vector<library::ShelfEntry> *entries, std::string *error) override
 	{
-		const bool done = library::FtpSource::list(dir, entries, error);
+		const bool done = !lost() && library::FtpSource::list(dir, entries, error);
 		if(!done)
 			failed.insert(dir);
 		return done;
+	}
+	bool read(const std::string &path, int64_t offset, size_t length, std::vector<uint8_t> *bytes) override
+	{
+		return !lost() && library::FtpSource::read(path, offset, length, bytes);
 	}
 	std::set<std::string> failed;
 };
@@ -154,11 +159,8 @@ WebRemoteController::WebRemoteController(AppController *app, GamesController *ga
 	const QPointer<GamesController> converter(games_);
 	backend.queueAction = [this, target, converter](const std::string &action, const std::vector<std::string> &ids,
 							  std::string *error) {
-		std::vector<std::string> jobs, conversions;
-		for(const std::string &id : ids)
-			(id.rfind(kConversion, 0) == 0 ? conversions : jobs)
-				.push_back(id.rfind(kConversion, 0) == 0 ? id.substr(std::string(kConversion).size()) : id);
-		if(action == "retry" && !jobs.empty())
+		std::vector<std::string> jobs = ids, conversions;
+		if(action == "retry")
 		{
 			// What installs keeps the rules; a copy that failed is only made again.
 			std::vector<std::string> installs, copies;
@@ -169,10 +171,15 @@ WebRemoteController::WebRemoteController(AppController *app, GamesController *ga
 			}
 			jobs = shared_->library.retry(installs, error);
 			jobs.insert(jobs.end(), copies.begin(), copies.end());
-			if(jobs.empty() && conversions.empty())
+			if(jobs.empty())
 				return false;
 			error->clear();
 		}
+		const auto converted = std::stable_partition(jobs.begin(), jobs.end(),
+			[](const std::string &id) { return id.rfind(kConversion, 0) != 0; });
+		for(auto id = converted; id != jobs.end(); ++id)
+			conversions.push_back(id->substr(std::string(kConversion).size()));
+		jobs.erase(converted, jobs.end());
 		const QString name = QString::fromStdString(action);
 		return QMetaObject::invokeMethod(target.data(), [target, converter, name, jobs, conversions]() {
 			if(!target)
@@ -182,7 +189,11 @@ WebRemoteController::WebRemoteController(AppController *app, GamesController *ga
 			else if(name == QLatin1String("resume"))
 				target->resumeQueue();
 			else if(name == QLatin1String("clear"))
+			{
 				target->clearFinishedTasks();
+				if(converter)
+					converter->clearFinishedConversions();
+			}
 			const bool cancel = name == QLatin1String("cancel");
 			for(const std::string &id : jobs)
 				cancel ? target->cancelTask(QString::fromStdString(id)) : target->retryTask(QString::fromStdString(id));
@@ -311,6 +322,7 @@ WebRemoteController::WebRemoteController(AppController *app, GamesController *ga
 		return Answer { Answer::Result::Accepted, "", "", static_cast<int>(order.goes.size()) };
 	};
 	server_.setBackend(backend);
+	readWaitMs_ = kArrivalsMs;
 	worker_ = std::thread([this]() { work(); });
 
 	snapshotTimer_.setInterval(500);
@@ -324,7 +336,10 @@ WebRemoteController::WebRemoteController(AppController *app, GamesController *ga
 			restart();
 	});
 	// Something may have been taken off the console, by whoever in this app.
-	const auto changed = [this]() { readSoon_ = true; };
+	const auto changed = [this]() {
+		readSoon_ = true;
+		readWaitMs_ = kArrivalsMs;
+	};
 	connect(app_, &AppController::jobFinished, this, changed);
 	connect(app_, &AppController::consoleJobEnded, this, changed);
 	connect(library_, &LibraryController::finished, this, changed);
@@ -350,7 +365,7 @@ void WebRemoteController::stopReading()
 	std::lock_guard<std::mutex> lock(workMutex_);
 	cancelRead_.store(true);
 	if(readClient_)
-		readClient_->cancel();
+		readClient_->stop();
 }
 
 // What the console has, whole or not at all: a list cut short would pass for a
@@ -366,7 +381,7 @@ std::shared_ptr<const std::vector<library::InstalledTitle>> WebRemoteController:
 		if(source.failed.count("/user/" + std::string(name))
 			&& std::any_of(user.begin(), user.end(), [name](const FtpEntry &entry) { return entry.name == name; }))
 			return nullptr;
-	if(cancelRead_.load())
+	if(source.lost() || cancelRead_.load())
 		return nullptr;
 	if(!ftp.freeSpace("/user/app", freeBytes))
 		*freeBytes = -1;
@@ -378,7 +393,6 @@ void WebRemoteController::work()
 	for(;;)
 	{
 		bool scan = false, read = false;
-		std::vector<std::string> folders;
 		std::string console;
 		std::unique_ptr<FtpClient> ftp;
 		{
@@ -387,7 +401,8 @@ void WebRemoteController::work()
 			if(ending_)
 				return;
 			scan = std::exchange(scan_, false);
-			folders = scanFolders_;
+			if(scan)
+				cancelScan_.store(false);
 			read = std::exchange(read_, false);
 			console = readConsole_;
 			if(read)
@@ -406,20 +421,19 @@ void WebRemoteController::work()
 				readClient_ = nullptr;
 			}
 			const bool stopped = cancelRead_.load();
-			if(!stopped)
+			// One that failed says nothing: what was read before stands.
+			if(!stopped && titles)
 				shared_->library.setInstalled(console, titles, freeBytes);
 			// This thread is waited for before the object goes.
-			QMetaObject::invokeMethod(this, [this, stopped]() {
+			QMetaObject::invokeMethod(this, [this, stopped, failed = !titles]() {
 				reading_ = false;
+				readSoon_ = readSoon_ || failed;
 				if(stopped)
 					readAge_.invalidate(); // once more, when it is not in the way
 			}, Qt::QueuedConnection);
 		}
 		if(scan)
-		{
-			shared_->folders.setFolders(folders);
 			shared_->folders.scan(&cancelScan_);
-		}
 		shared_->library.refresh();
 	}
 }
@@ -436,6 +450,7 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 	{
 		console_ = console.id;
 		readAge_.invalidate();
+		readWaitMs_ = kArrivalsMs;
 		stopReading(); // it is of the other one
 	}
 	consoleOn_ = console.on;
@@ -469,18 +484,18 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 	{
 		const QVariantMap one = entry.toMap();
 		const QString state = one.value(QStringLiteral("state")).toString();
-		if(!one.value(QStringLiteral("install")).toBool()
-			|| (state != QLatin1String("waiting") && state != QLatin1String("converting")))
+		if(!one.value(QStringLiteral("install")).toBool() || state == QLatin1String("done")) // its package goes on by itself
 			continue;
 		Job job;
+		job.state = ended(state) ? Job::State::Failed : Job::State::Open;
 		job.id = kConversion + one.value(QStringLiteral("id")).toString().toStdString();
 		job.package.kind = "disc";
 		job.package.titleId = one.value(QStringLiteral("serial")).toString().remove(QLatin1Char('-')).toStdString();
 		job.package.title = one.value(QStringLiteral("title")).toString().toStdString();
 		job.package.size = static_cast<int64_t>(one.value(QStringLiteral("size")).toDouble());
+		installs.insert(job.id);
 		jobs.push_back(std::move(job));
 	}
-	shared_->library.setJobs(jobs);
 	{
 		std::lock_guard<std::mutex> lock(snapshotMutex_);
 		installs_ = std::move(installs);
@@ -493,13 +508,21 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 	const bool looking = server_.running() && monotonicMillis() - askedAtMs_.load() < kLookingMs && askedAtMs_.load() > 0;
 	const bool opened = looking && !looking_;
 	looking_ = looking;
-	if(!looking)
+	shared_->library.setJobs(jobs, looking && !inTheWay);
+	const bool changed = settings.webSharedFolders != sharedFolders_;
+	if(changed)
+	{
+		// At once, whoever is looking: what is no longer chosen is no longer given.
+		sharedFolders_ = settings.webSharedFolders;
+		shared_->folders.setFolders(sharedFolders_);
+		cancelScan_.store(true); // of the others
+	}
+	if(!looking && !changed)
 		return;
-	const bool scan = opened || settings.webSharedFolders != sharedFolders_ || !scanAge_.isValid()
-		|| scanAge_.elapsed() > kScanAgainMs;
-	const bool read = !reading_ && !inTheWay && !console.id.empty() && app_->canUseFtp()
+	const bool scan = opened || changed || !scanAge_.isValid() || scanAge_.elapsed() > kScanAgainMs;
+	const bool read = looking && !reading_ && !inTheWay && !console.id.empty() && app_->canUseFtp()
 		&& (!readAge_.isValid() || readAge_.elapsed() > kReadAgainMs
-			|| ((readSoon_ || shared_->library.arrivals()) && readAge_.elapsed() > kArrivalsMs));
+			|| ((readSoon_ || shared_->library.arrivals()) && readAge_.elapsed() > readWaitMs_));
 	if(!scan && !read)
 		return;
 	{
@@ -507,7 +530,6 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 		if(scan)
 		{
 			scan_ = true;
-			scanFolders_ = settings.webSharedFolders;
 		}
 		if(read)
 		{
@@ -520,14 +542,13 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 	}
 	workWake_.notify_all();
 	if(scan)
-	{
-		sharedFolders_ = settings.webSharedFolders;
 		scanAge_.start();
-	}
 	if(read)
 	{
 		reading_ = true;
 		readSoon_ = false;
+		// Longer each time it does not settle what is waited for.
+		readWaitMs_ = std::min(readWaitMs_ * 2, kReadAgainMs);
 		readAge_.start();
 	}
 }
@@ -784,15 +805,16 @@ void WebRemoteController::refreshSnapshot()
 		const QVariantMap one = entry.toMap();
 		const QString state = one.value(QStringLiteral("state")).toString();
 		const bool converting = state == QLatin1String("converting");
-		if(!converting && state != QLatin1String("waiting"))
+		if(state == QLatin1String("done"))
 			continue;
+		const bool stopped = ended(state);
 		const std::string id = kConversion + one.value(QStringLiteral("id")).toString().toStdString();
 		Json task = Json::makeObject();
 		task.set("id", Json::fromString(id));
 		task.set("title", fromString(one.value(QStringLiteral("title")).toString()));
 		task.set("titleId", fromString(one.value(QStringLiteral("serial")).toString().remove(QLatin1Char('-'))));
 		task.set("kind", fromString(one.value(QStringLiteral("platform")).toString()));
-		task.set("state", Json::fromString(converting ? "converting" : "pending"));
+		task.set("state", converting ? Json::fromString("converting") : stopped ? fromString(state) : Json::fromString("pending"));
 		task.set("percent", Json::fromDouble(one.value(QStringLiteral("percent")).toDouble()));
 		task.set("speedText", fromString(one.value(QStringLiteral("speedText")).toString()));
 		task.set("bytes", Json::fromInt(static_cast<int64_t>(one.value(QStringLiteral("size")).toDouble())));
@@ -802,7 +824,14 @@ void WebRemoteController::refreshSnapshot()
 		const std::string order = shared_->library.orderOf(id);
 		if(!order.empty())
 			task.set("order", Json::fromString(order));
-		active.push(task);
+		if(stopped)
+		{
+			task.set("message", fromString(one.value(QStringLiteral("message")).toString()));
+			// One that needs its password is tried again in the window, where it is asked.
+			task.set("again", Json::fromBool(!one.value(QStringLiteral("needsPassword")).toBool()
+				&& (order.empty() || shared_->library.again(id))));
+		}
+		(stopped ? history : active).push(task);
 	}
 	value.set("queue", active);
 	value.set("history", history);

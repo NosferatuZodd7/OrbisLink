@@ -89,7 +89,7 @@
 	}
 	root.makeSim = function (now) {
 		let t0 = now(), scene = 'busy', paired = false, wrong = 0, seq = 0;
-		let queue = [], history = [], uploads = [];
+		let queue = [], history = [], uploads = [], can = ['library'];
 		const GB = 1073741824, MB = 1048576;
 		// The console the page shows, those on pause, what others did that was cleared, what was installed since, and discs converted before.
 		let unitId = 'c1', held = new Set(), cleared = false, there = new Set(), used = {}, converted = new Set();
@@ -178,6 +178,7 @@
 				consoles: /^login|none/.test(scene) ? [] : UNITS.map((one) => ({ ...one, on: isOn(one), free: room(one), paused: held.has(one.id) })), canUseFtp: on, queuePaused: false, pauseReason: held.size ? 'Paused from this phone' : '', waitingForInstaller: false, uploadDirectory: '/data/pkg/', statusMessage: '', queue: queue.map(row), history: history.map(row) },
 				server: { kind: /^tv/.test(scene) ? 'tv' : 'pc' }, captures: { allowed: !/caps?-off/.test(scene), device: 'Telemóvel da sala', rev: 1 }, others: OTHERS[scene] && { ...OTHERS[scene](), jobs: OTHERS[scene]().jobs.filter((job) => !cleared || ['running', 'silent'].includes(job.state)) },
 				library: { folders: /empty/.test(scene) ? 0 : 2, rev: { pc: [...there, ...queue.map((t) => t.console + t.key)].join(), console: [...there, ...queue.map((t) => t.console + t.key)].join() }, emulator: !/first|fetching/.test(scene), counts: { pc: list('pc', scene, here().type === 'ps5').length, console: list('console', scene, here().type === 'ps5').length } },
+				can,
 				uploads: uploads.map((u) => ({ ...wire(mark(u)), bytes: u.bytes })), maxUploadBytes: 64 * GB, expiresIn: 3600 };
 		}
 		// -> { status, data }
@@ -254,6 +255,6 @@
 			return { status: 404, data: { error: 'not found' } };
 		}
 		set('busy');
-		return { set, api, scene: () => scene, fail: (id, message) => { const x = queue.find((one) => one.id === id); if (x) end(x, 'error', message); } };
+		return { set, api, lets: (what) => { can = what; }, scene: () => scene, fail: (id, message) => { const x = queue.find((one) => one.id === id); if (x) end(x, 'error', message); } };
 	};
 })(typeof window === 'undefined' ? globalThis : window);
