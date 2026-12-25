@@ -82,6 +82,11 @@ public:
 			*error = result.message;
 		return result.ok;
 	}
+	bool isThere(const std::string &path) override
+	{
+		int64_t size = -1;
+		return ftp_.remoteSize(path, &size).ok && size >= 0;
+	}
 
 private:
 	FtpClient &ftp_;
@@ -685,13 +690,6 @@ void SavesController::run(const QString &what, Job job, bool quiet)
 		{
 			list = vault.vaultSaves();
 		}
-		// Told, as it changed something on the console.
-		QStringList back;
-		for(const std::string &name : vault.putBackAlone())
-			back << QString::fromStdString(name);
-		if(!back.isEmpty())
-			message += (message.isEmpty() ? QString() : QStringLiteral(" "))
-				+ tr("Back in its place on the console: %1. An earlier send had stopped half way.").arg(back.join(QStringLiteral(", ")));
 		publish(list, vault, look && scanError.empty() ? &remote : nullptr);
 		{
 			std::lock_guard<std::mutex> lock(mutex_);

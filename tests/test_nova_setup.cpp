@@ -1094,6 +1094,24 @@ ORBISLINK_TEST(remove_nova_needs_confirmation_then_forgets_everything)
 	CHECK(!setup.paired());
 }
 
+// What says that nothing was changed yet is true: the settings that cannot be read are found out before anything is deleted.
+ORBISLINK_TEST(remove_nova_deletes_nothing_when_the_settings_cannot_be_read)
+{
+	Setup setup;
+	setup.console.files = { { kNovaConfigPath, "{}" }, { kNovaDevicesPath, "[]" } };
+	NovaSetupDeps deps = setup.deps();
+	for(const bool exists : { false, true })
+	{
+		deps.files.read = [exists](const std::string &, std::string *, bool *there, std::string *why) {
+			*there = exists;
+			*why = "451";
+			return false;
+		};
+		CHECK(removeNova(setup.target, true, deps).error == (exists ? NovaSetupError::Files : NovaSetupError::JailbreakInactive));
+		CHECK_EQ(setup.console.files.count(kNovaDevicesPath), size_t(1));
+	}
+}
+
 // What the person had set, and what turning the LAN access off makes of it (the write every one of these does).
 const std::string kMine = "{\"schema_version\": 2, \"bridge\": {\"lan_enabled\": true, \"port\": 7711}, \"mine\": 1}";
 const nlohmann::json kMineLanOff = nlohmann::json::parse(R"({"schema_version":2,"bridge":{"lan_enabled":false,"port":7711},"mine":1})");

@@ -758,7 +758,7 @@ ORBISLINK_TEST(a_list_that_could_not_be_read_is_not_written)
 	CHECK_EQ(rig.server.count("STOR"), written);
 }
 
-ORBISLINK_TEST(a_list_is_never_written_in_place_and_one_left_aside_is_read)
+ORBISLINK_TEST(a_list_is_never_written_in_place_and_one_left_aside_stops_it)
 {
 	Rig rig(false);
 	const std::string list = "/data/ps5_autoloader/autoload.txt";
@@ -779,11 +779,15 @@ ORBISLINK_TEST(a_list_is_never_written_in_place_and_one_left_aside_is_read)
 	CHECK(endsWith(into, "autoload.txt.orbislink-" + installationId() + "-new"));
 	CHECK_EQ(rig.server.file(list), std::string("first.elf\nnew.elf\n"));
 
-	// The app stopped with the list moved aside: its lines are not lost.
-	CHECK(rig.ftp->rename(list, list + ".orbislink-" + installationId() + "-old").ok);
+	// The app stopped with the list moved aside, or the person deleted it: only the person knows, and its lines are not lost.
+	const std::string aside = list + ".orbislink-" + installationId() + "-old";
+	CHECK(rig.ftp->rename(list, aside).ok);
+	CHECK(!add());
+	CHECK_EQ(rig.server.file(aside), std::string("first.elf\nnew.elf\n"));
+	CHECK_EQ(rig.server.under("/data/ps5_autoloader").size(), static_cast<size_t>(1));
+	CHECK(rig.ftp->rename(aside, list).ok);
 	CHECK(add());
 	CHECK_EQ(rig.server.file(list), std::string("first.elf\nnew.elf\nnew.elf\n"));
-	CHECK_EQ(rig.server.under("/data/ps5_autoloader").size(), static_cast<size_t>(1));
 }
 
 TEST_MAIN()

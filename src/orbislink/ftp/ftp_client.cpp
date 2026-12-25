@@ -1143,6 +1143,11 @@ std::string parentFolder(const std::string &path)
 	return path.substr(0, std::max<size_t>(path.find_last_of('/'), 1));
 }
 
+std::string asideOf(const std::string &path, int number)
+{
+	return path + ".orbislink-" + installationId() + (number > 1 ? "-" + std::to_string(number) : "") + "-old";
+}
+
 bool listed(const std::vector<FtpEntry> &entries, const std::string &path)
 {
 	return std::any_of(entries.begin(), entries.end(), [&](const FtpEntry &entry) { return entry.path == path; });
@@ -1178,11 +1183,14 @@ FtpResult FtpClient::readText(const std::string &remotePath, std::string *text)
 	if(result.final && isMissing(path))
 	{
 		std::vector<FtpEntry> beside;
-		list(parentFolder(path), &beside);
+		if(const FtpResult looked = list(parentFolder(path), &beside); !looked.ok && !isMissing(parentFolder(path)))
+			return looked;
+		const int last = lastAside(beside, path);
 		for(const FtpEntry &entry : beside)
-			if(startsWith(entry.path, path + ".orbislink-") && endsWith(entry.path, "-old"))
-				return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "The file is missing: a change that was cut, "
-					"perhaps by another device, left it aside. Give it its name back in Files first. It is in")) + ": " + entry.path);
+			if(startsWith(entry.path, path + ".orbislink-") && endsWith(entry.path, "-old") && (!last || entry.path == asideOf(path, last)))
+				return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "The file is missing, and a copy of it was left "
+					"aside, perhaps by a change that was cut. In Files, give that copy the file's name, or delete it to begin "
+					"without one. It is in")) + ": " + entry.path);
 		return FtpResult::success();
 	}
 	if(result.ok && bytes.size() >= kMost)
@@ -1196,7 +1204,6 @@ FtpResult FtpClient::editText(const std::string &remotePath,
 	const std::function<std::string(const std::string &)> &change)
 {
 	std::string text;
-	putBackAside(remotePath); // or a list left aside would read as empty
 	FtpResult result = readText(remotePath, &text);
 	if(!result.ok)
 		return result;
@@ -1492,15 +1499,6 @@ FtpResult FtpClient::moveThere(const std::string &fromPath, const std::string &t
 	return !looked.ok ? looked : listed(entries, to) ? FtpResult::success() : moved;
 }
 
-namespace {
-
-std::string asideOf(const std::string &path, int number)
-{
-	return path + ".orbislink-" + installationId() + (number > 1 ? "-" + std::to_string(number) : "") + "-old";
-}
-
-} // namespace
-
 int lastAside(const std::vector<FtpEntry> &entries, const std::string &path)
 {
 	int last = 0;
@@ -1526,6 +1524,10 @@ FtpResult FtpClient::renameOver(const std::string &fromPath, const std::string &
 	std::vector<FtpEntry> entries;
 	if(!list(folder, &entries).ok || !listed(entries, to))
 		return put;
+	for(const FtpEntry &entry : entries)
+		if(entry.path == to && entry.isDirectory)
+			return FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "There is a folder with that name on the console: nothing "
+				"was put in its place."));
 	const std::string aside = asideOf(to, lastAside(entries, to) + 1);
 	if(const FtpResult away = moveThere(to, aside); !away.ok)
 		return away.final ? put : FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "The connection was lost "
@@ -1535,32 +1537,24 @@ FtpResult FtpClient::renameOver(const std::string &fromPath, const std::string &
 		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "The new file did not take the old one's "
 			"place, and the old one could not go back to it. It is in")) + ": " + aside);
 	entries.clear();
-	if(put.ok && list(folder, &entries).ok && listed(entries, to))
-		removeFile(aside);
+	if(!put.ok || !list(folder, &entries).ok)
+		return put;
+	if(!listed(entries, to))
+		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "The console says that the new file took the old one's "
+			"place, but it is not there. The old one is in")) + ": " + aside);
+	removeFile(aside);
 	return put;
 }
 
 FtpResult FtpClient::replaceFile(const std::string &localPath, const std::string &remotePath)
 {
 	const std::string path = normalizeRemotePath(remotePath), part = path + ".orbislink-" + installationId() + "-new";
-	putBackAside(path);
 	FtpResult put = upload(localPath, part);
 	if(put.ok)
 		put = renameOver(part, path);
 	if(!put.ok)
 		removeFile(part);
 	return put;
-}
-
-bool FtpClient::putBackAside(const std::string &path)
-{
-	const std::string to = normalizeRemotePath(path);
-	std::vector<FtpEntry> entries;
-	// Asked first whether it is there: a rename may go over it.
-	if(!isMissing(to) || !list(parentFolder(to), &entries).ok)
-		return false;
-	const int last = lastAside(entries, to);
-	return last && rename(asideOf(to, last), to).ok;
 }
 
 FtpResult FtpClient::setPermissions(const std::string &remotePath, const std::string &mode)

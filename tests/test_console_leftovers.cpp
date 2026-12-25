@@ -121,6 +121,37 @@ ORBISLINK_TEST(each_leftover_says_whose_it_is_and_how_much)
 	CHECK(meanwhile.count(kStaging + "0a1b2c3d/bbbbbbbbbbbbbbb1"));
 }
 
+// A folder with another drive mounted on it takes no rename: what was cut there is beside its place, and may be a whole game.
+ORBISLINK_TEST(what_was_left_beside_its_place_is_listed_too)
+{
+	Rig rig;
+	rig.server.makeFolder("/data/pkg");
+	rig.server.mountOn("/data/pkg");
+	const std::string mine = ".orbislink-" + installationId() + "-";
+	rig.put("/data/pkg/Jogo.pkg", "theirs");
+	rig.put("/data/pkg/Jogo.pkg" + mine + "aaaaaaaaaaaaaaa1-new", "12345");
+	rig.put("/data/pkg/Outro.pkg" + mine + "aaaaaaaaaaaaaaa3-new", "1");
+	rig.put("/data/pkg/Jogo 2.pkg.orbislink-0a1b2c3d-bbbbbbbbbbbbbbb1-new", "123");
+	rig.put("/data/pkg/x.elf" + mine + "new", "1"); // a small file, on its way there right now
+	rig.put("/data/pkg/x.elf" + mine + "old", "1");
+	rig.task("aaaaaaaaaaaaaaa1", TaskState::Error);
+	rig.task("aaaaaaaaaaaaaaa3", TaskState::Sending);
+	CHECK(rig.find().empty());
+	rig.work.besides = { "/data/pkg", "/data/pkg", "/data/gone" };
+	const auto found = rig.find();
+	CHECK_EQ(found.size(), size_t(2));
+	const ConsoleLeftover &own = found.at("/data/pkg/Jogo.pkg" + mine + "aaaaaaaaaaaaaaa1-new");
+	CHECK(own.kind == Kind::Mine && own.name == "Jogo.pkg" && own.size == 5 && !own.folder);
+	CHECK(found.at("/data/pkg/Jogo 2.pkg.orbislink-0a1b2c3d-bbbbbbbbbbbbbbb1-new").kind == Kind::Other);
+	LeftoverBusy busy;
+	CHECK(removeLeftover(*rig.ftp, rig.work, own, &busy).ok && !rig.server.hasFile(own.path));
+	ConsoleLeftover active = own;
+	active.path = "/data/pkg/Outro.pkg" + mine + "aaaaaaaaaaaaaaa3-new";
+	active.size = 1;
+	CHECK(!removeLeftover(*rig.ftp, rig.work, active, &busy).ok && busy == LeftoverBusy::ThisApp);
+	CHECK_EQ(rig.server.under("/data/pkg").size(), size_t(5));
+}
+
 ORBISLINK_TEST(only_that_one_is_deleted_and_never_one_in_use)
 {
 	Rig rig;

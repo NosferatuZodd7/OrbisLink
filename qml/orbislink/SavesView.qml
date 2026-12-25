@@ -1725,7 +1725,7 @@ Item {
             return
         saves.asideAsked(file.path)
         asideConfirm.payload = file.path
-        asideConfirm.body = qsTr("«%1» is missing, and another device left it aside (%2, %3). Put it back?")
+        asideConfirm.body = qsTr("«%1» is missing, and a copy of it was left aside (%2, %3). Put it back?")
             .arg(file.name).arg(file.size).arg(file.date)
         asideConfirm.open()
     }

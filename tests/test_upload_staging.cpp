@@ -429,6 +429,15 @@ ORBISLINK_TEST(a_list_left_aside_is_never_taken_for_empty_nor_deleted)
 	CHECK(!rig.ftp->editText(path, add).ok);
 	CHECK(!rig.server.hasFile(path));
 	CHECK_EQ(rig.server.file(theirs), std::string("a.elf\nb.elf\n"));
+	// Whatever listing fails meanwhile, it is not taken for empty.
+	for(int refused = 1; refused < 5; ++refused)
+	{
+		std::atomic<int> lists { 0 };
+		test::FakeFtpServer::Faults busy;
+		busy.instead = [&](const std::string &line) { return std::string(line.rfind("LIST", 0) == 0 && ++lists == refused ? "451 busy" : ""); };
+		rig.server.setFaults(busy);
+		CHECK(!rig.ftp->editText(path, add).ok && !rig.server.hasFile(path));
+	}
 
 	// This app's own, with a list there that something else wrote since.
 	test::FakeFtpServer::Faults faults;
@@ -441,12 +450,47 @@ ORBISLINK_TEST(a_list_left_aside_is_never_taken_for_empty_nor_deleted)
 	CHECK_EQ(rig.server.file(mine), std::string("a.elf\n"));
 	CHECK_EQ(rig.server.under("/data/etaHEN").size(), static_cast<size_t>(3));
 
-	// Stopped between the two renames with that one still there: the newest goes back, never the one of an earlier time.
+	// Stopped between the two renames, or deleted by the person: the newest is named, and nothing goes back by itself.
 	const std::string newest = path + ".orbislink-" + installationId() + "-2-old";
 	CHECK(rig.ftp->rename(path, newest).ok);
-	CHECK(rig.ftp->editText(path, add).ok);
-	CHECK_EQ(rig.server.file(path), std::string("x.elf\nc.elf\nc.elf\n"));
-	CHECK_EQ(rig.server.file(mine), std::string("a.elf\n"));
+	const FtpResult edited = rig.ftp->editText(path, add);
+	CHECK(!edited.ok && edited.message.find(newest) != std::string::npos);
+	CHECK(!rig.server.hasFile(path) && rig.server.file(mine) == "a.elf\n" && rig.server.file(newest) == "x.elf\nc.elf\n");
+}
+
+// A file never takes the place of a folder of its name, however it is sent.
+ORBISLINK_TEST(a_folder_is_never_replaced_by_a_file)
+{
+	Rig rig;
+	for(const std::string folder : { "/data/mods/full", "/data/mods/empty" })
+		rig.server.makeFolder(folder);
+	rig.server.putFile("/data/mods/full/mine.dat", "user data");
+	const std::vector<std::string> before = rig.server.under("/data/mods");
+	for(const std::string name : { "full", "empty" })
+	{
+		CHECK(rig.ended(rig.send(writeLocal(rig.local / name, "new"), "/data/mods", true)).state == TaskState::Error);
+		CHECK(!rig.ftp->replaceFile(writeLocal(rig.local / name, "new"), "/data/mods/" + name).ok);
+		CHECK(rig.server.hasFolder("/data/mods/" + name));
+	}
+	CHECK(rig.server.under("/data/mods") == before);
+}
+
+// Said to be in its place, and not there: not done, and where the old one is.
+ORBISLINK_TEST(a_replacement_that_is_not_there_is_not_done)
+{
+	Rig rig;
+	const std::string path = "/data/etaHEN/autoload.txt";
+	rig.server.makeFolder("/data/etaHEN");
+	rig.server.putFile(path, "current");
+	std::atomic<int> renames { 0 };
+	test::FakeFtpServer::Faults faults;
+	faults.noRenameOver = true;
+	faults.instead = [&](const std::string &line) { return std::string(line.rfind("RNTO", 0) == 0 && ++renames == 3 ? "250 done" : ""); };
+	rig.server.setFaults(faults);
+	const std::string aside = path + ".orbislink-" + installationId() + "-old";
+	const FtpResult put = rig.ftp->replaceFile(writeLocal(rig.local / "a", "new"), path);
+	CHECK(!put.ok && put.message.find(aside) != std::string::npos);
+	CHECK_EQ(rig.server.file(aside), std::string("current"));
 }
 
 // The connection goes at each command of a replacement, and the app stops
@@ -472,9 +516,6 @@ ORBISLINK_TEST(a_replacement_cut_anywhere_loses_nothing)
 
 			faults.instead = [&](const std::string &) { ++seen; return std::string(); };
 			rig.server.setFaults(faults);
-			const bool gone = !rig.server.hasFile(path);
-			CHECK_EQ(rig.ftp->putBackAside(path), gone);
-			CHECK(rig.server.hasFile(path));
 			seen = 0;
 			CHECK(rig.ftp->replaceFile(local, path).ok);
 			commands = std::max(commands, seen);

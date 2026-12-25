@@ -46,6 +46,27 @@ bool isJobFolder(const std::string &name) // the queue's, up to 1.4.5: 16 hex ch
 	return name.size() == 16 && isInstallationId(name.substr(0, 8)) && isInstallationId(name.substr(8));
 }
 
+// "<name>.orbislink-<installation>-<job>-new": a file on its way to that name, beside it.
+struct Beside
+{
+	std::string name;
+	std::string whose;
+	std::string job;
+};
+
+Beside besideFrom(const std::string &entry)
+{
+	const std::string mark = ".orbislink-", end = "-new";
+	const size_t at = entry.rfind(mark), id = at + mark.size();
+	if(at == std::string::npos || !endsWith(entry, end) || entry.size() < id + installationId().size() + 1 + end.size() + 1)
+		return {};
+	Beside one { entry.substr(0, at), entry.substr(id, installationId().size()), std::string() };
+	const size_t job = id + one.whose.size() + 1;
+	if(isInstallationId(one.whose) && entry[job - 1] == '-')
+		one.job = entry.substr(job, entry.size() - end.size() - job);
+	return one;
+}
+
 Job stateOf(const LeftoverWork &work, const std::string &folder)
 {
 	const Job job = work.job ? work.job(folder) : Job::Unknown;
@@ -88,6 +109,14 @@ public:
 			if(stopped_)
 				break;
 		}
+		for(const std::string &folder : std::set<std::string>(work_.besides.begin(), work_.besides.end()))
+		{
+			std::vector<FtpEntry> entries;
+			if(!stopped_ && ftp_.list(folder, &entries).ok) // the user's own folder: gone by now is no failure
+				for(const FtpEntry &entry : entries)
+					if(const Beside one = besideFrom(entry.name); !one.job.empty() && !entry.isDirectory)
+						job(one.whose == installationId(), one.job, entry, one.name);
+		}
 		return failure_;
 	}
 
@@ -122,14 +151,16 @@ private:
 			std::vector<FtpEntry> jobs;
 			if(!read(root + "/" + entry.name, &jobs))
 				continue;
-			for(const FtpEntry &job : jobs)
-			{
-				const bool mine = entry.name == installationId();
-				const Job state = mine ? stateOf(work_, job.name) : Job::Unknown;
-				if(state != Job::Active)
-					add(state == Job::Handed ? Kind::Handed : state == Job::Ended ? Kind::Mine : mine ? Kind::Forgotten : Kind::Other, job, "");
-			}
+			for(const FtpEntry &one : jobs)
+				job(entry.name == installationId(), one.name, one, "");
 		}
+	}
+
+	void job(bool mine, const std::string &id, const FtpEntry &entry, const std::string &name)
+	{
+		const Job state = mine ? stateOf(work_, id) : Job::Unknown;
+		if(state != Job::Active)
+			add(state == Job::Handed ? Kind::Handed : state == Job::Ended ? Kind::Mine : mine ? Kind::Forgotten : Kind::Other, entry, name);
 	}
 
 	void apps(const std::string &root, Kind kind)
@@ -213,12 +244,14 @@ FtpResult removeLeftover(FtpClient &ftp, const LeftoverWork &work, const Console
 	*busy = LeftoverBusy::No;
 	const std::string folder = one.path.substr(0, one.path.rfind('/')), name = one.path.substr(folder.size() + 1);
 	const bool mine = endsWith(folder, "/orbislink/staging/" + installationId());
+	const Beside beside = one.folder ? Beside() : besideFrom(name);
 	const bool kept = one.kind == Kind::Previous || one.kind == Kind::Only || one.kind == Kind::Removed;
 	const auto refuse = [busy](LeftoverBusy why) {
 		*busy = why;
 		return FtpResult::failure("in use");
 	};
-	if(kept ? work.store && work.store() : (mine || one.kind == Kind::OldNames) && stateOf(work, name) == Job::Active)
+	if(kept ? work.store && work.store() : !beside.job.empty() ? beside.whose == installationId() && stateOf(work, beside.job) == Job::Active
+			: (mine || one.kind == Kind::OldNames) && stateOf(work, name) == Job::Active)
 		return refuse(LeftoverBusy::ThisApp);
 	// Something still being written to is not what was listed any more.
 	std::vector<FtpEntry> entries;
@@ -232,8 +265,8 @@ FtpResult removeLeftover(FtpClient &ftp, const LeftoverWork &work, const Console
 			return measured;
 	if(!now || now->isDirectory != one.folder || size != one.size || (!one.folder && now->modified != one.modified))
 		return refuse(LeftoverBusy::Changed);
-	// Each has something in it, so that asking deletes nothing.
-	for(std::string at = folder; !endsWith(at, "/orbislink") && at.size() > 1; at.resize(at.rfind('/')))
+	// Each has something in it, so that asking deletes nothing. A folder of the user's is not asked: it is mounted, or a link by choice.
+	for(std::string at = folder; beside.job.empty() && !endsWith(at, "/orbislink") && at.size() > 1; at.resize(at.rfind('/')))
 		if(FtpResult why; ftp.askFolder(at, &why) != FtpClient::FolderIs::Full)
 			return why;
 	const FtpResult removed = removeOnConsole(ftp, one.path, one.folder);

@@ -28,10 +28,12 @@ public:
 	// first.
 	virtual bool rename(const std::string &from, const std::string &to, std::string *error) = 0;
 	virtual bool removeFile(const std::string &path, std::string *error) = 0;
+	// Asked of the file itself, not of its folder's listing.
+	virtual bool isThere(const std::string &path) = 0;
 };
 
-// The console's own file of a save, left aside by an app that stopped half way
-// through a restore, whose name nothing has now.
+// The console's own file of a save, left aside during a restore, whose name
+// nothing has now: the app stopped half way, or a person deleted the save.
 struct SaveAside
 {
 	std::string path;
@@ -242,10 +244,7 @@ public:
 	// The console's users, with their names and PSIDs (linked, else known
 	// from their saves): as the last scan found them.
 	const std::vector<ConsoleUser> &users() const { return users_; }
-	// The last scan's: the files of saves this installation had left aside and
-	// that are back in their place, by name, and those of a missing save that
-	// another left, which only a person puts back.
-	const std::vector<std::string> &putBackAlone() const { return putBack_; }
+	// The last scan's: the copies left aside of a save's missing files, which only a person puts back.
 	const std::vector<SaveAside> &asides() const { return asides_; }
 	// Such a file back to its name, while that is still free.
 	bool putBack(SaveRemote &remote, const std::string &aside, std::string *error);
@@ -361,7 +360,6 @@ private:
 	std::map<std::string, std::string> links_;
 	std::vector<std::string> usbDrives_;
 	std::vector<ConsoleUser> users_;
-	std::vector<std::string> putBack_;
 	std::vector<SaveAside> asides_;
 	// Game metadata the console was asked for and does not have (a game
 	// whose saves stayed after it was deleted): asked once, not per save.

@@ -725,7 +725,8 @@ NovaSetupResult removeNova(const NovaSetupTarget &target, bool confirmed, const 
 		return fail(NovaSetupError::NotConfirmed, "removing NOVA was not confirmed");
 	stage(deps, NovaSetupStage::Removing);
 	// Its question comes before anything is removed.
-	if(NovaSetupResult lan = setLan(deps, false, true); lan.error == NovaSetupError::SettingsDiffer)
+	if(NovaSetupResult lan = setLan(deps, false, true); lan.error == NovaSetupError::SettingsDiffer
+		|| lan.error == NovaSetupError::Files || lan.error == NovaSetupError::JailbreakInactive)
 		return lan;
 	std::string why;
 	if(!deps.files.remove || !deps.files.remove(kNovaDevicesPath, &why))

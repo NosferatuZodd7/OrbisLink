@@ -120,7 +120,8 @@ public:
 	FtpResult read(const std::string &remotePath, int64_t offset, size_t length, std::vector<uint8_t> *bytes);
 	// A small text file, whole. One the console says is not there reads as
 	// empty; any other failure to read it is a failure, never an empty file.
-	// So is one that is missing because a change cut halfway left it aside.
+	// So is one that is missing while a copy of it is left aside: perhaps a change
+	// was cut halfway, perhaps a person deleted it, and only a person knows.
 	FtpResult readText(const std::string &remotePath, std::string *text);
 	// Writes what `change` makes of that text, when it is something else, as
 	// replaceFile() does. Nothing is written when the text could not be read.
@@ -153,15 +154,13 @@ public:
 	// Gives `fromPath` the name `toPath`, over the file that has it. A server that
 	// does not rename over a file gets that one moved aside first
 	// (<name>.orbislink-<installation>-old): deleted once the new one is seen in
-	// its place, and put back when it cannot go there. One left aside before,
-	// with the file there too, is never touched: it may be all there is of it.
+	// its place, and put back when it cannot go there. One left aside before is
+	// never touched, not even with the file missing: a person may have deleted it.
+	// Never over a folder.
 	FtpResult renameOver(const std::string &fromPath, const std::string &toPath);
 	// Puts a small file on the console without ever writing into the one that is
 	// there: up as <name>.orbislink-<installation>-new, then renamed over it.
 	FtpResult replaceFile(const std::string &localPath, const std::string &remotePath);
-	// The app stopped between those renames, and `path` is only aside: it goes
-	// back to its name. editText() and replaceFile() ask it first.
-	bool putBackAside(const std::string &path);
 	// SITE CHMOD, once: a server without it says so at the first try. `mode`
 	// is octal, "777".
 	FtpResult setPermissions(const std::string &remotePath, const std::string &mode);

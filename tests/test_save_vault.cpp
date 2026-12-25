@@ -43,6 +43,8 @@ public:
 		{
 			FtpEntry item;
 			item.name = entry.path().filename().string();
+			if(!hidden.empty() && item.name == hidden)
+				continue;
 			item.path = dir + "/" + item.name;
 			item.isDirectory = entry.is_directory();
 			item.size = item.isDirectory ? 0 : static_cast<int64_t>(entry.file_size());
@@ -109,10 +111,15 @@ public:
 		}
 		return true;
 	}
+	bool isThere(const std::string &path) override { return fs::is_regular_file(at(path)); }
+	std::string hidden; // a name the listings leave out
+	bool refuseRemove = false;
 	bool refuseRenameOverExisting = false;
 	std::function<bool(const std::string &from, const std::string &to)> refuseRename;
 	bool removeFile(const std::string &path, std::string *error) override
 	{
+		if(refuseRemove)
+			return false;
 		std::error_code failure;
 		if(!fs::remove(at(path), failure))
 		{
@@ -1826,10 +1833,9 @@ ORBISLINK_TEST(a_save_left_aside_goes_back_and_is_never_deleted)
 	CHECK(byteAt(image, 0) == 'm' && byteAt(aside, 0) == 'c' && !fs::exists(second));
 }
 
-// Listing the console finds a save's file aside, its name free: this
-// installation's goes back at once; another's, or an earlier version's, only
-// when a person says so; and none while the name is taken.
-ORBISLINK_TEST(a_file_left_aside_is_put_back_by_its_own_app_or_by_a_person)
+// Listing the console finds a save's file aside, its name free: it is only
+// asked about, whoever left it, and not while the name is taken.
+ORBISLINK_TEST(a_file_left_aside_is_put_back_only_by_a_person)
 {
 	for(const std::string whose : { installationId() + "-old", std::string("0a1b2c3d-old"), std::string("old"), std::string("old2") })
 	{
@@ -1842,19 +1848,12 @@ ORBISLINK_TEST(a_file_left_aside_is_put_back_by_its_own_app_or_by_a_person)
 		const char was = byteAt(image, 0);
 		fs::copy_file(image, aside);
 		CHECK(find(vault.scan(console, &error), "SAVE0")->onConsole); // both: a leftover, left alone
-		CHECK(fs::exists(aside) && vault.asides().empty() && vault.putBackAlone().empty());
+		CHECK(fs::exists(aside) && vault.asides().empty());
 
 		fs::remove(image);
-		const std::vector<SaveInfo> found = vault.scan(console, &error);
-		const bool own = whose == installationId() + "-old";
-		CHECK_EQ(fs::exists(image), own);
-		CHECK_EQ(vault.putBackAlone().size(), static_cast<size_t>(own));
-		CHECK_EQ(vault.asides().size(), static_cast<size_t>(!own));
-		if(own)
-		{
-			CHECK(find(found, "SAVE0") && find(found, "SAVE0")->onConsole);
-			continue;
-		}
+		vault.scan(console, &error);
+		CHECK(!fs::exists(image));
+		CHECK_EQ(vault.asides().size(), size_t(1));
 		const SaveAside asked = vault.asides()[0];
 		CHECK_EQ(asked.name, std::string("sdimg_SAVE0"));
 		CHECK(asked.size > 0 && !asked.modified.empty());
@@ -1868,6 +1867,147 @@ ORBISLINK_TEST(a_file_left_aside_is_put_back_by_its_own_app_or_by_a_person)
 		CHECK(byteAt(image, 0) == was && !fs::exists(aside));
 		CHECK(!vault.putBack(console, (folder / "SAVE0.bin").string(), &error));
 	}
+}
+
+// The image and the key are one save: whatever a restore was stopped at, or refused, what comes back is of one of them.
+ORBISLINK_TEST(a_saves_image_and_key_go_back_together)
+{
+	enum class How { Refused, Asked, AnotherTry };
+	for(const How how : { How::Refused, How::Asked, How::AnotherTry })
+	{
+		Fixture f;
+		TestConsole console(f.consoleRoot);
+		SaveVault vault((f.base / "vault").string());
+		std::string error;
+		const std::vector<SaveInfo> scanned = vault.scan(console, &error);
+		const SaveInfo first = *find(scanned, "SAVE0");
+		SaveInfo save = first;
+		CHECK(vault.backup(console, save, &error));
+		const fs::path folder = f.home / "savedata/CUSA00001", image = folder / "sdimg_SAVE0", key = folder / "SAVE0.bin";
+		writeBytes(image, 5000, 'c');
+		writeBytes(key, 96, 'q');
+		writeBytes(folder / mine("-old-sdimg_SAVE0"), 5000, 'z'); // of an earlier time, and nobody's to delete
+		console.refuseRenameOverExisting = true;
+		struct Closed {};
+		console.refuseRename = [&](const std::string &from, const std::string &) -> bool {
+			if(!endsWithText(from, "-part-SAVE0.bin"))
+				return false;
+			if(how != How::Refused && !fs::exists(key))
+				throw Closed();
+			return true;
+		};
+		bool restored = false, closed = false;
+		try
+		{
+			restored = vault.restore(console, save, std::string(), &error);
+		}
+		catch(const Closed &)
+		{
+			closed = true;
+		}
+		CHECK(!restored && closed == (how != How::Refused));
+		console.refuseRename = nullptr;
+		if(how == How::Asked)
+		{
+			vault.scan(console, &error);
+			CHECK(!fs::exists(key));
+			CHECK_EQ(vault.asides().size(), size_t(1));
+			CHECK(vault.putBack(console, vault.asides()[0].path, &error));
+		}
+		if(how == How::AnotherTry)
+		{
+			console.cutUploads = true;
+			CHECK(!vault.restore(console, save, std::string(), &error));
+			console.cutUploads = false;
+		}
+		CHECK_EQ(byteAt(image, 0), 'c');
+		CHECK_EQ(byteAt(key, 0), 'q');
+		CHECK_EQ(byteAt(folder / mine("-old-sdimg_SAVE0"), 0), 'z');
+		CHECK(vault.restore(console, save, std::string(), &error));
+		CHECK_EQ(byteAt(image, 0), 'x');
+		CHECK_EQ(byteAt(key, 0), 'k');
+	}
+}
+
+// A rename that was done and whose answer was lost is done: its pair does not go back alone.
+ORBISLINK_TEST(a_saves_file_whose_answer_was_lost_is_in_its_place)
+{
+	for(const bool over : { false, true })
+	{
+		Fixture f;
+		TestConsole console(f.consoleRoot);
+		SaveVault vault((f.base / "vault").string());
+		std::string error;
+		const std::vector<SaveInfo> scanned = vault.scan(console, &error);
+		SaveInfo save = *find(scanned, "SAVE0");
+		CHECK(vault.backup(console, save, &error));
+		const fs::path folder = f.home / "savedata/CUSA00001", image = folder / "sdimg_SAVE0", key = folder / "SAVE0.bin";
+		writeBytes(image, 5000, 'c');
+		writeBytes(key, 96, 'q');
+		console.refuseRenameOverExisting = !over;
+		console.refuseRename = [&](const std::string &from, const std::string &to) {
+			if(!endsWithText(from, "-part-SAVE0.bin") || (!over && fs::exists(key)))
+				return false;
+			std::error_code gone;
+			fs::rename(console.at(from), console.at(to), gone);
+			return true;
+		};
+		CHECK(vault.restore(console, save, std::string(), &error));
+		CHECK(byteAt(image, 0) == 'x' && byteAt(key, 0) == 'k');
+		for(const auto &entry : fs::directory_iterator(folder))
+			CHECK(entry.path().filename().string().find(".orbislink-") == std::string::npos);
+	}
+}
+
+// The old copies could not be deleted, and the person deletes the save: looking at the console does not bring it back.
+ORBISLINK_TEST(a_deleted_save_stays_deleted_until_the_person_says_otherwise)
+{
+	Fixture f;
+	TestConsole console(f.consoleRoot);
+	SaveVault vault((f.base / "vault").string());
+	std::string error;
+	const std::vector<SaveInfo> scanned = vault.scan(console, &error);
+	SaveInfo save = *find(scanned, "SAVE0");
+	CHECK(vault.backup(console, save, &error));
+	const fs::path folder = f.home / "savedata/CUSA00001", image = folder / "sdimg_SAVE0", key = folder / "SAVE0.bin";
+	writeBytes(image, 5000, 'c');
+	writeBytes(key, 96, 'q');
+	console.refuseRenameOverExisting = console.refuseRemove = true;
+	CHECK(vault.restore(console, save, std::string(), &error));
+	console.refuseRemove = false;
+	fs::remove(image);
+	fs::remove(key);
+	const std::vector<SaveInfo> after = vault.scan(console, &error);
+	CHECK(!find(after, "SAVE0")->onConsole && !fs::exists(image) && !fs::exists(key));
+	// Asked about once, by the image, and both come.
+	CHECK_EQ(vault.asides().size(), size_t(1));
+	CHECK_EQ(vault.asides()[0].name, std::string("sdimg_SAVE0"));
+	CHECK(vault.putBack(console, vault.asides()[0].path, &error));
+	CHECK(byteAt(image, 0) == 'c' && byteAt(key, 0) == 'q');
+	vault.scan(console, &error);
+	CHECK(vault.asides().empty());
+}
+
+// A listing that leaves a file out does not make it missing.
+ORBISLINK_TEST(a_copy_left_aside_never_goes_over_a_save_the_listing_left_out)
+{
+	Fixture f;
+	TestConsole console(f.consoleRoot);
+	SaveVault vault((f.base / "vault").string());
+	std::string error;
+	const std::vector<SaveInfo> scanned = vault.scan(console, &error);
+	SaveInfo save = *find(scanned, "SAVE0");
+	CHECK(vault.backup(console, save, &error));
+	const fs::path folder = f.home / "savedata/CUSA00001", image = folder / "sdimg_SAVE0", old = folder / mine("-old-sdimg_SAVE0");
+	writeBytes(image, 5000, 'n');
+	writeBytes(old, 5000, 'o');
+	console.hidden = "sdimg_SAVE0";
+	vault.scan(console, &error);
+	CHECK(vault.asides().empty());
+	CHECK(!vault.putBack(console, "/" + fs::relative(old, f.consoleRoot).generic_string(), &error));
+	console.cutUploads = true;
+	CHECK(!vault.restore(console, save, std::string(), &error));
+	CHECK(byteAt(image, 0) == 'n' && byteAt(old, 0) == 'o');
 }
 
 // Only a title id ever becomes a folder of the vault.
