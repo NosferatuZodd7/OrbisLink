@@ -490,6 +490,10 @@ if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
 			--gui $<TARGET_FILE:orbislink-gui>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
 	set_tests_properties(integration_consoles PROPERTIES TIMEOUT 480)
+	add_test(NAME integration_one_window
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_one_window.py
+			--gui $<TARGET_FILE:orbislink-gui>)
+	set_tests_properties(integration_one_window PROPERTIES TIMEOUT 240)
 endif()
 
 # Pairing with NOVA-HEN's nova-bridge-host (simulated platform), when built.

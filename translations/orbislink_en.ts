@@ -13946,71 +13946,77 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="336"/>
-        <location filename="../src/orbislink/qt/main.cpp" line="343"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="340"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="355"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="362"/>
         <source>OrbisLink could not start</source>
         <translation>OrbisLink could not start</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="337"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="341"/>
+        <source>OrbisLink is already open, but it does not answer. Close it, and open it again.</source>
+        <translation>OrbisLink is already open, but it does not answer. Close it, and open it again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/main.cpp" line="356"/>
         <source>Setting up the services failed:
 %1</source>
         <translation>Setting up the services failed:
 %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="344"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="363"/>
         <source>Setting up the services failed (unknown error).</source>
         <translation>Setting up the services failed (unknown error).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="423"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="442"/>
         <source>Could not load the interface (%1).</source>
         <translation>Could not load the interface (%1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="627"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="646"/>
         <source>The interface was never created.</source>
         <translation>The interface was never created.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="659"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="686"/>
         <source>Drag and drop</source>
         <translation>Drag and drop</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="668"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="695"/>
         <source>It was already in software mode.</source>
         <translation>It was already in software mode.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="669"/>
-        <location filename="../src/orbislink/qt/main.cpp" line="688"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="696"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="715"/>
         <source>Try the &quot;OrbisLink (compatibility mode)&quot; shortcut, or run it with the --software option.</source>
         <translation>Try the &quot;OrbisLink (compatibility mode)&quot; shortcut, or run it with the --software option.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="672"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="699"/>
         <source>OrbisLink — graphics error</source>
         <translation>OrbisLink — graphics error</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="685"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="712"/>
         <source>Windows refused to create the window.</source>
         <translation>Windows refused to create the window.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="686"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="713"/>
         <source>The window was created but nothing was ever drawn.</source>
         <translation>The window was created but nothing was ever drawn.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="691"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="718"/>
         <source>OrbisLink could not open</source>
         <translation>OrbisLink could not open</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="899"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="926"/>
         <source>OrbisLink ended with an error</source>
         <translation>OrbisLink ended with an error</translation>
     </message>

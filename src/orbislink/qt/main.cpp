@@ -32,6 +32,7 @@
 #include "orbislink/qt/queue_model.h"
 #include "orbislink/qt/diagnostics.h"
 #include "orbislink/qt/dragselftest.h"
+#include "orbislink/qt/one_window.h"
 #include "orbislink/qt/sibling_tip_selftest.h"
 #include "orbislink/qt/confirm_selftest.h"
 #include "orbislink/qt/consoles_selftest.h"
@@ -59,6 +60,7 @@
 #include <QQuickStyle>
 #include <QAtomicInt>
 #include <QQuickWindow>
+#include <algorithm>
 #include <memory>
 #include <QSGRendererInterface>
 #include <QTimer>
@@ -323,6 +325,23 @@ int main(int argc, char **argv)
 		QStringLiteral("Provided by the controller."));
 	qmlRegisterUncreatableType<KlogModel>("OrbisLink", 1, 0, "KlogModel",
 		QStringLiteral("Provided by the controller."));
+
+	// Before anything reads the saved queues. The checks and the pictures
+	// (any option but --software) open as many as they need.
+	OneWindow oneWindow;
+	if(std::all_of(arguments.begin() + 1, arguments.end(), [](const QString &option) { return option == QLatin1String("--software"); }))
+		switch(oneWindow.start(QString::fromStdString(SettingsStore::defaultDirectory())))
+		{
+			case OneWindow::Start::First: break;
+			case OneWindow::Start::Shown:
+				qInfo("OrbisLink is already open: that window was brought to the front.");
+				return 0;
+			case OneWindow::Start::Silent:
+				startup::reportFatal(QCoreApplication::translate("main", "OrbisLink could not start"),
+					QCoreApplication::translate("main", "OrbisLink is already open, but it does not answer. Close it, and open it again."));
+				return 1;
+		}
+	QObject::connect(&app, &QCoreApplication::aboutToQuit, &oneWindow, &OneWindow::close);
 
 	// An exception here would kill the process without a trace, and the
 	// application would look installed but would not open.
@@ -645,6 +664,14 @@ int main(int argc, char **argv)
 			if(drawn->fetchAndStoreRelaxed(1) != 0)
 				return;
 			startup::markLaunchSucceeded();
+		});
+
+		QObject::connect(&oneWindow, &OneWindow::asked, window, [window]() {
+			qInfo("Opened again: this window comes to the front.");
+			window->setWindowStates(window->windowStates() & ~Qt::WindowMinimized);
+			window->show();
+			window->raise();
+			window->requestActivate();
 		});
 
 		// Running elevated kills drag and drop, and Windows tells nobody.

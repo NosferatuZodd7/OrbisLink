@@ -344,7 +344,8 @@ endif()
 if(ORBISLINK_BUILD_GUI)
 	# Sql (its SQLite driver) edits a copy of the PS4's list of saves when a
 	# save it lost is put back.
-	set(ORBISLINK_QT_COMPONENTS Core Gui Qml Quick QuickControls2 Sql)
+	# Network: a second window asks the first one to come to the front.
+	set(ORBISLINK_QT_COMPONENTS Core Gui Network Qml Quick QuickControls2 Sql)
 	if(ORBISLINK_ENABLE_STREAM)
 		# The Remote Play video goes through QML's VideoOutput: Qt converts
 		# the YUV on the GPU, instead of us doing it on the CPU.
@@ -382,6 +383,7 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/sibling_tip_selftest.cpp
 			src/orbislink/qt/confirm_selftest.cpp
 			src/orbislink/qt/consoles_selftest.cpp
+			src/orbislink/qt/one_window.cpp
 			src/orbislink/qt/diagnostics.cpp
 			src/orbislink/qt/notifier.cpp
 			src/orbislink/qt/window_chrome.cpp
@@ -406,7 +408,7 @@ if(ORBISLINK_BUILD_GUI)
 		target_compile_definitions(orbislink-gui PRIVATE
 			ORBISLINK_VERSION_STRING="${ORBISLINK_VERSION_NAME}")
 		target_link_libraries(orbislink-gui PRIVATE
-			orbislink_core Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Sql)
+			orbislink_core Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Sql)
 		if(TARGET orbislink_fpkg)
 			target_link_libraries(orbislink-gui PRIVATE orbislink_fpkg)
 		endif()
