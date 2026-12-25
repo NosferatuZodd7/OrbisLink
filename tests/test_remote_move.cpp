@@ -778,7 +778,18 @@ ORBISLINK_TEST(what_a_listing_leaves_out_is_not_missing)
 	faults.instead = [](const std::string &line) { return std::string(line.rfind("SIZE", 0) == 0 || line.rfind("RETR", 0) == 0 ? "451 busy" : ""); };
 	rig.server.setFaults(faults);
 	CHECK(rig.ftp->isThere(list + ".none")); // no clear answer
+	// A server that says 0 bytes of what is not there: a list can still be begun, and what moved without an answer did.
+	faults.instead = [](const std::string &line) {
+		return std::string(line.rfind("SIZE", 0) == 0 && line.rfind(".none") == line.size() - 5 ? "213 0" : "");
+	};
+	faults.unanswered = [](const std::string &line) { return line.find("/moved") != std::string::npos; };
+	rig.server.setFaults(faults);
+	CHECK(!rig.ftp->isThere(list + ".none"));
+	CHECK(rig.ftp->editText(list + ".none", [](const std::string &text) { return text + "new.elf\n"; }).ok);
+	rig.server.makeFolder("/data/x.none");
+	CHECK(rig.ftp->moveThere("/data/x.none", "/data/moved").ok);
 	faults.instead = nullptr;
+	faults.unanswered = nullptr;
 	// Refused for a moment, and left out: not an empty list to begin again.
 	faults.hidden = "autoload.txt";
 	faults.brokenRead = true;

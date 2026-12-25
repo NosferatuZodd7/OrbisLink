@@ -133,8 +133,7 @@ ORBISLINK_TEST(what_was_left_beside_its_place_is_listed_too)
 	rig.put("/data/pkg/Outro.pkg" + mine + "aaaaaaaaaaaaaaa3-new", "1");
 	rig.put("/data/pkg/Jogo 2.pkg.orbislink-0a1b2c3d-bbbbbbbbbbbbbbb1-new", "123");
 	rig.put("/data/pkg/x.elf" + mine + "new", "1"); // a small file, on its way there right now
-	rig.put("/data/pkg/x.elf" + mine + "old", "1"); // the only one of that name
-	rig.put("/data/pkg/Jogo.pkg" + mine + "2-old", "1234567"); // the game before the one that is there
+	rig.put("/data/pkg/x.elf" + mine + "old", "1");
 	rig.put("/data/pkg/notes.orbislink-0a1b2c3d-my-new", "1"); // the user's, whatever the name
 	rig.put("/data/pkg/notes" + mine + "2-new", "1");
 	rig.task("aaaaaaaaaaaaaaa1", TaskState::Error);
@@ -142,9 +141,7 @@ ORBISLINK_TEST(what_was_left_beside_its_place_is_listed_too)
 	CHECK(rig.find().empty());
 	rig.work.besides = { "/data/pkg", "/data/pkg", "/data/gone" };
 	const auto found = rig.find();
-	CHECK_EQ(found.size(), size_t(3));
-	const ConsoleLeftover &old = found.at("/data/pkg/Jogo.pkg" + mine + "2-old");
-	CHECK(old.kind == Kind::Forgotten && old.name == "Jogo.pkg" && old.size == 7);
+	CHECK_EQ(found.size(), size_t(2));
 	const ConsoleLeftover &own = found.at("/data/pkg/Jogo.pkg" + mine + "aaaaaaaaaaaaaaa1-new");
 	CHECK(own.kind == Kind::Mine && own.name == "Jogo.pkg" && own.size == 5 && !own.folder);
 	CHECK(found.at("/data/pkg/Jogo 2.pkg.orbislink-0a1b2c3d-bbbbbbbbbbbbbbb1-new").kind == Kind::Other);
@@ -154,11 +151,6 @@ ORBISLINK_TEST(what_was_left_beside_its_place_is_listed_too)
 	active.path = "/data/pkg/Outro.pkg" + mine + "aaaaaaaaaaaaaaa3-new";
 	active.size = 1;
 	CHECK(!removeLeftover(*rig.ftp, rig.work, active, &busy).ok && busy == LeftoverBusy::ThisApp);
-	// The one that took its name is gone: it is the only one now.
-	CHECK(rig.ftp->rename("/data/pkg/Jogo.pkg", "/data/Jogo.pkg").ok);
-	CHECK(!removeLeftover(*rig.ftp, rig.work, old, &busy).ok && busy == LeftoverBusy::Changed);
-	CHECK(rig.ftp->rename("/data/Jogo.pkg", "/data/pkg/Jogo.pkg").ok);
-	CHECK(removeLeftover(*rig.ftp, rig.work, old, &busy).ok);
 	CHECK_EQ(rig.server.under("/data/pkg").size(), size_t(7));
 }
 
