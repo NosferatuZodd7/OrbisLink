@@ -381,8 +381,11 @@ ShelfController::ShelfController(AppController *app, GamesController *games, Lib
 		if(library && library->available != consoleUsable())
 		{
 			rebuildSources();
-			if(consoleUsable())
-				scanConsoleDrives();
+			if(!consoleUsable())
+				return;
+			scanConsoleDrives();
+			if(const Source *current = source(place_.sourceId); current && readWithoutConsole_)
+				loadPlace();
 		}
 	});
 	ps5_ = app_->installsFromConsole();
@@ -840,8 +843,12 @@ void ShelfController::refreshSourcePreview(const Source &item)
 			previews << QVariantMap { { QStringLiteral("picture"), picture },
 				{ QStringLiteral("title"), thing.value(QStringLiteral("title")) } };
 		}
-		sourceLooks_[item.id] = QVariantMap { { QStringLiteral("count"),
-			consoleLibrary_->scanned() ? items.size() : -1 }, { QStringLiteral("previews"), previews } };
+		// Not read, nor being read: it is when the console answers (rebuildSources).
+		if(consoleLibrary_->scanned() || consoleLibrary_->scanning())
+			sourceLooks_[item.id] = QVariantMap { { QStringLiteral("count"),
+				consoleLibrary_->scanned() ? items.size() : -1 }, { QStringLiteral("previews"), previews } };
+		else
+			sourceLooks_.remove(item.id);
 		if(place_.sourceId.isEmpty())
 			showCards();
 		return;
@@ -1398,6 +1405,7 @@ void ShelfController::loadPlace()
 	placeCancel_->store(true);
 	placeCancel_ = std::make_shared<std::atomic<bool>>(false);
 	const uint64_t generation = ++placeGeneration_;
+	readWithoutConsole_ = item->where == QLatin1String("pc") && !consoleUsable();
 	gone_ = false;
 	message_.clear();
 	emit stateChanged();
@@ -2250,6 +2258,8 @@ void ShelfController::act(const QString &key, const QString &action)
 	const QVariantMap card = cardByKey(key);
 	if(card.value(QStringLiteral("actions")).toStringList().contains(action))
 		actOn(card, action);
+	else
+		emit notice(tr("The list changed meanwhile, and nothing was done. Look at it again."), true);
 }
 
 namespace {

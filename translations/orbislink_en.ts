@@ -17587,6 +17587,11 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <translation>This place was taken off the library.</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/qt/shelf_controller.cpp" line="2262"/>
+        <source>The list changed meanwhile, and nothing was done. Look at it again.</source>
+        <translation>The list changed meanwhile, and nothing was done. Look at it again.</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/qt/shelf_controller.cpp" line="1119"/>
         <location filename="../src/orbislink/qt/shelf_controller.cpp" line="1159"/>
         <source>Not a package this can read.</source>

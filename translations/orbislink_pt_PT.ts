@@ -17587,6 +17587,11 @@ O OrbisLink encontra-o sozinho nas portas habituais (1337, 2121, 21).</translati
         <translation>Este local foi tirado da biblioteca.</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/qt/shelf_controller.cpp" line="2262"/>
+        <source>The list changed meanwhile, and nothing was done. Look at it again.</source>
+        <translation>A lista mudou entretanto e não foi feito nada. Volta a vê-la.</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/qt/shelf_controller.cpp" line="1119"/>
         <location filename="../src/orbislink/qt/shelf_controller.cpp" line="1159"/>
         <source>Not a package this can read.</source>
