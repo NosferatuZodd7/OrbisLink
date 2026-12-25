@@ -81,6 +81,7 @@ GlassDialog {
         // Closer with the chosen file's warning: all of it fits the smallest window, in Portuguese too.
         spacing: dialog.elfFile.length > 0 ? Theme.space2 : Theme.space3
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: dialog.explains
             wrapMode: Text.WordWrap
@@ -99,6 +100,7 @@ GlassDialog {
                          + "sends it to the jailbreak's ELF loader (port 9021), and pairs this PC.").arg(dialog.address)
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: dialog.notices && dialog.explains
             wrapMode: Text.WordWrap
@@ -155,6 +157,7 @@ GlassDialog {
         }
         // The consent: what it means, then the switch that gives it.
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: !dialog.removing && dialog.explains
             wrapMode: Text.WordWrap

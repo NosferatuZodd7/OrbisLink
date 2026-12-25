@@ -63,6 +63,7 @@ GlassDialog {
 
         // Shown until read once; the code is still never remembered (spec 6.2).
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: dialog.noticing
             wrapMode: Text.WordWrap
@@ -78,6 +79,7 @@ GlassDialog {
 
         // ── Step 1: what, and to which TV.
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: dialog.picking && dialog.registrations.length === 0
             wrapMode: Text.WordWrap
@@ -87,6 +89,7 @@ GlassDialog {
         }
         // Spec 10.3: the TV gets this PC's registration, not a new one of its own.
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: dialog.picking && dialog.registrations.length > 0
             wrapMode: Text.WordWrap
@@ -121,6 +124,7 @@ GlassDialog {
             text: qsTr("TVs on this network")
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: dialog.picking && dialog.registrations.length > 0 && dialog.ready && transfer.tvs.length === 0
             wrapMode: Text.WordWrap
@@ -164,6 +168,7 @@ GlassDialog {
         // ── Step 2: the code the TV shows.
         Text {
             id: codePrompt
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: dialog.phase === "connecting" || dialog.phase === "code"
             // The names in it come from the controller cut short and unbreakable.
@@ -189,6 +194,7 @@ GlassDialog {
 
         // ── Step 3: confirm on the TV.
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: dialog.phase === "confirming"
             // The names in it come from the controller cut short and unbreakable.
@@ -199,6 +205,7 @@ GlassDialog {
         }
         Text {
             id: confirmation
+            textFormat: Text.PlainText
             Layout.alignment: Qt.AlignHCenter
             visible: dialog.phase === "confirming"
             text: dialog.ready ? transfer.confirmationCode : ""
@@ -209,6 +216,7 @@ GlassDialog {
             font.letterSpacing: Theme.space1
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: dialog.phase === "confirming" || dialog.phase === "cancelling"
             wrapMode: Text.WordWrap
@@ -220,6 +228,7 @@ GlassDialog {
         // A rejected code, or the outcome.
         Text {
             id: outcome
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: text.length > 0
             wrapMode: Text.WordWrap

@@ -55,6 +55,7 @@ CheckBox {
 
     contentItem: Text {
         id: label
+        textFormat: Text.PlainText
         text: control.text
         color: control.enabled ? control.labelColor : Theme.textDisabled
         font: control.font

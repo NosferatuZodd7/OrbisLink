@@ -580,12 +580,14 @@ Item {
                                                     : st === "waiting" ? "neutral" : "accent"
                                             }
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: root.percentText(modelData.percent)
                                                 color: Theme.textSecondary
                                                 font: Theme.typeMonoSmall
                                             }
                                         }
                                         Text {
+                                            textFormat: Text.PlainText
                                             Layout.fillWidth: true
                                             visible: (modelData.message || "").length > 0
                                             text: modelData.message || ""
@@ -904,6 +906,7 @@ Item {
                         font: Theme.typeLabel
                     }
                     Text {
+                        textFormat: Text.PlainText
                         visible: root.speed >= 1
                         text: app.queue.bytesText(root.speed) + "/s"
                         color: Theme.textSecondary
@@ -917,6 +920,7 @@ Item {
                     valueText: root.percentText(root.fraction * 100)
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     // Whole: a long translation takes another line.
                     wrapMode: Text.WordWrap
@@ -941,11 +945,13 @@ Item {
                         color: Theme.okText
                     }
                     Text {
+                        textFormat: Text.PlainText
                         text: qsTr("All done")
                         color: Theme.textPrimary
                         font: Theme.typeLabel
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: qsTr("Drag .pkg files onto the window.")

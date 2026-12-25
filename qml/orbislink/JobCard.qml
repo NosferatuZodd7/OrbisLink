@@ -148,6 +148,7 @@ ColumnLayout {
                         color: modelData.state === "error" ? Theme.errorText : Theme.okText
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         text: modelData.label
                         color: modelData.state === "current" ? Theme.textPrimary
@@ -166,6 +167,7 @@ ColumnLayout {
             visible: card.speed.length > 0 || card.eta.length > 0
             spacing: Theme.space2
             Text {
+                textFormat: Text.PlainText
                 visible: card.speed.length > 0
                 text: card.speed
                 color: Theme.textSecondary
@@ -227,6 +229,7 @@ ColumnLayout {
         }
         Text {
             id: noteText
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             color: parent.color
             font: Theme.typeCaption

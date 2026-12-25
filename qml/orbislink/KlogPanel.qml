@@ -121,6 +121,7 @@ ColumnLayout {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 text: qsTr("Port")
                 color: Theme.textSecondary
                 font: Theme.typeBody
@@ -212,6 +213,7 @@ ColumnLayout {
                 onClicked: panel.goToMatch(true)
             }
             Text {
+                textFormat: Text.PlainText
                 visible: klog.search.length > 0
                 text: qsTr("Matches: %1").arg(klog.matchCount)
                 color: klog.matchCount > 0 ? Theme.textSecondary : Theme.warnText

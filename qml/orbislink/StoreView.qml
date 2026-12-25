@@ -838,6 +838,7 @@ Item {
                 color: Theme.textSecondary
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 // Two lines at most, so the list keeps the room; the whole of
@@ -975,6 +976,7 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
                 spacing: Theme.space1
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: root.inspecting
                     wrapMode: Text.WordWrap
@@ -1022,6 +1024,7 @@ Item {
         // How many times, when, under what licence, from which store; and,
         // installed, which version.
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             readonly property real downloads: appInfo.listed.downloads !== undefined ? appInfo.listed.downloads : -1
             visible: text.length > 0
@@ -1041,6 +1044,7 @@ Item {
             lineHeight: Theme.lineCaption
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: appInfo.app.prerelease === true
             wrapMode: Text.WordWrap
@@ -1125,6 +1129,7 @@ Item {
             border.color: Theme.strokeSubtle
             Text {
                 id: checkLog
+                textFormat: Text.PlainText
                 anchors.fill: parent
                 anchors.margins: Theme.space3
                 wrapMode: Text.WrapAnywhere
@@ -1186,6 +1191,7 @@ Item {
                         color: Theme.textSecondary
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: parent.modelData.text
@@ -1218,6 +1224,7 @@ Item {
                         text: parent.modelData.storeName
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         Layout.minimumHeight: Theme.tagHeight
                         verticalAlignment: Text.AlignVCenter
@@ -1403,6 +1410,7 @@ Item {
         title: qsTr("Replace %1?").arg(replaceDialog.app.name !== undefined ? replaceDialog.app.name : "")
         contentItem: GlassDialog.Body {
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: replaceDialog.app.installedAs === "folder"
@@ -1457,6 +1465,7 @@ Item {
         contentItem: GlassDialog.Body {
             spacing: Theme.space2
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.bottomMargin: Theme.space1
                 wrapMode: Text.WordWrap
@@ -1526,6 +1535,7 @@ Item {
         contentItem: GlassDialog.Body {
             spacing: Theme.space3
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: qsTr("The apps of every store turned on are shown together; an app in more than one shows "
@@ -1581,6 +1591,7 @@ Item {
                                         font: Theme.typeBodyStrong
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         wrapMode: Text.WordWrap
                                         text: [storeRow.modelData.address,
@@ -1594,6 +1605,7 @@ Item {
                                     }
                                     // What to check in the app's language; what the network said under the pointer.
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         visible: storeRow.modelData.enabled && storeRow.modelData.error.length > 0
                                         wrapMode: Text.WordWrap
@@ -1652,6 +1664,7 @@ Item {
                 text: qsTr("Add a store")
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: qsTr("The address of a Homebrew Store (the one whose store.db the PS4's Homebrew Store "
@@ -1697,6 +1710,7 @@ Item {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 visible: storesDialog.message.length > 0
                 wrapMode: Text.WordWrap
@@ -1728,6 +1742,7 @@ Item {
         contentItem: GlassDialog.Body {
             spacing: Theme.space3
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
@@ -1744,6 +1759,7 @@ Item {
                 onTextEdited: catalogDialog.invalid = false
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 visible: catalogDialog.invalid
                 text: qsTr("That is not an http(s) address.")

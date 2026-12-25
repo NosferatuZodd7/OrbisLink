@@ -439,6 +439,7 @@ GlassDialog {
             }
             Text {
                 id: newFolderError
+                textFormat: Text.PlainText
                 visible: text.length > 0
                 Layout.fillWidth: true
                 color: Theme.errorText

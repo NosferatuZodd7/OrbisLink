@@ -60,6 +60,7 @@ GlassDialog {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 2
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 text: tile.label
                 color: Theme.textSecondary
@@ -109,6 +110,7 @@ GlassDialog {
             visible: dialog.downloading || dialog.isReady || app.updateState === "error"
 
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: app.updateMessage
                 color: app.updateState === "error" ? Theme.errorText : Theme.textSecondary
@@ -135,6 +137,7 @@ GlassDialog {
                 color: Theme.okText
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary

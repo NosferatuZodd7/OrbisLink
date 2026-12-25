@@ -85,6 +85,7 @@ GlassDialog {
     contentItem: GlassDialog.Body {
         spacing: Theme.space3
         Text {
+            textFormat: Text.PlainText
             objectName: "novaPairAsk"
             Layout.fillWidth: true
             // Paired, there is no code to enter any more.
@@ -143,6 +144,7 @@ GlassDialog {
             text: visible ? qsTr("The console granted: %1").arg(nova.grantedScopes.join(", ")) : ""
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             color: Theme.textSecondary

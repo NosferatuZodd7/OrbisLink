@@ -1104,6 +1104,7 @@ Item {
                                 visible: !row.compact
                                 Layout.preferredWidth: root.valueWidth
                                 Text {
+                                    textFormat: Text.PlainText
                                     width: parent.width
                                     horizontalAlignment: Text.AlignRight
                                     visible: text.length > 0
@@ -1113,6 +1114,7 @@ Item {
                                     elide: Text.ElideLeft
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     width: parent.width
                                     horizontalAlignment: Text.AlignRight
                                     visible: text.length > 0
@@ -1332,6 +1334,7 @@ Item {
             }
             Text {
                 id: vaultNote
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 // Two lines at most, so the list keeps the room; the whole
@@ -1502,6 +1505,7 @@ Item {
         contentItem: GlassDialog.Body {
             spacing: Theme.space3
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
@@ -1550,6 +1554,7 @@ Item {
             color: note.tone
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             color: Theme.textSecondary
@@ -1701,6 +1706,7 @@ Item {
                             color: ownerLine.modelData.user !== null ? Theme.textSecondary : Theme.warn
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                             font: Theme.typeBody
@@ -1733,6 +1739,7 @@ Item {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             visible: confirmSend.freeUsers.length === 0
                             text: qsTr("Sign in with that account on the console once, then try again.")
                             color: Theme.textSecondary
@@ -1852,6 +1859,7 @@ Item {
         contentItem: GlassDialog.Body {
             spacing: Theme.space1
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.bottomMargin: Theme.space2
                 wrapMode: Text.WordWrap
@@ -1955,6 +1963,7 @@ Item {
         contentItem: GlassDialog.Body {
             spacing: Theme.space2
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
@@ -2061,6 +2070,7 @@ Item {
                     anchors.rightMargin: Theme.space3
                     spacing: Theme.space2
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                         color: Theme.textPrimary
@@ -2108,6 +2118,7 @@ Item {
         contentItem: GlassDialog.Body {
             spacing: Theme.space3
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
@@ -2134,6 +2145,7 @@ Item {
                     model: saves.resignLog
                     onCountChanged: positionViewAtEnd()
                     delegate: Text {
+                        textFormat: Text.PlainText
                         required property string modelData
                         width: resignLines.width
                         wrapMode: Text.WrapAnywhere

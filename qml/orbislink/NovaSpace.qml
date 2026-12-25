@@ -133,6 +133,7 @@ Column {
             }
             Text {
                 id: name
+                textFormat: Text.PlainText
                 x: glyph.width + Theme.space2
                 width: Math.max(0, of.x - (figure.visible ? figure.width + Theme.space1 : 0) - Theme.space2 - x)
                 anchors.baseline: figure.baseline
@@ -143,6 +144,7 @@ Column {
             }
             Text {
                 id: figure
+                textFormat: Text.PlainText
                 visible: place.measured
                 x: of.x - width - Theme.space1
                 text: root.sizeText(place.free)
@@ -151,6 +153,7 @@ Column {
             }
             Text {
                 id: of
+                textFormat: Text.PlainText
                 visible: !place.reading
                 x: parent.width - width
                 anchors.baseline: figure.baseline
@@ -201,6 +204,7 @@ Column {
             }
             Text {
                 id: note
+                textFormat: Text.PlainText
                 objectName: "novaPs4Note"
                 visible: novaState.type === "ps4" && place.index === 0
                 y: bar.y + bar.height + Theme.space1

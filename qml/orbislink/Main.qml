@@ -642,12 +642,14 @@ ApplicationWindow {
                                     spinning: statusLine.mood === "busy"
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: statusLine.mood.length > 0
                                     text: Theme.stateWord(statusLine.mood)
                                     color: Theme.stateText(statusLine.mood)
                                     font: Theme.typeCaption
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: statusLine.mood.length > 0 && app.statusMessage.length > 0
                                     text: "·"
                                     color: Theme.textTertiary
@@ -661,6 +663,7 @@ ApplicationWindow {
                                     font: Theme.typeCaption
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     // On a narrow page the address alone: the message keeps some words.
                                     text: statusLine.width < Theme.stateViewWidth ? app.httpServerAddress
                                                                                   : qsTr("Local HTTP: %1").arg(app.httpServerAddress)
@@ -669,12 +672,14 @@ ApplicationWindow {
                                 }
                                 // Nor the version there (it is in Settings, too).
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: statusLine.width >= Theme.stateViewWidth
                                     text: "·"
                                     color: Theme.textTertiary
                                     font: Theme.typeCaption
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: statusLine.width >= Theme.stateViewWidth
                                     text: "v" + app.version
                                     color: Theme.textSecondary

@@ -69,6 +69,7 @@ ToolButton {
             spinning: button.spinning
         }
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             visible: button.iconName.length === 0
             text: button.text

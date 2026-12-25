@@ -100,6 +100,7 @@ Item {
             spacing: Theme.space2
 
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
@@ -174,6 +175,7 @@ Item {
                 onActivated: (index) => setup.address = setup.consoles[index].address
             }
             Text {
+                textFormat: Text.PlainText
                 visible: setup.consoles.length > 0
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
@@ -199,6 +201,7 @@ Item {
                     width: parent.width - 2 * Theme.space3
                     spacing: Theme.space2
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                         color: Theme.textPrimary
@@ -233,6 +236,7 @@ Item {
                                                  : qsTr("Send to a console afterwards")
             }
             Text {
+                textFormat: Text.PlainText
                 visible: setup.sendTargets.length === 0
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
@@ -293,6 +297,7 @@ Item {
                         }
                         Text {
                             id: warningText
+                            textFormat: Text.PlainText
                             x: Theme.iconInline + Theme.space3
                             width: parent.width - x
                             wrapMode: Text.WordWrap
@@ -389,6 +394,7 @@ Item {
 
             // How it went, in plain words; who encrypted it, quietly.
             Text {
+                textFormat: Text.PlainText
                 visible: progress.done
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
@@ -400,6 +406,7 @@ Item {
                                     : (progress.outcome.error || qsTr("It stopped."))
             }
             Text {
+                textFormat: Text.PlainText
                 visible: progress.ok && progress.sending && (progress.outcome.sendMessage || "").length > 0
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
@@ -408,6 +415,7 @@ Item {
                 text: progress.ok ? progress.outcome.sendMessage || "" : ""
             }
             Text {
+                textFormat: Text.PlainText
                 visible: progress.ok
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
@@ -416,6 +424,7 @@ Item {
                 text: progress.ok ? qsTr("Encrypted by the PS5 %1").arg(progress.outcome.encryptedBy) : ""
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary

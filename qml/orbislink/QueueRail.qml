@@ -85,6 +85,7 @@ Item {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: qsTr("%1%").arg(Math.floor(parent.fraction * 100))
                 color: Theme.textPrimary
@@ -181,6 +182,7 @@ Item {
             }
         }
         Text {
+            textFormat: Text.PlainText
             visible: rail.jobs > rail.shownJobs
             anchors.horizontalCenter: parent.horizontalCenter
             height: Theme.space10

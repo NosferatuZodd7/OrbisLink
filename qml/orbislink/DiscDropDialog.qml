@@ -43,6 +43,7 @@ GlassDialog {
     contentItem: GlassDialog.Body {
         spacing: Theme.space2
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             text: qsTr("Each disc becomes a PS4 package with the emulator, is sent to the console and "
@@ -78,6 +79,7 @@ GlassDialog {
                         font: Theme.typeBodyStrong
                     }
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
                         wrapMode: Text.WordWrap
                         text: row.usable

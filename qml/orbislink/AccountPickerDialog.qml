@@ -64,6 +64,7 @@ GlassDialog {
         spacing: Theme.space1
 
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.bottomMargin: Theme.space2
             wrapMode: Text.WordWrap
@@ -101,6 +102,7 @@ GlassDialog {
         }
 
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.topMargin: Theme.space2
             wrapMode: Text.WordWrap

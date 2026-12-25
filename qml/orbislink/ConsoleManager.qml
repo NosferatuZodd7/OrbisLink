@@ -176,6 +176,7 @@ ColumnLayout {
 
     // A form's field name, and a note under a field.
     component FieldName: Text {
+        textFormat: Text.PlainText
         Layout.preferredWidth: Theme.fieldNameWidth
         Layout.alignment: Qt.AlignTop
         Layout.topMargin: Theme.space2
@@ -184,6 +185,7 @@ ColumnLayout {
         wrapMode: Text.WordWrap
     }
     component FieldNote: Text {
+        textFormat: Text.PlainText
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         color: Theme.textSecondary
@@ -283,6 +285,7 @@ ColumnLayout {
                         border.width: Theme.hairline
                         border.color: row.modelData.active ? Theme.selectionEdge : Theme.strokeSubtle
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: row.kindText
                             color: row.modelData.active ? Theme.selectionText : Theme.textPrimary
@@ -316,6 +319,7 @@ ColumnLayout {
                                 }
                                 Text {
                                     id: addressLabel
+                                    textFormat: Text.PlainText
                                     y: Math.round((parent.height - height) / 2)
                                     width: Math.ceil(implicitWidth)
                                     text: row.modelData.address
@@ -343,6 +347,7 @@ ColumnLayout {
                         }
                         // How it is set up, a fact to a line.
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             wrapMode: Text.Wrap
                             text: [row.registration ? qsTr("Registered for Remote Play")

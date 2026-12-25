@@ -210,6 +210,7 @@ Item {
                     }
                     // A folder that is not a decrypted save, or what to know.
                     Text {
+                        textFormat: Text.PlainText
                         visible: text.length > 0
                         width: parent.width
                         wrapMode: Text.WordWrap
@@ -378,6 +379,7 @@ Item {
         contentItem: GlassDialog.Body {
             spacing: Theme.space2
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
@@ -396,6 +398,7 @@ Item {
             }
             // Its room is kept, so the dialog does not jump as one types.
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 height: Math.max(implicitHeight, Theme.lineCaption)
                 wrapMode: Text.WordWrap
@@ -430,6 +433,7 @@ Item {
         title: deleteDialog.item !== null ? qsTr("Delete “%1”?").arg(deleteDialog.item.name) : ""
         contentItem: GlassDialog.Body {
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
@@ -513,6 +517,7 @@ Item {
         contentItem: GlassDialog.Body {
             spacing: Theme.space2
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
@@ -570,6 +575,7 @@ Item {
                 Accessible.name: qsTr("New folder")
             }
             Text {
+                textFormat: Text.PlainText
                 visible: text.length > 0
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
@@ -583,6 +589,7 @@ Item {
                 text: qsTr("Options")
             }
             Text {
+                textFormat: Text.PlainText
                 visible: !resignDialog.hasParams
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
@@ -609,6 +616,7 @@ Item {
                     Accessible.name: qsTr("Console user id")
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
@@ -640,6 +648,7 @@ Item {
                     text: qsTr("Copy the title ID inside PARAMS over its second copy")
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
@@ -695,6 +704,7 @@ Item {
                 text: resultDialog.outcome.error || ""
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
@@ -706,6 +716,7 @@ Item {
                             .arg(resultDialog.outcome.source || "")
             }
             Text {
+                textFormat: Text.PlainText
                 visible: resultDialog.ok
                 Layout.fillWidth: true
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere

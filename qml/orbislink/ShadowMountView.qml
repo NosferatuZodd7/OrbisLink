@@ -308,6 +308,7 @@ Item {
                     valueText: root.job.percent > 0 ? Math.round(root.job.percent) + " %" : ""
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: root.job.stalled === true || root.job.quiet === true
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
@@ -331,6 +332,7 @@ Item {
                     onClicked: shadowMount.cancelMove()
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: root.job.ours === true && root.job.stalled !== true && root.job.deleting !== true
                              && root.job.cancellable !== true
                     Layout.fillWidth: true
@@ -633,6 +635,7 @@ Item {
                             EngravedRule { Layout.fillWidth: true }
                             Eyebrow { text: qsTr("Send to") }
                             Text {
+                                textFormat: Text.PlainText
                                 visible: shadowMount.destinations.length === 0
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
@@ -679,6 +682,7 @@ Item {
                                 }
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 visible: !(root.picked.length > 0 && root.destination.length > 0)
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
@@ -697,6 +701,7 @@ Item {
                     }
                     // How it goes, under the card as on the Settings tab.
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         color: Theme.textSecondary
@@ -719,6 +724,7 @@ Item {
                     width: parent.width
                     spacing: Theme.space3
                     Text {
+                        textFormat: Text.PlainText
                         visible: !shadowMount.settings.read
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
@@ -799,6 +805,7 @@ Item {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         color: Theme.textSecondary

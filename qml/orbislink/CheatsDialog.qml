@@ -152,6 +152,7 @@ GlassDialog {
                     color: Theme.warn
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: noticeRow.modelData
                     color: Theme.warnText
@@ -211,6 +212,7 @@ GlassDialog {
                     topPadding: cheats.otherFiles.length > 0 ? Theme.space2 : 0
                     spacing: Theme.space1
                     Text {
+                        textFormat: Text.PlainText
                         visible: cheats.otherFiles.length > 0
                         leftPadding: Theme.rowPadding
                         text: qsTr("Also on the console for this game")
@@ -272,6 +274,7 @@ GlassDialog {
                                 mono: true
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 text: qsTr("Version %1").arg(fileCard.modelData.version)
                                       + (fileCard.modelData.variant ? " · " + fileCard.modelData.variant : "")
                                 color: Theme.textPrimary
@@ -451,6 +454,7 @@ GlassDialog {
 
         // How the console uses them (nothing to use while nothing came).
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: !dialog.listsFailed
             text: dialog.showPatches
@@ -482,6 +486,7 @@ GlassDialog {
                 color: dialog.messageError ? Theme.error : Theme.ok
             },
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignVCenter
                 text: cheats.busy ? cheats.status

@@ -297,6 +297,7 @@ FocusScope {
                 Layout.maximumWidth: span
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     Layout.alignment: Qt.AlignRight
                     text: (summary.g.progress || 0) + "%"
                     color: Theme.textPrimary
@@ -331,6 +332,7 @@ FocusScope {
                         size: summary.narrow ? 20 : 26
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         text: summary.g[parent.modelData] || 0
                         color: Theme.textSecondary
@@ -411,6 +413,7 @@ FocusScope {
             Layout.fillWidth: true
             spacing: 12
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: pageHeader.subtitle
@@ -524,6 +527,7 @@ FocusScope {
                     dim: true
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: Math.min(460, root.width - 80)
                     horizontalAlignment: Text.AlignHCenter
@@ -645,6 +649,7 @@ FocusScope {
                                         color: Theme.textSecondary
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: root.rarityName(trow.modelData.rarity) + "  "
                                               + Number(trow.modelData.rarity).toFixed(1) + "%"
                                         color: Theme.textSecondary
@@ -653,6 +658,7 @@ FocusScope {
                                 }
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 text: trow.modelData.unlocked ? trow.modelData.day + "  " + (trow.modelData.time || "")
                                                               : qsTr("Not earned")
                                 color: Theme.textSecondary
@@ -681,6 +687,7 @@ FocusScope {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         visible: root.shown.length === 0
                         text: root.filter === "earned" ? qsTr("No trophy earned in this game yet.")
@@ -718,6 +725,7 @@ FocusScope {
                         trophy: root.current
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: !root.current ? "" : root.concealed(root.current) ? qsTr("Hidden trophy") : root.current.title
                         color: Theme.textPrimary
@@ -727,6 +735,7 @@ FocusScope {
                         wrapMode: Text.WordWrap
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         Layout.bottomMargin: 12
                         text: !root.current ? "" : root.concealed(root.current) ? qsTr("Shown once it is earned.")
@@ -762,6 +771,7 @@ FocusScope {
                                 Layout.bottomMargin: 12
                                 spacing: 12
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.preferredWidth: 96
                                     Layout.alignment: Qt.AlignTop
                                     text: modelData[0]
@@ -777,6 +787,7 @@ FocusScope {
                                     color: Theme.textSecondary
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: !modelData[3]
                                     text: modelData[1]
                                     color: Theme.textPrimary
@@ -785,6 +796,7 @@ FocusScope {
                                     wrapMode: Text.WordWrap
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: !!modelData[3]
                                     Layout.fillWidth: true
                                     text: modelData[3]
@@ -887,6 +899,7 @@ FocusScope {
                 trophy: root.current
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -911,6 +924,7 @@ FocusScope {
         contentItem: GlassDialog.Body {
             spacing: 10
             Text {
+                textFormat: Text.PlainText
                 visible: compareDialog.rows.length < 2
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
@@ -940,6 +954,7 @@ FocusScope {
                             radius: 16
                             color: Theme.alpha(root.hi, 0.12)
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: urow.modelData.name.charAt(0).toUpperCase()
                                 color: Theme.textPrimary
@@ -964,6 +979,7 @@ FocusScope {
                         }
                         // As wide on every row, so the users' columns line up.
                         Text {
+                            textFormat: Text.PlainText
                             Layout.preferredWidth: 42
                             horizontalAlignment: Text.AlignRight
                             text: urow.modelData.progress + "%"
@@ -981,6 +997,7 @@ FocusScope {
                                     size: 20
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 24
                                     text: urow.modelData[parent.modelData] || 0
@@ -1000,6 +1017,7 @@ FocusScope {
                 Layout.topMargin: 6
                 implicitHeight: Theme.lineCaption
                 Text {
+                    textFormat: Text.PlainText
                     text: qsTr("Trophy")
                     color: Theme.textSecondary
                     font: Theme.typeCaption

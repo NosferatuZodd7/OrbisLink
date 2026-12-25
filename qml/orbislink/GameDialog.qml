@@ -141,6 +141,7 @@ GlassDialog {
 
         // Several: their names.
         Text {
+            textFormat: Text.PlainText
             visible: !dialog.single
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
@@ -260,6 +261,7 @@ GlassDialog {
                 Layout.fillWidth: true
                 spacing: Theme.space3
                 Text {
+                    textFormat: Text.PlainText
                     Layout.alignment: Qt.AlignTop
                     Layout.preferredHeight: Theme.chipHeight
                     verticalAlignment: Text.AlignVCenter
@@ -306,6 +308,7 @@ GlassDialog {
                     Layout.topMargin: Math.round((Theme.lineCaption - height) / 2)
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary

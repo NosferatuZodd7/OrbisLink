@@ -59,6 +59,7 @@ FocusScope {
             onClicked: view.back()
         }
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("Your consoles")
             color: crumbHover.hovered ? Theme.textPrimary : Theme.textSecondary
@@ -73,6 +74,7 @@ FocusScope {
             color: Theme.textTertiary
         }
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("Remote Play")
             color: Theme.textPrimary
@@ -157,6 +159,7 @@ FocusScope {
                     spacing: Theme.space3
                     Text {
                         id: kind
+                        textFormat: Text.PlainText
                         text: view.card && view.card.known ? view.card.kind.toUpperCase() : qsTr("Console")
                         color: Theme.onStage
                         font: Theme.typeHero
@@ -172,6 +175,7 @@ FocusScope {
                             color: view.card ? Theme.stateTone(view.card.mood, view.look) : Theme.onStageMuted
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             text: view.card ? view.card.statusText : ""
                             color: view.card ? Theme.stateText(view.card.mood, view.look) : Theme.onStageMuted
@@ -194,6 +198,7 @@ FocusScope {
                     }
                     Text {
                         id: addressText
+                        textFormat: Text.PlainText
                         width: Math.ceil(implicitWidth)
                         anchors.baseline: nameText.baseline
                         text: view.card ? view.card.address : ""
@@ -216,6 +221,7 @@ FocusScope {
                     visible: view.card !== null && view.card.showsAccount
                     spacing: Theme.space2
                     Text {
+                        textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.ceil(implicitWidth)
                         text: qsTr("Plays as")
@@ -246,6 +252,7 @@ FocusScope {
                     rowSpacing: Theme.space2
 
                     Text {
+                        textFormat: Text.PlainText
                         text: qsTr("Resolution")
                         color: Theme.onStageMuted
                         font: Theme.typeLabel
@@ -264,6 +271,7 @@ FocusScope {
                         onActivated: (i) => view.setQuality(view.resolutions[i], view.fps)
                     }
                     Text {
+                        textFormat: Text.PlainText
                         text: qsTr("Frames")
                         color: Theme.onStageMuted
                         font: Theme.typeLabel
@@ -280,6 +288,7 @@ FocusScope {
                             onActivated: (i) => view.setQuality(view.resolution, i === 1 ? 30 : 60)
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: fpsChoice.verticalCenter
                             text: qsTr("per second")
                             color: Theme.onStageMuted
@@ -291,6 +300,7 @@ FocusScope {
                         Layout.preferredWidth: content.width - resolutionChoice.x
                         spacing: Theme.space2
                         Text {
+                            textFormat: Text.PlainText
                             width: Math.ceil(implicitWidth)
                             height: Theme.chipHeight
                             verticalAlignment: Text.AlignVCenter
@@ -317,6 +327,7 @@ FocusScope {
 
                 // What else applies.
                 Text {
+                    textFormat: Text.PlainText
                     Layout.topMargin: Theme.space6
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap

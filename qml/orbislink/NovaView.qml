@@ -153,6 +153,7 @@ Item {
         }
     }
     component Heading: Text {
+        textFormat: Text.PlainText
         Layout.fillWidth: true
         color: Theme.textPrimary
         font: Theme.typeCardTitle
@@ -185,6 +186,7 @@ Item {
         }
         Text {
             id: words
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignTop
             color: Theme.textPrimary
@@ -328,6 +330,7 @@ Item {
 
                         Heading { text: qsTr("Free space") }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             visible: !novaState.spaceOn
                             text: root.lacksSpace ? nova.spaceNote : novaState.noticesOn

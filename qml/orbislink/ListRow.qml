@@ -158,6 +158,7 @@ FocusScope {
         }
         Text {
             id: trailingText
+            textFormat: Text.PlainText
             Layout.alignment: Qt.AlignVCenter
             visible: row.trailing.length > 0
             text: row.trailing

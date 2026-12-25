@@ -664,6 +664,7 @@ Item {
                                     // says (its own clock), read into one form:
                                     // "2026-11-17 22:13".
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         visible: text.length > 0
                                         text: [model.isDirectory ? "" : model.sizeText,
@@ -780,6 +781,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: text.length > 0
                             text: row.deleting ? qsTr("deleting…")
                                 : row.preparing ? qsTr("getting it…")
@@ -1119,6 +1121,7 @@ Item {
                         elide: Text.ElideMiddle
                     }
                     Text {
+                        textFormat: Text.PlainText
                         text: rowMenu.targetIsDirectory ? qsTr("folder") : rowMenu.targetSizeText
                         color: Theme.textSecondary
                         font: rowMenu.targetIsDirectory ? Theme.typeCaption : Theme.typeMonoSmall
@@ -1394,12 +1397,14 @@ Item {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: confirmDelete.targets.length > 4
                     text: qsTr("and %n more", "", confirmDelete.targets.length - 4)
                     color: Theme.textPrimary
                     font: Theme.typeBodyStrong
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: confirmDelete.anyFolder
                         ? (confirmDelete.single
@@ -1557,6 +1562,7 @@ Item {
         eyebrow: qsTr("The console's FTP server")
         title: serverConfirm.command === "KILL" ? qsTr("Stop the FTP server?") : qsTr("Make /system writable?")
         contentItem: Text {
+            textFormat: Text.PlainText
             wrapMode: Text.WordWrap
             color: Theme.textSecondary
             font: Theme.typeBody
@@ -1679,6 +1685,7 @@ Item {
                     onAccepted: if (permissionsDialog.valid) applyButton.clicked()
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: permissionsDialog.lettersOf(modeField.text.trim())
                     color: Theme.textSecondary
@@ -1691,6 +1698,7 @@ Item {
                 text: qsTr("Also everything inside the folders")
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary

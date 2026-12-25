@@ -510,6 +510,7 @@ Item {
                                     }
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
                                     color: Theme.textSecondary
@@ -783,6 +784,7 @@ Item {
                                 border.color: Theme.strokeSubtle
                                 Text {
                                     id: outputText
+                                    textFormat: Text.PlainText
                                     anchors.fill: parent
                                     anchors.margins: Theme.space3
                                     wrapMode: Text.WrapAnywhere
@@ -832,6 +834,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.minimumHeight: implicitHeight
                 wrapMode: Text.WordWrap
@@ -905,6 +908,7 @@ Item {
                         color: Theme.textSecondary
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignVCenter
                         wrapMode: Text.WrapAnywhere
@@ -1348,6 +1352,7 @@ Item {
                         spacing: 0
                         // Not a name: wraps to two lines rather than being cut.
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             visible: pcPayloadDialog.fileName.length === 0
                             text: qsTr("No file chosen yet")
@@ -1399,6 +1404,7 @@ Item {
                     Accessible.name: qsTr("Port")
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     Layout.minimumHeight: Theme.controlHeight
                     verticalAlignment: Text.AlignVCenter
@@ -1421,6 +1427,7 @@ Item {
                     color: Theme.warn
                 }
                 Text {
+                    textFormat: Text.PlainText
                     objectName: "pcPayloadWarning"
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
@@ -1546,6 +1553,7 @@ Item {
         }
         footer: GlassDialog.Footer {
             leading: Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: editorArea.text !== editor.original ? qsTr("Changed — saving puts it on the console.") : ""
@@ -1613,6 +1621,7 @@ Item {
         contentItem: GlassDialog.Body {
             spacing: Theme.space3
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
@@ -1647,7 +1656,7 @@ Item {
                         text: stepRow.name
                         font: Theme.typeMono
                     }
-                    Text { text: qsTr("wait"); color: Theme.textSecondary; font: Theme.typeCaption }
+                    Text { textFormat: Text.PlainText; text: qsTr("wait"); color: Theme.textSecondary; font: Theme.typeCaption }
                     StyledField {
                         Layout.preferredWidth: Theme.factLabelWidth - Theme.space4
                         horizontalAlignment: TextInput.AlignRight
@@ -1661,7 +1670,7 @@ Item {
                             orderDialog.touch()
                         }
                     }
-                    Text { text: qsTr("ms"); color: Theme.textSecondary; font: Theme.typeCaption }
+                    Text { textFormat: Text.PlainText; text: qsTr("ms"); color: Theme.textSecondary; font: Theme.typeCaption }
                     StyledToolButton {
                         chip: true
                         iconName: "arrow-up"
@@ -1689,6 +1698,7 @@ Item {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 visible: orderSteps.count === 0
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap

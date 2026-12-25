@@ -31,6 +31,7 @@ Column {
                 border.width: Theme.hairline
                 border.color: Theme.strokeSubtle
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: index + 1
                     color: Theme.tagText
@@ -39,6 +40,7 @@ Column {
             }
             Text {
                 id: body
+                textFormat: Text.PlainText
                 x: disc.width + Theme.space3
                 // The first line's centre on the disc's.
                 y: Math.round((Theme.tagHeight - Theme.lineBody) / 2)

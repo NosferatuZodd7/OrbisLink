@@ -77,6 +77,7 @@ RowLayout {
         RowLayout {
             spacing: Theme.space3
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: choice.label
                 color: Theme.textPrimary

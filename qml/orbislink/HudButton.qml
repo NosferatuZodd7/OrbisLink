@@ -100,6 +100,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.space1
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: button.text
                 color: button.lit || button.danger ? button.ink : Theme.onStage

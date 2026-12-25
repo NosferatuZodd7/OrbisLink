@@ -134,6 +134,7 @@ Plate {
         }
         Text {
             id: navLabel
+            textFormat: Text.PlainText
             visible: !nav.compact
             anchors.left: glyph.right
             anchors.leftMargin: Theme.space3
@@ -170,6 +171,7 @@ Plate {
             }
             Text {
                 id: markText
+                textFormat: Text.PlainText
                 visible: item.mark.length > 0 && item.markFits
                 anchors.verticalCenter: parent.verticalCenter
                 text: item.markWord
@@ -197,6 +199,7 @@ Plate {
                 }
                 Text {
                     id: liveWord
+                    textFormat: Text.PlainText
                     visible: item.liveFits
                     anchors.verticalCenter: parent.verticalCenter
                     text: qsTr("live")
@@ -216,6 +219,7 @@ Plate {
             color: item.badge > 0 ? Theme.accent : item.live ? Theme.ok : Theme.textSecondary
             Text {
                 id: foldCount
+                textFormat: Text.PlainText
                 visible: item.badge > 0
                 anchors.centerIn: parent
                 text: item.badge
@@ -281,6 +285,7 @@ Plate {
                 onClicked: window.showHome()
             }
             Text {
+                textFormat: Text.PlainText
                 visible: !nav.compact
                 Layout.fillWidth: true
                 text: "OrbisLink"

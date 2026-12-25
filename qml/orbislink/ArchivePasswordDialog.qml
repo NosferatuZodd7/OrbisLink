@@ -54,6 +54,7 @@ GlassDialog {
     contentItem: GlassDialog.Body {
         spacing: Theme.space3
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             color: dialog.wrong ? Theme.errorText : Theme.textSecondary
@@ -78,6 +79,7 @@ GlassDialog {
             text: qsTr("Show it")
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             color: Theme.textSecondary

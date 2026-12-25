@@ -6,6 +6,7 @@
 import QtQuick
 
 Text {
+    textFormat: Text.PlainText
     color: Theme.textSecondary
     font: Theme.typeGroupLabel
     elide: Text.ElideRight

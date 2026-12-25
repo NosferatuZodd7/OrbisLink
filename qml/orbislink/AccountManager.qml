@@ -268,6 +268,7 @@ ColumnLayout {
                     validator: RegularExpressionValidator { regularExpression: /[0-9]{0,8}/ }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: pinEdit.error ? Theme.errorText : Theme.textSecondary
@@ -306,6 +307,7 @@ ColumnLayout {
 
     // Users mix the two up: the PSN account's ID is not the console's PSID.
     Text {
+        textFormat: Text.PlainText
         Layout.fillWidth: true
         Layout.topMargin: Theme.space3
         text: qsTr("An Account ID is the ID of your PSN account (PlayStation Network), the same on every "
@@ -318,6 +320,7 @@ ColumnLayout {
 
     // A form's field name, in its column.
     component FieldName: Text {
+        textFormat: Text.PlainText
         Layout.preferredWidth: Theme.fieldNameWidth
         Layout.alignment: Qt.AlignTop
         Layout.topMargin: Theme.space2

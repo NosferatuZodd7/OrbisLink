@@ -379,6 +379,7 @@ Item {
 
         Text {
             id: kindLabel
+            textFormat: Text.PlainText
             text: card.known ? card.kind.toUpperCase() : qsTr("Console")
             color: Theme.textPrimary
             font: Theme.typeConsoleKind
@@ -573,6 +574,7 @@ Item {
         }
         Text {
             id: addressText
+            textFormat: Text.PlainText
             visible: card.address.length > 0
             anchors.left: nameText.right
             anchors.leftMargin: Theme.space2
@@ -604,6 +606,7 @@ Item {
                 }
                 Text {
                     id: stateWord
+                    textFormat: Text.PlainText
                     x: stateGlyph.width + Theme.space2
                     // Its first line centred the way the quality and the
                     // chip are (natural line height), so they share a baseline.
@@ -620,6 +623,7 @@ Item {
             // The console in use: the quality the next connection asks for,
             // and the way to change it before playing.
             Text {
+                textFormat: Text.PlainText
                 // Only between the two: not at the end of a line the quality has left.
                 visible: card.showsQuality && stateItem.width + 2 * statusRow.spacing + Math.ceil(implicitWidth)
                                               + Math.ceil(qualityText.implicitWidth) <= statusRow.width
@@ -664,6 +668,7 @@ Item {
         // here and not at the foot, so the foot is the same on every card.
         Text {
             id: reasonText
+            textFormat: Text.PlainText
             visible: text.length > 0
             y: Math.ceil(statusRow.y + statusRow.height) + Theme.space1
             width: card.textWidth

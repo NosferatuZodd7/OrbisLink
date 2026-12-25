@@ -71,6 +71,7 @@ Item {
         }
         Text {
             id: name
+            textFormat: Text.PlainText
             visible: !root.compact
             anchors.verticalCenter: parent.verticalCenter
             text: root.label
@@ -114,12 +115,14 @@ Item {
                 id: titleRow
                 spacing: Theme.space2
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.label
                     color: Theme.textPrimary
                     font: Theme.typeBodyStrong
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.stateWord
                     color: root.up ? Theme.okText
@@ -131,6 +134,7 @@ Item {
             }
             Text {
                 id: hintText
+                textFormat: Text.PlainText
                 visible: root.hint.length > 0
                 width: tip.availableWidth
                 text: root.hint

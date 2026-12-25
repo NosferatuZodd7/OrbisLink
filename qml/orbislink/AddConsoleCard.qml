@@ -62,6 +62,7 @@ Item {
         }
         Item { width: 1; height: Theme.space1 }
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
@@ -70,6 +71,7 @@ Item {
             font: Theme.typeCardTitle
         }
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap

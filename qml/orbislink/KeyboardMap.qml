@@ -312,6 +312,7 @@ Item {
 
             // The key as printed on the keyboard: top left.
             Text {
+                textFormat: Text.PlainText
                 x: 5
                 y: 3
                 text: keyCap.keyLabel
@@ -337,6 +338,7 @@ Item {
                      : Theme.tagFill
                 Text {
                     id: sign
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: keyCap.useful ? keyCap.binding.sign : ""
                     color: parent.kind === "ps" ? Theme.onAccent
@@ -387,6 +389,7 @@ Item {
     }
 
     Text {
+        textFormat: Text.PlainText
         visible: keyMap.offDrawing.length > 0
         y: 5 * keyMap.unit + 6
         width: parent.width

@@ -60,12 +60,14 @@ Rectangle {
             color: pill.chosen ? Theme.textPrimary : Theme.textSecondary
         }
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: pill.text
             color: pill.chosen ? Theme.selectionText : Theme.textPrimary
             font: Theme.typeChip
         }
         Text {
+            textFormat: Text.PlainText
             visible: pill.count.length > 0
             anchors.verticalCenter: parent.verticalCenter
             text: pill.count

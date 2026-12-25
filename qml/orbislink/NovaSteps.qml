@@ -36,6 +36,7 @@ Item {
             Accessible.role: Accessible.StaticText
             Accessible.name: step.done ? qsTr("Step %1, done").arg(step.number) : qsTr("Step %1").arg(step.number)
             Text {
+                textFormat: Text.PlainText
                 visible: !step.done
                 anchors.centerIn: parent
                 text: step.number
@@ -57,6 +58,7 @@ Item {
         }
         // Empty too it takes the room: the steps keep their places in both states.
         Text {
+            textFormat: Text.PlainText
             objectName: "novaStepText"
             Layout.fillWidth: true
             Layout.fillHeight: true

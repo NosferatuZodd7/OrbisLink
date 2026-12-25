@@ -71,6 +71,7 @@ ColumnLayout {
             color: root.ok ? Theme.ok : Theme.error
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
             wrapMode: Text.WordWrap
@@ -113,6 +114,7 @@ ColumnLayout {
 
             // When it does not work, say why instead of leaving the box empty.
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 visible: !root.ok
                 wrapMode: Text.WordWrap
@@ -138,6 +140,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 8
                     Text {
+                        textFormat: Text.PlainText
                         Layout.preferredWidth: 180
                         text: modelData.tag
                         color: Theme.textSecondary
@@ -180,6 +183,7 @@ ColumnLayout {
             }
 
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 visible: root.ok
                 wrapMode: Text.WordWrap

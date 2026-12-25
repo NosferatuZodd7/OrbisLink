@@ -252,6 +252,7 @@ Column {
             color: Theme.divider
         }
         Text {
+            textFormat: Text.PlainText
             x: 0
             y: values.y
             width: Theme.fieldNameWidth
@@ -373,6 +374,7 @@ Column {
                     }
                     Text {
                         id: technicalLabel
+                        textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         text: qsTr("Technical details: providers, ports and versions checked")
                         color: technicalMouse.containsMouse ? Theme.textPrimary : Theme.textSecondary
@@ -402,6 +404,7 @@ Column {
     }
 
     Text {
+        textFormat: Text.PlainText
         width: panel.width
         topPadding: Theme.space2
         wrapMode: Text.WordWrap
@@ -475,6 +478,7 @@ Column {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 width: body.width
                 wrapMode: Text.WordWrap
                 text: app.consoleEnvBuilt
@@ -509,6 +513,7 @@ Column {
                         font: Theme.typeBody
                     }
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
                         visible: (safetyBlock.safety.warnings || 0) > 0
                         wrapMode: Text.WordWrap
@@ -578,6 +583,7 @@ Column {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
                         visible: !!safetyBlock.safety.shadowMount && safetyBlock.safety.shadowMount.lan === true
                         wrapMode: Text.WordWrap
@@ -642,6 +648,7 @@ Column {
         }
         Text {
             id: novaWord
+            textFormat: Text.PlainText
             objectName: "settingsNovaState"
             anchors.left: novaMark.right
             anchors.leftMargin: Theme.space2

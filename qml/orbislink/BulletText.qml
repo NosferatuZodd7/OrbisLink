@@ -28,6 +28,7 @@ Column {
             width: list.width
             height: body.implicitHeight
             Text {
+                textFormat: Text.PlainText
                 visible: line.bullet
                 text: "•"
                 color: list.color

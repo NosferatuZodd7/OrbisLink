@@ -75,6 +75,7 @@ Rectangle {
         }
         Text {
             id: label
+            textFormat: Text.PlainText
             visible: tag.text.length > 0
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, Math.max(0, tag.width - 2 * Theme.space2 - 2 - tag.iconPart))

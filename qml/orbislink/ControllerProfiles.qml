@@ -80,6 +80,7 @@ ColumnLayout {
                 color: Theme.textSecondary
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.ceil(implicitWidth)
                 text: qsTr("Profile")
@@ -179,6 +180,7 @@ ColumnLayout {
     }
 
     Text {
+        textFormat: Text.PlainText
         visible: profiles.notice.length > 0
         Layout.fillWidth: true
         wrapMode: Text.WordWrap

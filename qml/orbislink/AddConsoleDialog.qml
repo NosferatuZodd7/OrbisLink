@@ -93,6 +93,7 @@ GlassDialog {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     Layout.margins: Theme.rowPadding
                     visible: !dialog.searching && dialog.found.length === 0
@@ -176,6 +177,7 @@ GlassDialog {
             Layout.fillWidth: true
             spacing: Theme.space4
             Text {
+                textFormat: Text.PlainText
                 text: qsTr("Start with")
                 color: Theme.textPrimary
                 font: Theme.typeLabel
@@ -187,6 +189,7 @@ GlassDialog {
             }
         }
         Text {
+            textFormat: Text.PlainText
             visible: startBox.currentIndex === 1
             Layout.fillWidth: true
             wrapMode: Text.WordWrap

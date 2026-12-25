@@ -90,6 +90,7 @@ Item {
             color: Theme.buttonSecondaryText
         }
         Text {
+            textFormat: Text.PlainText
             visible: !chip.hasConsole
             text: qsTr("Add console")
             color: Theme.buttonSecondaryText
@@ -106,6 +107,7 @@ Item {
             border.width: Theme.hairline
             border.color: Theme.selectionEdge
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: chip.kind
                 color: Theme.selectionText
@@ -129,6 +131,7 @@ Item {
                 elide: Text.ElideRight
             }
             Text {
+                textFormat: Text.PlainText
                 visible: !chip.compact
                 text: app.consoleAddress
                 color: Theme.textSecondary
@@ -154,6 +157,7 @@ Item {
                 spinning: chip.mood === "busy"
             }
             Text {
+                textFormat: Text.PlainText
                 visible: !chip.compact
                 anchors.verticalCenter: parent.verticalCenter
                 text: Theme.stateWord(chip.mood)

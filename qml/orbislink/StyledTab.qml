@@ -21,6 +21,7 @@ TabButton {
 
     contentItem: Text {
         id: label
+        textFormat: Text.PlainText
         text: control.text
         color: control.checked || control.hovered ? Theme.textPrimary : Theme.textSecondary
         font: control.font

@@ -56,6 +56,7 @@ GlassDialog {
                 size: Theme.iconControl
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Talking to the console…")
                 color: Theme.textSecondary
@@ -163,6 +164,7 @@ GlassDialog {
 
         Text {
             id: whereText
+            textFormat: Text.PlainText
             visible: false
             Layout.fillWidth: true
             wrapMode: Text.WordWrap

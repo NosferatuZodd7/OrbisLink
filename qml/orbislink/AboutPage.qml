@@ -65,6 +65,7 @@ ColumnLayout {
             mipmap: true
         }
         Text {
+            textFormat: Text.PlainText
             Layout.alignment: Qt.AlignHCenter
             text: "OrbisLink"
             color: Theme.textPrimary
@@ -73,6 +74,7 @@ ColumnLayout {
             Accessible.name: text
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
@@ -136,6 +138,7 @@ ColumnLayout {
             }
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: app.updateMessage.length > 0
             horizontalAlignment: Text.AlignHCenter
@@ -206,6 +209,7 @@ ColumnLayout {
                         mipmap: true
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.alignment: Qt.AlignHCenter
                         text: qsTr("Creator · design and direction")
                         color: Theme.textSecondary
@@ -214,6 +218,7 @@ ColumnLayout {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.alignment: Qt.AlignVCenter
                     Layout.bottomMargin: 24
                     text: "×"
@@ -234,6 +239,7 @@ ColumnLayout {
                             anchors.centerIn: parent
                             spacing: 2
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: "Claude"
                                 color: Theme.textPrimary
@@ -250,6 +256,7 @@ ColumnLayout {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.alignment: Qt.AlignHCenter
                         text: qsTr("Code, written together with AI")
                         color: Theme.textSecondary
@@ -343,6 +350,7 @@ ColumnLayout {
                     }
                     Text {
                         id: creditName
+                        textFormat: Text.PlainText
                         x: Theme.cardPadding
                         y: Theme.space3
                         width: credit.nameWidth - Theme.space4
@@ -358,6 +366,7 @@ ColumnLayout {
                         width: credit.width - x - Theme.cardPadding
                         spacing: 2
                         Text {
+                            textFormat: Text.PlainText
                             width: parent.width
                             wrapMode: Text.WordWrap
                             text: credit.modelData.what
@@ -365,6 +374,7 @@ ColumnLayout {
                             font: Theme.typeBody
                         }
                         Text {
+                            textFormat: Text.PlainText
                             width: parent.width
                             visible: credit.modelData.version.length > 0
                             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
@@ -387,6 +397,7 @@ ColumnLayout {
 
     // The licence, last, quietly centred.
     Text {
+        textFormat: Text.PlainText
         Layout.fillWidth: true
         Layout.topMargin: Theme.space4
         wrapMode: Text.WordWrap
@@ -397,6 +408,7 @@ ColumnLayout {
         font: Theme.typeCaption
     }
     Text {
+        textFormat: Text.PlainText
         Layout.fillWidth: true
         Layout.topMargin: Theme.space2
         wrapMode: Text.WordWrap

@@ -126,6 +126,7 @@ FocusScope {
                         color: segment.chosen ? control.look.selectionText : control.look.textSecondary
                     }
                     Text {
+                        textFormat: Text.PlainText
                         visible: segment.info.text.length > 0
                         anchors.verticalCenter: parent.verticalCenter
                         text: segment.info.text

@@ -207,6 +207,7 @@ GlassDialog {
                                 color: Theme.textPrimary
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 visible: !stepMark.done
                                 text: stepMark.index + 1
@@ -215,6 +216,7 @@ GlassDialog {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: wizard.stepNames[stepMark.index]
                             color: stepMark.current || stepMark.done ? Theme.textPrimary : Theme.textSecondary
                             font: stepMark.current ? Theme.typeBodyStrong : Theme.typeBody
@@ -269,6 +271,7 @@ GlassDialog {
         spacing: Theme.space1
         Eyebrow { text: qsTr("Step %1 of %2").arg(stepHead.number).arg(wizard.steps) }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             text: stepHead.title
             color: Theme.textPrimary
@@ -279,6 +282,7 @@ GlassDialog {
 
     // A label in the left column of a step's form.
     component FormLabel: Text {
+        textFormat: Text.PlainText
         color: Theme.textPrimary
         font: Theme.typeLabel
         Layout.preferredWidth: 130
@@ -286,6 +290,7 @@ GlassDialog {
 
     // A paragraph of a step.
     component StepText: Text {
+        textFormat: Text.PlainText
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         color: Theme.textSecondary
@@ -384,6 +389,7 @@ GlassDialog {
                                 }
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
                                 text: wizard.probeText
@@ -432,6 +438,7 @@ GlassDialog {
                         color: Theme.textSecondary
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         color: Theme.textSecondary

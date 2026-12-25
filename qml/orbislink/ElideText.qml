@@ -8,6 +8,7 @@ import QtQuick.Controls.Basic
 
 Text {
     id: line
+    textFormat: Text.PlainText
     elide: Text.ElideRight
     maximumLineCount: 1
     color: Theme.textPrimary

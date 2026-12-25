@@ -85,6 +85,7 @@ Item {
             Layout.preferredHeight: Theme.controlHeight
             spacing: Theme.space2
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 color: Theme.textSecondary
@@ -416,6 +417,7 @@ Item {
         }
         footer: GlassDialog.Footer {
             leading: Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 color: Theme.textSecondary

@@ -142,6 +142,7 @@ Item {
             text: root.block
             background: null
             contentItem: Text {
+                textFormat: Text.PlainText
                 text: root.block
                 color: Theme.textSecondary
                 font: Theme.typeCaption

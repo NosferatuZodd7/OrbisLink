@@ -113,6 +113,7 @@ Plate {
             border.width: 2 * Theme.hairline
             border.color: end.lit ? root.tone : Theme.strokeControl
             Text {
+                textFormat: Text.PlainText
                 visible: end.letters.length > 0
                 anchors.centerIn: parent
                 text: end.letters
@@ -269,6 +270,7 @@ Plate {
             state_: novaState.mark
         }
         Text {
+            textFormat: Text.PlainText
             objectName: "novaHeading"
             width: Math.min(implicitWidth, root.width - 2 * root.padding - Theme.space6)
             text: root.heading

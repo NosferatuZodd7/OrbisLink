@@ -311,6 +311,7 @@ Item {
                 look: Theme.stageLook
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.alignment: Qt.AlignCenter
                 text: !stage.ctrl ? ""
                     : stage.ctrl.connectStage === "waking" ? qsTr("Waking %1…").arg(root.consoleNameOf(stage.ctrl.address))
@@ -340,6 +341,7 @@ Item {
                 look: Theme.stageLook
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: stage.ctrl ? stage.ctrl.sessionDetail : ""
                 color: Theme.onStage
@@ -361,6 +363,7 @@ Item {
                 color: Theme.onStageMuted
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -369,6 +372,7 @@ Item {
                 text: qsTr("The console is not streaming this screen")
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -397,6 +401,7 @@ Item {
             border.color: stage.picked ? Theme.stageLook.focusRing : Theme.hudEdge
             Text {
                 id: nameTag
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: root.consoleNameOf(stage.ctrl ? stage.ctrl.address : "")
                       + (stage.picked ? "  ·  " + qsTr("played") : "")
@@ -1421,6 +1426,7 @@ Item {
 
                 // On the keyboard's column too: one left edge down the body.
                 Text {
+                    textFormat: Text.PlainText
                     Layout.leftMargin: keyboardMap.Layout.leftMargin
                     Layout.preferredWidth: keyboardMap.width
                     wrapMode: Text.WordWrap
@@ -1494,6 +1500,7 @@ Item {
                         Behavior on color { ColorAnimation { duration: Theme.fast } }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.fill: parent
                             anchors.leftMargin: Theme.space4
                             anchors.rightMargin: Theme.space4
@@ -1519,6 +1526,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     visible: keyboardMap.padChanges.length > 0
                     Layout.leftMargin: keyboardMap.Layout.leftMargin
                     Layout.preferredWidth: keyboardMap.width
@@ -1696,6 +1704,7 @@ Item {
         contentItem: ColumnLayout {
             spacing: Theme.space3
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: loginPinDialog.incorrect

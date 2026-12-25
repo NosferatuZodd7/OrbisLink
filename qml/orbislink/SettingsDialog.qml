@@ -345,6 +345,7 @@ GlassDialog {
             spacing: 0
 
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 visible: page.title.length > 0
                 text: page.title
@@ -355,6 +356,7 @@ GlassDialog {
                 Accessible.name: text
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.topMargin: Theme.space2
                 visible: page.subtitle.length > 0
@@ -767,6 +769,7 @@ GlassDialog {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             Layout.topMargin: Theme.space2
                             leftPadding: Theme.space4
@@ -881,6 +884,7 @@ GlassDialog {
                                         color: dialog.probeTone
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         objectName: "probeText"
                                         Layout.fillWidth: true
                                         text: dialog.probeText
@@ -898,6 +902,7 @@ GlassDialog {
                                     spacing: Theme.space2
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         text: qsTr("FTP answers on port %1, not on %2.")
                                             .arg(dialog.probeOtherFtpPort).arg(dialog.typedFtpPort())
@@ -1005,6 +1010,7 @@ GlassDialog {
                             description: qsTr("Open it in the phone's browser.")
                             controlWidth: 0
                             Text {
+                                textFormat: Text.PlainText
                                 text: phoneGroup.ready ? webRemote.url : ""
                                 color: Theme.textPrimary
                                 font: Theme.typeMono
@@ -1022,6 +1028,7 @@ GlassDialog {
                                               + "phones already paired.")
                             controlWidth: 0
                             Text {
+                                textFormat: Text.PlainText
                                 text: phoneGroup.ready ? webRemote.pairingCode : ""
                                 color: Theme.textPrimary
                                 font.family: Theme.fontMono
@@ -1213,6 +1220,7 @@ GlassDialog {
                             color: Theme.textSecondary
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: qsTr("The Account ID each console registers with is chosen in Consoles (Edit), "
                                        + "from the ones saved in Account IDs.")
@@ -1421,6 +1429,7 @@ GlassDialog {
                                             }
                                         }
                                         Text {
+                                            textFormat: Text.PlainText
                                             Layout.fillWidth: true
                                             text: themeCard.modelData.hint
                                             color: Theme.textSecondary
@@ -1544,6 +1553,7 @@ GlassDialog {
                                 }
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.preferredWidth: Theme.space10
                                 horizontalAlignment: Text.AlignRight
                                 text: Math.round(blurSlider.value) + "%"
@@ -1637,6 +1647,7 @@ GlassDialog {
                                         }
                                         Text {
                                             id: swatchCode
+                                            textFormat: Text.PlainText
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: Theme.withAlpha(swatch.shown, 1).toString().toUpperCase()
                                             color: Theme.textPrimary
@@ -1672,6 +1683,7 @@ GlassDialog {
                     GroupTitle { text: qsTr("Saved looks") }
                     SettingsGroup {
                         Text {
+                            textFormat: Text.PlainText
                             visible: app.themePresets.length === 0
                             Layout.fillWidth: true
                             Layout.topMargin: Theme.space4
@@ -1719,6 +1731,7 @@ GlassDialog {
                                             font: Theme.typeBodyStrong
                                         }
                                         Text {
+                                            textFormat: Text.PlainText
                                             text: presetRow.modelData.theme === "light" ? qsTr("Light theme")
                                                 : presetRow.modelData.theme === "glass" ? qsTr("Glass theme")
                                                 : qsTr("Dark theme")
@@ -1992,6 +2005,7 @@ GlassDialog {
         eyebrow: qsTr("Updates")
         title: qsTr("Switch to the stable version %1?").arg(app.stableUpdateVersion)
         contentItem: Text {
+            textFormat: Text.PlainText
             wrapMode: Text.WordWrap
             color: Theme.textSecondary
             font: Theme.typeBody

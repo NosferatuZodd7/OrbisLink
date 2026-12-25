@@ -121,6 +121,7 @@ GlassDialog {
                             wrapMode: Text.WrapAnywhere
                         }
                         Text {
+                            textFormat: Text.PlainText
                             visible: dialog.conflicts.length > 1
                             text: qsTr("File %1 of %2").arg(dialog.current + 1).arg(dialog.conflicts.length)
                             color: Theme.textSecondary
@@ -140,6 +141,7 @@ GlassDialog {
                         spacing: Theme.space1
                         Eyebrow { text: qsTr("On the console") }
                         Text {
+                            textFormat: Text.PlainText
                             text: dialog.item ? dialog.item.remoteSize : ""
                             color: Theme.textPrimary
                             font: Theme.typeMono
@@ -156,6 +158,7 @@ GlassDialog {
                         spacing: Theme.space1
                         Eyebrow { text: qsTr("This PC") }
                         Text {
+                            textFormat: Text.PlainText
                             text: dialog.item ? dialog.item.localSize : ""
                             color: Theme.textPrimary
                             font: Theme.typeMono
@@ -181,6 +184,7 @@ GlassDialog {
         }
 
         Text {
+            textFormat: Text.PlainText
             visible: dialog.item !== null && dialog.item !== undefined && dialog.item.canReplace === false
             Layout.fillWidth: true
             wrapMode: Text.WordWrap

@@ -40,6 +40,7 @@ RowLayout {
         }
     }
     Text {
+        textFormat: Text.PlainText
         Layout.alignment: Qt.AlignVCenter
         visible: progress.valueText.length > 0
         text: progress.valueText

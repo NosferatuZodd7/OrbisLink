@@ -241,6 +241,15 @@ def main():
     problems, found = guard("--tighten" in sys.argv)
     for file in sorted((ROOT / "qml").rglob("*.qml")):
         text = file.read_text(encoding="utf-8")
+        code = masked(text)[1]
+        pairs = brace_pairs(code)
+        for match in re.finditer(r"(?<![\w.])Text\s*\{", code):
+            if not re.search(r"\btextFormat\s*:", own_text(code, pairs, match.end())):
+                line = code.count("\n", 0, match.start()) + 1
+                problems.append(
+                    f"{file.relative_to(ROOT)}:{line} (Text) does not say its textFormat — "
+                    f"without it a name from outside is drawn as HTML, and may load a picture from the network"
+                )
         for kind in KINDS:
             for line, body in blocks(text, kind):
                 own = no_nesting(body)

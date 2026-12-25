@@ -79,6 +79,7 @@ GlassDialog {
         implicitHeight: Math.max(infoLabel.implicitHeight, infoValue.implicitHeight) + Theme.space2
         Text {
             id: infoLabel
+            textFormat: Text.PlainText
             y: Theme.space1
             width: Theme.fieldNameWidth
             wrapMode: Text.WordWrap
@@ -88,6 +89,7 @@ GlassDialog {
         }
         Text {
             id: infoValue
+            textFormat: Text.PlainText
             x: infoLabel.width + Theme.space3
             width: info.width - x
             anchors.baseline: infoLabel.baseline
@@ -137,6 +139,7 @@ GlassDialog {
             spacing: Theme.space3
             Spinner { size: Theme.iconNav }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Reading the save's files…")
                 color: Theme.textSecondary
@@ -164,6 +167,7 @@ GlassDialog {
                     tone: dialog.ready && dialog.d.detection ? dialog.verdictTone(dialog.d.detection.platform) : "neutral"
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.left: verdict.right
                     anchors.leftMargin: Theme.space3
                     anchors.right: parent.right
@@ -176,6 +180,7 @@ GlassDialog {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 bottomPadding: Theme.space2
                 wrapMode: Text.WordWrap
@@ -184,6 +189,7 @@ GlassDialog {
                 font: Theme.typeBodyStrong
             }
             Text {
+                textFormat: Text.PlainText
                 visible: dialog.ready && dialog.d.readFrom === ""
                 width: parent.width
                 bottomPadding: Theme.space2
@@ -194,6 +200,7 @@ GlassDialog {
                 font: Theme.typeCaption
             }
             Text {
+                textFormat: Text.PlainText
                 visible: dialog.ready && dialog.d.readFrom !== "" && dialog.d.hasParamSfo !== true
                 width: parent.width
                 bottomPadding: Theme.space2
@@ -227,6 +234,7 @@ GlassDialog {
                         width: parent.width - x
                         spacing: 0
                         Text {
+                            textFormat: Text.PlainText
                             width: parent.width
                             elide: Text.ElideRight
                             text: parent.parent.modelData.source + "  ·  "
@@ -235,6 +243,7 @@ GlassDialog {
                             font: Theme.typeBodyStrong
                         }
                         Text {
+                            textFormat: Text.PlainText
                             width: parent.width
                             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                             text: parent.parent.modelData.detail
