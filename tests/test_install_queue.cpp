@@ -577,6 +577,19 @@ ORBISLINK_TEST(jobs_wait_while_another_console_answers)
 	CHECK_EQ(installer.installCalls.load(), 2);
 	queue.stop();
 	server.stop();
+
+	// An upload too: once it goes, its card no longer says why it waited. One that fails on its own console has failed.
+	another = true;
+	std::atomic<int> late { 0 };
+	InstallQueue uploads(deps, settings, fastTuning());
+	uploads.setListener([&](const QueueTask &sent) { late += sent.state != TaskState::Pending && sent.message == "another one"; });
+	const std::string upload = uploads.enqueueOne(game.path, TransferMode::FtpUpload);
+	uploads.start();
+	CHECK(waitFor([&]() { return uploads.task(upload, &task) && task.message == "another one"; }));
+	another = false;
+	CHECK(waitFor([&]() { return uploads.task(upload, &task) && task.state == TaskState::Error; })); // there is no FTP here
+	uploads.stop();
+	CHECK_EQ(late.load(), 0);
 }
 
 ORBISLINK_TEST(detects_that_the_console_cannot_reach_the_pc)
