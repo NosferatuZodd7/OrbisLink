@@ -19,4 +19,8 @@ void setChiakiVerbose(bool verbose);
 // chiaki only writes it to the log, so that is where it is taken from. Reading clears it.
 uint32_t takeApplicationReason();
 
+// chiaki writes to its connections without MSG_NOSIGNAL: on Linux, a console
+// that drops one would end the whole app. Called before chiaki connects.
+void surviveDroppedConnections();
+
 } // namespace orbislink

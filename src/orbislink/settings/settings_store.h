@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <vector>
 #include <string>
 
@@ -66,6 +67,22 @@ struct ConsoleEntry
 	// The console provider its installs go through: a provider's id
 	// (providers/console_provider.h), or empty for Automatic.
 	std::string provider;
+	// Whether the ends of this app's transfers and installs are told on the
+	// console's screen through NOVA (NOVA builds only; off until turned on).
+	bool novaNotices = false;
+	// Turned on here, and the console's NOVA has not started with it yet.
+	bool novaNoticesAsked = false;
+	// Whether this PC shows the free space NOVA says. Unset: when the console
+	// has it on. On while it does not run: turned on here, as above.
+	std::optional<bool> novaDiskSpace;
+	bool novaDiskSpaceRuns = false; // on the console, as the last login saw it
+
+	// It may be another console, or NOVA was removed from it.
+	void forgetNova()
+	{
+		novaNotices = novaNoticesAsked = novaDiskSpaceRuns = false;
+		novaDiskSpace.reset();
+	}
 };
 
 // A place on the games page's shelf: a folder of this PC (a drive's root
@@ -252,6 +269,9 @@ struct Settings
 	// "stable" only sees final releases; "testing" also sees the
 	// prereleases that CI publishes for every build.
 	std::string updateChannel = "stable";
+	// The newer stable version already told of on the testing channel: each
+	// one is said once at the start, not every time.
+	std::string stableUpdateTold;
 	// With 1.4.0 the stable channel became everyone's default once: a
 	// "testing" saved by an older version goes back to "stable" the first
 	// time this one reads it (the file then carries "stable_channel_defaulted").

@@ -54,7 +54,7 @@ redrawn.
    Dashboards, empty states and dialogs have more room. Mono only for what is copied or compared (IP, path, title ID,
    port, version, live numbers).
 6. **Every pointer target has a keyboard path** with one visible focus ring. Tab order follows the screen, F6 moves
-   between panes, and Ctrl+1 to Ctrl+7 open the pages (done in d0320f5).
+   between panes, and Ctrl+1 to Ctrl+8 open the pages (done in d0320f5).
 7. **Motion explains a change and then stops.** One easing, three durations, a Reduced and an Off mode. Nothing loops
    at rest.
 8. **The software renderer is a first-class target.** Every material has a flat form that looks intended.
@@ -97,7 +97,7 @@ but stays visible: ≥ 2.5:1 (C holds it at ≥ 3:1).
 | `surfaceContent` | The page and the transfers pane | white at `glassPrimary` |
 | `surfaceRaised` | Cards, settings groups, list containers | `glassSubtle`, `cardTop`/`cardBottom`, `panelAlt` |
 | `surfaceSunken` | Wells: logs, file lists, code | `Plate.sunken` fill |
-| `surfaceOverlay` | Menus, popovers, tooltips, toasts, the floating transfers pane | `menuFill`, `glassSecondary` |
+| `surfaceOverlay` | Menus, popovers, tooltips, toasts | `menuFill`, `glassSecondary` |
 | `surfaceDialog` | Dialogs and sheets | `dialogFill` |
 | `scrim` | Behind a modal | `scrim` |
 | `stageIdle`, `hudFill`, `hudEdge`, `onStage`, `onStageMuted` | The Remote Play stage and its bar, always dark | same |
@@ -116,7 +116,7 @@ opacity per theme (section 9).
 | State | `ok`, `warn`, `error`, `info`, each with `…Text` and `…Fill` |
 | Tags | `tagFill`, `tagText`, `henIcon` |
 | Strokes | `strokeSubtle` (decorative), `strokeControl` (field edge, off switch, checkbox: ≥ 3:1), `divider`, `strokeHighlight`, `trackFill` |
-| Elevation | `elevation1` (window, floating pane), `elevation2` (menus, toasts), `elevation3` (dialogs): one 9-slice PNG each, per light and dark |
+| Elevation | `elevation1` (window), `elevation2` (menus, toasts), `elevation3` (dialogs): one 9-slice PNG each, per light and dark |
 | Art | `artPalette` (dark and light, for `DiscPlaceholder`): `cd`, `dvd`, `bd` disc tints; `glassTop`, `glassBottom`, `shadow`, `glint`, `glintSoft`, `hub`, `hubEdge`, `holeEdge`; `faceMix`, `labelMix` (how far the face and label lean to the theme's surfaces), `edgeAlpha`, `ringAlpha`. Derived in `Theme.qml`: `coverVeil` (a cover under a step under way) and `standbyAlpha` (a track standing by) |
 
 ### 4.3 Shape, space, size, type: per direction
@@ -148,7 +148,9 @@ Without the owner's OK for a new font, Figtree takes every role in A and C.
 
 | Component | Anatomy and rules | Replaces today |
 |---|---|---|
-| **Shell** | Sidebar (logo, pages, Transfers, Log and diagnostics, theme switcher with names in tooltips and `Accessible.name`, Settings, fold) · toolbar (console chip, three service indicators with word + shaped dot, refresh, log, transfers toggle with count) · page · transfers pane · status line with a state icon. The pane docks at ≥ 1440 px and floats, opaque, below that; closed, the page takes the width back; every page clips to its pane (DEN-01 to DEN-03). Below 1140 px the sidebar folds to icons; below 620 px of height the page scrolls. | `Main.qml`, `SideNav.qml`, `TopBar.qml`, `ThemeSwitcher.qml` |
+| **Shell** | Sidebar (logo, pages, Transfers, Log and diagnostics, theme switcher with names in tooltips and `Accessible.name`, Settings, fold) · toolbar (console chip, the service indicators (Remote Play, FTP, the installer and, in builds with it, NOVA) with word + shaped dot, refresh, log, transfers toggle with count) · page · transfers pane · status line with a state icon. The pane is always beside the page, never over it (section 5.1); closed, the page takes the width back; every page clips to its pane (DEN-01 to DEN-03). | `Main.qml`, `SideNav.qml`, `TopBar.qml`, `ThemeSwitcher.qml` |
+| **State mark** | `StateMark.qml`: a small disc whose shape says the state: ✓ available, ! no answer, ⋯ checking, × not available, – does not apply. The service indicators, NOVA's sidebar entry (at the icon's corner when folded), its page and its line in Settings use it, always beside a word or with one in the accessible name. | the shapes inside `ServiceIndicator.qml` |
+| **NOVA's page** | `NovaView.qml` over `Plate` cards. The cable (`NovaLink.qml`, a Canvas: no Shapes) is the state: whole, cut near the console with a bar or a cross, or dashes; the one primary button sits in the gap, or is the last of the three steps when the console restarts first. It moves only while something is under way, with Motion Full and the window in front; still, it says the same. Free space: a skeleton only on the first reading, then the numbers change in place. | the NOVA card in Settings |
 | **Page header** | Title (`typeTitle`), one summary line that may wrap, actions on the right (at most one primary, then secondaries, subtle icons, "⋯"). Tabs on their own row. No eyebrow. The same height and baseline on every page. | `PageHeader.qml` + `Eyebrow.qml` above titles |
 | **Card** | `surfaceRaised`, `radiusCard`, 1 px `strokeSubtle`. Slots: title row (title, meta, "⋯") · one status row (icon + state word + detail) · body · action row. States: rest, hover (fill only), selected or in use (selection look), focus (ring), offline (texts in `textSecondary`, never whole-card opacity). Enter = main action, Menu key = menu. | `Plate`, 72 hand-drawn pills, console card, tip card |
 | **Console card** | Kind (owner keep) as the title, then the name, IP in mono, the jailbreak tag, one status row, the account chip, and the main button by state. Forget stays at 2 clicks (A and B: "⋯" → Forget with a 5 s Undo toast; C: the trash arms in place into "Forget Sala PS4?", then Undo). | `ConsoleCard.qml`, ✕ twice |
@@ -161,9 +163,35 @@ Without the owner's OK for a new font, Figtree takes every role in A and C.
 | **Banner** | Tone icon, one sentence, one action, optional close; above what it concerns. | six hand-drawn banners |
 | **Toast** | Bottom centre, icon + sentence + one action (Undo, Try again, Open), 5 s, ok/error/info. | two toasts |
 | **Dialog** | One shell: header (group label over the title `typeHeading`; close, and ‹ back when there is one, centred on the title's first line; after a ‹ the title and its group label start past it, indented from the body's column by design), body that scrolls with a fade under the header, footer (tertiary left, its label on the body's column; Cancel + primary right; when they do not fit on one line the buttons stack at the full width of the footer, one edge). Widths 440 / 600 / 840. Opaque, `elevation3`. Esc closes; focus returns to the opener; the focused control scrolls into view. | `ShelfTile.DialogGlass` ×44, `Plate` ×27, two headers, 59 footers |
-| **Menu, tooltip** | One row height, icons in one column, danger items last after a separator, shortcut hint on the right. Tooltips after 500 ms. | `StyledMenuItem`, menus built in place |
+| **Menu, tooltip** | One row height, icons in one column (kept in every row as soon as one has an icon, so the texts start on one line), danger items last after a separator, shortcut hint on the right. Under its button, above it when there is no room below, never over it, 12 px clear of the window's edge (`StyledMenu.openFrom`). Tooltips after 500 ms. | `StyledMenu`, `StyledMenuItem`, menus built in place |
 | **Progress** | One `ProgressTrack` with no knob, the value written beside it; one 3-beat `Pulse`; one skeleton sweep; one spinner that turns only while busy. | queue bars, `StageLoader`, `Sparkle` |
 | **Remote Play launch view** | The console as type, the account, resolution and frame-rate segments bound to the same setting as Settings, Play (large primary), Files (FTP). The in-session bar stays inside the stage, grouped, with words on its toggles ("Mic: off", "Sound: on", "Recording 00:42"); End the session last, in danger. | `StreamArea.qml` stage and HUD |
+
+### 5.1 The transfers pane and the window's width
+
+The pane pushes the page and never covers it, from the smallest window (900 x 480) up. Page widths are with the pane
+open, the sidebar as in the third column.
+
+| Window width | Pane | Sidebar | Page |
+|---|---|---|---|
+| ≥ 1440 (`dockMinWindow`) | 360 px (`inspectorWidth`), open when the app starts | Unfolded, 232 px | 800 px at 1440 |
+| 1140 to 1439 (`compactWindow`) | 360 px, closed when the app starts | Folds to its icons (72 px) while the pane is open | 660 px at 1140, 959 px at 1439 |
+| 900 to 1139 | 320 px (`inspectorCompact`), closed when the app starts | Folded; unfolding it closes the pane, and opening the pane folds it | 460 px at 900, 699 px at 1139 |
+
+- **Page under 600 px (`pageNarrow`):** one column. The header's actions go under the summary, on as many lines as they
+  take; a page with a tall head (`PageSlot.qml`) is at least 760 px tall (`pageShortHeight`; 570 px when it is not
+  narrow) and scrolls as a whole, so its list always has room; a console card's buttons go under its text; a list
+  row's secondary columns go to its second line, or to its "⋯", and its buttons under it when they leave no room for
+  its name; the bar over the picture folds its lesser buttons into "⋯". No action is dropped.
+- **Pane under 480 px tall:** the pinned folders fold into the pin button of the address bar.
+- **Pane at 320 px:** file dates show the day alone.
+- **Pane closed with jobs under way:** the 72 px column (`QueueRail.qml`), with as many jobs as fit whole and "+N" for
+  the rest.
+- **Remote Play:** the pane closes when a session starts, so the picture has the room, and comes back when it ends; opened
+  during one, it narrows the picture. In full screen it is not shown.
+
+Checked by the ctests `gui_layout_live_*` (each page with the pane open and closed) and `gui_layout_pane_*` (every
+surface of the pane).
 
 ## 6. Motion
 

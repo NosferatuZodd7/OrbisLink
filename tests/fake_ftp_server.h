@@ -17,6 +17,7 @@
 #include <cctype>
 #include <chrono>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -41,11 +42,42 @@ public:
 	{
 		bool noSize = false;       // SIZE answered "502 not implemented"
 		std::string refusedName;   // STOR/APPE of a file of that name: 550
+		// What to answer to that command line instead of doing it: "" goes on, "close" hangs up. Runs on the server's threads.
+		std::function<std::string(const std::string &line)> instead;
+		std::map<std::string, std::string> listedAs; // a name the listings give in another way
+		// A RNTO it is said of is done, and the connection goes before the answer.
+		std::function<bool(const std::string &line)> unanswered;
+		bool saysDone = false;     // when full, 226 all the same
 		int64_t fullAfter = -1;    // once this many bytes were taken: 552
 		int blockDelayMs = 0;      // a pause after each block received
-		bool brokenRead = false;   // RETR of a file that is there: 451
 		int64_t dropEvery = -1;    // each STOR/APPE: the data connection cut after this many bytes (426)
 		bool busyAfterDrop = false; // the first SIZE after such a cut: 421, and the connection closed
+		bool brokenRead = false;   // RETR of a file that is there: `readRefusal`
+		std::string readRefusal = "451 read error";
+		bool cutRead = false;      // 451 only after its data: the server could not read the rest
+		std::string emptyReads;    // RETR of a file of that name sends nothing, with a 226
+		std::string brokenList;    // LIST of that folder: 451
+		std::string hidden;        // a name LIST leaves out: its data ended early, with a 226
+		bool noRenameOver = false; // RNTO over a file that is there: 550
+		bool machine = false;      // offers MLSD, and is then asked it instead of LIST
+		bool strangeMachine = false; // its MLSD answer has a line that is not one
+		// ftpsrv lists with stat(): a link to a folder is a folder like any
+		// other. With this, as a server that uses lstat() lists it.
+		bool marksLinks = false;
+		bool keepsLinks = false;   // DELE of a link refused
+		bool keepsFolders = false; // an empty folder refused too, as in one the server may not write to
+		bool entersLinks = false;  // DELE and RMD of a link are of where it leads: a server that resolves paths itself
+		bool ownWords = false;     // a refused DELE or RMD does not say why
+		bool bothWords = false;    // or says two reasons at once
+		// How a refused DELE or RMD says it: "%w" is the reason, "%a" the path as
+		// asked, "%r" the real one, through the links on the way. Over several
+		// lines: "-first\r\n550 last".
+		std::string refusal = "%w";
+		bool later = false;        // a refused DELE or RMD answers 450, not 550
+		// As ps4-ftp: DELE is unlink(), which takes no folder, not even an empty
+		// one; RMD says it is not empty, or only that it could not.
+		bool ps4 = false;
+		bool disks = false;        // no rename from one top folder, or mounted folder, to another
 	};
 
 	FakeFtpServer()
@@ -55,8 +87,9 @@ public:
 	}
 	~FakeFtpServer() { stop(); }
 
-	bool start()
+	bool start(const char *address = "127.0.0.1")
 	{
+		address_ = address;
 		listen_ = listenOn(&port_);
 		if(listen_ == ORBISLINK_INVALID_SOCKET)
 			return false;
@@ -106,6 +139,24 @@ public:
 				break;
 		}
 	}
+	// A symbolic link to a folder.
+	void putLink(const std::string &path, const std::string &target)
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		links_[path] = target;
+	}
+	bool hasLink(const std::string &path) const
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		return links_.count(path) > 0;
+	}
+	// Something mounted on a folder: no removal takes it, no rename moves it.
+	void mountOn(const std::string &path)
+	{
+		makeFolder(path);
+		std::lock_guard<std::mutex> lock(mutex_);
+		mounts_.insert(path);
+	}
 	bool hasFile(const std::string &path) const
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -142,11 +193,24 @@ public:
 		return static_cast<int>(std::count_if(log_.begin(), log_.end(),
 			[&verb](const std::string &line) { return line.rfind(verb, 0) == 0; }));
 	}
+	// Each DELE and RMD refused, with what was answered: "RMD /x: 550 ...".
+	std::vector<std::string> refusals() const
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		return refusals_;
+	}
+	// What SITE CHMOD set, "" when nothing did.
+	std::string mode(const std::string &path) const
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		const auto it = modes_.find(path);
+		return it == modes_.end() ? std::string() : it->second;
+	}
 	// Bytes received by STOR and APPE, all files together.
 	int64_t received() const { return received_.load(); }
 
 private:
-	static socket_t listenOn(uint16_t *port)
+	socket_t listenOn(uint16_t *port)
 	{
 		socket_t sock = socket(AF_INET, SOCK_STREAM, 0);
 		if(sock == ORBISLINK_INVALID_SOCKET)
@@ -154,7 +218,7 @@ private:
 		struct sockaddr_in addr {};
 		addr.sin_family = AF_INET;
 		addr.sin_port = 0;
-		inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+		inet_pton(AF_INET, address_, &addr.sin_addr);
 		if(bind(sock, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0 || ::listen(sock, 4) != 0)
 		{
 			closeSocketHandle(sock);
@@ -166,7 +230,7 @@ private:
 		return sock;
 	}
 
-	static void wake(uint16_t port)
+	void wake(uint16_t port)
 	{
 		socket_t waker = socket(AF_INET, SOCK_STREAM, 0);
 		if(waker == ORBISLINK_INVALID_SOCKET)
@@ -174,7 +238,7 @@ private:
 		struct sockaddr_in addr {};
 		addr.sin_family = AF_INET;
 		addr.sin_port = htons(port);
-		inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+		inet_pton(AF_INET, address_, &addr.sin_addr);
 		connect(waker, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr));
 		closeSocketHandle(waker);
 	}
@@ -224,6 +288,57 @@ private:
 		return path.empty() ? "/" : path;
 	}
 
+	// Where `path` is, through the links on the way to it.
+	std::string throughLinks(std::string path) const
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		for(size_t slash = path.find('/', 1); slash != std::string::npos; slash = path.find('/', slash + 1))
+		{
+			const auto link = links_.find(path.substr(0, slash));
+			if(link == links_.end())
+				continue;
+			path = link->second + path.substr(slash);
+			slash = 0;
+		}
+		return path;
+	}
+
+	// The disk a path is on: its top folder, or the folder mounted there.
+	std::string diskOf(const std::string &path) const
+	{
+		std::string disk = path.substr(0, path.find('/', 1));
+		for(const std::string &mount : mounts_)
+			if(path == mount || path.rfind(mount + "/", 0) == 0)
+				disk = mount;
+		return disk;
+	}
+
+	// Why the system refuses to delete what is there, "" when it does not:
+	// remove() for DELE, which takes a file, a link or an empty folder, and
+	// rmdir() for RMD, as ftpsrv has them; the words for a folder with
+	// something in it are those of ftpsrv on a PS4.
+	std::string deleted(const std::string &path, bool rmdir)
+	{
+		if(links_.count(path))
+			return rmdir ? "Not a directory" : faults_.keepsLinks ? "Operation not permitted"
+				: links_.erase(path) ? "" : "No such file or directory";
+		if(files_.count(path))
+			return rmdir ? "Not a directory" : files_.erase(path) ? "" : "No such file or directory";
+		if(!folders_.count(path))
+			return "No such file or directory";
+		if(path == "/" || mounts_.count(path))
+			return "Device busy";
+		const auto inside = [&](const std::string &other) { return other.rfind(path + "/", 0) == 0; };
+		if(std::any_of(files_.begin(), files_.end(), [&](const auto &entry) { return inside(entry.first); })
+			|| std::any_of(links_.begin(), links_.end(), [&](const auto &entry) { return inside(entry.first); })
+			|| std::any_of(folders_.begin(), folders_.end(), inside))
+			return rmdir ? "Directory not empty" : "Operation not permitted";
+		if(faults_.keepsFolders || (faults_.ps4 && !rmdir))
+			return "Operation not permitted";
+		folders_.erase(path);
+		return "";
+	}
+
 	static std::string parentOf(const std::string &path)
 	{
 		const size_t slash = path.find_last_of('/');
@@ -242,6 +357,9 @@ private:
 				closeSocketHandle(client);
 				break;
 			}
+			// Each answer goes at once: held for the one before, every listing took 40 ms.
+			const int now = 1;
+			setsockopt(client, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char *>(&now), sizeof(now));
 			std::lock_guard<std::mutex> lock(mutex_);
 			clients_.insert(client);
 			sessions_.emplace_back(&FakeFtpServer::session, this, client);
@@ -282,7 +400,13 @@ private:
 			std::string verb = line.substr(0, space);
 			std::transform(verb.begin(), verb.end(), verb.begin(), [](unsigned char c) { return std::toupper(c); });
 			const std::string argument = space == std::string::npos ? std::string() : line.substr(space + 1);
-			const std::string path = normalize(cwd, argument);
+			std::string path = throughLinks(normalize(cwd, argument));
+			// Only these take a link itself, the others what it leads to.
+			if(path != "/" && verb != "DELE" && verb != "RMD" && verb != "RNFR" && verb != "RNTO")
+			{
+				path = throughLinks(path + "/");
+				path.pop_back();
+			}
 			Faults faults;
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
@@ -293,7 +417,16 @@ private:
 				std::lock_guard<std::mutex> lock(mutex_);
 				return folder ? folders_.count(where) > 0 : files_.count(where) > 0;
 			};
-			if(verb == "USER")
+			const std::string instead = faults.instead ? faults.instead(line) : std::string();
+			if(!instead.empty())
+			{
+				open = instead != "close";
+				if(open)
+					reply(client, instead);
+				closeSocketHandle(passive);
+				passive = ORBISLINK_INVALID_SOCKET;
+			}
+			else if(verb == "USER")
 				reply(client, "331 any password");
 			else if(verb == "PASS")
 				reply(client, "230 in");
@@ -319,7 +452,8 @@ private:
 			else if(verb == "TYPE" || verb == "MODE" || verb == "STRU" || verb == "OPTS" || verb == "NOOP")
 				reply(client, "200 ok");
 			else if(verb == "FEAT")
-				reply(client, "211-Features:\r\n SIZE\r\n REST STREAM\r\n211 End");
+				reply(client, std::string("211-Features:\r\n SIZE\r\n REST STREAM\r\n")
+					+ (faults.machine ? " MLSD\r\n" : "") + "211 End");
 			else if(verb == "EPSV" || verb == "PASV")
 			{
 				closeSocketHandle(passive);
@@ -417,7 +551,7 @@ private:
 					}
 				}
 				closeSocketHandle(data);
-				reply(client, full ? "552 disk full" : cut ? "426 connection cut" : "226 done");
+				reply(client, full && !faults.saysDone ? "552 disk full" : cut ? "426 connection cut" : "226 done");
 			}
 			else if(verb == "RETR")
 			{
@@ -434,7 +568,7 @@ private:
 				rest = 0;
 				if(!found || faults.brokenRead)
 				{
-					reply(client, found ? "451 read error" : "550 no such file");
+					reply(client, found ? faults.readRefusal : "550 no such file");
 					closeSocketHandle(passive);
 					passive = ORBISLINK_INVALID_SOCKET;
 					continue;
@@ -443,13 +577,21 @@ private:
 				socket_t data = acceptData(passive);
 				closeSocketHandle(passive);
 				passive = ORBISLINK_INVALID_SOCKET;
-				send(data, bytes.data(), static_cast<int>(bytes.size()), kFtpSendFlags);
+				if(faults.emptyReads.empty() || path.substr(path.find_last_of('/') + 1) != faults.emptyReads)
+					send(data, bytes.data(), static_cast<int>(bytes.size()), kFtpSendFlags);
 				closeSocketHandle(data);
-				reply(client, "226 done");
+				reply(client, faults.cutRead ? "451 read error" : "226 done");
 			}
-			else if(verb == "LIST" || verb == "NLST")
+			else if(verb == "LIST" || verb == "NLST" || (verb == "MLSD" && faults.machine))
 			{
 				const std::string folder = argument.empty() || argument[0] == '-' ? cwd : path;
+				if(!faults.brokenList.empty() && folder == faults.brokenList)
+				{
+					reply(client, "451 read error");
+					closeSocketHandle(passive);
+					passive = ORBISLINK_INVALID_SOCKET;
+					continue;
+				}
 				reply(client, "150 here it comes");
 				socket_t data = acceptData(passive);
 				closeSocketHandle(passive);
@@ -458,16 +600,34 @@ private:
 				{
 					std::lock_guard<std::mutex> lock(mutex_);
 					const std::string prefix = folder == "/" ? "/" : folder + "/";
+					const auto add = [&](const std::string &other, char type, size_t size, const std::string &to) {
+						if(other.size() <= prefix.size() || other.rfind(prefix, 0) != 0
+							|| other.find('/', prefix.size()) != std::string::npos)
+							return;
+						std::string name = other.substr(prefix.size());
+						if(const auto as = faults.listedAs.find(name); as != faults.listedAs.end())
+							name = as->second;
+						if(!faults.hidden.empty() && name == faults.hidden)
+							return;
+						if(verb == "MLSD")
+							listing += std::string("type=") + (type == 'd' ? "dir" : type == 'l' ? "OS.unix=slink" : "file")
+								+ ";size=" + std::to_string(size) + ";modify=20260101000000;UNIX.mode=0755; " + name;
+						else if(verb == "LIST")
+							listing += type + std::string("rwxr-xr-x 1 owner group ") + std::to_string(size)
+								+ " Jan 01 00:00 " + name + (type == 'l' ? " -> " + to : "");
+						else
+							listing += name;
+						listing += "\r\n";
+					};
+					if(verb == "MLSD") // as ftpsrv: always these two
+						listing += faults.strangeMachine ? "nothing here\r\n" : "type=cdir;UNIX.mode=0755; .\r\ntype=pdir;UNIX.mode=0755; ..\r\n";
 					for(const std::string &other : folders_)
-						if(other.size() > prefix.size() && other.rfind(prefix, 0) == 0
-							&& other.find('/', prefix.size()) == std::string::npos)
-							listing += verb == "NLST" ? other.substr(prefix.size()) + "\r\n"
-								: "drwxr-xr-x 1 owner group 0 Jan 01 00:00 " + other.substr(prefix.size()) + "\r\n";
+						add(other, 'd', 0, "");
+					for(const auto &[other, to] : links_)
+						if(faults.marksLinks || folders_.count(to)) // stat() of one that leads nowhere fails
+							add(other, faults.marksLinks ? 'l' : 'd', 0, to);
 					for(const auto &[other, bytes] : files_)
-						if(other.rfind(prefix, 0) == 0 && other.find('/', prefix.size()) == std::string::npos)
-							listing += verb == "NLST" ? other.substr(prefix.size()) + "\r\n"
-								: "-rw-r--r-- 1 owner group " + std::to_string(bytes.size()) + " Jan 01 00:00 "
-									+ other.substr(prefix.size()) + "\r\n";
+						add(other, '-', bytes.size(), "");
 				}
 				send(data, listing.data(), static_cast<int>(listing.size()), kFtpSendFlags);
 				closeSocketHandle(data);
@@ -486,13 +646,15 @@ private:
 			}
 			else if(verb == "RNFR")
 			{
-				renameFrom = exists(path, false) || exists(path, true) ? path : std::string();
+				renameFrom = exists(path, false) || exists(path, true) || hasLink(path) ? path : std::string();
 				reply(client, renameFrom.empty() ? "550 no such file" : "350 ready");
 			}
 			else if(verb == "RNTO")
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
-				if(renameFrom.empty() || folders_.count(path) || !folders_.count(parentOf(path)))
+				if(renameFrom.empty() || folders_.count(path) || !folders_.count(parentOf(path))
+					|| (faults.noRenameOver && files_.count(path))
+					|| (faults.disks && diskOf(renameFrom) != diskOf(path)))
 					reply(client, "550 cannot rename");
 				else
 				{
@@ -518,29 +680,46 @@ private:
 					for(auto &[where, bytes] : files)
 						files_[where] = bytes;
 					folders_.insert(folders.begin(), folders.end());
-					reply(client, "250 renamed");
+					open = !faults.unanswered || !faults.unanswered(line);
+					if(open)
+						reply(client, "250 renamed");
 				}
 				renameFrom.clear();
 			}
-			else if(verb == "DELE")
+			else if(verb == "DELE" || verb == "RMD")
 			{
-				std::lock_guard<std::mutex> lock(mutex_);
-				reply(client, files_.erase(path) ? "250 deleted" : "550 no such file");
-			}
-			else if(verb == "RMD")
-			{
-				std::lock_guard<std::mutex> lock(mutex_);
-				const bool empty = std::none_of(files_.begin(), files_.end(),
-									   [&](const auto &entry) { return entry.first.rfind(path + "/", 0) == 0; })
-					&& std::none_of(folders_.begin(), folders_.end(),
-						[&](const std::string &other) { return other.rfind(path + "/", 0) == 0; });
-				if(folders_.count(path) && empty && path != "/")
+				if(faults.entersLinks)
 				{
-					folders_.erase(path);
-					reply(client, "250 removed");
+					path = throughLinks(path + "/");
+					path.pop_back();
 				}
-				else
-					reply(client, "550 not removed");
+				std::lock_guard<std::mutex> lock(mutex_);
+				std::string why = deleted(path, verb == "RMD");
+				const bool refused = !why.empty();
+				if(faults.ps4 && !why.empty())
+					why = verb == "DELE" ? "Could not delete the file." : why == "Directory not empty"
+						? "Directory is not empty." : "Could not delete the directory.";
+				why = faults.ownWords ? "no" : faults.bothWords ? "Not a directory, or not empty" : why;
+				std::string answer = "250 deleted";
+				if(refused)
+				{
+					answer = std::string(faults.later ? "450" : "550") + (faults.refusal[0] == '-' ? "" : " ") + faults.refusal;
+					for(const auto &[what, with] : { std::pair("%w", why), std::pair("%a", argument), std::pair("%r", path) })
+						for(size_t at = 0; (at = answer.find(what, at)) != std::string::npos; at += with.size())
+							answer.replace(at, 2, with);
+				}
+				if(refused)
+					refusals_.push_back(verb + " " + path + ": " + answer);
+				reply(client, answer);
+			}
+			else if(verb == "SITE" && argument.rfind("CHMOD ", 0) == 0)
+			{
+				const size_t space = argument.find(' ', 6);
+				std::string on = throughLinks(argument.substr(space + 1) + "/");
+				on.pop_back();
+				std::lock_guard<std::mutex> lock(mutex_);
+				modes_[on] = argument.substr(6, space - 6);
+				reply(client, "200 mode changed");
 			}
 			else if(verb == "QUIT")
 			{
@@ -557,6 +736,7 @@ private:
 	}
 
 	socket_t listen_ = ORBISLINK_INVALID_SOCKET;
+	const char *address_ = "127.0.0.1";
 	uint16_t port_ = 0;
 	std::atomic<bool> running_ { false };
 	std::atomic<int64_t> received_ { 0 };
@@ -569,7 +749,11 @@ private:
 	bool sizeBusy_ = false;
 	std::map<std::string, std::string> files_;
 	std::set<std::string> folders_;
+	std::map<std::string, std::string> links_; // to the folder each leads to
+	std::set<std::string> mounts_;             // of folders_, those something is mounted on
+	std::map<std::string, std::string> modes_; // what SITE CHMOD set, of what a link leads to
 	std::vector<std::string> log_;
+	std::vector<std::string> refusals_;
 };
 
 } // namespace orbislink::test

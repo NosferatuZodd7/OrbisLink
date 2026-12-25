@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/qt/forget_selftest.h"
 
+#include <QCoreApplication>
+#include <QEventLoop>
+#include <QMouseEvent>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QTimer>
 #include <QVariant>
 #include <cstdio>
 
@@ -37,6 +41,31 @@ QQuickItem *otherCard(QQuickItem *item)
 	return nullptr;
 }
 
+void settle()
+{
+	QEventLoop loop;
+	QTimer::singleShot(400, &loop, &QEventLoop::quit);
+	loop.exec();
+}
+
+// Another console's card, clicked as a person does, and the window made
+// smaller after it: the click changes the list its own card is drawn from.
+void use(QQuickWindow *window, QObject *app)
+{
+	QQuickItem *card = otherCard(window->contentItem());
+	const QString wanted = card->property("address").toString();
+	const QPointF at = card->mapToScene(QPointF(card->width() / 2, 24));
+	QMouseEvent press(QEvent::MouseButtonPress, at, window->mapToGlobal(at), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+	QCoreApplication::sendEvent(window, &press);
+	// Made only now: the two share the pointer's state, and an earlier one would undo the press.
+	QMouseEvent release(QEvent::MouseButtonRelease, at, window->mapToGlobal(at), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+	QCoreApplication::sendEvent(window, &release);
+	settle();
+	window->resize(window->width() - 160, window->height() - 120);
+	settle();
+	say(QStringLiteral("Use: %1").arg(QLatin1String(app->property("consoleAddress").toString() == wanted ? "in use" : "not in use")));
+}
+
 } // namespace
 
 void run(QQmlApplicationEngine &engine)
@@ -44,6 +73,8 @@ void run(QQmlApplicationEngine &engine)
 	QObject *app = engine.rootContext()->contextProperty(QStringLiteral("app")).value<QObject *>();
 	QQuickWindow *window = engine.rootObjects().isEmpty() ? nullptr
 		: qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+	if(app && window && otherCard(window->contentItem()))
+		use(window, app);
 	QObject *card = window ? otherCard(window->contentItem()) : nullptr;
 	QObject *toast = find(engine, "toast");
 	if(!app || !card || !toast)

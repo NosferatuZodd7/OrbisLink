@@ -12,7 +12,9 @@ Item {
     property bool running: visible
     property real size: Theme.iconControl
     property real thickness: Math.max(2, Math.round(size / 8))
-    property color color: Theme.progressFill
+    // Where its colours come from: Theme, or Theme.stageLook on the stage.
+    property var look: Theme
+    property color color: look.progressFill
 
     implicitWidth: size
     implicitHeight: size
@@ -26,7 +28,7 @@ Item {
         radius: width / 2
         color: "transparent"
         border.width: spinner.thickness
-        border.color: Theme.trackFill
+        border.color: spinner.look.trackFill
     }
 
     // The arc, a quarter and a bit of the ring.

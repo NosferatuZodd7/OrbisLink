@@ -17,7 +17,7 @@ qml/orbislink/Orbit.mjs A 4  # the Orbit scene's palettes
 qml/orbislink/Theme.qml A 35  # the token singleton (black and white for the contrast helpers, the QR tile)
 qml/orbislink/Tokens.mjs A 187  # the token data
 qml/orbislink/TrophiesView.qml A 14  # owner keep: the trophy look (kept parts)
-qml/orbislink/TrophiesView.qml B 4  # owner keep: the trophy look (kept parts)
+qml/orbislink/TrophiesView.qml B 3  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophiesView.qml C 5  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophiesView.qml D 12  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophiesView.qml H 12  # owner keep: the trophy look (kept parts)

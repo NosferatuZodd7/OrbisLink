@@ -306,7 +306,7 @@ Item {
                 ToolTip.text: payloads.consoles.length > 1 ? qsTr("The console shown: click for another")
                                                            : qsTr("The console shown")
                 ToolTip.delay: Theme.tooltipDelay
-                onClicked: if (payloads.consoles.length > 1) consoleMenu.popup(consoleChip, 0, consoleChip.height + Theme.space1)
+                onClicked: if (payloads.consoles.length > 1) consoleMenu.openFrom(consoleChip)
             }
             StyledToolButton {
                 Layout.alignment: Qt.AlignVCenter
@@ -612,7 +612,10 @@ Item {
                                                 // column: "the jailbreak" at rest, and under the mouse
                                                 // or the keyboard Download, Rename and Delete in its
                                                 // place (kept in the layout, so nothing moves).
+                                                // On a row with no room for them and a long name they
+                                                // are in "⋯" alone: an empty slot would cut the name.
                                                 Item {
+                                                    visible: fileRow.width >= 2 * Theme.listRowWidth
                                                     implicitWidth: Math.max(jailbreakTag.implicitWidth, nearTools.implicitWidth)
                                                     implicitHeight: nearTools.implicitHeight
                                                     Tag {
@@ -941,33 +944,27 @@ Item {
                     }
                 }
 
-                // Not read, and none kept from last time: why, in the list's place.
-                StateView {
-                    visible: payloads.catalogError.length > 0 && !payloads.catalogLoading && payloads.catalog.length === 0
-                    anchors.centerIn: parent
-                    width: Math.min(parent.width - 2 * Theme.space4, Theme.stateViewWidth)
-                    kind: "error"
-                    iconName: "globe"
-                    title: qsTr("The payload list could not be read")
-                    text: app.plainNetworkError(payloads.catalogError)
-                    details: payloads.catalogError
+                // Not read, and none kept from last time, or nothing that matches:
+                // why, in the list's place.
+                StateRoom {
+                    id: emptyLibrary
+                    anchors.fill: parent
+                    visible: libraryList.count === 0 && !payloads.catalogLoading && (failed || payloads.catalog.length > 0)
+                    readonly property bool failed: payloads.catalogError.length > 0 && payloads.catalog.length === 0
+                    kind: failed ? "error" : "empty"
+                    iconName: failed ? "globe" : "search"
+                    title: failed ? qsTr("The payload list could not be read") : qsTr("No payload here")
+                    text: failed ? app.plainNetworkError(payloads.catalogError) : ""
+                    details: failed ? payloads.catalogError : ""
                     StyledButton {
+                        visible: emptyLibrary.failed
                         primary: true
                         iconName: "refresh"
                         text: qsTr("Try again")
                         onClicked: payloads.refreshCatalog()
                     }
-                }
-                // Nothing that matches.
-                StateView {
-                    visible: libraryList.count === 0 && payloads.catalog.length > 0
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: Theme.space8
-                    width: Math.min(parent.width - 2 * Theme.space4, Theme.stateViewWidth)
-                    iconName: "search"
-                    title: qsTr("No payload here")
                     StyledButton {
-                        visible: root.category !== "all" || root.search.length > 0
+                        visible: !emptyLibrary.failed && (root.category !== "all" || root.search.length > 0)
                         text: qsTr("Show all")
                         onClicked: { root.category = "all"; root.search = "" }
                     }
@@ -1114,15 +1111,13 @@ Item {
     // ───────────────────────────── menus and dialogs
 
     // The rest of a file's row: everything it can do, the destructive one last.
-    Menu {
+    StyledMenu {
         id: fileMenu
         property var file: ({ name: "", path: "", sendable: false, source: "" })
         function ask(f, from) {
             file = f
-            popup(from, 0, from.height + Theme.space1)
+            openFrom(from)
         }
-        topPadding: Theme.space2
-        bottomPadding: Theme.space2
         background: Plate {
             implicitWidth: Theme.listRowWidth * 2 / 3
             level: "overlay"
@@ -1167,14 +1162,14 @@ Item {
     }
 
     // Where a payload from the library goes.
-    Menu {
+    StyledMenu {
         id: installMenu
         property var payload: ({ name: "", filename: "", copies: [] })
         property var choices: []
         function ask(p, from) {
             payload = p
             choices = root.installFolders(p.filename)
-            popup(from, 0, from.height + Theme.space1)
+            openFrom(from)
         }
         function copyIn(folderId) {
             for (var i = 0; i < payload.copies.length; ++i)
@@ -1182,8 +1177,6 @@ Item {
                     return payload.copies[i]
             return null
         }
-        topPadding: Theme.space2
-        bottomPadding: Theme.space2
         background: Plate {
             implicitWidth: Theme.listRowWidth * 5 / 6
             level: "overlay"
@@ -1247,10 +1240,8 @@ Item {
     // The steps of the autoload list being put in order.
     ListModel { id: orderSteps }
 
-    Menu {
+    StyledMenu {
         id: addStepMenu
-        topPadding: Theme.space2
-        bottomPadding: Theme.space2
         background: Plate {
             implicitWidth: Theme.listRowWidth * 3 / 4
             level: "overlay"
@@ -1273,10 +1264,8 @@ Item {
         }
     }
 
-    Menu {
+    StyledMenu {
         id: consoleMenu
-        topPadding: Theme.space2
-        bottomPadding: Theme.space2
         background: Plate {
             implicitWidth: Theme.listRowWidth * 3 / 4
             level: "overlay"
@@ -1334,7 +1323,7 @@ Item {
         readonly property string folder: parts.length > 1 ? parts.slice(0, -1).join("/") : ""
         title: qsTr("Run a payload from this PC")
         size: "small"
-        contentItem: ColumnLayout {
+        contentItem: GlassDialog.Body {
             spacing: Theme.space3
             // The file: its name and folder, and choosing another.
             Rectangle {
@@ -1621,7 +1610,7 @@ Item {
         }
         title: qsTr("%1: order and waits").arg(orderDialog.listTitle)
         size: "medium"
-        contentItem: ColumnLayout {
+        contentItem: GlassDialog.Body {
             spacing: Theme.space3
             Text {
                 Layout.fillWidth: true
@@ -1713,7 +1702,7 @@ Item {
                 iconName: "plus"
                 text: qsTr("Add a file from the folder")
                 enabled: orderDialog.unlisted.length > 0
-                onClicked: addStepMenu.popup(addStepButton, 0, addStepButton.height + Theme.space1)
+                onClicked: addStepMenu.openFrom(addStepButton)
             }
         }
         footer: GlassDialog.Footer {

@@ -381,9 +381,12 @@ Item {
                 // Room for the focus ring around the tiles on the edge.
                 anchors.leftMargin: -Theme.space1
                 anchors.rightMargin: -Theme.space1
+                // The bar of what to do with the ones picked has the foot to itself.
+                anchors.bottomMargin: discBar.visible ? discBar.height + 2 * Theme.space4 : 0
                 clip: true
                 contentWidth: width
-                contentHeight: gamesFlow.height + (root.selected.length > 0 ? Theme.space12 + Theme.space6 : Theme.space4)
+                contentHeight: gamesFlow.height
+                bottomMargin: Theme.space4
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
@@ -442,8 +445,9 @@ Item {
             }
 
             // ── with several selected, what to do with them, on a pill
-            // floating over the tiles
+            // under the tiles
             ShelfTile.SelectionBar {
+                id: discBar
                 visible: root.selected.length > 0 && root.tab === 1
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: Theme.space4

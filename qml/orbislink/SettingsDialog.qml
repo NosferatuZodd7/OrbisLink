@@ -30,7 +30,7 @@ GlassDialog {
     readonly property int numberWidth: Theme.settingsNumberWidth
 
     // The section shown on the right: 0 Consoles, 1 Account IDs, 2 Console in
-    // use, 3 Remote Play, 4 Appearance, 5 General, 6 About.
+    // use, 3 Remote Play, 4 Appearance, 5 General, 6 Storage, 7 About.
     property int section: 0
 
     // While a Remote Play session runs on the console in use, its IP stays
@@ -86,10 +86,11 @@ GlassDialog {
                 : qsTr("Console found — the installer and FTP both answer.")
         if (probeState === "partial") {
             if (probeInstallerOk)
-                return qsTr("The remote installer answers, FTP does not. Check that GoldHEN's "
-                            + "FTP server is running.")
-            return qsTr("FTP answers, the remote installer does not. Open Remote Package "
-                        + "Installer on the console.")
+                return qsTr("The remote installer answers, FTP does not. Check that the "
+                            + "console's FTP server is running.")
+            // How to turn one on is only known for the console in use.
+            return qsTr("FTP answers, the remote installer does not.")
+                + (addressField.text.trim() === app.consoleAddress ? "\n" + app.installerWays : "")
         }
         if (probeState === "fail")
             return qsTr("No answer from %1. Check the IP, and that the console is on and on the "
@@ -159,7 +160,7 @@ GlassDialog {
     onOpened: {
         scheduleProbe()
         // The keyboard starts on the sections, at the open one.
-        const open = railItems.itemAt(dialog.section)
+        const open = railItems.itemAt(dialog.section) || aboutItem
         if (open) {
             open.quiet = true
             open.forceActiveFocus()
@@ -295,6 +296,22 @@ GlassDialog {
 
     // ── The pieces every section is made of.
 
+    // A slim rail in the right margin of what scrolls, in sight whenever there
+    // is more below, not only while scrolling.
+    component SlimScrollBar: ScrollBar {
+        id: slim
+        y: Theme.space2
+        padding: 0
+        contentItem: Rectangle {
+            implicitWidth: slim.hovered || slim.pressed ? Theme.space2 - 2 : Theme.space1
+            radius: width / 2
+            // Nothing to scroll: no rail.
+            visible: slim.size < 1.0 && (slim.policy === ScrollBar.AlwaysOn || slim.active)
+            color: slim.pressed ? Theme.textSecondary : Theme.strokeControl
+        }
+        background: Item {}
+    }
+
     // One section: its title and what it is for, then its groups, scrolling
     // on its own. (`eyebrow` is kept for the pages that set it, not shown.)
     component SettingsPage: ScrollView {
@@ -310,24 +327,11 @@ GlassDialog {
         // be out of reach.
         contentHeight: pageColumn.implicitHeight + Theme.space6 + Theme.space10
         ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-        // A slim rail in the page's right margin, in sight whenever there is
-        // more below, not only while scrolling.
-        ScrollBar.vertical: ScrollBar {
-            id: rail
+        ScrollBar.vertical: SlimScrollBar {
             parent: page
             x: page.width - width - Theme.space2
-            y: Theme.space2
             height: Math.max(0, page.height - 2 * Theme.space2)
-            policy: page.contentHeight > page.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
-            padding: 0
-            contentItem: Rectangle {
-                implicitWidth: rail.hovered || rail.pressed ? Theme.space2 - 2 : Theme.space1
-                radius: width / 2
-                // Nothing to scroll: no rail.
-                visible: rail.size < 1.0 && (rail.policy === ScrollBar.AlwaysOn || rail.active)
-                color: rail.pressed ? Theme.textSecondary : Theme.strokeControl
-            }
-            background: Item {}
+            policy: page.contentHeight > page.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
         }
 
         ColumnLayout {
@@ -453,12 +457,15 @@ GlassDialog {
                 text: setting.label
                 color: setting.enabled ? setting.labelColor : Theme.textDisabled
                 font: Theme.typeBodyStrong
-                wrapMode: Text.WordWrap
+                // A file's name on the console may be one long word, or look like markup.
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
             }
             Text {
                 Layout.fillWidth: true
                 visible: text.length > 0
                 text: setting.description
+                textFormat: Text.PlainText
                 color: Theme.textSecondary
                 font: Theme.typeCaption
                 // A folder's path has no spaces to break at.
@@ -602,7 +609,8 @@ GlassDialog {
     }
 
     // Save and Cancel as today (a section applies at once only where it
-    // says so); About changes nothing, so with nothing edited it only closes.
+    // says so); Storage and About have nothing to save, so with nothing edited
+    // they only close.
     footer: GlassDialog.Footer {
         leading: StyledButton {
             subtle: true
@@ -614,18 +622,18 @@ GlassDialog {
             onClicked: dialog.openWizard()
         }
         StyledButton {
-            visible: dialog.section !== 6 || dialog.edited
+            visible: dialog.section < 6 || dialog.edited
             text: qsTr("Cancel")
             onClicked: dialog.close()
         }
         StyledButton {
-            visible: dialog.section !== 6 || dialog.edited
+            visible: dialog.section < 6 || dialog.edited
             text: qsTr("Save")
             primary: true
             onClicked: dialog.save()
         }
         StyledButton {
-            visible: dialog.section === 6 && !dialog.edited
+            visible: dialog.section >= 6 && !dialog.edited
             text: qsTr("Close")
             onClicked: dialog.close()
         }
@@ -659,99 +667,126 @@ GlassDialog {
                     color: Theme.divider
                 }
 
-                ColumnLayout {
+                // Scrolls when the window is too low for all of it.
+                Flickable {
+                    id: railView
                     anchors.fill: parent
-                    anchors.topMargin: Theme.space4
-                    anchors.bottomMargin: Theme.space4
-                    anchors.leftMargin: Theme.space3
-                    anchors.rightMargin: Theme.space3
-                    spacing: 0
+                    contentHeight: railColumn.height + 2 * Theme.space4
+                    clip: true
+                    interactive: contentHeight > height
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: SlimScrollBar {
+                        parent: railView
+                        x: railView.width - width - Theme.space1
+                        height: Math.max(0, railView.height - 2 * Theme.space2)
+                        policy: railView.interactive ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                    }
 
-                    Column {
-                        Layout.fillWidth: true
-                        spacing: Theme.space1
+                    // What the keyboard is on stays in sight.
+                    readonly property Item focused: Window.activeFocusItem
+                    onFocusedChanged: {
+                        let up = focused
+                        while (up && up !== railColumn)
+                            up = up.parent
+                        if (!up)
+                            return
+                        const at = focused.mapToItem(railColumn, 0, 0).y
+                        contentY = Math.max(at + focused.height + 2 * Theme.space4 - height, Math.min(contentY, at))
+                    }
 
-                        Repeater {
-                            id: railItems
-                            model: [
-                                { icon: "monitor", label: qsTr("Consoles") },
-                                { icon: "id-card", label: qsTr("Account IDs (PSN)") },
-                                { icon: "link", label: qsTr("Console in use") },
-                                { icon: "play", label: qsTr("Remote Play") },
-                                { icon: "palette", label: qsTr("Appearance") },
-                                { icon: "sliders", label: qsTr("General") }
-                            ]
+                    ColumnLayout {
+                        id: railColumn
+                        x: Theme.space3
+                        y: Theme.space4
+                        width: railView.width - 2 * Theme.space3
+                        spacing: 0
 
-                            delegate: RailItem {
-                                required property var modelData
-                                required property int index
-                                iconName: modelData.icon
-                                text: modelData.label
-                                selected: dialog.section === index
-                                onClicked: dialog.section = index
-                                // Up and Down go through the sections, as in a list.
-                                Keys.onUpPressed: dialog.stepSection(index - 1)
-                                Keys.onDownPressed: dialog.stepSection(index + 1)
+                        Column {
+                            Layout.fillWidth: true
+                            spacing: Theme.space1
+
+                            Repeater {
+                                id: railItems
+                                model: [
+                                    { icon: "monitor", label: qsTr("Consoles") },
+                                    { icon: "id-card", label: qsTr("Account IDs (PSN)") },
+                                    { icon: "link", label: qsTr("Console in use") },
+                                    { icon: "play", label: qsTr("Remote Play") },
+                                    { icon: "palette", label: qsTr("Appearance") },
+                                    { icon: "sliders", label: qsTr("General") },
+                                    { icon: "hard-drive", label: qsTr("Storage") }
+                                ]
+
+                                delegate: RailItem {
+                                    required property var modelData
+                                    required property int index
+                                    iconName: modelData.icon
+                                    text: modelData.label
+                                    selected: dialog.section === index
+                                    onClicked: dialog.section = index
+                                    // Up and Down go through the sections, as in a list.
+                                    Keys.onUpPressed: dialog.stepSection(index - 1)
+                                    Keys.onDownPressed: dialog.stepSection(index + 1)
+                                }
                             }
                         }
-                    }
 
-                    EngravedRule {
-                        Layout.fillWidth: true
-                        Layout.topMargin: Theme.space2
-                        Layout.bottomMargin: Theme.space2
-                        Layout.leftMargin: Theme.space2
-                        Layout.rightMargin: Theme.space2
-                    }
-
-                    Column {
-                        Layout.fillWidth: true
-                        spacing: Theme.space1
-
-                        // Not a section: looks for a new version straight away, on
-                        // the repository and channel set under General, and says
-                        // how it went.
-                        RailItem {
-                            readonly property bool busy: app.updateState === "checking"
-                                                         || app.updateState === "downloading"
-                            iconName: "download"
-                            text: qsTr("Update check")
-                            spinning: busy
-                            onClicked: dialog.checkUpdatesNow()
+                        EngravedRule {
+                            Layout.fillWidth: true
+                            Layout.topMargin: Theme.space2
+                            Layout.bottomMargin: Theme.space2
+                            Layout.leftMargin: Theme.space2
+                            Layout.rightMargin: Theme.space2
                         }
 
-                        // About OrbisLink: a section of its own, opened here like
-                        // the others.
-                        RailItem {
-                            iconName: "info"
-                            text: qsTr("About OrbisLink")
-                            selected: dialog.section === 6
-                            onClicked: dialog.section = 6
+                        Column {
+                            Layout.fillWidth: true
+                            spacing: Theme.space1
+
+                            // Not a section: looks for a new version straight away, on
+                            // the repository and channel set under General, and says
+                            // how it went.
+                            RailItem {
+                                readonly property bool busy: app.updateState === "checking"
+                                                             || app.updateState === "downloading"
+                                iconName: "download"
+                                text: qsTr("Update check")
+                                spinning: busy
+                                onClicked: dialog.checkUpdatesNow()
+                            }
+
+                            // About OrbisLink: a section of its own, opened here like
+                            // the others.
+                            RailItem {
+                                id: aboutItem
+                                iconName: "info"
+                                text: qsTr("About OrbisLink")
+                                selected: dialog.section === 7
+                                onClicked: dialog.section = 7
+                            }
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            Layout.topMargin: Theme.space2
+                            leftPadding: Theme.space4
+                            rightPadding: Theme.space1
+                            visible: app.updateMessage.length > 0
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 3
+                            elide: Text.ElideRight
+                            text: app.updateMessage
+                            color: app.updateState === "error" ? Theme.errorText
+                                 : app.updateState === "available" ? Theme.okText
+                                 : Theme.textSecondary
+                            font: Theme.typeCaption
                         }
                     }
-
-                    Text {
-                        Layout.fillWidth: true
-                        Layout.topMargin: Theme.space2
-                        leftPadding: Theme.space4
-                        rightPadding: Theme.space1
-                        visible: app.updateMessage.length > 0
-                        wrapMode: Text.WordWrap
-                        maximumLineCount: 3
-                        elide: Text.ElideRight
-                        text: app.updateMessage
-                        color: app.updateState === "error" ? Theme.errorText
-                             : app.updateState === "available" ? Theme.okText
-                             : Theme.textSecondary
-                        font: Theme.typeCaption
-                    }
-
-                    Item { Layout.fillHeight: true }
                 }
             }
 
             // ── The open section, on the right.
-            StackLayout {
+            PageStack {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 currentIndex: dialog.section
@@ -846,6 +881,7 @@ GlassDialog {
                                         color: dialog.probeTone
                                     }
                                     Text {
+                                        objectName: "probeText"
                                         Layout.fillWidth: true
                                         text: dialog.probeText
                                         color: dialog.probeTone
@@ -947,7 +983,7 @@ GlassDialog {
                                               + "The phone enters the pairing code once; it can then see the queue, "
                                               + "cancel or pause, and send files to this PC to install or upload over "
                                               + "FTP. It cannot change settings, send payloads or delete anything on "
-                                              + "the console. The page is in English for now.")
+                                              + "the console.")
                             controlWidth: 0
                             StyledCheck {
                                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
@@ -1864,6 +1900,82 @@ GlassDialog {
                     }
                 }
 
+                // What was left on the console's drives: nothing there goes by itself.
+                SettingsPage {
+                    id: storagePage
+                    objectName: "storagePage"
+                    eyebrow: qsTr("Console in use")
+                    title: qsTr("Storage")
+                    subtitle: qsTr("What OrbisLink left on the console: transfers that stopped and earlier copies of "
+                                   + "apps, from this PC or from another device. Nothing here is deleted by itself.")
+                    readonly property bool wanted: dialog.opened && dialog.section === 6
+                    readonly property bool toLook: wanted && !leftovers.scanned && !leftovers.busy
+                                                   && !leftovers.messageIsError
+                    onToLookChanged: if (toLook) Qt.callLater(leftovers.refresh)
+
+                    SettingsGroup {
+                        Layout.topMargin: Theme.space6
+                        // What there is, or, with nothing to say of it, how the look went.
+                        SettingRow {
+                            id: storageState
+                            objectName: "storageTotal"
+                            readonly property string found: leftovers.items.length > 0
+                                ? qsTr("%n item(s), %1 in all", "", leftovers.items.length).arg(leftovers.total)
+                                : leftovers.busy ? qsTr("Looking on the console…")
+                                : leftovers.scanned ? qsTr("Nothing was left on the console.")
+                                : app.consoleAddress.length === 0 ? qsTr("No console is in use.") : ""
+                            readonly property bool failed: found.length === 0 && leftovers.messageIsError
+                            label: found.length > 0 ? found : leftovers.message
+                            labelColor: failed ? Theme.errorText : Theme.textPrimary
+                            controlWidth: 0
+                            Accessible.role: failed ? Accessible.AlertMessage : Accessible.StaticText
+                            Accessible.name: label
+                            StyledButton {
+                                objectName: "storageRefresh"
+                                text: qsTr("Look again")
+                                iconName: "refresh"
+                                enabled: !leftovers.busy && app.consoleAddress.length > 0
+                                onClicked: leftovers.refresh()
+                            }
+                        }
+                        SettingRow {
+                            visible: leftovers.message.length > 0 && storageState.found.length > 0
+                            label: leftovers.message
+                            labelColor: leftovers.messageIsError ? Theme.errorText : Theme.textSecondary
+                            controlWidth: 0
+                            Accessible.role: Accessible.AlertMessage
+                            Accessible.name: label
+                        }
+                    }
+                    SettingsGroup {
+                        Layout.topMargin: Theme.space4
+                        visible: leftovers.items.length > 0
+                        Repeater {
+                            model: leftovers.items
+                            SettingRow {
+                                id: leftoverRow
+                                required property var modelData
+                                label: modelData.name
+                                description: modelData.row
+                                controlWidth: 0
+                                StyledButton {
+                                    objectName: "storageDelete"
+                                    text: qsTr("Delete…")
+                                    iconName: "trash"
+                                    danger: true
+                                    enabled: !leftovers.busy
+                                    Accessible.name: qsTr("Delete %1").arg(leftoverRow.modelData.name)
+                                    onClicked: {
+                                        leftoverConfirm.payload = leftoverRow.modelData.path
+                                        leftoverConfirm.body = leftoverRow.modelData.question
+                                        leftoverConfirm.open()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 SettingsPage {
                     AboutPage {
                         onCheckUpdates: dialog.checkUpdatesNow()
@@ -1903,6 +2015,15 @@ GlassDialog {
                 }
             }
         }
+    }
+
+    ConfirmDialog {
+        id: leftoverConfirm
+        objectName: "leftoverConfirm"
+        heading: qsTr("Delete it from the console?")
+        confirmText: qsTr("Delete")
+        confirmIcon: "trash"
+        onConfirmed: (path) => leftovers.remove(path, true)
     }
 
     FolderDialog {

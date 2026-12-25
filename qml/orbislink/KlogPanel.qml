@@ -32,6 +32,15 @@ ColumnLayout {
         searchField.selectAll()
     }
 
+    // A low window: icons without their words, so the tools take one line
+    // and the log has the rest.
+    readonly property bool low: Window.height > 0 && Window.height < 600
+
+    readonly property string pausedText: klog.waitingLines > 0 ? qsTr("Paused, lines waiting: %1").arg(klog.waitingLines)
+                                                               : qsTr("Paused")
+    // In a low window the well has no room for the tag: the dialog's foot says it.
+    readonly property string footNote: low && klog.paused ? pausedText : ""
+
     readonly property color stateColor: {
         if (klog.state === "connected") return Theme.ok
         if (klog.state === "connecting") return Theme.info
@@ -210,7 +219,11 @@ ColumnLayout {
             }
             StyledButton {
                 iconName: "filter"
-                text: qsTr("Only matching lines")
+                text: panel.low ? "" : qsTr("Only matching lines")
+                Accessible.name: qsTr("Only matching lines")
+                ToolTip.visible: panel.low && hovered
+                ToolTip.delay: Theme.tooltipDelay
+                ToolTip.text: qsTr("Only matching lines")
                 primary: klog.filterOnly
                 enabled: klog.search.length > 0 || klog.filterOnly
                 Accessible.checkable: true
@@ -228,14 +241,23 @@ ColumnLayout {
             StyledButton {
                 iconName: klog.paused ? "play" : "pause"
                 primary: klog.paused
-                text: klog.paused
+                readonly property string label: klog.paused
                       ? (klog.waitingLines > 0 ? qsTr("Resume (%1 waiting)").arg(klog.waitingLines) : qsTr("Resume"))
                       : qsTr("Pause")
+                text: panel.low ? "" : label
+                Accessible.name: label
+                ToolTip.visible: panel.low && hovered
+                ToolTip.delay: Theme.tooltipDelay
+                ToolTip.text: label
                 onClicked: klog.paused = !klog.paused
             }
             StyledButton {
                 iconName: "trash"
-                text: qsTr("Clear")
+                text: panel.low ? "" : qsTr("Clear")
+                Accessible.name: qsTr("Clear")
+                ToolTip.visible: panel.low && hovered
+                ToolTip.delay: Theme.tooltipDelay
+                ToolTip.text: qsTr("Clear")
                 enabled: klog.lineCount > 0 || klog.waitingLines > 0
                 onClicked: {
                     panel.currentMatch = -1
@@ -275,6 +297,8 @@ ColumnLayout {
             anchors.fill: parent
             anchors.margins: Theme.space3
             anchors.rightMargin: Theme.space1
+            // Clear of the tag that says it is paused.
+            anchors.bottomMargin: Theme.space3 + (pausedTag.visible ? pausedTag.height + Theme.space2 : 0)
             clip: true
             model: klog.lines
             boundsBehavior: Flickable.StopAtBounds
@@ -338,6 +362,7 @@ ColumnLayout {
             visible: items.count === 0
             kind: "empty"
             iconName: "terminal"
+            brief: parent.height < Theme.listRowWidth / 2
             text: klog.filterOnly && klog.lineCount > 0
                   ? qsTr("No line holds \"%1\".").arg(klog.search)
                   : klog.state === "connected"
@@ -345,17 +370,17 @@ ColumnLayout {
                     : qsTr("Connect to see the console's kernel log as it is written. A klog server must be running on the console (klogsrv, GoldHEN's or etaHEN's).")
         }
 
-        // Paused with lines waiting: said on a tag over the foot of the well.
+        // Paused with lines waiting: said on a tag at the foot of the well.
         Tag {
+            id: pausedTag
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: Theme.space3
-            visible: klog.paused
+            visible: klog.paused && !panel.low
             tone: "warn"
             solid: true
             maximumWidth: parent.width - 2 * Theme.space3
-            text: klog.waitingLines > 0 ? qsTr("Paused, lines waiting: %1").arg(klog.waitingLines)
-                                        : qsTr("Paused")
+            text: panel.pausedText
         }
     }
 

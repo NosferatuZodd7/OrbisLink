@@ -26,6 +26,18 @@ ORBISLINK_TEST(reads_unix_style_listing)
 	CHECK_EQ(entries[2].path, std::string("/data/note.txt"));
 }
 
+// Without its spaces, a name is that of another file or folder.
+ORBISLINK_TEST(keeps_the_spaces_around_a_name)
+{
+	const auto entries = FtpClient::parseListing("-rw-r--r-- 1 root root 1 Mar 15  2024  a \r\n"
+		"01-15-24  10:22AM       <DIR>          b \r\n"
+		"c \r\n", "/data");
+	CHECK_EQ(entries.size(), static_cast<size_t>(3));
+	CHECK_EQ(entries[0].path, std::string("/data/b "));
+	CHECK_EQ(entries[1].path, std::string("/data/ a "));
+	CHECK_EQ(entries[2].path, std::string("/data/c "));
+}
+
 ORBISLINK_TEST(ignores_dot_and_dot_dot)
 {
 	const std::string listing =
@@ -114,7 +126,9 @@ ORBISLINK_TEST(machine_listing_reads_types_sizes_times_and_modes)
 		"type=file;size=12;modify=20200101000000; old.txt\r\n"
 		"type=OS.unix=slink:/data;modify=20261117221300; link\r\n"
 		"not an mlsd line\r\n";
-	const auto entries = FtpClient::parseMachineListing(listing, "/data", now);
+	bool unread = false;
+	const auto entries = FtpClient::parseMachineListing(listing, "/data", now, &unread);
+	CHECK(unread);
 	CHECK_EQ(entries.size(), size_t(4));
 	CHECK_EQ(entries[0].name, std::string("homebrew"));
 	CHECK(entries[0].isDirectory);
@@ -130,6 +144,23 @@ ORBISLINK_TEST(machine_listing_reads_types_sizes_times_and_modes)
 	CHECK(entries[2].isSymlink);
 	CHECK_EQ(entries[3].name, std::string("old.txt"));
 	CHECK_EQ(entries[3].modified, std::string("Jan 01 2020"));
+}
+
+ORBISLINK_TEST(a_machine_listing_of_an_empty_folder_is_not_an_error)
+{
+	for(const std::string listing : { "", "\r\n", "type=cdir; .\r\ntype=pdir; ..\r\n", "Type=cdir;modify=20261117221300; /data/empty\r\n",
+			"type=dir; .\r\ntype=dir; ..\r\n" })
+	{
+		bool unread = true;
+		CHECK(FtpClient::parseMachineListing(listing, "/data/empty", 0, &unread).empty());
+		CHECK(!unread);
+	}
+	for(const std::string listing : { "type=cdir; .\r\ngame\r\n", "size=1; game\r\n", "drwxr-xr-x 1 a b 0 Jan 01 00:00 .\r\n" })
+	{
+		bool unread = false;
+		CHECK(FtpClient::parseMachineListing(listing, "/data/empty", 0, &unread).empty());
+		CHECK(unread);
+	}
 }
 
 TEST_MAIN()

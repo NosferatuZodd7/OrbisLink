@@ -37,6 +37,8 @@ ColumnLayout {
     readonly property color tone: kind === "error" ? Theme.error : kind === "offline" ? Theme.warn : Theme.info
     readonly property color toneFill: kind === "error" ? Theme.errorFill : kind === "offline" ? Theme.warnFill : Theme.infoFill
     property bool detailsOpen: false
+    // Only the words: a low list has no room for the picture over them.
+    property bool brief: false
 
     spacing: Theme.space3
     opacity: !loading || shown ? 1 : 0
@@ -51,7 +53,7 @@ ColumnLayout {
     // The mark of the app, for the empty state (the rendered logo, never redrawn).
     Image {
         Layout.alignment: Qt.AlignHCenter
-        visible: view.kind === "empty" && view.iconName.length === 0
+        visible: view.kind === "empty" && view.iconName.length === 0 && !view.brief
         source: "qrc:/icons/app/128.png"
         sourceSize.width: Theme.space12 + Theme.space4
         sourceSize.height: Theme.space12 + Theme.space4
@@ -60,7 +62,7 @@ ColumnLayout {
     // The kind's icon on a disc of its tone.
     Rectangle {
         Layout.alignment: Qt.AlignHCenter
-        visible: view.toned || (view.kind === "empty" && view.iconName.length > 0)
+        visible: !view.brief && (view.toned || (view.kind === "empty" && view.iconName.length > 0))
         implicitWidth: Theme.space12 + Theme.space2
         implicitHeight: implicitWidth
         radius: width / 2

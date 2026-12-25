@@ -25,68 +25,17 @@ Column {
     // Remote Play's discovery is about this console only when its console is
     // the one in use (a session can be on another).
     readonly property bool discoveryHere: hasStream && stream.address === address
-    readonly property bool ps5: {
+    // "ps4", "ps5" or "" while it is not known.
+    readonly property string type: {
         for (var i = 0; i < app.consoles.length; ++i)
             if (app.consoles[i].address === address)
-                return app.consoles[i].type === "ps5"
-        return false
-    }
-    // Read again whenever a service or the file list's totals change.
-    readonly property var details: {
-        app.ftpState; app.installerState; app.remotePlayState; app.ftpSpace; app.jailbreaks
-        return app.consoleStatusDetails()
-    }
-    readonly property bool hasNova: typeof nova !== "undefined" && nova !== null
-    // The console's identity for its NOVA pairing: its Remote Play host-id, once it answered.
-    readonly property string consoleId: {
-        for (var i = 0; i < app.consoles.length; ++i)
-            if (app.consoles[i].address === address)
-                return app.consoles[i].hostId
+                return app.consoles[i].type
         return ""
     }
-    // Where the Bridge answered (0: it did not), and whether this build can pair with it.
-    readonly property int novaPort: details.novaPort || 0
-    // The console's FTP server (the jailbreak's), where NOVA's files are: where it answered, else the setting.
-    readonly property int ftpPort: details.ftpPort || app.settingsMap().ftpPort || 2121
-    readonly property bool novaPairable: novaPort > 0 && hasNova && nova.built
-    readonly property bool novaPaired: hasNova && (nova.pairedConsoles, nova.pairedWith(consoleId, address))
-    // Logs in once the Bridge answers on a paired console, to show what it grants.
-    function noticeBridge() {
-        if (hasNova)
-            nova.noticeBridge(consoleId, address, novaPort)
-    }
-    onNovaPortChanged: noticeBridge()
-    onAddressChanged: noticeBridge()
-    onConsoleIdChanged: noticeBridge()
-    Component.onCompleted: noticeBridge()
-
-    // The Bridge's own manifest after login: what this PC may use.
-    function novaNote() {
-        if (!hasNova)
-            return ""
-        if (nova.sessionAddress !== address)
-            return nova.messageIsError ? nova.message : ""
-        var usable = [], refused = [], missing = []
-        var items = nova.capabilities
-        for (var i = 0; i < items.length; ++i) {
-            var item = items[i]
-            if (item.usable)
-                usable.push(item.id)
-            else if (item.supported && item.available)
-                refused.push(qsTr("%1 (needs %2)").arg(item.id).arg(item.permission))
-            else
-                missing.push(item.supported ? qsTr("%1 (not available now)").arg(item.id)
-                                            : qsTr("%1 (not supported)").arg(item.id))
-        }
-        var lines = [qsTr("Granted: %1").arg(nova.grantedScopes.join(", "))]
-        if (usable.length > 0)
-            lines.push(qsTr("Usable: %1").arg(usable.join(", ")))
-        if (refused.length > 0)
-            lines.push(qsTr("Not granted: %1").arg(refused.join(", ")))
-        if (missing.length > 0)
-            lines.push(qsTr("Not usable: %1").arg(missing.join(", ")))
-        return lines.join("\n")
-    }
+    readonly property bool ps5: type === "ps5"
+    readonly property var details: novaState.details
+    // Whether this PC is logged in to the console's NOVA.
+    readonly property bool novaSession: novaState.session
 
     function capabilityName(id) {
         switch (id) {
@@ -117,7 +66,7 @@ Column {
     }
 
     function providerNote(provider) {
-        var session = provider.id === "nova" && hasNova && nova.sessionAddress === address
+        var session = provider.id === "nova" && novaSession
         var offered = [], silent = [], untested = []
         var items = provider.capabilities || []
         for (var i = 0; i < items.length; ++i) {
@@ -203,16 +152,9 @@ Column {
                        value: providers.length > 0 ? qsTr("none told apart: FTP and install by hand")
                                                    : qsTr("not known yet"),
                        note: "" })
-        // The NOVA pairing, when a Bridge answered or this PC is paired.
-        if (novaPort > 0 || novaPaired) {
-            var session = hasNova && nova.sessionAddress === address
-            out.push({ label: qsTr("NOVA"), state: "",
-                       value: !novaPaired ? (novaPairable ? qsTr("not paired") : qsTr("this build cannot pair"))
-                            : session ? qsTr("paired · Bridge %1").arg(nova.bridgeVersion)
-                            : nova.busy ? qsTr("paired · logging in…")
-                            : novaPort > 0 ? qsTr("paired") : qsTr("paired · the Bridge does not answer"),
-                       note: novaPaired ? novaNote() : "" })
-        }
+        // NOVA answers and this build cannot talk to it (one that can says its state on a line of its own, below).
+        if (novaState.port > 0 && !novaState.built)
+            out.push({ label: qsTr("NOVA"), state: "", value: qsTr("this build cannot pair"), note: "" })
         // Remote Play and what its discovery says.
         out.push({ label: qsTr("Remote Play"), state: app.remotePlayState,
                    value: stateWord(app.remotePlayState),
@@ -224,7 +166,7 @@ Column {
         var running = discoveryHere ? stream.runningApp : ""
         var runningId = discoveryHere ? stream.runningAppTitleId : ""
         out.push({ label: qsTr("Running"), state: "", technical: true,
-                   value: running.length > 0 ? (runningId.length > 0 ? running + "  ·  " + runningId : running)
+                   value: running.length > 0 ? (runningId.length > 0 ? running + "\u00a0\u00a0·  " + runningId : running)
                         : discoveryHere && stream.consoleState === "ready" ? qsTr("nothing (home screen)")
                         : qsTr("not known: only Remote Play's search says it"),
                    note: "" })
@@ -239,31 +181,23 @@ Column {
                 : details.ftpGreeting.length > 0 ? qsTr("not named in its greeting") : qsTr("no greeting")
             out.push({ label: qsTr("FTP server"), state: "", value: server, note: details.ftpGreeting, mono: true,
                        technical: true })
-            var hen = app.jailbreaks[address] || ""
-            var henVersion = app.henVersions[address] || ""
-            // Its folders in /data not found, but the FTP server it runs
-            // names it: that says which, without two rows that disagree.
-            if (hen === "HEN" && (details.ftpServer === "GoldHEN" || details.ftpServer === "etaHEN")) {
-                hen = details.ftpServer
-                henVersion = details.ftpServerVersion
-            }
-            out.push({ label: qsTr("Jailbreak"), state: "",
-                       value: hen.length === 0 ? qsTr("not looked at yet")
-                            : hen === "HEN" ? qsTr("not told apart: no GoldHEN or etaHEN folder found in /data")
-                            : henVersion.length > 0 ? hen + " " + henVersion
-                            : qsTr("%1 (its greeting gives no version)").arg(hen),
-                       note: "" })
-        } else {
-            out.push({ label: qsTr("Jailbreak"), state: "",
-                       value: qsTr("not known: it is read through FTP"), note: "" })
         }
-        // Free space: AVBL, where the server says it.
+        var hen = app.jailbreaks[address] || ""
+        var henVersion = app.henVersions[address] || ""
+        out.push({ label: qsTr("Jailbreak"), state: "",
+                   value: hen.length === 0 ? (ftpUp ? qsTr("not looked at yet") : qsTr("not known: it is read through FTP"))
+                        : hen === "HEN" ? qsTr("not known which")
+                        : henVersion.length > 0 ? hen + " " + henVersion
+                        : qsTr("%1 (its greeting gives no version)").arg(hen),
+                   note: app.jailbreakNotes[address] || "" })
+        // Free space: AVBL, where the server says it. What NOVA says of it is on NOVA's page.
         var disks = details.freeSpace
         var free = []
         for (var i = 0; i < disks.length; ++i)
             free.push(qsTr("%1 free on %2").arg(sizeText(disks[i].bytes)).arg(disks[i].disk))
         out.push({ label: qsTr("Free space"), state: "",
-                   value: free.length > 0 ? free.join("  ·  ")
+                   value: free.length > 0 ? free.join("\u00a0\u00a0·  ")
+                        : novaSession && novaState.spaceState === "ready" ? qsTr("said by NOVA, on NOVA's page")
                         : !ftpUp ? qsTr("not known: it is read through FTP")
                         : details.freeSpaceRefused ? qsTr("not available on this console: its FTP server does not say it (AVBL)")
                         : qsTr("not known yet: open a disk in Files"),
@@ -283,7 +217,7 @@ Column {
         // Where it is.
         var where = address
         if (discoveryHere && stream.hostId.length > 0)
-            where += "  ·  " + qsTr("host-id %1").arg(stream.hostId)
+            where += "\u00a0\u00a0·  " + qsTr("host-id %1").arg(stream.hostId)
         out.push({ label: qsTr("Address"), state: "", value: where, note: "", technical: true })
         return out
     }
@@ -346,8 +280,16 @@ Column {
                 spacing: Theme.space2
                 // What the console's services said (its FTP greeting, a game's
                 // name): never read as rich text, which could load a remote picture.
+                // Its width in one line, measured apart: a wrapped text's own
+                // implicitWidth can depend on the width it is given.
+                TextMetrics {
+                    id: oneLine
+                    font: value.font
+                    text: value.text
+                }
                 Text {
-                    width: Math.min(implicitWidth, values.width)
+                    id: value
+                    width: Math.min(Math.ceil(oneLine.advanceWidth) + 1, values.width)
                     wrapMode: Text.Wrap
                     textFormat: Text.PlainText
                     text: line.modelData.value
@@ -356,19 +298,19 @@ Column {
                 }
                 Text {
                     visible: (line.modelData.detail || "").length > 0
-                    width: Math.min(implicitWidth, values.width)
-                    height: Theme.lineBody
+                    width: Math.min(Math.ceil(implicitWidth), values.width)
+                    height: Math.max(Theme.lineBody, implicitHeight)
                     verticalAlignment: Text.AlignVCenter
+                    wrapMode: Text.Wrap
                     textFormat: Text.PlainText
                     text: line.modelData.detail || ""
                     color: Theme.textSecondary
                     font: Theme.typeMonoSmall
-                    elide: Text.ElideRight
                 }
             }
             Text {
                 width: values.width
-                visible: line.modelData.note.length > 0
+                visible: text.length > 0
                 wrapMode: Text.Wrap
                 textFormat: Text.PlainText
                 text: line.modelData.note
@@ -679,8 +621,7 @@ Column {
         }
     }
 
-    // NOVA pairing (NOVA builds: the testing builds), on a card of its own,
-    // its actions in rows that wrap.
+    // NOVA (NOVA builds: the testing builds): its state, and the way to its page.
     Eyebrow {
         visible: novaCard.visible
         width: panel.width
@@ -690,73 +631,43 @@ Column {
     }
     Plate {
         id: novaCard
-        visible: panel.hasNova && nova.built
+        visible: novaState.built
         width: panel.width
-        height: novaFlow.height + 2 * Theme.cardPadding
-
-        Flow {
-            id: novaFlow
+        height: Math.max(novaWord.height, openNova.height) + 2 * Theme.space3
+        StateMark {
+            id: novaMark
             x: Theme.cardPadding
-            y: Theme.cardPadding
-            width: parent.width - 2 * Theme.cardPadding
-            spacing: Theme.space2
-            // Until NOVA-HEN publishes a release this build pins, the dialog asks for the file.
-            StyledButton {
-                visible: !panel.novaPaired
-                chip: true
-                maximumWidth: novaFlow.width
-                enabled: !nova.busy && nova.setupAvailable(panel.ps5)
-                text: qsTr("Connect NOVA…") + "  ·  " + qsTr("Experimental")
-                iconName: "link"
-                onClicked: connectDialog.start("connect", panel.consoleId, panel.address, panel.ps5, panel.ftpPort)
-            }
-            StyledButton {
-                visible: panel.novaPaired && panel.novaPort === 0
-                chip: true
-                maximumWidth: novaFlow.width
-                enabled: !nova.busy && nova.setupAvailable(panel.ps5)
-                text: qsTr("Reconnect NOVA")
-                onClicked: nova.releasePinned(panel.ps5)
-                           ? nova.reconnectNova(panel.consoleId, panel.address, panel.ps5)
-                           : connectDialog.start("connect", panel.consoleId, panel.address, panel.ps5, panel.ftpPort)
-            }
-            StyledButton {
-                visible: panel.novaPairable && !panel.novaPaired
-                chip: true
-                maximumWidth: novaFlow.width
-                text: qsTr("Pair with NOVA…")
-                iconName: "link"
-                onClicked: pairDialog.start(panel.consoleId, panel.address, panel.novaPort)
-            }
-            StyledButton {
-                visible: panel.novaPaired && panel.novaPort > 0
-                chip: true
-                maximumWidth: novaFlow.width
-                enabled: !nova.busy
-                text: qsTr("Check again")
-                onClicked: nova.refresh(panel.consoleId, panel.address, panel.novaPort)
-            }
-            StyledButton {
-                visible: panel.novaPaired
-                chip: true
-                maximumWidth: novaFlow.width
-                enabled: !nova.busy
-                danger: true
-                text: qsTr("Forget the pairing")
-                onClicked: nova.forget(panel.consoleId, panel.address)
-            }
-            StyledButton {
-                visible: panel.novaPaired
-                chip: true
-                maximumWidth: novaFlow.width
-                enabled: !nova.busy
-                danger: true
-                text: qsTr("Remove NOVA and forget devices…")
-                onClicked: connectDialog.start("remove", panel.consoleId, panel.address, panel.ps5, panel.ftpPort)
+            anchors.verticalCenter: parent.verticalCenter
+            state_: novaState.mark
+        }
+        Text {
+            id: novaWord
+            objectName: "settingsNovaState"
+            anchors.left: novaMark.right
+            anchors.leftMargin: Theme.space2
+            anchors.right: openNova.left
+            anchors.rightMargin: Theme.space3
+            anchors.verticalCenter: parent.verticalCenter
+            text: novaState.word.charAt(0).toUpperCase() + novaState.word.slice(1)
+            color: Theme.textPrimary
+            font: Theme.typeBodyStrong
+            wrapMode: Text.WordWrap
+        }
+        StyledButton {
+            id: openNova
+            objectName: "settingsOpenNova"
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.cardPadding
+            anchors.verticalCenter: parent.verticalCenter
+            chip: true
+            iconName: "sparkle"
+            text: qsTr("Open NOVA's page")
+            // As ShadowMountPlus's button above.
+            onClicked: {
+                if (typeof settingsDialog !== "undefined")
+                    settingsDialog.save()
+                window.goTo("nova")
             }
         }
     }
-
-    NovaPairDialog { id: pairDialog }
-    NovaConnectDialog { id: connectDialog }
 }

@@ -21,6 +21,15 @@ Item {
     property bool enabledZone: true
     property bool highlighted: false
     property string disabledReason: ""
+    // A low window: a smaller disc.
+    property bool low: false
+
+    // The height what is written takes, and the most of it in the row: every
+    // zone starts at the same height, however many lines each takes.
+    readonly property real contentHeight: content.implicitHeight
+    implicitHeight: contentHeight + 2 * Theme.space3
+    property real rowContentHeight: contentHeight
+    readonly property alias contentTop: content.y
 
     readonly property bool active: highlighted && enabledZone
 
@@ -39,14 +48,16 @@ Item {
         Behavior on border.color { ColorAnimation { duration: Theme.fast } }
 
         ColumnLayout {
-            anchors.centerIn: parent
+            id: content
+            x: Theme.space6
+            y: Math.round((parent.height - zone.rowContentHeight) / 2)
             width: parent.width - 2 * Theme.space6
             spacing: Theme.space2
 
             Rectangle {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.bottomMargin: Theme.space2
-                implicitWidth: Theme.space12 + Theme.space4
+                implicitWidth: Theme.space12 + (zone.low ? 0 : Theme.space4)
                 implicitHeight: implicitWidth
                 radius: width / 2
                 color: zone.active ? Theme.buttonPrimaryFill : Theme.tagFill

@@ -12,7 +12,7 @@ import QtQuick.Layouts
 GlassDialog {
     id: dialog
 
-    // What games.discsIn found in the dropped paths.
+    // What games.findDiscs found in the dropped paths.
     property var discs: []
     readonly property int usable: {
         var n = 0
@@ -40,61 +40,52 @@ GlassDialog {
     title: dialog.usable > 0 ? qsTr("Convert and install %n disc(s)?", "", dialog.usable)
                              : qsTr("No disc that can be converted")
 
-    contentItem: ScrollView {
-        id: scroll
-        clip: true
-        implicitHeight: Math.min(column.implicitHeight, Theme.dialogListMaxHeight)
-        contentWidth: availableWidth
-        // Plain positioners in the delegates (no Layouts inside a Repeater).
-        Column {
-            id: column
-            width: scroll.availableWidth
-            spacing: Theme.space2
-            Text {
-                width: parent.width
-                wrapMode: Text.WordWrap
-                text: qsTr("Each disc becomes a PS4 package with the emulator, is sent to the console and "
-                           + "installed. It can take a while; the queue shows how far it is.")
-                color: Theme.textSecondary
-                font: Theme.typeBody
-                lineHeightMode: Text.FixedHeight
-                lineHeight: Theme.lineBody
-            }
-            Repeater {
-                model: dialog.discs
-                Rectangle {
-                    id: row
-                    required property var modelData
-                    readonly property bool usable: modelData.problem.length === 0
-                    width: column.width
-                    height: Math.max(Theme.rowHeightTwoLine, rowText.implicitHeight + 2 * Theme.space2)
-                    radius: Theme.radiusRow
-                    color: Theme.surfaceRaised
-                    border.width: Theme.hairline
-                    border.color: Theme.strokeSubtle
-                    Column {
-                        id: rowText
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.leftMargin: Theme.rowPadding
-                        anchors.rightMargin: Theme.rowPadding
-                        ElideText {
-                            width: parent.width
-                            text: row.usable ? row.modelData.title : row.modelData.fileName
-                            color: row.usable ? Theme.textPrimary : Theme.textSecondary
-                            font: Theme.typeBodyStrong
-                        }
-                        Text {
-                            width: parent.width
-                            wrapMode: Text.WordWrap
-                            text: row.usable
-                                  ? (row.modelData.platform === "ps2" ? "PS2" : "PS1") + " · " + row.modelData.titleId
-                                    + " · " + row.modelData.fileName
-                                  : row.modelData.problem
-                            color: row.usable ? Theme.textSecondary : Theme.errorText
-                            font: Theme.typeCaption
-                        }
+    contentItem: GlassDialog.Body {
+        spacing: Theme.space2
+        Text {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: qsTr("Each disc becomes a PS4 package with the emulator, is sent to the console and "
+                       + "installed. It can take a while; the queue shows how far it is.")
+            color: Theme.textSecondary
+            font: Theme.typeBody
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.lineBody
+        }
+        Repeater {
+            model: dialog.discs
+            Rectangle {
+                id: row
+                required property var modelData
+                readonly property bool usable: modelData.problem.length === 0
+                Layout.fillWidth: true
+                implicitHeight: Math.max(Theme.rowHeightTwoLine, rowText.implicitHeight + 2 * Theme.space2)
+                radius: Theme.radiusRow
+                color: Theme.surfaceRaised
+                border.width: Theme.hairline
+                border.color: Theme.strokeSubtle
+                Column {
+                    id: rowText
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.leftMargin: Theme.rowPadding
+                    anchors.rightMargin: Theme.rowPadding
+                    ElideText {
+                        width: parent.width
+                        text: row.usable ? row.modelData.title : row.modelData.fileName
+                        color: row.usable ? Theme.textPrimary : Theme.textSecondary
+                        font: Theme.typeBodyStrong
+                    }
+                    Text {
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        text: row.usable
+                              ? (row.modelData.platform === "ps2" ? "PS2" : "PS1") + " · " + row.modelData.titleId
+                                + " · " + row.modelData.fileName
+                              : row.modelData.problem
+                        color: row.usable ? Theme.textSecondary : Theme.errorText
+                        font: Theme.typeCaption
                     }
                 }
             }

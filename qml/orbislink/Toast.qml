@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A short note at the bottom centre of the window: a pill on the overlay
+// A short note at the bottom centre of the page: a pill on the overlay
 // surface with its shadow, the tone's icon, the notice (up to three lines,
 // then a card's corners), one action (Undo,
 // Try again, Show) and a close. It goes away by itself after `timeout` ms
@@ -33,6 +33,8 @@ Plate {
         shown = true
         if (timeout > 0)
             timer.restart()
+        else
+            timer.stop()
     }
     function hide() {
         shown = false

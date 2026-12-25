@@ -113,7 +113,6 @@ ColumnLayout {
         Layout.leftMargin: card.textColumn
         Layout.rightMargin: Theme.rowPadding
         Layout.bottomMargin: Theme.space3
-        Layout.topMargin: -Theme.space1
         // From the data, not the children's visibility (hidden with it).
         visible: card.progress >= 0 || card.steps.length > 0 || card.speed.length > 0 || card.eta.length > 0
                  || card.facts.length > 0 || card.warning.length > 0 || card.note.length > 0

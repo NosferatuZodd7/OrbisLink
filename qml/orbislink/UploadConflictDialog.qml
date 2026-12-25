@@ -73,8 +73,8 @@ GlassDialog {
     eyebrow: qsTr("Upload over FTP")
     title: qsTr("The file already exists")
 
-    contentItem: ColumnLayout {
-        spacing: Theme.space4
+    contentItem: GlassDialog.Body {
+        spacing: Theme.space3
 
         // The file, and the two copies side by side: what is on the console
         // and what would replace it, on a card.
@@ -88,7 +88,7 @@ GlassDialog {
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: parent.padding
-                spacing: Theme.space3
+                spacing: Theme.space2
 
                 RowLayout {
                     Layout.fillWidth: true

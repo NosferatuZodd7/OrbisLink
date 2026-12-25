@@ -33,7 +33,9 @@ TabButton {
     background: Item {
         Rectangle {
             anchors.bottom: parent.bottom
+            // Under the name, which is not in the middle of a tab with uneven padding.
             anchors.horizontalCenter: parent.horizontalCenter
+            anchors.horizontalCenterOffset: (control.leftPadding - control.rightPadding) / 2
             width: Math.min(parent.width - control.leftPadding - control.rightPadding, label.implicitWidth)
             height: Theme.markWidth
             radius: height / 2

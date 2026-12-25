@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/ftp/ftp_client.h"
 
+#include "orbislink/common/installation.h"
 #include "orbislink/common/log.h"
 #include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
@@ -15,6 +16,7 @@
 #include <curl/curl.h>
 #include <filesystem>
 #include <fstream>
+#include <regex>
 #include <sstream>
 #include <thread>
 
@@ -183,7 +185,7 @@ bool parseUnixLine(const std::string &line, FtpEntry *entry)
 
 	std::string name;
 	std::getline(stream, name);
-	name = trim(name);
+	name.erase(0, 1); // one space: any other is the name's, and "one " is not "one"
 	if(name.empty())
 		return false;
 
@@ -217,7 +219,7 @@ bool parseDosLine(const std::string &line, FtpEntry *entry)
 
 	std::string name;
 	std::getline(stream, name);
-	name = trim(name);
+	name.erase(0, name.find_first_not_of(' ')); // columns
 	if(name.empty())
 		return false;
 
@@ -443,9 +445,7 @@ std::vector<FtpEntry> FtpClient::parseListing(const std::string &listing, const 
 		{
 			// Unusual server: takes the line as a plain name instead of losing it.
 			entry = FtpEntry();
-			entry.name = trim(line);
-			if(entry.name.empty())
-				continue;
+			entry.name = line;
 		}
 		if(entry.name == "." || entry.name == "..")
 			continue;
@@ -458,8 +458,9 @@ std::vector<FtpEntry> FtpClient::parseListing(const std::string &listing, const 
 }
 
 std::vector<FtpEntry> FtpClient::parseMachineListing(const std::string &listing, const std::string &baseDir,
-	int64_t nowUnix)
+	int64_t nowUnix, bool *unread)
 {
+	bool other = false;
 	std::vector<FtpEntry> entries;
 	std::istringstream stream(listing);
 	std::string line;
@@ -468,13 +469,16 @@ std::vector<FtpEntry> FtpClient::parseMachineListing(const std::string &listing,
 	{
 		if(!line.empty() && line.back() == '\r')
 			line.pop_back();
+		if(line.empty())
+			continue;
 		// "fact=value;fact=value; name": the facts, one space, the name.
 		const size_t space = line.find(' ');
 		if(space == std::string::npos || space == 0 || space + 1 >= line.size())
+		{
+			other = true;
 			continue;
+		}
 		const std::string name = line.substr(space + 1);
-		if(name == "." || name == "..")
-			continue;
 		FtpEntry entry;
 		std::string type;
 		std::string mode;
@@ -507,8 +511,11 @@ std::vector<FtpEntry> FtpClient::parseMachineListing(const std::string &listing,
 		}
 		// Without a type it is not an MLSD line.
 		if(!typed)
+		{
+			other = true;
 			continue;
-		if(type == "cdir" || type == "pdir")
+		}
+		if(type == "cdir" || type == "pdir" || name == "." || name == "..")
 			continue;
 		entry.isDirectory = type == "dir";
 		entry.isSymlink = type.find("slink") != std::string::npos || type.find("symlink") != std::string::npos;
@@ -520,6 +527,8 @@ std::vector<FtpEntry> FtpClient::parseMachineListing(const std::string &listing,
 		entry.path = normalizeRemotePath(base + "/" + name);
 		entries.push_back(entry);
 	}
+	if(unread)
+		*unread = other;
 	sortEntries(entries);
 	return entries;
 }
@@ -641,11 +650,12 @@ FtpResult FtpClient::list(const std::string &remoteDir, std::vector<FtpEntry> *e
 			}
 			return readFailure(code, errorBuffer);
 		}
-		std::vector<FtpEntry> parsed = machine ? parseMachineListing(listing, dir, nowUnixSeconds())
+		bool unread = false;
+		std::vector<FtpEntry> parsed = machine ? parseMachineListing(listing, dir, nowUnixSeconds(), &unread)
 											   : parseListing(listing, dir);
-		// Something came, and none of it read as MLSD: this server's MLSD is
-		// not what it says. LIST from now on.
-		if(machine && parsed.empty() && !trim(listing).empty())
+		// Nothing in it, and not because the folder is empty: this server's MLSD
+		// is not what it says. LIST from now on.
+		if(machine && parsed.empty() && unread)
 		{
 			mlsdBroken_.store(true);
 			logInfo("FTP: the server's MLSD reply could not be read; listing with LIST.");
@@ -1049,6 +1059,8 @@ FtpResult FtpClient::downloadOnce(const std::string &path, const std::string &lo
 		*restRefused = true;
 	if(code != CURLE_OK)
 		return readFailure(code, errorBuffer);
+	if(!output) // the last bytes wait in the buffer until close(): this disk had no room for them
+		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "Could not write to the file")) + ": " + localPath);
 	return FtpResult::success();
 }
 
@@ -1157,6 +1169,83 @@ FtpResult FtpClient::read(const std::string &remotePath, int64_t offset, size_t 
 	});
 }
 
+namespace {
+
+std::string parentFolder(const std::string &path)
+{
+	return path.substr(0, std::max<size_t>(path.find_last_of('/'), 1));
+}
+
+bool listed(const std::vector<FtpEntry> &entries, const std::string &path)
+{
+	return std::any_of(entries.begin(), entries.end(), [&](const FtpEntry &entry) { return entry.path == path; });
+}
+
+} // namespace
+
+bool FtpClient::isMissing(const std::string &path)
+{
+	for(std::string at = path; at.size() > 1;)
+	{
+		const size_t slash = at.find_last_of('/');
+		const std::string name = at.substr(slash + 1);
+		at.resize(std::max<size_t>(slash, 1));
+		std::vector<FtpEntry> entries;
+		const FtpResult listed = list(at, &entries);
+		if(listed.ok)
+			return std::none_of(entries.begin(), entries.end(), [&name](const FtpEntry &e) { return e.name == name; });
+		if(!listed.final)
+			return false;
+	}
+	return false;
+}
+
+FtpResult FtpClient::readText(const std::string &remotePath, std::string *text)
+{
+	constexpr size_t kMost = size_t(8) << 20;
+	const std::string path = normalizeRemotePath(remotePath);
+	text->clear();
+	std::vector<uint8_t> bytes;
+	FtpResult result = read(path, 0, kMost, &bytes);
+	// A refusal alone does not say that the file is not there.
+	if(result.final && isMissing(path))
+	{
+		std::vector<FtpEntry> beside;
+		list(parentFolder(path), &beside);
+		for(const FtpEntry &entry : beside)
+			if(startsWith(entry.path, path + ".orbislink-") && endsWith(entry.path, "-old"))
+				return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "The file is missing: a change that was cut, "
+					"perhaps by another device, left it aside. Give it its name back in Files first. It is in")) + ": " + entry.path);
+		return FtpResult::success();
+	}
+	if(result.ok && bytes.size() >= kMost)
+		result = FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "The file is too big to be changed here."));
+	if(result.ok)
+		text->assign(bytes.begin(), bytes.end());
+	return result;
+}
+
+FtpResult FtpClient::editText(const std::string &remotePath,
+	const std::function<std::string(const std::string &)> &change)
+{
+	std::string text;
+	putBackAside(remotePath); // or a list left aside would read as empty
+	FtpResult result = readText(remotePath, &text);
+	if(!result.ok)
+		return result;
+	const std::string changed = change(text);
+	if(changed == text)
+		return result;
+	std::error_code ignored;
+	const std::filesystem::path local = std::filesystem::temp_directory_path(ignored) / ("orbislink-" + randomToken() + ".txt");
+	if(writeFileReplacing(local.u8string(), changed))
+		result = replaceFile(local.u8string(), remotePath);
+	else
+		result = FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "Could not write a file on this PC."));
+	std::filesystem::remove(local, ignored);
+	return result;
+}
+
 FtpResult FtpClient::runCommands(const std::vector<std::string> &commands, std::string *replies)
 {
 	// A line break in a path would end the command there and send the rest
@@ -1245,6 +1334,169 @@ FtpResult FtpClient::removeDirectory(const std::string &remotePath)
 	});
 }
 
+FtpResult FtpClient::tryRemoval(const std::string &verb, const std::string &path, std::string *said)
+{
+	if(!isWriteAllowed(path))
+		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "Protected system area: turn on Advanced "
+			"mode in the settings.")) + " (" + path + ")");
+	bool answered = false;
+	// The log gets the answer's form alone, with no path nor name; whoever asked, its words.
+	FtpResult result = withRetries(verb, [&]() -> FtpResult {
+		// "*": a refusal, the usual answer here, does not cost the connection.
+		const FtpResult sent = command("*" + verb + " " + path, said);
+		answered = sent.ok;
+		if(!sent.ok || startsWith(*said, "2"))
+			return sent;
+		FtpResult refused = FtpResult::failure(answerShape(*said, path));
+		refused.final = startsWith(*said, "5");
+		return refused;
+	});
+	if(!result.ok && answered)
+		result.message = std::regex_replace(*said, std::regex("\n"), " ");
+	if(!result.ok)
+		result.message += " (" + path + ")";
+	return result;
+}
+
+namespace {
+
+// What a refused RMD says of the folder `path`. The words that tell a folder
+// from a link may also be in a name: that of a folder in the path, or in the
+// real one of a folder reached through a link, which a server that follows it
+// says instead. Anything read wrongly here is files deleted.
+struct Refusal
+{
+	bool full = false;  // "not empty", and nothing else
+	bool link = false;  // "not a directory", and nothing else
+	bool busy = false;
+	bool other = false; // perhaps about another path
+};
+
+Refusal readRefusal(const std::string &answer, const std::string &path)
+{
+	std::string said = std::regex_replace(answer, std::regex("^[0-9]{3}[ -]"), "");
+	// The very path asked for, which some servers repeat, becomes one sign.
+	const char sign = '\x01';
+	const bool strange = said.find(sign) != std::string::npos;
+	for(size_t at = 0; (at = said.find(path, at)) != std::string::npos; ++at)
+		said.replace(at, path.size(), 1, sign);
+	said = toLower(said);
+	const auto has = [&said](const char *words) { return said.find(words) != std::string::npos; };
+	const bool saysFull = has("not empty"), saysLink = has("not a directory");
+	// Only the forms servers are known to use count, the whole answer to the
+	// letter: "Directory not empty", "PATH: Directory not empty", "ENOTEMPTY:
+	// directory not empty, rmdir 'PATH'"... Any other word may be a name or
+	// another path: "PATH: Two: Directory not empty" is about "PATH: Two".
+	static const std::regex known("(?:(?:enotempty|enotdir|error|\\[errno [0-9]+\\]|rmd|rmdir|remove|directory delete failed"
+		"|(?:can't|cannot|could not) (?:remove|delete)(?: (?:the )?(?:directory|dir))?|(?:the )?directory):? ){0,4}"
+		"(?:(?:\\x01/?(?::|,| -)|[\"'`(<\\[]\\x01/?[\"')>\\]](?::|,| -)?) (?:remove \\x01: )?(?:directory not empty|not a directory)"
+		"|(?:(?:\\x01/?|[\"'`(<\\[]\\x01/?[\"')>\\]]) is |is )?(?:not empty|not a directory))"
+		"\\.?(?: \\((?:os error |errno )?[0-9]+\\))?"
+		"(?: *|(?::|,)? (?:rmd |rmdir )?(?:\\x01/?|[\"'`(<\\[]\\x01/?[\"')>\\]]))");
+	const bool clear = !strange && said.size() < 200 && std::regex_match(said, known);
+	Refusal is;
+	is.full = clear && saysFull;
+	is.link = clear && saysLink;
+	is.busy = has("busy");
+	// For the message alone: a slash that starts a path ("Input/output error" has none), or the words in no known form.
+	for(size_t at = 0; (at = said.find_first_of("/\\", at)) != std::string::npos; ++at)
+		is.other = is.other || at == 0 || (said[at - 1] != sign && !std::isalnum(static_cast<unsigned char>(said[at - 1])));
+	is.other = is.other || (!clear && saysFull != saysLink);
+	return is;
+}
+
+} // namespace
+
+std::string answerShape(const std::string &answer, const std::string &path)
+{
+	// Only these words are written; any other may be part of a name.
+	static const std::string known = " a action already an and are at be been busy but by can cannot can't contains could "
+		"couldn't delete deleted denied device dir directory does doesn't ebusy empty enoent enotdir enotempty eperm errno "
+		"error exist exists fail failed failure file files folder for found has have in input is it link mounted no not of on "
+		"only operation or os output permission permitted refused remove removed requested resource rmd rmdir still such taken "
+		"that the there this to unable unavailable unknown unlink unlinkat use was with ";
+	std::string text = answer, shape, word;
+	for(size_t at = 0; (at = text.find(path, at)) != std::string::npos; ++at)
+		text.replace(at, path.size(), "/");
+	const auto letter = [](char c) { return static_cast<unsigned char>(c) >= 0x80 || std::isalpha(static_cast<unsigned char>(c)); };
+	for(size_t at = 0; at <= text.size() && shape.size() < 200; ++at)
+	{
+		const char c = at < text.size() ? text[at] : ' ';
+		if(letter(c) || std::isdigit(static_cast<unsigned char>(c)) || c == '/' || c == '\\' || c == '_'
+			|| (c == '\'' && !word.empty() && at + 1 < text.size() && letter(text[at + 1])))
+		{
+			word += c;
+			continue;
+		}
+		if(!word.empty())
+			shape += word.find_first_of("/\\") != std::string::npos ? "<path>"
+				: at == 3 || known.find(" " + toLower(word) + " ") != std::string::npos ? word // at 3: the code
+				: word.find_first_not_of("0123456789") == std::string::npos ? "<number>" : "<name>";
+		word.clear();
+		shape += static_cast<unsigned char>(c) < 0x20 ? ' ' : c;
+	}
+	return trim(shape);
+}
+
+std::string deletedSoFar(bool some)
+{
+	return std::string(some ? QT_TRANSLATE_NOOP("Messages", "Part of it was already deleted")
+							: QT_TRANSLATE_NOOP("Messages", "Nothing was deleted")) + ": ";
+}
+
+FtpClient::FolderIs FtpClient::askFolder(const std::string &remotePath, FtpResult *why, bool emptied)
+{
+	const std::string path = normalizeRemotePath(remotePath);
+	std::string said;
+	*why = tryRemoval("RMD", path, &said);
+	if(why->ok)
+		return FolderIs::Gone;
+	if(!why->final || said.empty()) // empty: never asked, a line break in the name
+		return FolderIs::Unsure;
+	// Never when the path itself has the words: they could be the name repeated.
+	const std::string name = toLower(path);
+	const bool named = name.find("not empty") != std::string::npos || name.find("not a directory") != std::string::npos;
+	const Refusal is = readRefusal(said, path);
+	const bool full = is.full && !named;
+	const bool link = is.link && !named;
+	const std::string text = full
+		? QT_TRANSLATE_NOOP("Messages", "Something the listing does not show is still in it, perhaps a link to a "
+			"drive that is not connected")
+		: emptied
+		? QT_TRANSLATE_NOOP("Messages", "What was in it was deleted, but the console did not delete the folder itself")
+		: link
+		? QT_TRANSLATE_NOOP("Messages", "It is a link the console did not delete; what it leads to was not touched")
+		: is.other
+		? QT_TRANSLATE_NOOP("Messages", "Stopped for safety: this app is not sure what the console's answer means. "
+			"It may be about another path, perhaps the real one of a folder reached through a link: nothing in it was "
+			"touched. If so, open the folder by its real path and delete, move or change it there")
+		: is.busy
+		? QT_TRANSLATE_NOOP("Messages", "It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing "
+			"in it was touched. Unmount it first")
+		: named
+		? QT_TRANSLATE_NOOP("Messages", "Its name, or that of a folder it is in, has the words the console answers "
+			"with (\"not empty\", \"not a directory\"), so the answer cannot be trusted: nothing in it was touched. "
+			"Rename that folder first")
+		: QT_TRANSLATE_NOOP("Messages", "Stopped for safety: the console did not say whether it is a folder or a "
+			"link: nothing in it was touched");
+	if(!full && !link)
+		logWarning("FTP: a folder was left as it was, for safety; the console's answer to RMD: " + answerShape(said, path));
+	why->message = text + ": " + path + " (" + said + ")";
+	return full ? FolderIs::Full : link ? FolderIs::Link : FolderIs::Unsure;
+}
+
+FtpResult FtpClient::removeFolderOrLink(const std::string &remotePath, bool *full, bool emptied)
+{
+	*full = false;
+	std::string said;
+	const FtpResult link = tryRemoval("DELE", normalizeRemotePath(remotePath), &said);
+	if(link.ok || !link.final)
+		return link;
+	FtpResult why;
+	*full = askFolder(remotePath, &why, emptied) == FolderIs::Full;
+	return why;
+}
+
 FtpResult FtpClient::rename(const std::string &fromPath, const std::string &toPath)
 {
 	const std::string from = normalizeRemotePath(fromPath);
@@ -1255,6 +1507,93 @@ FtpResult FtpClient::rename(const std::string &fromPath, const std::string &toPa
 	return withRetries("rename " + from, [&]() -> FtpResult {
 		return runCommands({ "RNFR " + from, "RNTO " + to });
 	});
+}
+
+FtpResult FtpClient::moveThere(const std::string &fromPath, const std::string &toPath)
+{
+	const FtpResult moved = rename(fromPath, toPath);
+	if(moved.ok)
+		return moved;
+	const std::string from = normalizeRemotePath(fromPath), to = normalizeRemotePath(toPath);
+	std::vector<FtpEntry> entries;
+	if(const FtpResult looked = list(parentFolder(from), &entries); !looked.ok)
+		return looked;
+	if(listed(entries, from))
+		return moved;
+	entries.clear();
+	const FtpResult looked = list(parentFolder(to), &entries);
+	return !looked.ok ? looked : listed(entries, to) ? FtpResult::success() : moved;
+}
+
+namespace {
+
+std::string asideOf(const std::string &path, int number)
+{
+	return path + ".orbislink-" + installationId() + (number > 1 ? "-" + std::to_string(number) : "") + "-old";
+}
+
+} // namespace
+
+int lastAside(const std::vector<FtpEntry> &entries, const std::string &path)
+{
+	int last = 0;
+	for(const FtpEntry &entry : entries)
+	{
+		const std::string start = path + ".orbislink-" + installationId() + "-";
+		if(!startsWith(entry.path, start) || !endsWith(entry.path, "old"))
+			continue;
+		const int number = std::max(std::atoi(entry.path.c_str() + start.size()), 1);
+		if(entry.path == asideOf(path, number))
+			last = std::max(last, number);
+	}
+	return last;
+}
+
+FtpResult FtpClient::renameOver(const std::string &fromPath, const std::string &toPath)
+{
+	const std::string to = normalizeRemotePath(toPath), folder = parentFolder(to);
+	FtpResult put = moveThere(fromPath, to);
+	if(put.ok || !put.final)
+		return put;
+	// Refused: perhaps over the file that is there.
+	std::vector<FtpEntry> entries;
+	if(!list(folder, &entries).ok || !listed(entries, to))
+		return put;
+	const std::string aside = asideOf(to, lastAside(entries, to) + 1);
+	if(const FtpResult away = moveThere(to, aside); !away.ok)
+		return away.final ? put : FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "The connection was lost "
+			"while a file was being replaced. If it is not in its place, it is in")) + ": " + aside);
+	put = moveThere(fromPath, to);
+	if(!put.ok && !moveThere(aside, to).ok)
+		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "The new file did not take the old one's "
+			"place, and the old one could not go back to it. It is in")) + ": " + aside);
+	entries.clear();
+	if(put.ok && list(folder, &entries).ok && listed(entries, to))
+		removeFile(aside);
+	return put;
+}
+
+FtpResult FtpClient::replaceFile(const std::string &localPath, const std::string &remotePath)
+{
+	const std::string path = normalizeRemotePath(remotePath), part = path + ".orbislink-" + installationId() + "-new";
+	putBackAside(path);
+	FtpResult put = upload(localPath, part);
+	if(put.ok)
+		put = renameOver(part, path);
+	if(!put.ok)
+		removeFile(part);
+	return put;
+}
+
+bool FtpClient::putBackAside(const std::string &path)
+{
+	const std::string to = normalizeRemotePath(path);
+	std::vector<FtpEntry> entries;
+	// Asked first whether it is there: a rename may go over it.
+	if(!isMissing(to) || !list(parentFolder(to), &entries).ok)
+		return false;
+	const int last = lastAside(entries, to);
+	return last && rename(asideOf(to, last), to).ok;
 }
 
 FtpResult FtpClient::setPermissions(const std::string &remotePath, const std::string &mode)
@@ -1314,17 +1653,26 @@ FtpResult FtpClient::command(const std::string &line, std::string *reply)
 	const FtpResult result = runCommands({ line }, &replies);
 	if(reply)
 	{
-		// Only what answered the command, not the login's lines before it.
-		std::string last;
+		// Only what answered the command, not the login's lines before it: the
+		// code, then the words of every line of the answer.
+		std::string code, said, text;
+		bool ended = true;
 		std::istringstream lines(replies);
-		std::string text;
 		while(std::getline(lines, text))
 		{
-			text = trim(text);
-			if(text.size() >= 4 && std::isdigit(static_cast<unsigned char>(text[0])))
-				last = text;
+			// The line's end alone: a space before it may be a name's.
+			if(!text.empty() && text.back() == '\r')
+				text.pop_back();
+			const bool coded = std::regex_search(text, std::regex("^[0-9]{3}[ -]"));
+			const std::string words = coded ? text.substr(4) : text;
+			said = coded && ended ? words : said + "\n" + words;
+			if(coded)
+			{
+				code = text.substr(0, 3);
+				ended = text[3] == ' ';
+			}
 		}
-		*reply = last;
+		*reply = code.empty() ? code : code + " " + said;
 	}
 	return result;
 }

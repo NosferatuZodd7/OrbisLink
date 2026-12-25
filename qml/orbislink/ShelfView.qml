@@ -407,7 +407,7 @@ FocusScope {
 
     // What the page's head asks of the library (its actions live there).
     function organize() { organizeDialog.begin(shelf.title) }
-    function addPlace(from) { addMenu.popup(from, 0, from.height + Theme.space1) }
+    function addPlace(from) { addMenu.openFrom(from) }
     function managePlaces() { places.open() }
     function focusList() { list.forceActiveFocus() }
     // The first action the inspector offers (Esc comes back to the grid).
@@ -574,7 +574,7 @@ FocusScope {
                         : shelf.filter === "games" ? qsTr("Games") : shelf.filter === "pkg" ? qsTr("PKG files")
                         : shelf.filter === "folders" ? qsTr("Folders") : shelf.filter === "other" ? qsTr("Other")
                         : qsTr("Filter")
-                    onClicked: filterMenu.popup(filterButton, 0, height + Theme.space1)
+                    onClicked: filterMenu.openFrom(filterButton)
                 }
                 StyledButton {
                     id: sortButton
@@ -583,7 +583,7 @@ FocusScope {
                     iconName: "arrow-up-down"
                     opensMenu: true
                     text: shelf.sort === "name" ? qsTr("Name") : shelf.sort === "date" ? qsTr("Date") : qsTr("Type")
-                    onClicked: sortMenu.popup(sortButton, 0, height + Theme.space1)
+                    onClicked: sortMenu.openFrom(sortButton)
                 }
             }
         }
@@ -604,8 +604,9 @@ FocusScope {
                     // Room for the focus ring around the tiles on the edge.
                     anchors.leftMargin: -Theme.space1
                     anchors.rightMargin: -Theme.space1
-                    // Room for the bar of what to do with the games picked.
-                    bottomMargin: view.picking ? Theme.space12 + Theme.space6 : Theme.space4
+                    // The bar of what to do with the games picked has the foot to itself.
+                    anchors.bottomMargin: pickBar.visible ? pickBar.height + 2 * Theme.space4 : 0
+                    bottomMargin: Theme.space4
                     clip: true
                     focus: true
                     model: shelf.rows
@@ -772,8 +773,8 @@ FocusScope {
                     }
                 }
 
-                // ── what to do with the games picked, on a pill floating
-                // over the grid
+                // ── what to do with the games picked, on a pill under
+                // the grid
                 ShelfTile.SelectionBar {
                     id: pickBar
                     visible: view.picking
@@ -951,7 +952,7 @@ FocusScope {
                         y: Theme.cardPadding
                         height: inspectorSlot.height
                         policy: inspectorSlot.contentHeight > inspectorSlot.height ? ScrollBar.AlwaysOn
-                                                                                   : ScrollBar.AsNeeded
+                                                                                   : ScrollBar.AlwaysOff
                     }
                 }
             }
@@ -1029,7 +1030,10 @@ FocusScope {
                 removal.ask(index, card)
                 return
             }
-            view.run(action, index)
+            if (action === "open")
+                view.activate(index, 0) // it keeps the way back
+            else
+                view.run(action, index)
             if (action !== "uninstall" && action !== "uninstallUpdate")
                 close()
         }
@@ -1037,7 +1041,7 @@ FocusScope {
 
     ColumnLayout {
         id: detailsBody
-        parent: view.inspecting ? inspectorSlot.contentItem : dialogSlot.contentItem
+        parent: view.inspecting ? inspectorSlot.contentItem : dialogSlot
         width: parent ? parent.width : 0
         spacing: Theme.space3
         Keys.onEscapePressed: (event) => {
@@ -1163,8 +1167,6 @@ FocusScope {
             }
             StyledButton {
                 visible: details.noteShort !== details.note
-                // Its words right under the line, not a chip's height below.
-                Layout.topMargin: -Math.round((Theme.chipHeight - Theme.lineCaption) / 2)
                 subtle: true
                 link: true
                 chip: true
@@ -1240,15 +1242,6 @@ FocusScope {
             ToolTip.delay: Theme.tooltipDelay
             onClicked: details.act(what)
         }
-        // A folder: the way in.
-        StyledButton {
-            visible: details.card.card === "folder"
-            Layout.fillWidth: true
-            text: qsTr("Open")
-            iconName: "folder-open"
-            primary: true
-            onClicked: view.activate(details.index, 0)
-        }
         // The second, the destructive one, and the rest under "⋯" at the
         // row's end, on one line; when the second does not fit beside them it
         // takes a line of its own above them, whole. Placed by hand: a
@@ -1300,7 +1293,7 @@ FocusScope {
                 ToolTip.visible: hovered
                 ToolTip.text: details.moreActions.map(function (a) { return view.actionLabel(a, details.card) }).join(", ")
                 ToolTip.delay: Theme.tooltipDelay
-                onClicked: moreMenu.popup(moreButton, 0, moreButton.height + Theme.space1)
+                onClicked: moreMenu.openFrom(moreButton)
             }
         }
         RowLayout {
@@ -1325,10 +1318,8 @@ FocusScope {
         }
     }
 
-    Menu {
+    StyledMenu {
         id: moreMenu
-        topPadding: Theme.space2
-        bottomPadding: Theme.space2
         background: Plate {
             implicitWidth: Theme.listRowWidth
             level: "overlay"
@@ -1353,32 +1344,19 @@ FocusScope {
         size: "small"
         eyebrow: details.card.card === "folder" ? qsTr("Folder") : view.kindText(details.card)
         title: details.card.title || details.card.name || ""
-        contentItem: Flickable {
-            id: dialogSlot
-            // The room the window leaves under the header and over the footer.
-            implicitHeight: Math.min(detailsBody.implicitHeight,
-                                     (detailsDialog.parent ? detailsDialog.parent.height : Theme.dialogMaxHeight)
-                                     - 2 * Theme.space6 - detailsDialog.implicitHeaderHeight
-                                     - detailsDialog.implicitFooterHeight - detailsDialog.topPadding
-                                     - detailsDialog.bottomPadding)
-            clip: true
-            contentWidth: width
-            contentHeight: detailsBody.implicitHeight
-            boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+        contentItem: GlassDialog.Body {
+            Item {
+                id: dialogSlot
+                Layout.fillWidth: true
+                implicitHeight: detailsBody.implicitHeight
+            }
         }
         onClosed: list.forceActiveFocus()
     }
 
     // ── menus
-    Menu {
+    StyledMenu {
         id: filterMenu
-        topPadding: Theme.space2
-        bottomPadding: Theme.space2
-        background: Plate {
-            implicitWidth: Theme.listRowWidth
-            level: "overlay"
-        }
         Instantiator {
             model: [["all", qsTr("All")], ["games", qsTr("Games found")], ["pkg", qsTr("PKG files")],
                     ["folders", qsTr("Folders")], ["other", qsTr("Other supported files")],
@@ -1393,14 +1371,8 @@ FocusScope {
             onObjectRemoved: (index, object) => filterMenu.removeItem(object)
         }
     }
-    Menu {
+    StyledMenu {
         id: sortMenu
-        topPadding: Theme.space2
-        bottomPadding: Theme.space2
-        background: Plate {
-            implicitWidth: Theme.listRowWidth
-            level: "overlay"
-        }
         Instantiator {
             model: [["type", qsTr("By type (in sections)")], ["name", qsTr("By name")], ["date", qsTr("Newest first")]]
             delegate: StyledMenuItem {
@@ -1413,14 +1385,8 @@ FocusScope {
             onObjectRemoved: (index, object) => sortMenu.removeItem(object)
         }
     }
-    Menu {
+    StyledMenu {
         id: addMenu
-        topPadding: Theme.space2
-        bottomPadding: Theme.space2
-        background: Plate {
-            implicitWidth: Theme.listRowWidth
-            level: "overlay"
-        }
         function has(id) {
             for (var i = 0; i < shelf.locations.length; ++i)
                 if (shelf.locations[i].id === id)
@@ -1507,7 +1473,7 @@ FocusScope {
             shelf.addPlace(consolePath.text, "console")
             consoleFolder.close()
         }
-        contentItem: ColumnLayout {
+        contentItem: GlassDialog.Body {
             spacing: Theme.space3
             Text {
                 Layout.fillWidth: true
@@ -1675,7 +1641,7 @@ FocusScope {
         size: "small"
         eyebrow: qsTr("Library")
         title: qsTr("Copy to this PC")
-        contentItem: ColumnLayout {
+        contentItem: GlassDialog.Body {
             spacing: Theme.space4
             // What: the game (or how many), and what it has.
             RowLayout {
@@ -1834,6 +1800,8 @@ FocusScope {
         size: "medium"
         eyebrow: qsTr("Library")
         title: qsTr("Places in the library")
+        // In a low window the list gives way, and scrolls.
+        height: Math.min(implicitHeight, parent.height - 2 * Theme.space6)
         // A column of the list: wide enough for its name in either language.
         readonly property int columnWidth: Theme.space12 + Theme.space10
         contentItem: ColumnLayout {
@@ -1880,8 +1848,10 @@ FocusScope {
             // As high as its rows, up to a list's height in a dialog.
             Rectangle {
                 Layout.fillWidth: true
+                Layout.fillHeight: true
                 Layout.preferredHeight: Math.min(placeList.contentHeight + 2 * Theme.hairline,
                                                  Theme.dialogListMaxHeight)
+                Layout.maximumHeight: Layout.preferredHeight
                 radius: Theme.radiusRow
                 color: Theme.surfaceSunken
                 border.width: Theme.hairline
@@ -2024,7 +1994,7 @@ FocusScope {
                 id: addPlaceFooter
                 text: qsTr("Add a place")
                 iconName: "plus"
-                onClicked: addMenu.popup(addPlaceFooter, 0, -addMenu.implicitHeight - Theme.space1)
+                onClicked: addMenu.openFrom(addPlaceFooter)
             }
             StyledButton {
                 text: qsTr("Done")

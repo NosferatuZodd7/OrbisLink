@@ -29,6 +29,9 @@
         <file alias="TitleCard.qml">TitleCard.qml</file>
         <file alias="CoverArt.qml">CoverArt.qml</file>
         <file alias="DiscPlaceholder.qml">DiscPlaceholder.qml</file>
+        <file alias="PageSlot.qml">PageSlot.qml</file>
+        <file alias="PageStack.qml">PageStack.qml</file>
+        <file alias="ActionFlow.qml">ActionFlow.qml</file>
         <file alias="StoreView.qml">StoreView.qml</file>
         <file alias="GameCard.qml">GameCard.qml</file>
         <file alias="StageLoader.qml">StageLoader.qml</file>
@@ -44,6 +47,7 @@
         <file alias="KlogPanel.qml">KlogPanel.qml</file>
         <file alias="UpdateDialog.qml">UpdateDialog.qml</file>
         <file alias="ServiceIndicator.qml">ServiceIndicator.qml</file>
+        <file alias="StateMark.qml">StateMark.qml</file>
         <file alias="AccountIdField.qml">AccountIdField.qml</file>
         <file alias="StyledField.qml">StyledField.qml</file>
         <file alias="StyledCheck.qml">StyledCheck.qml</file>
@@ -60,6 +64,7 @@
         <file alias="KeyboardMap.qml">KeyboardMap.qml</file>
         <file alias="ControllerProfiles.qml">ControllerProfiles.qml</file>
         <file alias="ControllerSketch.qml">ControllerSketch.qml</file>
+        <file alias="StyledMenu.qml">StyledMenu.qml</file>
         <file alias="StyledMenuItem.qml">StyledMenuItem.qml</file>
         <file alias="Theme.qml">Theme.qml</file>
         <file alias="Icon.qml">Icon.qml</file>
@@ -70,7 +75,12 @@
         <file alias="DiscDropDialog.qml">DiscDropDialog.qml</file>
         <file alias="ArchivePasswordDialog.qml">ArchivePasswordDialog.qml</file>
         <file alias="NovaConnectDialog.qml">NovaConnectDialog.qml</file>
+        <file alias="NovaLink.qml">NovaLink.qml</file>
         <file alias="NovaPairDialog.qml">NovaPairDialog.qml</file>
+        <file alias="NovaSpace.qml">NovaSpace.qml</file>
+        <file alias="NovaState.qml">NovaState.qml</file>
+        <file alias="NovaSteps.qml">NovaSteps.qml</file>
+        <file alias="NovaView.qml">NovaView.qml</file>
         <file alias="TransferDialog.qml">TransferDialog.qml</file>
         <file alias="TrophiesView.qml">TrophiesView.qml</file>
         <file alias="TrophyGlyph.qml">TrophyGlyph.qml</file>
@@ -105,6 +115,7 @@
         <file alias="ElideText.qml">ElideText.qml</file>
         <file alias="GlassDialog.qml">GlassDialog.qml</file>
         <file alias="ListRow.qml">ListRow.qml</file>
+        <file alias="StateRoom.qml">StateRoom.qml</file>
         <file alias="StateView.qml">StateView.qml</file>
         <file alias="Banner.qml">Banner.qml</file>
         <file alias="Toast.qml">Toast.qml</file>

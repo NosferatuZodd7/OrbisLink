@@ -11,13 +11,17 @@
 #include <QKeyEvent>
 #include <QQmlApplicationEngine>
 #include <QQmlComponent>
+#include <QQmlContext>
 #include <QQmlEngine>
+#include <QQmlExpression>
 #include <QQmlIncubationController>
+#include <QQmlProperty>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QPointer>
 #include <QRegularExpression>
 #include <QSet>
+#include <QTextLayout>
 #include <QTimer>
 #include <algorithm>
 #include <functional>
@@ -32,7 +36,7 @@ const QStringList kControls = {
 	QStringLiteral("StyledButton"), QStringLiteral("StyledToolButton"), QStringLiteral("StyledField"),
 	QStringLiteral("StyledCombo"), QStringLiteral("Tag"), QStringLiteral("SegmentedControl"),
 	QStringLiteral("ConsoleSwitch"), QStringLiteral("StyledCheck"), QStringLiteral("StyledTab"),
-	QStringLiteral("InlineField"),
+	QStringLiteral("InlineField"), QStringLiteral("ConsoleChip"), QStringLiteral("ServiceIndicator"),
 };
 const QStringList kCards = {
 	QStringLiteral("ConsoleCard"), QStringLiteral("AddConsoleCard"), QStringLiteral("SiblingTipCard"),
@@ -323,6 +327,7 @@ struct Walk
 	QQuickWindow *window = nullptr;
 	QQuickItem *top = nullptr;
 	const QQuickItem *notice = nullptr; // left out: it comes and goes by timing
+	bool rest = true; // the first pass, nothing scrolled yet
 	QStringList lines;
 	QSet<QString> seen;
 	// Shown controls, and what may be drawn over one: controls, cards,
@@ -331,6 +336,10 @@ struct Walk
 	QList<QPair<QQuickItem *, QString>> controls;
 	QList<QQuickItem *> surfaces;
 	QList<QPair<QQuickItem *, QRectF>> texts;
+	// The upright scroll bars of the lists and pages with more than shows.
+	QList<QQuickItem *> bars;
+	// Every list and page on screen, and the round discs an icon or two letters sit in.
+	QList<QQuickItem *> pages, discs;
 
 	void add(const QString &line)
 	{
@@ -432,7 +441,16 @@ struct Walk
 		{
 			if(typeAmong(item, kControls).isEmpty())
 				inset = 0;
-			const QRectF inner = sceneRect(box).adjusted(inset - 0.5, inset - 0.5, -inset + 0.5, -inset + 0.5);
+			QRectF inner = sceneRect(box).adjusted(inset - 0.5, inset - 0.5, -inset + 0.5, -inset + 0.5);
+			// Scrolled up or down in a page as tall as the card, it passes the
+			// card's edge on the way (the clip rule has what cannot be reached).
+			for(const QQuickItem *at = item->parentItem(); at && at != box; at = at->parentItem())
+				if(at->clip() && inherits(at, "QQuickFlickable") && real(at, "contentHeight") > at->height() + 1)
+				{
+					inner.setTop(std::min(inner.top(), rect.top()));
+					inner.setBottom(std::max(inner.bottom(), rect.bottom()));
+					break;
+				}
 			if(!inner.contains(rect))
 				add(QStringLiteral("contain: %1 at %2 crosses %3 at %4 (inset %5)")
 						.arg(name, rectText(rect), boxName(box), rectText(sceneRect(box)))
@@ -490,8 +508,43 @@ struct Walk
 		if(!QRectF(0, 0, window->width(), window->height()).adjusted(-0.5, -0.5, 0.5, 0.5).contains(painted))
 			add(QStringLiteral("cut: text \"%1\" at %2 runs past the window's edge").arg(shortText, rectText(painted)));
 
+		// Lines a layout gave no room to: they run into what comes next.
+		if(item->property("lineCount").toInt() > 1 && item->height() > 0 && item->height() + 1 < real(item, "contentHeight"))
+			add(QStringLiteral("cut: text \"%1\" at %2 has room for only %3 of its height")
+					.arg(shortText, rectText(painted)).arg(item->height()));
+
+		// A version or an address broken between two lines ("v0.1.0-dev." / "1?").
+		if(const int wrap = item->property("wrapMode").toInt(); wrap != QTextOption::NoWrap && wrap != QTextOption::WrapAnywhere
+			&& item->property("lineCount").toInt() > 1)
+		{
+			static const QRegularExpression number(QStringLiteral("\\d+\\x{2060}*\\.\\x{2060}*\\d[\\w.\\-\\x{2060}]*"));
+			QString laid = whole;
+			QTextLayout layout(laid.replace(QLatin1Char('\n'), QChar::LineSeparator), item->property("font").value<QFont>());
+			QTextOption option;
+			option.setWrapMode(QTextOption::WrapMode(wrap));
+			option.setUseDesignMetrics(item->property("renderType").toInt() != 1); // as Text does (1: NativeRendering)
+			layout.setTextOption(option);
+			layout.beginLayout();
+			for(QTextLine line = layout.createLine(); line.isValid(); line = layout.createLine())
+				line.setLineWidth(item->width() - real(item, "leftPadding") - real(item, "rightPadding"));
+			layout.endLayout();
+			for(auto found = number.globalMatch(whole); found.hasNext();)
+				if(const QRegularExpressionMatch one = found.next();
+					layout.lineForTextPosition(int(one.capturedStart())).lineNumber()
+					!= layout.lineForTextPosition(int(one.capturedEnd()) - 1).lineNumber())
+					add(QStringLiteral("cut: text \"%1\" at %2 breaks inside \"%3\"").arg(shortText, rectText(painted), one.captured()));
+		}
+
 		if(!item->property("truncated").toBool())
 			return;
+		// A button that asks ("Forget Quarto PS5?") says all of it, tooltip or not.
+		if(whole.endsWith(QLatin1Char('?')))
+			for(const QQuickItem *at = item->parentItem(); at && at != top; at = at->parentItem())
+				if(!typeAmong(at, {QStringLiteral("StyledButton")}).isEmpty())
+				{
+					add(QStringLiteral("cut: the question \"%1\" at %2 is cut on its button").arg(shortText, rectText(sceneRect(item))));
+					break;
+				}
 		// An ellipsis that leaves less than three letters says nothing, tooltip or not.
 		const qreal room = item->width() - real(item, "leftPadding") - real(item, "rightPadding");
 		if(item->property("elide").toInt() != 0 && whole.size() > 3
@@ -513,6 +566,231 @@ struct Walk
 		add(QStringLiteral("cut: text \"%1\" at %2 is cut").arg(shortText, rectText(sceneRect(item))));
 	}
 
+	// An open menu: clear of the window's edge and of the control it was
+	// opened from, its rows' texts whole and starting on one line.
+	void menu(const QQuickItem *item)
+	{
+		const QRectF rect = sceneRect(item);
+		if(!QRectF(0, 0, window->width(), window->height()).adjusted(4, 4, -4, -4).contains(rect))
+			add(QStringLiteral("menu: the menu at %1 is against the window's edge").arg(rectText(rect)));
+		const auto *opener = item->parent()->property("parent").value<QQuickItem *>();
+		if(const QString type = opener ? controlType(opener) : QString(); !type.isEmpty())
+			if(const QRectF both = rect.intersected(sceneRect(opener)); both.width() > 0.5 && both.height() > 0.5)
+				add(QStringLiteral("menu: the menu at %1 covers its own %2 at %3")
+						.arg(rectText(rect), describe(opener, type), rectText(sceneRect(opener))));
+		std::function<const QQuickItem *(const QQuickItem *)> label = [&label](const QQuickItem *from) -> const QQuickItem * {
+			if(!shown(from) || inherits(from, "QQuickText"))
+				return shown(from) ? from : nullptr;
+			for(const QQuickItem *child : from->childItems())
+				if(const QQuickItem *found = label(child))
+					return found;
+			return nullptr;
+		};
+		const QQuickItem *first = nullptr;
+		std::function<void(const QQuickItem *)> rows = [&](const QQuickItem *from) {
+			if(!inherits(from, "QQuickMenuItem"))
+			{
+				for(const QQuickItem *child : from->childItems())
+					rows(child);
+				return;
+			}
+			const QQuickItem *text = label(from);
+			if(!text)
+				return;
+			// A menu grows to its widest row, up to the width it says is its limit.
+			if(const QVariant most = item->parent()->property("widthLimit");
+				from->property("truncated").toBool() && (!most.isValid() || item->width() + 0.5 < most.toReal()))
+				add(QStringLiteral("menu: the row \"%1\" at %2 is cut, in a menu that could be wider")
+						.arg(from->property("text").toString().left(60), rectText(sceneRect(from))));
+			if(!first)
+				first = text;
+			if(std::abs(sceneRect(text).x() - sceneRect(first).x()) > 0.5)
+				add(QStringLiteral("menu: the text \"%1\" at %2 does not start where \"%3\" does, at %4")
+						.arg(text->property("text").toString().left(60), rectText(sceneRect(text)),
+							first->property("text").toString().left(60), rectText(sceneRect(first))));
+		};
+		rows(item);
+	}
+
+	// The queue's narrow column: each job in it, or in the "+N" at its foot.
+	void jobsCounted(const QQuickItem *rail)
+	{
+		int slots_ = 0, more = 0;
+		std::function<void(const QQuickItem *)> count = [&](const QQuickItem *from) {
+			for(const QQuickItem *child : from->childItems())
+			{
+				if(!shown(child))
+					continue;
+				if(child->property("thumb").isValid() && child->property("key").isValid())
+					++slots_;
+				else if(const QString text = child->property("text").toString(); inherits(child, "QQuickText") && text.startsWith(QLatin1Char('+')))
+					more = text.mid(1).toInt();
+				else
+					count(child);
+			}
+		};
+		count(rail);
+		if(const int jobs = rail->property("jobs").toInt(); slots_ + more != jobs)
+			add(QStringLiteral("rail: %1 job(s) in sight and %2 counted, of %3, in the column at %4")
+					.arg(slots_).arg(more).arg(jobs).arg(rectText(sceneRect(rail))));
+	}
+
+	// A scroll bar over what it scrolls past: a field's or a button's edge, a
+	// line's last letters.
+	void barsClear()
+	{
+		for(const QQuickItem *bar : std::as_const(bars))
+		{
+			const QQuickItem *popup = popupOf(bar);
+			const QRectF rect = visiblePart(bar->parentItem(), sceneRect(bar), top);
+			auto over = [&](const QRectF &what) { return what.intersected(rect).width() > 0.5 && what.intersected(rect).height() > 0.5; };
+			for(const auto &[item, type] : std::as_const(controls))
+				if(popup && popupOf(item) == popup && !isAncestor(item, bar) && over(sceneRect(item)))
+					add(QStringLiteral("bar: the scroll bar at %1 is over %2 at %3").arg(rectText(rect), describe(item, type), rectText(sceneRect(item))));
+			for(const auto &[item, letters] : std::as_const(texts))
+				if(popup && popupOf(item) == popup && over(letters))
+					add(QStringLiteral("bar: the scroll bar at %1 is over the text \"%2\" at %3")
+							.arg(rectText(rect), item->property("text").toString().left(60), rectText(letters)));
+		}
+		// One put beside its list by hand: as high as the list at most, and clear of what is in it.
+		for(const QQuickItem *page : std::as_const(pages))
+		{
+			const auto *bar = QQmlProperty(const_cast<QQuickItem *>(page), QStringLiteral("ScrollBar.vertical"), qmlContext(page))
+								  .read().value<QQuickItem *>();
+			if(!bar || !bars.contains(const_cast<QQuickItem *>(bar)) || bar->parentItem() == page)
+				continue;
+			const QRectF rect = sceneRect(bar), view = sceneRect(page);
+			if(rect.top() < view.top() - 1 || rect.bottom() > view.bottom() + 1)
+				add(QStringLiteral("bar: the scroll bar at %1 is not beside what it scrolls, at %2").arg(rectText(rect), rectText(view)));
+			for(const QQuickItem *box : std::as_const(surfaces))
+				if(const QRectF both = visiblePart(box->parentItem(), sceneRect(box), top).intersected(rect);
+					isAncestor(page, box) && !typeAmong(box, {QStringLiteral("Plate")}).isEmpty() && both.width() > 0.5 && both.height() > 0.5)
+					add(QStringLiteral("bar: the scroll bar at %1 is over %2 at %3").arg(rectText(rect), surfaceName(box), rectText(sceneRect(box))));
+		}
+	}
+
+	// A disc is not written over: only what is in it is on it.
+	void discsClear()
+	{
+		qreal inset = 0;
+		for(const QQuickItem *disc : std::as_const(discs))
+			for(const auto &[item, letters] : std::as_const(texts))
+				if(const QRectF both = letters.intersected(visiblePart(disc->parentItem(), sceneRect(disc), top)); both.width() > 0.5 && both.height() > 0.5
+					&& popupOf(item) == popupOf(disc) && containerOf(item, &inset) == containerOf(disc, &inset) && !isAncestor(disc, item))
+					add(QStringLiteral("disc: the text \"%1\" at %2 is over the disc at %3")
+							.arg(item->property("text").toString().left(60), rectText(letters), rectText(sceneRect(disc))));
+	}
+
+	// A list with rows shows at least one of them whole.
+	void rowInSight(const QQuickItem *list)
+	{
+		if(!inherits(list, "QQuickListView") || !list->isVisible() || list->width() <= 0 || real(list, "count") < 1
+			|| list->property("orientation").toInt() != Qt::Vertical)
+			return;
+		const QRectF view = sceneRect(list).normalized();
+		if(list->height() > 0 && visiblePart(list->parentItem(), view, top) != view)
+			return; // in a page that scrolls
+		for(const QQuickItem *at = list->parentItem(); at && at != top; at = at->parentItem())
+			if(at->opacity() < 0.01 || at->width() < 1 || at->height() < 1)
+				return; // folded on purpose
+		if(list->height() > 0)
+			for(const QQuickItem *row : list->property("contentItem").value<QQuickItem *>()->childItems())
+				if(row->isVisible() && row->height() > 0 && view.adjusted(-0.5, -0.5, 0.5, 0.5).contains(sceneRect(row)))
+					return;
+		add(QStringLiteral("list: none of the %1 row(s) of the list at %2 is whole in sight").arg(real(list, "count")).arg(rectText(sceneRect(list))));
+	}
+
+	// A row's stretching child starts right after what stands before it, or at
+	// the row's start: places kept from before an icon came or went leave a
+	// hole there, or the icon over the text.
+	void rowPlaces(const QQuickItem *row)
+	{
+		auto layout = [row](QQuickItem *child, const char *name) {
+			return QQmlProperty(child, QStringLiteral("Layout.") + QLatin1String(name), qmlContext(row)).read();
+		};
+		const QQuickItem *before = nullptr;
+		for(QQuickItem *child : row->childItems())
+		{
+			if(!child->isVisible() || inherits(child, "QQuickRepeater"))
+				continue;
+			// One with a widest size (a nested layout has its own) may stand apart in its cell.
+			if(!inherits(child, "QQuickLayout") && layout(child, "fillWidth").toBool() && layout(child, "maximumWidth").toReal() > 1e6)
+			{
+				const qreal due = layout(child, "leftMargin").toReal()
+					+ (before ? before->x() + before->width() + layout(const_cast<QQuickItem *>(before), "rightMargin").toReal() + real(row, "spacing") : 0);
+				if(std::abs(child->x() - due) > 1.5)
+					add(QStringLiteral("place: %1 at %2 starts %3 px from where its row puts it%4")
+							.arg(inherits(child, "QQuickText") ? QStringLiteral("the text \"%1\"").arg(child->property("text").toString().left(60))
+															   : surfaceName(child),
+								rectText(sceneRect(child)))
+							.arg(child->x() - due)
+							.arg(before ? QStringLiteral(", after %1 at %2").arg(surfaceName(before), rectText(sceneRect(before))) : QString()));
+			}
+			// One line at the top of a box high enough for two, beside a number or a button: off their middle.
+			if(inherits(child, "QQuickText") && child->property("lineCount").toInt() == 1 && real(child, "contentHeight") > 0
+				&& child->height() > 1.5 * real(child, "contentHeight") && child->property("verticalAlignment").toInt() == Qt::AlignTop
+				&& !(layout(child, "alignment").toInt() & Qt::AlignTop) && row->height() < 2 * child->height())
+				add(QStringLiteral("place: the text \"%1\" at %2 is one line at the top of the room of two, %3 high")
+						.arg(child->property("text").toString().left(60), rectText(paintedRect(child))).arg(child->height()));
+			before = child;
+		}
+	}
+
+	// A floating plate (a bar) over a rounded box, all but a strip of it
+	// inside: it crosses the box's edge.
+	void platesInside()
+	{
+		for(const QQuickItem *plate : std::as_const(surfaces))
+		{
+			if(typeAmong(plate, {QStringLiteral("Plate")}).isEmpty() || plate->property("level").toString() != QLatin1String("overlay"))
+				continue;
+			const QRectF rect = sceneRect(plate);
+			for(const QQuickItem *box : std::as_const(surfaces))
+			{
+				if(!inherits(box, "QQuickRectangle") || real(box, "radius") <= 1 || isAncestor(box, plate) || isAncestor(plate, box)
+					|| popupOf(box) != popupOf(plate) || !drawnOver(plate, box))
+					continue;
+				const QRectF edge = sceneRect(box), both = rect.intersected(edge);
+				if(visiblePart(box->parentItem(), edge, top) != edge)
+					continue; // scrolled under it
+				if(!edge.adjusted(-0.5, -0.5, 0.5, 0.5).contains(rect) && both.width() > rect.width() * 0.75 && both.height() > rect.height() * 0.75)
+					add(QStringLiteral("edge: %1 at %2 crosses the edge of %3 at %4")
+							.arg(surfaceName(plate), rectText(rect), surfaceName(box), rectText(edge)));
+			}
+		}
+	}
+
+	// Two modal popups open: Qt 6.4 gives neither the mouse wheel.
+	void modals()
+	{
+		QStringList open;
+		for(const QQuickItem *item : std::as_const(surfaces))
+			if(inherits(item, "QQuickPopupItem") && item->parent() && item->parent()->property("modal").toBool())
+				open << QStringLiteral("\"%1\" at %2").arg(item->parent()->property("title").toString(), rectText(sceneRect(item)));
+		if(open.size() > 1)
+			add(QStringLiteral("modal: the wheel does nothing with two modal windows open: ") + open.join(QStringLiteral(" and ")));
+	}
+
+	// A whole card (a click area of its own) taller than the page it scrolls
+	// in: seen in two goes. What is in it is measured on its own.
+	bool readByScrolling(const QQuickItem *item, const QQuickItem *page) const
+	{
+		const QRectF card = sceneRect(item), view = sceneRect(page);
+		return !typeAmong(item, kCards).isEmpty() && inherits(page, "QQuickFlickable") && real(page, "contentHeight") > page->height() + 1
+			&& card.height() > view.height() && card.left() >= view.left() - 0.5 && card.right() <= view.right() + 0.5;
+	}
+
+	// An empty or error state stays in the room of the list it stands for (its
+	// "Details" open make it taller).
+	void stateInRoom(const QQuickItem *item)
+	{
+		const QQuickItem *room = item->parentItem();
+		if(room && !typeAmong(item, {QStringLiteral("StateView")}).isEmpty()
+			&& !sceneRect(room).adjusted(-0.5, -0.5, 0.5, 0.5).contains(sceneRect(item)))
+			add(QStringLiteral("contain: the state view \"%1\" at %2 is larger than its room at %3")
+					.arg(item->property("title").toString().left(60), rectText(sceneRect(item)), rectText(sceneRect(room))));
+	}
+
 	Reach reachOf(const QQuickItem *item, const QRectF &rect, const QQuickItem **cutter) const
 	{
 		return reach(item->parentItem(), rect, top, cutter);
@@ -520,11 +798,51 @@ struct Walk
 
 	void visit(QQuickItem *item)
 	{
+		if(rest)
+			rowInSight(item);
 		// An item of no size that does not clip still draws its children.
 		if(item == notice || !item->isVisible() || item->opacity() < 0.01 || (item->clip() && (item->width() <= 0 || item->height() <= 0)))
 			return;
 		const bool self = shown(item);
 		const QString type = self ? controlType(item) : QString();
+		if(self)
+			stateInRoom(item);
+		if(self && inherits(item, "QQuickFlickable"))
+			pages << item;
+		if(self && inherits(item, "QQuickRectangle") && item->width() >= 40 && item->width() == item->height()
+			&& real(item, "radius") >= item->width() / 2 && !item->childItems().isEmpty())
+			discs << item;
+		// One of the two places to drop files: its disc and its words stay inside its edge.
+		if(self && !typeAmong(item, {QStringLiteral("DropZone")}).isEmpty() && real(item, "contentHeight") + 16 > item->height())
+			add(QStringLiteral("contain: what \"%1\" at %2 says is %3 high").arg(item->property("title").toString(), rectText(sceneRect(item)))
+					.arg(real(item, "contentHeight")));
+		if(self && inherits(item, "QQuickScrollBar") && real(item, "size") < 0.999 && item->property("orientation").toInt() == Qt::Vertical)
+			bars << item;
+		// Drawn with nothing to scroll: it flashes as the window opens.
+		if(const auto *handle = rest && self && inherits(item, "QQuickScrollBar") && real(item, "size") >= 0.999
+				? item->property("contentItem").value<QQuickItem *>() : nullptr;
+			handle && handle->isVisible() && handle->opacity() > 0.01)
+			add(QStringLiteral("bar: the scroll bar at %1 shows with nothing to scroll").arg(rectText(sceneRect(item))));
+		// A dialog keeps its margin to the window; past it, its body is squeezed onto the footer.
+		if(self && inherits(item, "QQuickPopupItem") && item->parent() && inherits(item->parent(), "QQuickDialog")
+			&& !QRectF(0, 0, window->width(), window->height()).adjusted(23.5, 23.5, -23.5, -23.5).contains(sceneRect(item)))
+			add(QStringLiteral("dialog: \"%1\" at %2 is within 24 px of the window's edge")
+					.arg(item->parent()->property("title").toString(), rectText(sceneRect(item))));
+		// A hairline on a card's own edge sticks out past its round corners.
+		if(self && inherits(item, "QQuickRectangle") && item->height() <= 1.01)
+			if(qreal inset = 0; const QQuickItem *box = containerOf(item, &inset))
+				if(const QRectF line = sceneRect(item), card = sceneRect(box); real(box, "radius") > 1 && line.width() > card.width() - 2
+					&& (std::abs(line.top() - card.top()) < 1 || std::abs(line.bottom() - card.bottom()) < 1))
+					add(QStringLiteral("line: the line at %1 is on the edge of %2 at %3").arg(rectText(line), boxName(box), rectText(card)));
+		if(self && inherits(item, "QQuickRowLayout"))
+			rowPlaces(item);
+		if(self && !typeAmong(item, {QStringLiteral("QueueRail")}).isEmpty())
+			jobsCounted(item);
+		// The sidebar as it stands: every item whole, or out of sight.
+		if(rest && self && !typeAmong(item, {QStringLiteral("NavItem")}).isEmpty())
+			if(const QRectF part = visiblePart(item->parentItem(), sceneRect(item), top);
+				part.height() > 0.5 && part.height() < item->height() - 0.5)
+				add(QStringLiteral("cut: %1 at %2 is half in sight, %3 of it").arg(describe(item, QStringLiteral("NavItem")), rectText(sceneRect(item)), rectText(part)));
 		const QQuickItem *cutter = nullptr;
 		if(!type.isEmpty())
 		{
@@ -534,7 +852,7 @@ struct Walk
 				control(item, type);
 				controls << qMakePair(item, type);
 			}
-			else if(where == Reach::Cut)
+			else if(where == Reach::Cut && !readByScrolling(item, cutter))
 				clipped(describe(item, type), sceneRect(item), cutter);
 		}
 		else if(self && inherits(item, "QQuickText") && !item->property("text").toString().isEmpty())
@@ -565,6 +883,8 @@ struct Walk
 						|| !typeAmong(item, kCards + QStringList{QStringLiteral("Plate"), QStringLiteral("DropOverlay")}).isEmpty()
 						|| filled || painted))
 			surfaces << item;
+		if(self && popup && item->parent() && inherits(item->parent(), "QQuickMenu"))
+			menu(item);
 
 		const QList<QQuickItem *> children = item->childItems();
 		// Siblings drawn over each other; cards side by side of unequal height.
@@ -632,7 +952,7 @@ struct Walk
 	}
 
 	// A shown control with anything drawn over it that is not its own part:
-	// a floating pane over a page's buttons, a card over a card's button, a
+	// a pane over a page's buttons, a card over a card's button, a
 	// picture over a button. (Sibling controls are the overlap rule's.)
 	// A text's letters on a control are a fault whichever is drawn first.
 	// Menus, tooltips, modal dialogs and their dimming, and a popup hung from
@@ -710,13 +1030,35 @@ struct Walk
 		}
 	}
 
+	// Two texts of one row or column whose letters meet (a line with more to
+	// say than room, none of it elided).
+	void textsApart()
+	{
+		for(qsizetype i = 0; i < texts.size(); ++i)
+			for(qsizetype j = i + 1; j < texts.size(); ++j)
+				if(const QRectF both = texts[i].second.intersected(texts[j].second);
+					texts[i].first->parentItem() == texts[j].first->parentItem() && both.width() > 1 && both.height() > 3)
+					add(QStringLiteral("cover: the texts \"%1\" at %2 and \"%3\" at %4 are drawn over each other")
+							.arg(texts[i].first->property("text").toString().left(60), rectText(texts[i].second),
+								texts[j].first->property("text").toString().left(60), rectText(texts[j].second)));
+	}
+
 	void pass()
 	{
 		controls.clear();
 		surfaces.clear();
 		texts.clear();
+		bars.clear();
+		pages.clear();
+		discs.clear();
 		visit(top);
 		covers();
+		textsApart();
+		barsClear();
+		discsClear();
+		platesInside();
+		modals();
+		rest = false;
 	}
 };
 
@@ -762,21 +1104,27 @@ QStringList check(QQuickWindow *window, QQuickItem *root, bool withNotice)
 	// properties unset and its parts at its corner. Each pass waits for them.
 	QQmlEngine *engine = qmlEngine(window);
 	QQmlIncubationController *rows = engine ? engine->incubationController() : nullptr;
-	auto pass = [&walk, rows]() {
+	// Then a frame, so what has just changed (a speed, a count) is laid out,
+	// and the walk before anything else changes.
+	auto pass = [&walk, rows, window]() {
 		if(rows && rows->incubatingObjectCount() > 0)
 		{
 			for(int n = 0; n < 100 && rows->incubatingObjectCount() > 0; ++n)
 				settle(20);
 			settle(120); // and a frame that lays them out
 		}
+		QEventLoop frame;
+		QObject::connect(window, &QQuickWindow::frameSwapped, &frame, &QEventLoop::quit);
+		QTimer::singleShot(500, &frame, &QEventLoop::quit);
+		window->update();
+		frame.exec();
 		walk.pass();
 	};
 	pass();
 
 	// Out of view: each list or page larger than its view, scrolled down (then
 	// sideways) a view at a time (at most 12) and measured again, then put back.
-	// shortcut: a list inside another, below its fold, is swept without being
-	// brought into view first; bring it there when the app nests such lists.
+	// A list inside a page that scrolls is brought into view first.
 	QList<QPointer<QQuickItem>> views;
 	std::function<void(QQuickItem *)> find = [&](QQuickItem *item) {
 		if(!shown(item))
@@ -797,6 +1145,14 @@ QStringList check(QQuickWindow *window, QQuickItem *root, bool withNotice)
 		{
 			if(!view || !shown(view) || real(view, axis.extent) <= real(view, axis.room) + 1)
 				continue;
+			QList<std::pair<QPointer<QQuickItem>, qreal>> pages;
+			for(QQuickItem *at = view->parentItem(); at; at = at->parentItem())
+				if(inherits(at, "QQuickFlickable") && real(at, "contentHeight") > at->height() + 1)
+				{
+					pages << std::pair(QPointer<QQuickItem>(at), real(at, "contentY"));
+					const qreal top = view->mapToItem(at->property("contentItem").value<QQuickItem *>(), QPointF()).y();
+					at->setProperty("contentY", std::round(std::clamp<qreal>(top, 0, real(at, "contentHeight") - at->height())));
+				}
 			const qreal was = real(view, axis.position);
 			const qreal origin = real(view, axis.origin);
 			const qreal step = std::max<qreal>(40, std::floor(real(view, axis.room) * 0.75));
@@ -810,8 +1166,11 @@ QStringList check(QQuickWindow *window, QQuickItem *root, bool withNotice)
 				if(!view || at >= end)
 					break;
 			}
-			if(view)
-				view->setProperty(axis.position, was);
+			if(view) // where it was, or its end now (a notice that went gave the page room)
+				view->setProperty(axis.position, std::min(was, origin + std::max<qreal>(0, real(view, axis.extent) - real(view, axis.room))));
+			for(const auto &[page, y] : std::as_const(pages))
+				if(page)
+					page->setProperty("contentY", y);
 		}
 	if(!views.isEmpty())
 		settle(120);
@@ -831,47 +1190,788 @@ bool write(QQuickWindow *window, const QString &path)
 
 namespace {
 
-// tests/layout-known-faults.txt (ORBISLINK_LAYOUT_KNOWN_FAULTS): faults the
-// app has today, one per line, "<package> | <pattern>", where * stands for
-// any text and the pattern covers "layout <page> <size>: <fault>". Each one
-// is still printed, as known, with the package that is to fix it.
-struct Known
+// "pane:<name>": what the transfers pane shows and opens, reached as a click
+// would, by what the control calls, against the consoles of
+// with-mock-consoles.py --pane (its folders and packages, %1 its folder on
+// this PC). Each runs with the ids of one of the pane's files in reach.
+// "win:<name>": the same for a surface of the rest of the window, with the
+// pane as "pane=on" or "pane=off" left it.
+struct PaneSurface
 {
-	QString package;
-	QRegularExpression pattern;
+	const char *name;
+	// The file whose ids are in reach: the first item of that type in the
+	// pane, or else in the window ("" is Main.qml), then an object of it with ids of its own.
+	const char *where, *inside;
+	const char *open, *until, *close;
+	// A menu or a dialog: what is over the window is measured, not the page.
+	bool over;
 };
 
-QRegularExpression globPattern(const QString &glob)
+// Whether no text under `from` with `part` in it is cut.
+#define NOT_CUT(from, part) \
+	"(function whole(at) { return !(at.truncated && at.text.indexOf('" part "') >= 0) && Array.from(at.children).every(whole) })(" from ")"
+// One of the library's places, opened by its id; a card of the place shown,
+// by its title ID ("card" is then its number).
+#define OPEN_PLACE(id) \
+	"view.stopPicking(); view.trail = []; view.restoreKey = ''; shelf.home(); " \
+	"for (var i = 0; i < shelf.count; ++i) if (shelf.card(i).id === '" id "') { view.activate(i, 0); break } "
+#define FIND_CARD(what) \
+	"var card = -1; for (var i = 0; i < shelf.count; ++i) if (" what ") card = i; if (card < 0) throw 'no such card'; "
+
+// A GET of one of the pages' server's own addresses (layout_pages_data.py), then `then`.
+#define ASK_WEB(path, then) \
+	"var ask = new XMLHttpRequest(); ask.onreadystatechange = function () { if (ask.readyState === 4) { " then " } }; " \
+	"ask.open('GET', '%4" path "'); ask.send()"
+// The page over the picture starts at its top.
+#define AT_TOP \
+	"(function top(at) { return at.contentY === undefined ? top(at.parent) : at.contentY === 0 })(sectionOverlay.slot)"
+// Whatever is read over FTP or HTTP waits until the next RELEASE.
+#define HOLD(then) ASK_WEB("/hold", then)
+#define RELEASE ASK_WEB("/release", "")
+// The raw error of the state view under `from`, open (true) or folded (false).
+#define STATE_DETAILS(from, open) \
+	"var state = null; (function find(at) { if (at.detailsOpen !== undefined && at.visible && at.details.length > 0) state = at; " \
+	"for (var i = 0; i < at.children.length; ++i) find(at.children[i]) })(" from "); state.detailsOpen = " open
+// The first disc of the converter that is so.
+#define FIND_DISC(what) "var disc = games.games.find(g => " what "); "
+// The window of a game's settings, inside GameDialog.
+#define DISC_SETTINGS "Array.from(classic.resources).find(d => d.objectName === 'classicSettings')"
+// The consoles --pages makes up, by their place in the list.
+#define PS5_CONSOLE "app.consoles[1].address"
+#define SILENT_CONSOLE "app.consoles[2].address"
+// NOVA's page, from its top, for a PS4 whose NOVA is so (NovaState.qml).
+#define NOVA_PAGE(panel, port, paired, session, waits, disks) \
+	"window.view = 'nova'; body.contentY = 0; novaState.type = 'ps4'; novaState.port = " port "; novaState.paired = " paired "; " \
+	"novaState.spaceOn = " paired "; novaState.noticesOn = " paired "; novaState.session = " session "; novaState.waits = " waits "; " \
+	"novaState.spaceState = novaState.noticeState = " session " ? 'ready' : ''; novaState.readsLog = " session "; novaState.disks = " disks "; novaState.panel = " panel
+#define NOVA_ON "{ state: 'on', action: 'check', version: '0.1.0-dev.5' }"
+#define NOVA_DISKS "[{ disk: 'internal', state: 'space', free: 129277000000, total: 424342000000 }, { disk: 'external', state: 'absent' }, " \
+	"{ disk: 'usb0', state: 'space', free: 2774000000, total: 62921000000 }]"
+#define CONSENT_IN_SIGHT "lanBox.mapToItem(dialog.contentItem, 0, lanBox.height).y <= dialog.contentItem.height + Theme.dialogPadding"
+#define NOVA_SHOWN "root.visible && body.contentHeight > 0"
+
+const PaneSurface kPaneSurfaces[] = {
+	// ── the bar over the picture beside the pane, a session with no console
+	// (--demo-stream): its menus, up from the bar. "hud-more" first of all:
+	// a menu's size is not known before it has been open once.
+	{"hud-more", "StreamArea", "",
+		"if (!root.streaming) stream.startStream()",
+		"root.streaming && (window.panelVisible = true) && panelDock.width > Theme.sideNavCompact && (streamToolbar.shown = true) && (viewMenu.visible || (moreButton.visible ? (moreButton.clicked(), false) : streamToolbar.level < 2))",
+		"viewMenu.close()", true},
+	{"hud-more-closed", "StreamArea", "", "if (!root.streaming) stream.startStream(); window.panelVisible = false",
+		"root.streaming && ((window.panelVisible = false), panelDock.width === 0) && (streamToolbar.shown = true) && (viewMenu.visible || (moreButton.visible ? (moreButton.clicked(), false) : streamToolbar.level < 2))",
+		"viewMenu.close(); window.panelVisible = true", true},
+	{"hud-quality", "StreamArea", "", "streamToolbar.shown = true; qualityButton.clicked()", "qualityMenu.opened", "qualityMenu.close()", true},
+	{"hud-end", "StreamArea", "", "streamToolbar.shown = false; stream.stopStream()", "!root.streaming && !streamToolbar.visible", "", false},
+	// ── the pages' menus where only the choice in use has an icon, and the
+	// one that opens up from a dialog's foot
+	{"games-filter-menu", "ShelfView", "", "window.view = 'games'; if (view.home) shelf.openCard(0)",
+		"filterMenu.visible || (filterButton.visible ? (filterButton.clicked(), false) : false)", "filterMenu.close()", true},
+	{"games-sort-menu", "ShelfView", "", "sortButton.clicked()", "sortMenu.opened", "sortMenu.close()", true},
+	{"games-place-menu", "ShelfView", "", "places.open()",
+		"places.opened && (addMenu.visible || (addPlaceFooter.clicked(), false))", "addMenu.close(); places.close(); shelf.home()", true},
+	{"saves-platform-menu", "SavesView", "", "window.view = 'saves'; platformButton.clicked()", "platformMenu.opened", "platformMenu.close()", true},
+	{"saves-sort-menu", "SavesView", "", "sortButton.clicked()", "sortMenu.opened", "sortMenu.close(); window.view = 'home'", true},
+	// ── NOVA: its line in Settings; its page in each state, as novaState can be
+	// (the mock consoles run no NOVA; test_nova_gui has the page with one); then
+	// its dialogs over it: as they open, a file chosen, refused (the box not
+	// ticked), the question before the first download, the removal, a pairing
+	// nothing answers, and what is said before pairing again for the notices.
+	{"nova-settings", "", "", "window.openSettings(0)", "settingsDialog.opened", "", true},
+	{"nova-line", "ConsoleStatus", "",
+		"var page = panel; while (page.contentY === undefined) page = page.parent; page.contentY = page.contentHeight - page.height",
+		"novaCard.visible", "settingsDialog.close()", true},
+	// The ways in, and in a build without NOVA none of them.
+	{"nova-entry", "SideNav", "", "novaItem.clicked()", "novaItem.visible && window.view === 'nova'", "window.view = 'home'", false},
+	{"nova-indicator", "TopBar", "", "novaService.clicked()", "novaService.visible && window.view === 'nova'", "window.view = 'home'", false},
+	{"nova-none", "", "", "",
+		"!novaState.built && !window.pageOrder.includes('nova') && Array.from(novaSlot.contentItem.children).every(child => !child.item)", "", false},
+	{"nova-none-entry", "SideNav", "", "", "!novaItem.visible", "", false},
+	{"nova-none-indicator", "TopBar", "", "", "!novaService.visible", "", false},
+	// With a NOVA that answers (test_nova_gui): logged in by itself, its disks read.
+	{"nova-live", "NovaView", "", "window.view = 'nova'",
+		"novaState.name === 'on' && novaState.disks.length === 10 && !space.reading", "", false},
+	// With one this PC is not paired with (test_nova_gui): its code is asked for.
+	{"nova-code", "NovaView", "", "window.view = 'nova'",
+		"pairDialog.visible ? pairDialog.opened && nova.waitingForCode : (novaState.panel.action === 'pair' && root.act(), false)", "pairDialog.close()", true},
+	{"nova-page", "NovaView", "", "window.view = 'nova'", "root.visible", "", false},
+	// No console saved: the title is where every page has it.
+	{"nova-no-console", "NovaView", "", "window.view = 'nova'", "novaState.address.length === 0 && header.y === 0 && header.width === page.width", "", false},
+	{"nova-page-end", "NovaView", "", "body.contentY = body.contentHeight - body.height", "root.visible", "body.contentY = 0; window.view = 'home'", false},
+	{"nova-off", "NovaView", "", NOVA_PAGE("{ state: 'off', action: 'connect' }", "0", "false", "false", "false", "[]"), NOVA_SHOWN, "", false},
+	{"nova-off-end", "NovaView", "", "body.contentY = body.contentHeight - body.height", NOVA_SHOWN, "body.contentY = 0", false},
+	{"nova-to-pair", "NovaView", "", NOVA_PAGE("{ state: 'off', action: 'pair', version: '0.1.0-dev.4' }", "7710", "false", "false", "false", "[]"), NOVA_SHOWN, "", false},
+	{"nova-working", "NovaView", "", NOVA_PAGE("{ state: 'busy', action: '' }", "0", "true", "false", "false", "[]"), NOVA_SHOWN, "", false},
+	{"nova-first-reading", "NovaView", "", NOVA_PAGE(NOVA_ON, "7710", "true", "true", "false", "[]"), NOVA_SHOWN " && space.reading", "", false},
+	{"nova-on", "NovaView", "", NOVA_PAGE(NOVA_ON, "7710", "true", "true", "false", NOVA_DISKS), NOVA_SHOWN " && !space.reading", "", false},
+	{"nova-details", "NovaView", "", "root.detailsOpen = true",
+		"scopes.visible && scopes.height > 0 && (body.contentY = scopes.mapToItem(board, 0, 0).y - body.height / 2, true)", "", false},
+	{"nova-end", "NovaView", "", "body.contentY = body.contentHeight - body.height", NOVA_SHOWN, "root.detailsOpen = false; body.contentY = 0", false},
+	{"nova-permission", "NovaView", "", NOVA_PAGE("{ state: 'on', action: 'pair', version: '0.1.0-dev.4' }", "7710", "true", "true", "false", NOVA_DISKS), NOVA_SHOWN, "", false},
+	{"nova-restart", "NovaView", "", NOVA_PAGE(NOVA_ON, "7710", "true", "true", "true", "[]") "; novaState.spaceState = 'off'", NOVA_SHOWN, "", false},
+	{"nova-restarted", "NovaView", "", NOVA_PAGE("{ state: 'silent', action: 'reconnect' }", "0", "true", "false", "true", "[]"), NOVA_SHOWN, "", false},
+	{"nova-update", "NovaView", "",
+		NOVA_PAGE("{ state: 'on', action: 'update', restartFirst: true, version: '0.1.0-dev.4', newest: 'v0.1.0-dev.5' }", "7710", "true", "true", "false", NOVA_DISKS),
+		NOVA_SHOWN, "", false},
+	{"nova-install", "NovaView", "",
+		NOVA_PAGE("{ state: 'on', action: 'install', restartFirst: true, version: nova.panel('', '', 7710, '', '0.1.0').version, newest: 'v0.1.0-dev.5' }",
+			"7710", "true", "true", "false", NOVA_DISKS),
+		NOVA_SHOWN, "", false},
+	{"nova-update-silent", "NovaView", "",
+		NOVA_PAGE("{ state: 'silent', action: 'update', orReconnect: true, newest: 'v0.1.0-dev.5' }", "0", "true", "false", "false", "[]"), NOVA_SHOWN, "", false},
+	{"nova-silent", "NovaView", "", NOVA_PAGE("{ state: 'silent', action: 'reconnect' }", "0", "true", "false", "false", "[]"), NOVA_SHOWN, "", false},
+	{"nova-forget", "NovaView", "", "forgetConfirm.open()", "forgetConfirm.opened", "forgetConfirm.close()", true},
+	{"nova-remove", "NovaView", "", "connectDialog.start('remove', novaState.consoleId, novaState.address, false, novaState.ftpPort)",
+		"connectDialog.opened", "connectDialog.close()", true},
+	{"nova-connect", "NovaView", "", "connectDialog.start('connect', novaState.consoleId, novaState.address, false, novaState.ftpPort)",
+		"connectDialog.opened", "", true},
+	// The switch that gives the consent is in sight, whatever the window: the button waits for it.
+	{"nova-file", "NovaView", "connectDialog.contentItem",
+		"dialog.elfFile = 'file:///um-ficheiro-de-exemplo-com-um-nome-mesmo-muito-comprido-para-a-janela-onde-aparece.elf'",
+		"dialog.elfFile.length > 0 && " CONSENT_IN_SIGHT, "dialog.elfFile = ''", true},
+	{"nova-refused", "NovaView", "connectDialog.contentItem", "dialog.send()", "!nova.busy && nova.messageIsError", "", true},
+	{"nova-differ", "NovaView", "connectDialog.contentItem", "dialog.askSettings()", "settingsQuestion.opened", "settingsQuestion.close()", true},
+	{"nova-ask", "NovaView", "connectDialog.contentItem",
+		"nova.releaseAsked('v0.1.0-dev.1', 'https://github.com/NosferatuZodd7/NOVA-HEN', 'GPL-3.0-or-later')",
+		"fetchConsent.opened", "fetchConsent.close(); dialog.close()", true},
+	{"nova-load-again", "NovaView", "", "connectDialog.start('notices', novaState.consoleId, novaState.address, false, novaState.ftpPort)",
+		"connectDialog.opened", "", true},
+	{"nova-load-again-switch", "NovaView", "connectDialog.contentItem", "", CONSENT_IN_SIGHT, "dialog.close()", true},
+	{"nova-pair", "NovaView", "", "pairDialog.start(novaState.consoleId, novaState.address, 1)",
+		"pairDialog.opened && !nova.busy && nova.messageIsError", "pairDialog.close()", true},
+	{"nova-pair-again", "NovaView", "", "pairDialog.startForNotices(novaState.consoleId, novaState.address, 1)",
+		"pairDialog.opened", "pairDialog.close()", true},
+	// With the reason the last of them left.
+	{"nova-error", "NovaView", "", NOVA_PAGE("{ state: 'error', action: 'reconnect' }", "0", "true", "false", "false", "[]"),
+		NOVA_SHOWN " && nova.messageIsError", "", false},
+	{"nova-last", "NovaView", "", NOVA_PAGE("{ state: 'off', action: 'connect' }", "0", "false", "false", "false", "[]"), NOVA_SHOWN, "window.view = 'home'", false},
+	// ── the console's files
+	{"files", "FtpBrowser", "", "tabs.currentIndex = 1; app.ftpNavigate('/data/pkg/')",
+		"!app.ftpBusy && app.ftpPath.indexOf('/data/pkg') === 0 && files.count > 4", "", false},
+	{"files-picked", "FtpBrowser", "", "root.pickAll()", "root.picking", "root.clearPicks()", false},
+	{"files-filtered", "FtpBrowser", "", "filterField.text = 'nada com este nome'", "files.count === 0", "filterField.text = ''", false},
+	{"files-download", "FtpBrowser", "", "app.ftpPrepareForDrag('/data/pkg/Jogo-de-Exemplo-Parte-2.pkg', 'Jogo-de-Exemplo-Parte-2.pkg', 4194304)",
+		"app.downloadActive", "app.cancelDownload()", false},
+	{"files-tabs", "FtpBrowser", "", "tabs.currentIndex = 1; app.ftpNavigate('/data/pkg/')", "root.visible && tabs.visible && files.count > 4", "", false},
+	{"pinned-menu", "FtpBrowser", "", "if (root.tight) pinsButton.clicked()", "pinsMenu.opened || !root.tight", "pinsMenu.close()", true},
+	{"sort-menu", "FtpBrowser", "", "sortButton.clicked()", "sortMenu.opened", "sortMenu.close()", true},
+	{"server-menu", "FtpBrowser", "", "serverButton.clicked()", "serverMenu.opened", "serverMenu.close()", true},
+	{"picked-menu", "FtpBrowser", "", "root.pickAll(); pickedMore.clicked()", "pickedMenu.opened", "pickedMenu.close(); root.clearPicks()", true},
+	{"row-menu", "FtpBrowser", "",
+		"var place = app.files.indexOfPath('/data/pkg/leia-me.txt'); files.positionViewAtIndex(place, 1); files.forceLayout(); var row = files.itemAtIndex(place); "
+		"rowMenu.popupFor(row.rowPath, row.rowName, false, row.rowSize, row.rowSizeText, row); "
+		"var at = row.mapToItem(root, 40, 20); rowMenu.popup(root, at.x, at.y)",
+		"rowMenu.opened", "rowMenu.close()", true},
+	{"folder-menu", "FtpBrowser", "",
+		"files.positionViewAtIndex(0, 0); files.forceLayout(); var row = files.itemAtIndex(0); "
+		"rowMenu.popupFor(row.rowPath, row.rowName, true, row.rowSize, row.rowSizeText, row); "
+		"var at = row.mapToItem(root, 40, 20); rowMenu.popup(root, at.x, at.y)",
+		"rowMenu.opened && rowMenu.targetIsDirectory", "rowMenu.close()", true},
+	{"rename", "FtpBrowser", "", "renameDialog.open('/data/pkg/leia-me.txt', 'leia-me.txt')", "renameDialog.opened", "renameDialog.close()", true},
+	{"permissions", "FtpBrowser", "", "permissionsDialog.openFor([app.files.get(0)], 'drwxr-xr-x')", "permissionsDialog.opened",
+		"permissionsDialog.close()", true},
+	{"editor", "FtpBrowser", "", "textEditor.load('/data/pkg/leia-me.txt')", "textEditor.opened && !textEditor.loading", "textEditor.close()", true},
+	{"delete", "FtpBrowser", "", "confirmDelete.openRows([app.files.get(1)])", "confirmDelete.opened", "confirmDelete.close()", true},
+	{"delete-many", "FtpBrowser", "", "root.pickAll(); confirmDelete.openRows(root.pickedRows())", "confirmDelete.opened",
+		"confirmDelete.close(); root.clearPicks()", true},
+	{"server-stop", "FtpBrowser", "", "serverConfirm.ask('KILL')", "serverConfirm.opened", "serverConfirm.close()", true},
+	{"server-writable", "FtpBrowser", "", "serverConfirm.ask('MTRW')", "serverConfirm.opened", "serverConfirm.close()", true},
+	{"move-to", "FtpBrowser", "", "folderPicker.openFor('/data/pkg/leia-me.txt', 'leia-me.txt', app.ftpPath, false)",
+		"folderPicker.opened && folderPicker.revealing === ''", "", true},
+	{"move-new-folder", "FtpBrowser", "folderPicker.contentItem", "newFolderButton.clicked()", "newFolderPopup.opened",
+		"newFolderPopup.close(); picker.close()", true},
+	{"console-menu", "ConsoleSwitch", "", "root.open()", "menu.opened", "menu.close()", true},
+	{"files-empty", "FtpBrowser", "", "app.ftpNavigate('/data/vazia/')", "!app.ftpBusy && app.ftpPath.indexOf('/data/vazia') === 0 && app.files.total === 0", "", false},
+	{"files-error", "FtpBrowser", "", "app.ftpNavigate('/data/partida/')", "!app.ftpBusy && app.ftpListError.length > 0", "", false},
+	{"files-error-details", "FtpBrowser", "", STATE_DETAILS("root", "true"), "app.ftpListError.length > 0", STATE_DETAILS("root", "false"), false},
+	{"files-loading", "FtpBrowser", "", "app.ftpNavigate('/data/lenta/')", "app.ftpBusy && files.count === 0", "", false},
+	// ── the queue
+	// All over: one installed, one failed.
+	{"queue-done", "TransferPanel", "", "tabs.currentIndex = 0; if (cards.count === 0) app.addPaths(['%1/feito.pkg', '%1/falha.pkg'], 0)",
+		"root.activeCount === 0 && root.finishedCount > 1", "", false},
+	{"queue", "TransferPanel", "",
+		"tabs.currentIndex = 0; "
+		"if (!root.busy) { app.addPaths(['%1/a-instalar.pkg'], 0); app.addPaths([1, 2, 3, 4, 5, 6].map(n => '%1/a-seguir-' + n + '.pkg'), 0) }",
+		"root.runningCount > 0 && root.waitingCount > 4 && root.finishedCount > 1", "", false},
+	{"queue-paused", "TransferPanel", "", "app.pauseQueue()", "app.queuePaused", "app.resumeQueue()", false},
+	{"console-blocked", "ConsoleSwitch", "", "root.open()", "menu.opened && root.block.length > 0", "menu.close()", true},
+	{"password", "TransferPanel", "", "tabs.currentIndex = 0; archivePassword.ask('Jogo de Exemplo.7z', true, null)", "archivePassword.opened", "archivePassword.close()", true},
+	{"conflict", "", "", "app.addPaths(['%1/leia-me.txt', '%1/Jogo-de-Exemplo.pkg'], 1, '/data/pkg/')", "uploadConflictDialog.opened",
+		"uploadConflictDialog.close()", true},
+	// The pane closed: its jobs in a narrow column.
+	{"rail", "", "", "window.panelVisible = false", "window.railShown && panelDock.width >= Theme.sideNavCompact", "window.panelVisible = true", false},
+	// ── the installer gone (a port nothing listens on): the queue waits for it
+	{"queue-waiting", "TransferPanel", "",
+		"tabs.currentIndex = 0; if (!app.waitingForInstaller) app.applySettings({ installerPort: 1 })",
+		// Its help comes up once by itself: put away, the banner under it is what is measured.
+		"app.waitingForInstaller && window.installerHelpSeen && (serviceHelpDialog.close(), !serviceHelpDialog.visible)", "", false},
+	{"installer-help", "", "", "window.showInstallerHelp()", "serviceHelpDialog.opened", "serviceHelpDialog.close()", true},
+	{"files-waiting", "FtpBrowser", "", "tabs.currentIndex = 1; app.ftpNavigate('/data/pkg/')", "root.visible && files.count > 4", "", false},
+	// ── the FTP gone too: no tabs, the queue alone; then nothing in it, the
+	// installer back (with neither service and no jobs there is no pane)
+	{"ftp-gone", "TransferPanel", "", "app.applySettings({ ftpPort: 1 })", "window.ftpAbsent && root.visible", "", false},
+	{"ftp-help", "", "", "app.openFiles()", "serviceHelpDialog.opened", "serviceHelpDialog.close()", true},
+	{"queue-empty", "TransferPanel", "",
+		"app.queue.rows.forEach(r => app.cancelTask(r.taskId)); app.applySettings({ installerPort: %2 })",
+		"(root.activeCount > 0 || (root.clearFinished(), true)) && cards.count === 0 && root.visible", "", false},
+	// ── "win:": the console cards, the one in use and another, in each state
+	// (their own properties, as Remote Play would set them)
+	{"card-ready", "StreamArea", "", "",
+		"[0, 1].every(function (i) { var c = cardRepeater.itemAt(i); c.status = 'ready'; c.registered = true; c.connecting = c.searching = false; c.stage = ''; "
+		"c.note = i === 0 ? qsTranslate('StreamArea', 'Running: %1').arg('Jogo de Exemplo com um nome comprido') : ''; return c.mood === 'ready' })",
+		"cardRepeater.model = []; cardRepeater.model = Qt.binding(function () { return root.ordered.length })", false},
+	{"card-unregistered", "StreamArea", "", "",
+		"(function () { var c = cardRepeater.itemAt(0); c.status = 'ready'; c.registered = c.connecting = c.searching = false; c.stage = ''; "
+		"c.note = qsTranslate('StreamArea', 'On the PS5: Settings → System → Remote Play → Link Device. An 8-digit PIN appears.'); return c.mood === 'unregistered' })()",
+		"cardRepeater.model = []; cardRepeater.model = Qt.binding(function () { return root.ordered.length })", false},
+	{"card-standby", "StreamArea", "", "",
+		"[0, 1].every(function (i) { var c = cardRepeater.itemAt(i); c.status = 'standby'; c.registered = true; c.connecting = c.searching = false; c.stage = ''; return c.mood === 'standby' })",
+		"cardRepeater.model = []; cardRepeater.model = Qt.binding(function () { return root.ordered.length })", false},
+	{"card-direct", "StreamArea", "", "",
+		"[0, 1].every(function (i) { var c = cardRepeater.itemAt(i); c.status = 'offline'; c.direct = c.ftpAvailable = true; c.jailbreak = 'GoldHEN'; c.connecting = c.searching = false; c.stage = ''; "
+		"c.note = i === 0 ? qsTranslate('StreamArea', 'This console does not answer the network search, but takes a direct connection: Remote Play connects all the same.') : ''; return c.mood === 'direct' })",
+		"cardRepeater.model = []; cardRepeater.model = Qt.binding(function () { return root.ordered.length })", false},
+	// Its FTP gone too: Files stays, off, with why.
+	{"card-offline", "StreamArea", "", "",
+		"[0, 1].every(function (i) { var c = cardRepeater.itemAt(i); c.status = 'offline'; c.direct = c.ftpAvailable = false; c.jailbreak = 'GoldHEN'; c.connecting = c.searching = false; c.stage = ''; "
+		"if (i === 0) { c.note = qsTranslate('StreamArea', 'Check the IP in the settings, and that the console is on the same network.'); c.noteAction = qsTranslate('StreamArea', 'Open the settings') } return c.mood === 'offline' })",
+		"cardRepeater.model = []; cardRepeater.model = Qt.binding(function () { return root.ordered.length })", false},
+	{"card-off", "StreamArea", "", "",
+		"[0, 1].every(function (i) { var c = cardRepeater.itemAt(i); c.available = false; return c.mood === 'off' })",
+		"cardRepeater.model = []; cardRepeater.model = Qt.binding(function () { return root.ordered.length })", false},
+	{"card-connecting", "StreamArea", "", "",
+		"(function () { var c = cardRepeater.itemAt(0); c.registered = c.connecting = true; return c.cancelReady })()",
+		"cardRepeater.model = []; cardRepeater.model = Qt.binding(function () { return root.ordered.length })", false},
+	{"card-waking", "StreamArea", "", "",
+		"(function () { var c = cardRepeater.itemAt(0); c.registered = true; c.stage = 'waking'; return c.cancelReady })()",
+		"cardRepeater.model = []; cardRepeater.model = Qt.binding(function () { return root.ordered.length })", false},
+	{"card-locating", "StreamArea", "", "",
+		"(function () { var c = cardRepeater.itemAt(0); c.registered = true; c.stage = 'locating'; return c.cancelReady })()",
+		"cardRepeater.model = []; cardRepeater.model = Qt.binding(function () { return root.ordered.length })", false},
+	{"card-spotlight", "StreamArea", "", "root.spotlightAddress = cardRepeater.itemAt(1).address", "cardRepeater.itemAt(1).spotlight",
+		"root.spotlightAddress = ''", false},
+	{"card-armed", "StreamArea", "", "cardRepeater.itemAt(0).arm(); cardRepeater.itemAt(1).arm()",
+		"cardRepeater.itemAt(0).confirmRemoval && cardRepeater.itemAt(1).confirmRemoval",
+		"cardRepeater.itemAt(0).disarm(); cardRepeater.itemAt(1).disarm()", false},
+	{"notice-undo", "StreamArea", "",
+		"toast.timeout = 0; var c = cardRepeater.itemAt(1); root.forget(c.address, c.shownName)", "toast.opacity === 1 && toast.actionText.length > 0",
+		"toast.action(); toast.hide(); toast.timeout = 5000", false},
+	{"card-more", "StreamArea", "cardRepeater.itemAt(0).children[0]", "card.registered = true; moreButton.clicked()", "moreMenu.opened", "moreMenu.close()", true},
+	{"card-more-other", "StreamArea", "cardRepeater.itemAt(1).children[0]", "moreButton.clicked()", "moreMenu.opened", "moreMenu.close()", true},
+	{"card-accounts", "StreamArea", "cardRepeater.itemAt(0).children[0]", "accountChip.clicked()", "accountMenu.opened", "accountMenu.close()", true},
+	// ── what a pointer (or the keyboard) brings up: the shared tooltip, the
+	// card's own, a service's, a folded page's name
+	{"tip-shared", "StreamArea", "cardRepeater.itemAt(0).children[0]", "henTag.ToolTip.visible = true", "henTag.ToolTip.toolTip.opened", "henTag.ToolTip.visible = false", true},
+	{"tip-card", "StreamArea", "cardRepeater.itemAt(1).children[0]", "useTip.visible = true", "useTip.opened", "useTip.visible = false", true},
+	{"tip-service", "ServiceIndicator", "", "tip.visible = true", "tip.opened", "tip.visible = false", true},
+	{"tip-page", "SideNav", "", "gamesItem.forceActiveFocus(Qt.TabFocusReason)", "Array.from(gamesItem.data).some(function (o) { return o.opened === true })",
+		"window.contentItem.forceActiveFocus()", true},
+	{"tip-page-last", "SideNav", "", "payloadsItem.forceActiveFocus(Qt.TabFocusReason)", "Array.from(payloadsItem.data).some(function (o) { return o.opened === true })",
+		"window.contentItem.forceActiveFocus()", true},
+	// ── the top bar's console, with consoles saved
+	{"chip-menu", "ConsoleChip", "", "chip.press()", "picker.opened", "picker.close()", true},
+	{"chip-add", "ConsoleChip", "", "addDialog.open()", "addDialog.opened", "addDialog.close()", true},
+	// ── adding a console: searching, what answered, none, by FTP
+	{"add-console", "StreamArea", "", "addConsoleDialog.open()", "addConsoleDialog.opened && addConsoleDialog.searching", "", true},
+	{"add-console-none", "StreamArea", "", "", "!addConsoleDialog.searching && addConsoleDialog.found.length === 0", "", true},
+	{"add-console-found", "StreamArea", "addConsoleDialog.contentItem",
+		"startBox.currentIndex = 1; dialog.found = [{ name: 'Sala PS4 com um nome mesmo muito comprido', address: '192.0.2.10', state: 'standby', kind: 'ps4' }, "
+		"{ name: '', address: '192.0.2.124', state: 'ftp', kind: '' }, { name: 'Quarto PS5', address: app.consoleAddress, state: 'ready', kind: 'ps5' }]",
+		"dialog.found.length === 3", "dialog.found = Qt.binding(function () { return stream ? stream.scanResults : [] }); dialog.close()", true},
+	// ── Remote Play before a session: registering this PC, the accounts, the
+	// console's own PIN, the launch view
+	{"register", "StreamArea", "", "registerDialog.open()", "registerDialog.opened", "", true},
+	{"register-details", "StreamArea", "registerDialog.contentItem", "accountField.expanded = true; whereText.visible = true", "accountField.expanded && whereText.visible", "dialog.close()", true},
+	{"account-picker", "StreamArea", "", "accountPicker.ask()", "accountPicker.opened", "accountPicker.close()", true},
+	{"login-pin", "StreamArea", "", "loginPinDialog.incorrect = false; loginPinDialog.open()", "loginPinDialog.opened", "loginPinDialog.close()", true},
+	{"login-pin-wrong", "StreamArea", "", "loginPinDialog.incorrect = true; loginPinDialog.open()", "loginPinDialog.opened", "loginPinDialog.close()", true},
+	{"launch", "StreamArea", "", "root.launching = true", "launchView.visible", "", false},
+	{"launch-connecting", "StreamArea", "", "", "(root.activeCard.registered = root.activeCard.connecting = true) && root.activeCard.cancelReady",
+		"root.launching = false; cardRepeater.model = []; cardRepeater.model = Qt.binding(function () { return root.ordered.length })", false},
+	{"keys", "StreamArea", "", "keysDialog.open()", "keysDialog.opened", "", true},
+	{"keys-editing", "StreamArea", "", "keyboardMap.editing = true", "keyboardMap.editing", "keyboardMap.editing = false; keysDialog.close()", true},
+	// ── the TV: the tip's details, sending a registration step by step
+	{"tv-details", "SiblingTipCard", "", "tip.openDetails()", "details.opened", "details.close()", true},
+	{"tv-notice", "ConsoleChip", "", "transferDialog.open()", "transferDialog.opened && (transferDialog.noticing || true)", "", true},
+	{"tv-send", "ConsoleChip", "transferDialog.contentItem", "transfer.acknowledgeNotice()", "dialog.picking && dialog.registrations.length > 0", "", true},
+	// The rest needs a TV that answers: the steps' own items, with what it would say.
+	{"tv-code", "ConsoleChip", "transferDialog.contentItem",
+		"dialog.phase = 'code'; codePrompt.text = qsTranslate('orbislink::TransferController', 'Send %' + '1 (%' + '2) to the TV at %' + '3: type the code shown on the TV').arg('Sala PS4').arg('PlayerOne').arg('192.0.2.124:7721'); outcome.text = qsTranslate('orbislink::TransferController', 'Wrong code. 1 try left.')",
+		"codeField.visible", "", true},
+	{"tv-confirm", "ConsoleChip", "transferDialog.contentItem", "dialog.phase = 'confirming'; confirmation.text = '482 913'; outcome.text = qsTranslate('orbislink::TransferController', 'Confirm on %' + '1 with the code %' + '2').arg('Sala PS4').arg('482 913')", "confirmation.visible",
+		"dialog.phase = 'idle'; dialog.close()", true},
+	// ── the first run, step by step, and an address nothing answers at
+	{"wizard-1", "", "", "firstRunWizard.begin()", "firstRunWizard.opened && firstRunWizard.probeState !== 'checking' && firstRunWizard.probeState !== 'idle'", "", true},
+	{"wizard-1-fail", "", "firstRunWizard.contentItem", "addressInput.text = '192.0.2.150'", "wizard.probeState === 'fail'", "", true},
+	{"wizard-2", "", "", "firstRunWizard.next()", "firstRunWizard.step === 1", "", true},
+	{"wizard-3", "", "firstRunWizard.contentItem", "wizard.next(); accountWizardField.text = app.accounts[0].accountId; accountWizardField.expanded = true",
+		"wizard.step === 2", "wizard.close()", true},
+	// ── a new version, its download and one that failed
+	{"update", "", "", "app.loadDemoUpdate(); updateDialog.open()", "updateDialog.opened && app.updateState === 'available'", "", true},
+	{"update-downloading", "", "", "app.loadDemoUpdate('downloading')", "app.updateState === 'downloading'", "", true},
+	{"update-error", "", "", "app.loadDemoUpdate('error')", "app.updateState === 'error'", "updateDialog.close()", true},
+	// ── Settings: what a click opens in its sections, over it or in them
+	{"settings-consoles", "", "", "window.openSettings(0)", "settingsDialog.opened", "", true},
+	{"settings-edit", "ConsoleManager", "", 
+		"(function pencil(item) { return Array.from(item.children).some(function (c) { return c.iconName === 'pencil' ? (c.clicked(), true) : pencil(c) }) })(manager)",
+		"settingsDialog.opened && manager.editing.length > 0 && manager.orphans.length > 0", "", true},
+	{"settings-add", "ConsoleManager", "", "manager.editing = ''; addDialog.open()", "addDialog.opened", "addDialog.close()", true},
+	{"settings-accounts", "", "", "window.openSettings(1)", "app.accounts.length > 1 && settingsDialog.opened", "", true},
+	{"settings-account-new", "AccountManager", "", "manager.startEdit('+', '', '', '')", "manager.editing === '+'", "", true},
+	{"settings-account-edit", "AccountManager", "",
+		"manager.startEdit(app.accounts[0].accountId, app.accounts[0].label, app.accounts[0].accountId, '123')", "manager.editing.length > 1", "manager.editing = ''", true},
+	{"settings-play", "", "", "window.openSettings(3)", "settingsDialog.opened && settingsDialog.section === 3", "", true},
+	// Chosen once the window is open, as with the mouse: its page is first shown then.
+	{"settings-look", "", "", "window.openSettings(0)", "settingsDialog.opened && (settingsDialog.section = 4) === 4", "", true},
+	{"settings-colour", "", "settingsDialog.contentItem",
+		"var found = []; (function walk(item) { for (var i = 0; i < item.children.length; ++i) { var c = item.children[i]; "
+		"if (c.shown !== undefined && c.radius !== undefined && c.visible) found.push(c); walk(c) } })(settingsDialog.contentItem); "
+		"var swatch = found[found.length - 1]; var page = swatch; while (page.contentY === undefined) page = page.parent; "
+		"page.contentY = page.contentHeight - page.height; swatch.children[1].clicked(null)",
+		"colourPicker.opened", "colourPicker.close()", true},
+	{"settings-testing", "", "settingsDialog.contentItem", "app.loadDemoUpdate('stable'); window.openSettings(5); updateChannelBox.currentIndex = 1",
+		"stableBox.visible && stableBox.fresh && settingsDialog.section === 5", "", true},
+	{"settings-stable", "", "settingsDialog.contentItem", "stableConfirm.open()", "stableConfirm.opened", "stableConfirm.close(); updateChannelBox.currentIndex = 0; settingsDialog.close()", true},
+	// ── the log: with nothing in it, the console's own, and that one empty
+	{"log-empty", "", "diagnosticsDialog.contentItem", "dialog.open()", "dialog.opened && (lines.clear(), shown.clear(), lines.count === 0)", "", true},
+	{"log-console-empty", "", "diagnosticsDialog.contentItem", "dialog.tab = 1; klog.clear()", "klogPanel.visible && klog.lineCount === 0", "", true},
+	{"log-console", "KlogPanel", "", "klog.port = %3; klog.start(); klog.search = 'exemplo'", "klog.lineCount > 3 && klog.state === 'connected'", "", true},
+	{"log-console-paused", "KlogPanel", "", "klog.paused = true", "klog.waitingLines > 0",
+		"klog.search = ''; klog.paused = false; klog.stop(); diagnosticsDialog.tab = 0; diagnosticsDialog.close()", true},
+	// ── the store's questions: an app under another's ID, from a store or this
+	// PC; a removal; the notice of an update that left files behind
+	{"store-replace", "", "", "window.view = 'store'; store.replaceAsked({ titleId: 'PPSA99001', name: 'Aplicação de Exemplo com um nome comprido', installedAs: 'folder', path: '/nada.zip' })",
+		"window.view === 'store'", "Theme.openDialogs[0].close()", true},
+	{"store-update", "", "", "store.updateAsked({ titleId: 'PPSA99001', name: 'Aplicação de Exemplo com um nome comprido', installedAs: 'folder', path: '/nada.zip' })",
+		"Theme.openDialogs.length === 1", "Theme.openDialogs[0].close()", true},
+	{"store-replace-package", "", "", "store.replaceAsked({ titleId: 'PPSA99001', name: 'Aplicação de Exemplo com um nome comprido', installedAs: 'package' })",
+		"Theme.openDialogs.length === 1", "Theme.openDialogs[0].close()", true},
+	{"notice-left-behind", "", "",
+		"toast.timeout = 0; toast.show('Aplicação de Exemplo: ' + qsTranslate('orbislink::StoreController', 'Some files of the earlier version could not be moved to the new one. They are still on the console: %' + '1')"
+		".arg([1, 2, 3].map(function (n) { return '/data/homebrew/PPSA99001/dados/um-ficheiro-de-exemplo-com-um-nome-comprido-' + n + '.dat' }).join(', ')), true)",
+		"toast.opacity === 1", "toast.hide(); toast.timeout = 5000; window.view = 'home'", false},
+	// ── a session with no console (--demo-stream): the picture and its bar, its
+	// menus, what is said over the picture, two sessions
+	{"session", "StreamArea", "", "window.view = 'home'; stream.startStream()", "root.live1 && stream.streaming && (streamToolbar.shown = true) && streamToolbar.opacity === 1", "", false},
+	{"notice-session", "StreamArea", "",
+		"toast.timeout = 0; toast.show(qsTranslate('StreamArea', 'Register this PC on that console first, from its card, then connect a second session.'), true)",
+		"toast.opacity === 1 && (streamToolbar.shown = true)", "toast.hide(); toast.timeout = 5000", false},
+	{"session-second", "StreamArea", "", "", "secondMenu.visible || (secondButton.visible ? (secondButton.clicked(), false) : streamToolbar.level >= secondButton.foldAt)", "secondMenu.close()", true},
+	{"session-lost", "StreamArea", "", "stage1.ctrl = { streaming: true, restarting: false, sessionDetail: '', cantDisplay: true, connectStage: '', address: stream.address }",
+		"stage1.ctrl.cantDisplay && (streamToolbar.shown = true)", "", false},
+	{"session-again", "StreamArea", "", "stage1.ctrl = { streaming: false, restarting: true, sessionDetail: qsTranslate('orbislink::StreamController', 'Starting again at %' + '1p, %' + '2 fps…').arg(1080).arg(60), "
+		"cantDisplay: false, connectStage: '', address: stream.address }", "stage1.ctrl.restarting", "stage1.ctrl = Qt.binding(function () { return root.built ? stream : null })", false},
+	{"rest-mode", "StreamArea", "", "restDialog.ask(stream)", "restDialog.opened", "restDialog.close()", true},
+	{"settings-session", "", "", "window.openSettings(0)", "window.anyStreaming && settingsDialog.opened", "settingsDialog.close()", true},
+	{"over-games", "", "", "window.showSection('games')", "sectionOverlay.visible && window.overSection === 'games' && " AT_TOP, "", false},
+	{"over-store", "", "", "window.showSection('store')", "window.overSection === 'store' && " AT_TOP, "", false},
+	{"over-saves", "", "", "window.showSection('saves')", "window.overSection === 'saves' && " AT_TOP, "", false},
+	{"over-trophies", "", "", "window.showSection('trophies')", "window.overSection === 'trophies' && " AT_TOP, "", false},
+	{"over-nova", "", "", "window.showSection('nova')", "window.overSection === 'nova' && " AT_TOP, "", false},
+	{"over-payloads", "", "", "window.showSection('payloads')", "window.overSection === 'payloads' && " AT_TOP, "window.closeSection()", false},
+	{"session-connecting", "StreamArea", "", "stream2.connectTo(app.consoles[1].address); stage2.ctrl = { streaming: false, restarting: false, sessionDetail: '', cantDisplay: false, connectStage: 'waking', address: app.consoles[1].address }",
+		"root.both && (app.streamLayout = 'stacked') && (streamToolbar.shown = true)", "stage2.ctrl = Qt.binding(function () { return root.has2 ? stream2 : null })", false},
+	{"session-two", "StreamArea", "", "app.streamLayout = 'side'", "root.both && stream2.streaming && (streamToolbar.shown = true)"
+		// The ring on the one played shows on the stage.
+		" && Array.from(stage2.children).some(at => at.visible && at.border && at.border.width === Theme.focusWidth && Theme.contrast(at.border.color, Theme.stageIdle) >= 3)", "", false},
+	{"session-two-stacked", "StreamArea", "", "app.streamLayout = 'stacked'", "root.both && (streamToolbar.shown = true)", "", false},
+	{"session-two-corner", "StreamArea", "", "app.streamLayout = 'pip'", "root.both && (streamToolbar.shown = true)", "", false},
+	{"session-layout", "StreamArea", "", "layoutButton.clicked()", "layoutMenu.opened", "layoutMenu.close(); app.streamLayout = 'side'; stream2.stopStream()", true},
+	// The picture has the whole window; then the jobs over it (seven of them).
+	{"full-screen", "StreamArea", "", "window.streamFullscreen = true", "!root.both && !stream2.streaming && root.streaming && (streamToolbar.shown = true)", "", false},
+	{"full-screen-queue", "", "",
+		"window.queueOverPicture = true; if (!transferPanel.busy) { app.addPaths(['%1/a-instalar.pkg'], 0); app.addPaths([1, 2, 3, 4, 5, 6].map(n => '%1/a-seguir-' + n + '.pkg'), 0) }",
+		"jobsOverPicture.visible && transferPanel.runningCount > 0 && transferPanel.waitingCount > 4", "", false},
+	{"notice-full-screen", "StreamArea", "",
+		"toast.timeout = 0; toast.show(qsTranslate('StreamArea', 'Register this PC on that console first, from its card, then connect a second session.'), true)",
+		"toast.opacity === 1 && (streamToolbar.shown = true)", "toast.hide(); toast.timeout = 5000; window.queueOverPicture = false; window.streamFullscreen = false", false},
+	{"session-end", "StreamArea", "", "streamToolbar.shown = false; stream.stopStream()", "!root.streaming && !streamToolbar.visible", "", false},
+	{"queue-rail", "", "", "window.panelVisible = false", "window.railShown", "", false},
+	{"queue-clear", "", "", "app.queue.rows.forEach(r => app.cancelTask(r.taskId))", "transferPanel.activeCount === 0", "transferPanel.clearFinished()", false},
+	// ── the pages, against with-mock-consoles.py --pages: first with nothing on
+	// the consoles ("full" puts the rest in place), then with it
+	{"full", "", "",
+		"window.title = ''; " ASK_WEB("/full", "window.title = 'full'"),
+		"window.title === 'full'", "window.title = 'OrbisLink'", false},
+	// The library: its first view, a place being read, empty, one that is gone
+	// and one that refuses, a filter that leaves nothing.
+	{"library-home", "ShelfView", "", "app.selectConsole(app.consoles[0].address); window.view = 'games'; view.trail = []; shelf.home()",
+		"view.visible && view.home && !view.consoleDown && shelf.count > 4", "", false},
+	{"library-empty", "ShelfView", "", OPEN_PLACE("preset-desktop"), "!shelf.loading && shelf.count === 0 && !view.home", "", false},
+	{"library-reading", "ShelfView", "", "shelf.addPlace('/data/lenta', 'console'); " HOLD(OPEN_PLACE("' + shelf.locations[shelf.locations.length - 1].id + '")),
+		"shelf.loading && shelf.count === 0 && !view.home", RELEASE, false},
+	{"library-refused", "ShelfView", "", "shelf.addPlace('/data/partida', 'console'); " OPEN_PLACE("' + shelf.locations[shelf.locations.length - 1].id + '"),
+		"!shelf.loading && shelf.message.length > 0", "", false},
+	{"library-gone", "ShelfView", "",
+		"shelf.addPlace('%1/retirada', 'pc'); " OPEN_PLACE("' + shelf.locations[shelf.locations.length - 1].id + '")
+		ASK_WEB("/gone", "shelf.renameLocation(shelf.locations[shelf.locations.length - 1].id, 'Retirada')"),
+		"shelf.gone", "for (var n = 0; n < 3; ++n) shelf.removeLocation(shelf.locations[shelf.locations.length - 1].id); "
+		ASK_WEB("/back", ""), false},
+	{"library-no-games", "ShelfView", "", OPEN_PLACE("preset-downloads"),
+		"!shelf.loading && shelf.total > 3 && (shelf.onlyGames = true) && (shelf.query = 'nada com este nome') && shelf.count === 0",
+		"shelf.query = ''; shelf.onlyGames = false", false},
+	{"library-place", "ShelfView", "", "app.selectConsole(app.consoles[0].address); window.view = 'games'; shelf.onlyGames = false; " OPEN_PLACE("preset-downloads"), "!shelf.loading && shelf.count > 9", "", false},
+	{"library-pick-none", "ShelfView", "", "view.picking = true", "pickBar.visible && pickBar.count === 0 && " NOT_CUT("pickBar", "Shift"), "", false},
+	{"library-picked", "ShelfView", "", "view.pickAll()", "pickBar.count > 5", "view.stopPicking()", false},
+	{"library-filter", "ShelfView", "", "filterButton.clicked()", "filterMenu.opened", "filterMenu.close()", true},
+	{"library-sort", "ShelfView", "", "sortButton.clicked()", "sortMenu.opened", "sortMenu.close()", true},
+	{"library-add", "ShelfView", "", "view.addPlace(addPlaceButton)", "addMenu.opened", "addMenu.close()", true},
+	// A game's details, in a dialog on a narrow page and beside the grid on a
+	// wide one: a package, one that cannot be read, a PS5 app folder, a payload.
+	{"details-package", "ShelfView", "", FIND_CARD("shelf.card(i).official === true") "view.activate(card, 0)",
+		"view.inspecting || detailsDialog.opened", "", false},
+	{"details-more", "ShelfView", "", "moreButton.clicked()", "moreMenu.opened || !moreButton.visible", "moreMenu.close(); detailsDialog.close()", true},
+	{"details-ps5", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'PPSA00003'") "view.activate(card, 0)",
+		"view.inspecting || detailsDialog.opened", "detailsDialog.close()", false},
+	{"details-payload", "ShelfView", "", FIND_CARD("(shelf.card(i).actions || []).indexOf('runPayload') >= 0") "view.activate(card, 0)",
+		"view.inspecting || detailsDialog.opened", "detailsDialog.close()", false},
+	{"run-payload", "ShelfView", "", FIND_CARD("(shelf.card(i).actions || []).indexOf('runPayload') >= 0") "view.run('runPayload', card)",
+		"runPayloadDialog.opened", "runPayloadDialog.close()", true},
+	{"console-folder", "ShelfView", "", "consoleFolder.open()", "consoleFolder.opened", "consoleFolder.close()", true},
+	{"places", "ShelfView", "", "view.managePlaces()", "places.opened", "places.close()", true},
+	// Read at once from this disk: put back to not read yet, as it opens.
+	{"organise-reading", "ShelfView", "organizeDialog.contentItem", "view.organize()",
+		"dialog.opened && (!dialog.planned || dialog.steps.length > 0) && !shelf.organizing && (dialog.steps = [], dialog.planned = false, true)", "", true},
+	{"organise", "ShelfView", "organizeDialog.contentItem", "dialog.plan()", "dialog.planned && dialog.steps.length > 4", "dialog.close()", true},
+	{"archive-password", "ShelfView", "", "archivePassword.ask('Jogo de Exemplo com um nome mesmo muito comprido.7z', false, null)",
+		"archivePassword.opened", "archivePassword.close()", true},
+	// The console's: installed, their removal, a copy that does not fit this PC.
+	{"installed", "ShelfView", "", OPEN_PLACE("console-installed"), "!shelf.loading && shelf.count > 6", "", false},
+	{"details-installed", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.activate(card, 0)",
+		"(view.inspecting || detailsDialog.opened) && " NOT_CUT("detailsBody", " · "), "detailsDialog.close()", false},
+	{"installed-picked", "ShelfView", "", "view.picking = true; view.pickAll()", "pickBar.count > 5", "view.stopPicking()", false},
+	{"uninstall", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.run('uninstall', card)", "uninstallDialog.opened", "uninstallDialog.close()", true},
+	{"uninstall-update", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.run('uninstallUpdate', card)",
+		"uninstallDialog.opened", "uninstallDialog.close()", true},
+	{"copy", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.run('copyToPc', card)", "copyDialog.opened", "copyDialog.close()", true},
+	{"copy-many", "ShelfView", "", "view.picking = true; view.pickAll(); copyDialog.ask(view.pickedKeys)", "copyDialog.opened",
+		"copyDialog.close(); view.stopPicking()", true},
+	// A drive with no room at all.
+	{"copy-full", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "shelf.setCopyFolder('file:///proc'); view.run('copyToPc', card)",
+		"copyDialog.opened && copyDialog.plan.enough === false", "copyDialog.close(); shelf.setCopyFolder('file://%1/pacotes')", true},
+	{"cheats", "ShelfView", "cheatsDialog.contentItem", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.run('cheats', card)",
+		"dialog.opened && cheats.loaded && !cheats.busy", "", true},
+	{"cheats-patches", "ShelfView", "cheatsDialog.contentItem", "dialog.tab = 1", "dialog.tab === 1 && cheats.patches.length > 1", "dialog.close()", true},
+	{"cheats-reading", "ShelfView", "cheatsDialog.contentItem",
+		HOLD("dialog.begin({ titleId: 'CUSA00099', title: 'Jogo de Exemplo com um nome mesmo muito comprido', version: '01.00' })"),
+		"dialog.opened && cheats.busy && !cheats.loaded", RELEASE, true},
+	{"cheats-failed", "ShelfView", "cheatsDialog.contentItem", "", "!cheats.busy && dialog.listsFailed", "", true},
+	{"cheats-details", "ShelfView", "cheatsDialog.contentItem", STATE_DETAILS("dialog.contentItem", "true"), "dialog.listsFailed",
+		STATE_DETAILS("dialog.contentItem", "false") "; dialog.close()", true},
+	{"cheats-none", "ShelfView", "cheatsDialog.contentItem",
+		"dialog.begin({ titleId: 'CUSA00099', title: 'Jogo de Exemplo com um nome mesmo muito comprido', version: '01.00' })",
+		"dialog.opened && !cheats.busy && dialog.emptyKind === 'empty'", "dialog.close()", true},
+	{"library-pkg", "ShelfView", "", OPEN_PLACE("preset-console-pkg"), "!view.home && !shelf.loading && shelf.count > 0", "", false},
+	{"remove-file", "ShelfView", "", "removal.ask(0, shelf.card(0))", "removal.opened", "removal.close()", true},
+	{"remove-many", "ShelfView", "", "bulkRemoval.ask(shelf.count > 0 ? [shelf.card(0).key] : [])", "bulkRemoval.opened",
+		"bulkRemoval.close(); shelf.home()", true},
+	// Why the transfers are locked: nothing answers and nothing is queued.
+	{"notice-locked", "", "", "toast.hide(); toast.timeout = 0; window.view = 'saves'; app.selectConsole(" SILENT_CONSOLE ")",
+		"!window.panelAllowed && (toast.shown ? toast.opacity === 1 : (window.togglePanel(), false))",
+		"toast.hide(); toast.timeout = 5000; app.selectConsole(app.consoles[0].address)", false},
+	// The PS1/PS2 converter: no folder, one with no discs, discs picked and on
+	// their way, a game's window, its settings, one that cannot be converted.
+	{"converter", "GamesView", "", "app.selectConsole(app.consoles[0].address); window.view = 'games'; root.tab = 1; games.setGamesFolder('')",
+		"root.tab === 1 && app.canUseFtp && !games.scanning && games.gamesFolder.length === 0", "", false},
+	{"converter-empty", "GamesView", "", "root.tab = 1; games.setGamesFolder('%1/vazia')",
+		"root.tab === 1 && !games.scanning && games.gamesFolder.length > 0 && games.games.length === 0", "", false},
+	{"converter-discs", "GamesView", "", "window.view = 'games'; root.tab = 1; games.setGamesFolder('%1/discos')", "root.tab === 1 && !games.scanning && games.games.length > 4", "", false},
+	{"converter-picked", "GamesView", "", "root.tab = 1; games.games.forEach(g => root.toggle(g.path))", "root.tab === 1 && root.selected.length > 4", "", false},
+	{"game-many", "GamesView", "", "gameDialog.begin(root.selectedGames())", "gameDialog.opened", "gameDialog.close(); root.selected = []", true},
+	{"game", "GamesView", "", FIND_DISC("g.platform === 'ps2' && g.convertible") "gameDialog.begin([disc])", "gameDialog.opened", "", true},
+	// Every row it has: a wider view known, several emulators, a picture, a line it refuses.
+	{"game-settings", "GamesView", "gameDialog.contentItem",
+		"classic.openSettings(); classic.set('icon', '%1/Capa-de-Exemplo-com-um-nome-mesmo-muito-comprido-para-a-linha.png'); "
+		"classic.values = Object.assign({}, classic.values, { known: true, widescreen: true, emulators: ['Exemplo v1', 'Exemplo v2'] }); "
+		"classic.set('lines', 'uma linha que não é uma opção do emulador, e que não acaba logo')",
+		DISC_SETTINGS ".opened && classic.problem.length > 0", DISC_SETTINGS ".close(); dialog.close()", true},
+	{"game-discs", "GamesView", "", FIND_DISC("g.discs > 1") "gameDialog.begin([disc])",
+		"gameDialog.opened && gameDialog.game.discs > 1", "", true},
+	{"game-settings-ps1", "GamesView", "gameDialog.contentItem", "classic.openSettings()",
+		DISC_SETTINGS ".opened && classic.values.discs > 1", DISC_SETTINGS ".close(); dialog.close()", true},
+	{"game-problem", "GamesView", "", "gameDialog.begin([Object.assign({}, games.games[0], { convertible: false, serial: '', "
+		"problem: qsTranslate('Messages', 'the cue sheet cannot be followed: a track has no start (INDEX 01)') })])",
+		"gameDialog.opened && !gameDialog.allConvertible", "gameDialog.close()", true},
+	{"discs-dropped", "", "", "games.findDiscs(['%1/discos/PS2', '%1/discos/PS1', '%1/discos/PS2/Imagem estragada.iso'], false)",
+		"discDropDialog.opened && discDropDialog.usable > 3 && discDropDialog.usable < discDropDialog.discs.length", "discDropDialog.close()", true},
+	{"converter-failed", "GamesView", "", "root.tab = 1; games.convert(games.games.slice(0, 3).map(g => g.path), false)",
+		"root.tab === 1 && Object.keys(games.progress).length > 1 && games.assetsState === 'error'", "root.tab = 0", false},
+	// The captures: none read, a PS4's, a PS5's, one shown whole, their removal.
+	{"captures-offline", "GamesView", "", "app.selectConsole(" SILENT_CONSOLE "); window.view = 'games'; root.tab = 2", "root.tab === 2 && !app.canUseFtp", "", false},
+	{"captures-refused", "GamesView", "", "app.selectConsole(app.consoles[0].address); window.view = 'games'; root.tab = 2; " ASK_WEB("/captures-refused", ""),
+		"root.tab === 2 && app.canUseFtp && !captures.busy && !captures.ps5 && (captures.readError.length > 0 || (captures.refresh(), false))", "", false},
+	{"captures-details", "GamesView", "", STATE_DETAILS("root", "true"), "captures.readError.length > 0", STATE_DETAILS("root", "false"), false},
+	{"captures-empty", "GamesView", "", "window.view = 'games'; root.tab = 2; " ASK_WEB("/captures-empty", ""),
+		"root.tab === 2 && app.canUseFtp && !captures.busy && !captures.ps5 && ((captures.scanned && captures.readError.length === 0) || (captures.refresh(), false)) "
+		"&& captures.captures.length === 0", "root.tab = 0", false},
+	{"captures", "GamesView", "", "app.selectConsole(app.consoles[0].address); window.view = 'games'; root.tab = 2",
+		"app.canUseFtp && !captures.busy && !captures.ps5 && (captures.captures.length > 10 || (captures.refresh(), false)) && Object.keys(captures.thumbs).length > 10", "", false},
+	{"captures-picked", "CapturesView", "", "captures.captures.forEach(c => root.toggle(c.path))", "pickBar.visible", "", false},
+	{"captures-delete", "CapturesView", "", "confirmDelete.open()", "confirmDelete.opened", "confirmDelete.close(); root.picked = ({})", true},
+	{"capture", "CapturesView", "", "root.show(captures.captures.findIndex(c => c.kind === 'photo') + 1)", "viewer.opened && viewer.full.length > 0", "viewer.close()", true},
+	{"capture-clip", "CapturesView", "", "root.show(captures.captures.findIndex(c => c.kind === 'video')); viewer.failed = true", "viewer.opened", "viewer.close()", true},
+	{"captures-ps5", "GamesView", "", "app.selectConsole(" PS5_CONSOLE "); root.tab = 2",
+		"app.canUseFtp && captures.ps5 && !captures.busy && (captures.scanned || (captures.refresh(), false)) && captures.captures.length > 3", "app.selectConsole(app.consoles[0].address); root.tab = 0", false},
+	// The Store: a console whose FTP does not answer, the apps, their menus and questions, this PC's.
+	{"store-offline", "StoreView", "", "app.selectConsole(" SILENT_CONSOLE "); window.view = 'store'",
+		"store.apps.length > 1 && !store.loading && store.targetType === 'ps5' && !store.canInstall", "", false},
+	{"store", "StoreView", "", "app.selectConsole(" PS5_CONSOLE "); window.view = 'store'",
+		"store.apps.length > 1 && !store.loading && store.canInstall", "", false},
+	{"store-counted", "StoreView", "", "", "store.countsTotal === 0 && root.shown[0].downloads > 0", "", false},
+	{"store-details", "StoreView", "", "root.pick(root.shown[0].titleId)",
+		"(root.inspecting || detailsDialog.opened) && store.detail.titleId === root.picked", "detailsDialog.close()", false},
+	{"store-checked", "StoreView", "", "if (!root.inspecting) detailsDialog.open(); store.checkHomeScreen(root.picked)",
+		"(root.inspecting || detailsDialog.opened) && appInfo.check.verdict !== undefined && !appInfo.checking", "detailsDialog.close()", false},
+	{"store-row", "StoreView", "", "rowMenu.ask(Object.assign({}, root.shown[0], { installed: true, installedAs: 'folder', installable: true, update: false }), targetChip)",
+		"rowMenu.opened", "rowMenu.close()", true},
+	{"store-target", "StoreView", "", "targetChip.clicked()", "targetMenu.opened", "targetMenu.close()", true},
+	{"store-source", "StoreView", "",
+		"sourceDialog.ask({ name: 'Aplicação de Exemplo com um nome mesmo muito comprido', titleId: 'PPSA00001' }, "
+		"['Loja de Exemplo', 'Outra loja de exemplo com um nome comprido', 'Terceira loja'].map((name, i) => "
+		"({ storeName: name, store: name, format: i ? 'pkg' : 'folder', version: '1.0.' + i, size: '12,3 MB' })))",
+		"sourceDialog.opened", "sourceDialog.close()", true},
+	{"store-stores", "StoreView", "", "storesDialog.open(); newStoreField.text = 'loja de exemplo'; addStoreButton.clicked()",
+		"storesDialog.opened && storesDialog.message.length > 0", "storesDialog.close()", true},
+	{"store-catalog", "StoreView", "", "catalogDialog.ask(); catalogDialog.invalid = true", "catalogDialog.opened", "catalogDialog.close()", true},
+	{"store-nothing", "StoreView", "", "root.search = 'nada com este nome'", "root.shown.length === 0", "root.search = ''", false},
+	{"store-local", "StoreView", "", "store.setLocalFolder('file://%1/../home/Downloads'); root.filter = 'local'",
+		"root.filter === 'local' && !store.localScanning && store.localApps.length > 1", "", false},
+	// An app put on the PS5, and ShadowMountPlus not taking the scan: said in the Store and in the transfers.
+	{"store-scan-silent", "StoreView", "", ASK_WEB("/scan-refused", "root.filter = 'all'; store.installLocal(store.localApps.find(a => a.titleId === 'PPSA00001').path, true)"),
+		"app.shadowMountSilent && store.working.length === 0 && (root.inspecting || detailsDialog.opened || (detailsDialog.open(), false))",
+		"detailsDialog.close()", false},
+	{"queue-scan-silent", "", "", "window.panelVisible = true", "window.panelShown", "window.panelVisible = false; " ASK_WEB("/job-none", ""), false},
+	// A PS5 with nexHEN (tests/with-mock-consoles.py): its own queue over the app's.
+	{"queue-nexhen", "", "", "var host = " PS5_CONSOLE ".replace(/\\.124$/, '.125'); app.addConsole('PS5 com nexHEN', host, 'ps5'); app.selectConsole(host); "
+		"window.panelVisible = true", "window.panelShown && app.nexHenQueue.length > 5",
+		"window.panelVisible = false; app.selectConsole(" PS5_CONSOLE "); app.removeConsole(" PS5_CONSOLE ".replace(/\\.124$/, '.125'))", false},
+	{"store-local-empty", "StoreView", "", "root.filter = 'local'; store.setLocalFolder('file://%1/vazia')", "!store.localScanning && store.localApps.length === 0",
+		"root.filter = 'all'", false},
+	{"store-error", "StoreView", "", "store.stores.forEach(s => store.setStoreEnabled(s.url, s.kind === 'catalog')); store.refresh()",
+		"!store.loading && store.apps.length === 0 && store.error.length > 0", "", false},
+	{"store-error-details", "StoreView", "", STATE_DETAILS("root", "true"), "store.error.length > 0", STATE_DETAILS("root", "false"), false},
+	{"store-all-off", "StoreView", "", "store.stores.forEach(s => store.setStoreEnabled(s.url, false)); store.refresh()",
+		"!store.loading && root.storesOn.length === 0", "store.stores.forEach(s => store.setStoreEnabled(s.url, s.address.indexOf('127.') >= 0)); store.refresh()", false},
+	// Payloads: a console that does not answer, a PS4's, a PS5's, the library, every menu and window.
+	{"payloads-offline", "PayloadsView", "", "app.selectConsole(" SILENT_CONSOLE "); payloads.setTarget(" SILENT_CONSOLE "); window.view = 'payloads'",
+		"payloads.target === " SILENT_CONSOLE " && !payloads.online && !payloads.busy", "", false},
+	{"payloads", "PayloadsView", "", "payloads.setTarget(app.consoles[0].address)", "payloads.online && !payloads.busy && payloads.folders.some(f => f.files.length > 9)", "", false},
+	{"payloads-ps5", "PayloadsView", "", "root.tab = 0; payloads.setTarget(" PS5_CONSOLE ")",
+		"root.ps5 && payloads.online && !payloads.busy && payloads.folders.some(f => f.files.length > 1)", "", false},
+	{"payload-file", "PayloadsView", "",
+		"fileMenu.ask({ name: 'exemplo.elf', path: '/data/etaHEN/payloads/exemplo.elf', sendable: true, port: 9021, source: 'https://example.com/exemplo' }, consoleChip)",
+		"fileMenu.opened", "fileMenu.close()", true},
+	{"payload-consoles", "PayloadsView", "", "consoleChip.clicked()", "consoleMenu.opened", "consoleMenu.close()", true},
+	{"payload-rename", "PayloadsView", "", "renameDialog.ask({ name: 'exemplo-menu-com-um-nome-mesmo-muito-comprido-para-a-linha.elf', path: '/data/exemplo.elf' })",
+		"renameDialog.opened", "renameDialog.close()", true},
+	{"payload-delete", "PayloadsView", "", "deleteDialog.ask({ name: 'exemplo-menu-com-um-nome-mesmo-muito-comprido-para-a-linha.elf', path: '/data/exemplo.elf', critical: true })",
+		"deleteDialog.opened", "deleteDialog.close()", true},
+	{"payload-editor", "PayloadsView", "", "editor.show('/data/etaHEN/config.ini', 'uma_linha_de_exemplo_com_um_nome_comprido=0\\n'.repeat(40)); editorArea.text += '1'",
+		"editor.opened", "editor.close()", true},
+	{"payload-order", "PayloadsView", "",
+		"orderDialog.listTitle = 'autoload.txt'; orderDialog.files = [{ name: 'outro-exemplo.elf', sendable: true }, { name: 'ainda-outro.elf', sendable: true }]; "
+		"orderDialog.show('/data/ps5_autoloader/autoload.txt', 'exemplo.elf\\n!3000\\nexemplo-menu-com-um-nome-mesmo-muito-comprido-para-a-linha.elf\\nem-falta.elf\\nmais-um.elf\\n')",
+		"orderDialog.opened && orderSteps.count > 3", "", true},
+	{"payload-add-step", "PayloadsView", "", "addStepButton.clicked()", "addStepMenu.opened", "addStepMenu.close(); orderDialog.close()", true},
+	{"payload-pc", "PayloadsView", "", "pcPayloadDialog.file = ''; pcPayloadDialog.open()", "pcPayloadDialog.opened", "", true},
+	{"payload-pc-file", "PayloadsView", "", "pcPayloadDialog.file = 'file:///home/exemplo/Transferências/exemplo-menu-com-um-nome-mesmo-muito-comprido-para-a-linha.elf'",
+		"pcPayloadDialog.opened", "pcPayloadDialog.close()", true},
+	{"payload-consent", "PayloadsView", "",
+		"fetchConsent.ask({ name: 'kstuff-lite', version: '1.0', tag: 'v1.0', origin: 'github.com/exemplo/kstuff-lite', licence: '' }, '')",
+		"fetchConsent.opened", "fetchConsent.close()", true},
+	{"payload-library-reading", "PayloadsView", "", "window.view = 'payloads'; payloads.setTarget(" PS5_CONSOLE "); root.tab = 1; " HOLD("payloads.refreshCatalog()"), "root.library && payloads.catalogLoading && payloads.catalog.length === 0", RELEASE, false},
+	{"payload-library-failed", "PayloadsView", "", "", "root.library && !payloads.catalogLoading && payloads.catalogError.length > 0", "", false},
+	{"payload-library-details", "PayloadsView", "", STATE_DETAILS("root", "true"), "root.library && payloads.catalogError.length > 0",
+		STATE_DETAILS("root", "false") "; root.tab = 0", false},
+	{"payload-library", "PayloadsView", "", "window.view = 'payloads'; payloads.setTarget(" PS5_CONSOLE "); root.tab = 1; payloads.refreshCatalog()",
+		"root.library && !payloads.catalogLoading && payloads.catalog.length > 9", "", false},
+	{"payload-library-none", "PayloadsView", "", "root.search = 'nada com este nome'", "root.shownPayloads().length === 0", "root.search = ''", false},
+	{"payload-install", "PayloadsView", "", "installMenu.ask(payloads.catalog[0], consoleChip)", "installMenu.opened", "installMenu.close(); root.tab = 0", true},
+	// The saves: no console, a PS4's (then kept here), each menu and question, the decrypted ones.
+	{"saves-offline", "SavesView", "", "app.selectConsole(" SILENT_CONSOLE "); saves.setSource(" SILENT_CONSOLE "); window.view = 'saves'; root.area = 'vault'",
+		"!saves.online && !saves.busy", "", false},
+	{"saves-reading", "SavesView", "", "window.view = 'saves'; root.area = 'vault'; " HOLD("window.title = 'held'"),
+		// Asked once what was being read before is over.
+		"window.title === 'held' && !saves.busy && (saves.setSource(app.consoles[0].address), saves.refresh(), window.title = 'reading'), "
+		"window.title === 'reading' && saves.busy && root.shown.length === 0", "window.title = 'OrbisLink'; " RELEASE, false},
+	{"saves", "SavesView", "", "", "saves.online && !saves.busy && root.shown.length > 3", "", false},
+	{"saves-picked", "SavesView", "", "root.pickAll(root.shown)", "selectionBar.visible", "", false},
+	{"save-target", "SavesView", "", "targetMenu.openFrom(sendButton)", "targetMenu.opened", "targetMenu.close()", true},
+	{"save-source", "SavesView", "", "sourceChip.clicked()", "sourceMenu.opened", "sourceMenu.close()", true},
+	{"save-accounts", "SavesView", "", "accountMenu.openFrom(accountButton)", "accountMenu.opened", "accountMenu.close()", true},
+	{"save-platform", "SavesView", "", "platformButton.clicked()", "platformMenu.opened", "platformMenu.close()", true},
+	{"save-sort", "SavesView", "", "sortButton.clicked()", "sortMenu.opened", "sortMenu.close()", true},
+	{"save-pick", "SavesView", "", "pickMenu.openFrom(pickButton)", "pickMenu.opened", "pickMenu.close()", true},
+	{"save-details", "SavesView", "", "detailsDialog.ask(root.shown[0])", "detailsDialog.opened && detailsDialog.ready", "detailsDialog.close()", true},
+	{"save-details-gone", "SavesView", "", "detailsDialog.ask({ key: 'nada', saveTitle: 'Save 1' })",
+		"detailsDialog.opened && detailsDialog.ready && detailsDialog.d.error.length > 0", "detailsDialog.close()", true},
+	{"save-link", "SavesView", "", "linkDialog.ask(saves.users[0])", "linkDialog.opened", "linkDialog.close()", true},
+	{"save-send", "SavesView", "", "confirmSend.ask(root.selectedKeys(), " PS5_CONSOLE ")", "confirmSend.opened && confirmSend.ready", "confirmSend.close()", true},
+	{"save-send-offline", "SavesView", "", "confirmSend.ask(root.selectedKeys(), " SILENT_CONSOLE ")", "confirmSend.opened && confirmSend.ready && !confirmSend.reachable",
+		"confirmSend.close()", true},
+	{"save-resign", "SavesView", "", "resignDialog.ask(root.selectedKeys(), 2); resignDialog.account = 'typed'", "resignDialog.opened", "resignDialog.close()", true},
+	{"save-resigned", "SavesView", "", "resignProgress.open()", "resignProgress.opened", "resignProgress.close()", true},
+	{"saves-kept", "SavesView", "", "saves.backup(root.selectedKeys())", "!saves.busy && root.countWhere(s => s.inVault) > 0", "", false},
+	{"save-delete", "SavesView", "", "saves.setSource(" SILENT_CONSOLE ")",
+		"!saves.busy && root.shown.length > 0 && (confirmDelete.opened || (root.pickAll(root.shown), confirmDelete.open(), false)) && confirmDelete.lastCopies > 0",
+		// Deleted for real: the next size starts with none kept, as this one did.
+		"saves.removeFromVault(root.selectedKeys()); confirmDelete.close(); root.selected = ({})", true},
+	{"decrypted-none", "SavesView", "", "window.view = 'saves'; root.area = 'decrypted'; saves.refreshDecrypted()", "!saves.decryptedBusy && saves.decryptedSaves.length === 0", "root.area = 'vault'", false},
+	{"decrypted", "SavesView", "", "window.view = 'saves'; root.area = 'decrypted'; saves.refreshDecrypted()", "!saves.decryptedBusy && saves.decryptedSaves.length > 2", "", false},
+	{"decrypted-name", "DecryptedSavesPanel", "", "nameDialog.ask('rename', panel.items[1])", "nameDialog.opened", "nameDialog.close()", true},
+	{"decrypted-delete", "DecryptedSavesPanel", "", "deleteDialog.ask(panel.items[1])", "deleteDialog.opened", "deleteDialog.close()", true},
+	{"decrypted-resign", "DecryptedSavesPanel", "",
+		"resignDialog.ask(Object.assign({}, panel.items[1], { hasParams: true })); resignDialog.account = 'typed'; patchUser.checked = true; advanced.checked = true",
+		"resignDialog.opened", "resignDialog.close()", true},
+	{"decrypted-resigned", "DecryptedSavesPanel", "",
+		"resultDialog.outcome = { ok: true, message: qsTranslate('SavesController', 'Only the metadata was re-signed.'), name: panel.items[1].name + ' - PlayerOne', "
+		"source: panel.items[1].name, accountBefore: '0123456789abcdef', accountAfter: '00000000000000ff', changed: ['ACCOUNT_ID', 'PARAMS'] }; resultDialog.open()",
+		"resultDialog.opened", "resultDialog.close()", true},
+	{"decrypted-failed", "DecryptedSavesPanel", "",
+		"resultDialog.outcome = { ok: false, error: 'param.sfo: No space left on device', source: panel.items[1].name }; resultDialog.open()", "resultDialog.opened", "resultDialog.close()", true},
+	{"decrypted-prepare", "DecryptedSavesPanel", "prepareDialog.resources[prepareDialog.resources.length - 1]", "prep.ask(prep.item || saves.decryptedSaves[0]); setup.account = 'typed'; sendAfter.checked = true",
+		"setup.opened", "setup.close()", true},
+	{"decrypted-preparing", "DecryptedSavesPanel", "prepareDialog.resources[prepareDialog.resources.length - 1]", "progress.outcome = null; progress.sending = true; progress.saveTitle = 'Aventura de Exemplo'; progress.open()",
+		"progress.opened", "progress.close()", true},
+	{"decrypted-prepared", "DecryptedSavesPanel", "prepareDialog.resources[prepareDialog.resources.length - 1]",
+		"progress.outcome = { ok: true, who: 'PlayerOne', encryptedBy: 'Quarto PS5', sent: false, sendMessage: 'Quarto PS5: No route to host' }; progress.open()",
+		"progress.opened && progress.done", "progress.close()", true},
+	// With no PS5 saved to re-sign or encrypt with (gui_layout_first_*).
+	{"save-resign-no-ps5", "SavesView", "", "window.view = 'saves'; resignDialog.ask([], 2)",
+		"resignDialog.opened && resignDialog.consoles.length === 0", "resignDialog.close(); root.area = 'decrypted'", true},
+	{"decrypted-prepare-no-ps5", "DecryptedSavesPanel", "prepareDialog.resources[prepareDialog.resources.length - 1]",
+		"prep.ask({ title: 'Aventura de Exemplo com um nome mesmo muito comprido', name: 'SAVE0001', path: '/nada', titleId: 'CUSA00002' })",
+		"setup.opened && setup.consoles.length === 0", "setup.close()", true},
+	// The trophies: a PS5's, none read yet, the games, one game, its windows.
+	{"trophies-offline", "TrophiesView", "", "app.selectConsole(" SILENT_CONSOLE "); window.view = 'trophies'", "root.visible && !trophies.busy", "", false},
+	{"trophies-ps5", "TrophiesView", "", "window.view = 'trophies'; app.selectConsole(" PS5_CONSOLE ")", "trophies.ps5 && !trophies.busy", "", false},
+	{"trophies-none", "TrophiesView", "", "app.selectConsole(app.consoles[0].address)", "trophies.scanned && !trophies.busy && !trophies.ps5 && trophies.titles.length === 0", "", false},
+	{"trophies", "TrophiesView", "", "app.selectConsole(app.consoles[0].address); window.view = 'trophies'; trophies.refresh()", "!trophies.busy && root.games.length > 3", "", false},
+	{"trophies-users", "TrophiesView", "", "userChip.clicked()", "userMenu.opened", "userMenu.close()", true},
+	{"trophies-options", "TrophiesView", "", "optionsButton.clicked()", "optionsMenu.opened", "optionsMenu.close()", true},
+	{"trophies-game", "TrophiesView", "", "root.openGame(0)", "root.level === 'game' && root.shown.length > 9", "", false},
+	{"trophies-game-options", "TrophiesView", "", "optionsButton.clicked()", "optionsMenu.opened", "optionsMenu.close()", true},
+	{"trophy", "TrophiesView", "", "bigDialog.open()", "bigDialog.opened", "bigDialog.close()", true},
+	{"trophies-compare", "TrophiesView", "", "compareDialog.open()", "compareDialog.opened && compareDialog.rows.length > 1", "compareDialog.close(); root.goBack()", true},
+	// ShadowMountPlus: not answering, its games, a move, an upload, what is left of others.
+	{"smp-not-ps5", "ShadowMountView", "", "app.selectConsole(app.consoles[0].address); window.view = 'shadowmount'; shadowMount.refresh()", "shadowMount.state === 'not-ps5'", "", false},
+	{"smp-silent", "ShadowMountView", "", "app.selectConsole(" SILENT_CONSOLE "); shadowMount.refresh()", "!root.found && !shadowMount.busy && shadowMount.state !== 'not-ps5'", "", false},
+	{"smp", "ShadowMountView", "", "app.selectConsole(" PS5_CONSOLE "); window.view = 'shadowmount'; root.tab = 0; shadowMount.refresh()",
+		"root.found && !shadowMount.busy && shadowMount.games.length > 4", "", false},
+	{"smp-move", "ShadowMountView", "", "var buttons = []; (function find(from) { if (from.objectName === 'smpMoveButton' && from.enabled) buttons.push(from); "
+		"for (var i = 0; i < from.children.length; ++i) find(from.children[i]) })(root); buttons[0].clicked()", "moveMenu.opened", "moveMenu.close()", true},
+	{"smp-move-confirm", "ShadowMountView", "",
+		"moveConfirm.heading = qsTranslate('ShadowMountView', 'Move %' + '1?').arg(shadowMount.games[1].name); moveConfirm.body = shadowMount.games[1].path + '\\n\\n' + shadowMount.games[1].path; "
+		"moveConfirm.warning = root.corruptionWarning; moveConfirm.checkText = qsTranslate('ShadowMountView', 'I have a backup and want the internal drive anyway'); moveConfirm.open()",
+		"moveConfirm.opened", "moveConfirm.close()", true},
+	{"smp-uninstall", "ShadowMountView", "", "uninstallConfirm.heading = qsTranslate('ShadowMountView', 'Uninstall %' + '1?').arg(shadowMount.games[1].name); "
+		"uninstallConfirm.body = shadowMount.games[1].path; uninstallConfirm.open()", "uninstallConfirm.opened", "uninstallConfirm.close()", true},
+	{"smp-mount", "ShadowMountView", "", "mountConfirm.heading = qsTranslate('ShadowMountView', 'Mount') + ' ' + shadowMount.games[1].name + '?'; mountConfirm.open()",
+		"mountConfirm.opened", "mountConfirm.close()", true},
+	{"smp-moving", "ShadowMountView", "", ASK_WEB("/job-ours", "shadowMount.move(shadowMount.games[0].titleId, '/data/homebrew', true)"), "root.hasJob && root.job.ours === true", "", false},
+	{"smp-moved", "ShadowMountView", "", ASK_WEB("/job-failed", ""), "shadowMount.outcome.length > 0", "shadowMount.dismissOutcome()", false},
+	{"smp-elsewhere", "ShadowMountView", "", ASK_WEB("/job-elsewhere", "shadowMount.refresh()"), "root.hasJob && !root.job.ours",
+		ASK_WEB("/job-none", "shadowMount.refresh()"), false},
+	{"smp-upload", "ShadowMountView", "", "root.tab = 1", "root.tab === 1", "", false},
+	{"smp-upload-picked", "ShadowMountView", "", "root.picked = ['file://%1/../home/Downloads/PPSA00003', 'file://%1/jogo-de-exemplo-com-um-nome-mesmo-muito-comprido.exfat']; root.destination = '/data/homebrew'",
+		"root.picked.length === 2", "", false},
+	{"smp-upload-problem", "ShadowMountView", "", "root.destination = '/nada'", "root.check.problem.length > 0", "root.destination = '/data/homebrew'", false},
+	{"smp-internal", "ShadowMountView", "", "internalConfirm.body = qsTranslate('ShadowMountView', '%n item(s) go to %' + '1 on the console\\'s internal drive.', '', 2).arg(root.destination); internalConfirm.open()",
+		"internalConfirm.opened", "internalConfirm.close(); root.picked = []", true},
+	{"smp-settings", "ShadowMountView", "", "root.tab = 2", "root.tab === 2", "root.tab = 0", false},
+	// Settings › Storage: while it looks, what was left, the question, a console that does not answer, and nothing left.
+	{"settings-storage-reading", "", "", HOLD("window.openSettings(6)"), "settingsDialog.opened && settingsDialog.section === 6 && leftovers.busy && leftovers.items.length === 0", RELEASE, true},
+	{"settings-storage", "", "", "", "settingsDialog.opened && leftovers.scanned && !leftovers.busy && leftovers.items.length > 1", "", true},
+	{"settings-storage-delete", "", "settingsDialog.contentItem", "leftoverConfirm.payload = leftovers.items[0].path; leftoverConfirm.body = leftovers.items[0].question; leftoverConfirm.open()",
+		"leftoverConfirm.opened", "leftoverConfirm.close()", true},
+	{"settings-storage-silent", "", "", "app.selectConsole(" SILENT_CONSOLE ")", "settingsDialog.opened && leftovers.messageIsError && leftovers.message.length > 0 && !leftovers.busy", "", true},
+	{"settings-storage-empty", "", "", "app.selectConsole(app.consoles[0].address)",
+		"settingsDialog.opened && !leftovers.busy && (leftovers.scanned ? leftovers.items.length === 0 : app.canUseFtp && (leftovers.refresh(), false))",
+		"settingsDialog.close(); app.selectConsole(" PS5_CONSOLE ")", true},
+	// Files held over the window.
+	// The two zones start at the same height, the second time one of them off with the longest reason.
+	{"drop", "DropOverlay", "", "root.show(root.width / 2, root.height / 2)", "root.active && ftpZone.contentTop === installZone.contentTop", "root.hide()", false},
+	// A PS5 that does not answer: both zones closed, each with its reason.
+	{"drop-silent", "DropOverlay", "", "app.selectConsole(" SILENT_CONSOLE "); root.show(root.width / 2, root.height / 2)",
+		"root.active && !ftpZone.enabledZone && !installZone.enabledZone && installZone.disabledReason.length > 0 && !/\\n/.test(installZone.disabledReason) "
+		"&& ftpZone.contentTop === installZone.contentTop", "root.hide(); app.selectConsole(" PS5_CONSOLE ")", false},
+	{"drop-off", "DropOverlay", "", "root.show(root.width / 2, root.height / 2); ftpZone.enabledZone = false; "
+		"ftpZone.disabledReason = qsTranslate('orbislink::AppController', 'FTP is not running on the console: load the ftpsrv payload (with your payload loader, or "
+		"Payloads → Send from this PC…), or turn on etaHEN\\'s FTP (FTP=1 in config.ini). Nothing answered on %' + '1.').arg('1337, 2121, 21')",
+		"root.active && !ftpZone.enabledZone && ftpZone.contentTop === installZone.contentTop",
+		"root.hide(); ftpZone.enabledZone = Qt.binding(function () { return app.canUseFtp }); ftpZone.disabledReason = Qt.binding(function () { return app.ftpHint })", false},
+};
+
+// The first item of a QML type under `from`, itself included.
+QQuickItem *firstOf(QQuickItem *from, const QString &type)
 {
-	QStringList parts = glob.split(QLatin1Char('*'));
-	for(QString &part : parts)
-		part = QRegularExpression::escape(part);
-	return QRegularExpression(QStringLiteral("^") + parts.join(QStringLiteral(".*")) + QStringLiteral("$"));
+	if(!from || !typeAmong(from, {type}).isEmpty())
+		return from;
+	for(QQuickItem *child : from->childItems())
+		if(QQuickItem *found = firstOf(child, type))
+			return found;
+	return nullptr;
 }
 
-QList<Known> knownFaults()
+// `script` with the ids of `context`'s file; its value, or `error` set.
+QVariant evaluate(QQmlContext *context, const QString &script, QString *error)
 {
-	QList<Known> known;
-	QFile file(qEnvironmentVariable("ORBISLINK_LAYOUT_KNOWN_FAULTS"));
-	if(file.fileName().isEmpty() || !file.open(QIODevice::ReadOnly | QIODevice::Text))
-		return known;
-	for(const QString &raw : QString::fromUtf8(file.readAll()).split(QLatin1Char('\n')))
+	if(!context)
 	{
-		const QString line = raw.trimmed();
-		const qsizetype bar = line.indexOf(QLatin1Char('|'));
-		if(line.isEmpty() || line.startsWith(QLatin1Char('#')) || bar < 0)
-			continue;
-		known << Known{line.left(bar).trimmed(), globPattern(line.mid(bar + 1).trimmed())};
+		*error = QStringLiteral("not in the window");
+		return {};
 	}
-	return known;
+	QQmlExpression expression(context, nullptr, script);
+	const QVariant value = expression.evaluate();
+	if(expression.hasError())
+		*error = expression.error().toString();
+	return value;
 }
 
-QString knownPackage(const QList<Known> &known, const QString &subject)
+// A surface's script with the folder and the addresses of this run in it.
+QString filledIn(const char *script)
 {
-	for(const Known &one : known)
-		if(one.pattern.match(subject).hasMatch())
-			return one.package;
-	return {};
+	return QStringLiteral("(function () { ")
+		+ QString::fromUtf8(script)
+			  .replace(QLatin1String("%1"), qEnvironmentVariable("ORBISLINK_LAYOUT_FILES"))
+			  .replace(QLatin1String("%2"), qEnvironmentVariable("ORBISLINK_LAYOUT_INSTALLER"))
+			  .replace(QLatin1String("%3"), qEnvironmentVariable("ORBISLINK_LAYOUT_KLOG"))
+			  .replace(QLatin1String("%4"), qEnvironmentVariable("ORBISLINK_LAYOUT_WEB"))
+		+ QStringLiteral(" })()");
+}
+
+// Opens a surface and waits (15 s) until it shows, on a page that is in
+// sight; what went wrong, or an empty string.
+QString openPane(QQuickWindow *window, const PaneSurface &surface, QQmlContext *&context, QPointer<QQuickItem> &root)
+{
+	QString error;
+	const QString where = QString::fromLatin1(surface.where);
+	if(where.isEmpty())
+		context = qmlContext(window->findChild<QObject *>(QStringLiteral("toast")));
+	else
+	{
+		// The ids of a file are in reach of the items declared in it, not of its own root.
+		root = firstOf(window->findChild<QQuickItem *>(QStringLiteral("transfersPane")), where);
+		if(!root)
+			root = firstOf(window->contentItem(), where);
+		context = root && !root->childItems().isEmpty() ? qmlContext(root->childItems().constFirst()) : nullptr;
+	}
+	if(*surface.inside)
+		context = qmlContext(evaluate(context, QString::fromLatin1(surface.inside), &error).value<QObject *>());
+	if(error.isEmpty())
+		evaluate(context, filledIn(surface.open), &error);
+	bool there = false;
+	for(int waited = 0; error.isEmpty() && !there && waited < 15000; waited += 50)
+	{
+		there = evaluate(context, QString::fromUtf8(surface.until), &error).toBool();
+		if(!there)
+			settle(50);
+	}
+	if(error.isEmpty() && !there)
+		error = QStringLiteral("not shown after 15 s");
+	else if(error.isEmpty() && root && !root->isVisible())
+		error = where + QStringLiteral(" is not in sight");
+	return error;
 }
 
 } // namespace
@@ -887,10 +1987,10 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 		say(QStringLiteral("Layout: no window"));
 		return 1;
 	}
-	const QList<Known> known = knownFaults();
 	int faults = 0;
 	bool pane = false;
 	QString open; // the page open now, for "toast"
+	int notices = 0; // each in the next of the four tones
 	QSet<QString> openFaults; // and what was found on it, said once
 	QObject *toast = window->findChild<QObject *>(QStringLiteral("toast"));
 	auto sizeText = [window]() {
@@ -900,6 +2000,17 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 		return text;
 	};
 	QString size = sizeText();
+	// The faults of one page: printed and counted.
+	const QString pictures = qEnvironmentVariable("ORBISLINK_LAYOUT_SHOTS");
+	auto report = [&](const QString &label, const QStringList &lines) {
+		if(!pictures.isEmpty())
+			window->grabWindow().save(QStringLiteral("%1/%2-%3.png").arg(pictures, size, QString(label).replace(QLatin1Char(':'), QLatin1Char('-'))));
+		faults += int(lines.size());
+		say(lines.isEmpty() ? QStringLiteral("Layout %1 %2: clean").arg(label, size)
+							: QStringLiteral("Layout %1 %2: %3 fault(s)").arg(label, size).arg(lines.size()));
+		for(const QString &line : lines)
+			say(QStringLiteral("  ") + line);
+	};
 	for(const QString &page : pages)
 	{
 		// "size=910x560": the window at that size for the pages after it.
@@ -914,11 +2025,81 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 			}
 			continue;
 		}
-		// "pane=on": the transfers pane open for the pages after it (it
-		// floats under 1440 px and docks from there); "pane=off" closes it.
+		// "pane=on": the transfers pane open beside the pages after it;
+		// "pane=off" closes it.
 		if(page.startsWith(QLatin1String("pane=")))
 		{
 			pane = page == QLatin1String("pane=on");
+			continue;
+		}
+		// The lists of the drop-downs in sight, one after the other.
+		if(page == QLatin1String("combos"))
+		{
+			QStringList lines;
+			QList<QPointer<QQuickItem>> combos;
+			std::function<void(QQuickItem *)> find = [&](QQuickItem *item) {
+				if(!shown(item))
+					return;
+				if(!typeAmong(item, {QStringLiteral("StyledCombo")}).isEmpty() && item->isEnabled())
+					combos << item;
+				for(QQuickItem *child : item->childItems())
+					find(child);
+			};
+			find(window->contentItem());
+			for(const QPointer<QQuickItem> &combo : std::as_const(combos))
+			{
+				QObject *list = combo ? combo->property("popup").value<QObject *>() : nullptr;
+				if(!list)
+					continue;
+				for(QQuickItem *at = combo->parentItem(); at; at = at->parentItem())
+					if(inherits(at, "QQuickFlickable") && real(at, "contentHeight") > at->height() + 1)
+						at->setProperty("contentY", std::round(std::clamp<qreal>(
+							combo->mapToItem(at->property("contentItem").value<QQuickItem *>(), QPointF()).y() - at->height() / 2, 0,
+							real(at, "contentHeight") - at->height())));
+				settle(50);
+				QMetaObject::invokeMethod(list, "open");
+				settle(250);
+				if(!list->property("visible").toBool())
+					lines << QStringLiteral("missing: the list of %1 did not open").arg(describe(combo, QStringLiteral("StyledCombo")));
+				lines << check(window, overlayOf(window));
+				QMetaObject::invokeMethod(list, "close");
+				settle(100);
+			}
+			if(combos.isEmpty())
+				lines << QStringLiteral("missing: no drop-down in sight");
+			lines.removeDuplicates();
+			report(open + QStringLiteral("+combos"), lines);
+			continue;
+		}
+		// A surface of the transfers pane or of the window, over the page before it.
+		if(page.startsWith(QLatin1String("pane:")) || page.startsWith(QLatin1String("win:")))
+		{
+			const auto surface = std::find_if(std::begin(kPaneSurfaces), std::end(kPaneSurfaces),
+				[&page](const PaneSurface &one) { return page.section(QLatin1Char(':'), 1) == QLatin1String(one.name); });
+			QQmlContext *context = nullptr;
+			QPointer<QQuickItem> root;
+			window->setProperty("panelVisible", pane || page.startsWith(QLatin1String("pane:")));
+			const QString error = surface == std::end(kPaneSurfaces) ? QStringLiteral("no such surface") : openPane(window, *surface, context, root);
+			settle(250);
+			const bool notice = page.startsWith(QLatin1String("win:notice-"));
+			QStringList lines = error.isEmpty() ? QStringList() : QStringList{QStringLiteral("missing: ") + error};
+			if(error.isEmpty())
+			{
+				lines = check(window, surface->over ? overlayOf(window) : nullptr, notice);
+				// What was measured is what was asked for: still there now.
+				QString gone;
+				if(!evaluate(context, QString::fromUtf8(surface->until), &gone).toBool() || (root && !root->isVisible()))
+					lines << QStringLiteral("missing: gone before it was measured");
+			}
+			report(page, lines);
+			open = page;
+			QString closing;
+			if(context && *surface->close)
+				evaluate(context, filledIn(surface->close), &closing);
+			// What stays open or changed spoils the surfaces after it.
+			if(!closing.isEmpty())
+				report(page + QStringLiteral("+close"), {QStringLiteral("missing: ") + closing});
+			settle(100);
 			continue;
 		}
 		QQuickItem *root = nullptr;
@@ -943,9 +2124,9 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 				Q_ARG(QVariant, longNotice
 						? QCoreApplication::translate("SavesView", "%n of them are older than the copy on the PC and were left out: send the PC's copy to the console instead.", nullptr, 3)
 						: QCoreApplication::translate("Main", "Nothing was sent: drop the files on “Install directly” or “Send over FTP”.")),
-				Q_ARG(QVariant, QStringLiteral("warn")));
+				Q_ARG(QVariant, QStringLiteral("warn error ok info").split(QLatin1Char(' ')).at(notices++ % 4)));
 		}
-		// "settings" is its first section; "settings:N" another (0-6).
+		// "settings" is its first section; "settings:N" another (0-7).
 		else if(page == QLatin1String("settings") || page.startsWith(QLatin1String("settings:")))
 		{
 			const int section = page.contains(QLatin1Char(':')) ? page.section(QLatin1Char(':'), 1).toInt() : 0;
@@ -963,6 +2144,8 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 				continue;
 			}
 			confirm->setProperty("payload", QStringLiteral("PPSA00000"));
+			confirm->setProperty("heading", QCoreApplication::translate("StoreView", "Remove %1?").arg(QStringLiteral("Aplicação de Exemplo com um nome comprido")));
+			confirm->setProperty("checkText", QCoreApplication::translate("NovaConnectDialog", "I understand: the traffic is not encrypted, home network only"));
 			QMetaObject::invokeMethod(confirm, "open");
 			dialog = true;
 		}
@@ -1020,22 +2203,7 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 			toast->setProperty("timeout", timeout);
 			settle(400);
 		}
-		QStringList fresh;
-		QStringList old;
-		for(const QString &line : lines)
-		{
-			const QString package = knownPackage(known, QStringLiteral("layout %1 %2: %3").arg(label, size, line));
-			if(package.isEmpty())
-				fresh << line;
-			else
-				old << QStringLiteral("known, for %1: %2").arg(package, line);
-		}
-		faults += int(fresh.size());
-		const QString knownNote = old.isEmpty() ? QString() : QStringLiteral(", %1 known").arg(old.size());
-		say(fresh.isEmpty() ? QStringLiteral("Layout %1 %2: clean%3").arg(label, size, knownNote)
-							: QStringLiteral("Layout %1 %2: %3 fault(s)%4").arg(label, size).arg(fresh.size()).arg(knownNote));
-		for(const QString &line : fresh + old)
-			say(QStringLiteral("  ") + line);
+		report(label, lines);
 		if(dialog)
 		{
 			pressEscape(window);
@@ -1061,6 +2229,27 @@ struct RuleCase
 };
 
 const RuleCase kRuleCases[] = {
+	{"bar:", 1, "a page's scroll bar put by hand at the window's top, not the list's",
+		R"(Flickable { id: list; x: 20; y: 60; width: 200; height: 100; contentHeight: 300; clip: true
+			ScrollBar.vertical: ScrollBar { parent: list.parent; x: 230; y: 0; height: list.height; policy: ScrollBar.AlwaysOn } })",
+		R"(Flickable { id: list; x: 20; y: 60; width: 200; height: 100; contentHeight: 300; clip: true
+			ScrollBar.vertical: ScrollBar { parent: list.parent; x: 230; y: list.y; height: list.height; policy: ScrollBar.AlwaysOn } })"},
+	{"disc:", 1, "a heading over the disc beside it",
+		R"(Rectangle { x: 20; y: 30; width: 60; height: 60; radius: 30; color: "#333333"; Icon { name: "monitor" } }
+		Text { x: 10; y: 20; text: "A heading over it" })",
+		R"(Rectangle { x: 20; y: 30; width: 60; height: 60; radius: 30; color: "#333333"; Icon { name: "monitor" } }
+		Text { x: 100; y: 40; text: "A heading beside it" }
+		Flickable { x: 20; y: 120; width: 200; height: 40; contentHeight: 90; clip: true
+			Rectangle { x: 0; y: 10; width: 60; height: 60; radius: 30; color: "#333333"; Icon { name: "monitor" } } }
+		Text { x: 20; y: 165; text: "Under a page the disc is scrolled out of" })"},
+	{"place:", 1, "one line at the top of the room of two",
+		R"(RowLayout { x: 20; y: 20; width: 300; Rectangle { implicitWidth: 24; implicitHeight: 24 }
+			Text { Layout.fillWidth: true; Layout.preferredHeight: 2 * contentHeight; text: "One line" } })",
+		R"(RowLayout { x: 20; y: 20; width: 300; Rectangle { implicitWidth: 24; implicitHeight: 24 }
+			Text { Layout.fillWidth: true; Layout.preferredHeight: 2 * contentHeight; verticalAlignment: Text.AlignVCenter; text: "One line" } })"},
+	{"contain: what", 1, "what a drop zone says is higher than it",
+		R"(DropZone { x: 20; y: 20; width: 300; height: 120; title: "Example"; glyph: "download"; subtitle: "One line" })",
+		R"(DropZone { x: 20; y: 20; width: 300; height: 220; title: "Example"; glyph: "download"; subtitle: "One line" })"},
 	{"cover:", 1, "a pane drawn over a button that is not its sibling",
 		// The rectangle lies in another branch, after the button's: over it.
 		R"(Item { x: 20; y: 20; width: 200; height: 60
@@ -1079,9 +2268,12 @@ const RuleCase kRuleCases[] = {
 		Flickable { x: 20; y: 120; width: 200; height: 100; clip: true; contentHeight: 400
 			StyledButton { x: 150; y: 300; text: "Example" } })",
 		// Below the fold of a list that scrolls there: reachable.
-		R"(Item { x: 20; y: 20; width: 220; height: 60; clip: true
+		// So is a card taller than that list, in two goes.
+		R"(component FolderCard: Item { Accessible.role: Accessible.Button }
+		Item { x: 20; y: 20; width: 220; height: 60; clip: true
 			StyledButton { x: 10; y: 10; text: "Example" } }
 		Flickable { x: 20; y: 120; width: 200; height: 100; clip: true; contentHeight: 400
+			FolderCard { x: 10; y: 20; width: 150; height: 180 }
 			StyledButton { x: 10; y: 300; text: "Example" } })"},
 	{"cut:", 2, "text cut by its container, not by an ellipsis",
 		R"(Item { x: 20; y: 20; width: 100; height: 30; clip: true
@@ -1104,6 +2296,13 @@ const RuleCase kRuleCases[] = {
 		R"(Flickable { x: 20; y: 20; width: 300; height: 100; clip: true; contentWidth: 900
 			Plate { x: 600; y: 10; width: 280; height: 80
 				StyledButton { x: 60; y: 20; text: "Example" } } })"},
+	{"contain:", 1, "a button past its plate's side, in a page that scrolls inside it",
+		R"(Plate { x: 20; y: 20; width: 200; height: 100
+			Flickable { x: 0; y: 0; width: 300; height: 100; clip: true; contentHeight: 300
+				StyledButton { x: 150; y: 90; text: "Example" } } })",
+		R"(Plate { x: 20; y: 20; width: 200; height: 100
+			Flickable { x: 0; y: 0; width: 200; height: 100; clip: true; contentHeight: 300
+				StyledButton { x: 20; y: 90; text: "Example" } } })"},
 	{"cut:", 1, "a button's label running past its own button (no ellipsis, no clip)",
 		R"(Plate { x: 10; y: 10; width: 400; height: 100
 			StyledButton { x: 20; y: 20; width: 60; elide: Text.ElideNone; text: "A long example label" } })",
@@ -1169,6 +2368,117 @@ const RuleCase kRuleCases[] = {
 		Toast { x: 10; y: 10; timeout: 0; text: "Example notice"; Component.onCompleted: show() })",
 		R"(StyledButton { x: 20; y: 20; text: "Example" }
 		Toast { objectName: "toast"; x: 10; y: 10; timeout: 0; text: "Example notice"; Component.onCompleted: show() })"},
+	{"cut:", 1, "a second line of text there is no room for",
+		R"(Text { x: 20; y: 20; width: 200; height: 20; wrapMode: Text.WordWrap; text: "A line of example text, long enough to take two or three of them" })",
+		R"(Text { x: 20; y: 20; width: 200; wrapMode: Text.WordWrap; text: "A line of example text, long enough to take two or three of them" })"},
+	{"cover:", 1, "two texts of one line drawn over each other",
+		R"(Item { x: 20; y: 20; width: 200; height: 20
+			Text { text: "A line of example text" } Text { x: 60; text: "192.0.2.10" } })",
+		R"(Item { x: 20; y: 20; width: 300; height: 20
+			Text { text: "A line of example text" } Text { x: 220; text: "192.0.2.10" } })"},
+	{"bar:", 2, "a dialog's scroll bar over its field and over a line's letters",
+		R"(Popup { x: 10; y: 10; width: 300; height: 120; padding: 24; modal: true; visible: true
+			contentItem: Flickable { contentHeight: 400; clip: true; ScrollBar.vertical: ScrollBar { }
+				StyledField { width: parent.width }
+				Text { y: 40; width: parent.width; horizontalAlignment: Text.AlignRight; text: "Example" } } })",
+		// In the padding.
+		R"(Popup { x: 10; y: 10; width: 300; height: 120; padding: 24; modal: true; visible: true
+			contentItem: Flickable { id: view; contentHeight: 400; clip: true
+				ScrollBar.vertical: ScrollBar { parent: view.parent; x: view.x + view.width + 4; y: view.y; height: view.height }
+				StyledField { width: parent.width }
+				Text { y: 40; width: parent.width; horizontalAlignment: Text.AlignRight; text: "Example" } } })"},
+	{"modal:", 1, "a modal window open over another modal one",
+		R"(Popup { x: 10; y: 10; width: 300; height: 200; modal: true; visible: true }
+		Popup { x: 40; y: 40; z: 1; width: 200; height: 80; modal: true; visible: true })",
+		// The app's own dialogs: the lower one gives it up.
+		R"(GlassDialog { id: lower; title: "Example"; Item { implicitHeight: 100 } }
+		GlassDialog { id: upper; size: "small"; title: "Example"; Item { implicitHeight: 40 } }
+		Component.onCompleted: { width = 700; height = 480; lower.open(); upper.open() })"},
+	{"bar:", 1, "a scroll bar shown with nothing to scroll",
+		R"(Flickable { x: 20; y: 20; width: 200; height: 100; contentHeight: 60
+			ScrollBar.vertical: ScrollBar { policy: ScrollBar.AlwaysOn } })",
+		// The app's own dialog, just opened.
+		R"(GlassDialog { id: one; title: "Example"; contentItem: GlassDialog.Body { Item { implicitHeight: 40 } } }
+		Component.onCompleted: { width = 700; height = 480; one.open() })"},
+	{"dialog:", 1, "a dialog too tall for the window, its last switch squeezed onto the footer's line",
+		R"(GlassDialog { id: one; title: "Example"
+			contentItem: ColumnLayout { Repeater { model: 9; StyledCheck { text: "Example" } } }
+			footer: GlassDialog.Footer { StyledButton { text: "Example" } } }
+		Component.onCompleted: one.open())",
+		R"(GlassDialog { id: one; title: "Example"
+			contentItem: GlassDialog.Body { Repeater { model: 9; StyledCheck { text: "Example" } } }
+			footer: GlassDialog.Footer { StyledButton { text: "Example" } } }
+		Component.onCompleted: one.open())"},
+	{"line:", 1, "a divider left on the card's top edge, the row over it hidden",
+		R"(Plate { x: 20; y: 20; width: 200; height: 100
+			Rectangle { width: 200; height: 1; color: "#333333" } })",
+		R"(Plate { x: 20; y: 20; width: 200; height: 100
+			Rectangle { y: 50; width: 200; height: 1; color: "#333333" } })"},
+	{"list:", 2, "a list with room for no whole row, and one with no room at all",
+		R"(component Lines: ListView { x: 20; width: 200; clip: true; model: 4; delegate: Component { Text { text: "Example"; height: 16 } } }
+		Lines { y: 20; height: 12 }
+		Lines { y: 80; height: -3; model: 5 })",
+		R"(ListView { x: 20; y: 20; width: 200; height: 40; clip: true; model: 4; delegate: Text { text: "Example"; height: 16 } })"},
+	{"cut:", 2, "a question cut on its button, and a version broken between two lines",
+		R"(StyledButton { x: 20; y: 20; maximumWidth: 100; text: "Forget Quarto PS5?" }
+		Text { x: 20; y: 80; width: 70; wrapMode: Text.Wrap; font.pixelSize: 16; text: "Example v0.1.0-dev.1?" })",
+		R"(StyledButton { x: 20; y: 20; text: "Forget Quarto PS5?" }
+		Text { x: 20; y: 80; width: 130; wrapMode: Text.Wrap; font.pixelSize: 16; text: "Example v0.1.0\u2060-\u2060dev\u2060.\u20601?" })"},
+	{"rail:", 1, "the queue's column leaves two of its jobs out of its count",
+		R"(component QueueRail: Item { property int jobs: 7 }
+		QueueRail { x: 20; y: 20; width: 60; height: 280
+			Column { Repeater { model: 3; Rectangle { property string key: "k"; property var thumb: ({}); width: 40; height: 40 } }
+				Text { text: "+2" } } })",
+		R"(component QueueRail: Item { property int jobs: 7 }
+		QueueRail { x: 20; y: 20; width: 60; height: 280
+			Column { Repeater { model: 3; Rectangle { property string key: "k"; property var thumb: ({}); width: 40; height: 40 } }
+				Text { text: "+4" } } })"},
+	{"cover:", 1, "a bar floating over the foot of a list, with room for it under the last row or not",
+		R"(Flickable { x: 20; y: 20; width: 200; height: 100; clip: true; contentHeight: 200; bottomMargin: 48
+			StyledButton { y: 60; text: "Example" } }
+		Plate { x: 20; y: 80; width: 200; height: 40; level: "overlay" })",
+		R"(Flickable { x: 20; y: 20; width: 200; height: 52; clip: true; contentHeight: 200
+			StyledButton { y: 10; text: "Example" } }
+		Plate { x: 20; y: 80; width: 200; height: 40; level: "overlay" })"},
+	{"contain:", 1, "an error state with its details open, taller than its room",
+		R"(Item { x: 20; y: 100; width: 300; height: 100
+			StateView { anchors.centerIn: parent; width: 280; kind: "error"; title: "Example"; details: "Example"; detailsOpen: true } })",
+		R"(StateRoom { x: 20; y: 100; width: 300; height: 100; kind: "error"; title: "Example"; details: "Example" })"},
+	{"cut:", 1, "an item of the sidebar cut in half by the list it scrolls in",
+		R"(component NavItem: Item { width: 48; height: 40 }
+		Flickable { x: 20; y: 20; width: 48; height: 100; clip: true; contentHeight: 176
+			Column { spacing: 4; Repeater { model: 4; NavItem { } } } })",
+		R"(component NavItem: Item { width: 48; height: 40 }
+		Flickable { x: 20; y: 20; width: 48; height: 84; clip: true; contentHeight: 176
+			Column { spacing: 4; Repeater { model: 4; NavItem { } } } })"},
+	// Qt 6.4's StackLayout sizes a page as it is first shown: the tick that
+	// went before then leaves its hole, the one that came is over its text.
+	{"place:", 2, "a row that keeps its places from before a tick came or went",
+		R"(StackLayout { id: pages; anchors.fill: parent
+			Item { }
+			ColumnLayout { Repeater { model: 2
+				RowLayout { required property int index; Layout.fillWidth: true
+					Rectangle { visible: pages.chosen === index; implicitWidth: 14; implicitHeight: 14 }
+					Text { text: "Example"; Layout.fillWidth: true } } } }
+			property int chosen: 0
+			Timer { running: true; interval: 50; onTriggered: pages.chosen = 1 }
+			Timer { running: true; interval: 150; onTriggered: pages.currentIndex = 1 } })",
+		R"(PageStack { id: pages; anchors.fill: parent
+			Item { }
+			ColumnLayout { Repeater { model: 2
+				RowLayout { required property int index; Layout.fillWidth: true
+					Rectangle { visible: pages.chosen === index; implicitWidth: 14; implicitHeight: 14 }
+					Text { text: "Example"; Layout.fillWidth: true } } } }
+			property int chosen: 0
+			Timer { running: true; interval: 50; onTriggered: pages.chosen = 1 }
+			Timer { running: true; interval: 150; onTriggered: pages.currentIndex = 1 } })"},
+	{"edge:", 1, "a floating bar across the edge of the picture it is over",
+		R"(Rectangle { x: 20; y: 20; width: 300; height: 200; radius: 12; color: "#333333" }
+		Item { anchors.fill: parent
+			Plate { x: 40; y: 16; width: 260; height: 56; level: "overlay" } })",
+		R"(Rectangle { x: 20; y: 20; width: 300; height: 200; radius: 12; color: "#333333" }
+		Item { anchors.fill: parent
+			Plate { x: 40; y: 28; width: 260; height: 56; level: "overlay" } })"},
 	{"cut:", 1, "text past the window's edge, in no card",
 		R"(Text { x: 380; y: 20; text: "A line of example text, past the window's edge" })",
 		R"(Text { x: 20; y: 20; text: "A line of example text, inside the window" })"},
@@ -1186,6 +2496,25 @@ const RuleCase kRuleCases[] = {
 			Item { x: 60; y: 10; width: 100; height: 36; Accessible.role: Accessible.Button }
 			Item { x: 60; y: 60; width: 100; height: 36; objectName: "tabbed"; activeFocusOnTab: true
 				MouseArea { anchors.fill: parent } } })"},
+	{"menu:", 3, "a menu over its own button and the window's edge, a row's text out of line with the others",
+		R"(StyledButton { x: 20; y: 200; text: "Example"
+			Menu { y: -10; height: 130; margins: 0; visible: true
+				StyledMenuItem { text: "Example" }
+				StyledMenuItem { text: "Out of line"; leftPadding: 30 } } })",
+		// Only the choice in use has an icon: the column is kept in every row.
+		R"(StyledButton { x: 20; y: 200; text: "Example"
+			Menu { y: -height - 8; margins: 12; visible: true
+				StyledMenuItem { text: "Example"; iconName: "check" }
+				StyledMenuItem { text: "In line" } } })"},
+	{"menu:", 1, "a menu that cuts a row and could be wider",
+		R"(StyledButton { x: 20; y: 200; text: "Example"
+			Menu { y: -height - 8; margins: 12; visible: true
+				background: Rectangle { implicitWidth: 160 }
+				StyledMenuItem { text: "Quarto PS5 with an example name" } } })",
+		R"(StyledButton { x: 20; y: 200; text: "Example"
+			StyledMenu { above: true; visible: true
+				background: Rectangle { implicitWidth: 160 }
+				StyledMenuItem { text: "Quarto PS5 with an example name" } } })"},
 	// The correct list builds many heavy rows ahead as it is scrolled: half
 	// built, a row's parts sit together at its corner, not drawn yet (so
 	// measured without waiting, its button is "covered").

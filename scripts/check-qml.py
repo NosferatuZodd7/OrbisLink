@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Catches a class of bug that tests cannot see.
 
-A QtQuick.Controls.Basic Dialog, Popup or Menu without its own "background"
+A QtQuick.Controls.Basic Dialog, Popup, Menu or ToolTip without its own "background"
 is drawn WHITE. Since the rest of the application is dark, the text on top
 takes the theme's light colours — and the result is a white window with
 invisible text.
@@ -27,7 +27,7 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-KINDS = ("Dialog", "Popup", "Menu")
+KINDS = ("Dialog", "Popup", "Menu", "ToolTip")
 
 
 def blocks(text, kind):

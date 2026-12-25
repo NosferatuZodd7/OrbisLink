@@ -85,12 +85,15 @@ Plate {
         // A quiet word at the right: what the page lacks just now ("no
         // FTP"). Folded, or when the name needs the room, a dot.
         property string note: ""
+        // A page with a state of its own: its sign (StateMark.qml) and its word.
+        property string mark: ""
+        property string markWord: ""
         signal clicked()
 
         Layout.fillWidth: true
         implicitHeight: Theme.navItemHeight
         Accessible.role: Accessible.Button
-        Accessible.name: text + (badge > 0 ? " (" + badge + ")" : "")
+        Accessible.name: text + (badge > 0 ? " (" + badge + ")" : "") + (markWord.length > 0 ? ": " + markWord : "")
         Accessible.description: [live ? qsTr("live") : "", hint, note].filter(function (part) { return part.length > 0 }).join(" — ")
         Accessible.onPressAction: item.clicked()
         Accessible.selected: selected
@@ -107,6 +110,9 @@ Plate {
         // The same for the live word (pt-PT "em direto"): else the dot alone.
         readonly property bool liveFits: Theme.space4 + Theme.iconNav + Theme.space3 + navLabel.implicitWidth
                                          + Theme.space2 + livePulse.width + Theme.space1 + liveWord.implicitWidth
+                                         + Theme.space3 <= width
+        readonly property bool markFits: Theme.space4 + Theme.iconNav + Theme.space3 + navLabel.implicitWidth
+                                         + Theme.space2 + markText.implicitWidth + Theme.space2 + Theme.iconControl
                                          + Theme.space3 <= width
 
         Rectangle {
@@ -162,6 +168,19 @@ Plate {
                 anchors.verticalCenter: parent.verticalCenter
                 text: item.note
             }
+            Text {
+                id: markText
+                visible: item.mark.length > 0 && item.markFits
+                anchors.verticalCenter: parent.verticalCenter
+                text: item.markWord
+                color: item.selected ? Theme.selectionText : Theme.textSecondary
+                font: Theme.typeCaption
+            }
+            StateMark {
+                visible: item.mark.length > 0
+                anchors.verticalCenter: parent.verticalCenter
+                state_: item.mark
+            }
             Tag {
                 visible: item.badge > 0
                 anchors.verticalCenter: parent.verticalCenter
@@ -205,6 +224,21 @@ Plate {
             }
         }
 
+        // The state's sign likewise, on the pane's own colour so that the icon does not cross it.
+        Rectangle {
+            visible: nav.compact && item.mark.length > 0
+            x: glyph.x + glyph.width - Theme.space1
+            y: glyph.y - Theme.space2 - Theme.space1 / 2
+            width: Theme.iconInline
+            height: width
+            radius: width / 2
+            color: Theme.surfaceChrome
+            StateMark {
+                anchors.fill: parent
+                state_: item.mark
+            }
+        }
+
         MouseArea {
             id: mouse
             anchors.fill: parent
@@ -220,7 +254,7 @@ Plate {
         readonly property bool noteHidden: item.note.length > 0 && (nav.compact || !nav.notesFit)
         SideTip {
             visible: (item.hovered || item.activeFocus) && text.length > 0
-            text: [nav.compact ? item.text : "", item.live && (nav.compact || !item.liveFits) ? qsTr("live") : "", item.hint, item.noteHidden ? item.note : ""]
+            text: [nav.compact ? item.text : "", nav.compact || !item.markFits ? item.markWord : "", item.live && (nav.compact || !item.liveFits) ? qsTr("live") : "", item.hint, item.noteHidden ? item.note : ""]
                   .filter(function (part) { return part.length > 0 }).join(" — ")
                   + (item.note.length > 0 ? "\n" + nav.noFtpHint : "")
         }
@@ -236,12 +270,13 @@ Plate {
 
         // ── The logo: the way home.
         RowLayout {
-            Layout.fillWidth: true
+            // Folded, only the logo: on the middle of the column, as the icons under it.
+            Layout.fillWidth: !nav.compact
+            Layout.alignment: nav.compact ? Qt.AlignHCenter : Qt.AlignLeft
             Layout.bottomMargin: Theme.space5
             Layout.leftMargin: nav.compact ? 0 : Theme.space1
             spacing: Theme.space3
             LogoButton {
-                Layout.alignment: nav.compact ? Qt.AlignHCenter : Qt.AlignLeft
                 size: Theme.iconHero
                 onClicked: window.showHome()
             }
@@ -255,144 +290,197 @@ Plate {
             }
         }
 
-        Flickable {
+        Item {
+            id: room
             Layout.fillWidth: true
             Layout.fillHeight: true
-            contentHeight: middle.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            interactive: contentHeight > height
+            // One item and the gap to the next; whether they all fit, with the
+            // rule between the pages and the tools.
+            readonly property int pitch: Theme.navItemHeight + middle.spacing
+            readonly property int items: 7 + [storeItem, shadowMountItem, novaItem, sessionItem].filter(function (i) { return i.visible }).length
+            readonly property bool crowded: items * pitch + 2 * Theme.space1 + Theme.hairline > height
 
-            // The page shown: one pill with the azure mark, sliding from one
-            // page to the next (still under Motion Off).
-            Rectangle {
-                readonly property Item target: [consolesItem, gamesItem, storeItem, savesItem, trophiesItem,
-                                                payloadsItem, shadowMountItem, sessionItem]
-                    .filter(function (i) { return i.visible && i.selected })[0] || null
-                visible: target !== null
-                width: middle.width
-                y: target ? target.y : 0
-                height: Theme.navItemHeight
-                radius: height / 2
-                color: Theme.selectionFill
-                Behavior on y { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
-                Rectangle {
-                    x: Math.floor((Theme.space4 - width) / 2)
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Theme.markWidth
-                    height: Theme.space4
-                    radius: width / 2
-                    color: Theme.accent
-                }
-            }
-
-            ColumnLayout {
-                id: middle
+            Flickable {
+                id: pages
                 width: parent.width
-                spacing: Theme.space1
-
-                // ── The pages.
-                NavItem {
-                    id: consolesItem
-                    iconName: "monitor"
-                    text: qsTr("Consoles")
-                    hint: qsTr("Every console, and Remote Play")
-                    selected: nav.current === "home" && !nav.live
-                    // During a session the picture has the main area: the
-                    // consoles open in Settings, as the chip's menu does.
-                    onClicked: nav.live ? window.openSettings(0) : window.showHome()
+                // In a low window a whole number of items, and it stops at one:
+                // none is ever cut in half.
+                height: room.crowded ? Math.max(1, Math.floor((room.height + middle.spacing) / room.pitch)) * room.pitch - middle.spacing
+                                     : room.height
+                contentHeight: middle.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                interactive: contentHeight > height
+                onMovementEnded: snap()
+                onContentYChanged: if (!moving) snap()
+                function snap() {
+                    if (room.crowded)
+                        contentY = Math.round(contentY / room.pitch) * room.pitch
                 }
-                NavItem {
-                    id: gamesItem
-                    iconName: "disc"
-                    text: qsTr("Games")
-                    hint: games.available ? qsTr("Every game and app in the console's library, and the PS1/PS2 converter")
-                                          : qsTr("Every game and app in the console's library")
-                    selected: nav.current === "games"
-                    onClicked: window.goTo("games")
+                onHeightChanged: reveal(shownPage.target)
+                onContentHeightChanged: reveal(shownPage.target)
+                function reveal(item) {
+                    if (!item || !room.crowded)
+                        contentY = 0
+                    else
+                        contentY = Math.max(0, Math.min(item.y, Math.max(contentY, item.y + item.height - height)))
                 }
-                NavItem {
-                    id: storeItem
-                    visible: typeof store !== "undefined" && store !== null
-                    iconName: "store"
-                    text: qsTr("Homebrew store")
-                    hint: qsTr("Find PS5 homebrew apps and install them on the console")
-                    selected: nav.current === "store"
-                    onClicked: window.goTo("store")
-                }
-                NavItem {
-                    id: savesItem
-                    iconName: "archive"
-                    text: qsTr("Save vault")
-                    hint: qsTr("Back up the console's saves on this PC")
-                    note: nav.noFtp ? qsTr("no FTP") : ""
-                    selected: nav.current === "saves"
-                    onClicked: window.goTo("saves")
-                }
-                NavItem {
-                    id: trophiesItem
-                    iconName: "trophy"
-                    text: qsTr("Trophy vault")
-                    hint: qsTr("The console's trophies, read from it and kept on this PC")
-                    note: nav.noFtp ? qsTr("no FTP") : ""
-                    selected: nav.current === "trophies"
-                    onClicked: window.goTo("trophies")
-                }
-                NavItem {
-                    id: payloadsItem
-                    iconName: "zap"
-                    text: qsTr("Payloads")
-                    hint: qsTr("See and manage the console's payloads and plugins, and run one now")
-                    note: nav.noFtp ? qsTr("no FTP") : ""
-                    selected: nav.current === "payloads"
-                    onClicked: window.goTo("payloads")
-                }
-                NavItem {
-                    id: shadowMountItem
-                    // Only in builds with it (ORBISLINK_WITH_SHADOWMOUNT), on a PS5.
-                    visible: typeof shadowMount !== "undefined" && shadowMount !== null && shadowMount.ps5
-                    iconName: "hard-drive"
-                    text: qsTr("ShadowMountPlus")
-                    hint: qsTr("Its games, moves between drives, uploads and settings · Experimental")
-                    selected: nav.current === "shadowmount"
-                    onClicked: window.goTo("shadowmount")
-                }
-                // Only while a session runs: the picture, back in the main area.
-                NavItem {
-                    id: sessionItem
-                    visible: nav.live
-                    iconName: "play"
-                    text: qsTr("Remote Play")
-                    hint: qsTr("The session is still running")
-                    live: true
-                    selected: nav.current === "home"
-                    onClicked: window.showHome()
+                // In the pane's inner edge, clear of the items.
+                ScrollBar.vertical: ScrollBar {
+                    parent: room
+                    x: room.width + Math.round((nav.inset - width) / 2)
+                    height: pages.height
+                    policy: room.crowded ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
                 }
 
-                // ── The transfers.
-                EngravedRule {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Theme.space2
-                    Layout.rightMargin: Theme.space2
-                    Layout.topMargin: Theme.space1
-                    Layout.bottomMargin: Theme.space1
+                // The page shown: one pill with the azure mark, sliding from one
+                // page to the next (still under Motion Off).
+                Rectangle {
+                    id: shownPage
+                    onTargetChanged: pages.reveal(target)
+                    readonly property Item target: [consolesItem, gamesItem, storeItem, savesItem, trophiesItem,
+                                                    payloadsItem, shadowMountItem, novaItem, sessionItem]
+                        .filter(function (i) { return i.visible && i.selected })[0] || null
+                    visible: target !== null
+                    width: middle.width
+                    y: target ? target.y : 0
+                    height: Theme.navItemHeight
+                    radius: height / 2
+                    color: Theme.selectionFill
+                    Behavior on y { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
+                    Rectangle {
+                        x: Math.floor((Theme.space4 - width) / 2)
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Theme.markWidth
+                        height: Theme.space4
+                        radius: width / 2
+                        color: Theme.accent
+                    }
                 }
-                NavItem {
-                    iconName: "arrow-up-down"
-                    text: qsTr("Transfers")
-                    hint: nav.transfersAllowed ? qsTr("The queue and the console's files (F9)") : window.panelLockReason
-                    // Open or shut is the toolbar button's to show: one pill in the list.
-                    Accessible.checkable: true
-                    Accessible.checked: nav.transfersOpen
-                    muted: !nav.transfersAllowed
-                    badge: nav.transfers
-                    onClicked: nav.transfersToggled()
-                }
-                NavItem {
-                    iconName: "log"
-                    text: qsTr("Log and diagnostics")
-                    hint: qsTr("Ctrl+L")
-                    onClicked: nav.logRequested()
+
+                ColumnLayout {
+                    id: middle
+                    width: parent.width
+                    spacing: Theme.space1
+
+                    // ── The pages.
+                    NavItem {
+                        id: consolesItem
+                        iconName: "monitor"
+                        text: qsTr("Consoles")
+                        hint: qsTr("Every console, and Remote Play")
+                        selected: nav.current === "home" && !nav.live
+                        // During a session the picture has the main area: the
+                        // consoles open in Settings, as the chip's menu does.
+                        onClicked: nav.live ? window.openSettings(0) : window.showHome()
+                    }
+                    NavItem {
+                        id: gamesItem
+                        iconName: "disc"
+                        text: qsTr("Games")
+                        hint: games.available ? qsTr("Every game and app in the console's library, and the PS1/PS2 converter")
+                                              : qsTr("Every game and app in the console's library")
+                        selected: nav.current === "games"
+                        onClicked: window.goTo("games")
+                    }
+                    NavItem {
+                        id: storeItem
+                        visible: typeof store !== "undefined" && store !== null
+                        iconName: "store"
+                        text: qsTr("Homebrew store")
+                        hint: qsTr("Find PS5 homebrew apps and install them on the console")
+                        selected: nav.current === "store"
+                        onClicked: window.goTo("store")
+                    }
+                    NavItem {
+                        id: savesItem
+                        iconName: "archive"
+                        text: qsTr("Save vault")
+                        hint: qsTr("Back up the console's saves on this PC")
+                        note: nav.noFtp ? qsTr("no FTP") : ""
+                        selected: nav.current === "saves"
+                        onClicked: window.goTo("saves")
+                    }
+                    NavItem {
+                        id: trophiesItem
+                        iconName: "trophy"
+                        text: qsTr("Trophy vault")
+                        hint: qsTr("The console's trophies, read from it and kept on this PC")
+                        note: nav.noFtp ? qsTr("no FTP") : ""
+                        selected: nav.current === "trophies"
+                        onClicked: window.goTo("trophies")
+                    }
+                    NavItem {
+                        id: payloadsItem
+                        iconName: "zap"
+                        text: qsTr("Payloads")
+                        hint: qsTr("See and manage the console's payloads and plugins, and run one now")
+                        note: nav.noFtp ? qsTr("no FTP") : ""
+                        selected: nav.current === "payloads"
+                        onClicked: window.goTo("payloads")
+                    }
+                    NavItem {
+                        id: shadowMountItem
+                        // Only in builds with it (ORBISLINK_WITH_SHADOWMOUNT), on a PS5.
+                        visible: typeof shadowMount !== "undefined" && shadowMount !== null && shadowMount.ps5
+                        iconName: "hard-drive"
+                        text: qsTr("ShadowMountPlus")
+                        hint: qsTr("Its games, moves between drives, uploads and settings · Experimental")
+                        selected: nav.current === "shadowmount"
+                        onClicked: window.goTo("shadowmount")
+                    }
+                    NavItem {
+                        id: novaItem
+                        objectName: "novaItem"
+                        // Only in builds with it (ORBISLINK_WITH_NOVA).
+                        visible: novaState.built
+                        iconName: "sparkle"
+                        text: qsTr("NOVA")
+                        hint: qsTr("Connect NOVA, the free space and the notices on the TV · Experimental")
+                        // With no console there is nothing to be connected to.
+                        mark: novaState.address.length > 0 ? novaState.mark : ""
+                        markWord: novaState.address.length > 0 ? novaState.shortWord : ""
+                        selected: nav.current === "nova"
+                        onClicked: window.goTo("nova")
+                    }
+                    // Only while a session runs: the picture, back in the main area.
+                    NavItem {
+                        id: sessionItem
+                        visible: nav.live
+                        iconName: "play"
+                        text: qsTr("Remote Play")
+                        hint: qsTr("The session is still running")
+                        live: true
+                        selected: nav.current === "home"
+                        onClicked: window.showHome()
+                    }
+
+                    // ── The transfers.
+                    EngravedRule {
+                        visible: !room.crowded
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Theme.space2
+                        Layout.rightMargin: Theme.space2
+                        Layout.topMargin: Theme.space1
+                        Layout.bottomMargin: Theme.space1
+                    }
+                    NavItem {
+                        iconName: "arrow-up-down"
+                        text: qsTr("Transfers")
+                        hint: nav.transfersAllowed ? qsTr("The queue and the console's files (F9)") : window.panelLockReason
+                        // Open or shut is the toolbar button's to show: one pill in the list.
+                        Accessible.checkable: true
+                        Accessible.checked: nav.transfersOpen
+                        muted: !nav.transfersAllowed
+                        badge: nav.transfers
+                        onClicked: nav.transfersToggled()
+                    }
+                    NavItem {
+                        iconName: "log"
+                        text: qsTr("Log and diagnostics")
+                        hint: qsTr("Ctrl+L")
+                        onClicked: nav.logRequested()
+                    }
                 }
             }
         }

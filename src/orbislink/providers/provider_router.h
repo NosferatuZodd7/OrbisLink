@@ -39,6 +39,8 @@ public:
 	void adopt(const std::vector<ProviderReport> &reports);
 	// The reports, detected first when there are none yet.
 	std::vector<ProviderReport> reports();
+	// Which jailbreak those reports were made for.
+	Jailbreak jailbreak() const;
 	// The id of the provider an action would go through now, from the
 	// reports it has (it asks the console nothing); "" when none, with why in
 	// `why` (English, marked for translation).
@@ -67,11 +69,11 @@ public:
 	InstallerResult uninstallTheme(const std::string &contentId) override;
 
 	bool followsTasks() const override;
-	bool installsFromConsole() const override { return ps5_; }
+	bool installsFromConsole() const override { return target_.ps5; }
 
 private:
 	using Action = std::function<InstallerResult(IInstallerBackend &)>;
-	void ensureDetected();
+	bool ensureDetected(); // whether it had to ask the console
 	// Indices to try for an action, in order.
 	std::vector<size_t> order() const;
 	InstallerResult route(Capability capability, const Action &action, bool starts = false);
@@ -80,7 +82,7 @@ private:
 	InstallerResult none(Capability capability) const;
 
 	std::vector<std::unique_ptr<ConsoleProvider>> providers_;
-	bool ps5_ = false;
+	ProviderTarget target_;
 	mutable std::mutex mutex_;
 	std::string choice_ = "auto";
 	ProviderFacts facts_;

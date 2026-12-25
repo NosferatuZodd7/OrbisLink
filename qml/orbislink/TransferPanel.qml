@@ -416,32 +416,32 @@ Item {
         // The queue paused, or waiting for the console's installer: one
         // banner, with the way on and, for the installer, how to start one.
         Banner {
+            id: queueNotice
             Layout.fillWidth: true
             visible: app.queuePaused
+            objectName: "queueNotice"
+            // A low window: the list keeps its room, and how to turn an
+            // installer on is behind a button. The default window has room.
+            readonly property bool brief: root.height < 480
             tone: "warn"
             iconName: app.waitingForInstaller ? "refresh" : "pause"
             text: !app.waitingForInstaller
                   ? (app.pauseReason.length > 0 ? app.pauseReason : qsTr("Queue paused."))
-                  : app.installsFromConsole
-                    ? qsTr("Waiting for an installer on the console. The install starts by itself once one answers.")
-                    : qsTr("Waiting for Remote Package Installer: open it on the console and the install starts by itself.")
+                  : qsTr("Waiting for the console's installer: the install starts by itself once it answers.")
+                    + (brief ? "" : "\n" + app.installerWays)
             StyledButton {
                 chip: true
                 text: app.waitingForInstaller ? qsTr("Try now") : qsTr("Resume")
                 onClicked: app.resumeQueue()
             }
             StyledButton {
-                visible: app.waitingForInstaller && window.installerHelp !== null
+                visible: queueNotice.brief && app.waitingForInstaller
                 chip: true
                 subtle: true
                 link: true
-                text: qsTr("How?")
+                text: qsTr("How to turn it on")
                 onClicked: window.showInstallerHelp()
             }
-        }
-
-        ShadowMountStartRow {
-            Layout.fillWidth: true
         }
 
         // nexHEN's own queue on the console (its package server): what it
@@ -454,108 +454,6 @@ Item {
             triggeredOnStart: true
             onTriggered: app.refreshNexHenQueue()
         }
-        Plate {
-            Layout.fillWidth: true
-            visible: app.nexHenPresent && app.nexHenQueue.length > 0
-            implicitHeight: nexHenColumn.implicitHeight + 2 * Theme.space3
-
-            ColumnLayout {
-                id: nexHenColumn
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.margins: Theme.space3
-                spacing: Theme.space1
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    implicitHeight: Theme.space8
-                    Eyebrow {
-                        Layout.fillWidth: true
-                        text: qsTr("nexHEN's queue on the console")
-                        elide: Text.ElideRight
-                    }
-                    StyledButton {
-                        chip: true
-                        subtle: true
-                        text: qsTr("Clear finished")
-                        onClicked: app.nexHenQueueAction("clear", -1)
-                    }
-                }
-
-                Repeater {
-                    model: app.nexHenQueue
-                    delegate: ColumnLayout {
-                        required property var modelData
-                        readonly property string st: modelData.state || ""
-                        readonly property bool over: st === "done" || st === "error"
-                        Layout.fillWidth: true
-                        spacing: Theme.space1
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            implicitHeight: Theme.chipHeight
-                            spacing: Theme.space2
-                            ElideText {
-                                Layout.fillWidth: true
-                                text: modelData.label || ""
-                                elide: Text.ElideMiddle
-                            }
-                            // Its own word for a state this app does not know.
-                            Tag {
-                                text: root.nexHenStateText(st)
-                                tone: st === "done" ? "ok" : st === "error" ? "error" : st === "paused" ? "warn"
-                                    : st === "waiting" ? "neutral" : "accent"
-                            }
-                            Text {
-                                text: root.percentText(modelData.percent)
-                                color: Theme.textSecondary
-                                font: Theme.typeMonoSmall
-                            }
-                            RowButton {
-                                iconName: "pause"
-                                hint: qsTr("Pause")
-                                visible: st === "waiting" || st === "installing"
-                                onClicked: app.nexHenQueueAction("pause", modelData.id)
-                            }
-                            RowButton {
-                                iconName: "play"
-                                hint: qsTr("Resume")
-                                visible: st === "paused"
-                                onClicked: app.nexHenQueueAction("resume", modelData.id)
-                            }
-                            RowButton {
-                                iconName: "rotate-ccw"
-                                hint: qsTr("Try again")
-                                visible: over
-                                onClicked: app.nexHenQueueAction("retry", modelData.id)
-                            }
-                            RowButton {
-                                iconName: "close"
-                                hint: qsTr("Cancel")
-                                visible: !over
-                                onClicked: app.nexHenQueueAction("cancel", modelData.id)
-                            }
-                            RowButton {
-                                iconName: "trash"
-                                danger: true
-                                hint: qsTr("Remove from nexHEN's list")
-                                onClicked: app.nexHenQueueAction("remove", modelData.id)
-                            }
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            visible: (modelData.message || "").length > 0
-                            text: modelData.message || ""
-                            color: st === "error" ? Theme.errorText : Theme.textSecondary
-                            font: Theme.typeCaption
-                            wrapMode: Text.Wrap
-                        }
-                    }
-                }
-            }
-        }
-
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -568,7 +466,6 @@ Item {
                 contentHeight: column.implicitHeight
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: ScrollBar { }
-                visible: cards.count > 0
 
                 // The rows in a column: placed again whenever one changes
                 // size or place — a row that moves slides there.
@@ -579,6 +476,131 @@ Item {
                     move: Transition {
                         enabled: Theme.motion !== "off"
                         NumberAnimation { properties: "y"; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease }
+                    }
+
+                    // Over the rows and gone up with them: in a low window
+                    // these would leave the list no room.
+                    ColumnLayout {
+                        id: consoleSide
+                        width: parent.width
+                        spacing: Theme.space2
+                        visible: app.shadowMountSilent || nexHenPlate.asked
+
+                        ShadowMountStartRow {
+                            Layout.fillWidth: true
+                        }
+
+                        Plate {
+                            id: nexHenPlate
+                            readonly property bool asked: app.nexHenPresent && app.nexHenQueue.length > 0
+                            Layout.fillWidth: true
+                            visible: asked
+                            implicitHeight: nexHenColumn.implicitHeight + 2 * Theme.space3
+
+                            ColumnLayout {
+                                id: nexHenColumn
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: Theme.space3
+                                spacing: Theme.space1
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    implicitHeight: Theme.space8
+                                    Eyebrow {
+                                        Layout.fillWidth: true
+                                        text: qsTr("nexHEN's queue on the console")
+                                        wrapMode: Text.WordWrap
+                                    }
+                                    StyledButton {
+                                        chip: true
+                                        subtle: true
+                                        text: qsTr("Clear finished")
+                                        onClicked: app.nexHenQueueAction("clear", -1)
+                                    }
+                                }
+
+                                Repeater {
+                                    model: app.nexHenQueue
+                                    delegate: ColumnLayout {
+                                        required property var modelData
+                                        readonly property string st: modelData.state || ""
+                                        readonly property bool over: st === "done" || st === "error"
+                                        Layout.fillWidth: true
+                                        spacing: Theme.space1
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            implicitHeight: Theme.chipHeight
+                                            spacing: Theme.space2
+                                            ElideText {
+                                                Layout.fillWidth: true
+                                                text: modelData.label || ""
+                                                elide: Text.ElideMiddle
+                                            }
+                                            RowButton {
+                                                iconName: "pause"
+                                                hint: qsTr("Pause")
+                                                visible: st === "waiting" || st === "installing"
+                                                onClicked: app.nexHenQueueAction("pause", modelData.id)
+                                            }
+                                            RowButton {
+                                                iconName: "play"
+                                                hint: qsTr("Resume")
+                                                visible: st === "paused"
+                                                onClicked: app.nexHenQueueAction("resume", modelData.id)
+                                            }
+                                            RowButton {
+                                                iconName: "rotate-ccw"
+                                                hint: qsTr("Try again")
+                                                visible: over
+                                                onClicked: app.nexHenQueueAction("retry", modelData.id)
+                                            }
+                                            RowButton {
+                                                iconName: "close"
+                                                hint: qsTr("Cancel")
+                                                visible: !over
+                                                onClicked: app.nexHenQueueAction("cancel", modelData.id)
+                                            }
+                                            RowButton {
+                                                iconName: "trash"
+                                                danger: true
+                                                hint: qsTr("Remove from nexHEN's list")
+                                                onClicked: app.nexHenQueueAction("remove", modelData.id)
+                                            }
+                                        }
+                                        // Under the name, which keeps the row's width.
+                                        RowLayout {
+                                            spacing: Theme.space2
+                                            // Its own word for a state this app does not know.
+                                            Tag {
+                                                text: root.nexHenStateText(st)
+                                                tone: st === "done" ? "ok" : st === "error" ? "error" : st === "paused" ? "warn"
+                                                    : st === "waiting" ? "neutral" : "accent"
+                                            }
+                                            Text {
+                                                text: root.percentText(modelData.percent)
+                                                color: Theme.textSecondary
+                                                font: Theme.typeMonoSmall
+                                            }
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            visible: (modelData.message || "").length > 0
+                                            text: modelData.message || ""
+                                            color: st === "error" ? Theme.errorText : Theme.textSecondary
+                                            font: Theme.typeCaption
+                                            wrapMode: Text.Wrap
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Item {
+                        width: 1
+                        height: consoleSide.visible ? Theme.space2 : 0
                     }
 
                     Repeater {
@@ -837,17 +859,22 @@ Item {
                             }
                         }
                     }
-                }
-            }
 
-            // Nothing at all: the empty state, in the list's place.
-            StateView {
-                anchors.centerIn: parent
-                width: Math.min(parent.width - 2 * Theme.space4, Theme.stateViewWidth)
-                visible: cards.count === 0
-                kind: "empty"
-                title: qsTr("The queue is empty")
-                text: qsTr("Drag .pkg files onto the window.")
+                    // Nothing at all: the empty state, in the rows' place.
+                    Item {
+                        visible: cards.count === 0
+                        width: parent.width
+                        height: Math.max(emptyQueue.implicitHeight, list.height - y)
+                        StateView {
+                            id: emptyQueue
+                            anchors.centerIn: parent
+                            width: Math.min(parent.width - 2 * Theme.space4, Theme.stateViewWidth)
+                            kind: "empty"
+                            title: qsTr("The queue is empty")
+                            text: qsTr("Drag .pkg files onto the window.")
+                        }
+                    }
+                }
             }
         }
 
@@ -889,12 +916,15 @@ Item {
                     value: root.fraction
                     valueText: root.percentText(root.fraction * 100)
                 }
-                ElideText {
+                Text {
                     Layout.fillWidth: true
+                    // Whole: a long translation takes another line.
+                    wrapMode: Text.WordWrap
                     visible: root.busy && root.batchTotal > 0
-                    text: (root.secondsLeft > 0 ? qsTr("about %1 left").arg(app.queue.durationText(root.secondsLeft))
-                                                : qsTr("working out the time…"))
-                          + " · " + qsTr("%1 of %2 to go").arg(app.queue.bytesText(Math.max(0, root.batchTotal - root.batchDone)))
+                    // No time left to tell while the queue waits for the installer.
+                    text: (app.waitingForInstaller ? "" : (root.secondsLeft > 0 ? qsTr("about %1 left").arg(app.queue.durationText(root.secondsLeft))
+                                                : qsTr("working out the time…")) + " · ")
+                          + qsTr("%1 of %2 to go").arg(app.queue.bytesText(Math.max(0, root.batchTotal - root.batchDone)))
                                                          .arg(app.queue.bytesText(root.batchTotal))
                     color: Theme.textSecondary
                     font: Theme.typeCaption
@@ -915,8 +945,9 @@ Item {
                         color: Theme.textPrimary
                         font: Theme.typeLabel
                     }
-                    ElideText {
+                    Text {
                         Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
                         text: qsTr("Drag .pkg files onto the window.")
                         color: Theme.textSecondary
                         font: Theme.typeCaption

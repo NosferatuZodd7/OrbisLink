@@ -11,7 +11,7 @@
 //               The default.
 // * "sunken"  — a well one step below its pane: a log, a file list, a track.
 //               (Also `sunken: true`.)
-// * "overlay" — menus, tooltips, toasts, a floating pane: with a shadow.
+// * "overlay" — menus, tooltips, toasts: with a shadow.
 // * "dialog"  — a dialog's sheet, with the deepest shadow.
 // * "window"  — the one pane the application may sit in.
 //

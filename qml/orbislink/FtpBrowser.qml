@@ -7,7 +7,9 @@
 // picked — then the folder's count and size, and the new folder's field
 // and button inside the pane's padding. Picking rows swaps them for a bar
 // of what can be done with them all. Its dialogs are on the one shell
-// (GlassDialog), its menus on the overlay surface.
+// (GlassDialog), its menus on the overlay surface. In a short pane the
+// pinned folders fold into a menu of the address pill, so the list keeps
+// its rows.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
@@ -16,6 +18,11 @@ import QtQuick.Layouts
 
 Item {
     id: root
+
+    // Too short for the pinned chips and a list of any use under them.
+    readonly property bool tight: height < Theme.stateViewWidth
+    // In the narrower pane a file's date is the day alone and the count of picks bare.
+    readonly property bool narrow: width < Theme.inspectorCompact
 
     // The uploads going into the folder on screen: they show in the list
     // right away, with how far they are (a percentage and a thin bar), and
@@ -233,8 +240,8 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.topMargin: Theme.space3
-        spacing: Theme.space3
+        anchors.topMargin: root.tight ? 0 : Theme.space3
+        spacing: root.tight ? Theme.space2 : Theme.space3
 
         // Where the list is: one address pill (a field's look), with up on
         // its left, the path in mono and refresh on its right.
@@ -286,6 +293,19 @@ Item {
                     Accessible.name: qsTr("Folder on the console")
                     onAccepted: app.ftpNavigate(text)
                 }
+                // A short pane: the pinned folders, behind their pin.
+                StyledToolButton {
+                    id: pinsButton
+                    visible: root.tight
+                    iconName: "pin"
+                    chip: true
+                    active: root.pinnedHere
+                    Accessible.name: qsTr("Pinned")
+                    ToolTip.visible: hovered && !pinsMenu.visible
+                    ToolTip.delay: Theme.tooltipDelay
+                    ToolTip.text: qsTr("Pinned")
+                    onClicked: pinsMenu.popup(pinsButton, pinsButton.width - pinsMenu.width, pinsButton.height + Theme.space1)
+                }
                 // While the folder is being read, its icon turns: the rows
                 // stay where they are, with nothing over them.
                 StyledToolButton {
@@ -320,11 +340,12 @@ Item {
         // unpins it; the last chip pins the folder that is open.
         Eyebrow {
             text: qsTr("Pinned")
-            visible: app.ftpShortcuts.length > 0
+            visible: app.ftpShortcuts.length > 0 && !root.tight
         }
         Flow {
             id: pins
             Layout.fillWidth: true
+            visible: !root.tight
             spacing: Theme.space2
             Repeater {
                 model: app.ftpShortcuts
@@ -639,12 +660,15 @@ Item {
                                             color: Theme.textSecondary
                                         }
                                     }
-                                    // When it last changed, as the console says (its
-                                    // own clock), read into one form: "2026-11-17 22:13".
+                                    // Its size and when it last changed, as the console
+                                    // says (its own clock), read into one form:
+                                    // "2026-11-17 22:13".
                                     Text {
                                         Layout.fillWidth: true
-                                        visible: (model.modified || "").length > 0
-                                        text: model.modified || ""
+                                        visible: text.length > 0
+                                        text: [model.isDirectory ? "" : model.sizeText,
+                                               root.narrow ? (model.modified || "").split(" ")[0] : model.modified || ""]
+                                              .filter(function (part) { return part.length > 0 }).join(" · ")
                                         color: Theme.textSecondary
                                         font: Theme.typeMonoSmall
                                         elide: Text.ElideRight
@@ -756,10 +780,11 @@ Item {
                         }
 
                         Text {
+                            visible: text.length > 0
                             text: row.deleting ? qsTr("deleting…")
                                 : row.preparing ? qsTr("getting it…")
                                 : row.arriving ? (row.upload.sending ? Math.floor(row.upload.percent) + "%" : qsTr("waiting"))
-                                : model.sizeText
+                                : ""
                             color: row.deleting ? Theme.errorText
                                  : row.preparing || row.arriving ? Theme.accentText : Theme.textSecondary
                             font: Theme.typeMonoSmall
@@ -804,11 +829,10 @@ Item {
                 // Nothing here: an empty folder, one quiet line — or, when the
                 // folder could not be opened, why, and a way to try again.
                 // The two are never the same message.
-                StateView {
+                StateRoom {
                     id: folderState
                     readonly property bool failed: app.ftpListError.length > 0
-                    anchors.centerIn: parent
-                    width: Math.min(parent.width - 2 * Theme.space4, Theme.stateViewWidth)
+                    anchors.fill: parent
                     visible: files.count === 0 && !app.ftpBusy && !root.ftpChecking
                     kind: failed ? "error" : "empty"
                     iconName: failed ? "" : "folder-open"
@@ -847,10 +871,9 @@ Item {
         // console's server says.
         ElideText {
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.space1
-            Layout.rightMargin: Theme.space1
             readonly property var space: app.ftpSpace
-            visible: files.count > 0
+            // One line under the list: in a short pane, the download's while there is one.
+            visible: files.count > 0 && !(root.tight && app.downloadActive)
             text: {
                 var parts = []
                 if (app.files.filter.length > 0) {
@@ -912,7 +935,7 @@ Item {
             implicitHeight: Theme.controlHeight
             radius: height / 2
             Accessible.role: Accessible.ToolBar
-            Accessible.name: pickedText.text
+            Accessible.name: qsTr("%n selected", "", root.pickedCount)
 
             RowLayout {
                 anchors.fill: parent
@@ -921,9 +944,8 @@ Item {
                 spacing: 0
 
                 ElideText {
-                    id: pickedText
                     Layout.fillWidth: true
-                    text: qsTr("%n selected", "", root.pickedCount)
+                    text: root.narrow ? root.pickedCount : qsTr("%n selected", "", root.pickedCount)
                     font: Theme.typeLabel
                 }
                 PickedButton {
@@ -1351,20 +1373,31 @@ Item {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignTop
                 spacing: Theme.space1
+                // One name, whole; or the first few, a line each.
                 Text {
                     Layout.fillWidth: true
-                    // One name, or the first few.
-                    text: {
-                        var names = confirmDelete.targets.slice(0, 4).map(function (t) { return t.name })
-                        var more = confirmDelete.targets.length - names.length
-                        return names.join(", ") + (more > 0 ? " " + qsTr("and %n more", "", more) : "")
-                    }
+                    visible: confirmDelete.single
+                    text: confirmDelete.single ? confirmDelete.targets[0].name : ""
                     textFormat: Text.PlainText
                     color: Theme.textPrimary
                     font: Theme.typeBodyStrong
                     wrapMode: Text.WrapAnywhere
-                    maximumLineCount: 3
-                    elide: Text.ElideMiddle
+                }
+                Repeater {
+                    model: confirmDelete.single ? [] : confirmDelete.targets.slice(0, 4)
+                    ElideText {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        text: modelData.name
+                        font: Theme.typeBodyStrong
+                        elide: Text.ElideMiddle
+                    }
+                }
+                Text {
+                    visible: confirmDelete.targets.length > 4
+                    text: qsTr("and %n more", "", confirmDelete.targets.length - 4)
+                    color: Theme.textPrimary
+                    font: Theme.typeBodyStrong
                 }
                 Text {
                     Layout.fillWidth: true
@@ -1405,11 +1438,55 @@ Item {
         }
     }
 
+    // The pinned folders of a short pane: each opens; the last pins the
+    // folder that is open, or takes it off.
+    Menu {
+        id: pinsMenu
+        topPadding: Theme.space2
+        bottomPadding: Theme.space2
+        margins: Theme.space3
+        background: ShelfTile.MenuGlass { implicitWidth: Theme.listRowWidth - Theme.space10 * 2 }
+        Instantiator {
+            model: app.ftpShortcuts
+            delegate: StyledMenuItem {
+                required property string modelData
+                text: modelData
+                iconName: root.samePath(modelData, app.ftpPath) ? "check"
+                        : modelData.indexOf("/mnt/") === 0 ? "hard-drive" : "folder"
+                onTriggered: app.ftpNavigate(modelData)
+            }
+            onObjectAdded: (index, object) => pinsMenu.insertItem(index, object)
+            onObjectRemoved: (index, object) => pinsMenu.removeItem(object)
+        }
+        MenuRule {
+            visible: app.ftpShortcuts.length > 0
+            height: visible ? implicitHeight : 0
+        }
+        StyledMenuItem {
+            text: root.pinnedHere ? qsTr("Remove from the top") : qsTr("Pin this folder")
+            iconName: root.pinnedHere ? "pin-off" : "pin"
+            enabled: app.ftpPath.length > 0
+            onTriggered: {
+                if (!root.pinnedHere) {
+                    app.pinFtpFolder(app.ftpPath)
+                    return
+                }
+                // As it was pinned: with or without the trailing slash.
+                for (var i = 0; i < app.ftpShortcuts.length; ++i)
+                    if (root.samePath(app.ftpShortcuts[i], app.ftpPath)) {
+                        app.unpinFtpFolder(app.ftpShortcuts[i])
+                        return
+                    }
+            }
+        }
+    }
+
     // The order of the rows: name, size or date; the same one again turns it round.
     Menu {
         id: sortMenu
         topPadding: Theme.space2
         bottomPadding: Theme.space2
+        margins: Theme.space3
         // The keys go back to the list, on the same row.
         onClosed: files.forceActiveFocus()
         background: ShelfTile.MenuGlass { implicitWidth: Theme.fieldNameWidth }
@@ -1430,6 +1507,7 @@ Item {
         id: pickedMenu
         topPadding: Theme.space2
         bottomPadding: Theme.space2
+        margins: Theme.space3
         background: ShelfTile.MenuGlass { implicitWidth: Theme.fieldNameWidth + Theme.space10 }
         StyledMenuItem {
             text: qsTr("Download to…")
@@ -1452,6 +1530,7 @@ Item {
         id: serverMenu
         topPadding: Theme.space2
         bottomPadding: Theme.space2
+        margins: Theme.space3
         background: ShelfTile.MenuGlass { implicitWidth: Theme.listRowWidth - Theme.space10 * 2 }
         StyledMenuItem {
             text: qsTr("Make /system writable (ftpsrv)")

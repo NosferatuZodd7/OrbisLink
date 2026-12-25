@@ -23,7 +23,6 @@
 #                          that outgrow their card, are covered or cut, cut
 #                          text, odd sizes (src/orbislink/qt/layout_report.h;
 #                          "clean" if none). The run then FAILS on any fault
-#                          not in tests/layout-known-faults.txt
 #                          (scripts/check-layout-reports.py); CI sets it.
 #   ORBISLINK_DISPLAY      the X display (:97); "auto" takes a free one, for
 #                          several runs at the same time
@@ -162,7 +161,7 @@ pkg "$DEMO_HOME/Downloads/App-de-Exemplo.pkg" "App de Exemplo" \
 
 echo "==> demo discs and stand-ins for the downloaded emulator files"
 GAMES="$WORK/games"
-mkdir -p "$GAMES/PS2" "$GAMES/PS1" "$WORK/classics/emus/Jak v2"
+mkdir -p "$GAMES/PS2" "$GAMES/PS1" "$WORK/classics/emus/Jak v2/sce_sys" "$WORK/classics/emus/PS1"
 DISC="$REPO/tools/mock-console/make_test_disc.py"
 # Made-up names and serials, on stand-in discs; no cover is fetched
 # (ORBISLINK_NO_COVER_DOWNLOADS, below).
@@ -175,6 +174,8 @@ printf 'FILE "Plataformas de Exemplo (Europe).bin" BINARY\n  TRACK 01 MODE2/2352
 python3 "$DISC" "$GAMES/PS1/RPG de Exemplo (Europe) (Disc 1).bin" --ps1 --serial SLES_000.05 --size-mb 2
 head -c 4096 /dev/urandom > "$WORK/classics/emus/Jak v2/eboot.bin"
 head -c 4096 /dev/urandom > "$WORK/classics/emus/Jak v2/ps2-emu-compiler.self"
+head -c 4096 /dev/urandom > "$WORK/classics/emus/Jak v2/sce_sys/param.sfo"
+head -c 4096 /dev/urandom > "$WORK/classics/emus/PS1/eboot.bin"
 # The app would download the real ones (as easy-ps2-fpkg does); this
 # points it at the stand-ins instead.
 export ORBISLINK_CLASSICS_ASSETS="$WORK/classics"
@@ -366,8 +367,8 @@ shot 01-queue.png --screenshot-delay 8000 \
 	--enqueue "$WORK/jogo.pkg" --enqueue "$WORK/patch.pkg" --enqueue "$WORK/dlc.pkg"
 shot 02-drop-overlay.png --screenshot-delay 2500 --demo-overlay
 shot 03-ftp-browser.png --screenshot-delay 3500 --demo-tab 1
-shot 04-settings.png --screenshot-delay 2500 --demo-settings
-shot 19-about.png --screenshot-delay 2500 --demo-settings-section 6
+shot 04-settings.png --screenshot-delay 3500 --demo-settings
+shot 19-about.png --screenshot-delay 3500 --demo-settings-section 7
 shot 05-file-menu.png --screenshot-delay 4000 --demo-tab 1 --demo-menu
 shot 06-remote-play.png --screenshot-delay 3500
 shot 20-orbislink-tv.png --screenshot-delay 3500 --demo-sibling-tip card
@@ -414,7 +415,7 @@ if [ "${#FAILED[@]}" -gt 0 ]; then
 fi
 if [ -n "$LAYOUT" ] && [ "${#TAKEN[@]}" -gt 0 ]; then
 	echo "==> layout reports"
-	# The window measured, as the known faults name it: "900x480", "1280x800@1.5".
+	# The window measured, as the ctests name it: "900x480", "1280x800@1.5".
 	MEASURED="${SIZE:-1280x800}"
 	case "$SCALE" in ""|1|1.0) ;; *) MEASURED+="@$SCALE" ;; esac
 	python3 "$REPO/scripts/check-layout-reports.py" "$OUT" --size "$MEASURED" --only "${TAKEN[@]}"

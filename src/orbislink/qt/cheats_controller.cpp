@@ -184,7 +184,7 @@ FtpResult writeRemote(FtpClient &ftp, const std::string &path, const std::string
 									  .arg(QDateTime::currentMSecsSinceEpoch()));
 	if(!writeLocal(local, text))
 		return FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "Could not write a file on this PC."));
-	const FtpResult sent = ftp.upload(local.toStdString(), path);
+	const FtpResult sent = ftp.replaceFile(local.toStdString(), path);
 	QFile::remove(local);
 	return sent;
 }
@@ -581,13 +581,18 @@ void CheatsController::installCheat(const QString &key)
 			if(context.ps5)
 			{
 				// etaHEN knows only the files its list names.
-				const std::string list = cheats::etaHenList(listing.item.format);
-				std::string text;
-				readRemote(ftp, list, &text);
-				const std::string changed = cheats::etaHenListAdd(text, name,
-					listing.item.game.empty() ? context.title : listing.item.game);
-				if(changed != text)
-					writeRemote(ftp, list, changed);
+				const FtpResult listed = ftp.editText(cheats::etaHenList(listing.item.format),
+					[&](const std::string &text) {
+						return cheats::etaHenListAdd(text, name,
+							listing.item.game.empty() ? context.title : listing.item.game);
+					});
+				if(!listed.ok)
+				{
+					*error = true;
+					return tr("%1 is on the console, but etaHEN's list of cheats could not be changed, so etaHEN "
+							  "does not show it yet: %2. Send it again.")
+						.arg(toQ(name), translateMessage(listed.message));
+				}
 				return tr("%1 is on the console. etaHEN loads it the next time it starts, or after “Reload "
 						  "cheats” in its toolbox.")
 					.arg(toQ(name));
@@ -615,16 +620,8 @@ void CheatsController::removeCheat(const QString &name)
 				return tr("%1 could not be deleted: %2").arg(toQ(file), translateMessage(removed.message));
 			}
 			if(ps5)
-			{
-				const std::string list = cheats::etaHenList(format);
-				std::string text;
-				if(readRemote(ftp, list, &text))
-				{
-					const std::string changed = cheats::etaHenListRemove(text, file);
-					if(changed != text)
-						writeRemote(ftp, list, changed);
-				}
-			}
+				ftp.editText(cheats::etaHenList(format),
+					[&](const std::string &text) { return cheats::etaHenListRemove(text, file); });
 			return tr("%1 is off the console.").arg(toQ(file));
 		},
 		false);

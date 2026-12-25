@@ -119,30 +119,20 @@ GlassDialog {
     }
 
     footer: GlassDialog.Footer {
-        // This application's log: copying it all, a tertiary action. The
-        // console's: what is kept, or what the last export did.
-        leading: [
-            StyledButton {
-                visible: dialog.tab === 0
-                subtle: true
-                text: qsTr("Copy everything")
-                iconName: "copy"
-                onClicked: app.copyDiagnosticsToClipboard()
-            },
-            Text {
-                visible: dialog.tab === 1
-                Layout.fillWidth: true
-                text: dialog.klogNote.length > 0 ? dialog.klogNote : (klog.droppedLines > 0
-                       ? qsTr("%1 lines kept (the newest %2); %3 older ones dropped")
-                             .arg(klog.lineCount).arg(klog.maxLines).arg(klog.droppedLines)
-                       : qsTr("%1 lines kept (the newest %2)").arg(klog.lineCount).arg(klog.maxLines))
-                      + (klog.hasSelection ? "  ·  " + qsTr("Ctrl+C copies the selected lines") : "")
-                textFormat: Text.PlainText
-                color: dialog.klogNoteError ? Theme.errorText : Theme.textSecondary
-                font: Theme.typeCaption
-                wrapMode: Text.WordWrap
-            }
-        ]
+        // The console's log: what is kept, or what the last export did.
+        leading: Text {
+            visible: dialog.tab === 1
+            Layout.fillWidth: true
+            text: dialog.klogNote.length > 0 ? dialog.klogNote : klogPanel.footNote.length > 0 ? klogPanel.footNote : (klog.droppedLines > 0
+                   ? qsTr("%1 lines kept (the newest %2); %3 older ones dropped")
+                         .arg(klog.lineCount).arg(klog.maxLines).arg(klog.droppedLines)
+                   : qsTr("%1 lines kept (the newest %2)").arg(klog.lineCount).arg(klog.maxLines))
+                  + (klog.hasSelection ? "  ·  " + qsTr("Ctrl+C copies the selected lines") : "")
+            textFormat: Text.PlainText
+            color: dialog.klogNoteError ? Theme.errorText : Theme.textSecondary
+            font: Theme.typeCaption
+            wrapMode: Text.WordWrap
+        }
         // Opt-in: addresses, MAC addresses, ids and names taken out.
         StyledButton {
             visible: dialog.tab === 0
@@ -233,7 +223,7 @@ GlassDialog {
             }
         }
 
-        StackLayout {
+        PageStack {
             Layout.fillWidth: true
             Layout.fillHeight: true
             currentIndex: dialog.tab
@@ -331,10 +321,13 @@ GlassDialog {
                         visible: lines.count === 0
                         kind: "empty"
                         iconName: "file"
+                        brief: parent.height < Theme.listRowWidth / 2
                         text: qsTr("Nothing logged yet.")
                     }
                 }
-                // Where the log's file is, under it.
+                // Where the log's file is, under it, and a copy of everything
+                // (here, not in the footer: four buttons there stack in
+                // pt-PT and leave a low window's log no height).
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Theme.space2
@@ -350,6 +343,13 @@ GlassDialog {
                         color: Theme.textSecondary
                         font: Theme.typeMonoSmall
                         elide: Text.ElideMiddle
+                    }
+                    StyledButton {
+                        subtle: true
+                        chip: true
+                        text: qsTr("Copy everything")
+                        iconName: "copy"
+                        onClicked: app.copyDiagnosticsToClipboard()
                     }
                 }
             }

@@ -112,7 +112,7 @@ Item {
         title: "OrbisLink TV"
         eyebrow: qsTr("From the same author")
 
-        contentItem: ColumnLayout {
+        contentItem: GlassDialog.Body {
             id: body
             spacing: Theme.space4
 

@@ -87,9 +87,12 @@ Item {
         level: "dialog"
         anchors.centerIn: parent
         width: Math.min(parent.width - 2 * Theme.space10, 760)
-        height: Math.min(parent.height - 2 * Theme.space10, 440)
+        // As tall as what the zones say needs, in a low window with less room around it.
+        height: Math.min(parent.height - 2 * Theme.space6,
+                         Math.max(Math.min(parent.height - 2 * Theme.space10, 440), sheetColumn.implicitHeight + 2 * Theme.dialogPadding))
 
         ColumnLayout {
+            id: sheetColumn
             anchors.fill: parent
             anchors.margins: Theme.dialogPadding
             spacing: Theme.space1
@@ -110,6 +113,8 @@ Item {
             Item { Layout.preferredHeight: Theme.space4 }
 
             RowLayout {
+                id: zones
+                readonly property real contentHeight: Math.max(ftpZone.contentHeight, installZone.contentHeight)
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: Theme.cardGap
@@ -119,10 +124,12 @@ Item {
                     objectName: "ftpZone"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    rowContentHeight: zones.contentHeight
                     title: qsTr("Send over FTP")
                     subtitle: qsTr("Copies to %1").arg(app.ftpPath)
                     glyph: "cloud-upload"
                     enabledZone: app.canUseFtp
+                    low: root.height < 600
                     disabledReason: app.ftpHint
                     highlighted: root.zoneUnderPointer === 1
                 }
@@ -132,11 +139,14 @@ Item {
                     objectName: "installZone"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    rowContentHeight: zones.contentHeight
                     title: qsTr("Install directly")
                     subtitle: qsTr("The console downloads from this PC and installs")
                     glyph: "download"
                     enabledZone: app.canInstallDirectly
-                    disabledReason: app.installerHint
+                    low: root.height < 600
+                    // The ways to start one are a list, for its own window (InstallerHelp): here only that none runs.
+                    disabledReason: app.installerHint.indexOf("\n") < 0 ? app.installerHint : app.installerHelpTitle
                     highlighted: root.zoneUnderPointer === 0
                 }
             }

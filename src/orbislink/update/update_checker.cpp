@@ -185,6 +185,11 @@ std::string UpdateChecker::describeNothingNew(const std::vector<ReleaseInfo> &re
 				+ ": " + testing->version().toString();
 		return QT_TRANSLATE_NOOP("Messages", "You are on the latest stable version.");
 	}
+	if(const ReleaseInfo *stable = pick(releases, UpdateChannel::Stable, currentVersion))
+		return std::string(QT_TRANSLATE_NOOP("Messages",
+				   "You are on the latest test build, but a newer stable version is out (to get it, open "
+				   "Settings › General › Updates)"))
+			+ ": " + stable->version().toString();
 	return QT_TRANSLATE_NOOP("Messages", "You are on the latest test build.");
 }
 

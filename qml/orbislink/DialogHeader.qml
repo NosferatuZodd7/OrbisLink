@@ -2,7 +2,8 @@
 //
 // The top of every dialog (GlassDialog's header): an optional group label
 // over the title (what kind of dialog this is, or whose: a game's name), the
-// title in the heading type (two lines at most), an optional ‹ back before it
+// title in the heading type (two lines at most, whole in
+// a tooltip), an optional ‹ back before it
 // and the close button in the top right corner; both buttons are centred on
 // the title's first line. The dialog padding (24) on the left, a fixed gap
 // under it. With a back button the title (and group label) starts after it,
@@ -69,6 +70,10 @@ Item {
             elide: Text.ElideRight
             Accessible.role: Accessible.Heading
             Accessible.name: text
+            ToolTip.visible: titleHover.hovered && truncated
+            ToolTip.text: text
+            ToolTip.delay: Theme.tooltipDelay
+            HoverHandler { id: titleHover }
         }
     }
 

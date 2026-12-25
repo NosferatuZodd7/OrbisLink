@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/qt/shadowmount_selftest.h"
 
-#include "fake_ftp_server.h"
 #include "fake_http_server.h"
 #include "orbislink/common/log.h"
 #include "orbislink/qt/shadowmount_controller.h"
-#include "orbislink/queue/install_queue.h"
 #include "orbislink/settings/settings_store.h"
 
 #include <QCoreApplication>
@@ -16,7 +14,6 @@
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickWindow>
-#include <QTranslator>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -344,58 +341,6 @@ void run(QQmlApplicationEngine &engine, ShadowMountController &controller)
 	say(QStringLiteral("ShadowMountPlus pictures fetched: %1").arg(pictures.connections()));
 	made.reset();
 	settle();
-
-	// Pieces left in staging: found, asked about, Esc deletes nothing, Delete
-	// takes only them.
-	test::FakeFtpServer ftp;
-	ftp.start();
-	ftp.makeFolder("/data/orbislink/staging/aaaa1111");
-	ftp.putFile("/data/orbislink/staging/aaaa1111/Jogo.ffpkg.orbislink-part", "x");
-	ftp.putFile("/data/orbislink/staging/aaaa1111/notas.txt", "keep");
-	controller.useFtpForSelftest(ftp.port());
-	QObject *find = root->findChild<QObject *>(QStringLiteral("smpLeftoversFind"));
-	QObject *drop = root->findChild<QObject *>(QStringLiteral("smpLeftoversDelete"));
-	QObject *dropDialog = root->findChild<QObject *>(QStringLiteral("smpLeftoversConfirm"));
-	QObject *dropYes = dropDialog ? dropDialog->findChild<QObject *>(QStringLiteral("confirmAccept")) : nullptr;
-	if(find && drop && dropDialog && dropYes)
-	{
-		QMetaObject::invokeMethod(find, "clicked");
-		waitFor([&controller]() { return controller.leftoversLooked() && !controller.busy(); }, 10000);
-		settle();
-		const int found = static_cast<int>(controller.leftovers().size());
-		QMetaObject::invokeMethod(drop, "clicked");
-		settle();
-		const bool asked = dropDialog->property("visible").toBool();
-		key(window, Qt::Key_Escape);
-		settle();
-		const bool kept = ftp.hasFile("/data/orbislink/staging/aaaa1111/Jogo.ffpkg.orbislink-part");
-		QMetaObject::invokeMethod(drop, "clicked");
-		settle();
-		QMetaObject::invokeMethod(dropYes, "clicked");
-		waitFor([&ftp]() { return !ftp.hasFile("/data/orbislink/staging/aaaa1111/Jogo.ffpkg.orbislink-part"); }, 10000);
-		waitFor([&controller]() { return !controller.busy(); }, 10000);
-		settle();
-		say(QStringLiteral("ShadowMountPlus leftovers: %1 found, %2, %3 after Esc, %4 left after Delete, other files %5")
-				.arg(found)
-				.arg(QLatin1String(asked ? "asked first" : "not asked"),
-					QLatin1String(kept ? "kept" : "deleted"))
-				.arg(controller.leftovers().size())
-				.arg(QLatin1String(ftp.hasFile("/data/orbislink/staging/aaaa1111/notas.txt") ? "kept" : "deleted")));
-	}
-	else
-		say(QStringLiteral("ShadowMountPlus leftovers: controls missing"));
-	ftp.stop();
-	// A piece that became a task's between looking and deleting is refused;
-	// the refusal reaches the page translated.
-	{
-		FtpClient none(FtpClient::Config {});
-		const std::string refusal = removeLeftoverImageStaging(none, "/data/homebrew/Jogo.ffpkg", {}).message;
-		QTranslator portuguese;
-		const bool translated = portuguese.load(QStringLiteral(":/i18n/orbislink_pt_PT.qm"))
-			&& !portuguese.translate("Messages", refusal.substr(0, refusal.find(": ")).c_str()).isEmpty();
-		say(QStringLiteral("ShadowMountPlus leftovers refusal: %1")
-				.arg(QLatin1String(translated ? "translated" : "not translated")));
-	}
 
 	// Settings' "Open ShadowMountPlus" keeps what was typed in Settings.
 	QObject *settings = root->findChild<QObject *>(QStringLiteral("settingsDialog"));

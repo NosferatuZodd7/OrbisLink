@@ -4,8 +4,10 @@
 #include "orbislink/common/json.h"
 #include "orbislink/common/util.h"
 #include "orbislink/net/socket_compat.h"
+#include "orbislink/update/version.h"
 
 #include <random>
+#include <regex>
 
 namespace orbislink {
 
@@ -40,6 +42,16 @@ int sendFlags()
 #endif
 }
 
+// The text comes from the console: bounded before the expression sees it.
+NovaReleaseKind releaseKind(const std::string &text)
+{
+	static const std::regex shape("(0|[1-9][0-9]{0,4})(\\.(0|[1-9][0-9]{0,4})){2}(-dev\\.[1-9][0-9]{0,8}|(-local))?");
+	std::smatch parts;
+	if(text.size() > 32 || !std::regex_match(text, parts, shape))
+		return NovaReleaseKind::Absent;
+	return parts[5].matched ? NovaReleaseKind::Local : NovaReleaseKind::Release;
+}
+
 // Reads until `buffer` holds at least `wanted` bytes or the deadline passes.
 bool readAtLeast(socket_t sock, std::string *buffer, size_t wanted, int64_t deadlineMs)
 {
@@ -67,6 +79,19 @@ bool readAtLeast(socket_t sock, std::string *buffer, size_t wanted, int64_t dead
 
 } // namespace
 
+NovaReleaseCheck checkNovaRelease(const std::string &bridgeRelease, const std::string &tag)
+{
+	NovaReleaseCheck check;
+	check.kind = releaseKind(bridgeRelease);
+	const std::string published = startsWith(tag, "v") ? tag.substr(1) : tag;
+	if(check.kind == NovaReleaseKind::Release && releaseKind(published) == NovaReleaseKind::Release)
+	{
+		const int order = compareVersions(bridgeRelease, published);
+		check.order = order < 0 ? NovaReleaseOrder::Older : order > 0 ? NovaReleaseOrder::Newer : NovaReleaseOrder::Same;
+	}
+	return check;
+}
+
 bool parseNovaHello(const std::string &json, NovaHello *out)
 {
 	const Json message = Json::parse(json);
@@ -83,6 +108,8 @@ bool parseNovaHello(const std::string &json, NovaHello *out)
 		out->found = true;
 		out->version = version;
 		out->bridgeVersion = payload["bridge_version"].toString();
+		const std::string release = payload["bridge_release"].isString() ? payload["bridge_release"].toString() : std::string();
+		out->bridgeRelease = releaseKind(release) == NovaReleaseKind::Absent ? std::string() : release;
 		out->provider = payload["provider"].isString() ? payload["provider"].toString() : std::string();
 	}
 	return true;

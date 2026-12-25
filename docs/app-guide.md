@@ -27,9 +27,9 @@ Its jobs, around one PlayStation at a time — the **console in use**:
 |---|---|
 | Console in use | The one console every action goes to. Changing it is done from the toolbar's console selector, its card on the consoles page or Settings → Console in use. |
 | Saved consoles | Every console added; one of them is in use. |
-| Jailbreak | GoldHEN, etaHEN or HEN running on the console. Detected when its FTP server answers; shown in **gold**. |
+| Jailbreak | GoldHEN, etaHEN or nexHEN running on the console, or **HEN** when it is not known which. Looked for when its FTP server answers; shown in **gold**. What answers now decides (nexHEN's or etaHEN's installer, the name in the FTP greeting); a folder in `/data` counts only when none of them answers and it is the only one. The Remote Package Installer alone does not say which: other jailbreaks run it too ([PROVIDERS.md](PROVIDERS.md#which-jailbreak-runs)). |
 | FTP | The console's FTP server (jailbreak only). Needed to send files, browse, and to send converted games. |
-| Installer | Remote Package Installer (RPI) open on the console. Needed to install. |
+| Installer | What installs packages on the console: Remote Package Installer (RPI) open on a PS4, nexHEN's package server, or on a PS5 etaHEN's DPI v2 or Prospero Manager. Needed to install. |
 | Queue | Everything being sent or installed, one at a time, in order. |
 | Classics files | The PS1/PS2 emulator files a converted game needs; downloaded once by the app. |
 
@@ -74,7 +74,8 @@ with the same seeded random numbers).
   also stands still, on the frame it was showing, while Remote Play streams
   and while the window is minimised or hidden. The app has no power-saving
   or reduced-motion setting of its own and Qt does not report the system's,
-  so neither is followed yet.
+  so neither is followed yet. *NOVA*'s page follows this one: its numbers and
+  its cable move only with **On**, and never while the window is in the background.
 - **Contrast**: the window's pane is a veil of the palette's darkest colour
   at 0.82, so text keeps at least 4.5:1 even over the brightest pixel the
   scene ever draws (the satellites' white cores): text 7.35:1 (Graphite) and
@@ -96,7 +97,7 @@ with the same seeded random numbers).
 ## The window
 
 ```
-┌ navigation ─┐ ┌ toolbar: [console ⌄] 🎮 FTP 📦             ⟳  🗎  ▣ ┐
+┌ navigation ─┐ ┌ toolbar: [console ⌄] 🎮 FTP 📦 ✦           ⟳  🗎  ▣ ┐
 │ (orb) Orbis │ └──────────────────────────────────────────────────────┘
 │             │ ┌ the page ─────────────────────────┐ ┌ transfers ─────┐
 │ Consoles    │ │ EYEBROW                           │ │ TRANSFERS      │
@@ -124,6 +125,7 @@ The pane on the left, from the top:
 | The orb (emblem) | OrbisLink; a soft halo breathes behind it and it lifts under the mouse. | The consoles page — during a session, closes the page over the picture. |
 | **Consoles** (▶ **Remote Play** while a session runs, with a green dot) | The home page: every console, and the picture during a session. | Opens it; during a session, closes the page shown over the picture. |
 | **Games** · **Homebrew store** · **Save vault** · **Payloads** | The pages; the open one sits on a pill of brighter glass. The store only in builds with it. **Save vault** and **Payloads** carry a small *no FTP* when the console in use has been checked and its FTP does not answer (no jailbreak, or its FTP off); folded, a grey dot. | Opens the page — over the picture while Remote Play plays (the same item again closes it). |
+| **NOVA** (only in the testing builds) | The state of NOVA on the console in use, in a word and a sign: *connected* (✓), *no answer* (!), *working…* (⋯), *off* (–), *error* (×). Folded, the sign at the icon's corner. | Opens [its page](#connecting-nova). |
 | **Transfers** | How many cards the queue has. | Shows / hides the transfers (F9). They open once the console's FTP or remote installer has answered — never while they are still being checked — or while something is in the queue. |
 | **Log and diagnostics** | | Log, copy, save a diagnostics file (Ctrl+L), or a report to share with addresses, MAC addresses, ids and names taken out. A second tab, **Console log (klog)**, shows the console's kernel log as it is written, from the klogsrv payload or GoldHEN's klog server (port 3232) or etaHEN's (9081, with Klog turned on in its settings): search, only matching lines, pause (lines keep coming in behind it), clear, copy, export to .txt; it reconnects by itself while it is meant to be connected. |
 | ☾ ◐ ☀ 🌐 ✨ | Only one is lit. | Dark, glass, light or Orbit (the palette in use, Graphite the first time): the plain appearance (custom colours step aside, kept for ✨). ✨ Custom: the saved look chosen in Settings → Personalisation (or the colours set aside); with none yet, opens that page. |
@@ -140,9 +142,10 @@ Across the top of the page:
 
 | Item | What it shows | Click |
 |---|---|---|
-| **Console** selector | The console every action goes to: its kind (PS4, PS5) in a ring, its name, its address and firmware (as Remote Play's discovery reports it, "9.00"; the last one reported is kept with the console, so it shows while the console does not answer the search) and its jailbreak in champagne with its version when its FTP greeting gives one ("GoldHEN 2.4b18"). | A list of the saved consoles — one click makes another the console in use, also during a Remote Play session (the session's console is marked *Remote Play* and keeps streaming) — with **Check the services now**, **Show the consoles** (the cards; during a session, Settings → Consoles over the picture) and **Send the registration to a TV…** (below). |
+| **Console** selector | The console every action goes to: its kind (PS4, PS5) in a ring, its name, its address and firmware (as Remote Play's discovery reports it, "9.00"; the last one reported is kept with the console, so it shows while the console does not answer the search) and its jailbreak in champagne with its version when its FTP greeting gives one ("GoldHEN 2.4b18"); **HEN** when it is not known which. The tooltip says why, or that only its folder says it. | A list of the saved consoles — one click makes another the console in use, also during a Remote Play session (the session's console is marked *Remote Play* and keeps streaming) — with **Check the services now**, **Show the consoles** (the cards; during a session, Settings → Consoles over the picture) and **Send the registration to a TV…** (below). |
 | 🎮 · **FTP** · 📦 | Remote Play, FTP and the installer, each with a dot at the corner: green available, amber checking (it breathes), red not answering, grey not applicable. Hover: a small card with the name, the state in its colour and, when something is off, what to do. | — |
-| ⟳ | | Checks the three services now. |
+| ✦ | NOVA, with the same sign as in the navigation (only in the testing builds). | Opens NOVA's page. |
+| ⟳ | | Checks the services now. |
 | 🗎 | | Log and diagnostics (Ctrl+L). |
 | ▣ | How many cards the queue has. | Shows / hides the transfers (F9). |
 
@@ -195,7 +198,7 @@ jailbreak is warmed in bronze.
 | **FTP** | Makes it the console in use and opens the Files tab, without Remote Play. |
 | 🔗 | Registers this PC for Remote Play (the console shows an 8-digit PIN). |
 | ✕ | Removes the console from the list (asks first). |
-| Gold badge | The console has a jailbreak (FTP answers). |
+| Gold badge | The console has a jailbreak (FTP answers): its name, or **HEN** when it is not known which; the tooltip says why. |
 | 👤 Account ⌄ (console in use) | The account (PSID) Remote Play goes in with on this console. A click lists the saved accounts — the one in use ticked, the ones this PC is not registered with on this console marked — and **Manage accounts…** (Settings → Account IDs). The choice is kept for this console. |
 
 The state at the card's foot: **Ready**, **In rest mode**, **Checking…**,
@@ -307,11 +310,16 @@ page is open the keyboard is the page's, not the console's; it goes back to
 the console when the page closes. Full screen (F11) closes the page. Without
 a session the pages open in the main area, as always.
 
-**Small windows.** Down to the smallest window (900 × 560): when the page
-and the transfers do not fit side by side (the page would have under about
-600 px), the transfers close by themselves and open floating over the page's
-right side instead of narrowing it; a page's buttons move to a line under its
-title instead of cutting it short; the theme buttons at the foot of the
+**Small windows.** Down to the smallest window (900 × 480) the transfers open
+beside the page, never over it: the page gives up the room and lays itself
+out again, on one column where it is narrow. They start open in a window
+1440 px wide or more, closed in a smaller one; opened there, they fold the
+navigation to its icons (its arrow unfolds it); under 1140 px they are a little
+narrower too, and unfolding the navigation closes them. A page with a lot at its top (the games, the store,
+the save vault, payloads) scrolls as a whole there. A page's buttons move
+under its title, on as many lines as they need, instead of cutting it short;
+in a low window the FTP's pinned folders are behind the pin button beside the
+path; the theme buttons at the foot of the
 navigation make way for the pages in a short window (they are also in
 Settings → Personalisation); empty pages drop their picture first; and the
 stream bar leaves out its readout before its buttons.
@@ -353,23 +361,103 @@ the console goes back to a game or the home screen (PS button).
 
 ### Connecting NOVA
 
-**Connect NOVA… · Experimental** (Settings → Consoles, the status of the
-console in use) puts the NOVA Runtime on a console whose jailbreak is
+**NOVA**, in the navigation, is about the console in use. A cable between the
+console and this PC says how things are: whole while NOVA answers, cut when it
+does not, dashes while it was never connected; the words say the same. The page
+has one main button, for what comes next: **Connect NOVA**, **Pair**,
+**Reconnect**, **Update**, **Install** or, small, **Check again**. Settings →
+Consoles has a line with the state and a button that opens the page.
+
+**Connect NOVA** puts the NOVA Runtime on a console whose jailbreak is
 running and pairs this PC with it. Like sending a registration to a TV, it is
 only in the testing builds (`-DORBISLINK_WITH_NOVA=ON`), not in the stable
-releases, and it has not yet been tried on a console.
+releases, and its page is marked *Test version*. It has been tried on one PS4;
+not on a PS5.
 
-NOVA-HEN has not published a release yet, so the dialog asks for the NOVA
-ELF to send: **Choose the NOVA file…** picks one on this PC (one you built or
-trust: there is no checksum the app knows, so it is sent as it is; a file
-that is not an ELF is refused). Tick that you understand NOVA's traffic is
-not encrypted (home network only), then **Connect NOVA**: the app turns on
-NOVA's LAN access on the console over FTP (keeping a backup of its
-settings), sends the file to the jailbreak's ELF loader (port 9021) and pairs
-through that loader's connection, with no code to type. After the console
-restarts, **Reconnect NOVA** opens the same dialog for the file and logs in
-with the saved pairing. Once NOVA-HEN publishes a release, the app downloads
-it and checks its SHA-256 instead of asking for a file.
+The app downloads NOVA-HEN's newest test version for the console's type (PS4
+or PS5, never the other's) from `github.com/NosferatuZodd7/NOVA-HEN`'s
+releases. The first time it asks, with the version, origin and licence, and
+downloads nothing until you agree; each newer version asks again unless you
+turn on **Download newer versions without asking again**. The file is sent
+only if it is the one its release describes (size and SHA-256, and GitHub's
+own SHA-256 of it when there is one) and, once downloaded, that version is
+never taken again with another file. When a check fails, or the version needs
+a newer or an older OrbisLink, nothing is sent and the dialog says why.
+
+Tick that you understand NOVA's traffic is not encrypted (home network only),
+then **Connect NOVA**: the app turns on NOVA's LAN access on the console over
+FTP (keeping a backup of its settings), sends NOVA to the jailbreak's ELF
+loader (port 9021) and pairs through that loader's connection, with no code to
+type. **Cancel** stops it while it checks and downloads, before anything on the
+console changes. After that the button is **Close**: closing the window does not
+stop it.
+
+The last checked file for each console type stays on this PC. After the
+console restarts, **Reconnect** checks it again, sends it and logs in
+with the saved pairing, without internet. **Another version…**, beside it, opens
+the dialog of **Connect NOVA**, for the newest version or a file of yours; it uses
+the kept one only when GitHub cannot be reached, and says which version that is.
+
+**NOVA already running**, sent by another PC or by OrbisLink TV: nothing is sent
+again. **Connect NOVA** goes straight to the pairing, as **Pair** does:
+type the 6-digit code that appears on the console's screen (NOVA v0.1.0-dev.3 or
+newer; with an older one, restart the console and connect NOVA from this app). The apps then use the same NOVA at
+the same time, and forgetting one leaves the others paired.
+
+**To update NOVA**, restart the console first, run the jailbreak again, then
+press **Update**: the page shows these three steps, and the button is off until
+NOVA stops answering. Which version is the newest is asked as the page opens, once
+an hour at most; with looking for updates off in Settings, only **Check again** asks. A NOVA
+that does not say exactly which one it is shows as *dev.2 or earlier*, with
+**Install** in place of **Update**.
+
+**Choose a file from this PC…** sends a NOVA ELF of yours instead (one you
+built or trust: there is no checksum the app knows, so it is sent as it is; a
+file that is not an ELF is refused).
+
+#### Free space and notices on the TV
+
+Two switches on the page, for each console. What you choose before connecting goes
+with NOVA; with a NOVA that already runs, the page says that the console has to
+restart and shows the three steps until NOVA runs with it.
+
+**Show the free space of the disks** shows the console's internal disk, the
+external one and the USB drives plugged in. It is read as the page opens, with
+**Check again**, and every 5 seconds while it is on the screen; the numbers change
+in place, and a USB drive's line comes and goes with the drive. A number is never
+older than 15 seconds: after that a disk that cannot be read says so.
+
+On a PS4, a note stands beside the internal disk's number:
+
+- The PS4's storage screen does not count the files in /data, so it may show more
+  free space.
+- In Portuguese: O ecrã de armazenamento da PS4 não conta os ficheiros em /data,
+  por isso pode mostrar mais espaço livre.
+
+**Tell me on the console's screen…** shows a short notice on the TV when a
+transfer or an install made by this app ends. It is off until you turn it on,
+for each console. The notice is always one of the same sentences, with no name
+of a game, a file, an account or a console, but whoever sees the TV, a recording
+or a broadcast sees it. **Send a test notice** tries it; the app knows that it
+was sent, not that it was seen.
+
+The notices need a permission of their own. A PC paired without it pairs again: the
+page's button is then **Pair**, the app explains it before, and the pairing you have
+goes on working if you change your mind. A NOVA that is already running shows the new
+code on the console's screen (NOVA v0.1.0-dev.3 or newer). An older one cannot:
+restart the console, run the jailbreak, then press **Connect NOVA**.
+
+Under them, the page says in plain words what NOVA lets this PC do, with the
+technical names under **Details**; shows NOVA's own log when you open it; and, apart
+from the rest, ends the pairing: **Forget this PC** drops only this PC's, and
+**Remove NOVA…** asks first and disconnects every device paired with that NOVA, the
+TV too. It works over FTP, with no NOVA answering.
+
+Both are off in NOVA itself until its settings file turns them on, and an older
+NOVA has neither; the page says which it is. Both have been tried on one PS4
+(nexHEN 1.10 build 75, OrbisLink v1.4.5-dev.173, NOVA v0.1.0-dev.2); not on a PS5.
+"Install finished." and the free space after a file is deleted have not been seen
+there yet.
 
 ### Sending a registration to a TV
 
@@ -485,9 +573,11 @@ Every upload and install is followed here, never in the Files tab: sending
 opens this tab, and the file list keeps showing the console's folders (a file
 still arriving is listed with "arriving…").
 
-When Remote Package Installer stops answering, the queue pauses and shows
-*Waiting for Remote Package Installer*: it checks every few seconds and goes
-on by itself when the installer is back (**Try now** forces it).
+When the console's installer stops answering, the queue pauses, says how to
+turn one on for the jailbreak that runs (or for each, when it is not known
+which), and checks every few seconds: it goes on by itself when the installer
+is back (**Try now** forces it). In a low window the lines are behind **How to
+turn it on**.
 
 A converted PS1/PS2 game shows as **one** card with a bar for each step
 asked for — Convert (or Pack), Send, Install; only Convert for *Convert
@@ -560,16 +650,18 @@ is done once Prospero Manager says the console has queued the install; a
 refusal comes back with the console's code.
 
 When the console's installer does not answer, an install is not lost: it
-waits in the queue — the bar at the top and the card say what to do — and
+waits in the queue — the bar at the top says what to do — and
 goes on by itself once the installer answers. As the queue starts waiting, a
-window says it in steps, for the console in use:
+window says it in steps, for the console in use and the jailbreak it runs
+(each one's way when it is not known which):
 
 - **PS4**: open **Remote Package Installer** on the console and keep it in
   the foreground while installs are sent (in the background it does not
-  answer).
+  answer); with nexHEN, its package server on.
 - **PS5**: **in Payloads, press ▶ on Prospero Manager**, or turn on etaHEN's
-  DPI v2; the window has **Open Payloads**, and tells how to have it every
-  time (its switch in Payloads: it then starts with each jailbreak).
+  DPI v2 or nexHEN's package server; the window has **Open Payloads**, and
+  tells how to have it every time (its switch in Payloads: it then starts
+  with each jailbreak).
 
 Using FTP while it does not answer (the Files tab, a drop on *Send over
 FTP*) opens the same kind of window. On a PS4: GoldHEN has to be loaded again
@@ -599,7 +691,7 @@ The console's files. Needs FTP.
 | One click on a file, or ⋮, or right click | The file's menu. |
 | ○ at the left of a row (or Ctrl+click; Shift+click from the last one picked) | Picks it; while some are picked, a click on a row picks it too, and a bar at the bottom (in place of the new-folder row) says how many, with ☑ all / none, **Download to the desktop**, **Move to…**, **Copy to…**, **Delete on the console**, ⋮ (**Download to…**, **Permissions…**) and ✕. |
 | The keyboard (on the list) | ↑ ↓ move along the rows (a ring shows which), Enter opens a folder or a file's menu, Backspace goes up, Space picks the row, Ctrl+A picks them all, Delete deletes (what is picked, or the row), F2 renames, Ctrl+C copies the path, Ctrl+F goes to the filter (↓ comes back to the list), F5 lists again, Esc lets go of the picks and then of the filter. |
-| 🗑 | Deletes on the console, after asking: a folder with everything inside it (what is inside first, then the folder). The row says *deleting…* until it is gone. |
+| 🗑 | Deletes on the console, after asking: a folder with everything inside it (what is inside first, then the folder). A link to another folder goes as a link: what it leads to (games on a USB drive, say) stays. At a mounted folder (ShadowMountPlus's, a USB drive's), or when the console does not say what a folder is, it stops and says so, and nothing in that folder is touched; the message begins with whether anything else in the folder being deleted was already gone. It also stops at a folder with something in it when its path has the words *not empty* or *not a directory*, which are the console's own answers: rename that folder first. When the console's answer may be about another path (that of a folder reached through a link), or is in no form the app knows, it stops too, *for safety*: open the folder by its real path and delete it there. The log keeps the form of that answer, with no path, name or number, to add it to the ones the app knows. The row says *deleting…* until it is gone. |
 | The line under the list | How many folders and files the folder has and their size; the free space of its disk when the console's FTP says it (GoldHEN's and etaHEN's do not). |
 | A file arriving | Listed as soon as its upload starts, with its percentage (*waiting* while it is in line). |
 | Drag a row onto a folder row | Moves it there. |
@@ -636,11 +728,19 @@ Windows line ends keeps them. **Save on the console** sends it back in place
 and checks its size; with changes not saved, Esc or a click outside does not
 close it — **Cancel** does.
 
-**Permissions…** shows the current ones (`-rw-r--r--`) and takes three
-digits (755, 777, 644 with one click), for one item or every one picked; for
-folders, **Also everything inside the folders** goes through them too. It is
-sent as `SITE CHMOD`: a server that does not take it changes nothing, and the
-app says so with the console's answer.
+**Permissions…** shows the current ones (`-rw-r--r--`) and takes three digits
+(755, 777, 644 with one click), for one item or every one picked; for folders,
+**Also everything inside the folders** goes through them too, but not through
+links: what they lead to keeps its permissions. That is certain only for a link
+to a folder with something in it: ftpsrv lists a link to a file, or to an empty
+folder, as an ordinary file or folder, and the app does not ask about those, so
+what such a link leads to may get the new permissions too. A mounted folder in
+there with something in it, or one the console does not say what it is (or
+whose path has the words *not empty* or *not a directory*, or that it answers
+about by another path), stops it before anything is changed. Moving a folder to
+another drive stops at the same ones, before copying. It is sent as
+`SITE CHMOD`: a server that does not take it changes nothing, and the app says
+so with the console's answer.
 
 The FTP connection is kept open between operations (one login for a whole
 folder's worth of work, dropped after 20 s of quiet), and when the console's
@@ -878,7 +978,9 @@ update and the game go from the console through Remote Package Installer
 version it was installed with. Both ask first, have their card in the Queue
 tab, and the list is read again after; a card that failed (Remote Package
 Installer not open, say) has ↻ to try again once it is — as do a game put on
-the home screen and a payload run from the library. A PS5's installer (etaHEN's DPI) has
+the home screen and a payload run from the library. With nexHEN it works while
+the Remote Package Installer's API answers too; if not, the card says to open it.
+A PS5's installer (etaHEN's DPI) has
 no such call: there, the console's own menu uninstalls. How much room the
 console's drives have left is not shown: its FTP does not say.
 
@@ -1308,6 +1410,10 @@ The apps of every store turned on, shown together:
 | **PKG-Zone** (built in) | PS4 homebrew packages, some for the PS5 too: the store the PS4's Homebrew Store reads | The MD5 the store gives for its database (`api.php?db_check_hash=true`), and a package's MD5 when the store has one; nothing signs them | A package, downloaded to this PC and installed through the queue on the console in use |
 | A store the user adds | Any Homebrew Store laid out as PKG-Zone's (`store.db`, `api.php`, the packages' addresses) | The same | The same |
 
+When no installer answers on the console in use, a line over the apps says so and
+how to turn one on, for its jailbreak or for each when it is not known which;
+packages can still be sent, and wait in the queue.
+
 An app in more than one store is one card with each store's name below it as
 a tag; installing it asks which store to take it from (only those whose copy
 goes on the console in use). When a store does not answer, the copy of it
@@ -1337,11 +1443,11 @@ no store counted comes after the counted ones, by name.
 | Sliders (header) · **Stores** | Every store: its name, address, kind and how many apps it has, why it could not be read; a switch shows or leaves out its apps; the user's own have 🗑. **Mirror…** on prosperostore.net's row: a mirror of the catalog of the user's own, tried before the built-in addresses, prosperostore.net and homebrew.page, where it was before (**Built-in addresses** goes back to those alone); whatever it serves is checked against the catalog's signature as always, so a mirror cannot change the apps. **Add a store**: an address (and a name, else its host) is looked at first — a Homebrew Store is added with its apps; a copy of prosperostore.net's catalog becomes its mirror; anything else is said so. |
 | A card | Icon, name, and beside it **PS4** (blue) / **PS5** (white): the consoles what its stores hand out runs on (prosperostore.net's folders: the PS5; a package: where its store says, the PS5 only when the PS5 build is that same package); author, version, size, how many times it was downloaded (⤓ 2.7M; the exact number in its tooltip), **Installed** / **Update** / **Coming soon**, or why it does not go on this console (**For the PS5**, **For the PS4**); the stores it is in, as tags. A click opens it. |
 | The app's window | What it is (description), version, size, title ID, the consoles it is for (**PS4** / **PS5**) and how many times it was downloaded, date, licence; **In the stores**: each store's copy — an app folder or a package, its version and size, the PS4 firmware it needs, and why it does not go on this console when it does not (a PS4 package the store does not say runs on the PS5; a PS5 build of its own that the store does not hand out at the package's address); for the catalog's, **On the console**: whether it stays in the app sandbox, uses the network, starts helper payloads (as the catalog's scan found), **What's new**, and links to its source code, catalog page and release. |
-| **Install on <console>** · **Update on <console>** · **Install again** | From the store picked (asked when more than one can). An **app folder**: downloads the app's ZIP, checks it against the catalog's SHA-256 (a mismatch is not installed), copies its folder to a staging folder on the PS5 (`/data/orbislink/staging`), sets everything in it to 777 (the console starts an app only then: CE-107750-0 otherwise; a server that cannot is said so), then moves it to `/data/homebrew/<TITLE ID>`. An update keeps the copy it replaces in `/data/orbislink/previous/<TITLE ID>-replaced` until the next one, and what the user put in the app's folder — games, saves, settings: what the new archive does not have — moves on into the new folder, as copying the new version over the old one would keep it. What cannot be moved is named, and stays in a numbered copy (`/data/orbislink/previous/<TITLE ID>-1`) that no update deletes. An update cut halfway leaves its copy in `<TITLE ID>-moving-1`, and the next install goes on with it. ShadowMountPlus puts it on the home screen: at once when its API lets the network in, else at its next scan (every 15 seconds). A **package**: downloaded to the store's folder of this PC ("Name_TITLEID_v1.00.pkg"; a download that breaks goes on from where it stopped), checked against the store's MD5 when it has one and to be a package at all, then queued to install on the console in use like any other package; one already downloaded whole is used again. |
+| **Install on <console>** · **Update on <console>** · **Install again** | From the store picked (asked when more than one can). An **app folder**: downloads the app's ZIP, checks it against the catalog's SHA-256 (a mismatch is not installed), copies its folder to a staging folder of its own on the PS5 (in `/data/orbislink/staging`), sets everything in it to 777 (the console starts an app only then: CE-107750-0 otherwise; a server that cannot is said so), then moves it to `/data/homebrew/<TITLE ID>`. An update asks first whether the app is closed on the console, and replaces nothing when a file of the app's folder changed while the new version was going up. It keeps the copy it replaces in `/data/orbislink/previous/<TITLE ID>-<n>` and deletes none: the message at the end names every one there, to be deleted in **Settings → Storage**. What the user put in the app's folder — games, saves, settings: what the new archive does not have — moves on into the new folder, as copying the new version over the old one would keep it; never onto a file that is there already, and what could not move is named, with where it is. An update cut halfway leaves the copy as `<TITLE ID>-moving-<n>`, and the next install of that app goes on with it. ShadowMountPlus puts it on the home screen: at once when its API lets the network in, else at its next scan (every 15 seconds). A **package**: downloaded to the store's folder of this PC ("Name_TITLEID_v1.00.pkg"; a download that breaks goes on from where it stopped), checked against the store's MD5 when it has one and to be a package at all, then queued to install on the console in use like any other package; one already downloaded whole is used again. |
 | After an install | ShadowMountPlus is asked to look at once (its API). When its API does not answer this PC, nothing is started on its own: the window offers **Start ShadowMountPlus again**, which sends its file on the console (etaHEN's payloads or plugins, the autoloader, PLDMGR) to the ELF loader (9021). With no copy on the console the button becomes **Download and start**, after saying where from: the payload library's entry, downloaded only when it is pinned with a SHA-256 and checked against it. A new ShadowMountPlus asks the one running to stop and scans everything at once. |
-| **Install** / **Update** on an app that shares its title ID with another of the catalog (a few do) | Asked first when an app with that ID is installed: the console keeps only one of them, and both use the same saved data. |
+| **Install** / **Update** on an app that shares its title ID with another of the catalog (a few do) | Asked first when an app with that ID is installed: the console keeps only one of them, and both use the same saved data. The same question also asks to close the app on the console first, as any update of an app folder does. |
 | **Not on the home screen?** (an installed app folder) | Reads ShadowMountPlus's log on the PS5 (`/data/shadowmount/debug.log`, over FTP) and says what it did with the app: registered it, saw it while it was still changing, could not read its `param.json`, had it refused by the console (with the code), gave up after failed tries, kept another copy with the same title ID, or never saw it (not running, or no log); the log lines about it are shown. It also asks ShadowMountPlus to look again, retrying what it gave up on — when its API lets the network in. Every install asks the same. |
-| **Remove** (an app folder) | Asks ShadowMountPlus to uninstall it (when its API lets the network in), then deletes its folder. Its saves stay. Without the API, its icon goes when ShadowMountPlus removes missing games, or by deleting it on the console. A package's app is uninstalled from the library (Installed on the console). |
+| **Remove** (an app folder) | Asks ShadowMountPlus to uninstall it (when its API lets the network in), then moves its folder to `/data/orbislink/removed/<TITLE ID>-<n>`: nothing in it is deleted, as it may have files of the user's; **Settings → Storage** lists it. Without the API, its icon goes when ShadowMountPlus removes missing games, or by deleting it on the console. A package's app is uninstalled from the library (Installed on the console). |
 | Installed, updates | App folders: those in `/data/homebrew` of the PS5. Packages: what the console has in `/user/app`, its version from the system's copy of its `param.sfo`; a store's newer version is an **Update**. |
 | Progress | On the card, at the foot of the app's window and as a card in the Queue tab: the stage (downloading, copying to the PS5, putting it in place), the percentage, the speed over the last seconds, how much of how much and the time left. The copy counts the app's files as they reach the PS5. A package's card says **Downloading**, then **In the queue**; the queue's own card follows its install. |
 | **Cancel** | Stops an install or a download under way, mid-file too; nothing in place changes. |
@@ -1382,7 +1488,7 @@ the autoloader's.
 | Switch (each file) | Whether it starts by itself, as the table above says. |
 | ▶ | Runs that payload now: fetched from the console and sent to its loader port. |
 | ⬇ · ✎ · 🗑 | Downloads it to this PC's downloads folder · renames it (its auto-start follows: the marker, its line in `autoload.txt` or `plugins.ini`) · deletes it, with its auto-start, after asking. |
-| **Settings files** · **Edit** | `/data/GoldHEN/plugins.ini` (PS4); `/data/etaHEN/config.ini`, `/data/ps5_autoloader/autoload.txt`, `/data/pldmgr/autoload.txt` and `/data/pldmgr/pldmgr_config.txt` (PS5), opened as text; **Save on the console** writes it back (a file not there yet is made). |
+| **Settings files** · **Edit** | `/data/GoldHEN/plugins.ini` (PS4); `/data/etaHEN/config.ini`, `/data/ps5_autoloader/autoload.txt`, `/data/pldmgr/autoload.txt` and `/data/pldmgr/pldmgr_config.txt` (PS5), opened as text (one that cannot be read is not opened, and says why); **Save on the console** writes it back (a file not there yet is made). |
 | **What the console answered** | What a payload sent prints, as the PS5's ELF loader passes it back (GoldHEN's BinLoader says nothing); **Clear** empties it. |
 | **Order and waits…** (the autoloader, PLDMGR) | The autoload list as steps: ↑ ↓ change the order, *wait … ms* is the pause before that one (`!<ms>` in the file; 1000 is one second), ✕ takes it out of the list, **Add a file from the folder** puts one at the end. **Save on the console** writes the list back; comment lines in it stay at the top. |
 
@@ -1472,12 +1578,13 @@ does not download or link to them.
 
 | Section | Holds |
 |---|---|
-| Consoles | Saved consoles: name, IP, type; add / remove; **Use** makes one the console in use — also during a Remote Play session, which stays on its own console (that one is locked until the session ends). **Edit → Provider**: which console provider installs go through — **Automatic** (the default: the first one on the console that offers it, then the next, then FTP and installing by hand) or one only (NOVA Bridge, GoldHEN · Remote Package Installer, nexHEN, etaHEN, Prospero Manager, or FTP and install by hand), with the versions it was checked at. Kept per console and used at once, without restarting; an install under way keeps its provider. Under them, **Status of the console in use**: what its services already said (the providers found, what each offers and the versions checked, Remote Play, firmware, running title, FTP server and jailbreak from its greeting, free space where the server gives it, the installer and the provider installs go through, Titan Core), each unknown one with its reason. Read-only. **Health and safety** below it: *Check its settings* reads nexHEN's config.ini over FTP (never changing it) and lists the services it leaves open on the network, warning when the web, shell, debug or Discord RPC server is on; *Save a report to share* writes the diagnostics with addresses, MAC addresses, ids and names taken out. |
+| Consoles | Saved consoles: name, IP, type; add / remove; **Use** makes one the console in use — also during a Remote Play session, which stays on its own console (that one is locked until the session ends). **Edit → Provider**: which console provider installs go through — **Automatic** (the default: the first one on the console that offers it, then the next, then FTP and installing by hand) or one only (NOVA Bridge, GoldHEN · Remote Package Installer, nexHEN, etaHEN, Prospero Manager, or FTP and install by hand), with the versions it was checked at. Kept per console and used at once, without restarting; an install under way keeps its provider. Under them, **Status of the console in use**: what its services already said (the providers found, what each offers and the versions checked, Remote Play, firmware, running title, FTP server, jailbreak from what answers or, failing that, its folder in `/data`, free space where the server gives it, the installer and the provider installs go through, Titan Core), each unknown one with its reason. Read-only. **Health and safety** below it: *Check its settings* reads nexHEN's config.ini over FTP (never changing it) and lists the services it leaves open on the network, warning when the web, shell, debug or Discord RPC server is on; *Save a report to share* writes the diagnostics with addresses, MAC addresses, ids and names taken out. |
 | Account IDs (PSID) | PSN accounts for Remote Play: name, Account ID and its own **Remote Play PIN** (optional: 4 digits, the account's passcode, sent when the console asks for it; 8 digits, the pairing PIN, filled in when the account registers — the console shows a new one each time). Each row says which consoles the account is registered on. Editing one account's PIN never changes another's. |
 | Console in use | Which console; FTP port, user, upload folder, connections, advanced mode (protected system folders); installer port and install options (and the automatic backup of the saves, see Save vault); local HTTP server. While the address is typed the console is checked; when FTP answers on another port than the typed one, a line says which, with **Use port N**. **Phone page**: a web page on its own port (8800) for a phone on the same network, off until turned on; it shows the address and a pairing code the phone enters once, then the queue live (cancel, pause, retry) and files or folders sent from the phone, which land in a folder of this PC and are then installed or sent over FTP. **New code**, **Disconnect devices**, the folder and the largest file allowed. Nothing else can be done from the phone: no settings, payloads or deleting on the console. |
 | Remote Play | Resolution, frame rate, bitrate, hardware decoding, rumble, DualSense adaptive triggers and PS5 haptics as rumble (a PS5 only), touchpad from the mouse, full screen on connect, the folder for screenshots and recordings. |
 | Personalisation | **Theme**: dark, glass, light, Orbit · Graphite, Orbit · Indigo or custom, each with a small picture of itself — the same choice as at the foot of the navigation. Under Orbit the scene is the background (how it moves is **Motion**, under General; see [Orbit](#orbit)), so **Background** is not shown. **Background**: the room the app comes with, or a **picture** of one's own (**Choose…**; ↺ goes back to the room). The app keeps a copy of it, shown out of focus behind the glass (**Blur**, 0–100%). **Colours from the picture**: the background, the panes, the accent, the champagne and the jailbreak colour are taken from the picture, in the light or dark of the theme in use; off, the picture stays with the theme's own colours. Colours changed by hand go on top either way. **Water light**: light moves slowly over the background, as through water — only behind the glass; it rests while Remote Play streams and while the window is in the background. Then the app's colours, on top of the theme picked at the foot of the navigation: accent, jailbreak (GoldHEN gold), available, checking, error, window background, panels, text. A click on a colour opens a picker (square, hue strip, hex code, suggestions); ↺ puts the theme's colour back. **Saved looks**: give the theme and colours in use a name to keep them; **Apply** brings one back (it is then the one ✨ in the navigation brings), 🗑 deletes it. Changes show at once. |
 | General | Language, theme, updates (channel: stable or testing), **Tips** (the OrbisLink TV banner on the Consoles page, on by default; applies at once), advanced options. |
+| Storage | What OrbisLink left on the drives of the console in use, read over FTP when the section opens: staging folders of transfers that stopped, copies given to an installer that does not say when it is done, and the earlier or removed copies of homebrew apps. Each says whose it is (this PC, another installation, an earlier version), its size and its date, and all of them together. Nothing goes by itself: **Delete…** takes one at a time, after asking, and deletes nothing this PC is at work on nor anything whose size changed since it was listed. Left out: files a stopped save or settings change left beside the original. |
 
 Under the sections, **Update check** looks for a new version now, and
 **About OrbisLink** opens the About section in the same window: the app's

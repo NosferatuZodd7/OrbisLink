@@ -51,7 +51,7 @@ GlassDialog {
         onGiven = null
     }
 
-    contentItem: ColumnLayout {
+    contentItem: GlassDialog.Body {
         spacing: Theme.space3
         Text {
             Layout.fillWidth: true

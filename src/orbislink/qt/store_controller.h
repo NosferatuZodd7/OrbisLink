@@ -145,7 +145,9 @@ public:
 	// (replacing the one there, which is kept aside); a package is
 	// downloaded to this PC, checked against its MD5 when the store has
 	// one, and queued to install on the console in use.
-	Q_INVOKABLE void install(const QString &titleId, const QString &storeUrl = QString());
+	// Not `confirmed`, one over an app folder that is there is asked first
+	// (replaceAsked or updateAsked, never both).
+	Q_INVOKABLE void install(const QString &titleId, const QString &storeUrl = QString(), bool confirmed = false);
 	// Takes the app away from the PS5 (its saves stay). Does nothing unless
 	// `confirmed`: the window asks first (ConfirmDialog).
 	Q_INVOKABLE void uninstall(const QString &titleId, bool confirmed);
@@ -176,7 +178,7 @@ public:
 	Q_INVOKABLE void setLocalFolder(const QUrl &folder);
 	Q_INVOKABLE QUrl localFolderUrl() const;
 	// `path`: a path of this PC, or a file: URL.
-	// Not `confirmed`, one that may replace another app is asked first (replaceAsked).
+	// `confirmed`: as in install().
 	Q_INVOKABLE void installLocal(const QString &path, bool confirmed = false);
 
 signals:
@@ -193,8 +195,11 @@ signals:
 	void countsChanged();
 	// The outcome of an install or a removal, for a notice.
 	void finished(const QString &message, bool error);
-	// This archive's app shares its title ID with another of the catalog, and one
-	// of them is installed: { titleId, name, installedAs, path }.
+	// An app folder is about to take the place of one: { titleId, name,
+	// installedAs, and store or path }, to install with `confirmed`.
+	void updateAsked(const QVariantMap &app);
+	// The same, or a package (`format` "pkg"), when the app shares its title ID
+	// with another of the catalog: the one installed may be the other.
 	void replaceAsked(const QVariantMap &app);
 	// Whether the store asked for was added, and what was found there.
 	void storeAdded(bool ok, const QString &message);

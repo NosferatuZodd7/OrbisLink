@@ -1,1 +1,0 @@
-cover: StyledButton "Play" at 749.0,346.0 99.0x44.0 is covered by Plate at 512.0,92.0 360.0x364.0

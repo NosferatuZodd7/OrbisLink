@@ -52,6 +52,9 @@ class SavesController : public QObject
 	Q_PROPERTY(bool online READ online NOTIFY consolesChanged)
 	// That console's users: [{ user, name, psidFolder, linked, accountLabel }].
 	Q_PROPERTY(QVariantList users READ users NOTIFY savesChanged)
+	// A file of a save missing on that console, which another device left aside,
+	// and whether to put it back is still to be asked: { path, name, size, date }.
+	Q_PROPERTY(QVariantMap aside READ aside NOTIFY savesChanged)
 	// The console saves are about to be sent to, as read for it:
 	// { address, name, type, ready, ok, error, users: [as above] }.
 	Q_PROPERTY(QVariantMap target READ target NOTIFY targetChanged)
@@ -99,6 +102,7 @@ public:
 	QString sourceName() const;
 	bool online() const;
 	QVariantList users() const { return users_; }
+	QVariantMap aside() const;
 	QVariantMap target() const { return target_; }
 	QVariantList resignConsoles() const;
 	QVariantMap resignHelper();
@@ -131,6 +135,9 @@ public:
 	Q_INVOKABLE void send(const QStringList &keys, const QString &address);
 	// Reads the users of the console at `address` into `target`.
 	Q_INVOKABLE void inspectTarget(const QString &address);
+	// `aside` was asked about: not again while the app runs.
+	Q_INVOKABLE void asideAsked(const QString &path);
+	Q_INVOKABLE void putBack(const QString &path);
 	Q_INVOKABLE void removeFromVault(const QStringList &keys);
 	// Console user folder → Account ID (base64) kept in the app.
 	Q_INVOKABLE void linkAccount(const QString &user, const QString &accountId);
@@ -270,6 +277,8 @@ private:
 	QVariantList saves_;
 	QVariantList users_;
 	QVariantMap target_;
+	std::vector<SaveAside> asides_;
+	QStringList asidesAsked_;
 	std::vector<SaveInfo> current_;
 	mutable std::mutex mutex_;
 	bool busy_ = false;

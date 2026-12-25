@@ -89,17 +89,21 @@ Rectangle {
             font: Theme.typeBody
             lineHeightMode: Text.FixedHeight
             lineHeight: Theme.lineBody
-            wrapMode: Text.WordWrap
+            // Anywhere, when one word is longer than the line (a console's own words).
+            wrapMode: Text.Wrap
         }
         // Beside the sentence, or on a line of its own under it.
         RowLayout {
             id: actionRow
             Layout.row: banner.stacked ? 1 : 0
-            Layout.column: banner.stacked ? 1 : 2
+            // Under the sentence; from the icon's edge when wider than it.
+            readonly property bool wide: banner.stacked && implicitWidth > banner.textRoom
+            Layout.column: wide ? 0 : banner.stacked ? 1 : 2
+            Layout.columnSpan: wide ? 2 : 1
             Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
             // A layout in a layout fills by default: the sentence takes the room.
             Layout.fillWidth: false
-            Layout.maximumWidth: banner.textRoom
+            Layout.maximumWidth: banner.textRoom + (wide ? Theme.iconControl + Theme.space3 : 0)
             spacing: Theme.space2
         }
         StyledToolButton {

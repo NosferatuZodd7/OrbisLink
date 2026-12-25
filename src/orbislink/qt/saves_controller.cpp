@@ -685,14 +685,23 @@ void SavesController::run(const QString &what, Job job, bool quiet)
 		{
 			list = vault.vaultSaves();
 		}
+		// Told, as it changed something on the console.
+		QStringList back;
+		for(const std::string &name : vault.putBackAlone())
+			back << QString::fromStdString(name);
+		if(!back.isEmpty())
+			message += (message.isEmpty() ? QString() : QStringLiteral(" "))
+				+ tr("Back in its place on the console: %1. An earlier send had stopped half way.").arg(back.join(QStringLiteral(", ")));
 		publish(list, vault, look && scanError.empty() ? &remote : nullptr);
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
 			missingMeta_[shown.address] = vault.missingMeta();
 		}
 		const QString address = shown.address;
-		QMetaObject::invokeMethod(this, [this, message, error, reachable, address]() {
+		const std::vector<SaveAside> asides = vault.asides();
+		QMetaObject::invokeMethod(this, [this, message, error, reachable, address, asides]() {
 			busy_ = false;
+			asides_ = asides;
 			resigning_ = false;
 			preparing_ = false;
 			scanned_ = scanned_ || reachable;
@@ -917,6 +926,34 @@ QString SavesController::sendSaves(SaveRemote &here, SaveVault &vault, const std
 		}
 		return message;
 	}
+}
+
+QVariantMap SavesController::aside() const
+{
+	for(const SaveAside &file : asides_)
+		if(const QString path = QString::fromStdString(file.path); !asidesAsked_.contains(path))
+			return { { QStringLiteral("path"), path }, { QStringLiteral("name"), QString::fromStdString(file.name) },
+				{ QStringLiteral("size"), sizeText(file.size) },
+				{ QStringLiteral("date"), QString::fromStdString(file.modified) } };
+	return {};
+}
+
+void SavesController::asideAsked(const QString &path)
+{
+	asidesAsked_ << path;
+}
+
+void SavesController::putBack(const QString &path)
+{
+	const QString name = path.mid(path.lastIndexOf(QLatin1Char('/')) + 1);
+	run(tr("Putting the save's file back…"), [path, name](SaveRemote &remote, SaveVault &vault, std::vector<SaveInfo> &,
+											bool *error) -> QString {
+		std::string why;
+		if(vault.putBack(remote, path.toStdString(), &why))
+			return tr("The save's file is back in its place on the console.");
+		*error = true;
+		return tr("%1 could not be put back: %2").arg(name, translateMessage(why));
+	});
 }
 
 void SavesController::inspectTarget(const QString &address)

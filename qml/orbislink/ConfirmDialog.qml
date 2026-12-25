@@ -26,24 +26,28 @@ GlassDialog {
     property string checkText: ""
     // Off while the caller cannot act yet (a job under way): it stays open.
     property bool confirmEnabled: true
+    // The other of two answers, in the place of Cancel (the corner and Esc still cancel); "" for none.
+    property string otherText: ""
     // Whatever the caller wants back when it is confirmed.
     property var payload: undefined
     // Where the keyboard goes back to once it closes: what had it when it
     // opened, unless the caller names the control (a menu's button).
     property Item opener: null
+    readonly property Item firstButton: otherText.length > 0 ? otherButton : cancelButton
 
     signal confirmed(var payload)
+    signal otherChosen(var payload)
 
     title: heading
     onAboutToShow: {
         if (!opener && parent && parent.Window.window)
             opener = parent.Window.window.activeFocusItem
         consent.checked = false
-        // Cancel has the keys from the start, while the dialog fades in.
-        cancelButton.forceActiveFocus(Qt.TabFocusReason)
+        // The first button has the keys from the start, while the dialog fades in.
+        firstButton.forceActiveFocus(Qt.TabFocusReason)
     }
-    // Again once it is in: a reason a keyboard gives, so the ring shows on Cancel.
-    onOpened: cancelButton.forceActiveFocus(Qt.TabFocusReason)
+    // Again once it is in: a reason a keyboard gives, so the ring shows.
+    onOpened: firstButton.forceActiveFocus(Qt.TabFocusReason)
     onClosed: {
         const back = opener
         opener = null
@@ -56,7 +60,7 @@ GlassDialog {
             })
     }
 
-    contentItem: ColumnLayout {
+    contentItem: GlassDialog.Body {
         spacing: Theme.space3
         Text {
             Layout.fillWidth: true
@@ -96,13 +100,14 @@ GlassDialog {
             visible: dialog.checkText.length > 0
             text: dialog.checkText
             KeyNavigation.tab: confirmButton
-            KeyNavigation.backtab: cancelButton
+            KeyNavigation.backtab: dialog.firstButton
         }
     }
     footer: GlassDialog.Footer {
         StyledButton {
             id: cancelButton
             objectName: "confirmCancel"
+            visible: dialog.otherText.length === 0
             text: qsTr("Cancel")
             KeyNavigation.tab: consent.visible ? consent : confirmButton
             Keys.onReturnPressed: clicked()
@@ -110,15 +115,30 @@ GlassDialog {
             onClicked: dialog.close()
         }
         StyledButton {
+            id: otherButton
+            objectName: "confirmOther"
+            visible: dialog.otherText.length > 0
+            text: dialog.otherText
+            KeyNavigation.tab: consent.visible ? consent : confirmButton
+            KeyNavigation.backtab: confirmButton
+            Keys.onReturnPressed: clicked()
+            Keys.onEnterPressed: clicked()
+            onClicked: {
+                const value = dialog.payload
+                dialog.close()
+                dialog.otherChosen(value)
+            }
+        }
+        StyledButton {
             id: confirmButton
             objectName: "confirmAccept"
             text: dialog.confirmText
             iconName: dialog.confirmIcon
-            danger: true
-            solid: true
+            danger: dialog.otherText.length === 0 // of two answers, neither is the dangerous one
+            solid: danger
             enabled: dialog.confirmEnabled && (dialog.checkText.length === 0 || consent.checked)
-            KeyNavigation.tab: cancelButton
-            KeyNavigation.backtab: consent.visible ? consent : cancelButton
+            KeyNavigation.tab: dialog.firstButton
+            KeyNavigation.backtab: consent.visible ? consent : dialog.firstButton
             Keys.onReturnPressed: clicked()
             Keys.onEnterPressed: clicked()
             onClicked: {

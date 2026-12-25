@@ -110,9 +110,6 @@ void ShadowMountController::consoleChanged()
 	jobKnown_ = false;
 	follow_ = smp::Follow();
 	checking_ = false;
-	leftovers_.clear();
-	leftoversLooked_ = false;
-	emit leftoversChanged();
 	timer_.stop();
 	version_.clear();
 	port_ = selftestPort_ != 0 ? selftestPort_ : smp::kDefaultPort;
@@ -829,69 +826,6 @@ void ShadowMountController::upload(const QVariantList &urls, const QString &dest
 	app_->addPaths(paths, 1, destination);
 	setMessage(tr("%n item(s) queued for %1 in the transfers panel. ShadowMountPlus is asked to scan once they "
 				  "are there.", "", static_cast<int>(paths.size())).arg(destination), false);
-}
-
-// ── pieces of images left in staging
-
-void ShadowMountController::findLeftovers()
-{
-	leftoverWork({});
-}
-
-void ShadowMountController::removeLeftovers(bool confirmed)
-{
-	if(!confirmed)
-		return;
-	QStringList paths;
-	for(const QVariant &entry : leftovers_)
-		paths << entry.toMap().value(QStringLiteral("path")).toString();
-	leftoverWork(paths);
-}
-
-void ShadowMountController::leftoverWork(const QStringList &remove)
-{
-	FtpClient::Config config = app_->ftpClientConfig();
-	if(selftestFtpPort_ != 0)
-	{
-		config.host = "127.0.0.1";
-		config.port = selftestFtpPort_;
-	}
-	else if(!app_->canUseFtp())
-		return;
-	if(busy_)
-		return;
-	std::vector<std::string> folders;
-	for(const smp::Destination &destination : destinations_)
-		folders.push_back(destination.path);
-	setBusy(true);
-	std::thread([this, life = lifeline_, config, owners = app_->queueTaskIds(), folders,
-					remove, generation = generation_]() {
-		FtpClient ftp(config);
-		int removed = 0;
-		QString failed;
-		for(const QString &path : remove)
-		{
-			const FtpResult result = removeLeftoverImageStaging(ftp, path.toStdString(), owners);
-			if(result.ok)
-				++removed;
-			else if(failed.isEmpty())
-				failed = tr("%1 could not be deleted: %2").arg(path, translateMessage(result.message));
-		}
-		QVariantList found;
-		for(const FtpEntry &entry : leftoverImageStaging(ftp, folders, owners))
-			found.append(QVariantMap { { QStringLiteral("path"), QString::fromStdString(entry.path) },
-				{ QStringLiteral("size"), static_cast<qint64>(entry.size) } });
-		life->post([this, found, removed, failed, asked = remove.size(), generation]() {
-			if(generation != generation_)
-				return;
-			setBusy(false);
-			leftovers_ = found;
-			leftoversLooked_ = true;
-			emit leftoversChanged();
-			if(asked > 0)
-				setMessage(failed.isEmpty() ? tr("%n leftover file(s) deleted.", "", removed) : failed, !failed.isEmpty());
-		});
-	}).detach();
 }
 
 } // namespace orbislink

@@ -664,6 +664,31 @@ ORBISLINK_TEST(a_ps2_disc_becomes_a_ps2_classic)
 	fs::remove_all(emuDir);
 }
 
+ORBISLINK_TEST(a_cue_sheet_only_names_files_of_its_own_folder)
+{
+	const auto named = [](const std::string &name) { return cueImageName("FILE \"" + name + "\" BINARY\n"); };
+	for(const char *own : { "Old Game (Europe).bin", "..And More.bin" })
+		CHECK_EQ(named(own), std::string(own));
+	// Of a path, only its last name, looked for in the folder.
+	for(const char *outside : { "tracks/game.bin", "tracks\\game.bin", "/rips/game.bin", "C:\\rips\\game.bin", "c:game.bin", "\\\\192.0.2.10\\share\\game.bin",
+			"//192.0.2.10/share/game.bin", "../game.bin", "tracks\\..\\..\\game.bin" })
+		CHECK_EQ(named(outside), std::string("game.bin"));
+	for(const char *none : { "..", "C:\\rips\\", "c:..", "rips/../.." })
+		CHECK_EQ(named(none), std::string());
+
+	const fs::path base = fs::temp_directory_path() / "orbislink-test-cue";
+	fs::remove_all(base);
+	writeFile(base / "game.bin", makeDisc("BOOT = cdrom:\\SCES_014.20;1\r\n", true));
+	const std::string cue = "FILE \"../game.bin\" BINARY\n";
+	writeFile(base / "shared/game.cue", Bytes(cue.begin(), cue.end()));
+	const DiscInfo disc = inspectDisc((base / "shared/game.cue").u8string());
+	CHECK(!disc.problem.empty());
+	CHECK(fs::u8path(disc.path).parent_path() == base / "shared");
+	fs::rename(base / "game.bin", base / "shared/game.bin");
+	CHECK_EQ(inspectDisc((base / "shared/game.cue").u8string()).problem, std::string());
+	fs::remove_all(base);
+}
+
 ORBISLINK_TEST(a_ps1_disc_becomes_a_ps1_classic)
 {
 	const fs::path emuDir = makeEmulatorBundle();

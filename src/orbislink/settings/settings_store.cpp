@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <sys/stat.h>
 #ifdef _WIN32
@@ -117,6 +118,14 @@ std::string Settings::toJson() const
 			input.set("firmware", Json::fromInt(console.firmware));
 		if(!console.provider.empty())
 			input.set("provider", Json::fromString(console.provider));
+		if(console.novaNotices)
+			input.set("nova_notices", Json::fromBool(true));
+		if(console.novaNoticesAsked)
+			input.set("nova_notices_asked", Json::fromBool(true));
+		if(console.novaDiskSpace)
+			input.set("nova_disk_space", Json::fromBool(*console.novaDiskSpace));
+		if(console.novaDiskSpaceRuns)
+			input.set("nova_disk_space_runs", Json::fromBool(true));
 		items.push(input);
 	}
 	root.set("consoles", items);
@@ -314,6 +323,7 @@ std::string Settings::toJson() const
 	root.set("update_repository", Json::fromString(updateRepository));
 	root.set("update_repository_default", Json::fromString(ORBISLINK_REPOSITORY_STRING));
 	root.set("update_channel", Json::fromString(updateChannel));
+	root.set("stable_update_told", Json::fromString(stableUpdateTold));
 	root.set("stable_channel_defaulted", Json::fromBool(true));
 	return root.dump();
 }
@@ -358,6 +368,11 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 			if(!chosen.empty() && chosen != "auto" && chosen.size() <= 32
 				&& std::all_of(chosen.begin(), chosen.end(), [](char c) { return c >= 'a' && c <= 'z'; }))
 				entry.provider = chosen;
+			entry.novaNotices = input["nova_notices"].toBool(false);
+			entry.novaNoticesAsked = input["nova_notices_asked"].toBool(false);
+			if(input["nova_disk_space"].type() == Json::Type::Bool)
+				entry.novaDiskSpace = input["nova_disk_space"].toBool(false);
+			entry.novaDiskSpaceRuns = input["nova_disk_space_runs"].toBool(false);
 			settings.consoles.push_back(entry);
 		}
 	}
@@ -633,6 +648,7 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 			hasDefault ? &savedDefault : nullptr, ORBISLINK_REPOSITORY_STRING);
 	}
 	settings.updateChannel = root["update_channel"].toString(settings.updateChannel);
+	settings.stableUpdateTold = root["stable_update_told"].toString();
 
 	if(settings.ftpMaxConnections < 1)
 		settings.ftpMaxConnections = 1;
@@ -854,7 +870,7 @@ SettingsStore::SettingsStore(std::string path) : path_(std::move(path)) {}
 
 bool SettingsStore::load(Settings *settings) const
 {
-	std::ifstream file(path_, std::ios::binary);
+	std::ifstream file(std::filesystem::u8path(path_), std::ios::binary);
 	if(!file)
 		return false;
 	std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
@@ -888,9 +904,10 @@ bool SettingsStore::save(const Settings &settings) const
 std::string SettingsStore::defaultDirectory()
 {
 #ifdef _WIN32
-	const char *appData = std::getenv("APPDATA");
+	// Every path in the app is UTF-8; the narrow variable is in the ANSI code page.
+	const wchar_t *appData = _wgetenv(L"APPDATA");
 	if(appData && *appData)
-		return joinPath(appData, "OrbisLink");
+		return joinPath(std::filesystem::path(appData).u8string(), "OrbisLink");
 	return "OrbisLink";
 #else
 	const char *xdg = std::getenv("XDG_CONFIG_HOME");
@@ -920,7 +937,7 @@ bool SettingsStore::ensureDirectory(const std::string &path)
 	if(slash != std::string::npos && slash > 0)
 		ensureDirectory(path.substr(0, slash));
 #ifdef _WIN32
-	return _mkdir(path.c_str()) == 0 || directoryExists(path);
+	return _wmkdir(std::filesystem::u8path(path).c_str()) == 0 || directoryExists(path);
 #else
 	return mkdir(path.c_str(), 0755) == 0 || directoryExists(path);
 #endif

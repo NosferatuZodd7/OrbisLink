@@ -181,10 +181,10 @@ shot 82-shadowmount-upload.png --screenshot-delay 6000 --demo-view shadowmount -
 shot 83-shadowmount-settings.png --screenshot-delay 6000 --demo-view shadowmount --shot-scene shadowmount-2
 
 # ── The settings, page by page (the README has Consoles and About), their
-# ends, and what the testing builds add to the console's status.
+# ends, and NOVA's dialogs on its page (testing builds).
 shot 84-settings-consoles-end.png --screenshot-delay 5000 --demo-settings-section 0 --shot-scene settings-end
-shot 85-nova-pair.png --screenshot-delay 6000 --demo-settings-section 0 --shot-scene nova-pair
-shot 86-nova-connect.png --screenshot-delay 6000 --demo-settings-section 0 --shot-scene nova-connect
+shot 85-nova-pair.png --screenshot-delay 6000 --demo-view nova --shot-scene nova-pair
+shot 86-nova-connect.png --screenshot-delay 6000 --demo-view nova --shot-scene nova-connect
 use_ps4
 shot 87-settings-accounts.png --screenshot-delay 3000 --demo-settings-section 1
 shot 88-settings-console.png --screenshot-delay 3000 --demo-settings-section 2
@@ -196,7 +196,7 @@ shot 93-settings-personalisation-end.png --screenshot-delay 3500 --demo-settings
 shot 94-settings-colour.png --screenshot-delay 4000 --demo-settings-section 4 --shot-scene colour
 shot 95-settings-general.png --screenshot-delay 3000 --demo-settings-section 5
 shot 96-settings-general-end.png --screenshot-delay 3500 --demo-settings-section 5 --shot-scene settings-end
-shot 97-about-end.png --screenshot-delay 3500 --demo-settings-section 6 --shot-scene settings-end
+shot 97-about-end.png --screenshot-delay 3500 --demo-settings-section 7 --shot-scene settings-end
 shot 98-console-log.png --screenshot-delay 5000 --demo-log --shot-scene klog
 # The shared components, one of each, in this theme (scripts/screenshots-components.qml).
 shot 99-components.png --screenshot-delay 3000 --shot-scene components

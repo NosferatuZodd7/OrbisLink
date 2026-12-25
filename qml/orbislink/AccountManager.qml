@@ -139,7 +139,8 @@ ColumnLayout {
                     readonly property var registeredOn: manager.registeredOn(modelData.accountId)
 
                     Rectangle {
-                        visible: row.index > 0
+                        // Not over the first row in sight (the one being edited is hidden).
+                        visible: row.index > 1 || (row.index === 1 && manager.editing !== app.accounts[0].accountId)
                         x: -Theme.cardPadding
                         width: row.width + 2 * Theme.cardPadding
                         height: Theme.hairline

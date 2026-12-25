@@ -389,4 +389,18 @@ ORBISLINK_TEST(reads_the_counters_of_the_interface_towards_an_address)
 	CHECK(!linkCountersForConsole("203.0.113.7").ok);
 }
 
+// The setting is one for every console: a PS4's 9090 is a payload loader's, and
+// a console of unknown kind may be a PS4.
+ORBISLINK_TEST(only_a_ps5_is_asked_on_9090)
+{
+	provider::ProviderTarget target;
+	target.installerPort = 9090;
+	CHECK_EQ(target.askedPort(), 12800);
+	target.ps5 = true;
+	CHECK_EQ(target.askedPort(), 9090);
+	target.ps5 = false;
+	target.installerPort = 12801;
+	CHECK_EQ(target.askedPort(), 12801);
+}
+
 TEST_MAIN()

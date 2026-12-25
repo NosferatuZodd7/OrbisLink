@@ -168,13 +168,11 @@ public:
 	// A disc anywhere on this PC (not only in the games folder): converted
 	// and, when asked, sent and installed.
 	Q_INVOKABLE void convertFile(const QString &path, bool install);
-	// The PS1/PS2 discs in dropped paths: a disc image is read as it is (with
-	// `problem` set when it is not a disc this converts), a folder is
-	// searched. Each entry: path, fileName, title, titleId, platform, problem.
-	Q_INVOKABLE QVariantList discsIn(const QStringList &paths) const;
-	// The same without holding the interface (a drive that sleeps, a network
-	// folder): discsFound brings the answer.
-	Q_INVOKABLE void findDiscs(const QStringList &paths);
+	// Looks for PS1/PS2 discs in dropped paths, off the interface thread, and
+	// answers with discsFound; a newer drop leaves the older one unanswered.
+	// `nothingElse`: with none found, nothing of the drop can be used, and it
+	// is said.
+	Q_INVOKABLE void findDiscs(const QStringList &paths, bool nothingElse);
 	// What the user chose for a PS1/PS2 game, kept by its serial and used by
 	// every conversion of it from then on: { emulator, displayMode,
 	// widescreen, pad, lines, icon, background }, all empty or false until
@@ -214,6 +212,9 @@ signals:
 	void progressChanged();
 	void assetsChanged();
 	void drivesChanged();
+	// What findDiscs found, never empty: a disc image dropped as it is (with
+	// `problem` set when it is not a disc this converts), and the discs in a
+	// folder. Each entry: path, fileName, title, titleId, platform, problem.
 	void discsFound(const QVariantList &discs);
 	void widescreenChecked(const QString &path, bool available);
 
@@ -305,6 +306,7 @@ private:
 	std::map<QString, std::shared_ptr<const fpkg::DiscInfo>> dropped_;
 	QJsonObject classicSettings_;
 	QByteArray savedUnfinished_;
+	quint64 dropRun_ = 0;
 
 	QVariantList conversions_;
 	QVariantMap progress_;

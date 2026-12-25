@@ -4,6 +4,7 @@
 // whole batch's progress on top (a ring, no knob, the percentage in mono)
 // and, under it, each job under way or waiting — its picture with the same
 // step in its corner as its row, the one under way on the selection fill.
+// Those that do not fit whole in its height are counted at its foot.
 // A click opens the panel again; once nothing is left to do, the column
 // goes. The pane it sits in draws the surface.
 import QtQuick
@@ -15,6 +16,12 @@ Item {
     // The TransferPanel whose cards it shows.
     property var panel: null
     signal openRequested()
+
+    // The jobs that fit under the ring (and its rule), and of those the ones
+    // shown: one less when the rest are counted in its place.
+    readonly property int jobs: panel ? panel.activeCount : 0
+    readonly property int room: Math.max(0, Math.floor((height - slots.y - Theme.space1) / (Theme.space10 + thumbs.spacing)))
+    readonly property int shownJobs: jobs <= room ? jobs : Math.max(0, room - 1)
 
     clip: true
 
@@ -89,16 +96,26 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Theme.space8
         }
+    }
+
+    Column {
+        id: slots
+        anchors.left: parent.left
+        anchors.right: parent.right
+        y: thumbs.y + thumbs.height + thumbs.spacing
+        spacing: thumbs.spacing
 
         Repeater {
             model: rail.panel ? rail.panel.model : 0
             delegate: Item {
                 id: slot
+                required property int index
                 required property string key
                 required property string section
                 readonly property var thumb: rail.panel && rail.panel.cardData[key] ? rail.panel.cardData[key].thumb : null
                 readonly property bool lit: section === "running"
-                visible: section !== "finished" && thumb !== null
+                // The list has the finished ones last, so the index counts jobs.
+                visible: section !== "finished" && thumb !== null && index < rail.shownJobs
                 anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
                 width: Theme.space10
                 height: Theme.space10
@@ -162,6 +179,15 @@ Item {
                 ToolTip.delay: Theme.tooltipDelay
                 ToolTip.text: slot.thumb ? slot.thumb.title + (slot.thumb.text ? "\n" + slot.thumb.text : "") : ""
             }
+        }
+        Text {
+            visible: rail.jobs > rail.shownJobs
+            anchors.horizontalCenter: parent.horizontalCenter
+            height: Theme.space10
+            verticalAlignment: Text.AlignVCenter
+            text: "+" + (rail.jobs - rail.shownJobs)
+            color: Theme.textSecondary
+            font: Theme.typeMonoSmall
         }
     }
 }

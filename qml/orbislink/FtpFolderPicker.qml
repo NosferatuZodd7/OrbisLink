@@ -198,7 +198,7 @@ GlassDialog {
                     Layout.bottomMargin: Theme.space2
                 }
                 Repeater {
-                    model: app.ftpShortcuts
+                    model: picker.visible ? app.ftpShortcuts : []
                     ItemDelegate {
                         id: shortcut
                         required property string modelData

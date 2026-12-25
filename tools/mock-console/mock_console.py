@@ -66,6 +66,13 @@ class FtpSession(threading.Thread):
     # Offers MLSD in FEAT and answers it (--ftp-mlsd), as zftpd does; the
     # consoles' usual servers only have LIST.
     mlsd = False
+    # Lists a folder of this name only after 3 s (--ftp-slow-folder).
+    slow_folder = ""
+    # Lists nothing while this file is there, 30 s at most (--ftp-hold).
+    hold = ""
+    # Refuses to list a folder of this name, as a console short of
+    # connections does (--ftp-broken-folder).
+    broken_folder = ""
     # What it says on connecting (--ftp-greeting).
     greeting = "220 GoldHEN FTP Server (mock-console)"
     # The address the console listens on (--host): data connections too.
@@ -155,7 +162,8 @@ class FtpSession(threading.Thread):
                 while b"\r\n" in buffer or b"\n" in buffer:
                     separator = b"\r\n" if b"\r\n" in buffer else b"\n"
                     raw, buffer = buffer.split(separator, 1)
-                    line = raw.decode("utf-8", "replace").strip()
+                    # As ftpsrv: only the line's end goes, a space before it is a name's.
+                    line = raw.decode("utf-8", "replace").rstrip("\r\n")
                     if not line:
                         continue
                     if not self.handle(line):
@@ -208,6 +216,15 @@ class FtpSession(threading.Thread):
             port = self.make_passive()
             self.send(f"229 Entering Extended Passive Mode (|||{port}|)")
         elif command in ("LIST", "NLST"):
+            if FtpSession.slow_folder and FtpSession.slow_folder in (argument.strip() or self.cwd).split("/"):
+                time.sleep(3)
+            for _ in range(300):
+                if not (FtpSession.hold and os.path.exists(FtpSession.hold)):
+                    break
+                time.sleep(0.1)
+            if FtpSession.broken_folder and FtpSession.broken_folder in (argument.strip() or self.cwd).split("/"):
+                self.send("425 Data connection failed")
+                return True
             self.command_list(argument, names_only=command == "NLST")
         elif command == "MLSD" and FtpSession.mlsd:
             self.command_mlsd(argument)
@@ -235,8 +252,8 @@ class FtpSession(threading.Thread):
             try:
                 os.remove(path)
                 self.send("250 File deleted")
-            except OSError:
-                self.send("550 Could not delete")
+            except OSError as error:
+                self.send(f"550 {os.strerror(error.errno)}")
         elif command == "MKD":
             try:
                 os.makedirs(self.local_path(argument), exist_ok=False)
@@ -247,8 +264,10 @@ class FtpSession(threading.Thread):
             try:
                 os.rmdir(self.local_path(argument))
                 self.send("250 Folder deleted")
-            except OSError:
-                self.send("550 Could not delete")
+            except OSError as error:
+                # ftpsrv's words: "Directory not empty" for a folder, "Not a
+                # directory" for a link, which its listing shows as a folder.
+                self.send(f"550 {os.strerror(error.errno)}")
         elif command == "RNFR":
             self.rename_from = self.local_path(argument)
             self.send("350 Please specify the new name")
@@ -289,10 +308,9 @@ class FtpSession(threading.Thread):
         return True
 
     def command_list(self, argument: str, names_only: bool) -> None:
-        target = argument.strip()
-        if target.startswith("-"):  # ignores flags like "-a"
-            target = ""
-        path = self.local_path(target or self.cwd)
+        if argument.startswith("-"):  # ignores flags like "-a"
+            argument = ""
+        path = self.local_path(argument or self.cwd)
         self.send("150 Opening data connection")
         data = self.open_data()
         if not data:
@@ -301,6 +319,8 @@ class FtpSession(threading.Thread):
             if os.path.isdir(path):
                 for name in sorted(os.listdir(path)):
                     entry = os.path.join(path, name)
+                    if not os.path.exists(entry):  # a link that leads nowhere
+                        continue
                     line = name if names_only else self.listing_line(entry, name)
                     data.sendall((line + "\r\n").encode("utf-8", "replace"))
             self.send("226 Transfer complete")
@@ -308,7 +328,7 @@ class FtpSession(threading.Thread):
             data.close()
 
     def command_mlsd(self, argument: str) -> None:
-        path = self.local_path(argument.strip() or self.cwd)
+        path = self.local_path(argument or self.cwd)
         if not os.path.isdir(path):
             self.send("550 No such folder")
             return
@@ -318,6 +338,8 @@ class FtpSession(threading.Thread):
             return
         try:
             for name in sorted(os.listdir(path)):
+                if not os.path.exists(os.path.join(path, name)):  # a link that leads nowhere
+                    continue
                 stats = os.stat(os.path.join(path, name))
                 kind = "dir" if stat.S_ISDIR(stats.st_mode) else "file"
                 stamp = time.strftime("%Y%m%d%H%M%S", time.gmtime(stats.st_mtime))
@@ -501,10 +523,11 @@ class InstallerState:
     """Simulated install tasks."""
 
     def __init__(self, download_dir: str, chunk_size: int = 256 * 1024,
-                 chunk_delay: float = 0.0) -> None:
+                 chunk_delay: float = 0.0, failing: str = "") -> None:
         self.download_dir = download_dir
         self.chunk_size = chunk_size
         self.chunk_delay = chunk_delay
+        self.failing = failing
         self.lock = threading.Lock()
         self.tasks: dict[int, dict] = {}
         self.installed: dict[str, int] = {}
@@ -536,6 +559,8 @@ class InstallerState:
     def _download(self, task: dict) -> None:
         destination = os.path.join(self.download_dir, f"task{task['id']}.pkg")
         try:
+            if self.failing and task["title"] == self.failing:
+                raise RuntimeError("made to fail (--fail)")
             for url in task["urls"]:
                 # HEAD to learn the size, as the console does before pulling
                 # the parts of the pkg.
@@ -635,6 +660,8 @@ class ShadowMountHandler(http.server.BaseHTTPRequestHandler):
     its settings; /api/v1/scan is counted."""
     protocol_version = "HTTP/1.1"
     scans = 0
+    # A file of answers over these (--shadowmount-answers).
+    answers_file = ""
 
     def log_message(self, *args) -> None:  # noqa: D401 - quiet
         pass
@@ -668,7 +695,11 @@ class ShadowMountHandler(http.server.BaseHTTPRequestHandler):
             print(f"ShadowMountPlus: scan asked ({ShadowMountHandler.scans})", flush=True)
         # Its API is asked with POST throughout; whatever else it is asked is taken.
         ok = ok or self.path.startswith("/api/v1/")
-        body = json.dumps(ShadowMountHandler.answers.get(self.path, {"status": 0})).encode() if ok else b"not found"
+        answers = dict(ShadowMountHandler.answers)
+        if ShadowMountHandler.answers_file:
+            with open(ShadowMountHandler.answers_file, encoding="utf-8") as file:
+                answers.update(json.load(file))
+        body = json.dumps(answers.get(self.path, {"status": 0})).encode() if ok else b"not found"
         self.send_response(200 if ok else 404)
         self.send_header("Content-Type", "application/json" if ok else "text/plain")
         self.send_header("Content-Length", str(len(body)))
@@ -1313,6 +1344,14 @@ def main() -> int:
                         help="loopback address to listen on: 127.0.0.2 and so on make a second console")
     parser.add_argument("--slow", type=float, default=0.0, metavar="SECONDS",
                         help="delay per downloaded block (for demos)")
+    parser.add_argument("--fail", default="", metavar="TITLE",
+                        help="an install of the package with this title fails (to watch a failed job)")
+    parser.add_argument("--ftp-slow-folder", default="", metavar="NAME",
+                        help="takes 3 s to list a folder of this name (to watch one being read)")
+    parser.add_argument("--ftp-hold", default="", metavar="FILE",
+                        help="lists nothing while this file is there, 30 s at most (to watch any list being read)")
+    parser.add_argument("--ftp-broken-folder", default="", metavar="NAME",
+                        help="refuses to list a folder of this name (to watch the error in the list)")
     parser.add_argument("--ftp-slow", type=float, default=0.0, metavar="SECONDS",
                         help="delay per uploaded block over FTP (to watch uploads in progress)")
     parser.add_argument("--ftp-slow-download", type=float, default=0.0, metavar="SECONDS",
@@ -1353,6 +1392,8 @@ def main() -> int:
                         help="answer like the Titan Core payload's web API (8097) on this port")
     parser.add_argument("--shadowmount-port", type=int, default=0, metavar="PORT",
                         help="answer like ShadowMountPlus's API (10101) on this port")
+    parser.add_argument("--shadowmount-answers", default="", metavar="FILE",
+                        help="JSON of what it says to each path, read again at every question, over its own answers")
     parser.add_argument("--klog-port", type=int, default=-1, metavar="PORT",
                         help="serve a made-up kernel log like klogsrv/GoldHEN (3232) or etaHEN (9081); "
                              "0 picks a free port")
@@ -1377,6 +1418,9 @@ def main() -> int:
     FtpSession.avbl = arguments.ftp_avbl
     FtpSession.mlsd = arguments.ftp_mlsd
     FtpSession.greeting = arguments.ftp_greeting
+    FtpSession.slow_folder = arguments.ftp_slow_folder
+    FtpSession.hold = arguments.ftp_hold
+    FtpSession.broken_folder = arguments.ftp_broken_folder
     ftp = FtpServer(arguments.ftp_port, root, arguments.host)
     ftp.start()
 
@@ -1392,7 +1436,7 @@ def main() -> int:
             config.write("[services]\nelfldr=true\nftpsrv=true\nklogsrv=true\nwebsrv=false\nshsrv=true\n"
                          "gdbsrv=false\nrpcsrv=false\n\n[overlay]\nenable=false\n")
 
-    InstallerApiHandler.state = InstallerState(downloads, chunk_delay=arguments.slow)
+    InstallerApiHandler.state = InstallerState(downloads, chunk_delay=arguments.slow, failing=arguments.fail)
     InstallerApiHandler.dpi_v2 = arguments.dpi_v2
     InstallerApiHandler.root = root
     NexHenHandler.state = InstallerApiHandler.state
@@ -1420,6 +1464,7 @@ def main() -> int:
 
     shadowmount = None
     if arguments.shadowmount_port:
+        ShadowMountHandler.answers_file = arguments.shadowmount_answers
         shadowmount = ThreadingHttpServer((arguments.host, arguments.shadowmount_port), ShadowMountHandler)
         threading.Thread(target=shadowmount.serve_forever, daemon=True).start()
 

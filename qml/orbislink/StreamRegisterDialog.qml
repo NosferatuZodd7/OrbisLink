@@ -78,7 +78,7 @@ GlassDialog {
         }
     }
 
-    contentItem: ColumnLayout {
+    contentItem: GlassDialog.Body {
         spacing: Theme.space2
 
         // Step by step, because this always fails for the same reasons: an

@@ -41,7 +41,6 @@ ORBISLINK_TEST(reads_a_package_in_a_folder_with_accents)
 	std::ofstream(dir / "game.pkg", std::ios::binary).write(reinterpret_cast<const char *>(data.data()),
 		static_cast<std::streamsize>(data.size()));
 	const std::string path = (dir / "game.pkg").u8string();
-	CHECK(PkgInspector::hasPkgMagic(path));
 	CHECK(PkgInspector().inspect(path).valid);
 	std::filesystem::remove_all(dir);
 }
@@ -210,7 +209,6 @@ ORBISLINK_TEST(rejects_invalid_magic)
 	const PkgInfo info = PkgInspector().inspect(path);
 	CHECK(!info.valid);
 	CHECK_EQ(info.error, std::string("Not a valid PS4 or PS5 package."));
-	CHECK(!PkgInspector::hasPkgMagic(path));
 
 	removeTempFile(path);
 }

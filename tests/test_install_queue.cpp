@@ -37,6 +37,7 @@ public:
 	std::string foundFor;
 	// Like etaHEN's DPI v2: starts installs and says nothing more.
 	std::atomic<bool> onlyStarts { false };
+	std::atomic<int> task { 42 }; // what an install is given; -1: none
 	std::atomic<int> installCalls { 0 };
 	std::atomic<int> stopCalls { 0 };
 	std::atomic<int64_t> totalBytes { 0 };
@@ -46,6 +47,7 @@ public:
 	// Like nexHEN: an error in words, or only a percentage (set before start).
 	std::string errorText;
 	std::atomic<bool> percentOnly { false };
+	std::atomic<bool> waiting { false }; // its turn has not come: nothing moves
 
 	// Like a PS5's installer (etaHEN, Prospero Manager).
 	std::atomic<bool> ps5 { false };
@@ -83,7 +85,7 @@ public:
 		transferred.store(0);
 		if(handle)
 		{
-			handle->taskId = 42;
+			handle->taskId = task.load();
 			handle->title = "Console title";
 		}
 		return InstallerResult::success();
@@ -110,7 +112,7 @@ public:
 		if(!available.load())
 			return InstallerResult::error(provider::ErrorKind::Unreachable, "Remote installer unavailable. Open Remote Package Installer on the console.");
 		const int64_t total = totalBytes.load();
-		int64_t done = transferred.load() + stepBytes.load();
+		int64_t done = waiting ? 0 : transferred.load() + stepBytes.load();
 		if(done > total)
 			done = total;
 		transferred.store(done);
@@ -122,6 +124,7 @@ public:
 			progress->transferred = done;
 			progress->restSecTotal = done >= total ? 0 : 5;
 			progress->errorText = errorText;
+			progress->waiting = waiting;
 			if(percentOnly)
 			{
 				progress->lengthTotal = progress->length = progress->transferredTotal = progress->transferred = 0;
@@ -148,10 +151,12 @@ public:
 	std::atomic<int> uninstallGameCalls { 0 };
 	std::atomic<int> uninstallPatchCalls { 0 };
 	std::atomic<bool> uninstallFails { false };
+	std::atomic<provider::ErrorKind> uninstallKind { provider::ErrorKind::Failed };
 	InstallerResult uninstallGame(const std::string &) override
 	{
 		++uninstallGameCalls;
-		return uninstallFails.load() ? InstallerResult::failure("simulated uninstall error") : InstallerResult::success();
+		return uninstallFails.load() ? InstallerResult::error(uninstallKind.load(), "simulated uninstall error")
+									 : InstallerResult::success();
 	}
 	InstallerResult uninstallPatch(const std::string &) override
 	{
@@ -246,6 +251,14 @@ ORBISLINK_TEST(an_installed_title_is_removed_before_its_new_version_and_only_the
 	CHECK(!removeInstalledTitle(installer, "CUSA00001", &removed, true).ok);
 	CHECK_EQ(installer.uninstallGameCalls.load(), 3);
 	CHECK(!removed);
+	// Nobody there uninstalls (a PS5, nexHEN alone), or nothing answers: the new
+	// version goes on, and the console decides.
+	for(const provider::ErrorKind kind : { provider::ErrorKind::NotSupported, provider::ErrorKind::Unreachable })
+	{
+		installer.uninstallKind = kind;
+		CHECK(removeInstalledTitle(installer, "CUSA00001", &removed, true).ok);
+		CHECK(!removed);
+	}
 }
 
 ORBISLINK_TEST(orders_game_patch_dlc_of_the_same_title_id)
@@ -400,12 +413,62 @@ ORBISLINK_TEST(firmware_library_overrides_are_never_queued)
 		CHECK_EQ(rejected.size(), static_cast<size_t>(1));
 		CHECK(rejected[0].find("Firmware library overrides are not sent by this app.") != std::string::npos);
 	}
+	// Nor by the folder that uploads go to when none is said.
+	Settings intoOverrides;
+	intoOverrides.ftpUploadDirectory = "/data/homebrew/Jogo/fakelib";
+	CHECK(InstallQueue(InstallQueue::Dependencies {}, intoOverrides).enqueue({ library }, TransferMode::FtpUpload).empty());
 	const std::string into = "/data/homebrew/Jogo/sce_module";
 	CHECK_EQ(queue.enqueue({ library }, TransferMode::FtpUpload, nullptr, nullptr,
 				 [&into](QueueTask &task) { task.remoteDirectory = into; })
 				 .size(),
 		static_cast<size_t>(1));
+	// A package is not a library, whatever its folder is called; only the
+	// name it gets on the console counts.
+	const std::string package = writeTempFile("update.pkg", std::vector<uint8_t>(64, 1));
+	const std::string backports = "/data/pkg/backports";
+	const auto intoBackports = [&backports](QueueTask &task) { task.remoteDirectory = backports; };
+	CHECK_EQ(queue.enqueue({ package }, TransferMode::FtpUpload, nullptr, nullptr, intoBackports).size(),
+		static_cast<size_t>(1));
+	const std::vector<std::string> renamed { "libSceAgc.sprx" };
+	CHECK(queue.enqueue({ package }, TransferMode::FtpUpload, nullptr, &renamed, intoBackports).empty());
+	removeTempFile(package);
 	removeTempFile(library);
+}
+
+ORBISLINK_TEST(history_keeps_whole_the_folders_that_can_still_be_retried)
+{
+	const std::string file = writeTempFile("data.bin", std::vector<uint8_t>(8, 1));
+	InstallQueue::Tuning tuning;
+	tuning.historyLimit = 1;
+	tuning.recoverableFolders = 2;
+	InstallQueue queue(InstallQueue::Dependencies {}, Settings {}, tuning);
+	const auto cancelFolder = [&](const std::string &staged) {
+		const auto ids = queue.enqueue({ file, file, file }, TransferMode::FtpUpload, nullptr, nullptr,
+			[&staged](QueueTask &task) { task.stagedFolder = staged; });
+		for(const std::string &id : ids)
+			CHECK(queue.cancel(id));
+	};
+	const auto kept = [&](const std::string &staged) {
+		size_t count = 0;
+		for(const QueueTask &task : queue.history())
+			count += task.stagedFolder == staged ? 1 : 0;
+		return count;
+	};
+	cancelFolder(""); // not part of any folder: the usual limit
+	CHECK_EQ(queue.history().size(), static_cast<size_t>(1));
+	for(const char *staged : { "/a", "/b", "/c" })
+		cancelFolder(staged);
+	// The newest folders, whole; the oldest goes, so the history has an end.
+	CHECK_EQ(kept("/a"), static_cast<size_t>(0));
+	CHECK_EQ(kept("/b"), static_cast<size_t>(3));
+	CHECK_EQ(kept("/c"), static_cast<size_t>(3));
+	CHECK_EQ(queue.history(2).size(), static_cast<size_t>(2));
+
+	// Without one of its files a folder cannot be made whole: they go together.
+	CHECK(queue.remove(queue.history().front().id));
+	CHECK_EQ(kept("/c"), static_cast<size_t>(0));
+	CHECK_EQ(kept("/b"), static_cast<size_t>(3));
+	removeTempFile(file);
 }
 
 ORBISLINK_TEST(direct_install_end_to_end)
@@ -448,6 +511,7 @@ ORBISLINK_TEST(direct_install_end_to_end)
 	CHECK(queue.task(id, &task));
 	CHECK(task.state == TaskState::Completed);
 	CHECK_EQ(task.title, std::string("Console title"));
+	CHECK(task.installed());
 	CHECK_EQ(task.doneBytes, task.totalBytes);
 	CHECK(notifications.load() > 0);
 	CHECK_EQ(installer.installCalls.load(), 1);
@@ -529,6 +593,13 @@ ORBISLINK_TEST(pauses_the_queue_when_the_installer_goes_down)
 	CHECK(task.state == TaskState::Pending);
 	CHECK(!queue.pauseReason().empty());
 
+	// On a PS5 it names no jailbreak's way: the pages say the one that applies.
+	installer.ps5.store(true);
+	queue.resume();
+	CHECK(waitFor([&]() { return queue.paused() && queue.pauseReason().find("Waiting for an installer") == 0; }));
+	CHECK(queue.pauseReason().find("etaHEN") == std::string::npos);
+	installer.ps5.store(false);
+
 	// When the service comes back, the queue resumes and the task finishes.
 	installer.available.store(true);
 	queue.resume();
@@ -540,44 +611,123 @@ ORBISLINK_TEST(pauses_the_queue_when_the_installer_goes_down)
 	server.stop();
 }
 
-ORBISLINK_TEST(removes_a_task_left_on_the_console_and_tries_again)
+namespace {
+
+// A queue whose installs always find a task on the console first.
+struct DuplicatedRig
+{
+	LocalHttpServer server;
+	FakeInstaller installer;
+	InstallQueue::Dependencies deps;
+	Settings settings;
+	std::unique_ptr<InstallQueue> queue;
+
+	explicit DuplicatedRig(int64_t bytes)
+	{
+		LocalHttpServer::Config config;
+		config.bindAddress = "127.0.0.1";
+		config.port = 0;
+		config.autoSelectPort = false;
+		CHECK(server.start(config, nullptr));
+		installer.totalBytes.store(bytes);
+		deps.httpServer = &server;
+		deps.installer = &installer;
+		settings.checkAlreadyInstalled = false;
+		settings.consoleAddress = "192.0.2.10";
+		open({});
+	}
+	~DuplicatedRig()
+	{
+		queue->stop();
+		server.stop();
+	}
+	// The app closed and opened again, with what was saved.
+	void open(const std::string &saved)
+	{
+		queue = std::make_unique<InstallQueue>(deps, settings, fastTuning());
+		CHECK(saved.empty() || queue->fromJson(saved));
+		queue->start();
+	}
+	void reopen()
+	{
+		const std::string saved = queue->toJson();
+		queue->stop();
+		open(saved);
+	}
+	QueueTask ended(const std::string &id)
+	{
+		QueueTask task;
+		CHECK(waitFor([&]() { return queue->task(id, &task) && task.isTerminal(); }));
+		return task;
+	}
+};
+
+} // namespace
+
+ORBISLINK_TEST(clears_the_consoles_task_that_this_app_left)
 {
 	PkgFile game("duplicated-game.pkg", gameOptions("CUSA00014", "Left Behind"));
+	for(const bool reopened : { false, true })
+	{
+		DuplicatedRig rig(fileSize(game.path));
+		rig.installer.task.store(7);
+		CHECK(rig.ended(rig.queue->enqueueOne(game.path, TransferMode::DirectInstall)).state == TaskState::Completed);
+		const int before = rig.installer.unregisterCalls.load();
+		if(reopened)
+			rig.reopen();
+		rig.installer.duplicatedTimes.store(1);
+		rig.installer.staleTask.store(7);
+		rig.installer.task.store(8);
+		CHECK(rig.ended(rig.queue->enqueueOne(game.path, TransferMode::DirectInstall)).state == TaskState::Completed);
+		CHECK_EQ(rig.installer.foundFor, std::string("UP0001-CUSA00014_00-ORBISLINKTEST001"));
+		CHECK_EQ(rig.installer.unregisterCalls.load(), before + 1);
+		CHECK_EQ(rig.installer.installCalls.load(), 2);
+	}
+}
 
-	LocalHttpServer server;
-	LocalHttpServer::Config config;
-	config.bindAddress = "127.0.0.1";
-	config.port = 0;
-	config.autoSelectPort = false;
-	CHECK(server.start(config, nullptr));
+ORBISLINK_TEST(a_task_this_app_did_not_start_goes_only_when_the_person_says_so)
+{
+	PkgFile game("duplicated1-game.pkg", gameOptions("CUSA00016", "Someone Elses"));
+	DuplicatedRig rig(fileSize(game.path));
+	rig.installer.duplicatedTimes.store(1000);
+	rig.installer.staleTask.store(7);
+	const std::string id = rig.queue->enqueueOne(game.path, TransferMode::DirectInstall);
+	QueueTask task = rig.ended(id);
+	CHECK(task.state == TaskState::Error);
+	CHECK_EQ(task.foreignTaskId, 7);
+	CHECK(task.message.find("this app did not start") != std::string::npos);
+	// Trying again is not a yes.
+	CHECK(rig.queue->retry(id));
+	CHECK_EQ(rig.ended(id).foreignTaskId, 7);
+	// Nor is a yes about one task a yes about the one that is there now.
+	rig.installer.staleTask.store(9);
+	CHECK(rig.queue->retry(id, true));
+	CHECK_EQ(rig.ended(id).foreignTaskId, 9);
+	CHECK_EQ(rig.installer.stopCalls.load(), 0);
+	CHECK_EQ(rig.installer.unregisterCalls.load(), 0);
 
-	FakeInstaller installer;
-	installer.duplicatedTimes.store(1);
-	installer.staleTask.store(7);
-	installer.totalBytes.store(fileSize(game.path));
+	rig.installer.duplicatedTimes.store(1);
+	CHECK(rig.queue->retry(id, true));
+	CHECK(rig.ended(id).state == TaskState::Completed);
+	CHECK_EQ(rig.installer.unregisterCalls.load(), 1);
+	CHECK_EQ(rig.installer.installCalls.load(), 1);
+}
 
-	InstallQueue::Dependencies deps;
-	deps.httpServer = &server;
-	deps.installer = &installer;
-	Settings settings;
-	settings.checkAlreadyInstalled = false;
-
-	InstallQueue queue(deps, settings, fastTuning());
-	const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
-	queue.start();
-	CHECK(waitFor([&]() {
-		QueueTask task;
-		return queue.task(id, &task) && task.isTerminal();
-	}));
-	queue.stop();
-
-	QueueTask task;
-	CHECK(queue.task(id, &task));
-	CHECK(task.state == TaskState::Completed);
-	CHECK_EQ(installer.foundFor, std::string("UP0001-CUSA00014_00-ORBISLINKTEST001"));
-	CHECK_EQ(installer.unregisterCalls.load(), 1);
-	CHECK_EQ(installer.installCalls.load(), 1);
-	server.stop();
+ORBISLINK_TEST(a_task_number_is_this_apps_own_on_one_console_and_for_one_package_only)
+{
+	PkgFile game("duplicated4-game.pkg", gameOptions("CUSA00018", "Two Consoles"));
+	PkgFile other("duplicated5-game.pkg", gameOptions("CUSA00019", "Another Game"));
+	DuplicatedRig rig(fileSize(game.path));
+	rig.installer.task.store(7);
+	CHECK(rig.ended(rig.queue->enqueueOne(game.path, TransferMode::DirectInstall)).state == TaskState::Completed);
+	const int before = rig.installer.unregisterCalls.load();
+	rig.installer.duplicatedTimes.store(1000);
+	rig.installer.staleTask.store(7);
+	CHECK_EQ(rig.ended(rig.queue->enqueueOne(other.path, TransferMode::DirectInstall)).foreignTaskId, 7);
+	rig.settings.consoleAddress = "192.0.2.11";
+	rig.reopen();
+	CHECK_EQ(rig.ended(rig.queue->enqueueOne(game.path, TransferMode::DirectInstall)).foreignTaskId, 7);
+	CHECK_EQ(rig.installer.unregisterCalls.load(), before);
 }
 
 ORBISLINK_TEST(says_what_to_do_when_the_left_task_cannot_be_found)
@@ -701,6 +851,92 @@ ORBISLINK_TEST(an_install_without_progress_is_followed_by_what_the_pc_serves)
 	server.stop();
 }
 
+// It may be busy with another package: the firewall is not blamed as if it were
+// known, and the package is still there when the console asks for it.
+ORBISLINK_TEST(an_install_not_asked_for_yet_keeps_its_address)
+{
+	PkgFile game("waiting-game.pkg", gameOptions("CUSA00018", "Waiting Game"));
+
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+
+	FakeInstaller installer;
+	installer.task.store(-1); // as nexHEN's, when its queue cannot be read after the install
+	InstallQueue::Dependencies deps;
+	deps.httpServer = &server;
+	deps.installer = &installer;
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+
+	InstallQueue queue(deps, settings, fastTuning());
+	const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+	queue.start();
+	QueueTask task;
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.isTerminal(); }));
+	CHECK(task.state == TaskState::Error);
+	CHECK_EQ(task.message.find("The console's installer took the package but has not asked"), static_cast<size_t>(0));
+	const std::string first = installer.lastUrls.at(0);
+	const HttpResponse taken = HttpClient(4000).get(first);
+	CHECK_EQ(taken.status, 200);
+	CHECK_EQ(static_cast<int64_t>(taken.body.size()), fileSize(game.path));
+
+	// Sent again, or taken off the list, it is no longer offered.
+	CHECK(queue.retry(id));
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.isTerminal(); }));
+	const std::string second = installer.lastUrls.at(0);
+	CHECK(second != first);
+	CHECK_EQ(HttpClient(4000).get(first).status, 404);
+	CHECK_EQ(HttpClient(4000).get(second).status, 200);
+	CHECK(queue.remove(id));
+	CHECK_EQ(HttpClient(4000).get(second).status, 404);
+	queue.stop();
+	server.stop();
+}
+
+// nexHEN does one at a time, and its list says which wait: a good install is not
+// taken out of it, nor the firewall blamed, because another came first.
+ORBISLINK_TEST(an_install_that_waits_its_turn_is_not_cancelled)
+{
+	PkgFile game("queued-game.pkg", gameOptions("CUSA00019", "Queued Game"));
+
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+
+	FakeInstaller installer;
+	installer.waiting = true;
+	installer.totalBytes.store(fileSize(game.path));
+	InstallQueue::Dependencies deps;
+	deps.httpServer = &server;
+	deps.installer = &installer;
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+
+	InstallQueue queue(deps, settings, fastTuning());
+	const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+	queue.start();
+	QueueTask task;
+	const auto ended = [&]() { return queue.task(id, &task) && task.isTerminal(); };
+	CHECK(waitFor([&]() { return installer.installCalls.load() == 1; }));
+	CHECK(!waitFor(ended, 3 * fastTuning().stallTimeoutMs));
+	CHECK_EQ(installer.stopCalls.load(), 0);
+
+	// Its turn came: from now on the 20 s count, and it goes on to the end.
+	installer.waiting = false;
+	CHECK(waitFor(ended));
+	CHECK(task.state == TaskState::Completed);
+	CHECK_EQ(installer.stopCalls.load(), 0);
+	queue.stop();
+	server.stop();
+}
+
 ORBISLINK_TEST(installs_a_package_already_on_the_console)
 {
 	PkgOptions options = gameOptions("CUSA00017", "On The Console");
@@ -797,6 +1033,7 @@ ORBISLINK_TEST(a_console_install_nothing_reports_on_ends_with_a_word)
 	QueueTask task;
 	CHECK(queue.task(id, &task));
 	CHECK(task.state == TaskState::Completed);
+	CHECK(!task.installed()); // the console may still be installing it
 	CHECK(task.message.find("notifications") != std::string::npos);
 	removeTempFile(local);
 }

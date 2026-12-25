@@ -15,7 +15,8 @@ GlassDialog {
 
     readonly property bool hasStream: typeof stream !== "undefined" && stream !== null
     readonly property bool searching: hasStream && stream.scanning
-    readonly property var found: hasStream ? stream.scanResults : []
+    // Not read-only: the layout check fills it in.
+    property var found: hasStream ? stream.scanResults : []
 
     function alreadyListed(address) {
         var items = app.consoles
@@ -46,7 +47,7 @@ GlassDialog {
 
     // No button row at the bottom: the ✕ in the header closes it, and each
     // way of adding has its own button.
-    contentItem: ColumnLayout {
+    contentItem: GlassDialog.Body {
         spacing: Theme.space2
 
         // ── On the network: the consoles that answered, in one well.

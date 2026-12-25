@@ -16,7 +16,8 @@ import QtQuick.Layouts
 GlassDialog {
     id: dialog
     readonly property bool ready: typeof transfer !== "undefined" && transfer !== null
-    readonly property string phase: ready ? transfer.state : "idle"
+    // Not read-only: the layout check shows each step without a TV.
+    property string phase: ready ? transfer.state : "idle"
     readonly property bool idle: phase === "idle" || phase === "done"
     // The experimental notice, until it was read once.
     readonly property bool noticing: ready && idle && !transfer.noticeSeen
@@ -57,7 +58,7 @@ GlassDialog {
     eyebrow: qsTr("OrbisLink TV · Experimental")
     title: qsTr("Send the registration to a TV")
 
-    contentItem: ColumnLayout {
+    contentItem: GlassDialog.Body {
         spacing: Theme.space3
 
         // Shown until read once; the code is still never remembered (spec 6.2).
@@ -162,6 +163,7 @@ GlassDialog {
 
         // ── Step 2: the code the TV shows.
         Text {
+            id: codePrompt
             Layout.fillWidth: true
             visible: dialog.phase === "connecting" || dialog.phase === "code"
             // The names in it come from the controller cut short and unbreakable.
@@ -196,6 +198,7 @@ GlassDialog {
             text: dialog.ready ? transfer.confirmText : ""
         }
         Text {
+            id: confirmation
             Layout.alignment: Qt.AlignHCenter
             visible: dialog.phase === "confirming"
             text: dialog.ready ? transfer.confirmationCode : ""
@@ -216,6 +219,7 @@ GlassDialog {
 
         // A rejected code, or the outcome.
         Text {
+            id: outcome
             Layout.fillWidth: true
             visible: text.length > 0
             wrapMode: Text.WordWrap

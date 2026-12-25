@@ -141,7 +141,9 @@ Uploads go through the app's transfer queue over FTP, like any other upload.
   content is not read back: there is no hash on the console side to compare
   with, and reading it all back would double the time.
 - An image is sent as
-  `<drive>/orbislink/staging/<task>/<name>.orbislink-part`, outside the
+  `<drive>/orbislink/staging/<installation>/<task>/<name>.orbislink-part`
+  (`<installation>`: 8 random characters this copy of the app keeps, so two
+  apps at work on one console never touch each other's files), outside the
   folders ShadowMountPlus scans (`<drive>` is `/data`, `/user/data`,
   `/mnt/usbN` or `/mnt/extN`). Only once its size is right is it renamed to
   its final name. A final name that is taken is never written over, and the
@@ -152,7 +154,7 @@ Uploads go through the app's transfer queue over FTP, like any other upload.
   read-back). An error keeps the staging file for that; a cancel deletes it
   and its task folder.
 - A game folder (one with `eboot.bin` or `sce_sys/param.*`) goes up into
-  `<drive>/orbislink/staging/<random>/<folder>` and is renamed into place
+  `<drive>/orbislink/staging/<installation>/<random>/<folder>` and is renamed into place
   whole, once all of its files are there and their count and total size on
   the console match what was sent. `eboot.bin` and `sce_sys/param.*` are
   sent last, and not at all when another file of the folder failed. A

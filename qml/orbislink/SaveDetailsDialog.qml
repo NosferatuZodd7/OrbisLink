@@ -11,6 +11,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
+import QtQuick.Layouts
 
 GlassDialog {
     id: dialog
@@ -27,8 +28,6 @@ GlassDialog {
         fallbackTitle = save.saveTitle
         saves.showDetails(save.key)
         open()
-        // Each save from its top.
-        scroll.contentItem.contentY = 0
     }
 
     // The verdict, in words and in a tone.
@@ -104,7 +103,7 @@ GlassDialog {
         id: section
         property string title: ""
         default property alias rows: sectionBody.data
-        width: parent ? parent.width : 0
+        Layout.fillWidth: true
         spacing: Theme.space2
         Eyebrow {
             text: section.title
@@ -126,241 +125,229 @@ GlassDialog {
         }
     }
 
-    eyebrow: dialog.ready ? dialog.d.titleId + "  ·  " + (dialog.d.platform === "ps5" ? qsTr("PS5 game") : qsTr("PS4 game"))
+    // One no longer in the list is read with an error and no names.
+    eyebrow: dialog.ready && dialog.d.titleId ? dialog.d.titleId + "  ·  " + (dialog.d.platform === "ps5" ? qsTr("PS5 game") : qsTr("PS4 game"))
                           : qsTr("Details")
-    title: dialog.ready ? dialog.d.saveTitle : dialog.fallbackTitle
-    contentItem: ScrollView {
-        id: scroll
-        clip: true
-        contentWidth: availableWidth
-        implicitHeight: body.implicitHeight
-        // Shown for good while the facts run past the bottom, so the cut reads as "more below".
-        ScrollBar.vertical.policy: scroll.contentHeight > scroll.availableHeight ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
-        // The rail in a gutter of its own, never over the wells' edges.
-        rightPadding: ScrollBar.vertical.visible ? ScrollBar.vertical.width + Theme.space2 : 0
+    title: (dialog.ready && dialog.d.saveTitle) || dialog.fallbackTitle
+    contentItem: GlassDialog.Body {
+        spacing: Theme.space4
 
-        Column {
-            id: body
-            width: scroll.availableWidth
-            spacing: Theme.space4
+        Row {
+            visible: !dialog.ready
+            spacing: Theme.space3
+            Spinner { size: Theme.iconNav }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Reading the save's files…")
+                color: Theme.textSecondary
+                font: Theme.typeBody
+            }
+        }
+        Banner {
+            visible: dialog.ready && (dialog.d.error || "").length > 0
+            Layout.fillWidth: true
+            tone: "error"
+            text: dialog.d.error || ""
+        }
 
-            Row {
-                visible: !dialog.ready
-                spacing: Theme.space3
-                Spinner { size: Theme.iconNav }
+        // ── which console's save, and why that is believed
+        Section {
+            visible: dialog.ready && dialog.d.detection !== undefined
+            title: qsTr("Platform")
+            Item {
+                width: parent.width
+                implicitHeight: verdict.implicitHeight + Theme.space3
+                Tag {
+                    id: verdict
+                    y: Theme.space2
+                    text: dialog.ready && dialog.d.detection ? dialog.verdictText(dialog.d.detection.platform) : ""
+                    tone: dialog.ready && dialog.d.detection ? dialog.verdictTone(dialog.d.detection.platform) : "neutral"
+                }
                 Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Reading the save's files…")
+                    anchors.left: verdict.right
+                    anchors.leftMargin: Theme.space3
+                    anchors.right: parent.right
+                    anchors.verticalCenter: verdict.verticalCenter
+                    elide: Text.ElideRight
+                    text: dialog.ready && dialog.d.detection
+                          ? qsTr("Confidence %1%").arg(dialog.d.detection.confidence) : ""
                     color: Theme.textSecondary
-                    font: Theme.typeBody
+                    font: Theme.typeCaption
                 }
             }
-            Banner {
-                visible: dialog.ready && (dialog.d.error || "").length > 0
-                width: body.width
-                tone: "error"
-                text: dialog.d.error || ""
+            Text {
+                width: parent.width
+                bottomPadding: Theme.space2
+                wrapMode: Text.WordWrap
+                text: dialog.ready && dialog.d.detection ? dialog.d.detection.summary : ""
+                color: Theme.textPrimary
+                font: Theme.typeBodyStrong
             }
-
-            // ── which console's save, and why that is believed
-            Section {
-                visible: dialog.ready && dialog.d.detection !== undefined
-                title: qsTr("Platform")
+            Text {
+                visible: dialog.ready && dialog.d.readFrom === ""
+                width: parent.width
+                bottomPadding: Theme.space2
+                wrapMode: Text.WordWrap
+                text: qsTr("Only its title ID and folder could be looked at: back it up to the PC to read its "
+                           + "image and key too.")
+                color: Theme.textSecondary
+                font: Theme.typeCaption
+            }
+            Text {
+                visible: dialog.ready && dialog.d.readFrom !== "" && dialog.d.hasParamSfo !== true
+                width: parent.width
+                bottomPadding: Theme.space2
+                wrapMode: Text.WordWrap
+                text: qsTr("No param.sfo was kept with this backup (the console did not let it be read), "
+                           + "so its signs are left out.")
+                color: Theme.textSecondary
+                font: Theme.typeCaption
+            }
+            // Each sign: what it says, how much it weighs, where from.
+            Repeater {
+                model: dialog.ready && dialog.d.detection ? dialog.d.detection.indicators : []
                 Item {
+                    required property var modelData
                     width: parent.width
-                    implicitHeight: verdict.implicitHeight + Theme.space3
-                    Tag {
-                        id: verdict
-                        y: Theme.space2
-                        text: dialog.ready && dialog.d.detection ? dialog.verdictText(dialog.d.detection.platform) : ""
-                        tone: dialog.ready && dialog.d.detection ? dialog.verdictTone(dialog.d.detection.platform) : "neutral"
-                    }
-                    Text {
-                        anchors.left: verdict.right
-                        anchors.leftMargin: Theme.space3
-                        anchors.right: parent.right
-                        anchors.verticalCenter: verdict.verticalCenter
-                        elide: Text.ElideRight
-                        text: dialog.ready && dialog.d.detection
-                              ? qsTr("Confidence %1%").arg(dialog.d.detection.confidence) : ""
-                        color: Theme.textSecondary
-                        font: Theme.typeCaption
-                    }
-                }
-                Text {
-                    width: parent.width
-                    bottomPadding: Theme.space2
-                    wrapMode: Text.WordWrap
-                    text: dialog.ready && dialog.d.detection ? dialog.d.detection.summary : ""
-                    color: Theme.textPrimary
-                    font: Theme.typeBodyStrong
-                }
-                Text {
-                    visible: dialog.ready && dialog.d.readFrom === ""
-                    width: parent.width
-                    bottomPadding: Theme.space2
-                    wrapMode: Text.WordWrap
-                    text: qsTr("Only its title ID and folder could be looked at: back it up to the PC to read its "
-                               + "image and key too.")
-                    color: Theme.textSecondary
-                    font: Theme.typeCaption
-                }
-                Text {
-                    visible: dialog.ready && dialog.d.readFrom !== "" && dialog.d.hasParamSfo !== true
-                    width: parent.width
-                    bottomPadding: Theme.space2
-                    wrapMode: Text.WordWrap
-                    text: qsTr("No param.sfo was kept with this backup (the console did not let it be read), "
-                               + "so its signs are left out.")
-                    color: Theme.textSecondary
-                    font: Theme.typeCaption
-                }
-                // Each sign: what it says, how much it weighs, where from.
-                Repeater {
-                    model: dialog.ready && dialog.d.detection ? dialog.d.detection.indicators : []
-                    Item {
-                        required property var modelData
+                    implicitHeight: Math.max(signTag.implicitHeight, signWords.implicitHeight) + Theme.space3
+                    EngravedRule {
                         width: parent.width
-                        implicitHeight: Math.max(signTag.implicitHeight, signWords.implicitHeight) + Theme.space3
-                        EngravedRule {
+                    }
+                    Tag {
+                        id: signTag
+                        y: Theme.space2
+                        width: Theme.space10 * 2
+                        text: dialog.signText(parent.modelData.says)
+                        tone: dialog.signTone(parent.modelData.says)
+                    }
+                    Column {
+                        id: signWords
+                        x: signTag.width + Theme.space3
+                        y: Theme.space2
+                        width: parent.width - x
+                        spacing: 0
+                        Text {
                             width: parent.width
+                            elide: Text.ElideRight
+                            text: parent.parent.modelData.source + "  ·  "
+                                  + (parent.parent.modelData.strong ? qsTr("strong sign") : qsTr("weak sign"))
+                            color: Theme.textPrimary
+                            font: Theme.typeBodyStrong
                         }
-                        Tag {
-                            id: signTag
-                            y: Theme.space2
-                            width: Theme.space10 * 2
-                            text: dialog.signText(parent.modelData.says)
-                            tone: dialog.signTone(parent.modelData.says)
-                        }
-                        Column {
-                            id: signWords
-                            x: signTag.width + Theme.space3
-                            y: Theme.space2
-                            width: parent.width - x
-                            spacing: 0
-                            Text {
-                                width: parent.width
-                                elide: Text.ElideRight
-                                text: parent.parent.modelData.source + "  ·  "
-                                      + (parent.parent.modelData.strong ? qsTr("strong sign") : qsTr("weak sign"))
-                                color: Theme.textPrimary
-                                font: Theme.typeBodyStrong
-                            }
-                            Text {
-                                width: parent.width
-                                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                                text: parent.parent.modelData.detail
-                                color: Theme.textSecondary
-                                font: Theme.typeCaption
-                            }
+                        Text {
+                            width: parent.width
+                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                            text: parent.parent.modelData.detail
+                            color: Theme.textSecondary
+                            font: Theme.typeCaption
                         }
                     }
                 }
             }
+        }
 
-            // ── the save
-            Section {
-                visible: dialog.ready && (dialog.d.error || "").length === 0
-                title: qsTr("Save")
-                InfoRow { label: qsTr("Game"); value: dialog.ready ? dialog.d.game || "" : "" }
-                InfoRow { label: qsTr("Title ID"); value: dialog.ready ? dialog.d.titleId || "" : ""; mono: true }
-                InfoRow { label: qsTr("Folder"); value: dialog.ready ? dialog.d.dir || "" : ""; mono: true }
-                InfoRow { label: qsTr("What the game says"); value: dialog.ready ? dialog.d.detail || "" : "" }
-                InfoRow {
-                    label: qsTr("Platform")
-                    value: dialog.ready ? (dialog.d.platform === "ps5" ? qsTr("PS5 game (its saves go only to a PS5, over the same save)")
-                                                                       : qsTr("PS4 game (its saves go to a PS4 or a PS5)")) : ""
-                }
+        // ── the save
+        Section {
+            visible: dialog.ready && (dialog.d.error || "").length === 0
+            title: qsTr("Save")
+            InfoRow { label: qsTr("Game"); value: dialog.ready ? dialog.d.game || "" : "" }
+            InfoRow { label: qsTr("Title ID"); value: dialog.ready ? dialog.d.titleId || "" : ""; mono: true }
+            InfoRow { label: qsTr("Folder"); value: dialog.ready ? dialog.d.dir || "" : ""; mono: true }
+            InfoRow { label: qsTr("What the game says"); value: dialog.ready ? dialog.d.detail || "" : "" }
+            InfoRow {
+                label: qsTr("Platform")
+                value: dialog.ready ? (dialog.d.platform === "ps5" ? qsTr("PS5 game (its saves go only to a PS5, over the same save)")
+                                                                   : qsTr("PS4 game (its saves go to a PS4 or a PS5)")) : ""
             }
+        }
 
-            // ── whose
-            Section {
-                visible: dialog.ready && (dialog.d.error || "").length === 0
-                title: qsTr("Owner")
-                InfoRow { label: qsTr("Account"); value: dialog.ready ? dialog.d.owner || "" : "" }
+        // ── whose
+        Section {
+            visible: dialog.ready && (dialog.d.error || "").length === 0
+            title: qsTr("Owner")
+            InfoRow { label: qsTr("Account"); value: dialog.ready ? dialog.d.owner || "" : "" }
+            InfoRow {
+                label: qsTr("Account ID")
+                value: dialog.ready ? dialog.accountShown(dialog.d.accountId || "") : ""
+                mono: true
+            }
+            InfoRow { label: qsTr("ACCOUNT_ID as stored"); value: dialog.ready ? dialog.d.accountIdHex || "" : ""; mono: true }
+            InfoRow { label: qsTr("PSID (vault folder)"); value: dialog.ready ? dialog.d.psidFolder || "" : ""; mono: true }
+            InfoRow { label: qsTr("Console user"); value: dialog.ready ? dialog.d.consoleUser || "" : ""; mono: true }
+        }
+
+        // ── sizes and dates
+        Section {
+            visible: dialog.ready && (dialog.d.error || "").length === 0
+            title: qsTr("Sizes and dates")
+            InfoRow {
+                label: qsTr("On the console")
+                value: dialog.ready && (dialog.d.consoleSize || "").length > 0
+                       ? dialog.d.consoleSize + ((dialog.d.consoleModified || "").length > 0
+                                                 ? "  ·  " + qsTr("changed %1").arg(dialog.d.consoleModified) : "")
+                       : ""
+            }
+            InfoRow {
+                label: qsTr("In the vault")
+                value: dialog.ready && (dialog.d.vaultSize || "").length > 0
+                       ? dialog.d.vaultSize + ((dialog.d.backedUpAt || "").length > 0
+                                               ? "  ·  " + qsTr("backed up %1").arg(dialog.d.backedUpAt) : "")
+                       : ""
+            }
+            InfoRow { label: qsTr("On a USB drive"); value: dialog.ready ? dialog.d.usbSize || "" : "" }
+            InfoRow { label: qsTr("Encrypted by"); value: dialog.ready ? dialog.d.encryptedBy || "" : "" }
+            InfoRow {
+                label: qsTr("Backups kept")
+                value: dialog.ready && dialog.d.backups && dialog.d.backups.length > 0
+                       ? qsTr("%n backup(s): %1", "", dialog.d.backups.length).arg(dialog.d.backups.join(", "))
+                       : dialog.ready ? qsTr("None on this PC") : ""
+            }
+        }
+
+        // ── the sealed key
+        Section {
+            visible: dialog.ready && dialog.d.sealedKey !== undefined && dialog.d.sealedKey.ok !== undefined
+            title: qsTr("Sealed key")
+            InfoRow { label: qsTr("Where"); value: dialog.ready && dialog.d.sealedKey ? dialog.d.sealedKey.where || "" : "" }
+            InfoRow {
+                label: qsTr("Keyset")
+                value: dialog.ready && dialog.d.sealedKey && dialog.d.sealedKey.ok ? String(dialog.d.sealedKey.keyset) : ""
+                mono: true
+            }
+            InfoRow {
+                label: qsTr("Oldest PS4 firmware")
+                value: !(dialog.ready && dialog.d.sealedKey && dialog.d.sealedKey.ok) ? ""
+                       : (dialog.d.sealedKey.minimumFirmware || "").length > 0
+                         ? (dialog.d.platform === "ps5"
+                            ? qsTr("%1 (a PS4 firmware table: a PS5 game's save does not open on a PS4)")
+                                  .arg(dialog.d.sealedKey.minimumFirmware)
+                            : dialog.d.sealedKey.minimumFirmware)
+                         : qsTr("Not in the table of known keysets")
+            }
+            InfoRow {
+                label: qsTr("Note")
+                value: dialog.ready && dialog.d.sealedKey && dialog.d.sealedKey.reservedBytesSet
+                       ? qsTr("Bytes after the keyset are not zero: unusual, though the key reads.") : ""
+                tone: Theme.warnText
+            }
+            InfoRow {
+                label: qsTr("Not read")
+                value: dialog.ready && dialog.d.sealedKey ? dialog.d.sealedKey.error || "" : ""
+                tone: Theme.errorText
+            }
+        }
+
+        // ── where it is
+        Section {
+            visible: dialog.ready && dialog.d.locations !== undefined && dialog.d.locations.length > 0
+            title: qsTr("Where it is")
+            Repeater {
+                model: dialog.ready && dialog.d.locations ? dialog.d.locations : []
                 InfoRow {
-                    label: qsTr("Account ID")
-                    value: dialog.ready ? dialog.accountShown(dialog.d.accountId || "") : ""
+                    required property var modelData
+                    label: modelData.label
+                    value: modelData.path
                     mono: true
-                }
-                InfoRow { label: qsTr("ACCOUNT_ID as stored"); value: dialog.ready ? dialog.d.accountIdHex || "" : ""; mono: true }
-                InfoRow { label: qsTr("PSID (vault folder)"); value: dialog.ready ? dialog.d.psidFolder || "" : ""; mono: true }
-                InfoRow { label: qsTr("Console user"); value: dialog.ready ? dialog.d.consoleUser || "" : ""; mono: true }
-            }
-
-            // ── sizes and dates
-            Section {
-                visible: dialog.ready && (dialog.d.error || "").length === 0
-                title: qsTr("Sizes and dates")
-                InfoRow {
-                    label: qsTr("On the console")
-                    value: dialog.ready && (dialog.d.consoleSize || "").length > 0
-                           ? dialog.d.consoleSize + ((dialog.d.consoleModified || "").length > 0
-                                                     ? "  ·  " + qsTr("changed %1").arg(dialog.d.consoleModified) : "")
-                           : ""
-                }
-                InfoRow {
-                    label: qsTr("In the vault")
-                    value: dialog.ready && (dialog.d.vaultSize || "").length > 0
-                           ? dialog.d.vaultSize + ((dialog.d.backedUpAt || "").length > 0
-                                                   ? "  ·  " + qsTr("backed up %1").arg(dialog.d.backedUpAt) : "")
-                           : ""
-                }
-                InfoRow { label: qsTr("On a USB drive"); value: dialog.ready ? dialog.d.usbSize || "" : "" }
-                InfoRow { label: qsTr("Encrypted by"); value: dialog.ready ? dialog.d.encryptedBy || "" : "" }
-                InfoRow {
-                    label: qsTr("Backups kept")
-                    value: dialog.ready && dialog.d.backups && dialog.d.backups.length > 0
-                           ? qsTr("%n backup(s): %1", "", dialog.d.backups.length).arg(dialog.d.backups.join(", "))
-                           : dialog.ready ? qsTr("None on this PC") : ""
-                }
-            }
-
-            // ── the sealed key
-            Section {
-                visible: dialog.ready && dialog.d.sealedKey !== undefined && dialog.d.sealedKey.ok !== undefined
-                title: qsTr("Sealed key")
-                InfoRow { label: qsTr("Where"); value: dialog.ready && dialog.d.sealedKey ? dialog.d.sealedKey.where || "" : "" }
-                InfoRow {
-                    label: qsTr("Keyset")
-                    value: dialog.ready && dialog.d.sealedKey && dialog.d.sealedKey.ok ? String(dialog.d.sealedKey.keyset) : ""
-                    mono: true
-                }
-                InfoRow {
-                    label: qsTr("Oldest PS4 firmware")
-                    value: !(dialog.ready && dialog.d.sealedKey && dialog.d.sealedKey.ok) ? ""
-                           : (dialog.d.sealedKey.minimumFirmware || "").length > 0
-                             ? (dialog.d.platform === "ps5"
-                                ? qsTr("%1 (a PS4 firmware table: a PS5 game's save does not open on a PS4)")
-                                      .arg(dialog.d.sealedKey.minimumFirmware)
-                                : dialog.d.sealedKey.minimumFirmware)
-                             : qsTr("Not in the table of known keysets")
-                }
-                InfoRow {
-                    label: qsTr("Note")
-                    value: dialog.ready && dialog.d.sealedKey && dialog.d.sealedKey.reservedBytesSet
-                           ? qsTr("Bytes after the keyset are not zero: unusual, though the key reads.") : ""
-                    tone: Theme.warnText
-                }
-                InfoRow {
-                    label: qsTr("Not read")
-                    value: dialog.ready && dialog.d.sealedKey ? dialog.d.sealedKey.error || "" : ""
-                    tone: Theme.errorText
-                }
-            }
-
-            // ── where it is
-            Section {
-                visible: dialog.ready && dialog.d.locations !== undefined && dialog.d.locations.length > 0
-                title: qsTr("Where it is")
-                Repeater {
-                    model: dialog.ready && dialog.d.locations ? dialog.d.locations : []
-                    InfoRow {
-                        required property var modelData
-                        label: modelData.label
-                        value: modelData.path
-                        mono: true
-                    }
                 }
             }
         }

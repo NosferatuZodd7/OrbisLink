@@ -89,6 +89,29 @@ Copyright (c) 2013-2023 Niels Lohmann, licensed under the MIT License
 (third_party/nlohmann/LICENSE.MIT). See THIRD_PARTY_NOTICES.md.
 ```
 
+## Carried by the Windows installer
+
+### FFmpeg, GNU LGPL version 3 or later
+
+https://ffmpeg.org/. Its DLLs (`avcodec`, `avformat`, `avutil` and the ones
+they need) go beside `orbislink-gui.exe`, unchanged, for the video of Remote
+Play and the recordings; its licence goes with them (`LICENSE-FFmpeg.txt`).
+They can be replaced by others of the same version. The AppImage and a build
+of your own use the system's FFmpeg instead. *Settings → About OrbisLink*
+says which one is running, and its licence.
+
+| | |
+|---|---|
+| Version | 9.1, from the `release/9.1` branch: `n9.1-7-gb19b76de55`, commit [`b19b76de55`](https://github.com/FFmpeg/FFmpeg/commit/b19b76de55) |
+| Licence | GNU LGPL, version 3 or later: a build without FFmpeg's GPL parts |
+| Source | that commit, https://github.com/FFmpeg/FFmpeg |
+| Built by | [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds), `autobuild-2026-11-30-12-45`; the same tag has the scripts and the list of the libraries inside it |
+| File | `ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-shared-9.1.zip` |
+| SHA-256 | `6a8af335105d39a89a4314b03d913e5e2d37a54301ba3c88e9d4a02b04fdced7` |
+
+`scripts/fetch-ffmpeg.sh` fetches it and stops the build when the file is not
+this one.
+
 ## In the tests only
 
 `tests/fixtures/transfer/transfer-v1.json`, the orbislink-transfer/1 test

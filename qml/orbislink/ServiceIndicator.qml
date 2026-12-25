@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A service of the console in use, in the toolbar: its name beside a small
-// disc in the state's colour that carries the state's shape (a check, dots
-// while checking, a cross, a dash), so it reads without the colour. It takes
+// A service of the console in use, in the toolbar: its name beside its
+// state's sign (StateMark.qml), so it reads without the colour. It takes
 // the keyboard and is named "<service>: <state>"; under the pointer or the
-// keyboard a card says what the state means and what to do.
+// keyboard a card says what the state means and what to do. `opens`: a click,
+// Enter or Space goes to its page.
 // `compact`: the service's icon instead of its name (a narrow toolbar).
 import QtQuick
 import QtQuick.Controls.Basic
@@ -16,8 +16,9 @@ Item {
     property string hint: ""
     property string iconName: ""
     property bool compact: false
+    property bool opens: false
+    signal clicked()
 
-    readonly property color tone: Theme.stateColor(root.state_)
     readonly property bool up: root.state_ === "available"
     readonly property bool shown: hoverHandler.hovered || root.activeFocus
     // Its width with the name (the toolbar decides from it whether names fit).
@@ -29,7 +30,17 @@ Item {
     implicitHeight: Theme.chipHeight
 
     activeFocusOnTab: true
-    Accessible.role: Accessible.StaticText
+    Accessible.role: opens ? Accessible.Button : Accessible.StaticText
+    Accessible.onPressAction: if (opens) clicked()
+    Keys.onReturnPressed: (event) => press(event)
+    Keys.onEnterPressed: (event) => press(event)
+    Keys.onSpacePressed: (event) => press(event)
+    function press(event) {
+        event.accepted = opens
+        if (opens)
+            clicked()
+    }
+    TapHandler { enabled: root.opens; onTapped: root.clicked() }
     Accessible.name: root.label + ": " + root.stateWord
     Accessible.description: root.hint
 
@@ -54,23 +65,9 @@ Item {
             size: Theme.iconControl
             color: root.up ? Theme.textPrimary : Theme.textSecondary
         }
-        // The state: a disc on its tone's fill, its shape in the tone.
-        Rectangle {
+        StateMark {
             anchors.verticalCenter: parent.verticalCenter
-            width: Theme.iconControl
-            height: width
-            radius: width / 2
-            color: root.up ? Theme.okFill
-                 : root.state_ === "checking" ? Theme.warnFill
-                 : root.state_ === "unavailable" ? Theme.errorFill
-                 : Theme.tagFill
-            Icon {
-                anchors.centerIn: parent
-                name: root.up ? "check" : root.state_ === "checking" ? "more-horizontal"
-                    : root.state_ === "unavailable" ? "close" : "minus"
-                size: Theme.iconInline - Theme.space1
-                color: root.tone
-            }
+            state_: root.state_
         }
         Text {
             id: name
@@ -83,7 +80,7 @@ Item {
     }
 
     // In words, for the card and the accessible name.
-    readonly property string stateWord: root.state_ === "available" ? qsTr("available")
+    property string stateWord: root.state_ === "available" ? qsTr("available")
         : root.state_ === "checking" ? qsTr("checking…")
         : root.state_ === "unavailable" ? qsTr("not answering")
         : root.state_ === "not-applicable" ? qsTr("not running")
@@ -126,7 +123,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.stateWord
                     color: root.up ? Theme.okText
-                         : root.state_ === "checking" ? Theme.warnText
+                         : root.state_ === "checking" || root.state_ === "silent" ? Theme.warnText
                          : root.state_ === "unavailable" ? Theme.errorText
                          : Theme.textSecondary
                     font: Theme.typeCaption
@@ -143,5 +140,8 @@ Item {
             }
         }
     }
-    HoverHandler { id: hoverHandler }
+    HoverHandler {
+        id: hoverHandler
+        cursorShape: root.opens ? Qt.PointingHandCursor : Qt.ArrowCursor
+    }
 }

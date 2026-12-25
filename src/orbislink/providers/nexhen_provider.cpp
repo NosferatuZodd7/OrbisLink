@@ -30,7 +30,6 @@ namespace orbislink::provider {
 namespace {
 
 constexpr uint16_t kNexHenKlogPort = 3232; // klogsrv
-constexpr int64_t kVersionReadEveryMs = 60000;
 
 const char *const kNotOffered = QT_TRANSLATE_NOOP("Messages",
 	"nexHEN does not offer the Remote Package Installer API: its package server installs and manages its own "
@@ -38,7 +37,7 @@ const char *const kNotOffered = QT_TRANSLATE_NOOP("Messages",
 
 std::string endpointOf(const ProviderTarget &target)
 {
-	return "http://" + target.host + ":" + std::to_string(target.installerPort);
+	return "http://" + target.host + ":" + std::to_string(target.askedPort());
 }
 
 InstallerResult away(const std::string &why)
@@ -63,19 +62,22 @@ InstallerResult queueIn(const HttpResponse &response, NexHenQueue *queue)
 	return InstallerResult::success();
 }
 
-// The version in its log files over FTP, read at most once a minute per
-// console: a restarted or updated nexHEN writes a new line there.
-std::string versionOverFtp(const std::string &host, uint16_t ftpPort)
+// The version in its log files over FTP, read once while its package server
+// goes on answering: a restarted or updated nexHEN writes a new line there.
+std::string versionOverFtp(const std::string &host, uint16_t ftpPort, bool answers)
 {
 	static std::mutex mutex;
-	static std::map<std::string, std::pair<int64_t, std::string>> known; // host:port -> (read at, version)
-	const std::string key = host + ":" + std::to_string(ftpPort);
-	const int64_t now = monotonicMillis();
+	static std::map<std::string, std::string> known; // by console
 	{
 		std::lock_guard<std::mutex> lock(mutex);
-		const auto found = known.find(key);
-		if(found != known.end() && now - found->second.first < kVersionReadEveryMs)
-			return found->second.second;
+		const auto found = known.find(host);
+		if(found != known.end() && answers)
+			return found->second;
+		if(!answers)
+		{
+			known.erase(host);
+			return std::string();
+		}
 	}
 	FtpClient::Config config;
 	config.host = host;
@@ -104,8 +106,11 @@ std::string versionOverFtp(const std::string &host, uint16_t ftpPort)
 		if(!version.empty())
 			break;
 	}
-	std::lock_guard<std::mutex> lock(mutex);
-	known[key] = { now, version };
+	if(!version.empty()) // FTP may have been busy: asked again next time
+	{
+		std::lock_guard<std::mutex> lock(mutex);
+		known[host] = version;
+	}
 	return version;
 }
 
@@ -170,6 +175,7 @@ public:
 		progress->transferredTotal = progress->transferred = item->sent;
 		// Finished when it says so, whatever the figures say before.
 		progress->reportedPercent = item->state == "done" ? 100 : std::clamp(item->pct, 0.0, 99.9);
+		progress->waiting = item->state == "waiting" || item->state == "paused";
 		if(item->state == "done")
 			progress->transferredTotal = progress->transferred = item->size;
 		else if(item->state == "error")
@@ -268,33 +274,42 @@ public:
 	std::string displayName() const override { return "nexHEN"; }
 	std::string versionsChecked() const override { return "v1.05 (0b15de9), v1.10 (b27d091)"; }
 	IInstallerBackend *installer() override { return &installer_; }
+	bool tellsJailbreak() const override { return !target_.host.empty(); }
 
 	ProviderReport detect(const ProviderFacts &facts) override
 	{
 		ProviderReport report = emptyReport(id(), displayName());
+		report.present = facts.jailbreak.name == "nexHEN";
+		if(!report.present)
+		{
+			versionOverFtp(target_.host, 0, false);
+			return report;
+		}
 		// Its queue in its shape is nexHEN's; anything else is not. The
 		// version is only shown: the package server's API is the same in
 		// the versions checked, so another one is not held back.
-		const bool answered = !target_.host.empty() && installer_.queue(target_.probeTimeoutMs, nullptr).ok;
-		report.present = answered || facts.henFolder == "nexHEN";
-		if(!report.present)
-			return report;
+		const bool answered = facts.jailbreak.installer == id();
 		report.detectedBy = answered ? QT_TRANSLATE_NOOP("Messages", "Its package server answered.")
 									 : QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.");
 		if(facts.ftpOk)
-			report.version = versionOverFtp(target_.host, facts.ftpPort);
+			report.version = versionOverFtp(target_.host, facts.ftpPort, answered);
 		for(Capability capability : { Capability::Install, Capability::InstallQueue })
 		{
 			CapabilityInfo &item = report.capabilities[capability];
 			item.support = Support::Supported;
 			item.reach = answered ? Reach::Answered : Reach::Silent;
-			item.port = target_.installerPort;
+			item.port = target_.askedPort();
 			// Its folder is there, its package server not on this port.
 			if(!answered)
 				item.note = QT_TRANSLATE_NOOP("Messages", "nexHEN's package server did not answer on the installer "
 					"port: set it to 12800 on a PS4 or 9090 on a PS5.");
 		}
-		report.capabilities[Capability::Uninstall].note = kNotOffered;
+		report.capabilities[Capability::Uninstall].note = target_.ps5
+			? kNotOffered
+			: QT_TRANSLATE_NOOP("Messages", "Open the Remote Package Installer on the PS4 and try again.");
+		// A folder may be left from before: it does not say what runs now.
+		if(!facts.jailbreak.answered())
+			return report;
 		CapabilityInfo &klog = report.capabilities[Capability::Klog];
 		klog.support = Support::Supported;
 		klog.port = kNexHenKlogPort;

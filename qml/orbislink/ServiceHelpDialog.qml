@@ -53,7 +53,8 @@ GlassDialog {
         BulletText {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignTop
-            text: dialog.body
+            // It follows the jailbreak, which may be found after it opens.
+            text: dialog.kind === "ftp" ? dialog.body : app.installerHelpText
         }
     }
 

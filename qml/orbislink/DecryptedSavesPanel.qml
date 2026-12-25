@@ -14,6 +14,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
 import QtQuick.Dialogs
+import QtQuick.Layouts
 
 Item {
     id: panel
@@ -106,7 +107,7 @@ Item {
                 readonly property var item: modelData
                 // The actions under the words when they do not fit beside them.
                 readonly property bool stacked: width - 2 * Theme.cardPadding - Theme.space10 - Theme.space3
-                                                - actions.implicitWidth - Theme.space3 < 2 * Theme.fieldNameWidth
+                                                - actions.naturalWidth - Theme.space3 < 2 * Theme.fieldNameWidth
                 width: list.width - panel.lane
                 height: Math.max(cardIcon.height, words.implicitHeight)
                         + (stacked ? Theme.space3 + actions.implicitHeight : 0) + 2 * Theme.cardPadding
@@ -145,7 +146,7 @@ Item {
                     x: cardIcon.x + cardIcon.width + Theme.space3
                     y: Theme.cardPadding
                     width: card.width - x - Theme.cardPadding
-                           - (card.stacked ? 0 : actions.implicitWidth + Theme.space3)
+                           - (card.stacked ? 0 : actions.naturalWidth + Theme.space3)
                     spacing: Theme.space1
                     Row {
                         width: parent.width
@@ -222,15 +223,14 @@ Item {
                 }
 
                 // What can be done with it: beside the words, or under them.
-                Row {
+                ActionFlow {
                     id: actions
+                    maximumWidth: card.stacked ? words.width : Infinity
                     x: card.stacked ? words.x : card.width - Theme.cardPadding - width
                     y: card.stacked ? words.y + Math.max(words.implicitHeight, cardIcon.height) + Theme.space3
                                     : Math.round((card.height - height) / 2)
-                    spacing: Theme.space2
                     StyledButton {
                         visible: card.item.ok
-                        anchors.verticalCenter: parent.verticalCenter
                         chip: true
                         iconName: "lock"
                         text: qsTr("Prepare for use…")
@@ -243,7 +243,6 @@ Item {
                     }
                     StyledButton {
                         visible: card.item.ok
-                        anchors.verticalCenter: parent.verticalCenter
                         chip: true
                         iconName: "id-card"
                         text: qsTr("Re-sign for…")
@@ -255,7 +254,6 @@ Item {
                     }
                     StyledToolButton {
                         visible: card.item.ok
-                        anchors.verticalCenter: parent.verticalCenter
                         chip: true
                         iconName: "copy"
                         enabled: !saves.decryptedBusy
@@ -266,7 +264,6 @@ Item {
                         onClicked: nameDialog.ask("duplicate", card.item)
                     }
                     StyledToolButton {
-                        anchors.verticalCenter: parent.verticalCenter
                         chip: true
                         iconName: "pencil"
                         enabled: !saves.decryptedBusy
@@ -278,7 +275,6 @@ Item {
                     }
                     StyledToolButton {
                         visible: card.item.ok
-                        anchors.verticalCenter: parent.verticalCenter
                         chip: true
                         iconName: "external-link"
                         enabled: !saves.decryptedBusy
@@ -292,7 +288,6 @@ Item {
                         }
                     }
                     StyledToolButton {
-                        anchors.verticalCenter: parent.verticalCenter
                         chip: true
                         iconName: "folder-open"
                         ToolTip.visible: hovered
@@ -302,7 +297,6 @@ Item {
                         onClicked: saves.openDecrypted(card.item.folder)
                     }
                     StyledToolButton {
-                        anchors.verticalCenter: parent.verticalCenter
                         chip: true
                         danger: true
                         iconName: "trash"
@@ -381,10 +375,10 @@ Item {
         }
 
         title: nameDialog.mode === "rename" ? qsTr("Rename") : qsTr("Duplicate")
-        contentItem: Column {
+        contentItem: GlassDialog.Body {
             spacing: Theme.space2
             Text {
-                width: parent.width
+                Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
                 font: Theme.typeBody
@@ -394,7 +388,7 @@ Item {
             }
             StyledField {
                 id: nameField
-                width: parent.width
+                Layout.fillWidth: true
                 error: text.length > 0 && nameDialog.problem.length > 0
                 Accessible.name: qsTr("Folder name")
                 Keys.onReturnPressed: nameDialog.accept()
@@ -402,7 +396,7 @@ Item {
             }
             // Its room is kept, so the dialog does not jump as one types.
             Text {
-                width: parent.width
+                Layout.fillWidth: true
                 height: Math.max(implicitHeight, Theme.lineCaption)
                 wrapMode: Text.WordWrap
                 color: Theme.warnText
@@ -434,12 +428,15 @@ Item {
             open()
         }
         title: deleteDialog.item !== null ? qsTr("Delete “%1”?").arg(deleteDialog.item.name) : ""
-        contentItem: Text {
-            wrapMode: Text.WordWrap
-            color: Theme.textSecondary
-            font: Theme.typeBody
-            text: qsTr("The folder and every file in it are deleted from this PC. Saves on a console and the "
-                       + "vault's encrypted saves are not touched.")
+        contentItem: GlassDialog.Body {
+            Text {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: Theme.textSecondary
+                font: Theme.typeBody
+                text: qsTr("The folder and every file in it are deleted from this PC. Saves on a console and the "
+                           + "vault's encrypted saves are not touched.")
+            }
         }
         footer: GlassDialog.Footer {
             StyledButton {
@@ -463,7 +460,6 @@ Item {
     // Re-signing a decrypted save's metadata, offline, into a new copy.
     GlassDialog {
         id: resignDialog
-        height: Math.min(implicitHeight, parent ? parent.height - 2 * Theme.space6 : implicitHeight)
         property var item: null
         // The account chosen (base64), or "typed" for the field below.
         property string account: ""
@@ -514,150 +510,142 @@ Item {
                ? qsTr("Re-sign “%1” for…").arg(resignDialog.item.title.length > 0 ? resignDialog.item.title
                                                                                   : resignDialog.item.name)
                : ""
-        contentItem: ScrollView {
-            id: resignScroll
-            clip: true
-            contentWidth: availableWidth
-            implicitHeight: resignBody.implicitHeight
+        contentItem: GlassDialog.Body {
+            spacing: Theme.space2
+            Text {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: Theme.textSecondary
+                font: Theme.typeBody
+                text: qsTr("A new copy is made and its param.sfo rewritten for the account chosen; the original "
+                           + "folder is not touched. Only the metadata changes: the copy still has to be "
+                           + "encrypted by a console (with Apollo Save Tool, for example) before a game can load it.")
+            }
+
+            Eyebrow {
+                topPadding: Theme.space2
+                text: qsTr("For the account")
+            }
+            Repeater {
+                model: app.accounts
+                ListRow {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    title: modelData.label
+                    trailing: panel.accountShown(modelData.accountId)
+                    selected: resignDialog.account === modelData.accountId
+                    leading: Icon {
+                        name: "user"
+                        size: Theme.iconControl
+                        color: Theme.textSecondary
+                    }
+                    onActivated: resignDialog.account = modelData.accountId
+                }
+            }
+            ListRow {
+                Layout.fillWidth: true
+                title: qsTr("Another Account ID")
+                selected: resignDialog.account === "typed"
+                leading: Icon {
+                    name: "pencil"
+                    size: Theme.iconControl
+                    color: Theme.textSecondary
+                }
+                onActivated: resignDialog.account = "typed"
+            }
+            AccountIdField {
+                id: typedAccount
+                visible: resignDialog.account === "typed"
+                Layout.fillWidth: true
+            }
+
+            Eyebrow {
+                topPadding: Theme.space2
+                text: qsTr("New folder")
+            }
+            StyledField {
+                id: newName
+                Layout.fillWidth: true
+                error: resignDialog.problem.length > 0
+                Accessible.name: qsTr("New folder")
+            }
+            Text {
+                visible: text.length > 0
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: Theme.warnText
+                font: Theme.typeCaption
+                text: resignDialog.problem
+            }
+
+            Eyebrow {
+                topPadding: Theme.space2
+                text: qsTr("Options")
+            }
+            Text {
+                visible: !resignDialog.hasParams
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: Theme.textSecondary
+                font: Theme.typeCaption
+                text: qsTr("This save's param.sfo has no PARAMS block (as on PS5 saves): only its ACCOUNT_ID is "
+                           + "changed.")
+            }
+            StyledCheck {
+                id: patchUser
+                Layout.fillWidth: true
+                visible: resignDialog.hasParams
+                text: qsTr("Also set the console user id it belongs to")
+            }
             Column {
-                id: resignBody
-                width: resignScroll.availableWidth
-                spacing: Theme.space2
+                visible: patchUser.checked
+                Layout.fillWidth: true
+                spacing: Theme.space1
+                StyledField {
+                    id: userField
+                    width: parent.width
+                    mono: true
+                    placeholderText: qsTr("8 hexadecimal digits, as 1a2b3c4d")
+                    Accessible.name: qsTr("Console user id")
+                }
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
-                    font: Theme.typeBody
-                    text: qsTr("A new copy is made and its param.sfo rewritten for the account chosen; the original "
-                               + "folder is not touched. Only the metadata changes: the copy still has to be "
-                               + "encrypted by a console (with Apollo Save Tool, for example) before a game can load it.")
-                }
-
-                Eyebrow {
-                    topPadding: Theme.space2
-                    text: qsTr("For the account")
-                }
-                Repeater {
-                    model: app.accounts
-                    ListRow {
-                        required property var modelData
-                        width: resignBody.width
-                        title: modelData.label
-                        trailing: panel.accountShown(modelData.accountId)
-                        selected: resignDialog.account === modelData.accountId
-                        leading: Icon {
-                            name: "user"
-                            size: Theme.iconControl
-                            color: Theme.textSecondary
-                        }
-                        onActivated: resignDialog.account = modelData.accountId
-                    }
-                }
-                ListRow {
-                    width: resignBody.width
-                    title: qsTr("Another Account ID")
-                    selected: resignDialog.account === "typed"
-                    leading: Icon {
-                        name: "pencil"
-                        size: Theme.iconControl
-                        color: Theme.textSecondary
-                    }
-                    onActivated: resignDialog.account = "typed"
-                }
-                AccountIdField {
-                    id: typedAccount
-                    visible: resignDialog.account === "typed"
-                    width: resignBody.width
-                }
-
-                Eyebrow {
-                    topPadding: Theme.space2
-                    text: qsTr("New folder")
-                }
-                StyledField {
-                    id: newName
-                    width: resignBody.width
-                    error: resignDialog.problem.length > 0
-                    Accessible.name: qsTr("New folder")
-                }
-                Text {
-                    visible: text.length > 0
-                    width: resignBody.width
-                    wrapMode: Text.WordWrap
-                    color: Theme.warnText
                     font: Theme.typeCaption
-                    text: resignDialog.problem
+                    text: qsTr("The folder name of the user under /user/home on the console. Filled in when a "
+                               + "user of the console shown has this account.")
                 }
-
-                Eyebrow {
-                    topPadding: Theme.space2
-                    text: qsTr("Options")
+            }
+            StyledCheck {
+                id: advanced
+                Layout.fillWidth: true
+                visible: resignDialog.hasParams
+                text: qsTr("Advanced: console ID and title fix")
+            }
+            Column {
+                visible: advanced.checked
+                Layout.fillWidth: true
+                spacing: Theme.space2
+                StyledField {
+                    id: psidField
+                    width: parent.width
+                    mono: true
+                    placeholderText: qsTr("Console ID (OpenPSID), 32 hexadecimal digits; empty: unchanged")
+                    Accessible.name: qsTr("Console ID (OpenPSID)")
+                }
+                StyledCheck {
+                    id: titleCopy
+                    width: parent.width
+                    text: qsTr("Copy the title ID inside PARAMS over its second copy")
                 }
                 Text {
-                    visible: !resignDialog.hasParams
-                    width: resignBody.width
+                    width: parent.width
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
                     font: Theme.typeCaption
-                    text: qsTr("This save's param.sfo has no PARAMS block (as on PS5 saves): only its ACCOUNT_ID is "
-                               + "changed.")
-                }
-                StyledCheck {
-                    id: patchUser
-                    width: resignBody.width
-                    visible: resignDialog.hasParams
-                    text: qsTr("Also set the console user id it belongs to")
-                }
-                Column {
-                    visible: patchUser.checked
-                    width: resignBody.width
-                    spacing: Theme.space1
-                    StyledField {
-                        id: userField
-                        width: parent.width
-                        mono: true
-                        placeholderText: qsTr("8 hexadecimal digits, as 1a2b3c4d")
-                        Accessible.name: qsTr("Console user id")
-                    }
-                    Text {
-                        width: parent.width
-                        wrapMode: Text.WordWrap
-                        color: Theme.textSecondary
-                        font: Theme.typeCaption
-                        text: qsTr("The folder name of the user under /user/home on the console. Filled in when a "
-                                   + "user of the console shown has this account.")
-                    }
-                }
-                StyledCheck {
-                    id: advanced
-                    width: resignBody.width
-                    visible: resignDialog.hasParams
-                    text: qsTr("Advanced: console ID and title fix")
-                }
-                Column {
-                    visible: advanced.checked
-                    width: resignBody.width
-                    spacing: Theme.space2
-                    StyledField {
-                        id: psidField
-                        width: parent.width
-                        mono: true
-                        placeholderText: qsTr("Console ID (OpenPSID), 32 hexadecimal digits; empty: unchanged")
-                        Accessible.name: qsTr("Console ID (OpenPSID)")
-                    }
-                    StyledCheck {
-                        id: titleCopy
-                        width: parent.width
-                        text: qsTr("Copy the title ID inside PARAMS over its second copy")
-                    }
-                    Text {
-                        width: parent.width
-                        wrapMode: Text.WordWrap
-                        color: Theme.textSecondary
-                        font: Theme.typeCaption
-                        text: qsTr("What Apollo Save Tool also rewrites when it re-signs a PS4 save. Leave these "
-                                   + "alone unless a console refused the save.")
-                    }
+                    text: qsTr("What Apollo Save Tool also rewrites when it re-signs a PS4 save. Leave these "
+                               + "alone unless a console refused the save.")
                 }
             }
         }
@@ -691,23 +679,23 @@ Item {
 
         eyebrow: qsTr("Offline · metadata only")
         title: resultDialog.ok ? qsTr("A re-signed copy was made") : qsTr("No copy was made")
-        contentItem: Column {
+        contentItem: GlassDialog.Body {
             spacing: Theme.space3
             // The notice, word for word.
             Banner {
                 visible: resultDialog.ok
-                width: parent.width
+                Layout.fillWidth: true
                 tone: "warn"
                 text: resultDialog.outcome.message || ""
             }
             Banner {
                 visible: !resultDialog.ok
-                width: parent.width
+                Layout.fillWidth: true
                 tone: "error"
                 text: resultDialog.outcome.error || ""
             }
             Text {
-                width: parent.width
+                Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
                 font: Theme.typeBody
@@ -719,7 +707,7 @@ Item {
             }
             Text {
                 visible: resultDialog.ok
-                width: parent.width
+                Layout.fillWidth: true
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 color: Theme.textSecondary
                 font: Theme.typeMonoSmall

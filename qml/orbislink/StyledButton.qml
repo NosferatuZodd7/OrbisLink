@@ -95,7 +95,7 @@ Button {
             return "transparent"
         return button.look.buttonSecondaryFill
     }
-    readonly property color edgeColor: !enabled ? button.look.strokeSubtle
+    readonly property color edgeColor: !enabled ? (subtle && link ? "transparent" : button.look.strokeSubtle)
                                      : primary || solid || subtle ? "transparent"
                                      : danger ? button.look.buttonDangerEdge
                                      : button.look.buttonSecondaryEdge

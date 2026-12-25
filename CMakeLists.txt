@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 cmake_minimum_required(VERSION 3.16)
-project(OrbisLink VERSION 1.4.4 LANGUAGES C CXX)
+project(OrbisLink VERSION 1.4.5 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -75,7 +75,7 @@ set(NOVA_SDK_DIR "" CACHE PATH "A NOVA-SDK checkout; empty: fetched at NOVA_SDK_
 # NOVA-HEN pins the same one, since a Bridge and a client on different SDKs may
 # not accept each other's message signatures. Keep NOVA_SDK_REF in
 # .github/workflows/ci.yml equal. Not a cache entry: a bump here moves every build.
-set(NOVA_SDK_COMMIT "127d6fb49b42b96afdf38eb48a93adf05e600357")
+set(NOVA_SDK_COMMIT "0872317adf4ac27ee790d313583b0f3186b55207")
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 find_package(CURL REQUIRED)
@@ -105,6 +105,7 @@ endif()
 
 add_library(orbislink_core STATIC
 	src/orbislink/cheats/cheats.cpp
+	src/orbislink/common/installation.cpp
 	src/orbislink/common/json.cpp
 	src/orbislink/common/log.cpp
 	src/orbislink/common/pcm_convert.cpp
@@ -118,6 +119,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/http/web_remote_server.cpp
 	src/orbislink/installer/error_codes.cpp
 	src/orbislink/library/archive_set.cpp
+	src/orbislink/library/console_leftovers.cpp
 	src/orbislink/library/console_library.cpp
 	src/orbislink/library/folder_package.cpp
 	src/orbislink/library/installed_titles.cpp
@@ -217,7 +219,8 @@ if(ORBISLINK_WITH_NOVA)
 		endif()
 		set(ORBISLINK_NOVA_SDK_SOURCE ${nova_sdk_SOURCE_DIR})
 	endif()
-	add_library(orbislink_nova STATIC src/orbislink/nova/nova_link.cpp src/orbislink/nova/nova_setup.cpp)
+	add_library(orbislink_nova STATIC src/orbislink/nova/nova_link.cpp
+		src/orbislink/nova/nova_panel.cpp src/orbislink/nova/nova_release.cpp src/orbislink/nova/nova_setup.cpp)
 	target_include_directories(orbislink_nova PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 	target_link_libraries(orbislink_nova PUBLIC orbislink_core PRIVATE nova::client)
 	target_compile_definitions(orbislink_nova PUBLIC ORBISLINK_HAS_NOVA=1)
@@ -374,6 +377,7 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/app_controller.cpp
 			src/orbislink/qt/backdrop.cpp
 			src/orbislink/qt/captures_controller.cpp
+			src/orbislink/qt/leftovers_controller.cpp
 			src/orbislink/qt/klog_controller.cpp
 			src/orbislink/qt/trophies_controller.cpp
 			src/orbislink/qt/cheats_controller.cpp

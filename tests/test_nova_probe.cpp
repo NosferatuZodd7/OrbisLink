@@ -11,6 +11,7 @@
 
 #include <string>
 #include <thread>
+#include <vector>
 
 using namespace orbislink;
 
@@ -132,12 +133,75 @@ ORBISLINK_TEST(hello_must_be_the_bridge_s)
 	CHECK(!parseNovaHello("not json", nullptr));
 }
 
+// kHello, NOVA v0.1.0-dev.1's and dev.2's shape, with `value` (JSON) as its bridge_release.
+static std::string helloWithRelease(const std::string &value)
+{
+	std::string hello = kHello;
+	hello.insert(hello.find("\"protocol_versions\""), "\"bridge_release\":" + value + ",");
+	return hello;
+}
+
+ORBISLINK_TEST(the_release_a_bridge_announces_is_read_only_in_its_form)
+{
+	NovaHello hello;
+	CHECK(parseNovaHello(kHello, &hello));
+	CHECK_EQ(hello.bridgeRelease, std::string());
+	for(const std::string good : { "0.1.0-dev.3", "0.1.0-dev.12", "0.1.0", "10.20.30-dev.999999999", "0.1.0-local" })
+	{
+		CHECK(parseNovaHello(helloWithRelease("\"" + good + "\""), &hello));
+		CHECK_EQ(hello.bridgeRelease, good);
+		// What published apps read stays as it was.
+		CHECK_EQ(hello.bridgeVersion, std::string("0.1.0"));
+		CHECK_EQ(hello.provider, std::string("goldhen"));
+	}
+	// Anything else counts as absent and is no reason to refuse the Bridge. `hello` still holds a good one each time.
+	for(const std::string &bad : std::vector<std::string> { "\"v0.1.0-dev.3\"", "\"0.1.0-dev.0\"", "\"0.1.0-dev.03\"",
+			"\"0.1.0-dev\"", "\"0.1.0-dev.3 \"", "\"0.1.0-dev.3\\n\"", "\"0.1.0-dev.3\\u0000\"", "\"0.1\"", "\"01.1.0\"",
+			"\"0.1.0-local.1\"", "\"0.1.0-LOCAL\"", "\"0.1.0-beta.1\"", "\"0.1.0+x\"", "\"0.1.0-dev.1234567890\"",
+			"\"123456.1.0\"", "\"<b>0.1.0</b>\"", "\"\"", "3", "null", "true", "[\"0.1.0\"]", "{\"a\":\"0.1.0\"}",
+			"\"" + std::string(20000, '1') + "\"" })
+	{
+		hello.bridgeRelease = "0.1.0";
+		CHECK(parseNovaHello(helloWithRelease(bad), &hello));
+		CHECK_EQ(hello.bridgeRelease, std::string());
+		CHECK_EQ(hello.bridgeVersion, std::string("0.1.0"));
+	}
+}
+
+ORBISLINK_TEST(the_running_release_against_a_published_one)
+{
+	const auto is = [](const std::string &running, const std::string &tag, NovaReleaseKind kind, NovaReleaseOrder order) {
+		const NovaReleaseCheck check = checkNovaRelease(running, tag);
+		return check.kind == kind && check.order == order;
+	};
+	using Kind = NovaReleaseKind;
+	using Order = NovaReleaseOrder;
+	// Oldest to newest, each against each.
+	const std::vector<std::string> ordered = { "0.1.0-dev.2", "0.1.0-dev.3", "0.1.0-dev.10", "0.1.0", "0.1.1-dev.1", "0.1.1",
+		"0.1.10", "0.2.0-dev.1", "0.10.0", "1.0.0-dev.1", "1.0.0" };
+	for(size_t a = 0; a < ordered.size(); ++a)
+		for(size_t b = 0; b < ordered.size(); ++b)
+			for(const std::string v : { "v", "" })
+				CHECK(is(ordered[a], v + ordered[b], Kind::Release,
+					a < b ? Order::Older : a > b ? Order::Newer : Order::Same));
+	// v0.1.0-dev.1 and dev.2 announce nothing: said as that, never as out of date.
+	CHECK(is("", "v0.1.0-dev.3", Kind::Absent, Order::Unknown));
+	CHECK(is("v0.1.0-dev.2", "v0.1.0-dev.3", Kind::Absent, Order::Unknown));
+	CHECK(is("nonsense", "v0.1.0-dev.3", Kind::Absent, Order::Unknown));
+	// A local build is neither older nor a release, whatever is published.
+	for(const std::string tag : { "v0.1.0-dev.3", "v0.1.0", "v9.0.0", "0.1.0-local", "" })
+		CHECK(is("0.1.0-local", tag, Kind::Local, Order::Unknown));
+	for(const std::string tag : { "", "v", "vv0.1.0", "V0.1.0", "v0.1.0-local", "v0.1.0-dry-run", "v0.1.0-dev.0", "latest" })
+		CHECK(is("0.1.0-dev.3", tag, Kind::Release, Order::Unknown));
+}
+
 ORBISLINK_TEST(probe_reads_the_hello_after_the_upgrade)
 {
-	FakeBridge bridge(kUpgraded, FakeBridge::textFrame(kHello));
+	FakeBridge bridge(kUpgraded, FakeBridge::textFrame(helloWithRelease("\"0.1.0-dev.3\"")));
 	const NovaHello hello = probeNovaBridge("127.0.0.1", bridge.port(), 1500);
 	CHECK(hello.found);
 	CHECK_EQ(hello.bridgeVersion, std::string("0.1.0"));
+	CHECK_EQ(hello.bridgeRelease, std::string("0.1.0-dev.3"));
 	CHECK_EQ(hello.port, bridge.port());
 	CHECK(bridge.request().find("GET /nova/v1 HTTP/1.1") == 0);
 	CHECK(bridge.request().find("Upgrade: websocket") != std::string::npos);

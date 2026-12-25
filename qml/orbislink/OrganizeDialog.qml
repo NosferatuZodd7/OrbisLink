@@ -70,7 +70,7 @@ GlassDialog {
         }
     }
 
-    contentItem: ColumnLayout {
+    contentItem: GlassDialog.Body {
         spacing: Theme.space4
 
         Text {
@@ -161,6 +161,8 @@ GlassDialog {
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            // Three packages at least: in a low window the rest scrolls with it.
+            Layout.preferredHeight: 3 * Theme.rowHeightTwoLine
             radius: Theme.radiusRow
             color: Theme.surfaceSunken
             border.width: Theme.hairline

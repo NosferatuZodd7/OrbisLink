@@ -50,6 +50,9 @@ QtObject {
     // Another theme's tokens, for the previews in Settings.
     function tokensOf(which) { return Tokens.resolve(which) }
 
+    // The GlassDialogs open now, the one on top last (GlassDialog keeps it).
+    property var openDialogs: []
+
     // ── Set by Main.qml
     // "full", "reduced" or "off": the one Motion setting (saved as
     // background_animation "on", "reduced", "off").
@@ -224,9 +227,12 @@ QtObject {
     readonly property int toolbarGroupHeight: toolbarHeight - 2 * space2
     property int statusHeight
     property int inspectorWidth
+    property int inspectorCompact     // 320: the transfers pane in a window under compactWindow
     property int paneGap
-    property int dockMinWindow
-    property int shortWindow          // 620: under it the floating pane covers the status line too
+    property int compactWindow        // 1140: under it the sidebar folds and the transfers pane narrows
+    property int dockMinWindow        // 1440: under it the open transfers fold the sidebar, and start closed
+    property int pageNarrow           // 600: a page under it (beside the transfers pane in a small window)…
+    property int pageShortHeight      // 760: …is at least this tall, and scrolls as a whole
     property int chipRoom             // 360: a full console chip, kept before the services show their names
     property int chipFoldWidth        // 300: under it the chip shows its kind, name and icon only
     property int dialogSmall
@@ -412,7 +418,7 @@ QtObject {
     }
 
     // The 9-slice shadow under a floating surface: "overlay" (menus,
-    // tooltips, floating panes), "dialog", "window", or "inUse" (the glow
+    // tooltips, toasts), "dialog", "window", or "inUse" (the glow
     // under the console card in use). Made by scripts/make-shadows.py: the
     // picture's border is `inset` + the corner, and the picture is laid
     // `inset` outside the surface, `y` lower.
@@ -467,10 +473,10 @@ QtObject {
         return qsTr("Remote Play is not in this build")
     }
 
-    // A service's state ("available", "checking", "unavailable", other).
+    // A service's state ("available", "checking", "silent", "unavailable", other).
     function stateColor(state) {
         if (state === "available") return ok
-        if (state === "checking") return warn
+        if (state === "checking" || state === "silent") return warn
         if (state === "unavailable") return error
         return textSecondary
     }

@@ -164,32 +164,28 @@ GlassDialog {
         // ── the cheat files
         // Nothing fetched, or nothing for this game: a state view in the
         // lists' place (never a line over an empty box).
-        Item {
+        StateRoom {
             visible: dialog.emptyKind.length > 0
             Layout.fillWidth: true
             Layout.fillHeight: true
-            StateView {
-                anchors.centerIn: parent
-                width: Math.min(parent.width, Theme.stateViewWidth)
-                kind: dialog.emptyKind
-                iconName: dialog.emptyKind === "empty" ? "search" : ""
-                title: dialog.listsFailed ? qsTr("The lists could not be fetched")
-                     : dialog.showPatches ? qsTr("No patches for this game") : qsTr("No cheats for this game")
-                text: dialog.listsFailed ? qsTr("Check this PC's internet connection, then try again.")
-                    : !dialog.showPatches ? qsTr("The cheat lists have nothing for %1.").arg(dialog.game.titleId || "")
-                    : (dialog.game.version ? qsTr("The patch archive has nothing for version %1 of this game.").arg(dialog.game.version)
-                                           : qsTr("The patch archive has nothing for this game."))
-                      + (cheats.patchVersions.length > 0
-                         ? " " + qsTr("It has patches for version %1.").arg(cheats.patchVersions.join(", ")) : "")
-                details: dialog.listsFailed ? cheats.error : ""
-                StyledButton {
-                    visible: dialog.listsFailed
-                    primary: true
-                    large: true
-                    iconName: "refresh"
-                    text: qsTr("Try again")
-                    onClicked: cheats.reload()
-                }
+            kind: dialog.emptyKind
+            iconName: dialog.emptyKind === "empty" ? "search" : ""
+            title: dialog.listsFailed ? qsTr("The lists could not be fetched")
+                 : dialog.showPatches ? qsTr("No patches for this game") : qsTr("No cheats for this game")
+            text: dialog.listsFailed ? qsTr("Check this PC's internet connection, then try again.")
+                : !dialog.showPatches ? qsTr("The cheat lists have nothing for %1.").arg(dialog.game.titleId || "")
+                : (dialog.game.version ? qsTr("The patch archive has nothing for version %1 of this game.").arg(dialog.game.version)
+                                       : qsTr("The patch archive has nothing for this game."))
+                  + (cheats.patchVersions.length > 0
+                     ? " " + qsTr("It has patches for version %1.").arg(cheats.patchVersions.join(", ")) : "")
+            details: dialog.listsFailed ? cheats.error : ""
+            StyledButton {
+                visible: dialog.listsFailed
+                primary: true
+                large: true
+                iconName: "refresh"
+                text: qsTr("Try again")
+                onClicked: cheats.reload()
             }
         }
 

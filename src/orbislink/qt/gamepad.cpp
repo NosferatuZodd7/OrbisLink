@@ -123,8 +123,19 @@ Gamepad::Gamepad(QObject *parent) : QObject(parent)
 
 Gamepad::~Gamepad() { stop(); }
 
-void Gamepad::start()
+void Gamepad::start(bool ps5)
 {
+#ifdef SDL_HINT_JOYSTICK_HIDAPI_PS5_RUMBLE
+	// A DualSense over Bluetooth only takes effects (triggers, rumble)
+	// in its extended report mode, which SDL leaves off by default
+	// (SDL_hints.h). chiaki-ng turns it on the same way. Once on, it
+	// stays on until the controller is turned off, and other programs may no
+	// longer read it: only for a PS5. SDL follows the hint for a controller
+	// already open too, hence before the return below. An environment
+	// variable of the same name still has the last word.
+	if(ps5 && extendedReports_)
+		SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS5_RUMBLE, "1");
+#endif
 	if(timer_.isActive())
 		return;
 
@@ -135,15 +146,6 @@ void Gamepad::start()
 		// SDL would take over SIGINT/SIGTERM for its own quit event, and
 		// the app would no longer close when asked to.
 		SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
-#ifdef SDL_HINT_JOYSTICK_HIDAPI_PS5_RUMBLE
-		// A DualSense over Bluetooth only takes effects (triggers, rumble)
-		// in its extended report mode, which SDL leaves off by default
-		// (SDL_hints.h). chiaki-ng turns it on the same way. Once on, it
-		// stays on until the controller is turned off. An environment
-		// variable of the same name still has the last word.
-		if(extendedReports_)
-			SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS5_RUMBLE, "1");
-#endif
 		if(SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) != 0)
 		{
 			logWarning(std::string("Remote Play: SDL did not start (") + SDL_GetError()
@@ -329,7 +331,7 @@ void Gamepad::poll()
 
 Gamepad::Gamepad(QObject *parent) : QObject(parent) { setButtonMap({}); }
 Gamepad::~Gamepad() = default;
-void Gamepad::start() {}
+void Gamepad::start(bool) {}
 void Gamepad::stop() {}
 void Gamepad::poll() {}
 void Gamepad::rumble(quint8, quint8) {}

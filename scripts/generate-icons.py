@@ -104,6 +104,7 @@ ICONS = {
     "filter": "funnel",
     "rotate-ccw": "rotate-ccw",
     "external-link": "external-link",
+    "sparkle": "sparkle",
     "sparkles": "sparkles",
     "disc": "disc-3",
     "folder-open": "folder-open",

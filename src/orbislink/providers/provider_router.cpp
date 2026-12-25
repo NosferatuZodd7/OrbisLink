@@ -9,12 +9,14 @@ namespace orbislink::provider {
 ProviderRouter::ProviderRouter(const ProviderTarget &target, const std::string &choice)
 	: ProviderRouter(makeConsoleProviders(target), target.ps5, choice)
 {
+	target_ = target;
 }
 
 ProviderRouter::ProviderRouter(std::vector<std::unique_ptr<ConsoleProvider>> providers, bool ps5,
 	const std::string &choice)
-	: providers_(std::move(providers)), ps5_(ps5)
+	: providers_(std::move(providers))
 {
+	target_.ps5 = ps5;
 	setChoice(choice);
 }
 
@@ -51,19 +53,22 @@ void ProviderRouter::adopt(const std::vector<ProviderReport> &reports)
 	stale_ = false;
 }
 
-void ProviderRouter::ensureDetected()
+bool ProviderRouter::ensureDetected()
 {
 	ProviderFacts facts;
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		if(!stale_ && reports_.size() == providers_.size())
-			return;
+			return false;
 		facts = facts_;
+		facts.choice = choice_;
 	}
-	const std::vector<ProviderReport> found = detectAll(providers_, facts);
+	const std::vector<ProviderReport> found = detectAll(target_, providers_, facts);
 	std::lock_guard<std::mutex> lock(mutex_);
+	facts_.jailbreak = facts.jailbreak;
 	reports_ = found;
 	stale_ = false;
+	return true;
 }
 
 std::vector<ProviderReport> ProviderRouter::reports()
@@ -71,6 +76,12 @@ std::vector<ProviderReport> ProviderRouter::reports()
 	ensureDetected();
 	std::lock_guard<std::mutex> lock(mutex_);
 	return reports_;
+}
+
+Jailbreak ProviderRouter::jailbreak() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	return facts_.jailbreak;
 }
 
 std::vector<size_t> ProviderRouter::order() const
@@ -146,19 +157,48 @@ InstallerResult ProviderRouter::none(Capability capability) const
 
 InstallerResult ProviderRouter::route(Capability capability, const Action &action, bool starts)
 {
-	ensureDetected();
-	std::vector<size_t> indices;
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		for(size_t i : order())
-			if(reports_[i].offers(capability) && providers_[i]->installer())
-				indices.push_back(i);
-		if(indices.empty())
-			return none(capability);
-	}
 	InstallerResult last;
-	for(size_t i : indices)
+	std::vector<bool> tried(providers_.size());
+	bool any = false;
+	// What someone asked for, not a poll.
+	const bool asked = starts || capability == Capability::Uninstall;
+	bool check = asked, fresh = !asked;
+	for(;;)
 	{
+		// Asked again when one is found gone: another may answer in its place.
+		fresh = ensureDetected() || fresh;
+		size_t i = providers_.size();
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			for(size_t one : order())
+				if(!tried[one] && reports_[one].offers(capability) && providers_[one]->installer())
+				{
+					i = one;
+					break;
+				}
+			if(i == providers_.size())
+			{
+				if(any || fresh)
+					return any ? last : none(capability);
+				stale_ = true; // it may have been opened since the last check
+				continue;
+			}
+		}
+		// The console may have restarted with another jailbreak since the last
+		// check, and nexHEN takes part of the Remote Package Installer's
+		// request: an install, or an uninstall, goes only to one that still answers
+		// as itself.
+		if(check)
+		{
+			check = false;
+			if(!providers_[i]->installer()->probe(nullptr))
+			{
+				std::lock_guard<std::mutex> lock(mutex_);
+				stale_ = true;
+				continue;
+			}
+		}
+		tried[i] = any = true;
 		InstallerResult result = action(*providers_[i]->installer());
 		if(result.ok)
 		{
@@ -181,7 +221,6 @@ InstallerResult ProviderRouter::route(Capability capability, const Action &actio
 			+ "), trying the next provider.");
 		last = result;
 	}
-	return last;
 }
 
 InstallerResult ProviderRouter::followUp(const Action &action)

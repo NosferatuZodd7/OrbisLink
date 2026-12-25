@@ -35,7 +35,11 @@ public:
 	virtual bool makeDirectory(const std::string &dir) = 0;
 	virtual bool rename(const std::string &from, const std::string &to, std::string *error) = 0;
 	virtual bool removeFile(const std::string &path, std::string *error) = 0;
-	virtual bool removeDirectory(const std::string &path, std::string *error) = 0;
+	// FtpClient's: only when `full` may what is in a listed folder be deleted.
+	virtual bool removeFolderOrLink(const std::string &path, std::string *error, bool *full, bool emptied) = 0;
+	// Whether a listed folder with something in it is a real one, not a link
+	// or a mounted folder: only then may what is in it be moved.
+	virtual bool isRealFolder(const std::string &path) = 0;
 	// False when the server does not do SITE CHMOD.
 	virtual bool chmod(const std::string &path, const std::string &mode, std::string *error) = 0;
 };
@@ -51,6 +55,8 @@ struct InstallReport
 	// those left behind, by where they are on the console.
 	std::vector<std::string> carried;
 	std::vector<std::string> left;
+	// Every copy of this app in previousRoot(), by name.
+	std::vector<std::string> earlierCopies;
 };
 
 struct InstalledApp
@@ -89,27 +95,32 @@ public:
 	// Puts the app folder from the ZIP in place: unpacked into a staging
 	// folder outside what ShadowMountPlus scans, opened to everyone (the
 	// console starts an app only with permissions 777), then moved in. The
-	// copy it replaces is kept in /data/orbislink/previous/<TITLEID>-replaced until
-	// the next update; what the user put in it (what the new archive does
+	// copy it replaces is kept in /data/orbislink/previous/<TITLEID>-<n>, and no
+	// update deletes one; what the user put in it (what the new archive does
 	// not have: games, saves, settings) moves on into the new folder, as
-	// copying the new version over the old one would keep it. A copy with
-	// something that could not move on stays in previous/<TITLEID>-<n>, which
-	// no update deletes, and an update cut halfway goes on at the next one. Nothing in place changes before the end.
+	// copying the new version over the old one would keep it. An update cut
+	// halfway leaves <TITLEID>-moving-<n>, and the next one goes on with it.
+	// Nothing in place changes before the end, nor at all when what is there
+	// changed meanwhile.
 	bool install(StoreRemote &remote, const std::string &zipPath, const std::string &titleId,
 		const std::string &scratchDir, const Progress &progress, std::string *error,
 		InstallReport *report = nullptr);
 
-	// Takes the app folder away (its saves stay).
-	bool uninstall(StoreRemote &remote, const std::string &titleId, std::string *error);
+	// Takes the app out of the install folder. Nothing in it is deleted, as it
+	// may be the user's: it goes to `kept`, in removedRoot() ("" when the app
+	// was not there).
+	bool uninstall(StoreRemote &remote, const std::string &titleId, std::string *kept, std::string *error);
 
 	static std::string stagingRoot() { return "/data/orbislink/staging"; }
 	static std::string previousRoot() { return "/data/orbislink/previous"; }
+	static std::string removedRoot() { return "/data/orbislink/removed"; }
 
 private:
 	std::string installRoot_;
 };
 
-// Removes a folder on the console and all inside it.
-bool removeRemoteTree(StoreRemote &remote, const std::string &path, std::string *error);
+// Removes a folder on the console and all inside it. Stopped inside it, the
+// error says first whether anything went; `some` is that, for a folder in it.
+bool removeRemoteTree(StoreRemote &remote, const std::string &path, std::string *error, bool *some = nullptr);
 
 } // namespace orbislink::store

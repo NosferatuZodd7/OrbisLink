@@ -272,7 +272,7 @@ void StreamController::handleSessionState(SessionState state, const QString &mes
 			emit consoleChanged();
 		}
 		if(inputActive_)
-			gamepad_.start();
+			startGamepad();
 		hardwareDecoder_ = lastHardwareDecoder_ = session_->usingHardwareDecoder();
 		capture_.setLabel(consoleName_);
 		lastFrameCount_ = video_.framesDelivered();
@@ -540,11 +540,19 @@ void StreamController::setPadBinding(const QString &action, const QString &physi
 		PadMap::remapped(gamepad_.buttonMap(), action.toStdString(), physical.toStdString())));
 }
 
+void StreamController::startGamepad()
+{
+	// In a session, its own console; before one, whether there is a PS5 at all.
+	gamepad_.start(streaming_ ? credentials_.ps5
+							  : std::any_of(consoleTypes_.begin(), consoleTypes_.end(),
+									[](const auto &console) { return console.second == "ps5"; }));
+}
+
 void StreamController::setInputPreview(bool on)
 {
 	inputPreview_ = on;
 	if(on)
-		gamepad_.start();
+		startGamepad();
 	else if(!streaming_ || !inputActive_)
 		gamepad_.stop();
 }
@@ -1477,7 +1485,7 @@ void StreamController::setInputActive(bool active)
 	{
 		if(streaming_)
 		{
-			gamepad_.start();
+			startGamepad();
 			// The console only sends effects when they change: this
 			// session's last ones go back on the triggers.
 			if(!triggers_.isOff())

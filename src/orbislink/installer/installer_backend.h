@@ -68,6 +68,8 @@ struct TaskProgress
 	// 0..100 as an installer that counts no bytes says it (nexHEN, for an
 	// install by address or path); -1 when it does not.
 	double reportedPercent = -1;
+	// Taken, but its turn has not come or somebody paused it (nexHEN).
+	bool waiting = false;
 
 	// 0..100 based on the total transferred.
 	double percent() const
@@ -131,7 +133,9 @@ public:
 // package can go on: the console does not install a package over itself (BGFT
 // TASK_DUPLICATED). Only what the console says is installed is removed; when it
 // cannot say (nexHEN), `knownInstalled` (what the caller read elsewhere)
-// decides. *removed tells whether something came off.
+// decides. *removed tells whether something came off. An installer that cannot
+// uninstall, or does not answer, does not stop the new version: it is success
+// with nothing removed, and the console answers the install itself.
 inline InstallerResult removeInstalledTitle(IInstallerBackend &installer, const std::string &titleId, bool *removed,
 	bool knownInstalled = false)
 {
@@ -146,7 +150,7 @@ inline InstallerResult removeInstalledTitle(IInstallerBackend &installer, const 
 	const InstallerResult result = installer.uninstallGame(titleId);
 	if(result.ok && removed)
 		*removed = true;
-	return result;
+	return result.kind == provider::ErrorKind::Failed ? result : InstallerResult::success();
 }
 
 } // namespace orbislink

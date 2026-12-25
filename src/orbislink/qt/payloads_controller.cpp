@@ -101,13 +101,11 @@ std::vector<uint8_t> bytesOf(const QByteArray &data)
 }
 
 // A small text file on the console; a missing one reads as empty.
-bool readRemoteText(FtpClient &ftp, const std::string &path, std::string *text, bool *exists)
+bool readRemoteText(FtpClient &ftp, const std::string &path, std::string *text)
 {
 	text->clear();
 	const QString local = scratchFile(QStringLiteral("read.txt"));
 	const FtpResult got = ftp.download(path, local.toStdString());
-	if(exists)
-		*exists = got.ok;
 	if(got.ok)
 	{
 		const QByteArray bytes = readLocal(local);
@@ -126,7 +124,7 @@ FtpResult writeRemoteText(FtpClient &ftp, const std::string &path, const std::st
 			file.write(text.data(), static_cast<qint64>(text.size()));
 	}
 	ftp.makeDirectory(parentOf(path));
-	const FtpResult sent = ftp.upload(local.toStdString(), path);
+	const FtpResult sent = ftp.replaceFile(local.toStdString(), path);
 	QFile::remove(local);
 	return sent;
 }
@@ -265,8 +263,7 @@ Kind PayloadsController::consoleKind() const
 				return Kind::Ps4;
 		}
 	// Never answered Remote Play: the jailbreak it runs says which it is.
-	const QString jailbreak = app_->jailbreaks().value(address).toString();
-	return jailbreak.contains(QLatin1String("etaHEN"), Qt::CaseInsensitive) ? Kind::Ps5 : Kind::Ps4;
+	return app_->kindFromJailbreak(address) == QLatin1String("ps5") ? Kind::Ps5 : Kind::Ps4;
 }
 
 QString PayloadsController::kind() const
@@ -365,7 +362,7 @@ void PayloadsController::run(const QString &what, Job job, bool rescan)
 							std::string json;
 							std::string name;
 							std::string version;
-							if(readRemoteText(ftp, file.path + ".json", &json, nullptr))
+							if(readRemoteText(ftp, file.path + ".json", &json))
 								readDetails(json, &name, &version);
 							details.insert(QString::fromStdString(file.path),
 								{ QString::fromStdString(name), QString::fromStdString(version) });
@@ -375,7 +372,7 @@ void PayloadsController::run(const QString &what, Job job, bool rescan)
 				}
 				std::string list;
 				if(exists && !folder.configPath.empty())
-					readRemoteText(ftp, folder.configPath, &list, nullptr);
+					readRemoteText(ftp, folder.configPath, &list);
 				QSet<QString> markers;
 				for(const FtpEntry &entry : entries)
 					if(!entry.isDirectory && endsWith(entry.name, ".auto_start"))
@@ -487,7 +484,7 @@ void PayloadsController::upload(const QString &folderId, const QStringList &file
 				ftp.makeDirectory(into);
 			}
 			const std::string remote = into + "/" + QFileInfo(local).fileName().toStdString();
-			const FtpResult result = ftp.upload(local.toStdString(), remote);
+			const FtpResult result = ftp.replaceFile(local.toStdString(), remote);
 			if(result.ok)
 				++sent;
 			else
@@ -524,16 +521,10 @@ void PayloadsController::remove(const QString &path)
 			ftp.removeDirectory(parentOf(remote));
 		}
 		if(copy.autoStart == AutoStart::List || copy.autoStart == AutoStart::Ini)
-		{
-			std::string text;
-			bool exists = false;
-			readRemoteText(ftp, copy.configPath, &text, &exists);
-			const std::string changed = copy.autoStart == AutoStart::List
-				? autoloadSet(text, nameOf(remote), false)
-				: pluginRemove(text, remote);
-			if(exists && changed != text)
-				writeRemoteText(ftp, copy.configPath, changed);
-		}
+			ftp.editText(copy.configPath, [&](const std::string &text) {
+				return copy.autoStart == AutoStart::List ? autoloadSet(text, nameOf(remote), false)
+														 : pluginRemove(text, remote);
+			});
 		return tr("%1 deleted.").arg(QString::fromStdString(nameOf(remote)));
 	}, true);
 }
@@ -561,16 +552,10 @@ void PayloadsController::rename(const QString &path, const QString &newName)
 		if(copy.nested)
 			ftp.rename(from + ".json", to + ".json");
 		if(copy.autoStart == AutoStart::List || copy.autoStart == AutoStart::Ini)
-		{
-			std::string text;
-			bool exists = false;
-			readRemoteText(ftp, copy.configPath, &text, &exists);
-			const std::string changed = copy.autoStart == AutoStart::List
-				? autoloadRename(text, nameOf(from), nameOf(to))
-				: pluginRename(text, from, to);
-			if(exists && changed != text)
-				writeRemoteText(ftp, copy.configPath, changed);
-		}
+			ftp.editText(copy.configPath, [&](const std::string &text) {
+				return copy.autoStart == AutoStart::List ? autoloadRename(text, nameOf(from), nameOf(to))
+														 : pluginRename(text, from, to);
+			});
 		return QString();
 	}, true);
 }
@@ -591,13 +576,11 @@ void PayloadsController::setAutoStart(const QString &path, bool on)
 							: ftp.removeFile(remote + ".auto_start");
 			else
 			{
-				std::string text;
-				readRemoteText(ftp, copy.configPath, &text, nullptr);
-				const std::string changed = copy.autoStart == AutoStart::List
-					? autoloadSet(text, nameOf(remote), on)
-					: pluginSet(text, remote, on);
-				if(changed != text)
-					result = writeRemoteText(ftp, copy.configPath, changed);
+				ftp.makeDirectory(parentOf(copy.configPath));
+				result = ftp.editText(copy.configPath, [&](const std::string &text) {
+					return copy.autoStart == AutoStart::List ? autoloadSet(text, nameOf(remote), on)
+															 : pluginSet(text, remote, on);
+				});
 			}
 			if(result.ok)
 				return QString();
@@ -629,10 +612,14 @@ void PayloadsController::download(const QString &path)
 void PayloadsController::loadText(const QString &path)
 {
 	const std::string remote = path.toStdString();
-	run(tr("Reading %1…").arg(QFileInfo(path).fileName()), [this, path, remote](FtpClient &ftp, bool *) {
+	run(tr("Reading %1…").arg(QFileInfo(path).fileName()), [this, path, remote](FtpClient &ftp, bool *error) {
 		std::string text;
-		bool exists = false;
-		readRemoteText(ftp, remote, &text, &exists);
+		const FtpResult read = ftp.readText(remote, &text);
+		if(!read.ok)
+		{
+			*error = true;
+			return tr("Could not read %1: %2").arg(QFileInfo(path).fileName(), translateMessage(read.message));
+		}
 		// A missing file opens empty: saving makes it.
 		const QString content = QString::fromUtf8(text.data(), static_cast<int>(text.size()));
 		QMetaObject::invokeMethod(this, [this, path, content]() { emit textLoaded(path, content, QString()); },
@@ -821,8 +808,8 @@ void PayloadsController::refreshCatalog()
 				: !why.empty() ? why
 				: "its SHA256SUMS: " + status(checksums);
 			logInfo("Payloads: " + std::string(tool->name) + "'s release could not be used (" + what + ").");
-			notes << tr("%1 is not offered: its release could not be checked (%2).")
-						 .arg(QString::fromLatin1(tool->name), QString::fromStdString(what));
+			notes << tr("%1 is not offered: its release could not be checked. The log says why.")
+						 .arg(QString::fromLatin1(tool->name));
 		}
 #endif
 		if(cancel->load())
@@ -1219,7 +1206,7 @@ void PayloadsController::installFromCatalog(const QString &name, const QString &
 			if(file.open(QIODevice::WriteOnly | QIODevice::Truncate))
 				file.write(reinterpret_cast<const char *>(bytes.data()), static_cast<qint64>(bytes.size()));
 		}
-		const FtpResult sent = ftp.upload(local.toStdString(), remote);
+		const FtpResult sent = ftp.replaceFile(local.toStdString(), remote);
 		QFile::remove(local);
 		if(!sent.ok)
 		{
@@ -1254,15 +1241,12 @@ void PayloadsController::installFromCatalog(const QString &name, const QString &
 		if(into.autoStart == AutoStart::List && !replaced.empty())
 		{
 			// The new file takes the old one's place in the order.
-			std::string text;
-			bool exists = false;
-			readRemoteText(ftp, into.configPath, &text, &exists);
-			std::string changed = text;
-			for(const std::string &old : replaced)
-				changed = autoloadListed(changed, payload.filename) ? autoloadSet(changed, old, false)
-																   : autoloadRename(changed, old, payload.filename);
-			if(exists && changed != text)
-				writeRemoteText(ftp, into.configPath, changed);
+			ftp.editText(into.configPath, [&](std::string text) {
+				for(const std::string &old : replaced)
+					text = autoloadListed(text, payload.filename) ? autoloadSet(text, old, false)
+																  : autoloadRename(text, old, payload.filename);
+				return text;
+			});
 		}
 		logInfo("Payloads: " + payload.name + " " + payload.version + " installed in " + dir + ".");
 		return autoStart ? tr("%1 %2 is in %3, and still starts by itself.")

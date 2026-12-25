@@ -12,6 +12,7 @@ import QtQuick.Layouts
 
 RowLayout {
     id: panel
+    spacing: Theme.space3
 
     // The game's "path", as games.games has it.
     property string path: ""
@@ -21,8 +22,6 @@ RowLayout {
     // Whether the emulator files have a 16:9 patch for this disc.
     property bool wide: false
     property string problem: ""
-    // Its window is open.
-    readonly property bool editing: settings.visible
     readonly property bool ps2: values.platform === "ps2"
     // How many things differ from Automatic.
     readonly property int chosen: {
@@ -38,7 +37,6 @@ RowLayout {
     signal edited()
 
     visible: values.platform !== undefined
-    spacing: Theme.space3
 
     onPathChanged: reload()
     function reload() {
@@ -67,31 +65,40 @@ RowLayout {
         return true
     }
 
-    component Choice: RowLayout {
+    // A choice, and under it, close, what helps to make it.
+    component Choice: ColumnLayout {
         id: choice
         property string label
         property string key
         property var options: [] // [[value, text], …]
-        spacing: Theme.space3
+        property alias note: help.text
+        spacing: Theme.space1
         Layout.fillWidth: true
-        Text {
-            Layout.fillWidth: true
-            text: choice.label
-            color: Theme.textPrimary
-            font: Theme.typeBody
-            wrapMode: Text.WordWrap
-        }
-        StyledCombo {
-            Layout.preferredWidth: Theme.settingsWideFieldWidth
-            Accessible.name: choice.label
-            model: choice.options.map(function (o) { return o[1] })
-            currentIndex: {
-                for (var i = 0; i < choice.options.length; ++i)
-                    if (choice.options[i][0] === (panel.values[choice.key] || ""))
-                        return i
-                return 0
+        RowLayout {
+            spacing: Theme.space3
+            Text {
+                Layout.fillWidth: true
+                text: choice.label
+                color: Theme.textPrimary
+                font: Theme.typeBody
+                wrapMode: Text.WordWrap
             }
-            onActivated: function (index) { panel.set(choice.key, choice.options[index][0]) }
+            StyledCombo {
+                Layout.preferredWidth: Theme.settingsWideFieldWidth
+                Accessible.name: choice.label
+                model: choice.options.map(function (o) { return o[1] })
+                currentIndex: {
+                    for (var i = 0; i < choice.options.length; ++i)
+                        if (choice.options[i][0] === (panel.values[choice.key] || ""))
+                            return i
+                    return 0
+                }
+                onActivated: function (index) { panel.set(choice.key, choice.options[index][0]) }
+            }
+        }
+        Note {
+            id: help
+            visible: text.length > 0
         }
     }
     component Note: Text {
@@ -143,115 +150,87 @@ RowLayout {
         eyebrow: qsTr("Game settings")
         title: panel.name
 
-        contentItem: Flickable {
-            id: flick
-            // The room the window leaves under the header and over the footer.
-            implicitHeight: Math.min(body.implicitHeight,
-                                     (settings.parent ? settings.parent.height : Theme.dialogMaxHeight)
-                                     - 2 * Theme.space6 - settings.implicitHeaderHeight - settings.implicitFooterHeight
-                                     - settings.topPadding - settings.bottomPadding)
-            clip: true
-            contentWidth: width
-            contentHeight: body.implicitHeight
-            onContentHeightChanged: lines.follow()
-            boundsBehavior: Flickable.StopAtBounds
-            // In the window's padding, never over a field, and in sight when
-            // there is more than shows.
-            ScrollBar.vertical: ScrollBar {
-                parent: flick.parent
-                x: flick.x + flick.width + (Theme.dialogPadding - width) / 2
-                y: flick.y
-                height: flick.height
-                policy: flick.contentHeight > flick.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
+        contentItem: GlassDialog.Body {
+            id: form
+            spacing: Theme.space4
+            StyledCheck {
+                visible: panel.values.known === true
+                text: qsTr("Settings known to help this game")
+                checked: panel.values.plain !== true
+                onToggled: panel.set("plain", !checked)
+            }
+            StyledCheck {
+                visible: panel.values.discs > 1
+                text: qsTr("All %n discs in one package", "", panel.values.discs || 0)
+                checked: panel.values.apart !== true
+                onToggled: panel.set("apart", !checked)
+            }
+            Choice {
+                visible: !panel.ps2
+                label: qsTr("Controller")
+                key: "pad"
+                options: [["", qsTr("Automatic")],
+                          ["stick", qsTr("Left stick works as the D-pad")],
+                          ["analog", qsTr("Always analog")]]
+                note: qsTr("“Left stick” is for the old games that know only the D-pad. “Always analog” is for games "
+                           + "made for the DualShock that do not turn it on by themselves; it can confuse the others.")
+            }
+            Choice {
+                label: qsTr("Picture quality")
+                key: "quality"
+                options: [["", qsTr("Automatic")],
+                          ["sharp", panel.ps2 ? qsTr("Sharp pixels") : qsTr("Highest resolution")],
+                          ["original", qsTr("Original resolution")]]
+                note: qsTr("If the picture has lines or broken pieces, try the original resolution.")
+            }
+            Choice {
+                visible: panel.ps2
+                label: qsTr("Picture shape")
+                key: "displayMode"
+                options: [["", qsTr("Automatic")], ["full", qsTr("Whole screen")],
+                          ["4:3", qsTr("4:3, as the original")], ["16:9", "16:9"]]
+            }
+            StyledCheck {
+                visible: panel.ps2 && (panel.wide || panel.values.widescreen === true)
+                text: qsTr("Wider view (16:9 patch made for this game)")
+                checked: panel.values.widescreen === true
+                onToggled: panel.set("widescreen", checked)
+            }
+            Choice {
+                visible: panel.ps2 && (panel.values.emulators || []).length > 1
+                label: qsTr("Emulator")
+                key: "emulator"
+                options: [["", qsTr("Automatic")]].concat(
+                    (panel.values.emulators || []).map(function (name) { return [name, name] }))
+                note: qsTr("If a game stops or misbehaves, the other emulator is worth a try.")
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.space2
+                ElideText {
+                    Layout.fillWidth: true
+                    text: panel.values.icon ? panel.values.icon.split(/[\\/]/).pop()
+                                            : qsTr("Picture on the console: the game's cover")
+                    textFormat: Text.PlainText
+                    elide: Text.ElideMiddle
+                }
+                StyledButton {
+                    visible: (panel.values.icon || "").length > 0
+                    chip: true
+                    text: qsTr("Use the cover")
+                    onClicked: { panel.set("icon", ""); panel.set("background", "") }
+                }
+                StyledButton {
+                    chip: true
+                    text: qsTr("Choose a picture…")
+                    onClicked: pictureDialog.open()
+                }
             }
 
             ColumnLayout {
-                id: body
-                width: flick.width
-                spacing: Theme.space3
-                StyledCheck {
-                    visible: panel.values.known === true
-                    text: qsTr("Settings known to help this game")
-                    checked: panel.values.plain !== true
-                    onToggled: panel.set("plain", !checked)
-                }
-                StyledCheck {
-                    visible: panel.values.discs > 1
-                    text: qsTr("All %n discs in one package", "", panel.values.discs || 0)
-                    checked: panel.values.apart !== true
-                    onToggled: panel.set("apart", !checked)
-                }
-                Choice {
-                    visible: !panel.ps2
-                    label: qsTr("Controller")
-                    key: "pad"
-                    options: [["", qsTr("Automatic")],
-                              ["stick", qsTr("Left stick works as the D-pad")],
-                              ["analog", qsTr("Always analog")]]
-                }
-                Note {
-                    visible: !panel.ps2
-                    text: qsTr("“Left stick” is for the old games that know only the D-pad. “Always analog” is for games "
-                               + "made for the DualShock that do not turn it on by themselves; it can confuse the others.")
-                }
-
-                Choice {
-                    label: qsTr("Picture quality")
-                    key: "quality"
-                    options: [["", qsTr("Automatic")],
-                              ["sharp", panel.ps2 ? qsTr("Sharp pixels") : qsTr("Highest resolution")],
-                              ["original", qsTr("Original resolution")]]
-                }
-                Note { text: qsTr("If the picture has lines or broken pieces, try the original resolution.") }
-
-                Choice {
-                    visible: panel.ps2
-                    label: qsTr("Picture shape")
-                    key: "displayMode"
-                    options: [["", qsTr("Automatic")], ["full", qsTr("Whole screen")],
-                              ["4:3", qsTr("4:3, as the original")], ["16:9", "16:9"]]
-                }
-                StyledCheck {
-                    visible: panel.ps2 && (panel.wide || panel.values.widescreen === true)
-                    text: qsTr("Wider view (16:9 patch made for this game)")
-                    checked: panel.values.widescreen === true
-                    onToggled: panel.set("widescreen", checked)
-                }
-                Choice {
-                    visible: panel.ps2 && (panel.values.emulators || []).length > 1
-                    label: qsTr("Emulator")
-                    key: "emulator"
-                    options: [["", qsTr("Automatic")]].concat(
-                        (panel.values.emulators || []).map(function (name) { return [name, name] }))
-                }
-                Note {
-                    visible: panel.ps2 && (panel.values.emulators || []).length > 1
-                    text: qsTr("If a game stops or misbehaves, the other emulator is worth a try.")
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Theme.space2
-                    ElideText {
-                        Layout.fillWidth: true
-                        text: panel.values.icon ? panel.values.icon.split(/[\\/]/).pop()
-                                                : qsTr("Picture on the console: the game's cover")
-                        textFormat: Text.PlainText
-                        elide: Text.ElideMiddle
-                    }
-                    StyledButton {
-                        visible: (panel.values.icon || "").length > 0
-                        chip: true
-                        text: qsTr("Use the cover")
-                        onClicked: { panel.set("icon", ""); panel.set("background", "") }
-                    }
-                    StyledButton {
-                        chip: true
-                        text: qsTr("Choose a picture…")
-                        onClicked: pictureDialog.open()
-                    }
-                }
-
+                Layout.fillWidth: true
+                spacing: Theme.space1
                 Note { text: qsTr("Lines for the emulator's config, one option each (for those who know them)") }
                 TextArea {
                     id: lines
@@ -272,9 +251,10 @@ RowLayout {
                     function follow() {
                         if (!activeFocus)
                             return
-                        var top = y + cursorRectangle.y - padding
-                        var bottom = y + cursorRectangle.y + cursorRectangle.height + padding
-                        flick.contentY = Math.max(bottom - flick.height, Math.min(top, flick.contentY))
+                        var at = mapToItem(form, 0, 0).y + form.contentY
+                        var top = at + cursorRectangle.y - padding
+                        var bottom = at + cursorRectangle.y + cursorRectangle.height + padding
+                        form.contentY = Math.max(bottom - form.height, Math.min(top, form.contentY))
                     }
                     background: Rectangle {
                         color: Theme.surfaceSunken
@@ -284,9 +264,9 @@ RowLayout {
                         radius: Theme.radiusRow
                     }
                 }
-                Note {
-                    text: qsTr("Used the next time the game is converted. Choose “Convert again” if it was converted before.")
-                }
+            }
+            Note {
+                text: qsTr("Used the next time the game is converted. Choose “Convert again” if it was converted before.")
             }
         }
 

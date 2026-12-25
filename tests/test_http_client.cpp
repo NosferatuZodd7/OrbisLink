@@ -40,6 +40,44 @@ ORBISLINK_TEST(reply_over_the_cap_is_cut_off)
 	CHECK_EQ(whole.body.size(), static_cast<size_t>(64 * 1024));
 }
 
+// NOVA's downloads (nova/nova_release.h).
+ORBISLINK_TEST(a_fetch_can_be_capped_kept_on_https_and_says_when_nobody_answers)
+{
+	FakeHttpServer server;
+	server.setHandler([&server](const std::string &, const std::string &path, const std::string &) {
+		FakeHttpServer::Answer answer;
+		answer.body = std::string(4096, 'x');
+		if(path == "/moved")
+		{
+			answer.status = 302;
+			answer.headers = { "Location: http://127.0.0.1:" + std::to_string(server.port()) + "/file" };
+		}
+		return answer;
+	});
+	CHECK(server.start());
+	const std::string base = "http://127.0.0.1:" + std::to_string(server.port());
+
+	HttpClient::FetchOptions options;
+	CHECK_EQ(HttpClient(3000).fetch(base + "/moved", options).body.size(), size_t(4096));
+	CHECK_EQ(server.hits("/file"), 1);
+	options.httpsRedirectsOnly = true;
+	const HttpResponse refused = HttpClient(3000).fetch(base + "/moved", options);
+	CHECK(!refused.transportOk);
+	CHECK(!refused.unreachable); // refused, not "no internet"
+	CHECK_EQ(server.hits("/file"), 1);
+
+	options.maxBytes = 4095;
+	const HttpResponse longer = HttpClient(3000).fetch(base + "/file", options);
+	CHECK(!longer.transportOk && longer.tooLarge && !longer.unreachable);
+	CHECK(longer.body.size() <= 4095);
+	options.maxBytes = 4096;
+	CHECK(HttpClient(3000).fetch(base + "/file", options).transportOk);
+
+	const HttpResponse nobody =
+		HttpClient(3000).fetch("http://127.0.0.1:" + std::to_string(orbislink::test::closedPort()) + "/", options);
+	CHECK(!nobody.transportOk && nobody.unreachable);
+}
+
 // On Windows such a folder needs the wide calls, to write and to delete.
 ORBISLINK_TEST(a_refused_download_leaves_nothing_in_a_folder_with_accents)
 {

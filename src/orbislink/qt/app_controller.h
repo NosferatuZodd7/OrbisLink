@@ -23,6 +23,7 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <set>
 #include <memory>
 
 namespace orbislink {
@@ -46,11 +47,18 @@ class AppController : public QObject
 	Q_PROPERTY(QString ftpHint READ ftpHint NOTIFY statusChanged)
 	Q_PROPERTY(QString installerState READ installerState NOTIFY statusChanged)
 	Q_PROPERTY(QString installerHint READ installerHint NOTIFY statusChanged)
+	Q_PROPERTY(QString installerHelpTitle READ installerHelpTitle NOTIFY statusChanged)
+	// How to turn an installer on, for the jailbreak the console in use runs,
+	// or for each one when it is not known which: a line each.
+	Q_PROPERTY(QString installerWays READ installerWays NOTIFY statusChanged)
+	Q_PROPERTY(QString installerHelpText READ installerHelpText NOTIFY statusChanged)
 	Q_PROPERTY(bool canInstallDirectly READ canInstallDirectly NOTIFY statusChanged)
 	// A PS5: a package already on it installs by its path there.
 	Q_PROPERTY(bool installsFromConsole READ installsFromConsole NOTIFY settingsChanged)
 	// The Qt the app runs on, for the credits.
 	Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
+	// The FFmpeg in use and its licence, as it says them; "" without Remote Play.
+	Q_PROPERTY(QString ffmpegVersion READ ffmpegVersion CONSTANT)
 	// How opaque a page shown over Remote Play is (overlayMinOpacity to 1).
 	Q_PROPERTY(double overlayOpacity READ overlayOpacity NOTIFY settingsChanged)
 	Q_PROPERTY(double overlayMinOpacity READ overlayMinOpacity CONSTANT)
@@ -82,12 +90,15 @@ class AppController : public QObject
 	// the last time it was tried (see probeFtp). The console in use has
 	// ftpState instead.
 	Q_PROPERTY(QVariantMap ftpReachable READ ftpReachable NOTIFY ftpReachableChanged)
-	// Which homebrew enabler each console with FTP runs: "GoldHEN",
-	// "etaHEN" or "HEN" (some other), by address.
+	// Which jailbreak each console with FTP runs: "GoldHEN", "etaHEN",
+	// "nexHEN" or "HEN" (not known which), by address.
 	Q_PROPERTY(QVariantMap jailbreaks READ jailbreaks NOTIFY ftpReachableChanged)
 	// The version of that enabler, by address, when its FTP greeting gives
 	// one ("2.4b18"); none otherwise.
 	Q_PROPERTY(QVariantMap henVersions READ henVersions NOTIFY ftpReachableChanged)
+	// Why it is not known which, or that only its folder says it, by address;
+	// none for a jailbreak that answered.
+	Q_PROPERTY(QVariantMap jailbreakNotes READ jailbreakNotes NOTIFY ftpReachableChanged)
 	// Where each local file stands in the queue, by its path (normalised
 	// with transferKey): { stage: "sending" | "installing" | "sent" |
 	// "installed" | "error" | "cancelled", percent, message }.
@@ -189,12 +200,14 @@ public:
 	QString installerHelpKind() const;
 	QString installerHelpTitle() const;
 	QString installerHelpText() const;
+	QString installerWays() const;
 	QString ftpHelpTitle() const;
 	QString ftpHelpText() const;
 	QString installerHint() const;
 	bool canInstallDirectly() const;
 	bool installsFromConsole() const { return activeIsPs5(); }
 	QString qtVersion() const { return QString::fromLatin1(qVersion()); }
+	QString ffmpegVersion() const;
 	double overlayOpacity() const { return settings_.overlayOpacity; }
 	// Below this a page over the picture can no longer be read.
 	static double overlayMinOpacity() { return Settings::kOverlayMinOpacity; }
@@ -203,7 +216,9 @@ public:
 	QString consoleFirmware() const;
 	bool canUseFtp() const;
 	// The console in use is a PS5 (by the type that was stored).
-	bool activeIsPs5() const;
+	bool activeIsPs5() const { return activeConsoleType() == "ps5"; }
+	// "ps4", "ps5", or empty while it is not known.
+	std::string activeConsoleType() const;
 	// What the last check found, as the console providers read it.
 	provider::ProviderFacts providerFacts() const;
 	// A provider router for the console in use that knows what the last
@@ -232,8 +247,12 @@ public:
 	QVariantMap ftpSpace() const { return ftpSpace_; }
 	QVariantList ftpUploads() const { return ftpUploads_; }
 	QVariantMap ftpReachable() const { return ftpReachable_; }
-	QVariantMap jailbreaks() const { return jailbreaks_; }
-	QVariantMap henVersions() const { return henVersions_; }
+	QVariantMap jailbreaks() const;
+	QVariantMap henVersions() const;
+	QVariantMap jailbreakNotes() const;
+	// "ps4" or "ps5" for a console that never answered Remote Play, from its
+	// jailbreak; "" while none was looked for.
+	QString kindFromJailbreak(const QString &address) const;
 	QVariantMap transfers() const { return transfers_; }
 	static QString transferKey(const QString &localPath);
 	bool downloadActive() const { return downloadActive_; }
@@ -296,15 +315,14 @@ public:
 	// How to reach the console's FTP right now, for whoever needs a
 	// connection of its own (the save vault).
 	FtpClient::Config ftpClientConfig() const;
-	// The ids of the transfers panel's tasks, waiting or done: an image's
-	// staging part under one of them is kept (for Retry).
-	std::set<std::string> queueTaskIds() const;
 	// The same for any saved console (its address): the one in use as
 	// above, another on its own address and its kind's FTP port.
 	FtpClient::Config ftpClientConfigFor(const std::string &address) const;
 	// Whether that console's FTP answers: the services say for the one in
 	// use, the last probe for the others.
 	bool ftpAnswers(const std::string &address) const;
+	// The queue's tasks, waiting and past. From any thread.
+	std::vector<QueueTask> queueTasks() const;
 	// Changes settings that need nothing rebuilt (folders remembered by
 	// other parts of the app) and saves them.
 	void updateSettings(const std::function<void(Settings &)> &change);
@@ -389,7 +407,9 @@ public:
 	void setVideoProbe(std::function<QString()> probe);
 	QString videoProbe() const;
 	Q_INVOKABLE void cancelTask(const QString &id);
-	Q_INVOKABLE void retryTask(const QString &id);
+	// One the console refused for a task this app did not start asks first
+	// (foreignTaskAsked), and goes on only with `clearForeignTask`.
+	Q_INVOKABLE void retryTask(const QString &id, bool clearForeignTask = false);
 	Q_INVOKABLE void removeTask(const QString &id);
 	QVariantList nexHenQueue() const { return nexHenQueue_; }
 	// nexHEN's package server answered at the last check.
@@ -476,8 +496,8 @@ public:
 	// ftpGreeting, ftpServer, ftpServerVersion, installerPort, freeSpace:
 	// [{ disk, bytes }], freeSpaceRefused, titanCore, providers: [{ id, name,
 	// present, version, detectedBy, capabilitiesUnknown, capabilities: [{ id,
-	// support, reach, port, note }] }], novaPort, installVia: { id, name,
-	// port, why } }. Nothing is asked of the console for it.
+	// support, reach, port, note }] }], novaPort, novaRelease and novaVersion
+	// (what NOVA says it is), installVia: { id, name, port, why } }. Nothing is asked of the console for it.
 	Q_INVOKABLE QVariantMap consoleStatusDetails() const;
 	Q_INVOKABLE QString exportDiagnostics(const QString &directory = QString());
 	// The same with addresses, MAC addresses, ids and names taken out, for
@@ -527,7 +547,8 @@ public:
 	// Only for screenshots (--demo-update): fills in the fields from a
 	// sample reply, through the same code path the real reply
 	// follows.
-	Q_INVOKABLE void loadDemoUpdate();
+	// `state`: "available", "downloading", "error", or "stable" (a stable version newer than this test build).
+	Q_INVOKABLE void loadDemoUpdate(const QString &state = QStringLiteral("available"));
 	QString updateState() const { return updateState_; }
 	QString updateMessage() const { return updateMessage_; }
 	QString updateVersion() const { return updateVersion_; }
@@ -574,6 +595,8 @@ public:
 	// Tries the FTP port of these consoles (each on its own port: PS4 or
 	// PS5), in the background; the answers land in ftpReachable.
 	Q_INVOKABLE void probeFtp(const QStringList &addresses);
+	// The dialog with how to turn an installer on (serviceHelp).
+	Q_INVOKABLE void showInstallerHelp() { emit serviceHelp(installerHelpKind(), installerHelpTitle(), installerHelpText()); }
 	// Remembers the type of a console that answered, to show it even when
 	// it is off. Only saves if it changed.
 	Q_INVOKABLE void rememberConsoleType(const QString &address, bool ps5,
@@ -591,6 +614,8 @@ public:
 	void setNetworkSearch(std::function<std::vector<Sighting>()> search) { networkSearch_ = std::move(search); }
 	// No looking around the network while a session streams.
 	void setStreamBusy(bool busy) { streamBusy_ = busy; }
+	// The line in the status bar.
+	void setStatusMessage(const QString &message);
 	// Changes the name and IP of a saved console (the one in use or any
 	// other). Returns false, with the reason in the status bar, when the
 	// new IP is empty or already belongs to another console.
@@ -678,12 +703,19 @@ signals:
 	// to this PC, a store install, a download): with the window in the
 	// background, a system notification says so.
 	void jobFinished(const QString &title, const QString &message, bool error);
+	// An install, or the last of the transfers under way, that this app made
+	// with that console ended well (NovaController's notices).
+	void consoleJobEnded(const QString &address, bool install);
 	// A feature needs the installer ("installer" on a PS5, "rpi" on a PS4)
 	// or FTP ("ftp") and it is not running: what to do, for a window to show.
 	void serviceHelp(const QString &kind, const QString &title, const QString &text);
 	// Disc images, or folders that may hold some, dropped to install: the
-	// window looks for PS1/PS2 discs in them (games.discsIn) and asks.
-	void discsDropped(const QStringList &paths);
+	// window looks for PS1/PS2 discs in them (games.findDiscs) and asks.
+	// `nothingElse`: no package came with them.
+	void discsDropped(const QStringList &paths, bool nothingElse);
+	// Trying the job again would remove a task of the console that this app
+	// did not start: for a window to ask (see retryTask).
+	void foreignTaskAsked(const QString &id, const QString &title);
 	// `ftpPort` is where FTP answered (0 when it did not): another port
 	// than the one asked for when FTP turned up there.
 	void consoleProbed(const QString &address, bool ftpOk, bool installerOk,
@@ -707,11 +739,11 @@ private:
 	// Returns false when the operation cannot go ahead.
 	bool ftpReady(const QString &operation);
 	void resumeWhenInstallerIsBack();
+	void sayWaitingHelp();
 	// FTP answered on another port than the console's: that port is kept
 	// in the settings and used from now on.
 	void adoptFtpPort(uint16_t port);
 	void refreshQueueModel();
-	void setStatusMessage(const QString &message);
 	void setFtpBusy(bool busy);
 	static QStringList collectPkgFiles(const QStringList &paths);
 	// .iso, .bin, .img or .cue: a disc image the PS1/PS2 converter may take.
@@ -723,13 +755,12 @@ private:
 	// under `baseDir` (the folder open in the file list, or the upload folder).
 	void enqueueFolderUploads(const QStringList &folders, const QString &baseDir);
 	void enqueueFiles(const QStringList &files, TransferMode mode,
-		const std::vector<std::string> &remoteNames = {}, const QString &directory = QString());
+		const std::vector<std::string> &remoteNames = {}, const QString &directory = QString(),
+		const std::set<std::string> &replaced = {});
 	// Lists the folder the files go to and, for those already there, asks first.
 	void checkUploadConflicts(const QStringList &files, const QString &directory);
-	// Which enabler the console runs, and its version when `greeting` (what
-	// its FTP said on connecting) gives one.
-	static std::string detectJailbreak(const std::string &address, uint16_t port,
-		const std::string &greeting, std::string *version);
+	// What the pages show for that console's jailbreak; nullptr: nothing.
+	void setJailbreak(const QString &address, const provider::Jailbreak *jailbreak);
 	void refreshFtpListing(bool announce);
 	QString uploadDirectory() const;
 
@@ -772,8 +803,9 @@ private:
 	// The uploads whose start the file list was read again for.
 	QSet<QString> uploadsListed_;
 	QVariantMap ftpReachable_;
-	QVariantMap jailbreaks_;
-	QVariantMap henVersions_;
+	QHash<QString, provider::Jailbreak> jailbreaks_;
+	// Until when each other console's is kept without asking again (epoch, ms).
+	QHash<QString, qint64> jailbreakKeptUntil_;
 	QVariantList nexHenQueue_;
 	QVariantMap consoleSafety_;
 	QString shadowMountSilentAt_;
@@ -806,8 +838,8 @@ private:
 	// The FTP drop waiting for an answer about the names already taken.
 	QStringList pendingUploads_;
 	QString pendingUploadDirectory_;
-	// The queue was waiting for the installer at its last change.
-	bool wasWaiting_ = false;
+	// What to do about the wait for the installer was said: once per wait.
+	bool waitingHelpSaid_ = false;
 	// Only the most recent check matters: earlier ones are discarded when
 	// they arrive, so the result never contradicts what is on screen.
 	std::atomic<uint64_t> probeGeneration_ { 0 };

@@ -2,6 +2,7 @@
 #include "orbislink/queue/install_queue.h"
 
 #include "orbislink/common/json.h"
+#include "orbislink/common/installation.h"
 #include "orbislink/common/log.h"
 #include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
@@ -10,7 +11,9 @@
 
 #include <algorithm>
 #include <chrono>
+#include <filesystem>
 #include <fstream>
+#include <optional>
 
 namespace orbislink {
 
@@ -27,6 +30,11 @@ const char *taskStateName(TaskState state)
 		case TaskState::Cancelled: return "cancelled";
 	}
 	return "pending";
+}
+
+bool QueueTask::installed() const
+{
+	return state == TaskState::Completed && startsWith(message, "Installation complete.");
 }
 
 const char *taskStateLabel(TaskState state)
@@ -66,13 +74,35 @@ int64_t etaFromPace(const QueueTask &task)
 		: -1;
 }
 
+// The folders of the job that sent `path` (library::jobStagingFolder), once
+// nothing is in them. No other folder is ever touched.
+void dropJobFolder(FtpClient &ftp, const std::string &path)
+{
+	const auto parentOf = [](const std::string &p) { return p.substr(0, std::min(p.size(), p.find_last_of('/'))); };
+	const std::string job = parentOf(path), own = parentOf(job);
+	const bool mine = endsWith(own, "/orbislink/staging/" + installationId());
+	if(mine || endsWith(own, "/orbislink/staging")) // up to 1.4.5 a job's folder was in there
+		ftp.removeDirectory(job);
+	if(mine)
+		ftp.removeDirectory(own); // refused while another job is in it
+}
+
+// The copy a job left on the console to be installed, and its folder.
+FtpResult removeCopy(FtpClient &ftp, const std::string &path)
+{
+	const FtpResult removed = ftp.removeFile(path);
+	if(removed.ok)
+		dropJobFolder(ftp, path);
+	return removed;
+}
+
 // Installed from the PC: the copy left on the console is no longer useful
 // and takes up space.
 void removeCopyAfterInstall(QueueTask &task, FtpClient *ftp)
 {
 	if(task.cleanupRemotePath.empty() || !ftp)
 		return;
-	const FtpResult removed = ftp->removeFile(task.cleanupRemotePath);
+	const FtpResult removed = removeCopy(*ftp, task.cleanupRemotePath);
 	if(removed.ok)
 		task.message += " Copy deleted from the console.";
 	else
@@ -113,10 +143,13 @@ Json taskToJson(const QueueTask &task)
 	json.set("content_id", Json::fromString(task.contentId));
 	json.set("app_version", Json::fromString(task.appVersion));
 	json.set("category", Json::fromString(pkgCategoryCode(task.category)));
+	json.set("console_task", Json::fromString(task.consoleTask));
 	json.set("total_bytes", Json::fromInt(task.totalBytes));
 	json.set("done_bytes", Json::fromInt(task.doneBytes));
 	json.set("remote_path", Json::fromString(task.remotePath));
 	json.set("remote_name", Json::fromString(task.remoteName));
+	json.set("replaces", Json::fromBool(task.replaces));
+	json.set("sending", Json::fromString(task.sending));
 	json.set("cleanup_remote_path", Json::fromString(task.cleanupRemotePath));
 	json.set("remote_directory", Json::fromString(task.remoteDirectory));
 	json.set("staged_folder", Json::fromString(task.stagedFolder));
@@ -148,10 +181,13 @@ QueueTask taskFromJson(const Json &json)
 	task.contentId = json["content_id"].toString();
 	task.appVersion = json["app_version"].toString();
 	task.category = categoryFromCode(json["category"].toString());
+	task.consoleTask = json["console_task"].toString();
 	task.totalBytes = json["total_bytes"].toInt();
 	task.doneBytes = json["done_bytes"].toInt();
 	task.remotePath = json["remote_path"].toString();
 	task.remoteName = json["remote_name"].toString();
+	task.replaces = json["replaces"].toLooseBool(false);
+	task.sending = json["sending"].toString();
 	task.cleanupRemotePath = json["cleanup_remote_path"].toString();
 	task.remoteDirectory = json["remote_directory"].toString();
 	task.stagedFolder = json["staged_folder"].toString();
@@ -184,11 +220,16 @@ TaskSubType taskSubTypeOf(PkgCategory category)
 	return TaskSubType::Game;
 }
 
+std::string parentFolder(const std::string &path)
+{
+	return path.substr(0, std::max<size_t>(path.find_last_of('/'), 1));
+}
+
 // Whether `path` is taken on the console. SIZE answers for a file; its
 // folder's listing settles the rest (a server without SIZE, a folder of
 // that name, a SIZE that says "no such file" for a file it cannot size).
-// Not knowing counts as taken: nothing is ever written over.
-bool nameTaken(FtpClient &ftp, const std::string &path)
+// Nothing when it cannot be known: nothing is ever written over then.
+std::optional<bool> nameTaken(FtpClient &ftp, const std::string &path)
 {
 	int64_t size = -1;
 	if(ftp.remoteSize(path, &size).ok && size >= 0)
@@ -196,9 +237,18 @@ bool nameTaken(FtpClient &ftp, const std::string &path)
 	const size_t slash = path.find_last_of('/');
 	std::vector<FtpEntry> entries;
 	if(slash == std::string::npos || !ftp.list(slash == 0 ? "/" : path.substr(0, slash), &entries).ok)
-		return true;
+		return std::nullopt;
 	const std::string name = path.substr(slash + 1);
 	return std::any_of(entries.begin(), entries.end(), [&](const FtpEntry &entry) { return entry.name == name; });
+}
+
+// The PC's file as it is now: another try goes on from what is on the console
+// only while this stays the same.
+std::string stampOf(const std::string &path)
+{
+	std::error_code error;
+	const auto when = std::filesystem::last_write_time(std::filesystem::u8path(path), error);
+	return error ? std::string() : std::to_string(fileSize(path)) + "@" + std::to_string(when.time_since_epoch().count());
 }
 
 // The files under `folder`, every level down, and their bytes; false when
@@ -221,6 +271,13 @@ bool countFiles(FtpClient &ftp, const std::string &folder, int64_t *files, int64
 		}
 	}
 	return true;
+}
+
+// A file of a folder sent through staging that is not there: Retry needs
+// every one of them to put the folder in place.
+bool missingFromFolder(const QueueTask &task)
+{
+	return !task.stagedFolder.empty() && (task.state == TaskState::Error || task.state == TaskState::Cancelled);
 }
 
 } // namespace
@@ -409,7 +466,8 @@ std::vector<std::string> InstallQueue::enqueue(const std::vector<std::string> &p
 			adjust(task);
 		// Firmware library overrides are never sent, wherever they come from.
 		if(mode == TransferMode::FtpUpload
-			&& library::firmwareLibraryPath(task.remoteDirectory + "/" + (task.remoteName.empty() ? baseName(path) : task.remoteName)))
+			&& library::firmwareLibraryPath((task.remoteDirectory.empty() ? settings().ftpUploadDirectory : task.remoteDirectory)
+				+ "/" + (task.remoteName.empty() ? baseName(path) : task.remoteName)))
 		{
 			const std::string reason = QT_TRANSLATE_NOOP("Messages", "Firmware library overrides are not sent by this app.");
 			logWarning("File rejected: " + path + " — " + reason);
@@ -511,8 +569,7 @@ bool InstallQueue::cancel(const std::string &id)
 			cancelled = *it;
 			tasks_.erase(it);
 			history_.push_front(cancelled);
-			while(history_.size() > tuning_.historyLimit)
-				history_.pop_back();
+			trimHistory();
 			found = true;
 			break;
 		}
@@ -522,7 +579,7 @@ bool InstallQueue::cancel(const std::string &id)
 	return found;
 }
 
-bool InstallQueue::retry(const std::string &id)
+bool InstallQueue::retry(const std::string &id, bool clearForeignTask)
 {
 	QueueTask task;
 	bool found = false;
@@ -562,12 +619,16 @@ bool InstallQueue::retry(const std::string &id)
 			task.errorCode = 0;
 			task.doneBytes = 0;
 			task.consoleTaskId = -1;
-			task.httpToken.clear();
+			task.clearTaskId = clearForeignTask ? task.foreignTaskId : -1;
+			task.foreignTaskId = -1;
+			withdrawAddress(task); // still kept for a console that had not asked: never two at once
 			task.finishedAtUnix = 0;
 			tasks_.push_back(task);
-			for(auto it = history_.rbegin(); !task.stagedFolder.empty() && it != history_.rend(); ++it)
-				if(it->stagedFolder == task.stagedFolder
-					&& (it->state == TaskState::Error || it->state == TaskState::Cancelled))
+			const auto goesToo = [&task](const QueueTask &other) {
+				return missingFromFolder(other) && other.stagedFolder == task.stagedFolder;
+			};
+			for(auto it = history_.rbegin(); it != history_.rend(); ++it)
+				if(goesToo(*it))
 				{
 					QueueTask again = *it;
 					again.state = TaskState::Pending;
@@ -577,13 +638,8 @@ bool InstallQueue::retry(const std::string &id)
 					again.finishedAtUnix = 0;
 					folder.push_back(again);
 				}
-			for(const QueueTask &again : folder)
-			{
-				history_.erase(std::remove_if(history_.begin(), history_.end(),
-								   [&](const QueueTask &t) { return t.id == again.id; }),
-					history_.end());
-				tasks_.push_back(again);
-			}
+			history_.erase(std::remove_if(history_.begin(), history_.end(), goesToo), history_.end());
+			tasks_.insert(tasks_.end(), folder.begin(), folder.end());
 		}
 	}
 	if(found)
@@ -607,11 +663,18 @@ bool InstallQueue::remove(const std::string &id)
 		tasks_.end());
 	if(tasks_.size() != before)
 		return true;
-	const size_t historyBefore = history_.size();
-	history_.erase(std::remove_if(history_.begin(), history_.end(),
-					   [&](const QueueTask &task) { return task.id == id; }),
-		history_.end());
-	return history_.size() != historyBefore;
+	const auto finished =
+		std::find_if(history_.begin(), history_.end(), [&](const QueueTask &task) { return task.id == id; });
+	if(finished == history_.end())
+		return false;
+	withdrawAddress(*finished);
+	const std::string folder = missingFromFolder(*finished) ? finished->stagedFolder : std::string();
+	history_.erase(finished);
+	if(!folder.empty())
+		history_.erase(std::remove_if(history_.begin(), history_.end(),
+						   [&folder](const QueueTask &task) { return missingFromFolder(task) && task.stagedFolder == folder; }),
+			history_.end());
+	return true;
 }
 
 bool InstallQueue::moveUp(const std::string &id)
@@ -652,10 +715,11 @@ std::vector<QueueTask> InstallQueue::tasks() const
 	return std::vector<QueueTask>(tasks_.begin(), tasks_.end());
 }
 
-std::vector<QueueTask> InstallQueue::history() const
+std::vector<QueueTask> InstallQueue::history(size_t newest) const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
-	return std::vector<QueueTask>(history_.begin(), history_.end());
+	return std::vector<QueueTask>(history_.begin(),
+		history_.begin() + static_cast<std::ptrdiff_t>(std::min(newest, history_.size())));
 }
 
 bool InstallQueue::task(const std::string &id, QueueTask *out) const
@@ -716,11 +780,30 @@ void InstallQueue::finishTask(QueueTask task)
 						 [&](const QueueTask &queued) { return queued.id == task.id; }),
 			tasks_.end());
 		history_.push_front(task);
-		while(history_.size() > tuning_.historyLimit)
-			history_.pop_back();
+		trimHistory();
 		currentId_.clear();
 	}
 	notify(task);
+}
+
+void InstallQueue::trimHistory()
+{
+	if(history_.size() <= tuning_.historyLimit)
+		return;
+	std::vector<std::string> folders; // the newest ones to recover
+	size_t seen = 0;
+	history_.erase(std::remove_if(history_.begin(), history_.end(),
+					   [&](const QueueTask &task) {
+						   bool needed = missingFromFolder(task);
+						   if(needed && std::find(folders.begin(), folders.end(), task.stagedFolder) == folders.end())
+						   {
+							   needed = folders.size() < tuning_.recoverableFolders;
+							   if(needed)
+								   folders.push_back(task.stagedFolder);
+						   }
+						   return ++seen > tuning_.historyLimit && !needed;
+					   }),
+		history_.end());
 }
 
 bool InstallQueue::installerAway(const InstallerResult &result)
@@ -730,12 +813,18 @@ bool InstallQueue::installerAway(const InstallerResult &result)
 
 std::string InstallQueue::waitingReason(const InstallerResult &result) const
 {
-	// On a PS5 the installer is a payload or a setting of etaHEN: what to do.
+	// On a PS5 it depends on the jailbreak, which only the pages know: they say how.
 	if(deps_.installer && deps_.installer->installsFromConsole())
-		return QT_TRANSLATE_NOOP("Messages", "Waiting for an installer on the console: in Payloads, press Run on "
-			"Prospero Manager, or turn on etaHEN's DPI v2 (DPI_v2=1 in config.ini). The install goes on by itself "
-			"once one answers.");
+		return QT_TRANSLATE_NOOP("Messages", "Waiting for an installer on the console. The install goes on by "
+			"itself once one answers.");
 	return result.message;
+}
+
+void InstallQueue::withdrawAddress(QueueTask &task)
+{
+	if(deps_.httpServer && !task.httpToken.empty())
+		deps_.httpServer->unregisterFile(task.httpToken);
+	task.httpToken.clear();
 }
 
 void InstallQueue::requeueForServiceLoss(QueueTask task, const std::string &reason)
@@ -744,9 +833,7 @@ void InstallQueue::requeueForServiceLoss(QueueTask task, const std::string &reas
 	task.message = reason;
 	task.doneBytes = 0;
 	task.consoleTaskId = -1;
-	if(deps_.httpServer && !task.httpToken.empty())
-		deps_.httpServer->unregisterFile(task.httpToken);
-	task.httpToken.clear();
+	withdrawAddress(task);
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		for(QueueTask &queued : tasks_)
@@ -913,14 +1000,14 @@ void InstallQueue::runDirectInstall(QueueTask task)
 		task.title = handle.title;
 	updateTask(task);
 
-	if(!deps_.installer->followsTasks())
+	if(handle.taskId < 0 || !deps_.installer->followsTasks())
 	{
 		followServedInstall(task);
 		return;
 	}
 
 	// Poll progress every second, with stall detection.
-	const int64_t startedMs = monotonicMillis();
+	int64_t startedMs = monotonicMillis();
 	int64_t lastBytes = 0;
 	int64_t lastSampleMs = startedMs;
 	int consecutiveProgressFailures = 0;
@@ -1005,6 +1092,10 @@ void InstallQueue::runDirectInstall(QueueTask task)
 		task.etaSeconds = progress.restSecTotal > 0 ? static_cast<int64_t>(progress.restSecTotal) : etaFromPace(task);
 		updateTask(task);
 
+		// Its turn has not come: the 20 s below are counted from when it does.
+		if(progress.waiting)
+			startedMs = nowMs;
+
 		// §7: task created but 0 bytes after 20 s = the console cannot reach the PC.
 		const bool nothingServed = !haveStats || stats.bytesSent == 0;
 		if(nothingServed && task.doneBytes == 0 && nowMs - startedMs > tuning_.stallTimeoutMs)
@@ -1035,16 +1126,40 @@ void InstallQueue::runDirectInstall(QueueTask task)
 	}
 }
 
-InstallerResult InstallQueue::startInstall(const QueueTask &task, const std::string &uri, InstallTaskHandle *handle)
+std::string InstallQueue::consoleTaskName(int number) const
+{
+	return settings().consoleAddress + " " + std::to_string(number);
+}
+
+InstallerResult InstallQueue::startInstall(QueueTask &task, const std::string &uri, InstallTaskHandle *handle)
 {
 	InstallerResult install = deps_.installer->installDirect({ uri }, handle);
-	// An earlier try left its task in the console's downloads (BGFT "task
-	// duplicated"): that task goes, and the install is asked for once more.
+	// The console has a task for it in its downloads already (BGFT "task
+	// duplicated"). One that an earlier try of this app left goes, and the
+	// install is asked for once more; another may be another device's install,
+	// and goes only when the person says so.
 	if(!install.ok && install.errorCode == kBgftTaskDuplicated && !task.contentId.empty())
 	{
 		int stale = -1;
 		if(deps_.installer->findTask(task.contentId, taskSubTypeOf(task.category), &stale).ok && stale >= 0)
 		{
+			const std::string name = consoleTaskName(stale);
+			bool own = task.consoleTask == name;
+			{
+				std::lock_guard<std::mutex> lock(mutex_);
+				for(const auto *jobs : { &tasks_, &history_ })
+					for(const QueueTask &job : *jobs)
+						own = own || (job.consoleTask == name && job.contentId == task.contentId);
+			}
+			if(!own && task.clearTaskId != stale)
+			{
+				logWarning("The console has a task for " + task.contentId + " (" + std::to_string(stale)
+					+ ") that this app did not start: left as it is.");
+				task.foreignTaskId = stale;
+				install.message = QT_TRANSLATE_NOOP("Messages", "The console already has a task for this that this "
+					"app did not start, so nothing was changed. Try again to choose whether to remove it.");
+				return install;
+			}
 			logInfo("The console still had a task for " + task.contentId + " (" + std::to_string(stale)
 				+ "); removing it and asking again.");
 			deps_.installer->stopTask(stale);
@@ -1069,6 +1184,8 @@ InstallerResult InstallQueue::startInstall(const QueueTask &task, const std::str
 				logWarning("The console has a task for " + task.contentId + " that could not be found to remove.");
 		}
 	}
+	if(install.ok && handle->taskId >= 0)
+		task.consoleTask = consoleTaskName(handle->taskId);
 	return install;
 }
 
@@ -1240,14 +1357,21 @@ void InstallQueue::followServedInstall(QueueTask task)
 			task.doneBytes = task.totalBytes;
 			std::string message = QT_TRANSLATE_NOOP("Messages",
 				"Sent: the console finishes installing it (see its notifications).");
-			if(!task.cleanupRemotePath.empty() && deps_.ftp && deps_.ftp->removeFile(task.cleanupRemotePath).ok)
+			if(!task.cleanupRemotePath.empty() && deps_.ftp && removeCopy(*deps_.ftp, task.cleanupRemotePath).ok)
 				message += " Copy deleted from the console.";
 			return stop(TaskState::Completed, message);
 		}
-		// §7: nothing taken after the stall time = the console cannot reach the PC.
+		// §7: nothing taken after the stall time.
 		if(sent == 0 && nowMs - startedMs > tuning_.stallTimeoutMs)
-			return stop(TaskState::Error, QT_TRANSLATE_NOOP("Messages", "The console could not download "
-				"from the PC. Check the Windows firewall and that both are on the same network."));
+		{
+			// It took the install: it may do one at a time, and ask for this package
+			// after another. The address stays for it, until it is sent again or removed.
+			task.state = TaskState::Error;
+			task.message = QT_TRANSLATE_NOOP("Messages", "The console's installer took the "
+				"package but has not asked this PC for it yet: it may be busy with another. Keep the app open and "
+				"see the console. If it never starts, check the Windows firewall.");
+			return finishTask(task);
+		}
 		if(sent > 0 && nowMs - lastMoveMs > 3 * static_cast<int64_t>(tuning_.stallTimeoutMs))
 			return stop(TaskState::Error, QT_TRANSLATE_NOOP("Messages", "The console stopped downloading "
 				"the package. See its Downloads list."));
@@ -1292,30 +1416,57 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		task.message = why;
 		finishTask(task);
 	};
-	const auto parentOf = [](const std::string &path) { return path.substr(0, path.find_last_of('/')); };
 	const auto makeFolders = [this](const std::string &path) {
 		for(size_t slash = path.find('/', 1); slash != std::string::npos; slash = path.find('/', slash + 1))
 			deps_.ftp->makeDirectory(path.substr(0, slash));
 	};
-	// A game image goes up under a staging name outside the folders
-	// ShadowMountPlus scans, and is renamed into place once whole and its
-	// size checked: it never sees half an image, and nothing already there is
-	// overwritten. The file is not read back (a console's FTP server can
+	// Every file goes up under a name of this job alone, outside the folders
+	// ShadowMountPlus scans, and is renamed into place once whole and its size
+	// checked: nobody sees half of one, and two devices that send the same name
+	// never write one file. The file is not read back (a console's FTP server can
 	// change what it sends back), so the size is the check. A game folder
 	// goes the same way as a whole (stagedFolder).
 	const bool inFolder = !task.stagedFolder.empty() && !task.finalFolder.empty();
-	const std::string staging = inFolder ? std::string() : library::imageStagingPath(task.remotePath, task.id);
-	if(!staging.empty())
+	const bool image = library::imageOnADrive(task.remotePath);
+	// A PS5 package sent to a PS4 is only a copy: a PS4 cannot install it.
+	const bool ps5OnPs4 = info.valid && info.ps5 && deps_.installer && !deps_.installer->installsFromConsole();
+	// Only a package installs; any other file was just a copy.
+	bool installAfter = info.valid && !ps5OnPs4 && !task.copyOnly && (cfg.installAfterUpload || task.installAfter);
+	const bool deleteAfter = task.installAfter ? task.deleteAfterInstall : cfg.deleteFromConsoleAfterInstall;
+	// Only there to be installed: it stays in the job's own folder, so that
+	// deleting it afterwards never takes a file of the same name of someone else.
+	const std::string own = library::jobStagingFolder(task.remotePath, task.id);
+	const bool passing = !inFolder && installAfter && deleteAfter && !own.empty();
+	if(passing)
+		task.remotePath = own + "/" + baseName(task.remotePath);
+	const char *const unseen = QT_TRANSLATE_NOOP("Messages", "Could not see what is in that folder of the console, so "
+		"nothing was put there. Try again.");
+	const std::string folder = parentFolder(task.remotePath);
+	const bool replaces = task.replaces && !image && !passing;
+	std::string staging;
+	bool beside = false;
+	const auto stageBeside = [&]() {
+		beside = true;
+		const std::string suffix = ".orbislink-" + installationId() + "-" + task.id + "-new", name = baseName(task.remotePath);
+		staging = folder + "/" + (name.size() + suffix.size() > 255 ? std::string("file") : name) + suffix;
+	};
+	if(!inFolder)
 	{
-		// Both folders (one already there is fine): the rename needs the one
-		// it lands in, and the check below its listing.
-		makeFolders(staging);
-		makeFolders(task.remotePath);
-		if(staging.size() - staging.find_last_of('/') - 1 > 255)
+		if(baseName(task.remotePath).size() > 255)
 			return fail(QT_TRANSLATE_NOOP("Messages", "The name is too long for the console's drive."));
-		if(nameTaken(*deps_.ftp, task.remotePath))
-			return fail(QT_TRANSLATE_NOOP("Messages", "A file of that name is already there: nothing was overwritten. "
-				"Delete or rename the one on the console first."));
+		// Both folders (one already there is fine): the rename needs the one
+		// it lands in, and this check its listing.
+		makeFolders(task.remotePath);
+		if(replaces)
+			deps_.ftp->putBackAside(task.remotePath);
+		else if(!passing)
+			if(const std::optional<bool> taken = nameTaken(*deps_.ftp, task.remotePath); taken != false)
+				return fail(!taken ? unseen : QT_TRANSLATE_NOOP("Messages", "A file of that name is already there: nothing "
+					"was overwritten. Delete or rename the one on the console first."));
+		staging = library::stagingPath(task.remotePath, task.id);
+		if(staging.empty() || onOtherDisks_.count(folder)) // on none of the drives, or no rename gets there
+			stageBeside();
+		makeFolders(staging);
 	}
 	if(inFolder)
 	{
@@ -1339,18 +1490,16 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		if(!started)
 		{
 			makeFolders(task.finalFolder);
-			if(nameTaken(*deps_.ftp, task.finalFolder))
+			if(nameTaken(*deps_.ftp, task.finalFolder) != false)
 				return fail(std::string(QT_TRANSLATE_NOOP("Messages", "A folder of that name is already there: "
 					"nothing was sent over it. Delete or rename the one on the console first")) + ": " + task.finalFolder);
 		}
 	}
 	// Best effort: a staging file left by a cancel is of no use. An error
 	// keeps it, for Retry to go on from.
-	const auto dropStaging = [this, &staging, &parentOf]() {
-		if(staging.empty())
-			return;
-		deps_.ftp->removeFile(staging);
-		deps_.ftp->removeDirectory(parentOf(staging));
+	const auto dropStaging = [this, &staging]() {
+		if(!staging.empty())
+			removeCopy(*deps_.ftp, staging);
 	};
 
 	task.state = TaskState::Sending;
@@ -1360,11 +1509,13 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	int64_t lastBytes = 0;
 	int64_t lastSampleMs = startMs;
 
-	// A retry goes on from what this task left in its own staging place
-	// (the bytes there can only be this file's); anything else starts over.
-	const bool resume = task.attempts > 1 && (!staging.empty() || inFolder);
-	const FtpResult result = deps_.ftp->upload(task.localPath, staging.empty() ? task.remotePath : staging,
-		[&](int64_t done, int64_t total) {
+	// A retry goes on from what this task left in its own staging place, while
+	// the PC's file is still the one it is of; anything else starts over.
+	const std::string stamp = stampOf(task.localPath);
+	const auto send = [&]() {
+		const bool resume = !stamp.empty() && task.sending == stamp;
+		task.sending = stamp;
+		return deps_.ftp->upload(task.localPath, staging.empty() ? task.remotePath : staging, [&](int64_t done, int64_t total) {
 			if(!running_.load() || cancelCurrent_.load())
 				return false;
 			task.doneBytes = done;
@@ -1384,30 +1535,53 @@ void InstallQueue::runFtpUpload(QueueTask task)
 				updateTask(task);
 			}
 			return true;
-		},
-		resume);
+		}, resume);
+	};
 
-	if(result.cancelled)
+	for(;;)
 	{
-		dropStaging();
-		task.state = TaskState::Cancelled;
-		task.message = QT_TRANSLATE_NOOP("Messages", "Cancelled by the user.");
-		finishTask(task);
-		return;
-	}
-	if(!result.ok)
-		return fail(result.message);
-	if(!staging.empty())
-	{
-		if(nameTaken(*deps_.ftp, task.remotePath))
+		const FtpResult result = send();
+		if(result.cancelled)
 		{
 			dropStaging();
-			return fail(QT_TRANSLATE_NOOP("Messages", "A file of that name appeared there meanwhile: nothing was overwritten."));
+			task.state = TaskState::Cancelled;
+			task.message = QT_TRANSLATE_NOOP("Messages", "Cancelled by the user.");
+			finishTask(task);
+			return;
 		}
-		const FtpResult renamed = deps_.ftp->rename(staging, task.remotePath);
-		if(!renamed.ok)
+		if(!result.ok)
+			return fail(result.message);
+		if(staging.empty())
+			break;
+		if(!replaces && !passing)
+		{
+			const std::optional<bool> taken = nameTaken(*deps_.ftp, task.remotePath);
+			if(!taken)
+				return fail(unseen);
+			if(*taken)
+			{
+				dropStaging();
+				return fail(QT_TRANSLATE_NOOP("Messages", "A file of that name appeared there meanwhile: nothing was overwritten."));
+			}
+		}
+		const FtpResult renamed = replaces ? deps_.ftp->renameOver(staging, task.remotePath)
+										   : deps_.ftp->moveThere(staging, task.remotePath);
+		if(renamed.ok)
+		{
+			if(beside && !library::stagingPath(task.remotePath, task.id).empty())
+				onOtherDisks_.insert(folder);
+			if(!passing && !beside)
+				dropJobFolder(*deps_.ftp, staging);
+			break;
+		}
+		if(!renamed.final || beside || passing)
 			return fail(renamed.message);
-		deps_.ftp->removeDirectory(parentOf(staging));
+		// Perhaps another disk is mounted on that folder, and no rename goes
+		// from one to the other: once more, beside its place.
+		logWarning("FTP: the console did not move the file into its folder; sent again, beside its place.");
+		dropStaging();
+		stageBeside();
+		task.sending.clear();
 	}
 	// The folder's last file to arrive puts it in place, once what is there
 	// adds up to what was sent: as many files, as many bytes.
@@ -1429,21 +1603,19 @@ void InstallQueue::runFtpUpload(QueueTask task)
 				return fail(std::string(QT_TRANSLATE_NOOP("Messages", "The folder was not put in place: what is on the "
 					"console does not add up to what was sent. Try again sends what is missing; what arrived is in")) + ": "
 					+ task.stagedFolder);
-			if(nameTaken(*deps_.ftp, task.finalFolder))
+			if(nameTaken(*deps_.ftp, task.finalFolder) != false)
 				return fail(std::string(QT_TRANSLATE_NOOP("Messages", "A folder of that name appeared there meanwhile: "
 					"nothing was written over. What was sent is in")) + ": " + task.stagedFolder);
-			const FtpResult moved = deps_.ftp->rename(task.stagedFolder, task.finalFolder);
+			const FtpResult moved = deps_.ftp->moveThere(task.stagedFolder, task.finalFolder);
 			if(!moved.ok)
 				return fail(moved.message);
-			deps_.ftp->removeDirectory(parentOf(task.stagedFolder));
+			dropJobFolder(*deps_.ftp, task.stagedFolder);
 			placed = true;
 		}
 	}
 
 	task.doneBytes = task.totalBytes;
 	task.state = TaskState::Completed;
-	// A PS5 package sent to a PS4 is only a copy: a PS4 cannot install it.
-	const bool ps5OnPs4 = info.valid && info.ps5 && deps_.installer && !deps_.installer->installsFromConsole();
 	task.message = foreignPackage
 		? std::string(QT_TRANSLATE_NOOP("Messages", "Copied to the console (not a PS4 package, so not installed)"))
 			+ ": " + task.remotePath
@@ -1456,7 +1628,7 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		: inFolder
 		? std::string(QT_TRANSLATE_NOOP("Messages", "Sent. It waits outside where ShadowMountPlus looks until its "
 			"folder is whole")) + ": " + task.remotePath
-		: !staging.empty()
+		: image
 		? std::string(QT_TRANSLATE_NOOP("Messages", "Sent. Its size was checked; its contents were not read back"))
 			+ ": " + task.remotePath
 		: std::string(QT_TRANSLATE_NOOP("Messages", "Sent to the console")) + ": " + task.remotePath;
@@ -1468,10 +1640,6 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	// stored on the console and gets installed, which is what the option promises.
 	// The install is queued before the upload is marked done, so nothing
 	// sees the package as only "sent" in between.
-	// Only a package installs; any other file was just a copy.
-	const bool installable = info.valid && !ps5OnPs4;
-	bool installAfter = installable && !task.copyOnly && (cfg.installAfterUpload || task.installAfter);
-	const bool deleteAfter = task.installAfter ? task.deleteAfterInstall : cfg.deleteFromConsoleAfterInstall;
 	if(installAfter && deps_.installer && deps_.installer->installsFromConsole())
 	{
 		// A PS5 installs the copy just put there, by its path: nothing is
@@ -1565,8 +1733,7 @@ bool InstallQueue::fromJson(const std::string &text)
 		std::lock_guard<std::mutex> lock(mutex_);
 		tasks_ = std::move(tasks);
 		history_ = std::move(history);
-		while(history_.size() > tuning_.historyLimit)
-			history_.pop_back();
+		trimHistory();
 	}
 	wakeup_.notify_all();
 	return true;
@@ -1577,7 +1744,7 @@ bool InstallQueue::save(const std::string &path) const
 	const size_t slash = path.find_last_of("/\\");
 	if(slash != std::string::npos)
 		SettingsStore::ensureDirectory(path.substr(0, slash));
-	std::ofstream file(path, std::ios::binary | std::ios::trunc);
+	std::ofstream file(std::filesystem::u8path(path), std::ios::binary | std::ios::trunc);
 	if(!file)
 	{
 		logError("Could not save the queue to " + path);
@@ -1589,51 +1756,11 @@ bool InstallQueue::save(const std::string &path) const
 
 bool InstallQueue::load(const std::string &path)
 {
-	std::ifstream file(path, std::ios::binary);
+	std::ifstream file(std::filesystem::u8path(path), std::ios::binary);
 	if(!file)
 		return false;
 	const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
 	return fromJson(text);
-}
-
-std::vector<FtpEntry> leftoverImageStaging(FtpClient &ftp, const std::vector<std::string> &mountFolders,
-	const std::set<std::string> &owners)
-{
-	std::set<std::string> roots;
-	for(const std::string &folder : mountFolders)
-		if(!library::stagingFolderFor(folder).empty())
-			roots.insert(library::stagingFolderFor(folder));
-	std::vector<FtpEntry> found;
-	for(const std::string &root : roots)
-	{
-		std::vector<FtpEntry> folders;
-		if(!ftp.list(root, &folders).ok)
-			continue; // no staging folder on that drive
-		for(const FtpEntry &folder : folders)
-		{
-			std::vector<FtpEntry> files;
-			if(!folder.isDirectory || owners.count(folder.name) || !ftp.list(folder.path, &files).ok)
-				continue;
-			for(const FtpEntry &file : files)
-			{
-				std::string owner;
-				if(!file.isDirectory && library::isImageStagingPath(file.path, &owner) && !owners.count(owner))
-					found.push_back(file);
-			}
-		}
-	}
-	return found;
-}
-
-FtpResult removeLeftoverImageStaging(FtpClient &ftp, const std::string &path, const std::set<std::string> &owners)
-{
-	std::string owner;
-	if(!library::isImageStagingPath(path, &owner) || owners.count(owner))
-		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "Not the piece of an unfinished upload")) + ": " + path);
-	const FtpResult removed = ftp.removeFile(path);
-	if(removed.ok)
-		ftp.removeDirectory(path.substr(0, path.find_last_of('/'))); // only goes when empty
-	return removed;
 }
 
 } // namespace orbislink

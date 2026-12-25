@@ -4,7 +4,8 @@
 // (children, on the right, in the order given: at most one primary, then
 // the rest), then the summary line under them across the whole width (it
 // wraps, never "…"), then a divider. When the title and the actions do not
-// fit side by side, the actions take a line of their own under the summary.
+// fit side by side, the actions go under the summary, on as many lines as
+// they take.
 //
 //   PageHeader {
 //       title: qsTr("Games")
@@ -35,8 +36,8 @@ Item {
     readonly property real titleNeed: header.title.length > 0
                                       ? Math.min(Math.ceil(titleMetrics.advanceWidth), Theme.pageTitleMin) + Theme.space4
                                       : 0
-    readonly property bool stacked: header.width > 0 && actionRow.implicitWidth > 0 && header.title.length > 0
-                                    && titleNeed + actionRow.implicitWidth > header.width
+    readonly property bool stacked: header.width > 0 && actionRow.naturalWidth > 0 && header.title.length > 0
+                                    && titleNeed + actionRow.naturalWidth > header.width
 
     // Placed by hand, every position a binding: a layout that gains and
     // loses a line as the page narrows can keep a stale height.
@@ -51,8 +52,8 @@ Item {
         visible: header.title.length > 0
         x: 0
         y: Math.round((header.topHeight - header.titleHeight) / 2)
-        width: header.width - (header.stacked || actionRow.implicitWidth === 0 ? 0
-                               : actionRow.implicitWidth + Theme.space4)
+        width: header.width - (header.stacked || actionRow.naturalWidth === 0 ? 0
+                               : actionRow.naturalWidth + Theme.space4)
         text: header.title
         textFormat: Text.PlainText
         font: Theme.typeTitle
@@ -72,16 +73,14 @@ Item {
         // Whole: a long translation takes another line, never "…".
         wrapMode: Text.WordWrap
     }
-    // The actions: at the right of the title's row, or on a line of their
-    // own under the summary, never wider than the page (the labels elide).
-    RowLayout {
+    // The actions: at the right of the title's row, or under the summary,
+    // wrapped inside the page.
+    ActionFlow {
         id: actionRow
-        width: Math.min(implicitWidth, header.width)
+        maximumWidth: header.width
         x: header.stacked ? 0 : header.width - width
         y: header.stacked ? header.summaryBottom + Theme.space3
                           : Math.round((header.topHeight - implicitHeight) / 2)
-        height: implicitHeight
-        spacing: Theme.space2
     }
 
     EngravedRule {

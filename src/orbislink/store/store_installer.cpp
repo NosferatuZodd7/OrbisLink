@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/store/store_installer.h"
 
+#include "orbislink/common/installation.h"
 #include "orbislink/common/json.h"
 #include "orbislink/common/log.h"
+#include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
 #include "orbislink/ftp/ftp_client.h"
 #include "orbislink/store/store_catalog.h"
@@ -98,6 +100,8 @@ struct NewFolder
 	// Names a newer copy has, moved on or not, and folders of it that could
 	// not be looked into: an older copy never takes their place.
 	std::set<std::string> taken;
+	// The console stopped answering: each more request would wait half a minute.
+	bool gone = false;
 
 	bool isTaken(std::string name) const
 	{
@@ -115,32 +119,41 @@ struct NewFolder
 // What the user put in the app's folder — games, saves, settings: what the
 // new archive does not have — goes on into the new folder, as copying the
 // new version over the old one would keep it. What cannot be moved, or
-// looked at, stays where it is, and is named in `left`.
+// looked at, or is behind a link, stays where it is, and is named in `left`.
+// So does what has a file of its name in the new folder by now, looked for
+// right before each move: some servers rename over it without a word.
 void carryOver(StoreRemote &remote, const std::string &from, const std::string &relative, NewFolder *to,
 	std::vector<std::string> *left)
 {
+	const std::string here = relative.empty() ? from : from + "/" + relative;
 	std::vector<FtpEntry> entries;
 	std::string why;
-	if(!remote.list(relative.empty() ? from : from + "/" + relative, &entries, &why))
+	if(!remote.list(here, &entries, &why) || (!entries.empty() && !remote.isRealFolder(here)))
 	{
 		left->push_back(relative);
 		to->taken.insert(relative);
+		to->gone = !there(remote, from);
 		return;
 	}
 	for(const FtpEntry &entry : entries)
 	{
+		if(to->gone)
+			return;
 		if(entry.name.empty() || entry.name == "." || entry.name == "..")
 			continue;
 		const std::string child = relative.empty() ? entry.name : relative + "/" + entry.name;
 		const bool folder = to->folders.count(child) > 0;
 		if(folder && entry.isDirectory)
 			carryOver(remote, from, child, to, left);
-		else if(!folder && !entry.isDirectory && to->files.count(child))
+		else if(!folder && !entry.isDirectory && !entry.isSymlink && to->files.count(child))
 			continue; // the new version's own
 		else if(!folder && !to->files.count(child) && !to->isTaken(child))
 		{
 			to->taken.insert(child);
-			(moved(remote, from + "/" + child, to->path + "/" + child, &why) ? to->carried : *left).push_back(child);
+			const std::string target = to->path + "/" + child;
+			const bool on = there(remote, target) == false && moved(remote, from + "/" + child, target, &why);
+			(on ? to->carried : *left).push_back(child);
+			to->gone = !on && !there(remote, from);
 		}
 		else
 			left->push_back(child);
@@ -156,22 +169,69 @@ int numberAfter(const std::string &name, const std::string &prefix)
 	return number ? std::stoi(digits) : 0;
 }
 
-} // namespace
-
-bool removeRemoteTree(StoreRemote &remote, const std::string &path, std::string *error)
+// Everything under `dir`, down to the bottom: its path, and a file's size and
+// date. False when some folder could not be listed.
+// shortcut: 12 folders deep, as a link back to its own folder has no end for a
+// server that shows links as folders; more when an app has real ones deeper.
+bool contents(StoreRemote &remote, const std::string &dir, std::set<std::string> *out, std::string *error, int depth = 0)
 {
 	std::vector<FtpEntry> entries;
-	if(!remote.list(path, &entries, error))
+	if(!remote.list(dir, &entries, error))
+		return false;
+	for(const FtpEntry &entry : entries)
+	{
+		if(entry.name.empty() || entry.name == "." || entry.name == "..")
+			continue;
+		const std::string path = dir + "/" + entry.name;
+		out->insert(entry.isDirectory ? path + "/" : path + " " + std::to_string(entry.size) + " " + entry.modified);
+		if(entry.isDirectory && !entry.isSymlink && depth < 12 && !contents(remote, path, out, error, depth + 1))
+			return false;
+	}
+	return true;
+}
+
+// The number for the next "<title ID>-<n>" in `dir`, above every one there; 0
+// when `dir` could not be listed.
+int freeNumber(StoreRemote &remote, const std::string &dir, const std::string &titleId, std::string *error)
+{
+	std::vector<FtpEntry> entries;
+	if(!remote.list(dir, &entries, error))
+		return 0;
+	int highest = 0;
+	for(const FtpEntry &entry : entries)
+		highest = std::max(highest, numberAfter(entry.name, titleId + "-"));
+	return highest + 1;
+}
+
+} // namespace
+
+bool removeRemoteTree(StoreRemote &remote, const std::string &path, std::string *error, bool *some)
+{
+	bool full = false, any = false;
+	if(remote.removeFolderOrLink(path, error, &full, false))
+	{
+		if(some)
+			*some = true;
+		return true;
+	}
+	std::vector<FtpEntry> entries;
+	if(!full || !remote.list(path, &entries, error))
 		return false;
 	for(const FtpEntry &entry : entries)
 	{
 		if(entry.name == "." || entry.name == ".." || entry.name.empty())
 			continue;
 		const std::string child = path + "/" + entry.name;
-		if(entry.isDirectory ? !removeRemoteTree(remote, child, error) : !remote.removeFile(child, error))
+		bool *const gone = some ? some : &any;
+		if(entry.isDirectory ? !removeRemoteTree(remote, child, error, gone) : !remote.removeFile(child, error))
+		{
+			if(!some && error)
+				*error = deletedSoFar(any) + *error;
 			return false;
+		}
+		*gone = true;
 	}
-	return remote.removeDirectory(path, error);
+	return remote.removeFolderOrLink(path, error, &full, true);
 }
 
 StoreInstaller::StoreInstaller(std::string installRoot) : installRoot_(std::move(installRoot)) {}
@@ -334,14 +394,31 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 	if(!declared.empty() && declared != titleId)
 		return fail(error, "the archive is " + declared + ", not " + titleId);
 
+	// The app as it is now: open on the console, it may write while this goes on.
+	const std::string app = installRoot_ + "/" + titleId;
+	std::set<std::string> before, now;
+	const std::optional<bool> replacing = there(remote, installRoot_) == false ? false : there(remote, app, error);
+	if(!replacing || (*replacing && !contents(remote, app, &before, error)))
+		return false;
+
 	// Into a staging folder outside what ShadowMountPlus scans.
 	ensureDir(remote, "/data/orbislink");
 	ensureDir(remote, stagingRoot());
-	const std::string staging = stagingRoot() + "/" + titleId;
-	const std::optional<bool> unfinished = there(remote, staging, error);
-	if(!unfinished || (*unfinished && !removeRemoteTree(remote, staging, error)))
-		return false;
+	// This installation's, and this install's: another app at work on the same
+	// title has its own, and nothing here touches it.
+	const std::string own = stagingRoot() + "/" + installationId();
+	const std::string job = randomToken(8);
+	const std::string staging = own + "/" + job;
+	ensureDir(remote, own);
 	remote.makeDirectory(staging);
+	// Always false, for the returns below. Only files of the archive are in it.
+	auto drop = [&]() {
+		std::string ignored;
+		bool full = false;
+		removeRemoteTree(remote, staging, &ignored);
+		remote.removeFolderOrLink(own, &ignored, &full, false); // full: another install is in it
+		return false;
+	};
 
 	std::set<std::string> folders;
 	std::vector<const ZipEntry *> files;
@@ -386,8 +463,7 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 			|| !remote.upload(temporary, staging + "/" + relative, &why, sending))
 		{
 			fs::remove(fs::u8path(temporary), ignored);
-			std::string cleanup;
-			removeRemoteTree(remote, staging, &cleanup);
+			drop();
 			return fail(error, why == "cancelled" ? why : relative + ": " + why);
 		}
 		done += entry->size;
@@ -402,9 +478,9 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 	std::vector<std::string> pending = { staging };
 	std::vector<FtpEntry> top;
 	std::string why;
-	if(remote.list(stagingRoot(), &top, &why))
+	if(remote.list(own, &top, &why))
 		for(const FtpEntry &entry : top)
-			if(entry.name == titleId && !openToAll(entry))
+			if(entry.name == job && !openToAll(entry))
 				chmodWorks = remote.chmod(staging, "777", &why);
 	while(chmodWorks && !pending.empty())
 	{
@@ -434,36 +510,41 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 
 	// In place: the copy it replaces goes to previous/, then the new one in.
 	// A copy there is <TITLEID>-moving-<n> until all the user had in it moved
-	// on (a cut update leaves it so, and the next one goes on with it). Then
-	// it is <TITLEID>-replaced, which the next update deletes, or, when
-	// something could not move on, <TITLEID>-<n>, which none does.
+	// on (a cut update leaves it so, and the next one goes on with it), and
+	// then <TITLEID>-<n>. No update deletes one: a file of the app that the
+	// user changed is only there.
 	ensureDir(remote, installRoot_);
 	ensureDir(remote, previousRoot());
 	NewFolder target;
-	target.path = installRoot_ + "/" + titleId;
+	target.path = app;
 	target.folders = folders;
 	for(const ZipEntry *entry : files)
 		target.files.insert(entry->name.substr(prefix.size()));
+	// The app first, then previous/: what left the one by now is in the other.
+	const std::optional<bool> still = there(remote, app, error);
+	if(!still || (*still && !contents(remote, app, &now, error)))
+		return drop();
+	if(*still != *replacing || now != before)
+	{
+		drop();
+		return fail(error, QT_TRANSLATE_NOOP("Messages", "This app changed on the console meanwhile. Nothing was "
+			"replaced. Close it there and try again."));
+	}
 	const std::string kept = previousRoot() + "/" + titleId;
 	std::vector<FtpEntry> earlier;
 	if(!remote.list(previousRoot(), &earlier, error))
-		return false;
-	int number = 0;      // the highest of the copies that stay
-	std::set<int> moving; // of those still to go through
-	bool old = false;    // up to 1.4.4 a copy had no more than the title ID
+		return drop();
+	std::set<int> moving; // the copies still to go through
+	bool old = false;     // up to 1.4.4 a copy had no more than the title ID
 	for(const FtpEntry &entry : earlier)
 	{
-		number = std::max(number, numberAfter(entry.name, titleId + "-"));
 		if(const int n = numberAfter(entry.name, titleId + "-moving-"))
 			moving.insert(n);
 		old = old || entry.name == titleId;
 	}
-	const std::optional<bool> replacing = there(remote, target.path, error);
-	if(!replacing)
-		return false;
 	auto movingName = [&](int n) { return kept + "-moving-" + std::to_string(n); };
 	auto cut = [&](int n) {
-		if(error && there(remote, target.path) != true)
+		if(error && there(remote, app) != true)
 			*error += "; if the app is gone, what was in its folder is in " + movingName(n)
 				+ ", and installing it again brings your files back";
 		return false;
@@ -471,72 +552,85 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 	if(*replacing)
 	{
 		const int next = moving.empty() ? 1 : *moving.rbegin() + 1;
-		if(!moved(remote, target.path, movingName(next), error))
+		if(!moved(remote, app, movingName(next), error))
+		{
+			drop();
 			return cut(next);
+		}
 		moving.insert(next);
 	}
-	if(!moved(remote, staging, target.path, error))
+	if(!moved(remote, staging, app, error))
 	{
-		if(*replacing && moved(remote, movingName(*moving.rbegin()), target.path, &why))
-			return false;
-		return moving.empty() ? false : cut(*moving.rbegin());
+		// The app back first: the console may be going away.
+		const bool back = *replacing && moved(remote, movingName(*moving.rbegin()), app, &why);
+		drop();
+		return back || moving.empty() ? false : cut(*moving.rbegin());
 	}
 	report->replaced = *replacing;
+	bool full = false;
+	remote.removeFolderOrLink(own, &why, &full, false);
 
 	// The newest first: of two files with one name, that is the one in use.
-	std::vector<std::string> copies;
+	std::vector<std::pair<std::string, std::vector<std::string>>> copies;
 	for(auto n = moving.rbegin(); n != moving.rend(); ++n)
-		copies.push_back(movingName(*n));
+		copies.push_back({ movingName(*n), {} });
 	if(old)
-		copies.push_back(kept);
-	const std::string replaced = kept + "-replaced";
-	std::vector<std::pair<std::string, std::vector<std::string>>> staying;
-	bool newest = true;
-	for(const std::string &copy : copies)
+		copies.push_back({ kept, {} });
+	for(auto &copy : copies)
 	{
-		std::vector<std::string> left;
-		carryOver(remote, copy, std::string(), &target, &left);
-		if(!left.empty())
-			staying.emplace_back(copy, left);
-		else if(newest)
-		{
-			if(!exists(remote, replaced) || removeRemoteTree(remote, replaced, &why))
-				moved(remote, copy, replaced, &why);
-			newest = false;
-		}
-		else
-			removeRemoteTree(remote, copy, &why);
+		if(!target.gone)
+			carryOver(remote, copy.first, std::string(), &target, &copy.second);
+		if(target.gone)
+			copy.second = { std::string() }; // the whole copy: nobody knows what is still in it
 	}
-	// Last of all, as the number means the user was told; the oldest first,
-	// so that no later update finds it without the newer one. When only the
-	// answer is lost it is told by its number: a copy that kept its name is
-	// told again next time.
-	for(auto stays = staying.rbegin(); stays != staying.rend(); ++stays)
+	// Last of all their numbers, the oldest first, so that no later update
+	// finds one without the newer ones. When only the answer is lost it is
+	// told by its number: a copy that kept its name is told again next time.
+	// With a newer copy there by now, another update is taking from these too:
+	// they keep their names, for that one to end.
+	earlier.clear();
+	bool mine = !target.gone && remote.list(previousRoot(), &earlier, &why);
+	for(const FtpEntry &entry : earlier)
+		mine = mine && numberAfter(entry.name, titleId + "-moving-") <= (moving.empty() ? 0 : *moving.rbegin());
+	for(auto copy = copies.rbegin(); copy != copies.rend(); ++copy)
 	{
-		const std::string &copy = stays->first;
-		const std::string own = kept + "-" + std::to_string(++number);
-		const bool answers = there(remote, copy).has_value();
-		const std::string now = !answers || (!moved(remote, copy, own, &why) && exists(remote, copy)) ? copy : own;
-		for(const std::string &name : stays->second)
-			report->left.push_back(name.empty() ? now : now + "/" + name);
+		const int number = mine ? freeNumber(remote, previousRoot(), titleId, &why) : 0;
+		const std::string own = kept + "-" + std::to_string(number);
+		const bool numbered = number > 0 && (moved(remote, copy->first, own, &why) || !exists(remote, copy->first));
+		for(const std::string &name : copy->second)
+			report->left.push_back((numbered ? own : copy->first) + (name.empty() ? "" : "/" + name));
 	}
 	report->carried = target.carried;
+	earlier.clear();
+	if(target.gone || !remote.list(previousRoot(), &earlier, &why))
+		for(const auto &copy : copies)
+			report->earlierCopies.push_back(nameOf(copy.first));
+	for(const FtpEntry &entry : earlier)
+		if(entry.name == titleId || startsWith(entry.name, titleId + "-"))
+			report->earlierCopies.push_back(entry.name);
 	if(progress)
 		progress("finish", 1, 1);
-	logInfo("Store: installed " + titleId + " in " + target.path + (*replacing ? " (previous copy kept)" : ""));
+	logInfo("Store: installed " + titleId + " in " + app + (*replacing ? " (previous copy kept)" : ""));
 	return true;
 }
 
-bool StoreInstaller::uninstall(StoreRemote &remote, const std::string &titleId, std::string *error)
+bool StoreInstaller::uninstall(StoreRemote &remote, const std::string &titleId, std::string *kept, std::string *error)
 {
+	kept->clear();
 	if(!plainTitleId(titleId))
 		return fail(error, "not a title ID: " + titleId);
 	const std::string target = installRoot_ + "/" + titleId;
-	if(!exists(remote, target))
-		return true;
-	if(!removeRemoteTree(remote, target, error))
+	const std::optional<bool> installed = there(remote, target, error);
+	if(!installed || !*installed)
+		return installed.has_value();
+	ensureDir(remote, parentOf(removedRoot()));
+	ensureDir(remote, removedRoot());
+	const int number = freeNumber(remote, removedRoot(), titleId, error);
+	const std::string aside = removedRoot() + "/" + titleId + "-" + std::to_string(number);
+	if(number == 0 || !moved(remote, target, aside, error))
 		return false;
-	logInfo("Store: removed " + target);
+	*kept = aside;
+	logInfo("Store: moved " + target + " to " + aside);
 	return true;
 }
 

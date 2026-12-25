@@ -4,7 +4,9 @@
 // leading (`leading`: a picture 32/40, an icon or a switch), the title (cut
 // with a tooltip) over the meta line (mono when technical), a value on the
 // right in mono, the row's main action (the children: one labelled chip
-// button, always visible) and "⋯" for the rest. Under the mouse the hover
+// button, always visible) and "⋯" for the rest. In a narrow row whose
+// actions leave no room for the words they take a line under them. Under the
+// mouse the hover
 // wash; picked, the selection fill and a 3 px bar on the left; keyboard
 // focus draws the ring inside the row. Enter or Space does the main thing
 // (`activated`), Shift+F10 or the menu key opens the menu.
@@ -46,7 +48,10 @@ FocusScope {
     signal activated()
     signal menuRequested(Item from)
 
-    implicitHeight: meta.length > 0 ? Theme.rowHeightTwoLine : Theme.rowHeight
+    readonly property int wordsHeight: meta.length > 0 ? Theme.rowHeightTwoLine : Theme.rowHeight
+    readonly property bool stacked: width > 0 && actionRow.implicitWidth > 0
+                                    && width - words.taken - actionRow.implicitWidth - words.spacing < Theme.space10 * 2
+    implicitHeight: wordsHeight + (stacked ? actionRow.implicitHeight + Theme.space2 : 0)
     implicitWidth: Theme.listRowWidth
     activeFocusOnTab: true
     opacity: enabled ? 1 : Theme.disabledOpacity
@@ -110,9 +115,17 @@ FocusScope {
     }
 
     RowLayout {
-        anchors.fill: parent
+        id: words
+        // What stands beside the words and the actions.
+        readonly property real taken: Theme.rowPadding + Theme.space2
+                                      + (leadingSlot.visible ? leadingSlot.implicitWidth + spacing : 0)
+                                      + (trailingText.visible ? trailingText.implicitWidth + spacing : 0)
+                                      + (moreButton.visible ? moreButton.implicitWidth + spacing : 0)
+        anchors.left: parent.left
+        anchors.right: parent.right
         anchors.leftMargin: Theme.rowPadding
         anchors.rightMargin: Theme.space2
+        height: row.stacked ? row.wordsHeight : parent.height
         spacing: Theme.space3
 
         Item {
@@ -144,6 +157,7 @@ FocusScope {
             }
         }
         Text {
+            id: trailingText
             Layout.alignment: Qt.AlignVCenter
             visible: row.trailing.length > 0
             text: row.trailing
@@ -151,10 +165,12 @@ FocusScope {
             font: Theme.typeMonoSmall
             horizontalAlignment: Text.AlignRight
         }
-        RowLayout {
-            id: actionRow
+        Item {
+            id: beside
             Layout.alignment: Qt.AlignVCenter
-            spacing: Theme.space2
+            visible: !row.stacked && actionRow.implicitWidth > 0
+            implicitWidth: actionRow.implicitWidth
+            implicitHeight: actionRow.implicitHeight
         }
         StyledToolButton {
             id: moreButton
@@ -169,5 +185,13 @@ FocusScope {
             ToolTip.delay: Theme.tooltipDelay
             onClicked: row.menuRequested(moreButton)
         }
+    }
+    // Beside the words, where `beside` keeps its place, or under them.
+    RowLayout {
+        id: actionRow
+        x: row.stacked ? Theme.rowPadding : words.x + beside.x
+        y: row.stacked ? row.wordsHeight : words.y + beside.y
+        width: Math.min(implicitWidth, row.width - Theme.rowPadding - Theme.space2)
+        spacing: Theme.space2
     }
 }

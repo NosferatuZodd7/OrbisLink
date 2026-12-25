@@ -294,178 +294,195 @@ GlassDialog {
         lineHeight: Theme.lineBody
     }
 
-    contentItem: StackLayout {
-        currentIndex: wizard.step
+    // As tall as the tallest step, so the buttons stay put from one to the
+    // next; in a low window each step scrolls on its own height.
+    onStepChanged: body.contentY = 0
+    contentItem: GlassDialog.Body {
+        id: body
+        implicitHeight: Math.max(...Array.from(pages.children, (page) => page.implicitHeight))
+        // Not a StackLayout: it left a wrapped line without its height.
+        Item {
+            id: pages
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignTop
+            implicitHeight: children[wizard.step].implicitHeight
 
-        // ── 1. the console
-        ColumnLayout {
-            spacing: Theme.space3
-            StepHead {
-                number: 1
-                title: qsTr("First of all, where the console is.")
-            }
-            StepText {
-                text: qsTr("The IP is on the console under Settings → Network → View Connection "
-                           + "Status. It has to be on the same network as this PC.")
-            }
-            Plate {
-                Layout.fillWidth: true
-                Layout.topMargin: Theme.space1
-                implicitHeight: formColumn.implicitHeight + 2 * Theme.cardPadding
+            // ── 1. the console
+            ColumnLayout {
+                width: pages.width
+                visible: wizard.step === 0
+                spacing: Theme.space3
+                StepHead {
+                    number: 1
+                    title: qsTr("First of all, where the console is.")
+                }
+                StepText {
+                    text: qsTr("The IP is on the console under Settings → Network → View Connection "
+                               + "Status. It has to be on the same network as this PC.")
+                }
+                Plate {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Theme.space1
+                    implicitHeight: formColumn.implicitHeight + 2 * Theme.cardPadding
 
-                ColumnLayout {
-                    id: formColumn
-                    x: Theme.cardPadding
-                    y: Theme.cardPadding
-                    width: parent.width - 2 * Theme.cardPadding
-                    spacing: Theme.space3
+                    ColumnLayout {
+                        id: formColumn
+                        x: Theme.cardPadding
+                        y: Theme.cardPadding
+                        width: parent.width - 2 * Theme.cardPadding
+                        spacing: Theme.space3
+
+                        GridLayout {
+                            Layout.fillWidth: true
+                            columns: 2
+                            columnSpacing: Theme.space4
+                            rowSpacing: Theme.space2
+                            FormLabel { text: qsTr("IP address") }
+                            StyledField {
+                                id: addressInput
+                                Layout.fillWidth: true
+                                mono: true
+                                placeholderText: "192.0.2.42"
+                                onTextChanged: wizard.scheduleCheck()
+                            }
+                            FormLabel { text: qsTr("Name") }
+                            StyledField {
+                                id: consoleNameField
+                                Layout.fillWidth: true
+                                placeholderText: qsTr("Living room PS4")
+                            }
+                            // What a click on the console's card starts.
+                            FormLabel { text: qsTr("Start with") }
+                            StyledCombo {
+                                id: startWizardBox
+                                Layout.fillWidth: true
+                                // Only once the check above found FTP answering.
+                                enabled: wizard.probeFtpOk
+                                model: [qsTr("Remote Play (with FTP and the installer)"), qsTr("FTP only")]
+                                onEnabledChanged: if (!enabled) currentIndex = 0
+                            }
+                        }
+
+                        // The answer of the automatic check, at the foot of the card.
+                        EngravedRule { Layout.fillWidth: true }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Theme.space2
+                            Rectangle {
+                                id: probeDot
+                                Layout.alignment: Qt.AlignVCenter
+                                implicitWidth: Theme.space2
+                                implicitHeight: Theme.space2
+                                radius: width / 2
+                                color: wizard.probeColor
+                                SequentialAnimation on opacity {
+                                    running: wizard.probeState === "checking" && Theme.loops
+                                    loops: Animation.Infinite
+                                    onStopped: probeDot.opacity = 1
+                                    NumberAnimation { to: Theme.pulseDimOpacity; duration: Theme.pulseBeat / 2 }
+                                    NumberAnimation { to: 1; duration: Theme.pulseBeat / 2 }
+                                }
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                text: wizard.probeText
+                                color: wizard.probeInk
+                                font: Theme.typeCaption
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── 2. what has to be enabled on the console
+            ColumnLayout {
+                width: pages.width
+                visible: wizard.step === 1
+                spacing: Theme.space3
+                StepHead {
+                    number: 2
+                    title: qsTr("On the console, three things:")
+                }
+                Plate {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Theme.space1
+                    implicitHeight: things.implicitHeight + 2 * Theme.cardPadding
+                    NumberedSteps {
+                        id: things
+                        x: Theme.cardPadding
+                        y: Theme.cardPadding
+                        width: parent.width - 2 * Theme.cardPadding
+                        spacing: Theme.space3
+                        steps: [
+                            qsTr("GoldHEN loaded — it is what brings the FTP server (port 2121)."),
+                            qsTr("Remote Package Installer open, to install .pkg files from here."),
+                            qsTr("Remote Play enabled under Settings → Remote Play Connection Settings.")
+                        ]
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.space2
+                    Icon {
+                        Layout.alignment: Qt.AlignTop
+                        Layout.topMargin: Math.round((Theme.lineCaption - Theme.iconInline) / 2)
+                        name: "info"
+                        size: Theme.iconInline
+                        color: Theme.textSecondary
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        color: Theme.textSecondary
+                        font: Theme.typeCaption
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Theme.lineCaption
+                        text: qsTr("None of this is required right now — the indicators in the navigation "
+                                   + "always say what is missing.")
+                    }
+                }
+            }
+
+            // ── 3. Remote Play
+            ColumnLayout {
+                width: pages.width
+                visible: wizard.step === 2
+                spacing: Theme.space3
+                StepHead {
+                    number: 3
+                    title: qsTr("For Remote Play, the console has to authorise this PC.")
+                }
+                StepText {
+                    text: qsTr("You need the PSN Account ID — the 64-bit number of the account that "
+                               + "uses the console. Paste it however you have it: hexadecimal, decimal "
+                               + "or base64. The conversion is done here. You can leave it blank and "
+                               + "fill it in later.")
+                }
+                Plate {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Theme.space1
+                    implicitHeight: accountGrid.implicitHeight + 2 * Theme.cardPadding
 
                     GridLayout {
-                        Layout.fillWidth: true
+                        id: accountGrid
+                        x: Theme.cardPadding
+                        y: Theme.cardPadding
+                        width: parent.width - 2 * Theme.cardPadding
                         columns: 2
                         columnSpacing: Theme.space4
                         rowSpacing: Theme.space2
-                        FormLabel { text: qsTr("IP address") }
-                        StyledField {
-                            id: addressInput
+                        FormLabel {
+                            text: qsTr("Account ID (PSN)")
+                            Layout.alignment: Qt.AlignTop
+                            // On the field's text line.
+                            Layout.topMargin: Math.round((Theme.controlHeight - Theme.lineBody) / 2)
+                        }
+                        AccountIdField {
+                            id: accountWizardField
                             Layout.fillWidth: true
-                            mono: true
-                            placeholderText: "192.0.2.42"
-                            onTextChanged: wizard.scheduleCheck()
+                            foldable: true
                         }
-                        FormLabel { text: qsTr("Name") }
-                        StyledField {
-                            id: consoleNameField
-                            Layout.fillWidth: true
-                            placeholderText: qsTr("Living room PS4")
-                        }
-                        // What a click on the console's card starts.
-                        FormLabel { text: qsTr("Start with") }
-                        StyledCombo {
-                            id: startWizardBox
-                            Layout.fillWidth: true
-                            // Only once the check above found FTP answering.
-                            enabled: wizard.probeFtpOk
-                            model: [qsTr("Remote Play (with FTP and the installer)"), qsTr("FTP only")]
-                            onEnabledChanged: if (!enabled) currentIndex = 0
-                        }
-                    }
-
-                    // The answer of the automatic check, at the foot of the card.
-                    EngravedRule { Layout.fillWidth: true }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Theme.space2
-                        Rectangle {
-                            id: probeDot
-                            Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: Theme.space2
-                            implicitHeight: Theme.space2
-                            radius: width / 2
-                            color: wizard.probeColor
-                            SequentialAnimation on opacity {
-                                running: wizard.probeState === "checking" && Theme.loops
-                                loops: Animation.Infinite
-                                onStopped: probeDot.opacity = 1
-                                NumberAnimation { to: Theme.pulseDimOpacity; duration: Theme.pulseBeat / 2 }
-                                NumberAnimation { to: 1; duration: Theme.pulseBeat / 2 }
-                            }
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
-                            text: wizard.probeText
-                            color: wizard.probeInk
-                            font: Theme.typeCaption
-                        }
-                    }
-                }
-            }
-        }
-
-        // ── 2. what has to be enabled on the console
-        ColumnLayout {
-            spacing: Theme.space3
-            StepHead {
-                number: 2
-                title: qsTr("On the console, three things:")
-            }
-            Plate {
-                Layout.fillWidth: true
-                Layout.topMargin: Theme.space1
-                implicitHeight: things.implicitHeight + 2 * Theme.cardPadding
-                NumberedSteps {
-                    id: things
-                    x: Theme.cardPadding
-                    y: Theme.cardPadding
-                    width: parent.width - 2 * Theme.cardPadding
-                    spacing: Theme.space3
-                    steps: [
-                        qsTr("GoldHEN loaded — it is what brings the FTP server (port 2121)."),
-                        qsTr("Remote Package Installer open, to install .pkg files from here."),
-                        qsTr("Remote Play enabled under Settings → Remote Play Connection Settings.")
-                    ]
-                }
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Theme.space2
-                Icon {
-                    Layout.alignment: Qt.AlignTop
-                    Layout.topMargin: Math.round((Theme.lineCaption - Theme.iconInline) / 2)
-                    name: "info"
-                    size: Theme.iconInline
-                    color: Theme.textSecondary
-                }
-                Text {
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    color: Theme.textSecondary
-                    font: Theme.typeCaption
-                    lineHeightMode: Text.FixedHeight
-                    lineHeight: Theme.lineCaption
-                    text: qsTr("None of this is required right now — the indicators in the navigation "
-                               + "always say what is missing.")
-                }
-            }
-        }
-
-        // ── 3. Remote Play
-        ColumnLayout {
-            spacing: Theme.space3
-            StepHead {
-                number: 3
-                title: qsTr("For Remote Play, the console has to authorise this PC.")
-            }
-            StepText {
-                text: qsTr("You need the PSN Account ID — the 64-bit number of the account that "
-                           + "uses the console. Paste it however you have it: hexadecimal, decimal "
-                           + "or base64. The conversion is done here. You can leave it blank and "
-                           + "fill it in later.")
-            }
-            Plate {
-                Layout.fillWidth: true
-                Layout.topMargin: Theme.space1
-                implicitHeight: accountGrid.implicitHeight + 2 * Theme.cardPadding
-
-                GridLayout {
-                    id: accountGrid
-                    x: Theme.cardPadding
-                    y: Theme.cardPadding
-                    width: parent.width - 2 * Theme.cardPadding
-                    columns: 2
-                    columnSpacing: Theme.space4
-                    rowSpacing: Theme.space2
-                    FormLabel {
-                        text: qsTr("Account ID (PSN)")
-                        Layout.alignment: Qt.AlignTop
-                        // On the field's text line.
-                        Layout.topMargin: Math.round((Theme.controlHeight - Theme.lineBody) / 2)
-                    }
-                    AccountIdField {
-                        id: accountWizardField
-                        Layout.fillWidth: true
-                        foldable: true
                     }
                 }
             }

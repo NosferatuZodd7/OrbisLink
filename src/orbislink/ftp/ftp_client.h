@@ -41,6 +41,16 @@ struct FtpResult
 	}
 };
 
+// For the log, so that a new form of answer can be added: `answer`, about
+// `path`, with no path, name or number in it.
+std::string answerShape(const std::string &answer, const std::string &path);
+// What a deletion that stopped inside a folder says before the reason.
+std::string deletedSoFar(bool some);
+
+// Which of the files this installation set aside for `path` is the newest, of
+// a listing of its folder: 1 for "-old", 2 for "-2-old"; 0 when there is none.
+int lastAside(const std::vector<FtpEntry> &entries, const std::string &path);
+
 // Return false to cancel the operation.
 using FtpProgressCallback = std::function<bool(int64_t done, int64_t total)>;
 
@@ -108,10 +118,50 @@ public:
 	// `length` bytes of a file from `offset` (fewer at its end), into memory:
 	// enough to read a package's or a disc's header without fetching it.
 	FtpResult read(const std::string &remotePath, int64_t offset, size_t length, std::vector<uint8_t> *bytes);
+	// A small text file, whole. One the console says is not there reads as
+	// empty; any other failure to read it is a failure, never an empty file.
+	// So is one that is missing because a change cut halfway left it aside.
+	FtpResult readText(const std::string &remotePath, std::string *text);
+	// Writes what `change` makes of that text, when it is something else, as
+	// replaceFile() does. Nothing is written when the text could not be read.
+	FtpResult editText(const std::string &remotePath, const std::function<std::string(const std::string &)> &change);
 	FtpResult makeDirectory(const std::string &remotePath);
 	FtpResult removeFile(const std::string &remotePath);
 	FtpResult removeDirectory(const std::string &remotePath);
+	// What a listing calls a folder may be a symbolic link to one, or a folder
+	// mounted there: the PS5's servers list with stat(), LIST and MLSD alike,
+	// and nothing in the listing tells. Whoever is about to delete or move what
+	// is in a listed folder asks first, or it is what the link leads to that
+	// goes. Asked with RMD, which takes an empty folder (Gone) and changes
+	// nothing else: "not empty" is a real folder (Full), "not a directory" a
+	// link. A mounted folder is refused as busy; that, and any other answer, is
+	// Unsure, and nothing in it may be touched. So is any answer about a path
+	// with those words in it, or in no form servers are known to use: it may be
+	// about another path. `why` says it, and where; of a Full one, or `emptied`,
+	// for whoever has already deleted all that is listed in it.
+	enum class FolderIs { Full, Gone, Link, Unsure };
+	FolderIs askFolder(const std::string &remotePath, FtpResult *why, bool emptied = false);
+	// Deletes what a listing calls a folder, when it is a link (as a link: DELE,
+	// which never takes a folder with something in it) or an empty folder.
+	// Refused with `full`, it is a real folder: only then may the caller delete
+	// what is in it, and ask again, with `emptied`.
+	FtpResult removeFolderOrLink(const std::string &remotePath, bool *full, bool emptied = false);
 	FtpResult rename(const std::string &fromPath, const std::string &toPath);
+	// Of something known to be there. When the answer is lost, or asking again
+	// finds nothing to rename, what is there by now says whether it was done.
+	FtpResult moveThere(const std::string &fromPath, const std::string &toPath);
+	// Gives `fromPath` the name `toPath`, over the file that has it. A server that
+	// does not rename over a file gets that one moved aside first
+	// (<name>.orbislink-<installation>-old): deleted once the new one is seen in
+	// its place, and put back when it cannot go there. One left aside before,
+	// with the file there too, is never touched: it may be all there is of it.
+	FtpResult renameOver(const std::string &fromPath, const std::string &toPath);
+	// Puts a small file on the console without ever writing into the one that is
+	// there: up as <name>.orbislink-<installation>-new, then renamed over it.
+	FtpResult replaceFile(const std::string &localPath, const std::string &remotePath);
+	// The app stopped between those renames, and `path` is only aside: it goes
+	// back to its name. editText() and replaceFile() ask it first.
+	bool putBackAside(const std::string &path);
 	// SITE CHMOD, once: a server without it says so at the first try. `mode`
 	// is octal, "777".
 	FtpResult setPermissions(const std::string &remotePath, const std::string &mode);
@@ -137,12 +187,16 @@ public:
 	// Exposed for tests: the MLSD reply ("type=dir;size=0;modify=…; name").
 	// Its exact time is kept, and written as LIST writes it too, so code that
 	// reads either kind of listing reads the same thing.
+	// `unread`: whether a line in it was not MLSD. The folder's own (cdir) and
+	// the one above it (pdir) are, and all there is in an empty folder's.
 	static std::vector<FtpEntry> parseMachineListing(const std::string &listing, const std::string &baseDir,
-		int64_t nowUnix);
+		int64_t nowUnix, bool *unread = nullptr);
 
 private:
 	struct Slot;
 	FtpResult withRetries(const std::string &what, const std::function<FtpResult()> &operation);
+	// Whether a listing shows that the path, or a folder on its way, is not there.
+	bool isMissing(const std::string &path);
 	// One SIZE, without retries: remoteSize() and the upload's own retries use it.
 	FtpResult querySize(const std::string &path, int64_t *size);
 	FtpResult uploadOnce(const std::string &localPath, const std::string &path,
@@ -153,6 +207,8 @@ private:
 	bool cancelledSince(uint64_t generation) const { return cancelGeneration_.load() != generation; }
 	// Quote commands (MKD, DELE, RNFR/RNTO, SITE…), on a connection of the pool.
 	FtpResult runCommands(const std::vector<std::string> &commands, std::string *replies = nullptr);
+	// DELE or RMD of `path`, and the server's own words to it.
+	FtpResult tryRemoval(const std::string &verb, const std::string &path, std::string *said);
 	// The connections kept open between operations (see takeHandle).
 	void *takeHandle();
 	void giveBack(void *handle, bool reusable);

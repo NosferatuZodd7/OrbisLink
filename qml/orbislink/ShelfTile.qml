@@ -156,19 +156,18 @@ Item {
 
     // A fact about something, as a row of a ledger: the name in its column
     // in the secondary text, the value beside it (mono when it is
-    // technical), cut in the middle and whole in its tooltip. Names and
-    // values of a ledger share their two columns.
+    // technical, then one line cut in the middle and whole in its tooltip;
+    // words go on to a second line). Names and values of a ledger share their two columns.
     component FactRow: Item {
         id: fact
         property string label: ""
         property string value: ""
         property bool mono: false
         property int labelWidth: Theme.factLabelWidth
-        implicitHeight: Theme.space6
+        implicitHeight: Math.max(Theme.space6, factValue.y + factValue.height + factLabel.y)
         ElideText {
             id: factLabel
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
+            y: Math.round((Theme.space6 - height) / 2)
             width: fact.labelWidth
             text: fact.label
             textFormat: Text.PlainText
@@ -176,14 +175,18 @@ Item {
             font: Theme.typeBody
         }
         ElideText {
+            id: factValue
             anchors.left: factLabel.right
             anchors.leftMargin: Theme.space3
             anchors.right: parent.right
             anchors.baseline: factLabel.baseline
-            text: fact.value
+            // A count stays with what it counts ("1 add-on") over two lines.
+            text: fact.mono ? fact.value : fact.value.replace(/(\d) /g, "$1\u00a0")
             textFormat: Text.PlainText
             font: fact.mono ? Theme.typeMono : Theme.typeBody
-            elide: Text.ElideMiddle
+            wrapMode: fact.mono ? Text.NoWrap : Text.WordWrap
+            maximumLineCount: fact.mono ? 1 : 2
+            elide: fact.mono ? Text.ElideMiddle : Text.ElideRight
         }
     }
 
@@ -209,7 +212,7 @@ Item {
     // overlay surface floating at the foot of the grid (as the toast). The
     // words on the left, the actions (children, chips) on the right; when
     // they do not fit beside the words they go on a line of their own under
-    // them, and the pill takes a card's corners.
+    // them, and the pill takes a card's corners. A hint is never cut.
     component SelectionBar: Plate {
         id: bar
         property string text: ""
@@ -226,14 +229,17 @@ Item {
                 }
             return sum + Math.max(0, n - 1) * Theme.space2
         }
-        readonly property real textNeed: Math.min(barText.implicitWidth, Theme.footerStatusMin)
+        // A hint that does not fit in one line beside the actions takes two.
+        readonly property real textWidth: Math.ceil(barText.implicitWidth * (hint && Theme.space4 + barText.implicitWidth
+                                              + Theme.space3 + actionsWidth + Theme.space2 > room ? 0.6 : 1))
+        readonly property real textNeed: hint ? textWidth : Math.min(textWidth, Theme.footerStatusMin)
         readonly property bool stacked: Theme.space4 + textNeed + Theme.space3 + actionsWidth + Theme.space2 > room
         level: "overlay"
         // Centred over its parent on whole pixels (an anchor would leave a half).
         x: Math.round(((parent ? parent.width : 0) - width) / 2)
         radius: stacked ? Theme.radiusCard : height / 2
         // Whole pixels up: rounding down would cut the words' last letter.
-        width: Math.min(Math.floor(room), Theme.space4 + Math.ceil(barText.implicitWidth) + Theme.space3 + Math.ceil(actionsWidth) + Theme.space2)
+        width: Math.min(Math.floor(room), Theme.space4 + textWidth + Theme.space3 + Math.ceil(actionsWidth) + Theme.space2)
         height: stacked ? Theme.space3 + barText.height + Theme.space2 + barActions.height + Theme.space3
                         : Theme.chipHeight + 2 * Theme.space2
         Accessible.role: Accessible.ToolBar
@@ -254,6 +260,8 @@ Item {
             textFormat: Text.PlainText
             color: bar.hint ? Theme.textSecondary : Theme.textPrimary
             font: bar.hint ? Theme.typeBody : Theme.typeBodyStrong
+            wrapMode: bar.hint ? Text.WordWrap : Text.NoWrap
+            maximumLineCount: bar.hint ? 2 : 1
         }
         Flow {
             id: barActions

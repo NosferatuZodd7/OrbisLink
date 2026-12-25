@@ -2,6 +2,7 @@
 #include "orbislink/library/console_library.h"
 #include "orbislink/library/archive_set.h"
 
+#include "orbislink/common/installation.h"
 #include "orbislink/common/json.h"
 #include "orbislink/library/text.h"
 #include "orbislink/pkg/sfo_parser.h"
@@ -147,39 +148,37 @@ std::string stagingFolderFor(const std::string &path)
 		: scanned.substr(0, scanned.size() - std::string("/homebrew").size()) + "/orbislink/staging";
 }
 
-std::string imageStagingPath(const std::string &remotePath, const std::string &owner)
+std::string jobStagingFolder(const std::string &path, const std::string &job)
 {
-	const size_t slash = remotePath.find_last_of('/');
-	const std::string name = slash == std::string::npos ? remotePath : remotePath.substr(slash + 1);
-	const std::string staging = stagingFolderFor(remotePath);
-	if(name.empty() || kindOf(name, false, 0) != Kind::Image || staging.empty())
-		return std::string();
+	const std::string staging = stagingFolderFor(path);
 	std::string folder;
-	for(const char c : owner)
+	for(const char c : job)
 		if(std::isalnum(static_cast<unsigned char>(c)) && folder.size() < 32)
 			folder += c;
-	return staging + "/" + (folder.empty() ? std::string("upload") : folder) + "/" + name + ".orbislink-part";
+	return staging.empty() ? staging
+		: staging + "/" + installationId() + "/" + (folder.empty() ? std::string("upload") : folder);
 }
 
-bool isImageStagingPath(const std::string &path, std::string *owner)
+std::string gameFolderStaging(const std::string &finalFolder, const std::string &consoleType, const std::string &job)
+{
+	return consoleType == "ps4" ? std::string() : jobStagingFolder(finalFolder, job);
+}
+
+std::string stagingPath(const std::string &remotePath, const std::string &job)
 {
 	static const std::string suffix = ".orbislink-part";
-	const size_t nameAt = path.find_last_of('/');
-	if(nameAt == std::string::npos || nameAt == 0 || path.size() < nameAt + 1 + suffix.size()
-		|| path.compare(path.size() - suffix.size(), suffix.size(), suffix) != 0)
-		return false;
-	const size_t ownerAt = path.find_last_of('/', nameAt - 1);
-	if(ownerAt == std::string::npos)
-		return false;
-	const std::string folder = path.substr(ownerAt + 1, nameAt - ownerAt - 1);
-	const std::string name = path.substr(nameAt + 1, path.size() - nameAt - 1 - suffix.size());
-	// Named again from its parts, it must come out the same: an image's name,
-	// the owner's folder as written, under its own drive's staging folder.
-	if(imageStagingPath(path.substr(0, ownerAt) + "/" + name, folder) != path)
-		return false;
-	if(owner)
-		*owner = folder;
-	return true;
+	const std::string folder = jobStagingFolder(remotePath, job);
+	const std::string name = remotePath.substr(remotePath.find_last_of('/') + 1);
+	if(name.empty() || folder.empty())
+		return std::string();
+	// A name the drive has room for, and not for the suffix too.
+	return folder + "/" + (name.size() + suffix.size() > 255 ? std::string("file") : name) + suffix;
+}
+
+bool imageOnADrive(const std::string &remotePath)
+{
+	return kindOf(remotePath.substr(remotePath.find_last_of('/') + 1), false, 0) == Kind::Image
+		&& !stagingFolderFor(remotePath).empty();
 }
 
 int folderUploadRank(const std::string &relative)
@@ -197,6 +196,9 @@ bool firmwareLibraryPath(const std::string &path)
 {
 	std::string lower = toLower(path);
 	std::replace(lower.begin(), lower.end(), '\\', '/');
+	// A package is not a library: a folder of that name may hold some.
+	if(endsWith(lower, ".pkg"))
+		return false;
 	const std::string wrapped = "/" + lower + "/";
 	return wrapped.find("/fakelib/") != std::string::npos || wrapped.find("/backports/") != std::string::npos;
 }

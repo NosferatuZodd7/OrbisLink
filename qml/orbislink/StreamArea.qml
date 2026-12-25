@@ -136,6 +136,7 @@ Item {
                                                   Theme.backdropBase)
         onSheetChanged: requestPaint()
         onWidthChanged: requestPaint()
+        onVisibleChanged: if (visible) requestPaint()
         onPaint: {
             var ctx = getContext("2d")
             ctx.reset()
@@ -151,7 +152,7 @@ Item {
             ctx.strokeStyle = Theme.hudEdge
             ctx.lineWidth = Theme.hairline
             ctx.beginPath()
-            ctx.arc(r, r, r - Theme.hairline / 2, Math.PI, -Math.PI / 2)
+            ctx.arc(r, r, Math.max(0, r - Theme.hairline / 2), Math.PI, -Math.PI / 2)
             ctx.stroke()
         }
     }
@@ -238,6 +239,8 @@ Item {
         property rect place: Qt.rect(0, 0, 0, 0)
         readonly property bool picked: root.both && window.focusedSession === number
         readonly property alias loader: picture
+        // Connecting: its Cancel is on the stage.
+        readonly property bool asking: live && ctrl !== null && !ctrl.streaming && !ctrl.restarting
         x: place.x
         y: place.y
         width: place.width
@@ -268,16 +271,22 @@ Item {
             }
         }
         // Connecting (a second session has no card for it): what it is doing,
-        // and the way out.
-        Column {
-            anchors.centerIn: parent
-            visible: stage.live && stage.ctrl !== null && !stage.ctrl.streaming && !stage.ctrl.restarting
-            spacing: Theme.space3
+        // and the way out, in the middle of what the bar leaves; in one line
+        // where that is low.
+        GridLayout {
+            readonly property real room: parent.height - (stage.place.y + stage.place.height > root.barTop ? root.barRoom : 0)
+            x: Math.round((parent.width - width) / 2)
+            y: Math.round((room - height) / 2)
+            visible: stage.asking
+            columns: room < 3 * Theme.controlHeight + 4 * Theme.space3 ? 3 : 1
+            columnSpacing: Theme.space3
+            rowSpacing: Theme.space3
             Spinner {
-                anchors.horizontalCenter: parent.horizontalCenter
+                Layout.alignment: Qt.AlignCenter
+                look: Theme.stageLook
             }
             Text {
-                anchors.horizontalCenter: parent.horizontalCenter
+                Layout.alignment: Qt.AlignCenter
                 text: !stage.ctrl ? ""
                     : stage.ctrl.connectStage === "waking" ? qsTr("Waking %1…").arg(root.consoleNameOf(stage.ctrl.address))
                     : qsTr("Connecting to %1…").arg(root.consoleNameOf(stage.ctrl.address))
@@ -285,7 +294,8 @@ Item {
                 font: Theme.typeBodyStrong
             }
             StyledButton {
-                anchors.horizontalCenter: parent.horizontalCenter
+                Layout.alignment: Qt.AlignCenter
+                look: Theme.stageLook
                 text: qsTr("Cancel")
                 onClicked: {
                     if (stage.ctrl.connectStage.length > 0)
@@ -302,6 +312,7 @@ Item {
             spacing: Theme.space3
             Spinner {
                 anchors.horizontalCenter: parent.horizontalCenter
+                look: Theme.stageLook
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -349,16 +360,16 @@ Item {
         // played.
         Rectangle {
             visible: root.both
-            // At the foot: the bar takes the top.
+            // At the top: the bar takes the foot.
             anchors.left: parent.left
-            anchors.bottom: parent.bottom
+            anchors.top: parent.top
             anchors.margins: Theme.space3
             width: Math.ceil(nameTag.implicitWidth) + 2 * Theme.space3
             height: Theme.tagHeight
             radius: height / 2
             color: Theme.hudFill
             border.width: Theme.hairline
-            border.color: stage.picked ? Theme.focusRing : Theme.hudEdge
+            border.color: stage.picked ? Theme.stageLook.focusRing : Theme.hudEdge
             Text {
                 id: nameTag
                 anchors.centerIn: parent
@@ -373,7 +384,7 @@ Item {
             color: "transparent"
             visible: stage.picked
             border.width: Theme.focusWidth
-            border.color: Theme.focusRing
+            border.color: Theme.stageLook.focusRing
             radius: root.layout === "pip" && stage.number === 2 ? Theme.radiusRow : 0
         }
         // A press picks it, without taking the press from the picture (the
@@ -429,11 +440,14 @@ Item {
         else
             stream2.connectTo(address)
     }
-    Menu {
+    // A menu of the bar over the picture: above its button, inside the stage.
+    component BarMenu: StyledMenu {
+        above: true
+        gap: Theme.space2
+        x: Math.min(0, videoStage.mapToItem(null, videoStage.width, 0).x - Theme.space3 - width - anchor.x)
+    }
+    BarMenu {
         id: secondMenu
-        topPadding: Theme.space2
-        bottomPadding: Theme.space2
-        background: Plate { implicitWidth: Theme.listRowWidth; level: "overlay" }
         Instantiator {
             model: root.secondCandidates
             delegate: StyledMenuItem {
@@ -446,11 +460,8 @@ Item {
             onObjectRemoved: (index, object) => secondMenu.removeItem(object)
         }
     }
-    Menu {
+    BarMenu {
         id: layoutMenu
-        topPadding: Theme.space2
-        bottomPadding: Theme.space2
-        background: Plate { implicitWidth: Theme.listRowWidth; level: "overlay" }
         Repeater {
             model: [["side", "columns", qsTr("Side by side")], ["stacked", "rows", qsTr("One over the other")],
                     ["pip", "picture-in-picture", qsTr("One small over the other")]]
@@ -497,6 +508,11 @@ Item {
         live: root.live2
         place: root.rect2
     }
+    // A picture plays with nothing on it to click but the bar.
+    readonly property bool playing: streaming && !stage1.asking && !stage2.asking
+    // What the bar takes at the picture's foot, and where that starts.
+    readonly property real barRoom: Theme.space4 + streamToolbar.height
+    readonly property real barTop: videoStage.y + videoStage.height - barRoom
     // The first picture's box (the bar and the help sit relative to it).
     readonly property Item videoLoader: stage1.loader
 
@@ -548,6 +564,8 @@ Item {
     // back, or the session it starts.
     property bool launching: false
     onActiveCardChanged: if (!activeCard) launching = false
+    readonly property string inUse: ordered.length > 0 && ordered[0].active ? ordered[0].address : ""
+    onInUseChanged: launching = false
 
     // What the page says about the console in use, in its card.
     readonly property bool noteOffline: built && !(sessionState === "failed" && stream.sessionDetail.length > 0)
@@ -620,14 +638,20 @@ Item {
 
                 // What the queue is doing, when it has something: the jobs
                 // under way or waiting (Main's transfers pane counts them).
-                Tag {
+                Item {
                     readonly property int active: typeof transferPanel !== "undefined" ? transferPanel.activeCount : 0
-                    Layout.alignment: Qt.AlignVCenter
                     visible: active > 0
-                    tone: "accent"
-                    iconName: "package"
-                    text: qsTr("%n in the queue", "", active)
-                          + (app.queue.totalSpeedText.length > 0 ? "  ·  " + app.queue.totalSpeedText : "")
+                    width: queueTag.width
+                    // As tall as the button beside it, the tag at its middle.
+                    height: Theme.controlHeight
+                    Tag {
+                        id: queueTag
+                        anchors.verticalCenter: parent.verticalCenter
+                        tone: "accent"
+                        iconName: "package"
+                        text: qsTr("%n in the queue", "", parent.active)
+                              + (app.queue.totalSpeedText.length > 0 ? "  ·  " + app.queue.totalSpeedText : "")
+                    }
                 }
                 StyledButton {
                     visible: app.consoles.length > 0
@@ -691,12 +715,25 @@ Item {
 
                 Repeater {
                     id: cardRepeater
-                    model: root.ordered
+                    // Counted, not listed: a new list would delete the card whose click
+                    // is still running ("Use this console"), and close the app.
+                    model: root.ordered.length
                     onItemAdded: (index, item) => { if (item.current) root.activeCard = item }
                     onItemRemoved: (index, item) => { if (item === root.activeCard) root.activeCard = null }
 
                     ConsoleCard {
+                        id: consoleCard
+                        required property int index
+                        // Nothing for a moment, when there is one console less.
+                        readonly property var modelData: root.ordered[index]
+                            || ({ name: "", address: "", type: "", startMode: "", active: false })
                         objectName: "consoleCard"
+                        onCurrentChanged: {
+                            if (current)
+                                root.activeCard = consoleCard
+                            else if (root.activeCard === consoleCard)
+                                root.activeCard = null
+                        }
                         // Remote Play's own console: the one in use, except
                         // while a session holds another — what Remote Play says
                         // (state, name, stage) is that one's.
@@ -709,6 +746,7 @@ Item {
                         current: modelData.active
                         ftpAvailable: root.ftpOk(modelData)
                         jailbreak: app.jailbreaks[modelData.address] || ""
+                        jailbreakNote: app.jailbreakNotes[modelData.address] || ""
                         startMode: modelData.startMode
                         available: root.built
                         address: modelData.address
@@ -857,7 +895,8 @@ Item {
 
         // The room on the stage, and how much of the bar folds to fit it:
         // 0 all, 1 toggles as icons, 2 the view's lesser buttons in "⋯",
-        // 3 End the session as its icon.
+        // 3 End the session as its icon, 4 the controller, the captures and
+        // the transfers in "⋯" too (beside the transfers in a small window).
         readonly property real room: videoStage.width - 2 * Theme.space4
         readonly property var groups: [[qualityButton, secondButton, layoutButton],
                                        [aspectButton, statsButton, fullButton, moreButton],
@@ -884,7 +923,7 @@ Item {
             }
             return total + (shownGroups - 1) * (2 * hudRow.spacing + Theme.hairline) + 2 * Theme.space1
         }
-        readonly property int level: need(0) <= room ? 0 : need(1) <= room ? 1 : need(2) <= room ? 2 : 3
+        readonly property int level: need(0) <= room ? 0 : need(1) <= room ? 1 : need(2) <= room ? 2 : need(3) <= room ? 3 : 4
         width: Math.min(room, Math.ceil(need(level)))
         height: Theme.controlHeight + 2 * Theme.space1 + 2 * Theme.hairline
         clip: true
@@ -914,7 +953,8 @@ Item {
             onTriggered: streamToolbar.shown = false
         }
         HoverHandler { id: toolbarHover }
-        visible: opacity > 0.01
+        // Not under a page open over the picture.
+        visible: opacity > 0.01 && window.overSection.length === 0
         opacity: shown ? 1.0 : 0.0
         Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
         color: Theme.hudFill
@@ -963,12 +1003,10 @@ Item {
                 trailingIcon: "chevron-down"
                 tip: (streamToolbar.elsewhere.length > 0 ? streamToolbar.elsewhere + "\n" : "")
                      + qsTr("The picture asked of the console. Click for another: the session starts again with it.")
-                onClicked: qualityMenu.popup(qualityButton, 0, -qualityMenu.implicitHeight - Theme.space2)
+                onClicked: qualityMenu.openFrom(qualityButton)
 
-                Menu {
+                BarMenu {
                     id: qualityMenu
-                    topPadding: Theme.space2
-                    bottomPadding: Theme.space2
                     background: Plate { implicitWidth: Theme.listRowWidth * 3 / 5; level: "overlay" }
                     // Changing both at once would end the session twice.
                     function pick(resolution, fps) {
@@ -1016,7 +1054,7 @@ Item {
                 foldAt: 2
                 iconName: "screen-share"
                 tip: qsTr("Remote Play on a second console at the same time")
-                onClicked: secondMenu.popup(secondButton, 0, -secondMenu.implicitHeight - Theme.space2)
+                onClicked: secondMenu.openFrom(secondButton)
             }
             // With two: how they share the stage.
             HudButton {
@@ -1025,7 +1063,7 @@ Item {
                 foldAt: 2
                 iconName: root.layout === "stacked" ? "rows" : root.layout === "pip" ? "picture-in-picture" : "columns"
                 tip: qsTr("The two pictures: side by side, one over the other, or one small over the other")
-                onClicked: layoutMenu.popup(layoutButton, 0, -layoutMenu.implicitHeight - Theme.space2)
+                onClicked: layoutMenu.openFrom(layoutButton)
             }
             Divider {}
 
@@ -1057,8 +1095,8 @@ Item {
                 wordsOffAt: 1
                 iconName: "chart"
                 text: qsTr("Stats")
-                tone: grade === "good" ? Theme.ok : grade === "fair" ? Theme.warn
-                    : grade === "poor" ? Theme.error : Theme.onStage
+                tone: grade === "good" ? look.ok : grade === "fair" ? look.warn
+                    : grade === "poor" ? look.error : Theme.onStage
                 tip: !root.built ? "" : (streamToolbar.arriving.length > 0 ? streamToolbar.arriving + "\n" : "")
                      + qsTr("Download: %1").arg(root.rate(root.cur.netDownload))
                      + (root.cur.netVideo > 0 ? "  " + qsTr("(picture: %1)").arg(root.rate(root.cur.netVideo)) : "")
@@ -1083,14 +1121,11 @@ Item {
                 id: moreButton
                 visible: streamToolbar.level >= 2
                 iconName: "more-horizontal"
-                tip: qsTr("More: picture shape, full screen, a second console")
-                onClicked: viewMenu.popup(moreButton, 0, -viewMenu.implicitHeight - Theme.space2)
+                tip: qsTr("More")
+                onClicked: viewMenu.openFrom(moreButton)
 
-                Menu {
+                BarMenu {
                     id: viewMenu
-                    topPadding: Theme.space2
-                    bottomPadding: Theme.space2
-                    background: Plate { implicitWidth: Theme.listRowWidth; level: "overlay" }
                     StyledMenuItem {
                         iconName: "ratio"
                         text: qsTr("Picture shape: %1").arg(root.aspectWord)
@@ -1106,14 +1141,42 @@ Item {
                         height: visible ? implicitHeight : 0
                         iconName: "screen-share"
                         text: qsTr("Remote Play on a second console…")
-                        onTriggered: secondMenu.popup(moreButton, 0, -secondMenu.implicitHeight - Theme.space2)
+                        onTriggered: secondMenu.openFrom(moreButton)
                     }
                     StyledMenuItem {
                         visible: layoutButton.wanted
                         height: visible ? implicitHeight : 0
                         iconName: layoutButton.iconName
                         text: qsTr("The two pictures…")
-                        onTriggered: layoutMenu.popup(moreButton, 0, -layoutMenu.implicitHeight - Theme.space2)
+                        onTriggered: layoutMenu.openFrom(moreButton)
+                    }
+                    StyledMenuItem {
+                        visible: streamToolbar.level >= padButton.foldAt
+                        height: visible ? implicitHeight : 0
+                        iconName: padButton.iconName
+                        text: qsTr("Keyboard map")
+                        onTriggered: padButton.clicked()
+                    }
+                    StyledMenuItem {
+                        visible: streamToolbar.level >= shotButton.foldAt
+                        height: visible ? implicitHeight : 0
+                        iconName: shotButton.iconName
+                        text: qsTr("Screenshot (F12)")
+                        onTriggered: shotButton.clicked()
+                    }
+                    StyledMenuItem {
+                        visible: streamToolbar.level >= recordButton.foldAt
+                        height: visible ? implicitHeight : 0
+                        iconName: "circle-dot"
+                        text: qsTr("Record (F10)")
+                        onTriggered: recordButton.clicked()
+                    }
+                    StyledMenuItem {
+                        visible: streamToolbar.level >= transfersButton.foldAt
+                        height: visible ? implicitHeight : 0
+                        iconName: transfersButton.iconName
+                        text: qsTr("Transfers (F9)")
+                        onTriggered: transfersButton.clicked()
                     }
                 }
             }
@@ -1124,8 +1187,9 @@ Item {
             // map behind it.
             HudButton {
                 id: padButton
+                foldAt: 4
                 iconName: "gamepad"
-                tone: root.built && root.cur.gamepadName.length > 0 ? Theme.ok : Theme.onStage
+                tone: root.built && root.cur.gamepadName.length > 0 ? look.ok : Theme.onStage
                 tip: root.built && root.cur.gamepadName.length > 0
                      ? qsTr("Controller: %1. Click for the keyboard map.").arg(root.cur.gamepadName)
                      : qsTr("No controller connected. Click for the keyboard map.")
@@ -1160,7 +1224,7 @@ Item {
                 wordsOffAt: 1
                 on: root.built && !root.cur.muted && !broken
                 iconName: broken || (root.built && root.cur.muted) ? "volume-off" : "volume"
-                tone: broken ? Theme.error : Theme.onStage
+                tone: broken ? look.error : Theme.onStage
                 text: !root.built ? qsTr("Sound")
                      : broken ? qsTr("No sound")
                      : root.cur.muted ? qsTr("Sound: off")
@@ -1174,13 +1238,14 @@ Item {
                         : qsTr("No sound has arrived from the console yet.")
                 onClicked: root.cur.muted = !root.cur.muted
             }
-            Divider {}
+            Divider { visible: shotButton.visible || recordButton.visible }
 
             // ── The captures
             // A screenshot of the picture played, at the stream's full size,
             // saved as PNG on this PC (F12).
             HudButton {
                 id: shotButton
+                foldAt: 4
                 iconName: "camera"
                 tip: root.built
                      ? qsTr("Screenshot (F12): saved as PNG in %1").arg(root.cur.capture.folder)
@@ -1196,8 +1261,9 @@ Item {
                 readonly property bool recording: root.built && root.cur.capture.recording
                 readonly property bool waiting: recording && root.cur.capture.recordingWaiting
                 readonly property int seconds: recording ? root.cur.capture.recordingSeconds : 0
-                // Recording, the time stays: it is what says so.
-                wordsOffAt: recording ? 99 : 1
+                // Recording, the time stays, or at least the lit button: it is what says so.
+                wordsOffAt: recording ? 4 : 1
+                foldAt: recording ? 99 : 4
                 on: recording
                 dot: true
                 text: !recording ? qsTr("Record")
@@ -1217,12 +1283,13 @@ Item {
                     tone: Theme.onStage
                 }
             }
-            Divider {}
+            Divider { visible: transfersButton.visible }
 
             // ── The transfers: over the picture in full screen, the side
             // panel otherwise (F9).
             HudButton {
                 id: transfersButton
+                foldAt: 4
                 iconName: "arrow-up-down"
                 tip: window.streamFullscreen ? qsTr("Transfers over the picture (F9)") : qsTr("Transfers (F9)")
                 onClicked: window.togglePanel()
@@ -1273,6 +1340,8 @@ Item {
             if (root.built)
                 stream.setInputPreview(true)
             keyboardMap.forceActiveFocus()
+            // From the top: the hint says what to do.
+            keysScroll.contentItem.contentY = 0
         }
         onClosed: {
             keyboardMap.editing = false
@@ -1311,7 +1380,14 @@ Item {
             contentWidth: availableWidth
             // Told outright, so the end is always in reach (see SettingsPage).
             contentHeight: keysColumn.implicitHeight
-            ScrollBar.vertical.policy: contentHeight > height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
+            // In the dialog's padding, as GlassDialog.Body's.
+            ScrollBar.vertical: ScrollBar {
+                parent: keysScroll.parent
+                x: keysScroll.x + keysScroll.width + Math.round((Theme.dialogPadding - width) / 2)
+                y: keysScroll.y
+                height: keysScroll.height
+                policy: keysScroll.contentHeight > keysScroll.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+            }
 
             ColumnLayout {
                 id: keysColumn
@@ -1400,7 +1476,7 @@ Item {
                             verticalAlignment: Text.AlignVCenter
                             wrapMode: Text.WordWrap
                             elide: Text.ElideRight
-                            maximumLineCount: 4
+                            maximumLineCount: parent.full ? 5 : 6
                             color: parent.full ? Theme.textPrimary : Theme.textSecondary
                             font: parent.full ? Theme.typeBodyStrong : Theme.typeCaption
                             text: parent.full ? keyboardMap.message

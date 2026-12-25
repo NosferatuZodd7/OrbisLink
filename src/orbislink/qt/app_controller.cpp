@@ -11,8 +11,12 @@
 #include "orbislink/qt/translate_message.h"
 #ifdef ORBISLINK_HAS_STREAM
 #include "orbislink/stream/chiaki_log_bridge.h"
+extern "C" {
+#include <libavutil/avutil.h>
+}
 #endif
 
+#include "orbislink/common/installation.h"
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 #include "orbislink/ftp/remote_move.h"
@@ -33,7 +37,6 @@
 #	include "orbislink/transfer/transfer_names.h"
 #endif
 
-#include <QRandomGenerator>
 #include <QClipboard>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -91,6 +94,9 @@ QString stateName(ServiceState state)
 	return QStringLiteral("unknown");
 }
 
+constexpr qint64 kJailbreakKeptMs = 60000;
+constexpr qint64 kJailbreakSilentGraceMs = 30000;
+
 } // namespace
 
 AppController::AppController(QObject *parent)
@@ -100,6 +106,7 @@ AppController::AppController(QObject *parent)
 	// which step it stopped at.
 	qInfo("Startup: data folder");
 	SettingsStore::ensureDirectory(SettingsStore::defaultDirectory());
+	keepInstallationId(installationDirectory());
 	qInfo("Startup: reading settings");
 	store_.load(&settings_);
 	prepareBackdrop();
@@ -209,7 +216,6 @@ void AppController::rebuildBackends()
 	Settings effective = settings_;
 	effective.ftpPort = activeFtpPort();
 	console_ = std::make_shared<ConsoleManager>(effective);
-	console_->setHenFolder(jailbreaks_.value(QString::fromStdString(settings_.consoleAddress)).toString().toStdString());
 	// The new manager is born knowing nothing about Remote Play; give it
 	// what was already known, otherwise the indicator goes blank mid-session.
 	if(!lastRemotePlayState_.isEmpty())
@@ -236,6 +242,13 @@ void AppController::rebuildBackends()
 			}
 			if(status.canUseFtp() && status.ftpPort != 0 && status.ftpPort != activeFtpPort())
 				adoptFtpPort(status.ftpPort);
+			// The jailbreak goes with each check, and with the console: the
+			// next one may run another.
+			const QString address = QString::fromStdString(settings_.consoleAddress);
+			if(status.canUseFtp() || !status.jailbreak.installer.empty())
+				setJailbreak(address, &status.jailbreak);
+			else if(status.ftp.state == ServiceState::Unavailable)
+				setJailbreak(address, nullptr);
 			emit statusChanged();
 			resumeWhenInstallerIsBack();
 			// "Connects directly" follows FTP coming and going.
@@ -320,6 +333,8 @@ void AppController::rebuildBackends()
 			&& startsWith(asciiUpper(task.titleId), "PPSA");
 		const QString taskId = QString::fromStdString(task.id);
 		const QString titleId = QString::fromStdString(task.titleId);
+		const bool installed = task.installed();
+		const bool sent = task.state == TaskState::Completed && !installed && task.mode != TransferMode::ConsoleInstall;
 		// An upload that reached the console: the folder it went into.
 		QString landedIn;
 		// A PS5 game image put in a folder ShadowMountPlus looks in (its
@@ -336,7 +351,8 @@ void AppController::rebuildBackends()
 				imageLanded = QString::fromStdString(path);
 		}
 		life->post(
-			[this, terminal, title, message, failed, landedIn, ps5Installed, taskId, titleId, imageLanded]() {
+			[this, terminal, title, message, failed, landedIn, ps5Installed, taskId, titleId, imageLanded, installed, sent,
+				mode = task.mode]() {
 				refreshQueueModel();
 				if(ps5Installed && activeIsPs5() && !ps5Followed_.contains(taskId))
 				{
@@ -357,14 +373,22 @@ void AppController::rebuildBackends()
 				// Once, as the queue starts waiting, what to do: on a PS4 open
 				// Remote Package Installer; on a PS5 the installer is a payload
 				// or an etaHEN setting.
-				if(waiting && !wasWaiting_ && !canInstallDirectly())
-					emit serviceHelp(installerHelpKind(), installerHelpTitle(), installerHelpText());
-				wasWaiting_ = waiting;
+				if(!waiting)
+					waitingHelpSaid_ = false;
+				else
+					sayWaitingHelp();
 				if(terminal)
 				{
 					emit notify(title, message, failed);
 					emit jobFinished(title, message, failed);
 				}
+				// Files sent one by one are one transfer: its end is the last one's.
+				bool more = false;
+				if(sent && queue_)
+					for(const QueueTask &other : queue_->tasks())
+						more = more || (other.mode == mode && !other.isTerminal());
+				if(installed || (sent && !more))
+					emit consoleJobEnded(consoleAddress(), installed);
 				// The file list shows it without anyone pressing refresh.
 				if(!landedIn.isEmpty()
 					&& normalizeRemotePath(landedIn.toStdString())
@@ -627,12 +651,13 @@ bool AppController::updateConsole(const QString &oldAddress, const QString &name
 	target->name = newName.empty() ? to : newName;
 	target->address = to;
 	// A new address may be a different console: what was learned about
-	// the old one (type, host-id) no longer applies.
+	// the old one (type, host-id, NOVA) no longer applies.
 	if(addressChanged)
 	{
 		target->type.clear();
 		target->hostId.clear();
 		target->mac.clear();
+		target->forgetNova();
 	}
 	const bool active = from == settings_.consoleAddress;
 	if(active)
@@ -767,33 +792,78 @@ bool AppController::setConsolePin(const QString &address, const QString &pin)
 	return false;
 }
 
-// GoldHEN keeps /data/GoldHEN, etaHEN /data/etaHEN and nexHEN /data/nexHEN;
-// anything else with an FTP server is some other HEN.
-std::string AppController::detectJailbreak(const std::string &address, uint16_t port,
-	const std::string &greeting, std::string *version)
+QVariantMap AppController::jailbreaks() const
 {
-	version->clear();
-	FtpClient::Config config;
-	config.host = address;
-	config.port = port;
-	config.connectTimeoutSeconds = 3;
-	config.idleTimeoutSeconds = 5;
-	config.maxRetries = 0;
-	FtpClient client(config);
-	std::vector<FtpEntry> entries;
-	if(!client.list("/data/", &entries).ok)
-		return "HEN";
-	for(const FtpEntry &entry : entries)
+	QVariantMap names;
+	for(auto it = jailbreaks_.cbegin(); it != jailbreaks_.cend(); ++it)
+		names[it.key()] = it->name.empty() ? QStringLiteral("HEN") : QString::fromStdString(it->name);
+	return names;
+}
+
+QVariantMap AppController::henVersions() const
+{
+	QVariantMap versions;
+	for(auto it = jailbreaks_.cbegin(); it != jailbreaks_.cend(); ++it)
+		versions[it.key()] = QString::fromStdString(it->version);
+	return versions;
+}
+
+QVariantMap AppController::jailbreakNotes() const
+{
+	QVariantMap notes;
+	for(auto it = jailbreaks_.cbegin(); it != jailbreaks_.cend(); ++it)
 	{
-		const std::string name = toLower(entry.name);
-		for(const char *hen : { "GoldHEN", "etaHEN", "nexHEN" })
-			if(name == toLower(hen))
-			{
-				*version = henVersionInGreeting(greeting, hen);
-				return hen;
-			}
+		QString note;
+		if(it->by == provider::JailbreakBy::RpiAndFolder)
+			note = tr("The Remote Package Installer answers, and only %1's folder is in /data: %1 itself did not say its "
+					  "name.").arg(QString::fromStdString(it->name));
+		else if(it->by == provider::JailbreakBy::Folder)
+			note = tr("Only its folder in /data says so: %1 itself did not answer this PC.")
+					   .arg(QString::fromStdString(it->name));
+		else if(it->answered())
+			note.clear();
+		else if(!it->installer.empty())
+			note = tr("A jailbreak is active, but it is not known which: the Remote Package Installer answers, and it "
+					  "runs with GoldHEN and with others, nexHEN too.");
+		else if(it->folders.empty())
+			note = tr("A jailbreak is active, but it is not known which: GoldHEN, etaHEN and nexHEN did not answer "
+					  "this PC, and /data could not be read or has none of their folders.");
+		else
+		{
+			QStringList folders;
+			for(const std::string &folder : it->folders)
+				folders << QString::fromStdString(folder);
+			note = tr("A jailbreak is active, but it is not known which: /data has the folders of %1, and none of them "
+					  "answered this PC.").arg(folders.join(QStringLiteral(", ")));
+			if(folders.contains(QStringLiteral("nexHEN")))
+				note += QLatin1Char(' ')
+					+ tr("If it is nexHEN, set the installer port to 12800 on a PS4 or 9090 on a PS5.");
+		}
+		notes[it.key()] = note;
 	}
-	return "HEN";
+	return notes;
+}
+
+QString AppController::kindFromJailbreak(const QString &address) const
+{
+	const auto found = jailbreaks_.constFind(address);
+	if(found == jailbreaks_.cend())
+		return QString();
+	const std::vector<std::string> &folders = found->folders;
+	return found->name == "etaHEN" || std::find(folders.begin(), folders.end(), "etaHEN") != folders.end()
+		? QStringLiteral("ps5") : QStringLiteral("ps4");
+}
+
+void AppController::setJailbreak(const QString &address, const provider::Jailbreak *jailbreak)
+{
+	const auto known = jailbreaks_.constFind(address);
+	if(jailbreak ? known != jailbreaks_.cend() && *known == *jailbreak : known == jailbreaks_.cend())
+		return;
+	if(jailbreak)
+		jailbreaks_[address] = *jailbreak;
+	else
+		jailbreaks_.remove(address);
+	emit ftpReachableChanged();
 }
 
 void AppController::probeFtp(const QStringList &addresses)
@@ -801,58 +871,81 @@ void AppController::probeFtp(const QStringList &addresses)
 	if(probingFtp_ || addresses.isEmpty())
 		return;
 	probingFtp_ = true;
-	std::vector<std::pair<std::string, uint16_t>> targets;
+	struct Target
+	{
+		provider::ProviderTarget console;
+		uint16_t ftpPort;
+		bool keep, ask; // keep: what was known, while its FTP is silent
+	};
+	std::vector<Target> targets;
+	const qint64 now = QDateTime::currentMSecsSinceEpoch();
 	for(const QString &address : addresses)
 	{
-		const std::string trimmedAddress = address.trimmed().toStdString();
-		uint16_t port = settings_.ftpPort;
+		// The console in use: each status check says it (rebuildBackends).
+		const qint64 keptUntil = jailbreakKeptUntil_.value(address);
+		Target target { {}, settings_.ftpPort,
+			!jailbreaks_.value(address).name.empty() && now < keptUntil + kJailbreakSilentGraceMs,
+			address.toStdString() != settings_.consoleAddress && now >= keptUntil };
+		target.console.host = address.trimmed().toStdString();
+		target.console.installerPort = settings_.installerPort;
+		target.console.probeTimeoutMs = 3000;
 		for(const ConsoleEntry &console : settings_.consoles)
-			if(console.address == trimmedAddress && console.type == "ps5")
-				port = settings_.ftpPortPs5;
-		targets.emplace_back(trimmedAddress, port);
-	}
-	const QVariantMap known = jailbreaks_;
-	std::thread([this, life = lifeline_, targets, known]() {
-		QVariantMap answers;
-		QVariantMap found;
-		QVariantMap versions;
-		for(const auto &target : targets)
-		{
-			const QString address = QString::fromStdString(target.first);
-			// Once per console: which enabler it runs, from the folder each
-			// one leaves in /data, and its version if its greeting says it.
-			const bool ask = !known.contains(address);
-			std::string greeting;
-			const bool reachable = tcpProbe(target.first, target.second, 1200, ask ? &greeting : nullptr);
-			answers[address] = reachable;
-			if(reachable && ask)
+			if(console.address == target.console.host && console.type == "ps5")
 			{
-				std::string version;
-				found[address] = QString::fromStdString(
-					detectJailbreak(target.first, target.second, greeting, &version));
-				versions[address] = QString::fromStdString(version);
+				target.console.ps5 = true;
+				target.ftpPort = settings_.ftpPortPs5;
 			}
+		targets.push_back(target);
+	}
+	std::thread([this, life = lifeline_, targets]() {
+		QVariantMap answers;
+		QHash<QString, provider::Jailbreak> found;
+		for(const Target &target : targets)
+		{
+			const QString address = QString::fromStdString(target.console.host);
+			std::string greeting;
+			const bool reachable = tcpProbe(target.console.host, target.ftpPort, 1200, target.ask ? &greeting : nullptr);
+			answers[address] = reachable;
+			if(!reachable || !target.ask)
+				continue;
+			provider::ProviderFacts facts;
+			facts.ftpOk = greeting.compare(0, 3, "220") == 0;
+			if(facts.ftpOk)
+			{
+				facts.ftpPort = target.ftpPort;
+				facts.ftpGreeting = greeting;
+			}
+			provider::findJailbreak(target.console, provider::makeConsoleProviders(target.console), facts);
+			// No greeting (rest mode, or a server busy with a transfer): what
+			// was known stays for a moment, and it is asked at the next look.
+			if(!facts.ftpOk && target.keep && !facts.jailbreak.answered())
+				continue;
+			found[address] = facts.jailbreak;
 		}
 		life->post(
-			[this, answers, found, versions]() {
+			[this, answers, found]() {
 				probingFtp_ = false;
 				QVariantMap merged = ftpReachable_;
+				const QString inUse = QString::fromStdString(settings_.consoleAddress);
 				for(auto it = answers.begin(); it != answers.end(); ++it)
+				{
 					merged[it.key()] = it.value();
-				QVariantMap jailbreaks = jailbreaks_;
+					// Restarted, another may run: asked again as it comes back.
+					if(!it.value().toBool() && it.key() != inUse)
+					{
+						jailbreakKeptUntil_.remove(it.key());
+						setJailbreak(it.key(), nullptr);
+					}
+				}
 				for(auto it = found.begin(); it != found.end(); ++it)
-					jailbreaks[it.key()] = it.value();
-				QVariantMap henVersions = henVersions_;
-				for(auto it = versions.begin(); it != versions.end(); ++it)
-					henVersions[it.key()] = it.value();
-				if(merged != ftpReachable_ || jailbreaks != jailbreaks_ || henVersions != henVersions_)
+					if(it.key() != inUse)
+					{
+						jailbreakKeptUntil_[it.key()] = QDateTime::currentMSecsSinceEpoch() + kJailbreakKeptMs;
+						setJailbreak(it.key(), &it.value());
+					}
+				if(merged != ftpReachable_)
 				{
 					ftpReachable_ = merged;
-					jailbreaks_ = jailbreaks;
-					henVersions_ = henVersions;
-					if(console_)
-						console_->setHenFolder(
-							jailbreaks_.value(QString::fromStdString(settings_.consoleAddress)).toString().toStdString());
 					emit ftpReachableChanged();
 				}
 			});
@@ -925,12 +1018,12 @@ std::string AppController::activeAccountId() const
 	return settings_.streamAccountId;
 }
 
-bool AppController::activeIsPs5() const
+std::string AppController::activeConsoleType() const
 {
 	for(const ConsoleEntry &console : settings_.consoles)
 		if(console.address == settings_.consoleAddress)
-			return console.type == "ps5";
-	return false;
+			return console.type;
+	return std::string();
 }
 
 uint16_t AppController::activeFtpPort() const
@@ -1021,23 +1114,43 @@ QString AppController::installerHelpKind() const
 
 QString AppController::installerHelpTitle() const
 {
-	if(!activeIsPs5())
-		return tr("Remote Package Installer is not open");
 	return tr("No installer running on the console");
+}
+
+QString AppController::installerWays() const
+{
+	const bool ps5 = activeIsPs5();
+	const auto found = jailbreaks_.constFind(QString::fromStdString(settings_.consoleAddress));
+	const std::string name = found == jailbreaks_.cend() ? std::string() : found->name;
+	QStringList ways;
+	if(settings_.installerPort == 9090
+		&& std::any_of(settings_.consoles.begin(), settings_.consoles.end(), [this](const ConsoleEntry &console) {
+			   return console.address == settings_.consoleAddress && console.type.empty();
+		   }))
+		ways << tr("• It is not known whether this is a PS4 or a PS5, so it was asked on port 12800 and not on 9090. The "
+				   "app learns which once it finds the console on the network, turned on.");
+	if(ps5)
+		ways << tr("• In Payloads, press Run on Prospero Manager (when it is on the console).");
+	if(ps5 ? name.empty() || name == "etaHEN" : name == "etaHEN")
+		ways << tr("• In etaHEN, turn on DPI v2 (DPI_v2=1 in config.ini).");
+	if(name == "GoldHEN" || (name.empty() && !ps5))
+		ways << tr("• With GoldHEN, open Remote Package Installer on the PS4 and keep it in the foreground: in the "
+				   "background it does not answer.");
+	if(name.empty() || name == "nexHEN")
+		ways << tr("• With nexHEN, its package server has to be on (it is by default), with the installer port here at "
+				   "%1.").arg(ps5 ? 9090 : 12800);
+	return ways.join(QLatin1Char('\n'));
 }
 
 QString AppController::installerHelpText() const
 {
 	if(!activeIsPs5())
-		return tr("To install packages, the PS4 needs the Remote Package Installer app open. Do this:\n"
-			"• On the PS4, open Remote Package Installer.\n"
-			"• Keep it in the foreground while installs are sent: in the background it does not answer.\n"
-			"The install waits in the queue and starts by itself once it answers.");
-	return tr("To install packages, the PS5 needs an installer running on it. Do one of these:\n"
-		"• In Payloads, press Run on Prospero Manager (when it is on the console).\n"
-		"• In etaHEN, turn on DPI v2 (DPI_v2=1 in config.ini).\n"
-		"The install waits in the queue and goes on by itself once one of them answers. To have it every "
-		"time, turn on Prospero Manager's switch in Payloads: it then starts with each jailbreak.");
+		return tr("To install packages, the PS4 needs an installer running on it:") + QLatin1Char('\n') + installerWays()
+			+ QLatin1Char('\n') + tr("The install waits in the queue and starts by itself once it answers.");
+	return tr("To install packages, the PS5 needs an installer running on it. Do one of these:") + QLatin1Char('\n')
+		+ installerWays() + QLatin1Char('\n')
+		+ tr("The install waits in the queue and goes on by itself once one of them answers. To have it every "
+			 "time, turn on Prospero Manager's switch in Payloads: it then starts with each jailbreak.");
 }
 
 QString AppController::ftpHelpTitle() const
@@ -1072,9 +1185,7 @@ QString AppController::installerHint() const
 	for(const provider::ProviderReport &report : status_.providers)
 		told = told || (report.present && report.info(provider::Capability::Install).support != provider::Support::Unsupported);
 	if(activeIsPs5() && status_.installer.state != ServiceState::Available && !told)
-		return tr("No installer is running on the console: in Payloads, press Run on Prospero Manager "
-			"(port 7070), or turn on etaHEN's DPI v2 (DPI_v2=1 in config.ini, port %1).")
-			.arg(settings_.installerPort);
+		return tr("No installer is running on the console:") + QLatin1Char('\n') + installerWays();
 	return status_.installer.state == ServiceState::Available
 		? QString::fromStdString(status_.installer.detail)
 		: translateMessage(status_.installer.hint);
@@ -1179,15 +1290,6 @@ QVariantMap colorsToMap(const std::map<std::string, std::string> &colors)
 
 } // namespace
 
-std::set<std::string> AppController::queueTaskIds() const
-{
-	std::set<std::string> ids;
-	for(const auto &list : { queue_->tasks(), queue_->history() })
-		for(const QueueTask &task : list)
-			ids.insert(task.id);
-	return ids;
-}
-
 FtpClient::Config AppController::ftpClientConfig() const
 {
 	if(ftp_)
@@ -1209,6 +1311,14 @@ FtpClient::Config AppController::ftpClientConfigFor(const std::string &address) 
 		if(console.address == address && console.type == "ps5")
 			config.port = settings_.ftpPortPs5;
 	return config;
+}
+
+std::vector<QueueTask> AppController::queueTasks() const
+{
+	std::vector<QueueTask> tasks = queue_->tasks();
+	for(QueueTask &past : queue_->history())
+		tasks.push_back(std::move(past));
+	return tasks;
 }
 
 bool AppController::ftpAnswers(const std::string &address) const
@@ -1569,7 +1679,8 @@ void AppController::refreshQueueModel()
 		return;
 	// Pending/running tasks first, then the recent history.
 	std::vector<QueueTask> combined = queue_->tasks();
-	const std::vector<QueueTask> history = queue_->history();
+	// Its newest only: with a big folder to recover it keeps thousands more.
+	const std::vector<QueueTask> history = queue_->history(100);
 	const size_t historyShown = 20;
 	for(size_t i = 0; i < history.size() && i < historyShown; ++i)
 		combined.push_back(history[i]);
@@ -1635,7 +1746,7 @@ void AppController::refreshQueueModel()
 			task.mode != TransferMode::FtpUpload ? QStringLiteral("install") : QStringLiteral("send");
 		transfers[key] = item;
 	}
-	for(const QueueTask &task : queue_->history())
+	for(const QueueTask &task : history)
 	{
 		const QString key = transferKey(QString::fromStdString(task.localPath));
 		if(transfers.contains(key))
@@ -1808,6 +1919,8 @@ QVariantMap AppController::consoleStatusDetails() const
 	details[QStringLiteral("providers")] = providers;
 	details[QStringLiteral("providerChoice")] = QString::fromStdString(activeProviderChoice(settings_));
 	details[QStringLiteral("novaPort")] = status_.nova.found ? static_cast<int>(status_.nova.port) : 0;
+	details[QStringLiteral("novaRelease")] = QString::fromStdString(status_.nova.bridgeRelease);
+	details[QStringLiteral("novaVersion")] = QString::fromStdString(status_.nova.bridgeVersion);
 	// Which provider an install goes through now, or why none.
 	std::string why;
 	const std::string via = installer_ ? installer_->pick(provider::Capability::Install, &why) : std::string();
@@ -1830,7 +1943,6 @@ provider::ProviderFacts AppController::providerFacts() const
 	facts.ftpOk = status_.canUseFtp();
 	facts.ftpPort = facts.ftpOk ? status_.ftpPort : 0;
 	facts.ftpGreeting = facts.ftpOk ? status_.ftp.detail : std::string();
-	facts.henFolder = jailbreaks_.value(QString::fromStdString(settings_.consoleAddress)).toString().toStdString();
 	facts.nova = status_.nova;
 	facts.klogPort = settings_.klogPort;
 	return facts;
@@ -2304,7 +2416,7 @@ void AppController::addPaths(const QStringList &paths, int mode, const QString &
 	}
 	if(mode != 1 && activeIsPs5() && installerDown && ftpDown)
 	{
-		emit serviceHelp(installerHelpKind(), installerHelpTitle(), installerHelpText());
+		showInstallerHelp();
 		return;
 	}
 	const TransferMode transferMode = mode == 1 ? TransferMode::FtpUpload : TransferMode::DirectInstall;
@@ -2339,10 +2451,10 @@ void AppController::addPaths(const QStringList &paths, int mode, const QString &
 				rest << path;
 		}
 		loose = rest;
-		if(!discs.isEmpty())
-			emit discsDropped(discs);
 	}
 	const QStringList files = collectPkgFiles(loose);
+	if(!discs.isEmpty())
+		emit discsDropped(discs, files.isEmpty());
 	if(files.isEmpty())
 	{
 		if(discs.isEmpty())
@@ -2403,11 +2515,6 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 	};
 	std::map<std::string, Staged> stagedOf;
 	const std::string base = normalizeRemotePath(baseDir.toStdString());
-	if(library::firmwareLibraryPath(base))
-	{
-		setStatusMessage(translateMessage(QT_TRANSLATE_NOOP("Messages", "Firmware library overrides are not sent by this app.")));
-		return;
-	}
 	bool refused = false;
 	for(const QString &folder : folders)
 	{
@@ -2425,7 +2532,7 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 		{
 			const QString file = it.next();
 			const std::string relative = root.relativeFilePath(file).toStdString();
-			libraries = libraries || library::firmwareLibraryPath(relative);
+			libraries = libraries || library::firmwareLibraryPath(base + "/" + relative);
 			const QString inside = safePath(root.relativeFilePath(QFileInfo(file).path()));
 			const std::string local = QDir::toNativeSeparators(file).toStdString();
 			const int rank = library::folderUploadRank(relative);
@@ -2436,12 +2543,12 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 		}
 		// A game folder on one of the console's drives goes up outside where
 		// ShadowMountPlus looks and is put in place whole (the queue's
-		// stagedFolder): never half a game there, never one written over.
+		// stagedFolder): never half a game there, never one written over. A
+		// PS4 has no ShadowMountPlus: its files go into the folder itself.
 		const std::string finalFolder = normalizeRemotePath(base + "/" + top.toStdString());
-		const std::string stagingRoot = game ? library::stagingFolderFor(finalFolder) : std::string();
-		const std::string staged = stagingRoot.empty() ? std::string()
-			: stagingRoot + "/" + QString::number(QRandomGenerator::global()->generate64(), 16).toStdString() + "/"
-				+ top.toStdString();
+		const std::string stagingFolder = game
+			? library::gameFolderStaging(finalFolder, activeConsoleType(), randomToken(8)) : std::string();
+		const std::string staged = stagingFolder.empty() ? std::string() : stagingFolder + "/" + top.toStdString();
 		for(const auto &[local, inside] : insideOf)
 		{
 			into[local] = (staged.empty() ? finalFolder : staged) + inside;
@@ -2473,6 +2580,9 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 			const auto found = into.find(task.localPath);
 			if(found != into.end())
 				task.remoteDirectory = found->second;
+			// shortcut: a folder sent into one of that name goes over its files without a question, as it always
+			// did, until the question about names taken (UploadConflictDialog) is asked of folders too.
+			task.replaces = true;
 			const auto folder = stagedOf.find(task.localPath);
 			if(folder == stagedOf.end())
 				return;
@@ -2492,7 +2602,7 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 }
 
 void AppController::enqueueFiles(const QStringList &files, TransferMode transferMode,
-	const std::vector<std::string> &remoteNames, const QString &directory)
+	const std::vector<std::string> &remoteNames, const QString &directory, const std::set<std::string> &replaced)
 {
 	if(!queue_ || files.isEmpty())
 		return;
@@ -2507,8 +2617,11 @@ void AppController::enqueueFiles(const QStringList &files, TransferMode transfer
 	std::vector<std::string> rejected;
 	const std::vector<std::string> ids = queue_->enqueue(nativePaths, transferMode, &rejected,
 		remoteNames.empty() ? nullptr : &remoteNames,
-		elsewhere ? std::function<void(QueueTask &)>([&into](QueueTask &task) { task.remoteDirectory = into; })
-				  : std::function<void(QueueTask &)>());
+		[&](QueueTask &task) {
+			if(elsewhere)
+				task.remoteDirectory = into;
+			task.replaces = replaced.count(task.localPath) > 0;
+		});
 
 	// Each task with its own file: the queue sorts a batch (game, update,
 	// add-ons) and leaves out the files it refused, so the ids do not follow
@@ -2680,7 +2793,7 @@ void AppController::checkUploadConflicts(const QStringList &files, const QString
 					item[QStringLiteral("suggestion")] = QString::fromStdString(suggestion);
 					// An image where ShadowMountPlus looks is never written over (it may be mounted).
 					item[QStringLiteral("canReplace")] =
-						library::imageStagingPath(into.toStdString() + "/" + name, "check").empty();
+						!library::imageOnADrive(into.toStdString() + "/" + name);
 					conflicts << item;
 				}
 				if(conflicts.isEmpty())
@@ -2711,6 +2824,7 @@ void AppController::resolveUploadConflicts(const QVariantList &decisions)
 	}
 	QStringList chosen;
 	std::vector<std::string> remoteNames;
+	std::set<std::string> replaced;
 	for(int i = 0; i < files.size(); ++i)
 	{
 		const auto found = byIndex.find(i);
@@ -2720,6 +2834,8 @@ void AppController::resolveUploadConflicts(const QVariantList &decisions)
 			const QString action = found->second.value(QStringLiteral("action")).toString();
 			if(action == QLatin1String("skip"))
 				continue;
+			if(action == QLatin1String("overwrite"))
+				replaced.insert(files[i].toStdString());
 			if(action == QLatin1String("rename"))
 				remoteName = sanitizeFileName(
 					found->second.value(QStringLiteral("name")).toString().trimmed().toStdString());
@@ -2732,7 +2848,15 @@ void AppController::resolveUploadConflicts(const QVariantList &decisions)
 		setStatusMessage(tr("Nothing was sent: every file was skipped."));
 		return;
 	}
-	enqueueFiles(chosen, TransferMode::FtpUpload, remoteNames, directory);
+	enqueueFiles(chosen, TransferMode::FtpUpload, remoteNames, directory, replaced);
+}
+
+void AppController::sayWaitingHelp()
+{
+	if(waitingHelpSaid_ || canInstallDirectly())
+		return;
+	waitingHelpSaid_ = true;
+	showInstallerHelp();
 }
 
 void AppController::resumeWhenInstallerIsBack()
@@ -2744,9 +2868,11 @@ void AppController::resumeWhenInstallerIsBack()
 		// Checked: the installer answers again, so the queue goes on.
 		queue_->resume();
 		emit queueStateChanged();
-		emit notify(tr("Install"), tr("Remote Package Installer answers: the install goes on."), false);
+		emit notify(tr("Install"), tr("The console's installer answers: the install goes on."), false);
 		return;
 	}
+	// The installer can go between two checks: the queue waits before they say so.
+	sayWaitingHelp();
 	// Until then, ask again every few seconds.
 	if(installerRecheckPending_)
 		return;
@@ -2975,9 +3101,10 @@ void AppController::relocateConsole(const std::string &from, const std::string &
 	// What was learned about the console goes with it.
 	const QString oldKey = QString::fromStdString(from);
 	const QString newKey = QString::fromStdString(to);
-	for(QVariantMap *map : { &ftpReachable_, &jailbreaks_, &henVersions_ })
-		if(map->contains(oldKey))
-			map->insert(newKey, map->take(oldKey));
+	if(ftpReachable_.contains(oldKey))
+		ftpReachable_.insert(newKey, ftpReachable_.take(oldKey));
+	if(jailbreaks_.contains(oldKey))
+		jailbreaks_.insert(newKey, jailbreaks_.take(oldKey));
 	store_.save(settings_);
 	logInfo(entry->name + " moved on the network: " + from + " → " + to + ". Address updated.");
 	if(active)
@@ -2997,9 +3124,16 @@ void AppController::cancelTask(const QString &id)
 		refreshQueueModel();
 }
 
-void AppController::retryTask(const QString &id)
+void AppController::retryTask(const QString &id, bool clearForeignTask)
 {
-	if(queue_ && queue_->retry(id.toStdString()))
+	QueueTask task;
+	if(queue_ && !clearForeignTask && queue_->task(id.toStdString(), &task) && task.state == TaskState::Error
+		&& task.foreignTaskId >= 0)
+	{
+		emit foreignTaskAsked(id, QString::fromStdString(task.title));
+		return;
+	}
+	if(queue_ && queue_->retry(id.toStdString(), clearForeignTask))
 		refreshQueueModel();
 }
 
@@ -3590,23 +3724,27 @@ void AppController::ftpChmod(const QVariantList &items, const QString &mode, boo
 	std::thread([this, life = lifeline_, ftp = ftp_, targets, octal, everythingInside]() {
 		int changed = 0;
 		QString failure;
+		bool refused = false;
 		for(const auto &[path, isDirectory] : targets)
 		{
 			const FtpResult result = chmodOnConsole(*ftp, path, isDirectory, octal, everythingInside);
 			if(result.ok)
 				++changed;
 			else if(failure.isEmpty())
+			{
 				failure = tr("%1: %2").arg(QString::fromStdString(baseName(path)), translateMessage(result.message));
+				refused = result.final;
+			}
 		}
 		const QString shownMode = QString::fromStdString(octal);
-		life->post([this, changed, failure, shownMode]() {
+		life->post([this, changed, failure, refused, shownMode]() {
 			setFtpBusy(false);
 			if(!failure.isEmpty())
 			{
 				setStatusMessage(tr("FTP: %1").arg(failure));
 				emit notify(tr("Permissions"),
-					tr("The console did not change the permissions: %1. Its FTP server may not have SITE CHMOD.")
-						.arg(failure),
+					(refused ? tr("The console did not change the permissions: %1. Its FTP server may not have SITE CHMOD.")
+							 : tr("FTP: %1")).arg(failure),
 					true);
 			}
 			else
@@ -3939,6 +4077,7 @@ void AppController::startDownload(const QString &remotePath, const QString &name
 					const QString done = tr("%1 saved to %2").arg(name, QFileInfo(localPath).path());
 					emit notify(tr("Download finished"), done, false);
 					emit jobFinished(tr("Download finished"), done, false);
+					emit consoleJobEnded(consoleAddress(), false);
 				}
 			});
 	}).detach();
@@ -4183,7 +4322,7 @@ QVariantMap AppController::firmwareAdvice() const
 		return out;
 	}
 	const QString address = QString::fromStdString(settings_.consoleAddress);
-	bool unlocked = !jailbreaks_.value(address).toString().isEmpty();
+	bool unlocked = jailbreaks_.contains(address);
 	for(const provider::ProviderReport &report : status_.providers)
 		unlocked = unlocked || report.present;
 	const FirmwareAdvice advice = adviseFirmware(table, consoleFirmware_, unlocked,
@@ -4255,8 +4394,8 @@ void AppController::checkConsoleSafety()
 	if(consoleSafety_.value(QStringLiteral("state")).toString() == QLatin1String("reading"))
 		return;
 	const QString address = QString::fromStdString(settings_.consoleAddress);
-	QString activator = jailbreaks_.value(address).toString();
-	QString version = henVersions_.value(address).toString();
+	QString activator = jailbreaks().value(address).toString();
+	QString version = henVersions().value(address).toString();
 	for(const provider::ProviderReport &report : status_.providers)
 		if((report.id == "nexhen" || report.id == "etahen") && report.present)
 		{
@@ -4388,6 +4527,15 @@ QString AppController::logFilePath() const
 	return QString::fromStdString(SettingsStore::defaultLogPath());
 }
 
+QString AppController::ffmpegVersion() const
+{
+#ifdef ORBISLINK_HAS_STREAM
+	return QStringLiteral("FFmpeg %1 · %2").arg(QString::fromUtf8(av_version_info()), QString::fromUtf8(avutil_license()));
+#else
+	return {};
+#endif
+}
+
 void AppController::setStreamVerbose(bool verbose)
 {
 	streamVerbose_ = verbose;
@@ -4450,7 +4598,15 @@ void AppController::checkForUpdatesNow(bool silentWhenUpToDate)
 					updateVersion_.clear();
 					updateAssetUrl_.clear();
 					setUpdateState(QStringLiteral("up-to-date"), text);
-					if(!silentWhenUpToDate)
+					// At the start, a newer stable version is told once; asked for, always.
+					const std::string stable = stableUpdateVersion_.toStdString();
+					const bool toldNow = !stable.empty() && stable != settings_.stableUpdateTold;
+					if(toldNow)
+					{
+						settings_.stableUpdateTold = stable;
+						store_.save(settings_);
+					}
+					if(!silentWhenUpToDate || toldNow)
 						emit notify(tr("Updates"), text, false);
 					return;
 				}
@@ -4503,7 +4659,7 @@ void AppController::dismissUpdate()
 	setUpdateState(QStringLiteral("available"), updateMessage_);
 }
 
-void AppController::loadDemoUpdate()
+void AppController::loadDemoUpdate(const QString &state)
 {
 	static const char *sample = R"([{
 	  "tag_name": "v0.1.9",
@@ -4524,8 +4680,14 @@ void AppController::loadDemoUpdate()
 	updateAssetUrl_ = QString::fromStdString(info.assetUrl);
 	updateAssetName_ = QString::fromStdString(info.assetName);
 	updateAssetSize_ = info.assetSize;
-	setUpdateState(QStringLiteral("available"),
-		tr("There is a new version: %1.").arg(updateVersion_));
+	stableUpdateVersion_ = state == QLatin1String("stable") ? updateVersion_ : QString();
+	updateProgress_ = 0.42;
+	if(state == QLatin1String("downloading"))
+		setUpdateState(state, tr("Downloading %1…").arg(updateAssetName_));
+	else if(state == QLatin1String("error"))
+		setUpdateState(state, tr("The downloaded file does not match the published SHA-256. I will not install it."));
+	else
+		setUpdateState(QStringLiteral("available"), tr("There is a new version: %1.").arg(updateVersion_));
 }
 
 void AppController::installUpdate()

@@ -44,7 +44,7 @@ Item {
             if (!app.consoles[i].active)
                 all.push(app.consoles[i].address)
         app.probeFtp(all)
-        menu.popup(root, 0, root.height + 4)
+        menu.openFrom(root)
     }
 
     readonly property string tip: several
@@ -98,11 +98,12 @@ Item {
     ToolTip.delay: Theme.tooltipDelay
     ToolTip.text: app.consoleName + "\n" + root.tip
 
-    Menu {
+    StyledMenu {
         id: menu
-        topPadding: Theme.space2
-        bottomPadding: Theme.space2
-        background: ShelfTile.MenuGlass { implicitWidth: root.block.length > 0 ? 400 : 360 }
+        // In the pane, on its content's edges (its own insets are space3).
+        margins: Theme.space6
+        maximumWidth: root.heading ? window.panelWidth - 2 * Theme.space3 : Theme.dialogMedium
+        background: ShelfTile.MenuGlass { implicitWidth: Theme.inspectorWidth }
         Instantiator {
             model: app.consoles
             delegate: StyledMenuItem {
@@ -127,13 +128,25 @@ Item {
         MenuSeparator {
             visible: root.block.length > 0
             height: visible ? implicitHeight : 0
+            contentItem: Rectangle { implicitHeight: Theme.hairline; color: Theme.divider }
         }
-        // Why the others are greyed out.
-        StyledMenuItem {
+        // Why the others are greyed out: whole, on as many lines as it takes.
+        MenuItem {
             visible: root.block.length > 0
             height: visible ? implicitHeight : 0
             enabled: false
+            padding: Theme.space2
+            // On the rows' texts: a row's icon column, and the style's own 6 px.
+            leftPadding: 6 + Theme.space4 + Theme.iconControl + Theme.space3
+            rightPadding: Theme.space4
             text: root.block
+            background: null
+            contentItem: Text {
+                text: root.block
+                color: Theme.textSecondary
+                font: Theme.typeCaption
+                wrapMode: Text.WordWrap
+            }
         }
     }
 }

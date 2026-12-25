@@ -29,6 +29,7 @@ Item {
     readonly property string henVersion: jailbreak.length > 0 ? (app.henVersions[app.consoleAddress] || "") : ""
     // "GoldHEN 2.4b18", or the name alone when its version is not known.
     readonly property string henLabel: henVersion.length > 0 ? jailbreak + " " + henVersion : jailbreak
+    readonly property string henNote: jailbreak.length > 0 ? (app.jailbreakNotes[app.consoleAddress] || "") : ""
     readonly property string firmware: connected ? app.consoleFirmware : ""
     // "PS4" or "PS5", for the badge.
     readonly property string kind: {
@@ -54,7 +55,8 @@ Item {
         : qsTr("%1 (%2) answers, but has no FTP: Remote Play works; sending and installing need a jailbreak.")
             .arg(app.consoleName).arg(app.consoleAddress))
         + (chip.firmware.length > 0 ? "\n" + qsTr("Firmware %1.").arg(chip.firmware) : "")
-        + (chip.jailbreak.length > 0 && chip.henVersion.length === 0
+        + (chip.henNote.length > 0 ? "\n" + chip.henNote
+           : chip.jailbreak.length > 0 && chip.henVersion.length === 0
            ? "\n" + qsTr("%1 does not say its version over the network.").arg(chip.jailbreak) : "")
 
     // The pill: the secondary button's fill and edge, washed under the pointer.

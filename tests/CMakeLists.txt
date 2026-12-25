@@ -10,6 +10,8 @@ set(ORBISLINK_TESTS
 	test_install_queue
 	test_upload_staging
 	test_ftp_listing
+	test_remote_move
+	test_console_leftovers
 	test_providers
 	test_settings
 	test_console_probe
@@ -43,12 +45,35 @@ set(ORBISLINK_TESTS
 if(ORBISLINK_ENABLE_STREAM AND TARGET orbislink_stream)
 	list(APPEND ORBISLINK_STREAM_TESTS test_stream_discovery test_stream_credentials
 		test_account_id test_dualsense)
+	# A console that hangs up: a signal ends a program only outside Windows.
+	if(NOT WIN32)
+		list(APPEND ORBISLINK_STREAM_TESTS test_stream_dropped)
+	endif()
+	# A session's picture and sound without a console: --wrap (GNU ld, lld)
+	# puts the test in the place of chiaki's network threads.
+	if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+		list(APPEND ORBISLINK_STREAM_TESTS test_stream_video)
+	endif()
 	foreach(test_name ${ORBISLINK_STREAM_TESTS})
 		add_executable(${test_name} ${test_name}.cpp)
 		target_link_libraries(${test_name} PRIVATE orbislink_stream)
 		target_include_directories(${test_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 		add_test(NAME ${test_name} COMMAND ${test_name})
 	endforeach()
+	if(TARGET test_stream_video)
+		foreach(name chiaki_session_start chiaki_session_stop chiaki_session_join chiaki_connect_video_profile_preset)
+			target_link_options(test_stream_video PRIVATE "LINKER:--wrap=${name}")
+		endforeach()
+		# On to the window's own frames, where it is built.
+		if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6::Multimedia)
+			target_sources(test_stream_video PRIVATE
+				${CMAKE_SOURCE_DIR}/src/orbislink/qt/video_bridge.cpp
+				${CMAKE_SOURCE_DIR}/src/orbislink/qt/video_bridge.h)
+			set_target_properties(test_stream_video PROPERTIES AUTOMOC ON)
+			target_link_libraries(test_stream_video PRIVATE Qt6::Gui Qt6::Multimedia)
+			target_compile_definitions(test_stream_video PRIVATE ORBISLINK_TEST_VIDEO_BRIDGE=1)
+		endif()
+	endif()
 endif()
 
 # Recording the Remote Play stream: a small H.264 stream into Matroska, read
@@ -193,6 +218,7 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	set_target_properties(test_ftp_model PROPERTIES AUTOMOC ON)
 	target_link_libraries(test_ftp_model PRIVATE orbislink_core Qt6::Core)
 	target_include_directories(test_ftp_model PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	target_compile_definitions(test_ftp_model PRIVATE ORBISLINK_TRANSLATIONS="${CMAKE_SOURCE_DIR}/translations")
 	add_test(NAME test_ftp_model COMMAND test_ftp_model)
 endif()
 
@@ -204,6 +230,11 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	target_include_directories(test_orbit PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	target_compile_definitions(test_orbit PRIVATE ORBIT_QML_DIR="${CMAKE_SOURCE_DIR}/qml/orbislink")
 	add_test(NAME test_orbit COMMAND test_orbit)
+	add_executable(test_folder_picker test_folder_picker.cpp)
+	target_link_libraries(test_folder_picker PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
+	target_include_directories(test_folder_picker PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	target_compile_definitions(test_folder_picker PRIVATE ORBISLINK_QML_FOLDER="${CMAKE_SOURCE_DIR}/qml/orbislink")
+	add_test(NAME test_folder_picker COMMAND test_folder_picker)
 endif()
 
 # The pairing as the window drives it; against the SDK's mock Bridge when
@@ -221,6 +252,23 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 			NOVA_SDK_FIXTURES="${ORBISLINK_NOVA_SDK_SOURCE}/fixtures")
 	endif()
 	add_test(NAME test_nova_controller COMMAND test_nova_controller)
+	set_tests_properties(test_nova_controller PROPERTIES RESOURCE_LOCK nova_port) # Connect NOVA looks for one there first
+	add_executable(test_nova_dialog test_nova_dialog.cpp)
+	target_link_libraries(test_nova_dialog PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
+	target_include_directories(test_nova_dialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	target_compile_definitions(test_nova_dialog PRIVATE NOVA_QML_DIR="${CMAKE_SOURCE_DIR}/qml/orbislink")
+	add_test(NAME test_nova_dialog COMMAND test_nova_dialog)
+	if(TARGET orbislink_nova AND TARGET nova::mock_bridge AND UNIX)
+		# The whole window: NOVA's own port on 127.0.0.1, so one at a time.
+		add_executable(test_nova_gui test_nova_gui.cpp)
+		add_dependencies(test_nova_gui orbislink-gui)
+		target_link_libraries(test_nova_gui PRIVATE orbislink_nova nova::mock_bridge Qt6::Core)
+		target_include_directories(test_nova_gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+		target_compile_definitions(test_nova_gui PRIVATE ORBISLINK_GUI="$<TARGET_FILE:orbislink-gui>"
+			NOVA_SDK_FIXTURES="${ORBISLINK_NOVA_SDK_SOURCE}/fixtures")
+		add_test(NAME test_nova_gui COMMAND test_nova_gui)
+		set_tests_properties(test_nova_gui PROPERTIES TIMEOUT 300 RESOURCE_LOCK nova_port)
+	endif()
 endif()
 
 # Keyboard as controller: the key swap rules live on the Qt side
@@ -263,6 +311,10 @@ if(TARGET orbislink-gui)
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-nova;XDG_CONFIG_HOME=${gui_home}-nova/config"
 		PASS_REGULAR_EXPRESSION "Connect NOVA: ${connect_nova}\n"
 		TIMEOUT 60)
+	if(NOT TARGET orbislink_nova)
+		add_test(NAME gui_connect_nova_compiled_out COMMAND ${CMAKE_COMMAND} -DBINARY=$<TARGET_FILE:orbislink-gui>
+			-DREPOSITORIES=NosferatuZodd7/NOVA-HEN -DNOVA_FUNCTIONS=ON -P ${CMAKE_CURRENT_SOURCE_DIR}/no_payload_fetch.cmake)
+	endif()
 	# The console's environment likewise: exactly when ORBISLINK_WITH_CONSOLE_ENV is on.
 	if(ORBISLINK_WITH_CONSOLE_ENV)
 		set(console_env "offered")
@@ -284,6 +336,19 @@ if(TARGET orbislink-gui)
 	set_tests_properties(gui_shadowmount_page PROPERTIES
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-smp;XDG_CONFIG_HOME=${gui_home}-smp/config"
 		PASS_REGULAR_EXPRESSION "ShadowMountPlus page: ${shadowmount_page}\n"
+		TIMEOUT 60)
+	# NOVA's entry, indicator and page: exactly when ORBISLINK_WITH_NOVA is on.
+	if(TARGET orbislink_nova)
+		set(nova_ways "win:nova-entry,win:nova-indicator")
+	else()
+		set(nova_ways "win:nova-none,win:nova-none-entry,win:nova-none-indicator")
+	endif()
+	file(WRITE "${gui_home}-nova-page/config/orbislink/settings.json" "{\"check_for_updates\": false, \"first_run_done\": true, \"console_name\": \"Sala PS4\", \"console_address\": \"192.0.2.10\", \"consoles\": [{\"name\": \"Sala PS4\", \"address\": \"192.0.2.10\", \"type\": \"ps4\"}]}\n")
+	add_test(NAME gui_nova_page COMMAND orbislink-gui --software --selftest-layout "size=1280x800,home,${nova_ways},size=900x480,${nova_ways}")
+	set_tests_properties(gui_nova_page PROPERTIES
+		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-nova-page;XDG_CONFIG_HOME=${gui_home}-nova-page/config"
+		PASS_REGULAR_EXPRESSION "Layout: every page measured\n"
+		FAIL_REGULAR_EXPRESSION "fault\\(s\\)|missing|no window"
 		TIMEOUT 60)
 	# Titan Core, kstuff-lite and etaHEN from their authors' releases likewise: exactly
 	# when ORBISLINK_WITH_PAYLOAD_FETCH is on; a stable build has none of it.
@@ -308,11 +373,10 @@ if(TARGET orbislink-gui)
 	# sent without its C++ `confirmed`; the first Mount and a move to the
 	# internal drive warn first; Esc sends nothing and gives the keyboard
 	# back with its focus ring; a move followed across a change of console
-	# ends as moved; a piece left in staging is listed and, once confirmed,
-	# deleted alone, and a refusal is translated; and Settings' way to the page saves what was typed
+	# ends as moved; and Settings' way to the page saves what was typed
 	# (the services then restart and log in between).
 	if(ORBISLINK_WITH_SHADOWMOUNT)
-		set(smp_steps "ShadowMountPlus page: found, 1 game\\(s\\), 2 drive\\(s\\)\nShadowMountPlus network warning: shown\nShadowMountPlus game name and version: plain text, 0 picture request\\(s\\)\nShadowMountPlus drive box: nothing chosen\nShadowMountPlus actions without confirmed: 0 sent\nShadowMountPlus first mount: asked first, with the warning, 0 sent\nShadowMountPlus mount after Confirm: 1 sent\nShadowMountPlus uninstall question: open, focus on Cancel\nShadowMountPlus uninstall after Esc: 0 sent, focus back on Uninstall\nShadowMountPlus Move menu: 1 drive\\(s\\)\nShadowMountPlus move question after Esc: 0 sent, focus back on Move\nShadowMountPlus move to the internal drive: warning shown, backup switch required\nShadowMountPlus move across a console switch: followed to the end, 1 move request\\(s\\)\nShadowMountPlus notice: plain text\nShadowMountPlus uninstall after Confirm: 1 sent, [{]\"title_id\":\"PPSA00000\"[}]\nShared text pieces given markup: shown\nShadowMountPlus pictures fetched: 0\nShadowMountPlus leftovers: 1 found, asked first, kept after Esc, 0 left after Delete, other files kept\nShadowMountPlus leftovers refusal: translated\n.*ShadowMountPlus from Settings: changes saved, Settings closed, page shadowmount\n")
+		set(smp_steps "ShadowMountPlus page: found, 1 game\\(s\\), 2 drive\\(s\\)\nShadowMountPlus network warning: shown\nShadowMountPlus game name and version: plain text, 0 picture request\\(s\\)\nShadowMountPlus drive box: nothing chosen\nShadowMountPlus actions without confirmed: 0 sent\nShadowMountPlus first mount: asked first, with the warning, 0 sent\nShadowMountPlus mount after Confirm: 1 sent\nShadowMountPlus uninstall question: open, focus on Cancel\nShadowMountPlus uninstall after Esc: 0 sent, focus back on Uninstall\nShadowMountPlus Move menu: 1 drive\\(s\\)\nShadowMountPlus move question after Esc: 0 sent, focus back on Move\nShadowMountPlus move to the internal drive: warning shown, backup switch required\nShadowMountPlus move across a console switch: followed to the end, 1 move request\\(s\\)\nShadowMountPlus notice: plain text\nShadowMountPlus uninstall after Confirm: 1 sent, [{]\"title_id\":\"PPSA00000\"[}]\nShared text pieces given markup: shown\nShadowMountPlus pictures fetched: 0\n.*ShadowMountPlus from Settings: changes saved, Settings closed, page shadowmount\n")
 		foreach(smp_case en pt)
 			set(smp_home "${gui_home}-smp-${smp_case}")
 			if(smp_case STREQUAL "pt")
@@ -379,7 +443,7 @@ if(TARGET orbislink-gui)
 	endif()
 	# The main screens and two dialogs, with two made-up consoles, in both
 	# languages: no control outgrows its card or the window, none drawn over
-	# another or covered by anything (a floating pane), none cut by a page or
+	# another or covered by anything (a pane), none cut by a page or
 	# a list it cannot be scrolled into, no text cut, one height per control
 	# size (src/orbislink/qt/layout_report.h). Each list or page that scrolls
 	# is measured down to its end.
@@ -388,9 +452,34 @@ if(TARGET orbislink-gui)
 	#                                     installer: tools/mock-console through
 	#                                     with-mock-consoles.py), so the pages
 	#                                     and Settings' sections read them and the
-	#                                     transfers pane opens (floating under
-	#                                     1440 px, docked from it); the Store
-	#                                     with a catalog (mock_store.py)
+	#                                     transfers pane opens beside each page;
+	#                                     the Store with a catalog (mock_store.py)
+	#   gui_layout_pane_<lang>_<theme>    every surface of the transfers pane in
+	#                                     one run: the files, their menus and
+	#                                     dialogs, the queue in each state, the
+	#                                     column left when the pane closes; and
+	#                                     the menus of Remote Play's bar beside it,
+	#                                     of the games and of the saves
+	#                                     (kPaneSurfaces in layout_report.cpp)
+	#   gui_layout_pane_scaled_<lang>_<theme>  the same at a real 150 %
+	#   gui_layout_win_<lang>_<theme>     every other surface of the window, forced
+	#                                     open against the same consoles: the cards
+	#                                     in each state, their menus, tooltips, the
+	#                                     dialogs of Remote Play, the TV, the first
+	#                                     run, updates and Settings, both logs,
+	#                                     sessions with no console, the queue over
+	#                                     the picture ("win:" in kPaneSurfaces);
+	#                                     "combos": each list of the page before it
+	#   gui_layout_pages_<lang>_<theme>   Games, the converter, Captures, the Store,
+	#                                     Payloads, Saves, Trophies and ShadowMountPlus
+	#                                     with nothing yet, then full: each state,
+	#                                     menu and dialog of theirs, against made-up
+	#                                     libraries on both consoles and this PC
+	#                                     (layout_pages_data.py, --pages)
+	#   gui_layout_nova_<lang>_<theme>    NOVA's page in each state, its dialogs and
+	#                                     its line in Settings (builds with it);
+	#                                     at 900x480 beside the transfers pane too
+	#   gui_layout_first_<lang>_<theme>   the pages with no console saved
 	#   gui_layout_scaled_<lang>_<theme>  1280x800 at a real 150 % (QT_SCALE_FACTOR)
 	#   gui_layout_store_error_<lang>     the Store when its catalog cannot be read
 	#                                     (a proxy that refuses, on this machine)
@@ -405,9 +494,6 @@ if(TARGET orbislink-gui)
 	# and 1920x1080, and the 150 % runs; "subset" (CI's other pushes): dark and
 	# light at 1280x800 and 900x480, without the 150 % runs. Both languages
 	# either way.
-	# A fault the app has today is listed in layout-known-faults.txt with the
-	# package that is to fix it: printed as known, not counted. Nothing else
-	# lets a fault through.
 	set(ORBISLINK_LAYOUT_MATRIX "full" CACHE STRING "Layout tests: full (5 themes, 4 sizes, 150 %) or subset")
 	set_property(CACHE ORBISLINK_LAYOUT_MATRIX PROPERTY STRINGS full subset)
 	if(ORBISLINK_LAYOUT_MATRIX STREQUAL "subset")
@@ -417,7 +503,6 @@ if(TARGET orbislink-gui)
 		set(layout_themes ${gui_themes})
 		set(layout_sizes "size=900x480" "size=1280x800" "size=1440x900" "size=1920x1080")
 	endif()
-	set(layout_known "ORBISLINK_LAYOUT_KNOWN_FAULTS=${CMAKE_CURRENT_SOURCE_DIR}/layout-known-faults.txt")
 	set(layout_fail "fault\\(s\\)|missing|no window|${qml_warnings}")
 	add_test(NAME gui_layout_rules COMMAND orbislink-gui --software --selftest-layout-rules)
 	set_tests_properties(gui_layout_rules PROPERTIES
@@ -425,8 +510,118 @@ if(TARGET orbislink-gui)
 		PASS_REGULAR_EXPRESSION "Layout rules: all hold\n"
 		FAIL_REGULAR_EXPRESSION "FAILED"
 		TIMEOUT 120)
-	set(layout_pages "home,toast,games,toast,store,toast,payloads,toast,saves,toast,trophies,toast,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,diagnostics,confirm")
-	set(layout_live_pages "home,toast,games,toast,payloads,toast,saves,toast,trophies,toast,store,toast,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,pane=on,home,toast,toast:long,games,toast,payloads,toast,saves,toast,trophies,toast,pane=off")
+	set(layout_pages "home,toast,games,toast,store,toast,payloads,toast,saves,toast,trophies,toast,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,settings:7,diagnostics,confirm")
+	set(layout_first_pages "home,toast,toast:long,games,store,payloads,saves,win:save-resign-no-ps5,win:decrypted-prepare-no-ps5,win:decrypted-none,trophies,settings,settings:2,settings:3")
+	set(layout_live_pages "home,toast,toast:long,games,toast,payloads,toast,toast:long,saves,toast,toast:long,trophies,toast,store,toast,toast:long,settings,settings:1,settings:2,settings:3,settings:4,settings:5,settings:6,settings:7,pane=on,home,toast,toast:long,games,toast,payloads,toast,toast:long,saves,toast,toast:long,trophies,toast,store,toast,toast:long,pane=off")
+	set(layout_kinds pane win pages pane_scaled)
+	if(TARGET orbislink_nova)
+		string(APPEND layout_pages ",win:nova-page,win:nova-page-end")
+		string(APPEND layout_first_pages ",win:nova-page,win:nova-no-console")
+		list(APPEND layout_kinds nova)
+		set(layout_nova nova-off nova-off-end nova-to-pair nova-working nova-first-reading nova-on nova-details nova-end
+			nova-permission nova-restart nova-restarted nova-update nova-install nova-update-silent nova-silent nova-forget
+			nova-remove nova-connect nova-file nova-refused nova-differ nova-ask nova-load-again nova-load-again-switch nova-pair nova-pair-again nova-error
+			nova-last)
+		list(JOIN layout_nova ",pane:" layout_nova_pane)
+		list(JOIN layout_nova ",win:" layout_nova)
+		set(layout_nova_run "home")
+		foreach(layout_size ${layout_sizes})
+			string(APPEND layout_nova_run ",${layout_size},win:nova-settings,win:nova-line,win:${layout_nova}")
+		endforeach()
+		string(APPEND layout_nova_run ",size=900x480,pane:${layout_nova_pane}")
+	endif()
+	# In the order they can be reached: at every size the files, then the
+	# queue under way, then the installer gone and last the FTP gone too.
+	set(layout_pane_hud hud-more hud-more-closed hud-quality hud-end
+		games-filter-menu games-sort-menu games-place-menu saves-platform-menu saves-sort-menu)
+	set(layout_pane_files files files-picked files-filtered files-download pinned-menu sort-menu server-menu picked-menu
+		row-menu folder-menu rename permissions editor delete delete-many server-stop server-writable move-to
+		move-new-folder console-menu files-empty files-loading files-error files-error-details)
+	set(layout_pane_done queue-done)
+	set(layout_pane_queue queue queue-paused console-blocked files-tabs password conflict rail)
+	set(layout_pane_waiting queue-waiting installer-help files-waiting)
+	set(layout_pane_gone ftp-gone ftp-help)
+	set(layout_pane_empty queue-empty)
+	set(layout_pane_run "home,")
+	set(layout_pane_scaled_run "home,size=1280x800,")
+	foreach(layout_phase hud files done queue waiting gone empty)
+		list(TRANSFORM layout_pane_${layout_phase} PREPEND "pane:")
+		list(JOIN layout_pane_${layout_phase} "," layout_surfaces)
+		foreach(layout_size ${layout_sizes})
+			string(APPEND layout_pane_run "${layout_size},${layout_surfaces},")
+		endforeach()
+		string(APPEND layout_pane_scaled_run "${layout_surfaces},")
+	endforeach()
+	# Each after what it opens over; "+" after a name: the lists of its drop-downs too.
+	set(layout_win_run "")
+	set(layout_win
+		card-ready card-unregistered card-standby card-direct card-offline card-off card-connecting card-waking
+		card-locating card-spotlight card-armed notice-undo card-more card-more-other card-accounts
+		tip-shared tip-card tip-service tip-page tip-page-last chip-menu chip-add
+		add-console+ add-console-none add-console-found register+ register-details account-picker login-pin
+		login-pin-wrong launch launch-connecting keys keys-editing tv-details tv-notice tv-send tv-code tv-confirm
+		wizard-1 wizard-1-fail wizard-2 wizard-3 update update-downloading update-error
+		settings-consoles settings-edit+ settings-add settings-accounts settings-account-new settings-account-edit
+		settings-play+ settings-look settings-colour settings-testing settings-stable
+		log-empty log-console-empty log-console log-console-paused store-replace store-replace-package notice-left-behind
+		session notice-session session-second session-lost session-again rest-mode settings-session
+		over-games over-store over-saves over-trophies over-payloads
+		session-connecting session-two session-two-stacked session-two-corner session-layout
+		full-screen full-screen-queue notice-full-screen session-end queue-rail queue-clear)
+	if(NOT TARGET orbislink_transfer)
+		list(FILTER layout_win EXCLUDE REGEX "^tv-(notice|send|code|confirm)")
+	endif()
+	if(TARGET orbislink_nova)
+		list(TRANSFORM layout_win REPLACE "^over-payloads$" "over-nova;over-payloads")
+	endif()
+	list(TRANSFORM layout_win PREPEND "win:")
+	list(TRANSFORM layout_win REPLACE "\\+$" ",combos")
+	list(JOIN layout_win "," layout_win)
+	foreach(layout_size "size=900x480" "size=1280x800")
+		string(APPEND layout_win_run "${layout_size},home,${layout_win},")
+	endforeach()
+	# The folded sidebar with the looks one under the other.
+	string(APPEND layout_win_run "size=1090x800,home,win:tip-page-last")
+	# Before the consoles and this PC have anything, and after ("full").
+	set(layout_bare_pages
+		notice-locked library-home library-empty library-reading library-refused library-gone library-no-games
+		library-place library-pick-none library-picked library-filter library-sort library-add
+		details-package details-more details-ps5 details-payload run-payload console-folder places
+		organise-reading organise archive-password cheats-reading cheats-failed cheats-details converter
+		converter-empty captures-offline captures-refused captures-details captures-empty
+		payload-library-reading payload-library-failed payload-library-details decrypted-none
+		trophies-offline trophies-none)
+	set(layout_full_pages
+		library-place library-pick-none library-picked library-filter library-sort library-add
+		details-package details-more details-ps5 details-payload run-payload console-folder places
+		organise-reading organise archive-password installed details-installed installed-picked uninstall
+		uninstall-update copy copy-many copy-full cheats cheats-patches cheats-reading cheats-none
+		library-pkg remove-file remove-many converter-discs converter-picked game-many game game-settings
+		game-discs game-settings-ps1 game-problem discs-dropped converter-failed store-offline store
+		store-counted store-details store-checked store-row store-target store-replace store-update store-source
+		store-stores store-catalog store-nothing store-local store-scan-silent queue-scan-silent
+		queue-nexhen store-local-empty store-error store-error-details store-all-off payloads-offline payloads payloads-ps5
+		payload-file payload-consoles payload-rename payload-delete payload-editor payload-order
+		payload-add-step payload-pc payload-pc-file payload-consent saves-offline saves-reading saves
+		saves-picked save-target save-source save-accounts save-platform save-sort save-pick save-details
+		save-details-gone save-link save-send save-send-offline save-resign save-resigned saves-kept
+		save-delete trophies-ps5 smp-not-ps5 smp-silent smp smp-move smp-move-confirm smp-uninstall
+		smp-mount smp-moving smp-moved smp-elsewhere smp-upload smp-upload-picked smp-upload-problem
+		smp-internal smp-settings settings-storage-reading settings-storage settings-storage-delete
+		settings-storage-silent settings-storage-empty drop drop-silent drop-off captures captures-picked
+		captures-delete capture capture-clip captures-ps5 payload-library payload-library-none
+		payload-install decrypted decrypted-name decrypted-delete decrypted-resign decrypted-resigned
+		decrypted-failed decrypted-prepare decrypted-preparing decrypted-prepared trophies trophies-users
+		trophies-options trophies-game trophies-game-options trophy trophies-compare)
+	list(TRANSFORM layout_bare_pages PREPEND "win:")
+	list(TRANSFORM layout_full_pages PREPEND "win:")
+	list(JOIN layout_bare_pages "," layout_bare_pages)
+	list(JOIN layout_full_pages "," layout_full_pages)
+	# At 1280 the details stand beside the lists, at 900 they are a dialog.
+	set(layout_pages_run "size=900x480,home,${layout_bare_pages},size=1280x800,${layout_bare_pages},win:full")
+	foreach(layout_size "size=900x480" "size=1280x800")
+		string(APPEND layout_pages_run ",${layout_size},${layout_full_pages}")
+	endforeach()
 	set(layout_run "")
 	set(layout_live_run "")
 	foreach(layout_size ${layout_sizes})
@@ -459,7 +654,7 @@ if(TARGET orbislink-gui)
 			add_test(NAME gui_layout_store_error_${layout_case} COMMAND orbislink-gui --software
 				--selftest-layout "size=900x480,store,toast,size=1280x800,store,toast")
 			set_tests_properties(gui_layout_store_error_${layout_case} PROPERTIES
-				ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${error_home};XDG_CONFIG_HOME=${error_home}/config;https_proxy=http://127.0.0.1:9;no_proxy=;${layout_known}"
+				ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${error_home};XDG_CONFIG_HOME=${error_home}/config;https_proxy=http://127.0.0.1:9;no_proxy="
 				PASS_REGULAR_EXPRESSION "Layout: every page measured\n"
 				FAIL_REGULAR_EXPRESSION "${layout_fail}"
 				TIMEOUT 120)
@@ -470,7 +665,7 @@ if(TARGET orbislink-gui)
 				add_test(NAME gui_layout_no_outbound COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/no-outbound.py
 					-- $<TARGET_FILE:orbislink-gui> --software --selftest-layout "size=1280x800,${layout_pages}")
 				set_tests_properties(gui_layout_no_outbound PROPERTIES
-					ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${outbound_home};XDG_CONFIG_HOME=${outbound_home}/config;${layout_known}"
+					ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${outbound_home};XDG_CONFIG_HOME=${outbound_home}/config"
 					PASS_REGULAR_EXPRESSION "Layout: every page measured\nOutbound: none\n"
 					TIMEOUT 300)
 			endif()
@@ -479,10 +674,19 @@ if(TARGET orbislink-gui)
 			add_test(NAME gui_layout_${layout_case}_${theme} COMMAND orbislink-gui --software
 				--selftest-layout "${layout_run}")
 			set_tests_properties(gui_layout_${layout_case}_${theme} PROPERTIES
-				ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${layout_home};XDG_CONFIG_HOME=${layout_home}/config;${layout_known}"
+				ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${layout_home};XDG_CONFIG_HOME=${layout_home}/config"
 				PASS_REGULAR_EXPRESSION "Layout: every page measured\n"
 				FAIL_REGULAR_EXPRESSION "${layout_fail}"
 				TIMEOUT 900)
+			set(first_home "${gui_home}-layout-first-${layout_case}-${theme}")
+			file(WRITE "${first_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\", ${layout_language}${layout_looks}, ${layout_stores}, \"first_run_done\": true}\n")
+			add_test(NAME gui_layout_first_${layout_case}_${theme} COMMAND orbislink-gui --software
+				--selftest-layout "size=900x480,${layout_first_pages},size=1280x800,${layout_first_pages}")
+			set_tests_properties(gui_layout_first_${layout_case}_${theme} PROPERTIES
+				ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${first_home};XDG_CONFIG_HOME=${first_home}/config"
+				PASS_REGULAR_EXPRESSION "Layout: every page measured\n"
+				FAIL_REGULAR_EXPRESSION "${layout_fail}"
+				TIMEOUT 300)
 			if(ORBISLINK_LAYOUT_MATRIX STREQUAL "full")
 				set(scaled_home "${gui_home}-layout-scaled-${layout_case}-${theme}")
 				file(READ "${layout_home}/config/orbislink/settings.json" scaled_settings)
@@ -490,13 +694,13 @@ if(TARGET orbislink-gui)
 				add_test(NAME gui_layout_scaled_${layout_case}_${theme} COMMAND orbislink-gui --software
 					--selftest-layout "size=1280x800,${layout_pages}")
 				set_tests_properties(gui_layout_scaled_${layout_case}_${theme} PROPERTIES
-					ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1.5;HOME=${scaled_home};XDG_CONFIG_HOME=${scaled_home}/config;${layout_known}"
+					ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1.5;HOME=${scaled_home};XDG_CONFIG_HOME=${scaled_home}/config"
 					PASS_REGULAR_EXPRESSION "Layout: every page measured\n"
 					FAIL_REGULAR_EXPRESSION "${layout_fail}"
 					TIMEOUT 300)
 			endif()
 			if(Python3_Interpreter_FOUND)
-				# Each run its own 127.0.<block>.x, so they can run side by side.
+				# Each run its own 127.100.<100 + block>.x, so they can run side by side.
 				math(EXPR layout_block "${layout_block} + 1")
 				set(live_home "${gui_home}-layout-live-${layout_case}-${theme}")
 				file(WRITE "${live_home}/settings.template.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\", ${layout_language}${layout_looks}, \"first_run_done\": true}\n")
@@ -504,10 +708,36 @@ if(TARGET orbislink-gui)
 					${CMAKE_CURRENT_SOURCE_DIR}/with-mock-consoles.py "${live_home}/settings.template.json" ${layout_block}
 					-- $<TARGET_FILE:orbislink-gui> --software --selftest-layout "${layout_live_run}")
 				set_tests_properties(gui_layout_live_${layout_case}_${theme} PROPERTIES
-					ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${live_home};XDG_CONFIG_HOME=${live_home}/config;${layout_known}"
+					ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${live_home};XDG_CONFIG_HOME=${live_home}/config"
 					PASS_REGULAR_EXPRESSION "Layout: every page measured\n"
 					FAIL_REGULAR_EXPRESSION "${layout_fail}"
-					TIMEOUT 900)
+					TIMEOUT 1200)
+				foreach(pane_case ${layout_kinds})
+					if(pane_case STREQUAL "pane_scaled" AND NOT ORBISLINK_LAYOUT_MATRIX STREQUAL "full")
+						continue()
+					endif()
+					math(EXPR layout_block "${layout_block} + 1")
+					set(pane_home "${gui_home}-layout-${pane_case}-${layout_case}-${theme}")
+					file(WRITE "${pane_home}/settings.template.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\", ${layout_language}${layout_looks}, \"first_run_done\": true, \"ftp_advanced_mode\": true, \"background_animation\": \"off\"}\n")
+					set(pane_mocks --pane)
+					set(pane_timeout 600)
+					if(pane_case STREQUAL "pages")
+						set(pane_mocks --pages)
+						set(pane_timeout 1200)
+					endif()
+					set(pane_scale "")
+					if(pane_case STREQUAL "pane_scaled")
+						set(pane_scale "QT_SCALE_FACTOR=1.5;")
+					endif()
+					add_test(NAME gui_layout_${pane_case}_${layout_case}_${theme} COMMAND ${Python3_EXECUTABLE}
+						${CMAKE_CURRENT_SOURCE_DIR}/with-mock-consoles.py ${pane_mocks} "${pane_home}/settings.template.json" ${layout_block}
+						-- $<TARGET_FILE:orbislink-gui> --software --demo-stream --selftest-layout "${layout_${pane_case}_run}")
+					set_tests_properties(gui_layout_${pane_case}_${layout_case}_${theme} PROPERTIES
+						ENVIRONMENT "QT_QPA_PLATFORM=offscreen;${pane_scale}HOME=${pane_home};XDG_CONFIG_HOME=${pane_home}/config"
+						PASS_REGULAR_EXPRESSION "Layout: every page measured\n"
+						FAIL_REGULAR_EXPRESSION "${layout_fail}"
+						TIMEOUT ${pane_timeout})
+				endforeach()
 			endif()
 		endif()
 		# The keyboard alone: Tab round the window, the sidebar, the console
@@ -536,7 +766,8 @@ if(TARGET orbislink-gui)
 	endforeach()
 	# Forgetting a console from its card: the trash arms, the armed button
 	# hides the card and keeps the console until the notice goes, Undo
-	# brings it back (ConsoleCard.qml, StreamArea.qml).
+	# brings it back (ConsoleCard.qml, StreamArea.qml). First a click on the
+	# other card puts it in use.
 	# The settings are written afresh before each run, since the run forgets one.
 	set(forget_home "${gui_home}-forget")
 	file(MAKE_DIRECTORY "${forget_home}/config/orbislink")
@@ -548,7 +779,7 @@ if(TARGET orbislink-gui)
 	set_tests_properties(gui_forget_console PROPERTIES
 		FIXTURES_REQUIRED gui_forget_console
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${forget_home};XDG_CONFIG_HOME=${forget_home}/config"
-		PASS_REGULAR_EXPRESSION "Forget: armed yes\nForget: card hidden, 2 saved\nForget after Undo: card shown, 2 saved\nForget after the notice: 1 saved\n"
+		PASS_REGULAR_EXPRESSION "Use: in use\nForget: armed yes\nForget: card hidden, 2 saved\nForget after Undo: card shown, 2 saved\nForget after the notice: 1 saved\n"
 		TIMEOUT 60)
 	# The card about OrbisLink TV, with a made-up console: clicked through in
 	# English and in Portuguese (details, the releases URL, "Don't show again",
@@ -598,6 +829,12 @@ add_test(NAME no_old_logo COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P
 add_test(NAME no_private_data COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/no_private_data.cmake)
 # Exploits are named at most: no link to one anywhere outside third-party/.
 add_test(NAME no_exploit_links COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/no_exploit_links.cmake)
+# Only NovaNotice's fixed sentences are ever shown on a console's screen.
+add_test(NAME nova_notice_text COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/nova_notice_text.cmake)
+# The release a NOVA Bridge announces only informs: nothing decides by it.
+add_test(NAME nova_release_only_informs COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/nova_release_only_informs.cmake)
+# The pages take the way to an installer from AppController::installerWays().
+add_test(NAME installer_ways COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/installer_ways.cmake)
 # Every string has its translation in every language.
 add_test(NAME translations_complete COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/translations_complete.cmake)
 
@@ -628,28 +865,19 @@ if(Python3_Interpreter_FOUND)
 	add_test(NAME design_contrast COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check-contrast.py ${contrast_gui})
 	set_tests_properties(design_contrast PROPERTIES PASS_REGULAR_EXPRESSION "every pair at WCAG 2.2 AA" TIMEOUT 120)
 	# The reader of the layout reports beside the captures (screenshots.sh
-	# runs it in CI): clean and known faults pass; a fault, a fault known at
-	# another window size, or a capture without its report, fails.
-	foreach(reports_case clean faulty missing other_size)
-		set(reports_folder ${reports_case})
-		set(reports_size 900x480)
-		if(reports_case STREQUAL "other_size")
-			set(reports_folder clean)
-			set(reports_size 1280x800)
-		endif()
+	# runs it in CI): clean ones pass; a fault, or a capture without its
+	# report, fails.
+	foreach(reports_case clean faulty missing)
 		add_test(NAME design_layout_reports_${reports_case} COMMAND ${Python3_EXECUTABLE}
 			${CMAKE_SOURCE_DIR}/scripts/check-layout-reports.py
-			${CMAKE_CURRENT_SOURCE_DIR}/fixtures/layout-reports/${reports_folder} --size ${reports_size}
-			--known ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/layout-reports/known.txt)
+			${CMAKE_CURRENT_SOURCE_DIR}/fixtures/layout-reports/${reports_case} --size 900x480)
 	endforeach()
 	# A pass regex makes ctest ignore the exit code: the counts say it.
-	set_tests_properties(design_layout_reports_clean PROPERTIES PASS_REGULAR_EXPRESSION "Layout reports: 2 read, clean\n")
+	set_tests_properties(design_layout_reports_clean PROPERTIES PASS_REGULAR_EXPRESSION "Layout reports: 1 read, clean\n")
 	set_tests_properties(design_layout_reports_faulty PROPERTIES
 		PASS_REGULAR_EXPRESSION "shot 03-files 900x480: clip: [^\n]*\nLayout reports: 2 read, 1 fault\\(s\\)\n")
 	set_tests_properties(design_layout_reports_missing PROPERTIES
 		PASS_REGULAR_EXPRESSION "shot 02-drop 900x480: no layout report\nLayout reports: 1 read, 1 fault\\(s\\)\n")
-	set_tests_properties(design_layout_reports_other_size PROPERTIES
-		PASS_REGULAR_EXPRESSION "shot 06-home-known 1280x800: cover: [^\n]*\nLayout reports: 2 read, 1 fault\\(s\\)\n")
 endif()
 
 # Integration test with the fake console (tools/mock-console).
@@ -663,6 +891,31 @@ if(Python3_Interpreter_FOUND AND ORBISLINK_BUILD_CLI)
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py
 			${nova_built_flag})
 	set_tests_properties(integration_mock_console PROPERTIES TIMEOUT 180)
+endif()
+
+# How the CI gets its packages: the real apt, in a folder of its own.
+find_program(APT_GET apt-get)
+if(Python3_Interpreter_FOUND AND APT_GET AND NOT CMAKE_CROSSCOMPILING)
+	add_test(NAME ci_packages
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_ci_packages.py
+			${CMAKE_SOURCE_DIR}/scripts/ci-packages.sh)
+	set_tests_properties(ci_packages PROPERTIES TIMEOUT 120)
+endif()
+
+# The FFmpeg the Windows builds are made with: this file and no other.
+if(Python3_Interpreter_FOUND AND UNIX AND NOT CMAKE_CROSSCOMPILING)
+	add_test(NAME fetch_ffmpeg
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_fetch_ffmpeg.py ${CMAKE_SOURCE_DIR})
+endif()
+
+# The window as built against the fake console: which jailbreak and which
+# installer it shows as the console restarts with another.
+if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
+	add_test(NAME integration_jailbreak
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_jailbreak.py
+			--gui $<TARGET_FILE:orbislink-gui>
+			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
+	set_tests_properties(integration_jailbreak PROPERTIES TIMEOUT 480)
 endif()
 
 # Pairing with NOVA-HEN's nova-bridge-host (simulated platform), when built.

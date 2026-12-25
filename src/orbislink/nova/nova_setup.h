@@ -2,10 +2,12 @@
 #pragma once
 
 #include "orbislink/nova/nova_credentials.h"
+#include "orbislink/nova/nova_release.h"
 
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -14,82 +16,64 @@ namespace orbislink {
 // "Connect NOVA": puts the NOVA Runtime on a console that already has a
 // jailbreak (nexHEN, GoldHEN, etaHEN…) and pairs this PC with it, in one go
 // (docs/NOVA_INTEGRATION.md, "Connect NOVA"). The maintainer's rules:
-// - L3: NOVA pairs only through the loader's output. The ELF goes to the
-//   jailbreak's ELF loader, which hands the payload's stdout back on the same
-//   connection; the pairing code is read there. A Bridge started some other
-//   way cannot show this PC a code: the console has to be restarted and NOVA
-//   connected from the app.
-// - A downloaded ELF comes only from NOVA-HEN's GitHub Releases, at the URL
-//   and SHA-256 pinned in nova_setup.cpp; a download whose hash was not
-//   checked is never sent. Until NOVA-HEN publishes a release (none is pinned
-//   yet), the user picks a NOVA ELF on this PC instead: it must start like an
-//   ELF, is sent as it is, and its SHA-256 goes to the log (testing builds
-//   only, marked experimental).
+// - L3: the ELF goes to the jailbreak's ELF loader, which hands the payload's
+//   stdout back on the same connection; the pairing code is read there.
+// - One NOVA for every app: a Bridge that already answers is used, never sent
+//   a second one; it is looked for first and again right before sending. This
+//   PC, if not paired with it, pairs by the code that NOVA shows on the
+//   console's screen (NovaLink::codeOnScreen()).
+// - The ELF is NOVA-HEN's newest pre-release for that console, found, checked
+//   and kept by nova_release.h, or a file the user picks on this PC: that one
+//   must start like an ELF, is sent as it is, and its SHA-256 goes to the log.
 // - LAN access is turned on by merging `bridge.lan_enabled` into the
 //   console's /data/nova/config.json over FTP (backup first, validated before
 //   the upload, never the whole file replaced), and only once the user has
 //   accepted that the traffic is not encrypted (home network only).
 // Every call blocks: run it off the GUI thread.
 
-// The NOVA ELF the app sends: NOVA-HEN's release pinned in this build (empty
-// until NOVA-HEN publishes one), or a file the user picked on this PC.
-struct NovaElfRelease
-{
-	std::string url;     // https://github.com/NosferatuZodd7/NOVA-HEN/releases/download/<tag>/<file>.elf
-	std::string sha256;  // 64 lowercase hex digits of that file
-	std::string version; // the Bridge version it reports in its hello ("0.1.0")
-	std::string localFile; // a NOVA ELF on this PC (UTF-8 path): used instead of url, no pinned hash
-	bool pinned() const;   // url and sha256 are a NOVA-HEN release
-	bool usable() const;   // pinned, or a local file was picked
-};
-NovaElfRelease pinnedNovaElf(bool ps5);
-
-enum class NovaSetupError
-{
-	None,
-	NotPublished,     // no NOVA-HEN release pinned in this build, and no file picked
-	LocalFile,        // the picked file could not be read or is not an ELF: not sent
-	Download,         // the ELF could not be downloaded
-	HashMismatch,     // it was, but its SHA-256 is not the pinned one: not sent
-	LanNotConfirmed,  // the unencrypted-traffic warning was not accepted
-	JailbreakInactive,// the console's FTP server does not answer
-	ConfigRefused,    // /data/nova/config.json is not one the app may merge into
-	Files,            // FTP read, backup or upload failed
-	PortClosed,       // the ELF loader's port is closed or the console does not answer
-	WrongLoader,      // the loader took the file but NOVA did not start
-	StartedElsewhere, // a Bridge answers that this PC is not paired with (L3)
-	OldElf,           // the Bridge running is older than the pinned release
-	NoCode,           // NOVA did not print a pairing code on the loader connection
-	Pairing,          // the Bridge refused the pairing or the login
-	NotConfirmed,     // removing NOVA needs the user's confirmation
-};
-
-struct NovaSetupResult
-{
-	NovaSetupError error = NovaSetupError::None;
-	std::string detail;        // for the log (English); never a secret or the code
-	std::string bridgeVersion; // the hello's, when a Bridge answered
-	bool ok() const { return error == NovaSetupError::None; }
-};
-
-enum class NovaSetupStage { Checking, Downloading, EnablingLan, Sending, Starting, Pairing, LoggingIn, Removing };
+enum class NovaSetupStage { Checking, Downloading, EnablingLan, TurningOn, Confirming, Sending, Starting, Pairing, LoggingIn,
+	Removing };
 
 // Files on the console, over the jailbreak's FTP server. A missing file is
-// not an error: read() says *exists = false, remove() succeeds.
+// not an error: read() says *exists = false, remove() succeeds. A read() that
+// fails says in *exists whether the console answered at all. write()
+// replaces the file whole or leaves it as it was; with `was`, only while it
+// still holds that text ("" for none).
 struct NovaConsoleFiles
 {
 	std::function<bool(const std::string &path, std::string *text, bool *exists, std::string *why)> read;
-	std::function<bool(const std::string &path, const std::string &text, std::string *why)> write;
+	std::function<bool(const std::string &path, const std::string &text, const std::string *was, std::string *why)> write;
 	std::function<bool(const std::string &path, std::string *why)> remove;
+	// Optional: the paths of what an app that stopped between two renames left aside of `path`; this installation's first.
+	std::function<bool(const std::string &path, std::vector<std::string> *found, std::string *why)> leftAside;
 };
+
+// NOVA's functions that are off on the console until its settings turn them
+// on: true turns one on, false leaves it as it is. This app never turns one
+// off there, as another app may use it. Reading the console's files
+// (features.files) is blocked by the maintainer: not here, and never written.
+struct NovaFunctions
+{
+	bool diskSpace = false; // features.disk_space: the disks' free space
+	bool notices = false;   // features.notify: notices on the console's screen
+};
+
+// The settings on the console are not the ones the apps last saved a copy of (SettingsDiffer): which ones stay.
+enum class NovaSettingsChoice { Ask, KeepThere, BringBack };
 
 struct NovaSetupTarget
 {
 	std::string consoleId; // the console list's host-id, "" when not known
 	std::string host;
+	std::string console; // "ps4" or "ps5", its own type; "" when it never said
 	uint16_t loaderPort = 9021; // the jailbreak's ELF loader (nexHEN's elfldr)
 	uint16_t bridgePort = 7710;
 	std::string clientName = "OrbisLink";
+	// Pair again, asking for the notices permission too, although this PC is
+	// paired: the pairing it has is replaced only once the new one is complete.
+	bool notices = false;
+	// Written with the LAN access just before NOVA is sent, so they work at once.
+	NovaFunctions functions;
 	int connectTimeoutMs = 3000;
 	int bridgeWaitMs = 20000; // for NOVA to answer once the ELF is in
 	int codeWaitMs = 10000;   // for the pairing code on the loader connection
@@ -98,28 +82,34 @@ struct NovaSetupTarget
 struct NovaSetupDeps
 {
 	NovaConsoleFiles files;
-	// Downloads `url` (following redirects); false and *why on failure.
-	std::function<bool(const std::string &url, std::vector<uint8_t> *bytes, std::string *why)> download;
+	NovaReleaseDeps release;
 	std::string credentialsPath; // nova-devices.json
 	std::function<void(NovaSetupStage)> stage; // optional
-	const std::atomic<bool> *cancel = nullptr; // optional
+	NovaSettingsChoice settings = NovaSettingsChoice::Ask;
+	// How long after a change of the settings they are read again: another app, or NOVA, may have written its own over it.
+	int settleMs = 5000;
+	// Optional: true stops Connect and Reconnect (Cancelled) while they check and
+	// download. Once the console is about to be touched they go on to their end:
+	// stopping there would leave LAN access on, or a NOVA no one is paired with.
+	const std::atomic<bool> *cancel = nullptr;
 };
 
-// The real ones: the console's FTP server (the jailbreak's), and an HTTPS
-// download that follows GitHub's redirects.
+// The real one: the console's FTP server (the jailbreak's).
 NovaConsoleFiles novaFtpFiles(const std::string &host, uint16_t ftpPort);
-bool novaDownload(const std::string &url, std::vector<uint8_t> *bytes, std::string *why);
 
 // The paths NOVA-HEN keeps on the console.
 constexpr const char *kNovaConfigPath = "/data/nova/config.json";
-constexpr const char *kNovaConfigBackupPath = "/data/nova/config.json.orbislink-backup";
+constexpr const char *kNovaConfigBackupPath = "/data/nova/config.json.orbislink-backup"; // one, whichever app
+constexpr const char *kNovaConfigTvBackupPath = "/data/nova/config.json.orbislink-tv-backup"; // OrbisLink TV's, until 0.1.2
 constexpr const char *kNovaDevicesPath = "/data/nova/devices.json";
 
-// Merges bridge.lan_enabled into a NOVA-HEN config (schema 2) and keeps
-// everything else as it was. `current` empty: no file yet, a minimal one is
-// made. False (and *why) when it is not a JSON object of schema 2, or when
-// the result does not read back as intended: nothing is uploaded then.
-bool mergeNovaLanSetting(const std::string &current, bool lanEnabled, std::string *merged, std::string *why);
+// Merges bridge.lan_enabled (when given) and `functions` into a NOVA-HEN config
+// (schema 2) and keeps everything else as it was. `current` empty: no file yet,
+// a minimal one is made. False (and *why) when it is not a JSON object of
+// schema 2, or when the result does not read back as intended: nothing is
+// uploaded then.
+bool mergeNovaConfig(const std::string &current, std::optional<bool> lanEnabled, const NovaFunctions &functions,
+	std::string *merged, std::string *why);
 
 // "NOVA pairing code for '<client>': 123456" (NOVA-HEN's ps4/ps5 platform),
 // only for this client's name. The code, or "".
@@ -129,16 +119,27 @@ std::string novaPairingCodeFrom(const std::string &line, const std::string &clie
 // numbers is ignored.
 int compareNovaVersions(const std::string &a, const std::string &b);
 
-// Connect NOVA: checks, downloads and checks the ELF, turns LAN access on,
-// sends the ELF, pairs through the loader's output and saves the pairing.
-// Already paired and answering: logs in and stops there.
-NovaSetupResult connectNova(const NovaSetupTarget &target, const NovaElfRelease &release, bool lanConfirmed,
+// Connect NOVA: checks, gets the ELF, turns LAN access on, sends the ELF,
+// pairs through the loader's output and saves the pairing. The ELF is
+// `pickedFile` (a UTF-8 path on this PC) or, when that is "", the newest
+// release; the one kept on this PC stands in for it only when GitHub cannot
+// be reached (the result says so). Already paired and answering: logs in and
+// stops there (with target.notices: StillRunning, as that pairing is made by
+// the code on the console's screen).
+NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pickedFile, bool lanConfirmed,
 	const NovaSetupDeps &deps);
 
-// Reconnect NOVA after the console restarted: sends the pinned ELF again
-// (when no Bridge answers) and logs in with the saved pairing; no new pairing.
-NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaElfRelease &release,
-	const NovaSetupDeps &deps);
+// Reconnect NOVA after the console restarted: sends the last good ELF kept on
+// this PC (when no Bridge answers) and logs in with the saved pairing; no new
+// pairing, no internet. With the console's LAN access off, LanOff: nothing is
+// written or sent. Its files are changed only for `functions`, after that check.
+NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaSetupDeps &deps);
+
+// Turns NOVA's functions on in the console's config.json, whether NOVA
+// runs or not, with all that changing the LAN access takes. NOVA reads
+// its settings only as it starts, so one that runs changes nothing before the
+// console is restarted and NOVA connected again.
+NovaSetupResult setNovaFunctions(const NovaFunctions &functions, const NovaSetupDeps &deps);
 
 // Remove NOVA and forget devices: deletes the console's devices.json, turns
 // LAN access off (merged, with a backup) and forgets this PC's pairing.

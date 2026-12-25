@@ -30,6 +30,11 @@
 #include <sstream>
 #include <thread>
 
+#ifdef _WIN32
+#include <windows.h>
+#include <shellapi.h>
+#endif
+
 using namespace orbislink;
 
 namespace {
@@ -104,8 +109,8 @@ Commands:
                                        With --ftp it uploads over FTP instead of installing;
                                        add --install-after-upload to do both.
   nova-pair --host <ip>                Pairs this PC with the console's NOVA Bridge: type
-                                       the 6-digit code the NOVA Runtime prints (in the
-                                       output of the tool that loaded it) here (stdin).
+                                       here (stdin) the 6-digit code on the console's
+                                       screen, or in the output of the tool that loaded it.
   nova-status --host <ip>              Logs in to the NOVA Bridge with the stored pairing
                                        and lists its capabilities.
                                        (Both only in builds with ORBISLINK_WITH_NOVA.)
@@ -348,7 +353,8 @@ int commandNovaPair(const Options &options)
 	// The console may allow a few tries with the same pairing.
 	for(int attempt = 0; attempt < 3; ++attempt)
 	{
-		std::cout << "Enter the 6-digit code printed by the NOVA Runtime (in the output of the tool you used to load it): " << std::flush;
+		std::cout << "Enter the 6-digit code "
+				  << (link.codeOnScreen() ? "on the console's screen: " : "in the output of the tool you used to load NOVA: ") << std::flush;
 		std::string code;
 		if(!std::getline(std::cin, code))
 			return 1;
@@ -544,10 +550,22 @@ int commandInstall(const Options &options)
 
 	const auto deadline =
 		std::chrono::steady_clock::now() + std::chrono::seconds(options.getInt("timeout", 600));
+	// An install the console took but has not asked for yet still needs this
+	// server: the wait goes on until it was served whole.
+	const auto stillAwaited = [&]() {
+		for(const QueueTask &task : queue.history())
+		{
+			ServedFileStats stats;
+			if(!task.httpToken.empty()
+				&& (!server.statsForToken(task.httpToken, &stats) || stats.bytesCovered < task.totalBytes))
+				return true;
+		}
+		return false;
+	};
 	bool timedOut = false;
 	for(;;)
 	{
-		if(queue.tasks().empty())
+		if(queue.tasks().empty() && !stillAwaited())
 			break;
 		if(std::chrono::steady_clock::now() > deadline)
 		{
@@ -562,7 +580,8 @@ int commandInstall(const Options &options)
 	int failures = 0;
 	for(const QueueTask &task : queue.history())
 	{
-		if(task.state != TaskState::Completed)
+		// One that still has its address was served whole after its card ended.
+		if(task.state != TaskState::Completed && task.httpToken.empty())
 			++failures;
 	}
 	if(timedOut)
@@ -661,7 +680,7 @@ int commandFtp(const std::string &command, const Options &options)
 			return 2;
 		}
 		bool throughPc = false;
-		const std::string scratch = (std::filesystem::temp_directory_path() / "orbislink-cli-move").string();
+		const std::string scratch = (std::filesystem::temp_directory_path() / "orbislink-cli-move").u8string();
 		const FtpResult result = moveOnConsole(client, options.positional[0], options.positional[1], scratch,
 			nullptr, &throughPc);
 		if(!result.ok)
@@ -699,6 +718,20 @@ int commandFtp(const std::string &command, const Options &options)
 
 int main(int argc, char **argv)
 {
+#ifdef _WIN32
+	// Every path in the app is UTF-8; main()'s arguments are in the ANSI code page.
+	std::vector<std::string> utf8;
+	std::vector<char *> arguments;
+	if(wchar_t **wide = CommandLineToArgvW(GetCommandLineW(), &argc))
+	{
+		for(int i = 0; i < argc; ++i)
+			utf8.push_back(std::filesystem::path(wide[i]).u8string());
+		LocalFree(wide);
+		for(std::string &argument : utf8)
+			arguments.push_back(argument.data());
+		argv = arguments.data();
+	}
+#endif
 	if(argc < 2)
 	{
 		printUsage();

@@ -1154,39 +1154,32 @@ void GamesController::ensureOutputFolder()
 	app_->updateSettings([&](Settings &s) { s.convertOutputFolder = QDir::toNativeSeparators(fallback).toStdString(); });
 }
 
-QVariantList GamesController::discsIn(const QStringList &paths) const
+void GamesController::findDiscs(const QStringList &paths, bool nothingElse)
 {
-	QVariantList found;
-#ifdef ORBISLINK_HAS_FPKG
-	const fpkg::EmulatorInfo emus = fpkg::findEmulators(assetsFolder().toStdString());
-	for(const fpkg::DiscInfo &disc : readDropped(paths))
-		found << droppedDisc(disc, emus);
-#else
-	Q_UNUSED(paths);
-#endif
-	return found;
-}
-
-void GamesController::findDiscs(const QStringList &paths)
-{
-#ifdef ORBISLINK_HAS_FPKG
-	std::thread([this, life = lifeline_, paths, folder = assetsFolder().toStdString()]() {
-		const fpkg::EmulatorInfo emus = fpkg::findEmulators(folder);
+	const quint64 run = ++dropRun_;
+	std::thread([this, life = lifeline_, run, paths, nothingElse, emulatorFolder = assetsFolder().toStdString()]() {
 		QVariantList found;
+#ifdef ORBISLINK_HAS_FPKG
+		const fpkg::EmulatorInfo emus = fpkg::findEmulators(emulatorFolder);
 		std::map<QString, std::shared_ptr<const fpkg::DiscInfo>> read;
 		for(const fpkg::DiscInfo &disc : readDropped(paths))
 		{
 			found << droppedDisc(disc, emus);
 			read[QString::fromStdString(disc.listedPath)] = std::make_shared<const fpkg::DiscInfo>(disc);
 		}
-		life->post([this, found, read]() {
+#endif
+		life->post([=]() {
+			if(run != dropRun_)
+				return;
+#ifdef ORBISLINK_HAS_FPKG
 			dropped_ = read;
-			emit discsFound(found);
+#endif
+			if(!found.isEmpty())
+				emit discsFound(found);
+			else if(nothingElse)
+				app_->setStatusMessage(AppController::tr("None of the dropped files can be used."));
 		});
 	}).detach();
-#else
-	Q_UNUSED(paths);
-#endif
 }
 
 void GamesController::convertFile(const QString &path, bool install)

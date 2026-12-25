@@ -11,7 +11,7 @@ the testing-only options (`stable_refuses_*`).
 
 The layout check (`src/orbislink/qt/layout_report.h`) walks the window and
 fails on a control past its card or the window, covered by anything that is
-not part of it (a floating pane, a popup that is no menu, modal dialog or
+not part of it (a pane, a popup that is no menu, modal dialog or
 list of the control that opened it, another card, a picture, a fill of 60 %
 or more over the whole window, a text's letters), cut by a page or list it cannot
 be scrolled into, on text cut short, elided to under three letters or cut
@@ -29,7 +29,10 @@ page under it, and `toast:long` a long one; neither may reach the transfers pane
 |---|---|
 | `gui_layout_rules` | each rule fires on a broken fixture and stays quiet on a correct one |
 | `gui_layout_<en\|pt>_<theme>` | the pages, each also under a notice, Settings' sections and two dialogs, with consoles that never answer (the built-in stores off) |
-| `gui_layout_live_<en\|pt>_<theme>` | the pages, each also under a notice, and Settings' sections with consoles that answer (`with-mock-consoles.py`: FTP and the installer) and the Store with a catalog (`tools/mock-console/mock_store.py`, the built-in stores off), with the transfers pane closed and open (floating under 1440 px, docked from it) |
+| `gui_layout_live_<en\|pt>_<theme>` | the pages, each also under a notice, and Settings' sections with consoles that answer (`with-mock-consoles.py`: FTP and the installer) and the Store with a catalog (`tools/mock-console/mock_store.py`, the built-in stores off), with the transfers pane closed and open |
+| `gui_layout_pane_<en\|pt>_<theme>` | every surface of the transfers pane in one run: the files (listed, picked, filtered, downloading, empty, loading, failed), their menus and dialogs, the queue in each state, the column left when the pane closes, the installer and the FTP gone (`kPaneSurfaces` in `layout_report.cpp`; `with-mock-consoles.py --pane`) |
+| `gui_layout_pages_<en\|pt>_<theme>` | Games, the converter, Captures, the Store, Payloads, Saves, Trophies and ShadowMountPlus: each state, menu and dialog, with nothing yet and then with the made-up libraries of `layout_pages_data.py` (`with-mock-consoles.py --pages`) |
+| `gui_layout_pane_scaled_<en\|pt>_<theme>` | the same at 1280x800 and a real 150 % |
 | `gui_layout_scaled_<en\|pt>_<theme>` | 1280x800 at a real 150 % (`QT_SCALE_FACTOR=1.5`) |
 | `gui_layout_store_error_<en\|pt>` | the Store when its catalog cannot be read (a refusing proxy on this machine) |
 | `gui_layout_no_outbound` | with the settings of the runs whose consoles never answer, every page asks the internet for nothing (`no-outbound.py`) |
@@ -47,14 +50,3 @@ requests.
 `NAME.layout.txt` beside each capture and fails the run on any fault
 (`scripts/check-layout-reports.py`).
 
-### Known faults
-
-`layout-known-faults.txt` lists the faults the app has today, one per line,
-`<package> | <pattern>` (`*` for any text), matched against
-`layout <page> <size>: <fault>` in the ctests and
-`shot <NAME> <size>: <fault>` in the capture reports (`900x480`, or
-`1280x800@1.5` at 150 %), so a fault known at one size still fails at
-another. A listed fault is still printed, as known, with the
-package that is to fix it; it is not counted. The list is meant to be
-emptied: whoever fixes a fault removes its line in the same commit. A fault
-not on the list fails the test.

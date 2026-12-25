@@ -220,12 +220,39 @@ def main() -> int:
         for relative in ("one.bin", os.path.join("a", "two.bin"), os.path.join("a", "b", "three.bin")):
             with open(os.path.join(full, relative), "w") as handle:
                 handle.write(relative)
+        # A link in it to a folder elsewhere: the listing (stat) shows a folder.
+        games = os.path.join(usb, "games")
+        os.makedirs(games)
+        with open(os.path.join(games, "game.bin"), "w") as handle:
+            handle.write("game")
+        if os.name != "nt":
+            os.symlink(games, os.path.join(full, "a", "games"))
         plain = runner.run("ftp-rm", *common, "/data/pkg/full", expect=1)
         runner.check(plain.returncode != 0 and os.path.isdir(full),
                      "ftp-rm of a folder without --recursive leaves it")
         removed = runner.run("ftp-rm", *common, "--recursive", "/data/pkg/full")
         runner.check(removed.returncode == 0 and not os.path.exists(full),
                      "ftp-rm --recursive deletes a folder with everything in it")
+        runner.check(os.path.exists(os.path.join(games, "game.bin")),
+                     "and never what a link in it leads to")
+        # "twin " is not "twin": the space reaches the server.
+        if os.name != "nt":
+            twin = os.path.join(console_root, "data", "pkg", "twin")
+            for folder in (twin, twin + " "):
+                os.makedirs(os.path.join(folder, "a "))
+                with open(os.path.join(folder, "a ", "save.bin"), "w") as handle:
+                    handle.write("save")
+            removed = runner.run("ftp-rm", *common, "--recursive", "/data/pkg/twin ")
+            runner.check(removed.returncode == 0 and not os.path.exists(twin + " ")
+                         and os.path.exists(os.path.join(twin, "a ", "save.bin")),
+                         "ftp-rm of a folder whose name ends in a space leaves the one without it")
+        # One that leads nowhere (its drive unplugged) is in no listing.
+        if os.name != "nt":
+            os.makedirs(full)
+            os.symlink(os.path.join(usb, "unplugged"), os.path.join(full, "lost"))
+            hidden = runner.run("ftp-rm", *common, "--recursive", "/data/pkg/full", expect=1)
+            runner.check("perhaps a link to a drive that is not connected: /data/pkg/full" in hidden.stdout + hidden.stderr,
+                         "a folder with a link that leads nowhere says so")
 
         with open(os.path.join(console_root, "data", "pkg", "other.bin"), "w") as handle:
             handle.write("other")
@@ -259,15 +286,21 @@ def main() -> int:
         if os.path.exists(sent):
             os.remove(sent)
 
-        # 6. The same, but deleting the copy on the console at the end
+        # 6. The same, but deleting the copy on the console at the end; one
+        # of that name that somebody else put there stays.
         before = len(os.listdir(downloads))
+        with open(sent, "wb") as handle:
+            handle.write(b"somebody else's")
         cleaned = runner.run("install", *common, "--ftp", "--install-after-upload",
                            "--delete-after-install", "--http-port", str(http_port),
                            "--bind", "127.0.0.1", "--timeout", "120", pkg_path)
         runner.check(cleaned.returncode == 0, "install with --delete-after-install finishes successfully")
         runner.check(len(os.listdir(downloads)) == before + 1, "installed from the PC")
-        runner.check(not os.path.exists(sent),
-                     "and the uploaded copy is no longer on the console")
+        staging = os.path.join(console_root, "data", "orbislink", "staging")
+        runner.check(os.listdir(staging) == [], "and the uploaded copy is no longer on the console")
+        with open(sent, "rb") as handle:
+            runner.check(handle.read() == b"somebody else's", "the file of that name that was there still is")
+        os.remove(sent)
 
         # 6b. A game image bound for where ShadowMountPlus looks goes up under
         # a staging name outside that folder (the upload is cut once on the

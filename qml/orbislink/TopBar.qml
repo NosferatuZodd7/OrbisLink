@@ -23,6 +23,7 @@ Plate {
     // The room left for the chip and the services, once the tools have theirs.
     readonly property real room: width - 2 * Theme.space2 - tools.width - 2 * Theme.space3
     readonly property real servicesFull: rp.fullWidth + ftp.fullWidth + installer.fullWidth + 2 * Theme.space1
+                                         + (novaService.visible ? novaService.fullWidth + services.spacing : 0)
                                          + 2 * Theme.space1 + Theme.space3
     // The services fold to their icons first, so a full chip (a short name,
     // its tag and its state, about 360 px) keeps its room; the chip folds to
@@ -42,7 +43,7 @@ Plate {
             onShowConsoles: window.showConsoles()
         }
 
-        // The three services, each a name and a shape for its state.
+        // The services, each a name and a shape for its state.
         Rectangle {
             id: group
             visible: app.consoles.length > 0
@@ -79,6 +80,20 @@ Plate {
                     iconName: "package"
                     state_: app.installerState
                     hint: app.installerHint
+                }
+                // Only in builds with NOVA: a click opens its page.
+                ServiceIndicator {
+                    id: novaService
+                    objectName: "novaService"
+                    visible: novaState.built
+                    label: qsTr("NOVA")
+                    compact: bar.servicesCompact
+                    iconName: "sparkle"
+                    state_: novaState.mark
+                    stateWord: novaState.word
+                    hint: qsTr("Open NOVA's page")
+                    opens: true
+                    onClicked: window.goTo("nova")
                 }
             }
         }

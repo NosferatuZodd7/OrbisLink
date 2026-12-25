@@ -298,20 +298,30 @@ ColumnLayout {
                         width: row.width - x - (row.inline ? row.actionsWidth + Theme.space4 : 0)
                         spacing: 2
 
-                        RowLayout {
+                        // The name and the address; the tags beside them or, where
+                        // a long address leaves no room, on a line of their own.
+                        Flow {
                             Layout.fillWidth: true
                             spacing: Theme.space2
-                            ElideText {
-                                Layout.fillWidth: true
-                                Layout.maximumWidth: Math.ceil(implicitWidth) + 1
-                                text: row.modelData.name
-                                color: Theme.textPrimary
-                                font: Theme.typeBodyStrong
-                            }
-                            Text {
-                                text: row.modelData.address
-                                color: Theme.textSecondary
-                                font: Theme.typeMonoSmall
+                            Row {
+                                height: Theme.tagHeight
+                                spacing: Theme.space2
+                                ElideText {
+                                    y: Math.round((parent.height - height) / 2)
+                                    width: Math.min(Math.ceil(implicitWidth) + 1,
+                                                    words.width - addressLabel.width - parent.spacing)
+                                    text: row.modelData.name
+                                    color: Theme.textPrimary
+                                    font: Theme.typeBodyStrong
+                                }
+                                Text {
+                                    id: addressLabel
+                                    y: Math.round((parent.height - height) / 2)
+                                    width: Math.ceil(implicitWidth)
+                                    text: row.modelData.address
+                                    color: Theme.textSecondary
+                                    font: Theme.typeMonoSmall
+                                }
                             }
                             Tag {
                                 visible: row.modelData.active
@@ -324,11 +334,14 @@ ColumnLayout {
                                 visible: row.ftpHere
                                 tone: "brass"
                                 text: app.jailbreaks[row.modelData.address] || "HEN"
+                                readonly property string note: app.jailbreakNotes[row.modelData.address] || ""
+                                HoverHandler { id: henHover }
+                                ToolTip.visible: henHover.hovered && note.length > 0
+                                ToolTip.delay: Theme.tooltipDelay
+                                ToolTip.text: note
                             }
-                            Item { Layout.fillWidth: true }
                         }
-                        // How it is set up: a line breaks only between the facts (each
-                        // fact's spaces do not break; one longer than the line still wraps).
+                        // How it is set up, a fact to a line.
                         Text {
                             Layout.fillWidth: true
                             wrapMode: Text.Wrap
@@ -340,7 +353,7 @@ ColumnLayout {
                                    : qsTr("No Account ID chosen"),
                                    row.modelData.startMode === "ftp" && row.ftpHere
                                    ? qsTr("Starts with FTP") : qsTr("Starts with Remote Play")]
-                                  .map(fact => fact.replace(/ /g, "\u00a0")).join("  ·\u00a0\u00a0")
+                                  .join("\n")
                             color: Theme.textSecondary
                             font: Theme.typeCaption
                         }

@@ -120,12 +120,6 @@ Item {
         onConfirmed: function (payload) { shadowMount.mount(payload.titleId, true) }
     }
     ConfirmDialog {
-        id: leftoversConfirm
-        objectName: "smpLeftoversConfirm"
-        confirmText: qsTr("Delete")
-        onConfirmed: function (payload) { shadowMount.removeLeftovers(true) }
-    }
-    ConfirmDialog {
         id: internalConfirm
         objectName: "smpInternalConfirm"
         heading: qsTr("Send to the internal drive?")
@@ -137,12 +131,10 @@ Item {
             root.picked = []
         }
     }
-    Menu {
+    StyledMenu {
         id: moveMenu
         objectName: "smpMoveMenu"
         property var game: ({})
-        topPadding: Theme.space2
-        bottomPadding: Theme.space2
         background: ShelfTile.MenuGlass { implicitWidth: Theme.listRowWidth }
         Instantiator {
             model: moveMenu.game.titleId !== undefined ? root.moveTargets(moveMenu.game) : []
@@ -397,7 +389,7 @@ Item {
             }
         }
 
-        StackLayout {
+        PageStack {
             visible: root.found
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -435,7 +427,9 @@ Item {
                             required property var modelData
                             required property int index
                             width: gameList.width
-                            height: extras.y + extras.height
+                            // The buttons under the words when they do not fit beside them.
+                            readonly property bool stacked: width - gameActions.width < 2 * Theme.fieldNameWidth
+                            height: extras.y + extras.height + (stacked ? gameActions.height + Theme.space3 : 0)
                             // The row that has the keyboard stays in sight.
                             function follow(focused) { if (focused) gameList.positionViewAtIndex(game.index, ListView.Contain) }
                             // An installed package has nothing to mount: no button, no reason.
@@ -469,14 +463,18 @@ Item {
                                        game.modelData.installedPkg ? "" : game.modelData.mounted ? qsTr("mounted")
                                                                                                 : qsTr("not mounted")]
                                       .filter(function (part) { return part.length > 0 }).join("  ·  ")
-                                width: parent.width - gameActions.width - Theme.space3
+                                width: parent.width - (game.stacked ? 0 : gameActions.width + Theme.space3)
+                                // Only its words: the lines under them are the row's too.
+                                y: extras.inset
+                                height: Theme.lineBody + Theme.lineCaption
                             }
-                            // The row's actions, centred on the whole row (title, meta and the lines under them).
+                            // The row's actions, centred on the whole row (title, meta
+                            // and the lines under them), or under it.
                             RowLayout {
                                 id: gameActions
                                 anchors.right: parent.right
                                 anchors.rightMargin: Theme.space2
-                                y: Math.round((game.height - height) / 2)
+                                y: game.stacked ? extras.y + extras.height : Math.round((game.height - height) / 2)
                                 spacing: Theme.space2
                                 StyledButton {
                                     objectName: "smpMountButton"
@@ -511,7 +509,7 @@ Item {
                                         // The question opens from a menu item: the keyboard comes back here.
                                         moveConfirm.opener = moveButton
                                         moveMenu.game = game.modelData
-                                        moveMenu.popup(moveButton, 0, moveButton.height + Theme.space1)
+                                        moveMenu.openFrom(moveButton)
                                     }
                                 }
                                 StyledButton {
@@ -541,12 +539,10 @@ Item {
                             // keyboard can reach: under the title, on its column.
                             Column {
                                 id: extras
-                                // The row's title and meta sit this far in from its top: these
-                                // lines follow the meta as it follows the title, and end as far
-                                // from the next row.
-                                readonly property int inset: Math.round((gameRow.height - Theme.lineBody - Theme.lineCaption) / 2)
+                                // As far in as a row's title and meta sit from its top and foot.
+                                readonly property int inset: Math.round((Theme.rowHeightTwoLine - gameRow.height) / 2)
                                 x: Theme.rowPadding
-                                y: gameRow.height - inset
+                                y: gameRow.y + gameRow.height
                                 width: gameRow.width - Theme.rowPadding - Theme.space2
                                 bottomPadding: inset
                                 spacing: Theme.space1
@@ -696,53 +692,6 @@ Item {
                                 Layout.minimumHeight: implicitHeight
                                 tone: "error"
                                 text: root.check.problem
-                            }
-                            EngravedRule { Layout.fillWidth: true }
-                            // What uploads stopped for good left in staging: listed, deleted when asked.
-                            Eyebrow { text: qsTr("Unfinished uploads") }
-                            Text {
-                                readonly property bool listed: shadowMount.leftoversLooked && shadowMount.leftovers.length > 0
-                                Layout.fillWidth: true
-                                wrapMode: listed ? Text.WrapAnywhere : Text.WordWrap
-                                textFormat: Text.PlainText
-                                color: listed ? Theme.textPrimary : Theme.textSecondary
-                                font: listed ? Theme.typeMonoSmall : Theme.typeCaption
-                                text: !shadowMount.leftoversLooked
-                                      ? qsTr("An image whose upload stopped and was taken off the transfers panel leaves its "
-                                             + "piece (.orbislink-part) in orbislink/staging on its drive.")
-                                      : shadowMount.leftovers.length === 0 ? qsTr("None found.")
-                                      : shadowMount.leftovers.map(function (item) {
-                                            return item.path + "  ·  " + app.queue.bytesText(item.size) }).join("\n")
-                            }
-                            Flow {
-                                Layout.fillWidth: true
-                                spacing: Theme.space2
-                                StyledButton {
-                                    objectName: "smpLeftoversFind"
-                                    chip: true
-                                    iconName: "search"
-                                    text: qsTr("Look for them")
-                                    maximumWidth: uploadCard.width
-                                    enabled: !shadowMount.busy && app.canUseFtp
-                                    onClicked: shadowMount.findLeftovers()
-                                }
-                                StyledButton {
-                                    objectName: "smpLeftoversDelete"
-                                    visible: shadowMount.leftovers.length > 0
-                                    chip: true
-                                    danger: true
-                                    text: qsTr("Delete…")
-                                    maximumWidth: uploadCard.width
-                                    enabled: !shadowMount.busy
-                                    onClicked: {
-                                        leftoversConfirm.heading = qsTr("Delete %n unfinished upload(s)?", "",
-                                                                        shadowMount.leftovers.length)
-                                        leftoversConfirm.body = qsTr("Only the pieces listed are deleted. An upload from "
-                                                                     + "another PC still under way to this console is listed "
-                                                                     + "too: delete only while nothing is being sent to it.")
-                                        leftoversConfirm.open()
-                                    }
-                                }
                             }
                         }
                     }

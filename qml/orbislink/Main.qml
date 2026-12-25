@@ -18,9 +18,8 @@ ApplicationWindow {
     title: qsTr("OrbisLink — %1").arg(app.consoleName)
 
     property bool panelVisible: true
-    // Whether it was open while it docked, put back when the window is
-    // wide enough again (it closes itself when it starts to float).
-    property bool dockedOpen: true
+    // Whether it was open before Remote Play started (see onAnyStreamingChanged).
+    property bool openBeforeStream: false
     // What the console in use has shown it offers besides Remote Play. The
     // side panel only opens once FTP or the installer has answered (the
     // installer works without FTP: the console downloads from this PC) —
@@ -60,23 +59,20 @@ ApplicationWindow {
     readonly property bool panelAllowed: ftpConfirmed || installerConfirmed || app.queue.count > 0
     // Whether the transfers' spine is on screen.
     readonly property bool panelShown: panelVisible && panelAllowed && !streamFullscreen
-    // Under Theme.dockMinWindow (1440 px) the page keeps the whole width and
-    // the transfers float over its right side, opaque; from there they dock
-    // as a third pane. They close by themselves when they start to float, and
-    // come back as they were when there is room again.
-    // While Remote Play plays they float too, so the stage keeps the page's
-    // whole width (DEN-04).
-    readonly property bool panelFloats: width < Theme.dockMinWindow || anyStreaming
-    // Set once the window is made (the first reading of panelFloats is not a change).
-    property bool shellReady: false
-    onPanelFloatsChanged: {
-        if (!shellReady)
-            return
-        if (panelFloats) {
-            dockedOpen = panelVisible
+    // The transfers are a pane beside the page at every width, never over it:
+    // the page gives up the room and lays itself out again. Under
+    // Theme.dockMinWindow (1440 px) the open pane folds the sidebar to its
+    // icons (navCompact); under Theme.compactWindow (1140 px) the pane itself
+    // is narrower, so at the window's minimum the page keeps 460 px.
+    readonly property int panelWidth: width < Theme.compactWindow ? Theme.inspectorCompact : Theme.inspectorWidth
+    // Remote Play starts with the stage whole (DEN-04): the pane closes, can
+    // be opened beside the stage, and comes back when the session ends.
+    onAnyStreamingChanged: {
+        if (anyStreaming) {
+            openBeforeStream = panelVisible
             panelVisible = false
-        } else {
-            panelVisible = dockedOpen
+        } else if (openBeforeStream) {
+            panelVisible = true
         }
     }
     // The panel closed while jobs go on: a narrow column with them instead,
@@ -219,6 +215,7 @@ ApplicationWindow {
         case "trophies": return qsTr("Trophy vault")
         case "payloads": return qsTr("Payloads")
         case "shadowmount": return qsTr("ShadowMountPlus")
+        case "nova": return qsTr("NOVA")
         }
         return ""
     }
@@ -230,15 +227,21 @@ ApplicationWindow {
         case "trophies": return "trophy"
         case "payloads": return "zap"
         case "shadowmount": return "hard-drive"
+        case "nova": return "sparkle"
         }
         return ""
     }
 
     // The navigation: open (wide, with names) or folded to its icons. Left
-    // to itself it folds when the window is narrow; a click on its foot
-    // decides instead, until the app closes.
+    // to itself it folds when the window is narrow, sooner with the transfers
+    // open beside the page; a click on its foot decides instead, until the
+    // app closes.
     property var navChoice: undefined
-    readonly property bool navCompact: navChoice !== undefined ? navChoice : width < 1140
+    // Under 1140 px the open transfers and the unfolded sidebar would leave
+    // the page under 460 px: there it is one or the other.
+    readonly property bool navOrPanel: panelShown && width < Theme.compactWindow
+    readonly property bool navCompact: navChoice !== undefined && !navOrPanel ? navChoice
+                                        : width < (panelShown ? Theme.dockMinWindow : Theme.compactWindow)
 
     // A page from the navigation: over the picture while it plays (the same
     // page again closes it), in the main area otherwise.
@@ -334,14 +337,15 @@ ApplicationWindow {
         sequence: "F11"
         onActivated: window.setStreamFullscreen(!window.streamFullscreen)
     }
-    // Ctrl+1 to Ctrl+7: the pages, in the navigation's order (the store and
-    // ShadowMountPlus only where the navigation shows them).
+    // Ctrl+1 to Ctrl+8: the pages, in the navigation's order (the store,
+    // ShadowMountPlus and NOVA only where the navigation shows them).
     readonly property var pageOrder: ["home", "games"]
         .concat(typeof store !== "undefined" && store !== null ? ["store"] : [])
         .concat(["saves", "trophies", "payloads"])
         .concat(typeof shadowMount !== "undefined" && shadowMount !== null && shadowMount.ps5 ? ["shadowmount"] : [])
+        .concat(novaState.built ? ["nova"] : [])
     Repeater {
-        model: 7
+        model: 8
         Item {
             required property int index
             Shortcut {
@@ -435,7 +439,12 @@ ApplicationWindow {
             transfers: transferPanel.activeCount
             transfersOpen: window.panelShown
             transfersAllowed: window.panelAllowed
-            onFoldToggled: window.navChoice = !window.navCompact
+            onFoldToggled: {
+                var fold = !window.navCompact
+                if (!fold && window.navOrPanel)
+                    window.panelVisible = false
+                window.navChoice = fold
+            }
             onTransfersToggled: window.togglePanel()
             onLogRequested: diagnosticsDialog.open()
             onSettingsRequested: { settingsDialog.loadValues(); settingsDialog.open() }
@@ -512,42 +521,50 @@ ApplicationWindow {
 
                             // Each page's place (the pages themselves are further
                             // down: over Remote Play they move into the overlay).
-                            Item {
+                            PageSlot {
                                 id: gamesSlot
                                 anchors.fill: parent
                                 visible: window.view === "games"
                             }
-                            Item {
+                            PageSlot {
                                 id: savesSlot
                                 anchors.fill: parent
                                 visible: window.view === "saves"
                             }
-                            Item {
+                            PageSlot {
                                 id: trophiesSlot
+                                shortHeight: 0
                                 anchors.fill: parent
                                 visible: window.view === "trophies"
                             }
-                            Item {
+                            PageSlot {
                                 id: payloadsSlot
                                 anchors.fill: parent
                                 visible: window.view === "payloads"
                             }
-                            Item {
+                            PageSlot {
                                 id: storeSlot
                                 anchors.fill: parent
                                 visible: window.view === "store"
                             }
-                            Item {
+                            PageSlot {
                                 id: shadowMountSlot
                                 anchors.fill: parent
                                 visible: window.view === "shadowmount"
+                            }
+                            PageSlot {
+                                id: novaSlot
+                                // It scrolls itself.
+                                shortHeight: 0
+                                anchors.fill: parent
+                                visible: window.view === "nova"
                             }
 
                             Item {
                                 anchors.fill: parent
                                 visible: window.view !== "games" && window.view !== "saves" && window.view !== "store"
                                          && window.view !== "payloads" && window.view !== "trophies"
-                                         && window.view !== "shadowmount"
+                                         && window.view !== "shadowmount" && window.view !== "nova"
 
                                 StreamArea {
                                     id: streamArea
@@ -564,13 +581,26 @@ ApplicationWindow {
                                 // A page over the picture, while Remote Play plays.
                                 SectionOverlay {
                                     id: sectionOverlay
-                                    anchors.fill: parent
+                                    // The picture's box, not the page's: nothing of it crosses that edge.
+                                    x: streamArea.stageX
+                                    y: streamArea.stageY
+                                    width: streamArea.stageW
+                                    height: streamArea.stageH
                                     section: window.overSection
                                     title: window.sectionTitle(window.overSection)
                                     iconName: window.sectionIcon(window.overSection)
                                     onClosed: window.overSection = ""
                                 }
                             }
+                        }
+
+                        // ── A notice's own room, under the page: it never
+                        // sits over what can be clicked. Over a picture that
+                        // plays it takes none (the picture keeps its size).
+                        Item {
+                            visible: toast.visible && !toast.overPicture
+                            Layout.fillWidth: true
+                            implicitHeight: toast.height + Theme.space2
                         }
 
                         // ── The status line, at the foot of the page: the
@@ -625,16 +655,21 @@ ApplicationWindow {
                                     font: Theme.typeCaption
                                 }
                                 Text {
-                                    text: qsTr("Local HTTP: %1").arg(app.httpServerAddress)
+                                    // On a narrow page the address alone: the message keeps some words.
+                                    text: statusLine.width < Theme.stateViewWidth ? app.httpServerAddress
+                                                                                  : qsTr("Local HTTP: %1").arg(app.httpServerAddress)
                                     color: Theme.textSecondary
                                     font: Theme.typeMonoSmall
                                 }
+                                // Nor the version there (it is in Settings, too).
                                 Text {
+                                    visible: statusLine.width >= Theme.stateViewWidth
                                     text: "·"
                                     color: Theme.textTertiary
                                     font: Theme.typeCaption
                                 }
                                 Text {
+                                    visible: statusLine.width >= Theme.stateViewWidth
                                     text: "v" + app.version
                                     color: Theme.textSecondary
                                     font: Theme.typeMonoSmall
@@ -652,63 +687,30 @@ ApplicationWindow {
                             }
                         }
                     }
-
-                    // The transfers floating over the page's right side in a
-                    // window under Theme.dockMinWindow (see panelFloats), clear
-                    // of the status line. After the page, so Tab reaches it last.
-                    Item {
-                        id: panelFloat
-                        visible: window.panelFloats && window.panelShown
-                        z: 50
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        anchors.rightMargin: Theme.space4
-                        anchors.topMargin: Theme.space3
-                        // A short window: over the status line too, for the list's sake.
-                        anchors.bottomMargin: (window.height < Theme.shortWindow ? 0 : Theme.statusHeight) + Theme.space3
-                        width: Math.min(Theme.inspectorWidth, parent.width - 2 * Theme.space4)
-                        // Its gaps take the clicks and the wheel: nothing
-                        // reaches the page underneath.
-                        MouseArea {
-                            anchors.fill: parent
-                            acceptedButtons: Qt.AllButtons
-                            hoverEnabled: true
-                            onWheel: (wheel) => wheel.accepted = true
-                        }
-                    }
                 }
 
                 // ───────────────────────────── the transfers
-                // The queue and the console's files, in their own pane — or,
-                // in a window under 1440 px, floating over the page's right
-                // side, so the page keeps its width.
+                // The queue and the console's files, in their own pane beside
+                // the page, at every width.
                 Item {
                     id: panelDock
-                    readonly property bool docked: window.panelShown && !window.panelFloats
                     Layout.fillHeight: true
-                    // Always in the row, 0 wide (and without the gap) when not
-                    // docked: a row that gains an item it had hidden could keep
+                    // Always in the row, 0 wide (and without the gap) when
+                    // closed: a row that gains an item it had hidden could keep
                     // a stale geometry (DEN-01).
-                    Layout.preferredWidth: docked ? Theme.paneGap + Theme.inspectorWidth : 0
+                    readonly property int fullWidth: window.panelShown ? Theme.paneGap + window.panelWidth
+                                                   : window.railShown ? Theme.paneGap + Theme.sideNavCompact : 0
+                    Layout.preferredWidth: fullWidth
+                    Layout.minimumWidth: fullWidth
                 }
                 Plate {
                     id: transfersPlate
                     objectName: "transfersPane"
-                    parent: window.panelFloats ? panelFloat : panelDock
+                    parent: panelDock
                     anchors.fill: parent
-                    anchors.leftMargin: window.panelFloats ? 0 : Theme.paneGap
-                    // Floating over the page: opaque, with the overlay's
-                    // shadow, so the page under it does not show through.
-                    level: window.panelFloats ? "overlay" : "content"
-                    color: window.panelFloats ? Theme.surfaceOverlay : fill
+                    anchors.leftMargin: Theme.paneGap
+                    level: "content"
                     visible: window.panelShown
-                    // Esc puts a floating pane away (docked, it stays).
-                    Keys.onEscapePressed: (event) => {
-                        event.accepted = window.panelFloats
-                        if (window.panelFloats)
-                            window.panelVisible = false
-                    }
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -720,7 +722,6 @@ ApplicationWindow {
 
                         RowLayout {
                             Layout.fillWidth: true
-                            Layout.leftMargin: Theme.space1
                             spacing: Theme.space2
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -752,8 +753,7 @@ ApplicationWindow {
                                 iconName: "close"
                                 ToolTip.visible: hovered
                                 ToolTip.delay: Theme.tooltipDelay
-                                ToolTip.text: window.panelFloats ? qsTr("Hide the transfers (F9 or Esc)")
-                                                                 : qsTr("Hide the transfers (F9)")
+                                ToolTip.text: qsTr("Hide the transfers (F9)")
                                 onClicked: window.panelVisible = false
                             }
                         }
@@ -778,7 +778,7 @@ ApplicationWindow {
                             StyledTab { text: qsTr("Files (FTP)") }
                         }
 
-                        StackLayout {
+                        PageStack {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             currentIndex: window.ftpAbsent ? 0 : transferPanel.cardCount === 0 ? 1 : tabs.currentIndex
@@ -792,10 +792,11 @@ ApplicationWindow {
                 // The transfers closed while jobs go on: a narrow pane with
                 // them instead, until they are done.
                 Plate {
+                    parent: panelDock
                     level: "content"
-                    Layout.fillHeight: true
-                    Layout.leftMargin: Theme.paneGap
-                    Layout.preferredWidth: Theme.sideNavCompact
+                    x: Theme.paneGap
+                    width: Theme.sideNavCompact
+                    height: parent.height
                     visible: window.railShown
 
                     QueueRail {
@@ -813,13 +814,15 @@ ApplicationWindow {
     // folds to, at the right edge. A click leaves full screen and opens the
     // panel.
     Plate {
+        id: jobsOverPicture
         level: "overlay"
         visible: window.streamFullscreen && window.queueOverPicture
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         anchors.rightMargin: Theme.space4
         width: Theme.sideNavCompact
-        height: Math.min(parent.height - 64, 120 + 70 * Math.max(1, transferPanel.cardCount))
+        // Ends above the bar at the picture's foot.
+        height: Math.min(parent.height - 2 * (streamArea.barRoom + Theme.space3), 120 + 70 * Math.max(1, transferPanel.cardCount))
         QueueRail {
             anchors.fill: parent
             anchors.margins: Theme.space1
@@ -836,28 +839,28 @@ ApplicationWindow {
     // ───────────────────────────── the pages
     // In their place in the main area, or — over Remote Play — in the overlay.
     GamesView {
-        parent: window.overSection === "games" ? sectionOverlay.slot : gamesSlot
+        parent: window.overSection === "games" ? sectionOverlay.slot : gamesSlot.contentItem
         anchors.fill: parent
         visible: window.view === "games" || window.overSection === "games"
         framed: window.overSection !== "games"
         onBack: window.closeSection()
     }
     SavesView {
-        parent: window.overSection === "saves" ? sectionOverlay.slot : savesSlot
+        parent: window.overSection === "saves" ? sectionOverlay.slot : savesSlot.contentItem
         anchors.fill: parent
         visible: window.view === "saves" || window.overSection === "saves"
         framed: window.overSection !== "saves"
         onBack: window.closeSection()
     }
     TrophiesView {
-        parent: window.overSection === "trophies" ? sectionOverlay.slot : trophiesSlot
+        parent: window.overSection === "trophies" ? sectionOverlay.slot : trophiesSlot.contentItem
         anchors.fill: parent
         visible: window.view === "trophies" || window.overSection === "trophies"
         framed: window.overSection !== "trophies"
         onBack: window.closeSection()
     }
     PayloadsView {
-        parent: window.overSection === "payloads" ? sectionOverlay.slot : payloadsSlot
+        parent: window.overSection === "payloads" ? sectionOverlay.slot : payloadsSlot.contentItem
         anchors.fill: parent
         visible: window.view === "payloads" || window.overSection === "payloads"
         framed: window.overSection !== "payloads"
@@ -866,7 +869,7 @@ ApplicationWindow {
     Loader {
         // Only in builds with the store.
         active: typeof store !== "undefined" && store !== null
-        parent: window.overSection === "store" ? sectionOverlay.slot : storeSlot
+        parent: window.overSection === "store" ? sectionOverlay.slot : storeSlot.contentItem
         anchors.fill: parent
         visible: window.view === "store" || window.overSection === "store"
         sourceComponent: StoreView {
@@ -877,12 +880,24 @@ ApplicationWindow {
     Loader {
         // Only in builds with ShadowMountPlus's page (experimental).
         active: typeof shadowMount !== "undefined" && shadowMount !== null
-        parent: window.overSection === "shadowmount" ? sectionOverlay.slot : shadowMountSlot
+        parent: window.overSection === "shadowmount" ? sectionOverlay.slot : shadowMountSlot.contentItem
         anchors.fill: parent
         visible: window.view === "shadowmount" || window.overSection === "shadowmount"
         sourceComponent: ShadowMountView {
             framed: window.overSection !== "shadowmount"
             onBack: window.closeSection()
+        }
+    }
+    // NOVA on the console in use: read here once, for the page and wherever else its state shows.
+    NovaState { id: novaState }
+    Loader {
+        // Only in builds with NOVA (experimental).
+        active: novaState.built
+        parent: window.overSection === "nova" ? sectionOverlay.slot : novaSlot.contentItem
+        anchors.fill: parent
+        visible: window.view === "nova" || window.overSection === "nova"
+        sourceComponent: NovaView {
+            framed: window.overSection !== "nova"
         }
     }
 
@@ -936,13 +951,11 @@ ApplicationWindow {
         }
     }
     DiagnosticsDialog { id: diagnosticsDialog; objectName: "diagnosticsDialog" }
-    // What to do while the queue waits for the console's installer: the
-    // last help the app gave ({ kind, title, text }), for the banner's "How?".
-    property var installerHelp: null
+    // How to turn an installer on, asked for: it always opens.
     property bool installerHelpSeen: false
     function showInstallerHelp() {
-        if (installerHelp)
-            serviceHelpDialog.begin(installerHelp.kind, installerHelp.title, installerHelp.text)
+        installerHelpSeen = false
+        app.showInstallerHelp()
     }
     UploadConflictDialog { id: uploadConflictDialog }
     ServiceHelpDialog {
@@ -952,27 +965,36 @@ ApplicationWindow {
     FirstRunWizard { id: firstRunWizard }
     UpdateDialog { id: updateDialog }
     DiscDropDialog { id: discDropDialog }
+    ConfirmDialog {
+        id: foreignTaskConfirm
+        objectName: "foreignTaskConfirm"
+        body: qsTr("The console already has a task for this, and this app did not start it. It may be another device's, "
+                   + "whose install would stop, or one left by an older OrbisLink.")
+        confirmText: qsTr("Remove and install")
+        onConfirmed: (id) => app.retryTask(id, true)
+    }
 
     Connections {
         target: app
         function onUpdateAvailable(version) { updateDialog.open() }
         function onUploadConflicts(conflicts) { uploadConflictDialog.begin(conflicts) }
         // The installer's help as the queue starts waiting for it comes up
-        // once: after that the queue's banner has it behind "How?".
+        // once: after that the queue's banner has it.
         function onServiceHelp(kind, title, text) {
             var queueWaits = kind !== "ftp" && app.waitingForInstaller
-            if (queueWaits)
-                window.installerHelp = { kind: kind, title: title, text: text }
             if (queueWaits && window.installerHelpSeen)
                 return
             if (queueWaits)
                 window.installerHelpSeen = true
             serviceHelpDialog.begin(kind, title, text)
         }
-        // PS1/PS2 disc images dropped to install: converted once confirmed.
-        function onDiscsDropped(paths) {
-            games.findDiscs(paths)
+        function onForeignTaskAsked(id, title) {
+            foreignTaskConfirm.payload = id
+            foreignTaskConfirm.heading = qsTr("Remove the console's task for %1?").arg(title)
+            foreignTaskConfirm.open()
         }
+        // PS1/PS2 disc images dropped to install: converted once confirmed.
+        function onDiscsDropped(paths, nothingElse) { games.findDiscs(paths, nothingElse) }
         // Files were queued: show where they can be followed.
         function onShowPanel(which) {
             window.panelVisible = true
@@ -982,10 +1004,7 @@ ApplicationWindow {
 
     Connections {
         target: games
-        function onDiscsFound(discs) {
-            if (discs.length > 0)
-                discDropDialog.begin(discs)
-        }
+        function onDiscsFound(discs) { discDropDialog.begin(discs) }
     }
 
     // Only for screenshots and for the full-screen test.
@@ -1063,11 +1082,10 @@ ApplicationWindow {
             width = Math.min(width, Screen.desktopAvailableWidth)
             height = Math.min(height, Screen.desktopAvailableHeight - Theme.space10)
         }
-        // Too narrow to dock: the transfers start closed (a screenshot of
-        // one of their tabs opens them).
-        if (panelFloats && !(typeof demoTab !== "undefined" && demoTab > 0))
+        // Under Theme.dockMinWindow the page starts with the whole width: the
+        // transfers wait closed (a screenshot of one of their tabs opens them).
+        if (width < Theme.dockMinWindow && !(typeof demoTab !== "undefined" && demoTab > 0))
             panelVisible = false
-        shellReady = true
         if (demoSectionOn) {
             overSection = demoSection
             return
@@ -1147,21 +1165,20 @@ ApplicationWindow {
         }
     }
 
-    // The notices: one Toast at the bottom centre, over the page and clear
-    // of the status line and of the transfers.
+    // The notices: one Toast at the bottom centre of the page's pane, in a room
+    // the page gives it (above) or, over a playing picture, clear of the
+    // bar at its foot and of the jobs at its side.
     // `show(message, error)`: error true, false (done) or a tone ("info",
     // "warn").
     Toast {
         id: toast
         objectName: "toast"
-        // Centred on the window or, with the transfers open, on what they leave
-        // of the page: beside it when docked, over its right side when floating.
-        readonly property real room: !window.panelShown ? parent.width
-                                   : sheet.width - (window.panelFloats ? Theme.space4 + panelFloat.width : 0)
-        width: Math.min(implicitWidth, room - 2 * Theme.space4)
-        x: Math.round((room - width) / 2)
-           + (window.panelShown ? parent.width - Theme.paneGap - panelDock.width - sheet.width : 0)
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: Theme.paneGap + Theme.statusHeight + Theme.space4
+        parent: sheet
+        readonly property bool overPicture: streamArea.playing && window.view === "home" && window.overSection.length === 0
+        width: Math.min(implicitWidth, parent.width - 2 * Theme.space4
+                                       - (overPicture && jobsOverPicture.visible ? 2 * (jobsOverPicture.width + Theme.space4) : 0))
+        x: Math.round((parent.width - width) / 2)
+        y: parent.height - statusLine.implicitHeight - height
+           - (overPicture ? streamArea.height - streamArea.barTop + Theme.space3 : Theme.space2)
     }
 }

@@ -184,16 +184,12 @@ jobs:
           path: C:\vcpkg\installed
           key: ${{ steps.vcpkg-key.outputs.key }}
       - name: Install FFmpeg (prebuilt LGPL build)
+        # Which one, and its SHA-256: in the script, checked on every run.
+        shell: bash
         run: |
-          # LGPL and not GPL: that is what can be distributed with the rest
-          # without dragging extra obligations onto whoever uses the package.
-          $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl-shared.zip"
-          Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip -MaximumRetryCount 5 -RetryIntervalSec 20
-          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-dist
-          $ffmpegRoot = (Get-ChildItem ffmpeg-dist -Directory | Select-Object -First 1).FullName
-          "FFMPEG_ROOT=$ffmpegRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          Write-Host "FFmpeg in $ffmpegRoot"
-          Get-ChildItem "$ffmpegRoot/bin" -Filter *.dll | Select-Object Name | Format-Table
+          ./scripts/fetch-ffmpeg.sh ffmpeg-dist
+          echo "FFMPEG_ROOT=$(cygpath -m "$PWD/ffmpeg-dist")" >> "$GITHUB_ENV"
+          ls ffmpeg-dist/bin
       - name: Prepare pkg-config for chiaki-lib
         run: |
           # chiaki-lib looks for json-c, miniupnpc and libevent through
@@ -310,6 +306,7 @@ jobs:
           # location), so they are copied from here by hand.
           if ($env:FFMPEG_ROOT) {
             Copy-Item "$env:FFMPEG_ROOT/bin/*.dll" dist/gui/ -Force
+            Copy-Item "$env:FFMPEG_ROOT/LICENSE.txt" dist/gui/LICENSE-FFmpeg.txt
           }
           # Qt (plugins, QML) and the MSVC runtime (MSVCP140, VCRUNTIME140...).
           & "${env:QT_ROOT_DIR}\bin\windeployqt.exe" --qmldir qml/orbislink `
@@ -421,7 +418,7 @@ jobs:
           if (-not ((Test-Path "dist/gui/QtMultimedia") -or (Test-Path "dist/gui/qml/QtMultimedia"))) {
             throw "The QtMultimedia QML folder is missing (neither windeployqt nor the manual copy brought it)"
           }
-          # FFmpeg's version number changes with every build, so it is
+          # The number in the name of FFmpeg's DLLs changes with its version, so it is
           # searched by pattern instead of a fixed name.
           if (-not (Test-Path "dist/gui/SDL2.dll")) {
             throw "SDL2.dll is missing: the physical controller would not work."
@@ -472,7 +469,7 @@ jobs:
 
   windows:
     name: Windows x64 (mingw-w64 + NSIS)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04 # the versions in scripts/ci-packages.sh are of this one
     needs: [version, windows-gui]
     env:
       ORBISLINK_RELEASE_VERSION: ${{ needs.version.outputs.version }}
@@ -495,21 +492,19 @@ jobs:
         with:
           name: orbislink-gui-windows-x64
           path: gui-payload
+      - name: Cache of the tools
+        uses: actions/cache@v4
+        with:
+          path: ~/ci-packages/mingw
+          key: ci-packages-mingw-${{ hashFiles('scripts/ci-packages.sh') }}
       - name: Install tools
-        run: |
-          # A slow or stuck package mirror once held this step for an hour:
-          # apt gives up on a connection silent for 30 s and tries again.
-          echo 'Acquire::Retries "5"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' \
-            | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
-          sudo apt-get update
-          # Only the 64-bit compilers (the builds are x86_64-w64-mingw32): half
-          # of what mingw-w64 brings, which also has the 32-bit ones.
-          sudo apt-get install -y gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 nsis cmake ninja-build
+        timeout-minutes: 10
+        run: ./scripts/ci-packages.sh mingw ~/ci-packages/mingw
       - name: libcurl cache for mingw
         uses: actions/cache@v4
         with:
           path: build-windows/curl-install
-          key: curl-mingw-8_11_1-${{ runner.os }}
+          key: curl-mingw-8_11_1-${{ hashFiles('scripts/ci-packages.sh') }} # the compiler that builds it
       - name: Build and package (CLI + interface + installer)
         run: ORBISLINK_GUI_DIR="$PWD/gui-payload" ./scripts/build-windows.sh
         env:
@@ -718,17 +713,200 @@ jobs:
             settings you can change (picture, 16:9, emulator). PS1 games
             keep their CD music, discs with one file per track convert as
             they are, and games on several discs go into one package.
-            Digimon Rumble Arena 2 gets past the menu on a PS4: if you
-            already converted it, convert it again without reusing the old
-            package. The rest is not yet tried on a console. *(pt) Os jogos
+            One PS2 game that used to stop at its menu on a PS4 now gets past
+            it: if a game of yours stopped there, convert it again without
+            reusing the old package. The rest is not yet tried on a console.
+            *(pt) Os jogos
             de PS2 que precisam de ajustes próprios passam a recebê-los
             automaticamente, e cada jogo tem ajustes que podes mudar
             (imagem, 16:9, emulador). Os jogos de PS1 mantêm a música do
             CD, os discos com um ficheiro por faixa são convertidos tal como
-            estão, e os jogos de vários discos vão num só pacote. Digimon
-            Rumble Arena 2 já passa do menu numa PS4: se já o converteste,
-            converte de novo sem reutilizar o pacote antigo. O resto ainda
-            não foi experimentado numa consola.*
+            estão, e os jogos de vários discos vão num só pacote. Um jogo de
+            PS2 que ficava parado no menu numa PS4 já passa dele: se um dos
+            teus parava aí, converte-o de novo sem reutilizar o pacote antigo.
+            O resto ainda não foi experimentado numa consola.*
+            **Fixed in this build, two devices on one console:** what this
+            PC sends goes first to a folder of its own on the console, so a
+            PC and a TV, or two PCs, never write or delete each other's
+            files. Lists of payloads and cheats are never written in place.
+            A save's file that another device left out of its place is asked
+            about. NOVA's settings are asked about when they are not the
+            ones last saved, and "done" is said only once they stay. Settings
+            → *Storage* is new: what was left on the console, whose it is and
+            how much, deleted one by one. Tried with simulated consoles, not
+            yet on a real one.
+            *(pt) Dois aparelhos numa consola: o que este PC envia vai
+            primeiro para uma pasta só dele na consola, por isso um PC e uma
+            TV, ou dois PCs, nunca escrevem nem apagam os ficheiros um do
+            outro. As listas de payloads e de cheats nunca são escritas por
+            cima. O ficheiro de um save que outro aparelho deixou fora do
+            sítio leva uma pergunta. As definições da NOVA levam uma pergunta
+            quando não são as últimas guardadas, e a app só diz que acabou
+            quando elas ficam. Definições → «Armazenamento» é novo: o que
+            ficou na consola, de quem é e quanto ocupa, para apagar um a um.
+            Experimentado com consolas simuladas, ainda não numa real.*
+
+            **Fixed in this build, files that could be lost:**
+            - Homebrew store, PS5: updating an app keeps every earlier copy
+              of its folder, and removing one moves its folder aside, as it
+              may have files of yours. The app says where each folder is, in
+              `/data/orbislink`: they take up room until you delete them. An
+              update asks you to close the app on the console first, and
+              replaces nothing if its folder changed meanwhile.
+            - PS5: when the console's list of payloads that start by
+              themselves, or etaHEN's list of cheats, cannot be read, it is
+              left as it is. It was written again with only the new entry.
+            - Saves: the console's own save, moved aside while a copy is put
+              back, is no longer deleted by the next try when the first was
+              cut halfway. It goes back to its place.
+            Tried with simulated consoles, not yet on a real one.
+            *(pt) Ficheiros que se podiam perder. Loja homebrew, na PS5:
+            atualizar uma app guarda todas as cópias anteriores da pasta, e
+            remover uma app põe a pasta dela à parte, porque pode ter
+            ficheiros teus. A app diz onde fica cada pasta, em
+            /data/orbislink: ocupam espaço até as apagares. Uma atualização
+            pede-te primeiro que feches a app na consola, e não substitui
+            nada se a pasta mudar entretanto. Quando não é possível ler a
+            lista de payloads que arrancam sozinhos, ou a lista de cheats do
+            etaHEN, a lista fica como está. Antes era escrita outra vez só
+            com a entrada nova. Saves: o save da consola, posto à parte
+            enquanto se repõe uma cópia, já não é apagado pela tentativa
+            seguinte quando a primeira é cortada a meio. Volta ao lugar dele.
+            Experimentado com consolas simuladas, ainda não numa real.*
+
+            **Fixed in this build, links on the console:** deleting a folder
+            over FTP, moving it to another drive, or updating or removing a
+            homebrew app no longer touches what a link inside it leads to,
+            such as games on a USB drive. Older versions could delete those
+            files. A mounted folder is refused, and says so. So is a folder
+            with something in it and "not empty" or "not a directory" in its
+            name or path: rename it first. When the console answers about
+            another path, open the folder by its real path. A folder with a
+            space at the end of its name is no longer mistaken for another.
+            Tried on a PS4 with ftpsrv: a folder deleted with everything in
+            it. Not yet tried on a console: links, mounted folders, the PS5
+            and GoldHEN.
+            *(pt) Apagar uma pasta por FTP, movê-la para outro
+            disco, ou atualizar ou remover uma app de homebrew já não mexe
+            naquilo para onde aponta um atalho que lá esteja, como jogos num
+            disco USB. As versões anteriores podiam apagar esses ficheiros.
+            Uma pasta montada é recusada, com aviso. Também o é uma pasta com
+            alguma coisa dentro e "not empty" ou "not a directory" no nome ou
+            no caminho: muda-lhe primeiro o nome. Se a consola responder
+            sobre outro caminho, abre a pasta pelo caminho real. Uma pasta
+            com um espaço no fim do nome já não é confundida com outra.
+            Experimentado numa PS4 com ftpsrv: uma pasta apagada com tudo o
+            que tinha dentro. Ainda não foram experimentados numa consola: os
+            atalhos, as pastas montadas, a PS5 e o GoldHEN.*
+
+            **Fixed in this build, full disk on this PC:** a download over
+            FTP whose last part does not fit on this PC's disk now fails and
+            says so, instead of passing for a complete file.
+            *(pt) Uma transferência por FTP cuja última parte não cabe no
+            disco deste PC passa a falhar, com aviso, em vez de parecer um
+            ficheiro completo.*
+
+            **Fixed in this build, uninstalling with nexHEN:** on a PS4 whose
+            nexHEN takes the installs, the Library uninstalls again while the
+            Remote Package Installer's API answers on the console too. When it
+            does not, nothing is sent and the app says to open it. And changing
+            console and then making the window lower no longer closes the app.
+            After opening the installer, ↻ on a card that failed now finds it.
+            A store's update of an installed package goes on to the console
+            again where nobody can uninstall (a PS5, nexHEN alone). Other
+            versions of Prospero Manager install again. The app asks the
+            console less while it sits idle.
+            Tried with simulated consoles only.
+            *(pt) Desinstalar com o nexHEN: numa PS4 em que é o nexHEN a
+            receber as instalações, a Biblioteca volta a desinstalar enquanto a
+            API do Remote Package Installer também responde na consola. Quando
+            não responde, nada é enviado e a app diz para o abrires. E mudar de
+            consola e a seguir baixar a janela já não fecha a app. Depois de
+            abrires o instalador, o ↻ de um cartão que falhou passa a
+            encontrá-lo. A atualização de um pacote da loja já instalado volta
+            a seguir para a consola onde ninguém sabe desinstalar (uma PS5, ou
+            só o nexHEN). Outras versões do Prospero Manager voltam a instalar.
+            E a app faz menos perguntas à consola quando está parada.
+            Experimentado só com consolas simuladas.*
+
+            **Fixed in this build, what 1.4.4 did and the test builds did not:**
+            - A game folder of more than 100 files, one of which failed, can be
+              sent again whole with ↻, also after the app was closed.
+            - A package can be sent to any folder, one called `backports` too.
+            - PS4: a game folder already on the console is completed again.
+            - Dropping a folder with nothing to use in it says so.
+            - On the test channel, a newer stable version is told once.
+            - A DualSense over Bluetooth is put in its extended mode only for a
+              PS5, as other programs may not read it until it is turned off. With
+              a PS4 it does not vibrate over Bluetooth, as in 1.4.4.
+            Tried with simulated consoles, not yet with a real console or
+            controller.
+            *(pt) O que a 1.4.4 fazia e as versões de teste não: uma pasta de
+            jogo com mais de 100 ficheiros, em que um falhou, volta a poder ser
+            enviada inteira com o ↻, também depois de fechares a app. Um pacote
+            pode ir para qualquer pasta, mesmo uma chamada backports. Na PS4, a
+            pasta de um jogo que já está na consola volta a ser completada.
+            Largar uma pasta sem nada que sirva volta a dizê-lo. No canal de
+            testes, uma versão estável mais nova é avisada uma vez. E um
+            DualSense por Bluetooth só passa ao modo estendido com uma PS5,
+            porque outros programas podem não o ler até o desligares. Com uma PS4
+            não vibra por Bluetooth, como na 1.4.4. Experimentado com consolas
+            simuladas, ainda não com uma consola ou um comando reais.*
+
+            **Fixed in this build, the phone page:** a refused upload says why,
+            and nothing is sent once the session is over. **Windows:** the
+            FFmpeg that Remote Play and the recordings use is now one fixed
+            version, checked when the app is built; About says which. Not yet
+            tried on a real Windows.
+            *(pt) Página do telemóvel: um envio recusado diz porquê, e nada é
+            enviado depois de a sessão acabar. Windows: o FFmpeg que o Remote
+            Play e as gravações usam passa a ser uma versão fixa, verificada
+            quando a app é feita; em Acerca vês qual é. Ainda não experimentado
+            num Windows real.*
+
+            **Fixed in this build, names with accents on Windows:** packages
+            whose name or folder has accents, or letters of another alphabet,
+            are read, sent and downloaded. With such letters in your Windows
+            user name, the app keeps its settings in the one folder. Tried
+            with a simulated Windows, not yet on a real one.
+            *(pt) Nomes com acentos no Windows: os pacotes com acentos ou
+            letras de outro alfabeto no nome ou na pasta passam a ser lidos,
+            enviados e descarregados. Com essas letras no nome do utilizador do
+            Windows, a app guarda as definições numa só pasta. Experimentado
+            num Windows simulado, ainda não num real.*
+
+            **Fixed in this build, installs a console is slow to ask for:**
+            when the console's installer takes a package and gives nothing to
+            follow it by (etaHEN's DPI v2, or nexHEN when its queue cannot be
+            read), and does not ask for it within 20 seconds, the app says it
+            may be busy with another instead of blaming the firewall, and
+            keeps the package's address until you send it again, remove it
+            from the list or close the app. And an install that waits its
+            turn in nexHEN's list is no longer taken out of it. Not yet tried
+            on a console.
+            *(pt) Quando o instalador da consola aceita um pacote e não dá
+            forma de o seguir (o DPI v2 do etaHEN, ou o nexHEN quando a fila
+            dele não se consegue ler), e não o pede em 20 segundos, a app diz
+            que pode estar ocupado com outro, em vez de culpar a firewall, e
+            guarda o endereço do pacote até o enviares de novo, o tirares da
+            lista ou fechares a app. E uma instalação que espera a vez na lista
+            do nexHEN já não é retirada de lá. Ainda não experimentado numa
+            consola.*
+
+            **New look in this build, the phone page** (Settings → *Phone
+            page*, off by default): a picture made of lights shows what the
+            PC is doing, and the same is always written below it, now in
+            Portuguese or English. A PC that stops answering, also in the
+            middle of an upload, is told in seconds, and the files still
+            waiting go on when it is back. Tested in a browser at a phone's
+            size, not yet on a real phone.
+            *(pt) Novo aspeto da «Página para o telemóvel» (Definições,
+            desligada por defeito): um desenho feito de luzes mostra o que o
+            PC está a fazer, e o mesmo aparece sempre escrito por baixo, agora
+            em português ou inglês. Se o PC deixar de responder, mesmo a meio
+            de um envio, a página avisa em segundos, e os ficheiros à espera
+            seguem quando ele voltar. Testada num navegador com o tamanho de
+            um telemóvel, ainda não num telemóvel real.*
 
             **Experimental, on in this build:** sending a Remote Play
             registration to OrbisLink TV (console chip menu → *Send the
@@ -737,12 +915,73 @@ jobs:
             builds only, not in the stables. The TV must be an OrbisLink TV
             build with receiving turned on (its published APKs leave it off).
 
-            **Experimental, on in this build:** NOVA (console panel →
-            *Connect NOVA… · Experimental*). Until NOVA-HEN publishes a
-            release, it asks for a NOVA ELF you pick on this PC, sends it to
-            the jailbreak's ELF loader and pairs through that connection;
-            the file is sent as it is, with no checksum the app knows. Not
-            yet tried on a console; testing builds only, not in the stables.
+            **Experimental, on in this build:** NOVA (the *NOVA* page → *Connect
+            NOVA*). It downloads NOVA-HEN's newest test version for your console
+            (PS4 or PS5) from its own GitHub releases, asks before the first
+            download, checks its SHA-256, sends it to the jailbreak's ELF loader
+            and pairs through that connection; *Reconnect* sends the last checked
+            file again, without internet. *Choose a file from this PC…* sends one
+            of yours instead, as it is, with no checksum the app knows. New in
+            this build: when a NOVA already runs on the console, sent by another
+            PC or by OrbisLink TV, *Connect NOVA*, or *Pair* once the page shows
+            that one, does not send a second one: it pairs by the 6-digit code
+            that NOVA shows on the console's screen (NOVA v0.1.0-dev.3 or newer).
+            NOVA's `config.json` is now replaced whole on the console, never left
+            cut halfway. Tried on one PS4 with nexHEN 1.10 (build 75): connecting,
+            pairing, restarting the console and reconnecting (OrbisLink
+            v1.4.5-dev.172, NOVA v0.1.0-dev.1), and updating to NOVA v0.1.0-dev.2
+            (OrbisLink v1.4.5-dev.173). Not yet tried: the code on the console's
+            screen, the new way of writing `config.json`, the PS5, other
+            jailbreaks. Testing builds only, not in the stables.
+            *(pt) NOVA, experimental (página «NOVA» → «Ligar a NOVA»): a app
+            descarrega a versão de teste mais recente do NOVA-HEN para a tua
+            consola (PS4 ou PS5) a partir do GitHub do próprio, pergunta antes da
+            primeira descarga, verifica o SHA-256, envia-a para o carregador de
+            ELF do jailbreak e emparelha por essa ligação. «Voltar a ligar» envia
+            outra vez o último ficheiro verificado, sem internet. «Escolher um
+            ficheiro deste PC…» envia antes um teu, tal como está, sem soma de
+            verificação que a app conheça. Novo nesta versão: quando já há uma
+            NOVA a correr na consola, enviada por outro PC ou pelo OrbisLink TV,
+            «Ligar a NOVA», ou «Emparelhar» quando a página já a mostra, não envia
+            uma segunda: emparelha pelo código de 6 dígitos que a NOVA mostra no
+            ecrã da consola (NOVA v0.1.0-dev.3 ou mais recente). O `config.json`
+            da NOVA passa a ser substituído inteiro na consola e nunca fica
+            cortado a meio. Experimentado numa PS4 com nexHEN 1.10 (build 75):
+            ligar, emparelhar, reiniciar a consola e voltar a ligar (OrbisLink
+            v1.4.5-dev.172, NOVA v0.1.0-dev.1), e atualizar para a NOVA
+            v0.1.0-dev.2 (OrbisLink v1.4.5-dev.173). Ainda não foram
+            experimentados: o código no ecrã da consola, a nova forma de escrever
+            o `config.json`, a PS5 e outros jailbreaks. Só nas versões de teste.*
+
+            **Experimental, on in this build:** with NOVA v0.1.0-dev.2 or newer,
+            the *NOVA* page shows the console's free space (internal, external and
+            USB drives), now read every 5 seconds while it is on the screen, and
+            the app can send a short notice to the TV when a transfer or an
+            install you started ends well. Two switches on the page turn them on:
+            the app writes that in NOVA's `config.json`, and NOVA reads it only as
+            it starts. The notices are off by default, and a PC paired without
+            that permission pairs again. Tried on one PS4 (nexHEN 1.10 build 75,
+            OrbisLink v1.4.5-dev.173, NOVA v0.1.0-dev.2): the free space of the
+            internal disk and of a USB drive, the test notice in the menu and
+            during a game, and "Transfer finished.". Not yet tried: these
+            switches, "Install finished.", the free space after a file is deleted,
+            the reading every 5 seconds, an external disk and the PS5. How to try
+            them: *Ten-step test* in `docs/NOVA_INTEGRATION.md`.
+            *(pt) Experimental, ligado nesta versão: com a NOVA v0.1.0-dev.2 ou
+            mais recente, a página «NOVA» mostra o espaço livre da consola (disco
+            interno, externo e USB), agora lido a cada 5 segundos enquanto está no
+            ecrã, e a app pode enviar um aviso curto para a TV quando uma
+            transferência ou instalação que começaste acaba bem. Dois
+            interruptores na página ligam-nos: a app escreve isso no `config.json`
+            da NOVA, que só o lê ao arrancar. Os avisos vêm desligados, e um PC
+            emparelhado sem essa permissão emparelha outra vez. Experimentados
+            numa PS4 (nexHEN 1.10 build 75, OrbisLink v1.4.5-dev.173, NOVA
+            v0.1.0-dev.2): o espaço livre do disco interno e de um disco USB, o
+            aviso de teste no menu e durante um jogo, e «Transfer finished.».
+            Ainda não foram experimentados: estes interruptores, «Install
+            finished.», o espaço livre depois de apagar um ficheiro, a leitura a
+            cada 5 segundos, um disco externo e a PS5. Como experimentar:
+            «Ten-step test» em `docs/NOVA_INTEGRATION.md`.*
       # Only the 3 latest testing builds stay; without this the releases
       # page would fill up with one per push. Any whose commit is no longer
       # in this branch's history is deleted too (after the history is

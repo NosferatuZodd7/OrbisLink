@@ -14,6 +14,7 @@
 #include "orbislink/qt/payloads_controller.h"
 #include "orbislink/qt/shadowmount_control.h"
 #include "orbislink/qt/translate_message.h"
+#include "orbislink/store/ftp_store_remote.h"
 #include "orbislink/store/shadowmount_log.h"
 #include "orbislink/store/store_installer.h"
 #include "orbislink/update/sha256.h"
@@ -40,60 +41,6 @@ namespace fs = std::filesystem;
 namespace orbislink {
 
 namespace {
-
-// The PS5's FTP as the installer sees it.
-class FtpStoreRemote : public store::StoreRemote
-{
-public:
-	explicit FtpStoreRemote(FtpClient &ftp) : ftp_(ftp) {}
-
-	bool list(const std::string &dir, std::vector<FtpEntry> *entries, std::string *error) override
-	{
-		return answer(ftp_.list(dir, entries), error);
-	}
-	bool download(const std::string &remote, const std::string &local, std::string *error) override
-	{
-		return answer(ftp_.download(remote, local), error);
-	}
-	bool upload(const std::string &local, const std::string &remote, std::string *error,
-		const store::Transfer &progress) override
-	{
-		const FtpResult result = ftp_.upload(local, remote, progress);
-		if(result.cancelled)
-		{
-			if(error)
-				*error = "cancelled";
-			return false;
-		}
-		return answer(result, error);
-	}
-	bool makeDirectory(const std::string &dir) override { return ftp_.makeDirectory(dir).ok; }
-	bool rename(const std::string &from, const std::string &to, std::string *error) override
-	{
-		return answer(ftp_.rename(from, to), error);
-	}
-	bool removeFile(const std::string &path, std::string *error) override
-	{
-		return answer(ftp_.removeFile(path), error);
-	}
-	bool removeDirectory(const std::string &path, std::string *error) override
-	{
-		return answer(ftp_.removeDirectory(path), error);
-	}
-	bool chmod(const std::string &path, const std::string &mode, std::string *error) override
-	{
-		return answer(ftp_.setPermissions(path, mode), error);
-	}
-
-private:
-	static bool answer(const FtpResult &result, std::string *error)
-	{
-		if(!result.ok && error)
-			*error = result.message;
-		return result.ok;
-	}
-	FtpClient &ftp_;
-};
 
 QString sizeText(int64_t bytes)
 {
@@ -257,11 +204,7 @@ QString StoreController::targetType() const
 		if(QString::fromStdString(console.address) == address && !console.type.empty())
 			return QString::fromStdString(console.type);
 	// Never answered Remote Play: the jailbreak it runs says which it is.
-	const QString jailbreak = app_->jailbreaks().value(address).toString();
-	if(jailbreak.isEmpty())
-		return QString();
-	return jailbreak.contains(QLatin1String("etaHEN"), Qt::CaseInsensitive) ? QStringLiteral("ps5")
-																		   : QStringLiteral("ps4");
+	return app_->kindFromJailbreak(address);
 }
 
 bool StoreController::canInstall() const
@@ -713,7 +656,7 @@ void StoreController::refresh()
 			ftp = std::make_unique<FtpClient>(readOnly);
 			if(folders)
 			{
-				FtpStoreRemote remote(*ftp);
+				store::FtpStoreRemote remote(*ftp);
 				store::StoreInstaller installer;
 				std::string listError;
 				for(const store::InstalledApp &app : installer.installed(remote, scratch, &listError))
@@ -1231,19 +1174,21 @@ void StoreController::checkHomeScreen(const QString &titleId)
 	});
 }
 
-void StoreController::install(const QString &titleId, const QString &storeUrl)
+void StoreController::install(const QString &titleId, const QString &storeUrl, bool confirmed)
 {
 	if(!working_.isEmpty())
 		return;
 	// The store it comes from: the one asked for, else the one that can.
 	QVariantMap chosen;
 	QString name = titleId;
+	bool sharesId = false;
 	for(const QVariant &entry : apps_)
 	{
 		const QVariantMap app = entry.toMap();
 		if(app.value(QStringLiteral("titleId")).toString() != titleId)
 			continue;
 		name = app.value(QStringLiteral("name")).toString();
+		sharesId = app.value(QStringLiteral("sharesId")).toBool();
 		for(const QVariant &value : app.value(QStringLiteral("sources")).toList())
 		{
 			const QVariantMap source = value.toMap();
@@ -1255,7 +1200,23 @@ void StoreController::install(const QString &titleId, const QString &storeUrl)
 	}
 	if(chosen.isEmpty())
 		return;
-	if(chosen.value(QStringLiteral("format")).toString() == QLatin1String("pkg"))
+	const bool package = chosen.value(QStringLiteral("format")).toString() == QLatin1String("pkg");
+	if(!package && !canInstall())
+		return;
+	const std::string id = titleId.toStdString();
+	if(!confirmed && installed_.count(id) && (sharesId || !package))
+	{
+		const QVariantMap asked { { QStringLiteral("titleId"), titleId }, { QStringLiteral("name"), name },
+			{ QStringLiteral("installedAs"), QStringLiteral("folder") },
+			{ QStringLiteral("format"), chosen.value(QStringLiteral("format")) },
+			{ QStringLiteral("store"), storeUrl } };
+		if(sharesId)
+			emit replaceAsked(asked);
+		else
+			emit updateAsked(asked);
+		return;
+	}
+	if(package)
 	{
 		const std::string url = chosen.value(QStringLiteral("store")).toString().toStdString();
 		for(const HbStore &hb : hbStores_)
@@ -1268,9 +1229,6 @@ void StoreController::install(const QString &titleId, const QString &storeUrl)
 		}
 		return;
 	}
-	if(!canInstall())
-		return;
-	const std::string id = titleId.toStdString();
 	const std::string address = target().toStdString();
 	const QString console = targetName();
 	const FtpClient::Config config = app_->ftpClientConfigFor(address);
@@ -1361,7 +1319,7 @@ void StoreController::putOnConsole(const std::string &id, const QString &name, c
 	std::error_code ignored;
 	// Its folder on the PS5.
 	FtpClient ftp(config);
-	FtpStoreRemote remote(ftp);
+	store::FtpStoreRemote remote(ftp);
 	store::StoreInstaller installer;
 	store::InstallReport report;
 	const bool ok = installer.install(remote, zip, id, joinPath(cache, "work"),
@@ -1374,7 +1332,7 @@ void StoreController::putOnConsole(const std::string &id, const QString &name, c
 		&why, &report);
 	if(!ok)
 		return finishInstall(id, why == "cancelled" ? tr("Installing %1 was cancelled.").arg(name)
-													: tr("%1 could not be installed: %2").arg(name, QString::fromStdString(why)),
+													: tr("%1 could not be installed: %2").arg(name, translateMessage(why)),
 			why != "cancelled", {});
 	if(!keepZip)
 		fs::remove(fs::u8path(zip), ignored);
@@ -1401,10 +1359,21 @@ void StoreController::putOnConsole(const std::string &id, const QString &name, c
 		message += QStringLiteral(" ") + tr("Some files of the earlier version could not be moved to the new one. "
 			"They are still on the console: %1").arg(left.join(QStringLiteral(", ")));
 	}
+	if(!report.earlierCopies.empty())
+	{
+		QStringList copies;
+		for(const std::string &name : report.earlierCopies)
+			copies << QString::fromStdString(name);
+		message += QStringLiteral(" ") + tr("Its earlier copies are kept on the console (%1): delete them in "
+			"Settings › Storage when you are sure that nothing is missing in the app.").arg(copies.join(QStringLiteral(", ")));
+	}
 	if(!report.permissionsSet)
 		message += QStringLiteral(" ") + tr("The console's FTP cannot set permissions: if the app does not "
 			"start (CE-107750-0), set its folder and everything in it to 777.");
 	finishInstall(id, message, false, version);
+	QMetaObject::invokeMethod(this, [this, address]() {
+		emit app_->consoleJobEnded(QString::fromStdString(address), true);
+	}, Qt::QueuedConnection);
 }
 
 // ── a store's package ───────────────────────────────────────────────────
@@ -1827,11 +1796,15 @@ void StoreController::installLocal(const QString &path, bool confirmed)
 	const std::string cache = cacheDir();
 	const std::string id = app.titleId;
 	const std::string version = app.contentVersion;
-	if(!confirmed && installed_.count(id) > 0 && std::any_of(list_.begin(), list_.end(),
-			[&id](const store::StoreApp &listed) { return listed.titleId == id && listed.sharesId; }))
+	if(!confirmed && installed_.count(id))
 	{
-		emit replaceAsked({ { QStringLiteral("titleId"), titleId }, { QStringLiteral("name"), name },
-			{ QStringLiteral("installedAs"), QStringLiteral("folder") }, { QStringLiteral("path"), local } });
+		const QVariantMap asked { { QStringLiteral("titleId"), titleId }, { QStringLiteral("name"), name },
+			{ QStringLiteral("installedAs"), QStringLiteral("folder") }, { QStringLiteral("path"), local } };
+		if(std::any_of(list_.begin(), list_.end(),
+			   [&id](const store::StoreApp &listed) { return listed.titleId == id && listed.sharesId; }))
+			emit replaceAsked(asked);
+		else
+			emit updateAsked(asked);
 		return;
 	}
 	logInfo("Store: installing " + id + " from " + zip);
@@ -1865,18 +1838,20 @@ void StoreController::uninstall(const QString &titleId, bool confirmed)
 		// the home screen.
 		const bool unregistered = shadowmount::ask(address, "/api/v1/games/uninstall", "{\"title_id\":\"" + id + "\"}");
 		FtpClient ftp(config);
-		FtpStoreRemote remote(ftp);
+		store::FtpStoreRemote remote(ftp);
 		store::StoreInstaller installer;
-		std::string why;
-		const bool ok = installer.uninstall(remote, id, &why);
+		std::string why, kept;
+		const bool ok = installer.uninstall(remote, id, &kept, &why);
 		QString message;
 		if(!ok)
-			message = tr("%1 could not be removed: %2").arg(name, QString::fromStdString(why));
+			message = tr("%1 could not be removed: %2").arg(name, translateMessage(why));
 		else if(unregistered)
 			message = tr("%1 was removed from %2.").arg(name, console);
 		else
 			message = tr("%1's folder was removed from %2. Its icon goes when ShadowMountPlus removes missing "
 				"games; or delete it on the console.").arg(name, console);
+		if(ok && !kept.empty())
+			message += QStringLiteral(" ") + tr("It is moved aside, with your files, and can be deleted in Settings › Storage.");
 		QMetaObject::invokeMethod(this, [this, id, ok, message]() {
 			if(ok)
 				installed_.erase(id);

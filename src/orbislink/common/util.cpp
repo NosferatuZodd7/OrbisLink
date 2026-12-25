@@ -283,7 +283,7 @@ bool directoryExists(const std::string &path)
 bool writeFileReplacing(const std::string &path, const std::string &content, bool ownerOnly)
 {
 	namespace fs = std::filesystem;
-	const fs::path target(path);
+	const fs::path target = fs::u8path(path);
 	fs::path temporary = target;
 	temporary += ".tmp";
 	std::error_code ec;

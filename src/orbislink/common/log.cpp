@@ -2,10 +2,12 @@
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <vector>
 #include <ctime>
+#include <filesystem>
 #include <iostream>
 #include <regex>
 
@@ -62,7 +64,7 @@ bool Logger::setFile(const std::string &path, uint64_t maxBytes, int maxFiles)
 	path_ = path;
 	maxBytes_ = maxBytes > 0 ? maxBytes : 1;
 	maxFiles_ = maxFiles > 1 ? maxFiles : 1;
-	file_.open(path_, std::ios::app | std::ios::binary);
+	file_.open(std::filesystem::u8path(path_), std::ios::app | std::ios::binary);
 	if(!file_.is_open())
 		return false;
 	file_.seekp(0, std::ios::end);
@@ -76,17 +78,14 @@ void Logger::rotateIfNeeded()
 		return;
 	file_.close();
 	// orbislink.log -> orbislink.log.1 -> ... -> orbislink.log.(maxFiles_-1)
-	std::string oldest = path_ + "." + std::to_string(maxFiles_ - 1);
-	std::remove(oldest.c_str());
-	for(int i = maxFiles_ - 2; i >= 1; --i)
-	{
-		std::string from = path_ + "." + std::to_string(i);
-		std::string to = path_ + "." + std::to_string(i + 1);
-		std::rename(from.c_str(), to.c_str());
-	}
-	std::string first = path_ + ".1";
-	std::rename(path_.c_str(), first.c_str());
-	file_.open(path_, std::ios::trunc | std::ios::binary);
+	const auto file = [this](int i) {
+		return std::filesystem::u8path(i > 0 ? path_ + "." + std::to_string(i) : path_);
+	};
+	std::error_code ignored;
+	std::filesystem::remove(file(maxFiles_ - 1), ignored);
+	for(int i = maxFiles_ - 2; i >= 0; --i)
+		std::filesystem::rename(file(i), file(i + 1), ignored);
+	file_.open(file(0), std::ios::trunc | std::ios::binary);
 	written_ = 0;
 }
 
@@ -109,7 +108,22 @@ void Logger::log(LogLevel level, const std::string &message)
 	std::snprintf(stamp, sizeof(stamp), "%04d-%02d-%02d %02d:%02d:%02d.%03d", tm.tm_year + 1900,
 		tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec, static_cast<int>(millis));
 
-	const std::string safe = redactSensitive(message);
+	// Only a new message starts at the margin, with its time: words from a
+	// console or a server cannot pass for a line of this log.
+	// What else some viewers break a line at, and ESC, is left out before the
+	// redaction, so that it splits no name either (U+0085, U+2028, U+2029 last).
+	static const std::string dropped[] = { "\r", "\v", "\f", "\x1B", "\xC2\x85", "\xE2\x80\xA8", "\xE2\x80\xA9" };
+	std::string plain;
+	for(const char c : message)
+	{
+		plain += c;
+		for(const std::string &mark : dropped)
+			if(endsWith(plain, mark))
+				plain.resize(plain.size() - mark.size());
+	}
+	std::string safe;
+	for(const char c : redactSensitive(plain))
+		safe += c == '\n' ? std::string("\n    ") : std::string(1, c);
 	const std::string line = std::string(stamp) + " [" + logLevelName(level) + "] " + safe + "\n";
 
 	if(console_)
@@ -164,9 +178,10 @@ std::string redactSensitive(const std::string &text)
 		std::vector<std::regex> compiled;
 		try
 		{
-			// Keys/secrets in key=value pairs or JSON.
+			// The name of a key or secret in key=value pairs or JSON. Its sign and value are looked for by hand
+			// below: libstdc++ recurses once per character matched, and a long value overflowed the stack.
 			compiled.emplace_back(
-				R"((?:"?)(account_?id|psn_?account_?id|rp_?key|rp_?regist_?key|regist_?key|remote_?play_?pin|login_?pin|morning|apssid|ap_?bssid|ap_?key|ap_?name|user_?credential|password|token|device_?secret|session_?key|pairing_?code)("?\s*[:=]\s*)("?)([^",}\s]+))",
+				R"re((account_?id|psn_?account_?id|rp_?key|rp_?regist_?key|regist_?key|remote_?play_?pin|login_?pin|morning|apssid|ap_?bssid|ap_?key|ap_?name|user_?credential|password|token|device_?secret|session_?key|pairing_?code)"?)re",
 				std::regex::icase);
 		}
 		catch(const std::exception &)
@@ -181,7 +196,31 @@ std::string redactSensitive(const std::string &text)
 	{
 		std::string out = text;
 		for(const auto &re : patterns)
-			out = std::regex_replace(out, re, "$1$2$3[REDACTED]");
+		{
+			std::string masked;
+			size_t at = 0;
+			size_t from = 0;
+			std::smatch found;
+			while(std::regex_search(out.cbegin() + static_cast<std::ptrdiff_t>(from), out.cend(), found, re))
+			{
+				const size_t name = from + static_cast<size_t>(found.position(0));
+				const size_t sign = out.find_first_not_of(" \t\r\n\v\f", name + static_cast<size_t>(found.length(0)));
+				if(sign == std::string::npos || (out[sign] != ':' && out[sign] != '='))
+				{
+					from = name + 1; // two names can overlap
+					continue;
+				}
+				size_t value = std::min(out.find_first_not_of(" \t\r\n\v\f", sign + 1), out.size());
+				if(value < out.size() && out[value] == '"')
+					++value;
+				const size_t end = std::min(out.find_first_of("\",} \t\r\n\v\f", value), out.size());
+				masked.append(out, at, value - at);
+				if(end > value)
+					masked += "[REDACTED]";
+				at = from = end;
+			}
+			out = masked + out.substr(at);
+		}
 		return out;
 	}
 	catch(const std::exception &)

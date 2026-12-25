@@ -67,8 +67,10 @@ Item {
     // The preferred way in: "remoteplay" or "ftp" (chosen when adding it).
     property string startMode: "remoteplay"
     readonly property bool prefersFtp: startMode === "ftp" && ftpAvailable
-    // Which homebrew enabler it runs ("GoldHEN", "etaHEN", "HEN"), once known.
+    // Which jailbreak it runs ("GoldHEN", "etaHEN", "nexHEN", or "HEN": not
+    // known which), once asked, and why it is not certain ("" when it is).
     property string jailbreak: ""
+    property string jailbreakNote: ""
     // A console known to have FTP (it answered before, or it was added for
     // FTP) keeps its Files button while FTP does not answer, disabled.
     readonly property bool showsFiles: ftpAvailable || jailbreak.length > 0 || startMode === "ftp"
@@ -273,10 +275,24 @@ Item {
                      && !useButton.hovered && !trash.hovered && !moreButton.hovered
             delay: Theme.tooltipDelay
             text: qsTr("Use %1").arg(card.shownName)
+            margins: Theme.space3
+            padding: Theme.space2
+            leftPadding: Theme.space3
+            rightPadding: Theme.space3
+            contentItem: Text {
+                text: useTip.text
+                textFormat: Text.PlainText
+                color: Theme.textPrimary
+                font: Theme.typeCaption
+            }
+            background: Plate {
+                level: "overlay"
+                radius: Theme.radiusRow
+            }
         }
     }
     // The account menu under another control (the launch view's chip).
-    function openAccountMenu(at) { accountMenu.popup(at, 0, at.height + Theme.space1) }
+    function openAccountMenu(at) { accountMenu.openFrom(at) }
     function press() {
         card.forceActiveFocus()
         if (card.usable)
@@ -311,11 +327,14 @@ Item {
 
     // The height the content needs: the body from the top, the foot from the
     // bottom, a gap between. The page gives every card of a row the tallest.
-    readonly property real neededHeight: wide
+    readonly property real neededHeight: beside
         ? Math.ceil(pad + Math.max(body.height, kindLabel.height + Theme.space4 + foot.height) + pad)
         : Math.ceil(pad + body.height + Theme.space4 + foot.height + pad)
+    // A wide card has the ways in beside the text while the text keeps a
+    // useful line; on a narrow page they go under it, as on the others.
+    readonly property bool beside: wide && inner - foot.natural - Theme.space6 >= 2 * Theme.fieldNameWidth
     // The text's column: beside the ways in on a wide card.
-    readonly property real textWidth: wide ? inner - foot.width - Theme.space6 : inner
+    readonly property real textWidth: beside ? inner - foot.width - Theme.space6 : inner
     readonly property bool showsQuality: current && available && quality.length > 0
     // One line height for the status row: the Change chip's when it is there.
     readonly property int statusLine: showsQuality ? Theme.chipHeight : Theme.tagHeight
@@ -334,13 +353,14 @@ Item {
         text: card.henName
     }
     // The least the right-hand buttons need: the account's name whole, or
-    // the tick, the trash and "⋯".
+    // the tick, the trash and "⋯"; armed, the question with the console's name.
     readonly property real accountNatural: Math.ceil(accountMetrics.advanceWidth) + 2 * Theme.space3
                                            + 2 * (Theme.iconInline + Theme.space2)
     readonly property real actionsMin: moreButton.width
-        + (showsAccount ? accountNatural + Theme.space1 : 0)
-        + (registerAgain.visible ? registerAgain.width + Theme.space1 : 0)
-        + (!current ? Theme.chipHeight + trash.width + 2 * Theme.space1 : 0)
+        + (confirmRemoval ? forgetArmed.fullWidth + Theme.space1
+           : (showsAccount ? accountNatural + Theme.space1 : 0)
+             + (registerAgain.visible ? registerAgain.width + Theme.space1 : 0)
+             + (!current ? Theme.chipHeight + trash.width + 2 * Theme.space1 : 0))
     // Short of room, the tag folds to its padlock before a button shrinks.
     readonly property real henRoom: inner - kindWidth - Theme.space2 - Theme.space3 - actionsMin
     readonly property bool henFolded: henRoom < henFullWidth
@@ -378,6 +398,7 @@ Item {
             ToolTip.text: (card.henFolded ? card.henName + "\n" : "")
                           + qsTr("This console has a jailbreak: its FTP server answers, so files and "
                                  + "packages can be sent to it.")
+                          + (card.jailbreakNote.length > 0 ? "\n" + card.jailbreakNote : "")
         }
 
         Row {
@@ -404,17 +425,11 @@ Item {
                 ToolTip.delay: Theme.tooltipDelay
                 ToolTip.text: card.accountLabel + "\n" + qsTr("The PSN account Remote Play uses on this console")
                 Accessible.description: qsTr("The PSN account Remote Play uses on this console")
-                onClicked: accountMenu.popup(accountChip, 0, accountChip.height + Theme.space1)
+                onClicked: accountMenu.openFrom(accountChip)
 
-                Menu {
+                StyledMenu {
                     id: accountMenu
                     objectName: "accountMenu"
-                    topPadding: Theme.space2
-                    bottomPadding: Theme.space2
-                    background: Plate {
-                        implicitWidth: Theme.listRowWidth
-                        level: "overlay"
-                    }
                     Instantiator {
                         model: card.accounts
                         delegate: StyledMenuItem {
@@ -488,7 +503,13 @@ Item {
                 danger: true
                 solid: true
                 iconName: "trash"
-                text: qsTr("Forget %1?").arg(card.shownName)
+                // The console's name when there is room; the card says it anyway.
+                readonly property string question: qsTr("Forget %1?").arg(card.shownName)
+                readonly property real fullWidth: Math.ceil(forgetMetrics.advanceWidth) + Theme.iconInline
+                                                  + Theme.space2 + 2 * Theme.space3
+                TextMetrics { id: forgetMetrics; font: Theme.typeChip; text: forgetArmed.question }
+                text: fullWidth <= maximumWidth ? question : qsTr("Forget?")
+                Accessible.name: question
                 maximumWidth: Math.max(Theme.chipHeight, card.actionsRoom - moreButton.width - actions.spacing)
                 onClicked: {
                     card.confirmRemoval = false
@@ -503,16 +524,10 @@ Item {
                 ToolTip.visible: hovered && !moreMenu.visible
                 ToolTip.delay: Theme.tooltipDelay
                 ToolTip.text: qsTr("More for %1").arg(card.shownName)
-                onClicked: moreMenu.popup(moreButton, 0, moreButton.height + Theme.space1)
+                onClicked: moreMenu.openFrom(moreButton)
 
-                Menu {
+                StyledMenu {
                     id: moreMenu
-                    topPadding: Theme.space2
-                    bottomPadding: Theme.space2
-                    background: Plate {
-                        implicitWidth: Theme.listRowWidth
-                        level: "overlay"
-                    }
                     StyledMenuItem {
                         visible: card.current && card.available
                         height: visible ? implicitHeight : 0
@@ -576,6 +591,7 @@ Item {
             // The word wraps to a second line in a narrow card rather than
             // being cut; the icon stays on the first line.
             Item {
+                id: stateItem
                 width: stateGlyph.width + Theme.space2 + stateWord.width
                 height: Math.max(card.statusLine, stateWord.y + Math.ceil(stateWord.height))
                 Icon {
@@ -604,7 +620,9 @@ Item {
             // The console in use: the quality the next connection asks for,
             // and the way to change it before playing.
             Text {
-                visible: card.showsQuality
+                // Only between the two: not at the end of a line the quality has left.
+                visible: card.showsQuality && stateItem.width + 2 * statusRow.spacing + Math.ceil(implicitWidth)
+                                              + Math.ceil(qualityText.implicitWidth) <= statusRow.width
                 width: Math.ceil(implicitWidth)
                 height: card.statusLine
                 verticalAlignment: Text.AlignVCenter
@@ -686,13 +704,13 @@ Item {
     }
     Flow {
         id: foot
-        // Wide: at the bottom right, the main button last (rightmost).
+        // Beside the text: at the bottom right, the main button last (rightmost).
         readonly property real natural: mainButton.naturalWidth + (filesBox.visible ? spacing + filesButton.naturalWidth : 0)
-        x: card.wide ? card.width - card.pad - width : card.pad
+        x: card.beside ? card.width - card.pad - width : card.pad
         anchors.bottom: parent.bottom
         anchors.bottomMargin: card.pad
-        width: card.wide ? Math.min(Math.ceil(natural), Math.floor(card.inner / 2)) : card.inner
-        layoutDirection: card.wide ? Qt.RightToLeft : Qt.LeftToRight
+        width: card.beside ? Math.min(Math.ceil(natural), Math.floor(card.inner / 2)) : card.inner
+        layoutDirection: card.beside ? Qt.RightToLeft : Qt.LeftToRight
         spacing: Theme.space2
 
         // The console in use: the preferred way in at the large size, the

@@ -5,8 +5,8 @@
 // request, and the installer only opens after the SHA-256 matches.
 //
 // On the dialog shell: the two versions side by side (the new one on the
-// selection fill), the notes in a sunken well, the download's progress
-// track, and the footer: the release page on the left, Later and Install.
+// selection fill), the download's progress track, the notes in a sunken well
+// (the body scrolls when they are long), and the footer: the release page on the left, Later and Install.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
@@ -77,7 +77,7 @@ GlassDialog {
         }
     }
 
-    contentItem: ColumnLayout {
+    contentItem: GlassDialog.Body {
         spacing: Theme.space3
 
         // From which version to which: the logo, then the one in use and the new one.
@@ -100,38 +100,6 @@ GlassDialog {
                 color: Theme.textSecondary
             }
             VersionTile { label: qsTr("New"); version: app.updateVersion; fresh: true }
-        }
-
-        // What changed. The release body comes in markdown; it is shown as
-        // text, which is honest and does not fake formatting that is not there.
-        Eyebrow {
-            Layout.fillWidth: true
-            Layout.topMargin: Theme.space2
-            text: qsTr("What changed")
-        }
-        Plate {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 220
-            sunken: true
-
-            ScrollView {
-                anchors.fill: parent
-                anchors.margins: Theme.space3
-                clip: true
-                TextArea {
-                    text: app.updateNotes.length > 0 ? app.updateNotes
-                                                     : qsTr("This release came with no notes.")
-                    readOnly: true
-                    wrapMode: Text.WordWrap
-                    color: Theme.textPrimary
-                    font: Theme.typeBody
-                    padding: 0
-                    background: null
-                    selectByMouse: true
-                    selectionColor: Theme.selectionFill
-                    selectedTextColor: Theme.selectionText
-                }
-            }
         }
 
         // The download's progress.
@@ -173,6 +141,38 @@ GlassDialog {
                 font: Theme.typeCaption
                 text: qsTr("The installer opens and the app closes. Windows will ask for permission "
                            + "— the installer writes to Program Files.")
+            }
+        }
+
+        // What changed. The release body comes in markdown; it is shown as
+        // text, which is honest and does not fake formatting that is not there.
+        Eyebrow {
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.space2
+            text: qsTr("What changed")
+        }
+        Plate {
+            Layout.fillWidth: true
+            implicitHeight: notes.implicitHeight + 2 * Theme.space3
+            sunken: true
+
+            // Whole: the dialog's body is what scrolls.
+            TextArea {
+                id: notes
+                x: Theme.space3
+                y: Theme.space3
+                width: parent.width - 2 * Theme.space3
+                text: app.updateNotes.length > 0 ? app.updateNotes
+                                                 : qsTr("This release came with no notes.")
+                readOnly: true
+                wrapMode: Text.WordWrap
+                color: Theme.textPrimary
+                font: Theme.typeBody
+                padding: 0
+                background: null
+                selectByMouse: true
+                selectionColor: Theme.selectionFill
+                selectedTextColor: Theme.selectionText
             }
         }
     }

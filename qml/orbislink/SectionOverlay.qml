@@ -7,7 +7,7 @@
 // with the page's name, that slider and the ✕, always a step clearer than
 // the panel so it can be found even when the panel is faint. The page itself
 // is the very same one the window shows otherwise: Main.qml moves it in here
-// (`slot`) while the overlay is open.
+// (`slot`) while the overlay is open, and gives this the picture's box.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
@@ -21,7 +21,7 @@ FocusScope {
     property string title: ""
     property string iconName: ""
     // Where the page goes.
-    property alias slot: holder
+    readonly property Item slot: page
     // The opacity while the slider is dragged; kept (app.setOverlayOpacity)
     // when it is let go.
     property real shownOpacity: app.overlayOpacity
@@ -32,6 +32,9 @@ FocusScope {
     signal closed()
 
     visible: section.length > 0
+    // The pages share the slot: each opens at its top, once it has taken the
+    // focus (which scrolls to what has it).
+    onSectionChanged: Qt.callLater(function () { holder.contentY = 0 })
 
     // The panel: most of the picture's width on a narrow window, a
     // comfortable reading width on a wide one; the height the picture
@@ -43,9 +46,9 @@ FocusScope {
         anchors.top: bar.bottom
         anchors.topMargin: Theme.space2
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Theme.space4
-        width: Math.round(Math.min(parent.width - 2 * Theme.space4,
-                                   Math.max(Math.min(720, parent.width - 2 * Theme.space4),
+        anchors.bottomMargin: Theme.space2
+        width: Math.round(Math.min(parent.width - 2 * Theme.space2,
+                                   Math.max(Math.min(720, parent.width - 2 * Theme.space2),
                                             parent.width * 0.74)))
         clip: true
 
@@ -66,13 +69,30 @@ FocusScope {
             onWheel: (wheel) => wheel.accepted = true
         }
 
-        Item {
+        PageSlot {
             id: holder
             anchors.fill: parent
             // The page draws no panel of its own over the picture (margins 0
             // there): the room around it on this plate is given here.
-            anchors.margins: Theme.space5
-            anchors.topMargin: Theme.space4
+            // Less what a focus ring takes outside a card on the page's edge.
+            readonly property int ringRoom: Theme.focusGap + Theme.focusWidth
+            anchors.margins: Theme.space5 - ringRoom
+            anchors.topMargin: Theme.space4 - ringRoom
+            // Trophies' head is short: room for it and its state view, no more.
+            // NOVA's scrolls itself.
+            shortHeight: overlay.section === "nova" ? 0 : overlay.section === "trophies" ? 6 * Theme.space12 : Theme.pageShortHeight
+            Item {
+                id: page
+                anchors.fill: parent
+                anchors.margins: holder.ringRoom
+            }
+            ScrollBar.vertical: ScrollBar {
+                // In the panel's margin, clear of the page.
+                parent: panel
+                x: panel.width - width
+                y: holder.y
+                height: holder.height
+            }
             opacity: overlay.contentOpacity
             // As one picture, so what overlaps inside does not show through itself.
             layer.enabled: opacity < 1
@@ -86,7 +106,7 @@ FocusScope {
         id: bar
         level: "overlay"
         anchors.top: parent.top
-        anchors.topMargin: Theme.space3
+        anchors.topMargin: Theme.space2
         anchors.horizontalCenter: panel.horizontalCenter
         width: panel.width
         height: Theme.toolbarHeight
@@ -190,6 +210,7 @@ FocusScope {
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
             }
             Text {
+                visible: bar.width > 520
                 text: Math.round(overlay.shownOpacity * 100) + "%"
                 color: Theme.textSecondary
                 font: Theme.typeMonoSmall

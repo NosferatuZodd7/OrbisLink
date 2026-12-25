@@ -112,8 +112,6 @@ Item {
                                            && o.contentHeight !== undefined }, settingsDialog)
     }
     function toEnd(scroll) { scroll.contentItem.contentY = Math.max(0, scroll.contentHeight - scroll.height) }
-    // The console's status, in the settings' first page, where NOVA's buttons are.
-    function consoleStatus() { return first("ConsoleStatus", settingsDialog) }
 
     // ───────────────────────────── the scenes
     // Each is a list of pauses (ms after the step before) and steps.
@@ -249,17 +247,14 @@ Item {
             swatches[swatches.length - 1].clicked(null)
         }],
         "nova-pair": [3500, function () {
-            var status = consoleStatus()
-            if (!status.novaPairable || status.novaPaired)
+            if (novaState.panel.action !== "pair")
                 throw new Error("no NOVA Bridge to pair with")
-            first("NovaPairDialog", status).start(status.consoleId, status.address, status.novaPort)
+            first("NovaView").act()
         }],
         "nova-connect": [3500, function () {
-            var status = consoleStatus()
-            if (!status.hasNova || !nova.built || status.novaPaired)
+            if (!novaState.built || novaState.paired)
                 throw new Error("Connect NOVA is not offered")
-            first("NovaConnectDialog", status).start("connect", status.consoleId, status.address,
-                                                     status.ps5, status.ftpPort)
+            first("NovaView").connect()
         }],
         // The shared components, one of each, over the window (ComponentSheet.qml,
         // copied beside this file from scripts/screenshots-components.qml).

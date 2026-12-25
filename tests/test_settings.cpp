@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/common/log.h"
+#include "orbislink/common/util.h"
+#include "orbislink/queue/install_queue.h"
 #include "orbislink/settings/settings_store.h"
 #include "test_support.h"
 
 #include <cmath>
 
 #include <cstdio>
+#include <cstdlib>
+#include <filesystem>
 #include <sstream>
 
 using namespace orbislink;
@@ -147,6 +151,14 @@ ORBISLINK_TEST(technical_details_start_folded_and_their_unfolding_is_kept)
 	CHECK(ok);
 }
 
+ORBISLINK_TEST(the_stable_version_told_from_the_test_builds_is_kept)
+{
+	Settings settings;
+	CHECK(settings.stableUpdateTold.empty());
+	settings.stableUpdateTold = "9.8.7";
+	CHECK_EQ(Settings::fromJson(settings.toJson()).stableUpdateTold, std::string("9.8.7"));
+}
+
 ORBISLINK_TEST(two_sessions_layout_is_kept_and_checked)
 {
 	Settings settings;
@@ -217,6 +229,57 @@ ORBISLINK_TEST(save_and_read_from_disk)
 	std::remove(path.c_str());
 }
 
+// Windows reads a narrow path in the ANSI code page: with an accent in the user's
+// name, one part of the app would not find what another wrote.
+ORBISLINK_TEST(a_user_folder_in_any_alphabet_is_the_same_folder_for_all)
+{
+	namespace fs = std::filesystem;
+	const fs::path home = fs::temp_directory_path() / fs::u8path("orbislink-José-日本-" + randomToken(6));
+	fs::create_directory(home);
+#ifdef _WIN32
+	const fs::path folder = home / "OrbisLink";
+	_wputenv_s(L"APPDATA", home.c_str());
+#else
+	const fs::path folder = home / "orbislink";
+	const char *variable = std::getenv("XDG_CONFIG_HOME");
+	const std::string before = variable ? variable : "";
+	setenv("XDG_CONFIG_HOME", home.c_str(), 1);
+#endif
+	CHECK(fs::u8path(SettingsStore::defaultDirectory()) == folder);
+
+	Settings settings;
+	settings.consoleAddress = "192.0.2.10";
+	const SettingsStore store(SettingsStore::defaultSettingsPath());
+	CHECK(store.save(settings));
+	CHECK(fs::exists(folder / "settings.json"));
+	Settings loaded;
+	CHECK(store.load(&loaded));
+	CHECK_EQ(loaded.consoleAddress, settings.consoleAddress);
+
+	InstallQueue queue({}, settings);
+	CHECK(queue.save(SettingsStore::defaultQueuePath()));
+	CHECK(fs::exists(folder / "queue.json"));
+	CHECK(queue.load(SettingsStore::defaultQueuePath()));
+
+	Logger &logger = Logger::instance();
+	const LogLevel level = logger.level();
+	logger.setLevel(LogLevel::Info);
+	CHECK(logger.setFile(SettingsStore::defaultLogPath(), 1, 3)); // a new file for every line
+	for(const char *line : { "one", "two", "three", "four" })
+		logger.log(LogLevel::Info, line);
+	logger.setFile(""); // closed, or Windows does not delete it
+	logger.setLevel(level);
+	CHECK(fs::exists(folder / "orbislink.log"));
+	CHECK(fs::exists(folder / "orbislink.log.2"));
+	CHECK(!fs::exists(folder / "orbislink.log.3"));
+
+	std::error_code ignored;
+	fs::remove_all(home, ignored);
+#ifndef _WIN32
+	before.empty() ? unsetenv("XDG_CONFIG_HOME") : setenv("XDG_CONFIG_HOME", before.c_str(), 1);
+#endif
+}
+
 ORBISLINK_TEST(logs_carry_no_sensitive_data)
 {
 	// §8/§9: no Account ID or registration keys in the exported logs.
@@ -227,9 +290,36 @@ ORBISLINK_TEST(logs_carry_no_sensitive_data)
 	CHECK(redacted.find("[REDACTED]") != std::string::npos);
 	CHECK(redacted.find("Game") != std::string::npos);
 
+	// As before, whatever is around the value; and one of any length ends no process (it overflowed the stack).
+	CHECK_EQ(redactSensitive("token = \"abc\", rp_key:  def} password=\"\" Token=x"),
+		std::string("token = \"[REDACTED]\", rp_key:  [REDACTED]} password=\"\" Token=[REDACTED]"));
+	CHECK_EQ(redactSensitive("token=" + std::string(4000000, 'a') + " end"), std::string("token=[REDACTED] end"));
+	// Nor does any width of blanks before the sign show it; a name with no sign hides nothing.
+	const std::string gap(4000000, ' ');
+	CHECK_EQ(redactSensitive("a token, psn_account_id" + gap + "= abc"), "a token, psn_account_id" + gap + "= [REDACTED]");
+
 	const std::string plain = redactSensitive("account_id=AABBCCDD and password=secret");
 	CHECK(plain.find("AABBCCDD") == std::string::npos);
 	CHECK(plain.find("secret") == std::string::npos);
+}
+
+ORBISLINK_TEST(words_from_outside_do_not_forge_a_line_of_the_log)
+{
+	Logger::instance().setLevel(LogLevel::Info);
+	Logger::instance().setConsoleOutput(false);
+	logInfo("a NOVA Bridge 0.1.0\r\n2026-12-23 [INFO] forged");
+	const std::string line = Logger::instance().recent(1).at(0);
+	// What else some viewers break a line at (\v, \f, U+0085, U+2028, U+2029), and a terminal's ESC.
+	logInfo("one\v \f \xC2\x85 \xE2\x80\xA8 \xE2\x80\xA9 \x1B[2Jtwo\t\xC3\x85 \xE2\x80\xA6");
+	const std::string marks = Logger::instance().recent(1).at(0);
+	logInfo("pass\rword=hunter2");
+	const std::string split = Logger::instance().recent(1).at(0);
+	Logger::instance().setConsoleOutput(true);
+	Logger::instance().setLevel(LogLevel::Off);
+	CHECK(line.find("a NOVA Bridge 0.1.0\n    2026-12-23 [INFO] forged") != std::string::npos);
+	CHECK(line.find('\r') == std::string::npos);
+	CHECK(marks.find("] one     [2Jtwo\t\xC3\x85 \xE2\x80\xA6") != std::string::npos);
+	CHECK(split.find("hunter2") == std::string::npos);
 }
 
 ORBISLINK_TEST(wizard_only_appears_the_first_time)
@@ -329,6 +419,16 @@ ORBISLINK_TEST(console_list)
 	// temporary's vector would dangle.
 	const Settings typed = Settings::fromJson(withType.toJson());
 	CHECK_EQ(typed.consoles[0].type, std::string("ps5"));
+	// Notices on the console's screen: off unless that console's were turned on.
+	CHECK(!typed.consoles[0].novaNotices);
+	withType.consoles[0].novaNotices = true;
+	withType.consoles[0].novaNoticesAsked = withType.consoles[0].novaDiskSpaceRuns = true;
+	CHECK(!typed.consoles[0].novaNoticesAsked && !typed.consoles[0].novaDiskSpaceRuns && !typed.consoles[0].novaDiskSpace);
+	const Settings kept = Settings::fromJson(withType.toJson());
+	CHECK(kept.consoles[0].novaNotices && kept.consoles[0].novaNoticesAsked && kept.consoles[0].novaDiskSpaceRuns);
+	CHECK(!kept.consoles[0].novaDiskSpace); // not chosen is neither on nor off
+	withType.consoles[0].novaDiskSpace = false;
+	CHECK(Settings::fromJson(withType.toJson()).consoles[0].novaDiskSpace == false);
 	const Settings odd = Settings::fromJson(
 		R"({"consoles":[{"name":"X","address":"10.0.0.7","type":"xbox"}]})");
 	CHECK(odd.consoles[0].type.empty());

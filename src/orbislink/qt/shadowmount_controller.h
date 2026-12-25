@@ -70,10 +70,6 @@ class ShadowMountController : public QObject
 	Q_PROPERTY(bool outcomeError READ outcomeError NOTIFY jobChanged)
 	// A mount was confirmed this session, after its corruption warning.
 	Q_PROPERTY(bool mountWarned READ mountWarned NOTIFY messageChanged)
-	// Pieces of images left in staging by uploads stopped for good, as last
-	// looked for: [{ path, size }]; `leftoversLooked` once looked.
-	Q_PROPERTY(QVariantList leftovers READ leftovers NOTIFY leftoversChanged)
-	Q_PROPERTY(bool leftoversLooked READ leftoversLooked NOTIFY leftoversChanged)
 
 public:
 	explicit ShadowMountController(AppController *app, QObject *parent = nullptr);
@@ -117,18 +113,10 @@ public:
 	// Queues them over FTP into `destination` (the transfers panel shows
 	// them). The internal drive also needs `internalConfirmed`.
 	Q_INVOKABLE void upload(const QVariantList &urls, const QString &destination, bool internalConfirmed);
-	// Looks for them on its drives over FTP; deletes those found, only when
-	// `confirmed` (the window asks first), and looks again.
-	Q_INVOKABLE void findLeftovers();
-	Q_INVOKABLE void removeLeftovers(bool confirmed);
-	QVariantList leftovers() const { return leftovers_; }
-	bool leftoversLooked() const { return leftoversLooked_; }
 
 	// --selftest-shadowmount: this address and port, taken for a PS5's,
 	// without FTP. Its moves are kept under that address.
 	void useForSelftest(const QString &address, uint16_t port);
-	// And an FTP server on 127.0.0.1 at `port`, for the leftovers.
-	void useFtpForSelftest(uint16_t port) { selftestFtpPort_ = port; }
 
 signals:
 	void stateChanged();
@@ -136,7 +124,6 @@ signals:
 	void busyChanged();
 	void messageChanged();
 	void jobChanged();
-	void leftoversChanged();
 
 private:
 	struct Snapshot
@@ -207,11 +194,6 @@ private:
 	QString message_;
 	bool messageError_ = false;
 	bool mountWarned_ = false;
-	QVariantList leftovers_;
-	bool leftoversLooked_ = false;
-	// Lists, or deletes `remove` first: on a worker, over a connection of its own.
-	void leftoverWork(const QStringList &remove);
-
 	bool jobKnown_ = false;
 	smp::Job job_;
 	smp::SavedMove saved_;
@@ -223,7 +205,6 @@ private:
 
 	QString selftestAddress_;
 	uint16_t selftestPort_ = 0;
-	uint16_t selftestFtpPort_ = 0;
 };
 
 } // namespace orbislink

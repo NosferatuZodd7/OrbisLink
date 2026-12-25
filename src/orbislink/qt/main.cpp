@@ -5,6 +5,7 @@
 #include "orbislink/common/log.h"
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/captures_controller.h"
+#include "orbislink/qt/leftovers_controller.h"
 #include "orbislink/qt/klog_controller.h"
 #include "orbislink/qt/trophies_controller.h"
 #include "orbislink/qt/nova_controller.h"
@@ -53,6 +54,8 @@
 #include <QLocale>
 #include <QTranslator>
 #include <QIcon>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
@@ -62,8 +65,6 @@
 #include <QSGRendererInterface>
 #include <QTimer>
 #include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QMetaProperty>
 #include <QQmlComponent>
 #include <cstdio>
@@ -254,7 +255,7 @@ int main(int argc, char **argv)
 	bool demoStream = false;
 	int demoTab = 0;
 	bool demoSettings = false;
-	// With --demo-settings: the section opened (6 is About), for the screenshots.
+	// With --demo-settings: the section opened (7 is About), for the screenshots.
 	int demoSettingsSection = 0;
 	bool demoMenu = false;
 	bool demoRegister = false;
@@ -286,6 +287,7 @@ int main(int argc, char **argv)
 	bool selfTestLayoutRules = false;
 	QString layoutReportPath;
 	bool selfTestShadowMount = false;
+	bool selfTestJailbreak = false;
 	QStringList enqueuePaths;
 	QStringList uploadPaths;
 	QString ftpFolder;
@@ -356,6 +358,8 @@ int main(int argc, char **argv)
 			layoutReportPath = arguments[++i];
 		else if(argument == QStringLiteral("--selftest-shadowmount"))
 			selfTestShadowMount = true;
+		else if(argument == QStringLiteral("--selftest-jailbreak"))
+			selfTestJailbreak = true;
 		else if(argument == QStringLiteral("--enqueue") && i + 1 < arguments.size())
 			enqueuePaths << arguments[++i];
 		else if(argument == QStringLiteral("--enqueue-ftp") && i + 1 < arguments.size())
@@ -458,6 +462,7 @@ int main(int argc, char **argv)
 	auto cheats = std::make_unique<CheatsController>(controller.get());
 	// The console's screenshots and video clips, the same way.
 	auto captures = std::make_unique<CapturesController>(controller.get());
+	auto leftovers = std::make_unique<LeftoversController>(controller.get());
 	// The console's trophies, the same way.
 	auto trophies = std::make_unique<TrophiesController>(controller.get());
 	// The console's kernel log, live, for the log window.
@@ -465,11 +470,20 @@ int main(int argc, char **argv)
 #ifdef ORBISLINK_HAS_STORE
 	// The PS5 homebrew store, the same way.
 	auto store = std::make_unique<StoreController>(controller.get());
+	QObject::connect(store.get(), &StoreController::stateChanged, leftovers.get(),
+		[from = store.get(), to = leftovers.get()]() { to->setStoreBusy(!from->working().isEmpty()); });
 #endif
 	// The phone page (off until turned on in Settings): the queue from a
 	// phone on the same network.
 	auto webRemote = std::make_unique<WebRemoteController>(controller.get());
-	auto nova = std::make_unique<NovaController>();
+	auto nova = std::make_unique<NovaController>(NovaController::Host {
+		[app = controller.get()]() -> const Settings & { return app->settings(); },
+		[app = controller.get()](const std::function<void(Settings &)> &change) { app->updateSettings(change); },
+		nullptr });
+#ifdef ORBISLINK_HAS_NOVA
+	QObject::connect(controller.get(), &AppController::consoleJobEnded, nova.get(),
+		[nova = nova.get()](const QString &address, bool install) { nova->jobEnded(address, install); });
+#endif
 #ifdef ORBISLINK_HAS_TRANSFER
 	// Sending a Remote Play registration to OrbisLinkTV (orbislink-transfer/1).
 	auto transfer = std::make_unique<TransferController>(controller.get());
@@ -502,6 +516,7 @@ int main(int argc, char **argv)
 	engine.rootContext()->setContextProperty(QStringLiteral("shelf"), shelf.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("cheats"), cheats.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("captures"), captures.get());
+	engine.rootContext()->setContextProperty(QStringLiteral("leftovers"), leftovers.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("trophies"), trophies.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("klog"), klog.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("webRemote"), webRemote.get());
@@ -891,6 +906,52 @@ int main(int argc, char **argv)
 		return 1;
 	}
 #endif
+
+	// What the pages read about the consoles' jailbreaks, a JSON line each
+	// time it changes, until it is ended (tests/integration/run_jailbreak.py).
+	if(selfTestJailbreak)
+	{
+		const auto print = [&controller, &engine, last = QByteArray()]() mutable {
+			// Closed, the queue's panel has no height, and its text is not the one shown.
+			if(!engine.rootObjects().isEmpty())
+				engine.rootObjects().constFirst()->setProperty("panelVisible", true);
+			QJsonObject klog;
+			const QVariantMap details = controller->consoleStatusDetails();
+			for(const QVariant &entry : details.value(QStringLiteral("providers")).toList())
+			{
+				const QVariantMap provider = entry.toMap();
+				for(const QVariant &item : provider.value(QStringLiteral("capabilities")).toList())
+					if(provider.value(QStringLiteral("present")).toBool()
+						&& item.toMap().value(QStringLiteral("id")) == QLatin1String("klog"))
+						klog[provider.value(QStringLiteral("id")).toString()]
+							= item.toMap().value(QStringLiteral("support")).toString();
+			}
+			const auto shown = [&engine](const QString &name) {
+				const QObject *text = engine.rootObjects().isEmpty() ? nullptr
+					: engine.rootObjects().constFirst()->findChild<QObject *>(name);
+				return text ? text->property("text").toString() : QString();
+			};
+			const QJsonObject state { { QStringLiteral("ftp"), QJsonObject::fromVariantMap(controller->ftpReachable()) },
+				{ QStringLiteral("jailbreaks"), QJsonObject::fromVariantMap(controller->jailbreaks()) },
+				{ QStringLiteral("versions"), QJsonObject::fromVariantMap(controller->henVersions()) },
+				{ QStringLiteral("notes"), QJsonObject::fromVariantMap(controller->jailbreakNotes()) },
+				{ QStringLiteral("installer"), details.value(QStringLiteral("installVia")).toMap().value(QStringLiteral("id")).toString() },
+				{ QStringLiteral("ways"), controller->installerWays() },
+				{ QStringLiteral("hint"), controller->installerHint() },
+				{ QStringLiteral("queue"), shown(QStringLiteral("queueNotice")) },
+				{ QStringLiteral("probe"), shown(QStringLiteral("probeText")) },
+				{ QStringLiteral("klog"), klog } };
+			const QByteArray line = QJsonDocument(state).toJson(QJsonDocument::Compact);
+			if(line == last)
+				return;
+			last = line;
+			puts(line.constData());
+			fflush(stdout);
+		};
+		auto *watch = new QTimer(&app);
+		QObject::connect(watch, &QTimer::timeout, &app, print);
+		watch->start(250);
+	}
 
 	// The card about OrbisLink TV, clicked through (sibling_tip_selftest.h).
 	if(selfTestSiblingTip)

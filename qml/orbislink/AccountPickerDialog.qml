@@ -60,7 +60,7 @@ GlassDialog {
         }
     }
 
-    contentItem: ColumnLayout {
+    contentItem: GlassDialog.Body {
         spacing: Theme.space1
 
         Text {

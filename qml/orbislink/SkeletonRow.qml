@@ -13,13 +13,17 @@ Rectangle {
     // A list row's shape (ListRow, two lines): no plate of its own, for a
     // list whose rows have none.
     property bool flat: false
+    // A fact's line (its name and, from this x on, what is said of it) instead.
+    property real valueX: 0
+    readonly property bool fact: valueX > 0
+    readonly property bool plate: !compact && !flat && !fact
     // Rows one under the other start their sweep a little apart.
     property int delay: 0
 
     implicitHeight: compact ? Theme.rowHeight : Theme.rowHeightTwoLine
     radius: Theme.radiusRow
-    color: compact || flat ? "transparent" : Theme.surfaceRaised
-    border.width: compact || flat ? 0 : Theme.hairline
+    color: plate ? Theme.surfaceRaised : "transparent"
+    border.width: plate ? Theme.hairline : 0
     border.color: Theme.strokeSubtle
     clip: true
 
@@ -28,6 +32,7 @@ Rectangle {
     readonly property int textX: Theme.rowPadding + art + Theme.space3
 
     Rectangle {
+        visible: !row.fact
         x: Theme.rowPadding
         anchors.verticalCenter: parent.verticalCenter
         width: row.art
@@ -36,6 +41,24 @@ Rectangle {
         color: row.block
     }
     Rectangle {
+        visible: row.fact
+        anchors.verticalCenter: parent.verticalCenter
+        width: Math.round(row.valueX * 0.6)
+        height: Theme.space2
+        radius: height / 2
+        color: row.block
+    }
+    Rectangle {
+        visible: row.fact
+        x: row.valueX
+        anchors.verticalCenter: parent.verticalCenter
+        width: Math.round((parent.width - x) * 0.4)
+        height: Theme.space2
+        radius: height / 2
+        color: row.block
+    }
+    Rectangle {
+        visible: !row.fact
         x: row.textX
         y: row.compact ? Math.round((row.height - height) / 2) : Theme.space3 + Theme.space1
         width: Math.round(parent.width * (row.compact ? 0.28 + 0.04 * (row.delay % 3) : 0.32))
@@ -44,7 +67,7 @@ Rectangle {
         color: row.block
     }
     Rectangle {
-        visible: !row.compact
+        visible: !row.compact && !row.fact
         x: row.textX
         y: Theme.space8
         width: Math.round(parent.width * 0.2)
@@ -53,6 +76,7 @@ Rectangle {
         color: row.block
     }
     Rectangle {
+        visible: !row.fact
         anchors.right: parent.right
         anchors.rightMargin: Theme.rowPadding
         anchors.verticalCenter: parent.verticalCenter

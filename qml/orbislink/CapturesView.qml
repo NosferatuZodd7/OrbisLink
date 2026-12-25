@@ -125,9 +125,8 @@ Item {
             Layout.fillHeight: true
 
             // Nothing to show: why, in the place of the grid.
-            StateView {
-                anchors.centerIn: parent
-                width: Math.min(parent.width - 2 * Theme.space4, Theme.stateViewWidth)
+            StateRoom {
+                anchors.fill: parent
                 visible: root.nothing
                 // A failed read is an error, with what went wrong under Details.
                 kind: !app.canUseFtp ? "offline" : captures.readError.length > 0 ? "error" : "empty"
@@ -173,6 +172,8 @@ Item {
                 // Room for the selection's edge on the tiles at the edge.
                 anchors.leftMargin: -Theme.space1
                 anchors.rightMargin: -Theme.space1
+                // The bar of what to do with the ones picked has the foot to itself.
+                anchors.bottomMargin: pickBar.visible ? pickBar.height + 2 * Theme.space4 : 0
                 visible: captures.captures.length > 0
                 clip: true
                 cellWidth: Theme.gameTile + 2 * Theme.space2 + Theme.gameTileGap
@@ -180,7 +181,6 @@ Item {
                 model: captures.captures
                 ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                 boundsBehavior: Flickable.StopAtBounds
-                bottomMargin: pickBar.visible ? pickBar.height + 2 * Theme.space4 : 0
 
                 delegate: Item {
                     id: cell
@@ -271,7 +271,7 @@ Item {
             }
 
             // ── what to do with the ones picked, on the library's pill
-            // floating over the tiles
+            // under the tiles
             ShelfTile.SelectionBar {
                 id: pickBar
                 visible: root.pickedPaths.length > 0 && captures.captures.length > 0
@@ -383,8 +383,18 @@ Item {
                     text: viewer.failed ? qsTr("The whole picture could not be fetched now: this is its small one.")
                                         : qsTr("A clip: copy it to this PC to play it.")
                 }
-                // The one before and after.
-                StyledToolButton {
+                // The one before and after, on a disc of their own: they lie on the picture.
+                component Arrow: StyledToolButton {
+                    Rectangle {
+                        z: -2
+                        anchors.fill: parent
+                        radius: height / 2
+                        color: Theme.surfaceOverlay
+                        border.width: Theme.hairline
+                        border.color: Theme.strokeControl
+                    }
+                }
+                Arrow {
                     anchors.left: parent.left
                     anchors.leftMargin: Theme.space2
                     anchors.verticalCenter: parent.verticalCenter
@@ -393,7 +403,7 @@ Item {
                     Accessible.name: qsTr("Previous")
                     onClicked: root.show(viewer.index - 1)
                 }
-                StyledToolButton {
+                Arrow {
                     anchors.right: parent.right
                     anchors.rightMargin: Theme.space2
                     anchors.verticalCenter: parent.verticalCenter

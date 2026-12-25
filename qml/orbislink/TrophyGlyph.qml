@@ -15,7 +15,6 @@ Canvas {
 
     width: size
     height: size
-    // Platinum's halo reaches past the cup.
     antialiasing: true
 
     readonly property var metal: {
@@ -46,8 +45,12 @@ Canvas {
         fill.addColorStop(1.0, m[2])
         ctx.globalAlpha = dim ? 0.45 : 1.0
         if (grade === "platinum" && !dim) {
-            ctx.shadowColor = "rgba(117, 207, 255, 0.55)"
-            ctx.shadowBlur = 6 * s
+            // Gone at the canvas's edge: a shadow is cut there and shows as a square.
+            var halo = ctx.createRadialGradient(12, 12, 0, 12, 12, 12)
+            halo.addColorStop(0, "rgba(117, 207, 255, 0.35)")
+            halo.addColorStop(1, "rgba(117, 207, 255, 0)")
+            ctx.fillStyle = halo
+            ctx.fillRect(0, 0, 24, 24)
         }
         // The handles.
         ctx.strokeStyle = fill
@@ -68,7 +71,6 @@ Canvas {
         ctx.quadraticCurveTo(5.8, 14.6, 5.6, 8.6)
         ctx.closePath()
         ctx.fill()
-        ctx.shadowBlur = 0
         // A fine dark edge, so a pale cup still reads on a light page.
         ctx.strokeStyle = m[2]
         ctx.lineWidth = 0.6

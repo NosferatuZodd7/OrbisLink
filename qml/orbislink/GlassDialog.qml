@@ -15,6 +15,10 @@
 // a slight scale under Motion Full, a fade under Reduced, at once under Off;
 // it closes at once.
 //
+// A body that can outgrow a low window goes in a GlassDialog.Body: the
+// dialog stays inside the window and the body scrolls between the header and
+// the footer, its scroll bar in the padding.
+//
 //   GlassDialog {
 //       title: qsTr("Delete on the console?")
 //       Text { … }   // or contentItem: …
@@ -44,7 +48,19 @@ Dialog {
     x: parent ? Math.round((parent.width - width) / 2) : 0
     y: parent ? Math.round((parent.height - height) / 2) : 0
     width: Math.min(sizeWidth, parent ? parent.width - 2 * Theme.space6 : sizeWidth)
-    modal: true
+    // Without a Body, no height of its own: Popup keeps it inside the window.
+    height: scrolls ? Math.min(implicitHeight, Theme.dialogMaxHeight, parent.height - 2 * Theme.space6) : undefined
+    readonly property bool scrolls: parent !== null && contentItem !== null && contentItem.scrolls === true
+    // Under another dialog it stops being modal until that one closes: Qt 6.4
+    // blocks the mouse wheel in a window opened over another modal one. The
+    // one on top keeps the clicks from the rest of the window.
+    modal: !covered
+    readonly property bool covered: Theme.openDialogs.indexOf(dialog) >= 0
+                                    && Theme.openDialogs[Theme.openDialogs.length - 1] !== dialog
+    function leaveStack() { Theme.openDialogs = Theme.openDialogs.filter((one) => one !== dialog) }
+    onAboutToShow: Theme.openDialogs = Theme.openDialogs.concat([dialog])
+    onClosed: leaveStack()
+    Component.onDestruction: leaveStack()
     padding: 0
     leftPadding: Theme.dialogPadding
     rightPadding: Theme.dialogPadding
@@ -70,6 +86,51 @@ Dialog {
     }
     // It closes at once: what was under it is what the person goes back to.
     exit: null
+
+    // A column of rows that scrolls when the window has no room for all of
+    // it. The view reaches into the padding by a focus ring, so none is cut;
+    // the bar is in the padding too, never over a field, and in sight while
+    // there is more than shows. (Main.qml brings what the keyboard reaches
+    // into view.)
+    component Body: Item {
+        id: bodyItem
+        default property alias content: column.data
+        property alias spacing: column.spacing
+        property alias contentY: flick.contentY
+        readonly property bool scrolls: true
+        readonly property int reach: Theme.focusWidth + Theme.focusGap
+        implicitWidth: column.implicitWidth
+        implicitHeight: column.implicitHeight
+
+        Flickable {
+            id: flick
+            readonly property bool more: column.implicitHeight > bodyItem.height + 0.5
+            anchors.fill: parent
+            anchors.margins: -bodyItem.reach
+            // Scrolling, down to the footer's line.
+            anchors.bottomMargin: more ? -Theme.dialogPadding : -bodyItem.reach
+            contentWidth: width
+            contentHeight: column.implicitHeight + bodyItem.reach - anchors.bottomMargin
+            interactive: more
+            clip: more
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {
+                parent: bodyItem
+                x: bodyItem.width + Math.round((Theme.dialogPadding - width) / 2)
+                height: bodyItem.height
+                // Off, not AsNeeded, which would fade it out each time the dialog opens.
+                policy: flick.more ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+            }
+            ColumnLayout {
+                id: column
+                x: bodyItem.reach
+                y: bodyItem.reach
+                width: bodyItem.width
+                // In a dialog of a fixed height, a list in it takes what is left.
+                height: Math.max(implicitHeight, bodyItem.height)
+            }
+        }
+    }
 
     // The footer of every dialog. Children are the buttons on the right, in
     // reading order (Cancel, then the primary); `leading` holds a tertiary

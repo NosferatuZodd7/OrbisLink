@@ -117,11 +117,19 @@ FocusScope {
     function move(step) {
         if (level === "game") {
             trophyIndex = Math.max(0, Math.min(shown.length - 1, trophyIndex + step))
-            list.positionViewAtIndex(trophyIndex, ListView.Contain)
+            reveal(list, trophyIndex)
         } else {
             gameIndex = Math.max(0, Math.min(games.length - 1, gameIndex + step))
-            gamesList.positionViewAtIndex(gameIndex, ListView.Contain)
+            reveal(gamesList, gameIndex)
         }
+    }
+
+    // The first with the room over it, for its light.
+    function reveal(view, index) {
+        if (index === 0)
+            view.positionViewAtBeginning()
+        else
+            view.positionViewAtIndex(index, ListView.Contain)
     }
 
     onSortChanged: trophyIndex = 0
@@ -259,14 +267,13 @@ FocusScope {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 8
-                Text {
+                ElideText {
                     Layout.fillWidth: true
                     text: summary.g.title || ""
-                    color: Theme.textPrimary
-                    font.family: Theme.fontDisplay
-                    font.pixelSize: summary.row ? Theme.typeCardTitle.pixelSize : Theme.typeHeading.pixelSize
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
+                    font: summary.row ? Theme.typeCardTitle : Theme.typeHeading
+                    // Over two lines before it is cut.
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
                 }
                 Row {
                     spacing: 8
@@ -416,16 +423,13 @@ FocusScope {
                 implicitHeight: childrenRect.height
             }
         }
-        Row {
+        ActionFlow {
             parent: root.framed ? headerSlot : overlaySlot
-            spacing: 8
+            maximumWidth: root.width - 2 * Theme.space6
             // The console whose trophies are read: another one is a click away.
-            ConsoleSwitch {
-                anchors.verticalCenter: parent.verticalCenter
-            }
+            ConsoleSwitch { }
             // Back to the list of games, from one game.
             StyledButton {
-                anchors.verticalCenter: parent.verticalCenter
                 visible: root.level === "game"
                 iconName: "chevron-left"
                 text: qsTr("All games")
@@ -434,7 +438,6 @@ FocusScope {
             // Whose trophies: another user of the console is a click away.
             StyledButton {
                 id: userChip
-                anchors.verticalCenter: parent.verticalCenter
                 iconName: "user"
                 visible: trophies.users.length > 0
                 opensMenu: trophies.users.length > 1
@@ -445,10 +448,9 @@ FocusScope {
                 ToolTip.delay: Theme.tooltipDelay
                 ToolTip.text: trophies.users.length > 1 ? qsTr("The user whose trophies are shown: click for another")
                                                        : qsTr("The user whose trophies are shown")
-                onClicked: if (trophies.users.length > 1) userMenu.popup(userChip, 0, userChip.height + 4)
+                onClicked: if (trophies.users.length > 1) userMenu.openFrom(userChip)
             }
             StyledButton {
-                anchors.verticalCenter: parent.verticalCenter
                 iconName: "sliders"
                 text: qsTr("Compare Trophies")
                 enabled: root.level === "game" || root.games.length > 0
@@ -462,14 +464,12 @@ FocusScope {
             // The rest: what is shown, copies, the folder, reading again.
             StyledToolButton {
                 id: optionsButton
-                anchors.verticalCenter: parent.verticalCenter
                 iconName: "menu"
                 ToolTip.visible: hovered
                 ToolTip.delay: Theme.tooltipDelay
                 ToolTip.text: qsTr("Options")
                 Accessible.name: ToolTip.text
-                onClicked: optionsMenu.popup(optionsButton, optionsButton.width - optionsMenu.implicitWidth,
-                                             optionsButton.height + 4)
+                onClicked: optionsMenu.openFrom(optionsButton)
             }
         }
 
@@ -481,23 +481,30 @@ FocusScope {
             ListView {
                 id: gamesList
                 anchors.fill: parent
+                // The rows on the page's edges; round them, in the page's
+                // margins, room for the light of the one picked and the bar.
+                anchors.topMargin: -Theme.space2
+                anchors.leftMargin: -Theme.space2
+                anchors.rightMargin: -Theme.space4
                 clip: true
                 spacing: 6
-                // Room for the light around the one picked.
-                topMargin: 8
+                header: Item { height: Theme.space2 }
                 bottomMargin: 8
-                leftMargin: 8
+                leftMargin: Theme.space2
+                rightMargin: Theme.space4
                 model: root.games
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                 delegate: GameSummary {
                     required property var modelData
                     required property int index
-                    width: gamesList.width - 24
+                    width: gamesList.width - gamesList.leftMargin - gamesList.rightMargin
                     g: modelData
                     row: true
                     lit: index === root.gameIndex
                     MouseArea {
+                        // Under the title, for its tooltip.
+                        z: -1
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
@@ -550,141 +557,137 @@ FocusScope {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 18
-            ListView {
-                id: list
+            Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                clip: true
-                spacing: 4
-                topMargin: 8
-                bottomMargin: 28
-                leftMargin: 8
-                model: root.shown
-                boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                delegate: Plate {
-                    id: trow
-                    required property var modelData
-                    required property int index
-                    readonly property bool picked: index === root.trophyIndex
-                    width: list.width - 24
-                    height: 96
-                    radius: Theme.radiusRow + 2
-                    hoverable: true
-                    color: picked ? root.pickedFill : Qt.rgba(1, 1, 1, Theme.light ? 0.5 : 0.06)
-                    border.color: picked ? root.pickedEdge : Theme.light ? Theme.strokeSubtle : Theme.strokeSubtle
-                    border.width: picked ? 1.5 : 1
-                    PickedGlow {
-                        on: trow.picked
-                        radius: trow.radius
-                    }
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: 8
-                        anchors.rightMargin: 20
-                        spacing: 18
-                        // Its own picture, or its cup.
-                        Rectangle {
-                            Layout.preferredWidth: 96
-                            Layout.fillHeight: true
-                            radius: Theme.radiusRow - 2
-                            color: Theme.light ? Theme.surfaceSunken : Qt.rgba(0, 0, 0, 0.25)
-                            clip: true
-                            Image {
-                                anchors.fill: parent
-                                source: root.concealed(trow.modelData) ? "" : root.artOf(trow.modelData)
-                                fillMode: Image.PreserveAspectCrop
-                                asynchronous: true
-                                visible: status === Image.Ready
+                ListView {
+                    id: list
+                    // As the list of games.
+                    anchors.fill: parent
+                    anchors.topMargin: -Theme.space2
+                    anchors.leftMargin: -Theme.space2
+                    anchors.rightMargin: -Theme.space4
+                    clip: true
+                    spacing: 4
+                    header: Item { height: Theme.space2 }
+                    bottomMargin: 8
+                    leftMargin: Theme.space2
+                    rightMargin: Theme.space4
+                    model: root.shown
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    delegate: Plate {
+                        id: trow
+                        required property var modelData
+                        required property int index
+                        readonly property bool picked: index === root.trophyIndex
+                        width: list.width - list.leftMargin - list.rightMargin
+                        height: 96
+                        radius: Theme.radiusRow + 2
+                        hoverable: true
+                        color: picked ? root.pickedFill : Qt.rgba(1, 1, 1, Theme.light ? 0.5 : 0.06)
+                        border.color: picked ? root.pickedEdge : Theme.light ? Theme.strokeSubtle : Theme.strokeSubtle
+                        border.width: picked ? 1.5 : 1
+                        PickedGlow {
+                            on: trow.picked
+                            radius: trow.radius
+                        }
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            anchors.rightMargin: 20
+                            spacing: 18
+                            // Its own picture, or its cup.
+                            Rectangle {
+                                Layout.preferredWidth: 96
+                                Layout.fillHeight: true
+                                radius: Theme.radiusRow - 2
+                                color: Theme.light ? Theme.surfaceSunken : Qt.rgba(0, 0, 0, 0.25)
+                                clip: true
+                                Image {
+                                    anchors.fill: parent
+                                    source: root.concealed(trow.modelData) ? "" : root.artOf(trow.modelData)
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    visible: status === Image.Ready
+                                }
+                                TrophyGlyph {
+                                    anchors.centerIn: parent
+                                    visible: root.artOf(trow.modelData).length === 0 || root.concealed(trow.modelData)
+                                    grade: trow.modelData.grade
+                                    dim: !trow.modelData.unlocked
+                                    size: 42
+                                }
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 3
+                                ElideText {
+                                    Layout.fillWidth: true
+                                    text: root.concealed(trow.modelData) ? qsTr("Hidden trophy") : trow.modelData.title
+                                    font: Theme.typeCardTitle
+                                }
+                                ElideText {
+                                    Layout.fillWidth: true
+                                    text: root.concealed(trow.modelData) ? qsTr("Shown once it is earned.")
+                                                                         : trow.modelData.description
+                                    color: Theme.textSecondary
+                                    wrapMode: Text.WordWrap
+                                    maximumLineCount: 2
+                                }
+                                Row {
+                                    visible: trow.modelData.rarity >= 0
+                                    spacing: 6
+                                    Icon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        name: "triangle"
+                                        size: 12
+                                        color: Theme.textSecondary
+                                    }
+                                    Text {
+                                        text: root.rarityName(trow.modelData.rarity) + "  "
+                                              + Number(trow.modelData.rarity).toFixed(1) + "%"
+                                        color: Theme.textSecondary
+                                        font.pixelSize: Theme.typeCaption.pixelSize
+                                    }
+                                }
+                            }
+                            Text {
+                                text: trow.modelData.unlocked ? trow.modelData.day + "  " + (trow.modelData.time || "")
+                                                              : qsTr("Not earned")
+                                color: Theme.textSecondary
+                                font.pixelSize: Theme.typeBody.pixelSize
+                            }
+                            Rectangle {
+                                Layout.fillHeight: true
+                                Layout.topMargin: 16
+                                Layout.bottomMargin: 16
+                                width: 1
+                                color: Theme.divider
                             }
                             TrophyGlyph {
-                                anchors.centerIn: parent
-                                visible: root.artOf(trow.modelData).length === 0 || root.concealed(trow.modelData)
                                 grade: trow.modelData.grade
                                 dim: !trow.modelData.unlocked
                                 size: 42
                             }
                         }
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 3
-                            Text {
-                                Layout.fillWidth: true
-                                text: root.concealed(trow.modelData) ? qsTr("Hidden trophy") : trow.modelData.title
-                                color: Theme.textPrimary
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: Theme.typeCardTitle.pixelSize
-                                font.weight: Font.DemiBold
-                                elide: Text.ElideRight
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                text: root.concealed(trow.modelData) ? qsTr("Shown once it is earned.")
-                                                                     : trow.modelData.description
-                                color: Theme.textSecondary
-                                font.pixelSize: Theme.typeBody.pixelSize
-                                elide: Text.ElideRight
-                            }
-                            Row {
-                                visible: trow.modelData.rarity >= 0
-                                spacing: 6
-                                Icon {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    name: "triangle"
-                                    size: 12
-                                    color: Theme.textSecondary
-                                }
-                                Text {
-                                    text: root.rarityName(trow.modelData.rarity) + "  "
-                                          + Number(trow.modelData.rarity).toFixed(1) + "%"
-                                    color: Theme.textSecondary
-                                    font.pixelSize: Theme.typeCaption.pixelSize
-                                }
-                            }
-                        }
-                        Text {
-                            text: trow.modelData.unlocked ? trow.modelData.day + "  " + (trow.modelData.time || "")
-                                                          : qsTr("Not earned")
-                            color: Theme.textSecondary
-                            font.pixelSize: Theme.typeBody.pixelSize
-                        }
-                        Rectangle {
-                            Layout.fillHeight: true
-                            Layout.topMargin: 16
-                            Layout.bottomMargin: 16
-                            width: 1
-                            color: Theme.divider
-                        }
-                        TrophyGlyph {
-                            grade: trow.modelData.grade
-                            dim: !trow.modelData.unlocked
-                            size: 42
+                        MouseArea {
+                            // Under the words, for their tooltips.
+                            z: -1
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: { root.forceActiveFocus(); root.trophyIndex = trow.index }
+                            onDoubleClicked: bigDialog.open()
                         }
                     }
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: { root.forceActiveFocus(); root.trophyIndex = trow.index }
-                        onDoubleClicked: bigDialog.open()
+                    Text {
+                        anchors.centerIn: parent
+                        visible: root.shown.length === 0
+                        text: root.filter === "earned" ? qsTr("No trophy earned in this game yet.")
+                                                       : qsTr("Every trophy of this game is earned.")
+                        color: Theme.textSecondary
+                        font.pixelSize: Theme.typeBody.pixelSize
                     }
-                }
-                // More below.
-                Icon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 2
-                    visible: list.contentHeight > list.height && !list.atYEnd
-                    name: "chevron-down"
-                    size: 20
-                    color: Theme.textSecondary
-                }
-                Text {
-                    anchors.centerIn: parent
-                    visible: root.shown.length === 0
-                    text: root.filter === "earned" ? qsTr("No trophy earned in this game yet.")
-                                                   : qsTr("Every trophy of this game is earned.")
-                    color: Theme.textSecondary
-                    font.pixelSize: Theme.typeBody.pixelSize
                 }
             }
 
@@ -692,10 +695,9 @@ FocusScope {
             Plate {
                 id: detailPlate
                 visible: root.sideDetails
-                Layout.preferredWidth: Math.min(380, root.width * 0.34)
-                Layout.preferredHeight: Math.min(detailColumn.implicitHeight + 28, parent.height - 8)
+                Layout.preferredWidth: Math.round(Math.min(380, root.width * 0.34))
+                Layout.preferredHeight: Math.min(detailColumn.implicitHeight + 28, parent.height)
                 Layout.alignment: Qt.AlignTop
-                Layout.topMargin: 8
                 clip: true
                 Flickable {
                     anchors.fill: parent
@@ -800,10 +802,8 @@ FocusScope {
     }
 
     // ── Menus and windows
-    Menu {
+    StyledMenu {
         id: userMenu
-        topPadding: 8
-        bottomPadding: 8
         background: ShelfTile.MenuGlass { implicitWidth: 240 }
         Repeater {
             model: trophies.users
@@ -816,10 +816,8 @@ FocusScope {
             }
         }
     }
-    Menu {
+    StyledMenu {
         id: optionsMenu
-        topPadding: 8
-        bottomPadding: 8
         background: ShelfTile.MenuGlass { implicitWidth: 280 }
         // In the list: every game, or the ones copied here.
         StyledMenuItem {
@@ -876,21 +874,11 @@ FocusScope {
         }
     }
 
-    Dialog {
+    GlassDialog {
         id: bigDialog
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(parent.width - 48, 520)
-        modal: true
-        padding: 0
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: Plate { level: "dialog" }
-        header: DialogHeader {
-            eyebrow: root.game.title || ""
-            title: !root.current ? "" : root.concealed(root.current) ? qsTr("Hidden trophy") : root.current.title
-            dialog: bigDialog
-        }
-        contentItem: ColumnLayout {
+        eyebrow: root.game.title || ""
+        title: !root.current ? "" : root.concealed(root.current) ? qsTr("Hidden trophy") : root.current.title
+        contentItem: GlassDialog.Body {
             spacing: 10
             TrophyArt {
                 Layout.alignment: Qt.AlignHCenter
@@ -900,9 +888,6 @@ FocusScope {
             }
             Text {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogPadding
-                Layout.rightMargin: Theme.dialogPadding
-                Layout.bottomMargin: Theme.dialogPadding
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
@@ -915,30 +900,19 @@ FocusScope {
     }
 
     // The same game, every user of the console who has it.
-    Dialog {
+    GlassDialog {
         id: compareDialog
         readonly property var rows: opened ? trophies.compareOf(root.game.npId || "") : []
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(parent.width - 48, 820)
+        size: "large"
         // Short when there is nobody to compare with.
-        height: rows.length > 1 ? Math.min(parent.height - 48, 640) : implicitHeight
-        modal: true
-        padding: 0
-        Overlay.modal: Rectangle { color: Theme.scrim }
-        background: Plate { level: "dialog" }
-        header: DialogHeader {
-            eyebrow: qsTr("Compare Trophies")
-            title: root.game.title || ""
-            dialog: compareDialog
-        }
-        contentItem: ColumnLayout {
+        height: Math.min(rows.length > 1 ? 640 : implicitHeight, parent.height - 2 * Theme.space6)
+        eyebrow: qsTr("Compare Trophies")
+        title: root.game.title || ""
+        contentItem: GlassDialog.Body {
             spacing: 10
             Text {
                 visible: compareDialog.rows.length < 2
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogPadding
-                Layout.rightMargin: Theme.dialogPadding
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
                 font.pixelSize: Theme.typeBody.pixelSize
@@ -951,8 +925,6 @@ FocusScope {
                     id: urow
                     required property var modelData
                     Layout.fillWidth: true
-                    Layout.leftMargin: Theme.dialogPadding
-                    Layout.rightMargin: Theme.dialogPadding
                     implicitHeight: 60
                     radius: Theme.radiusRow
                     color: modelData.user === trophies.user ? root.pickedFill
@@ -974,12 +946,9 @@ FocusScope {
                                 font.weight: Font.DemiBold
                             }
                         }
-                        Text {
+                        ElideText {
                             Layout.preferredWidth: 150
                             text: urow.modelData.name
-                            color: Theme.textPrimary
-                            font.pixelSize: 15
-                            elide: Text.ElideRight
                         }
                         Rectangle {
                             Layout.fillWidth: true
@@ -993,7 +962,10 @@ FocusScope {
                                 color: Theme.textPrimary
                             }
                         }
+                        // As wide on every row, so the users' columns line up.
                         Text {
+                            Layout.preferredWidth: 42
+                            horizontalAlignment: Text.AlignRight
                             text: urow.modelData.progress + "%"
                             color: Theme.textPrimary
                             font.pixelSize: 15
@@ -1010,6 +982,7 @@ FocusScope {
                                 }
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
+                                    width: 24
                                     text: urow.modelData[parent.modelData] || 0
                                     color: Theme.textSecondary
                                     font.pixelSize: 13
@@ -1019,30 +992,31 @@ FocusScope {
                     }
                 }
             }
-            // The names over the columns below.
-            RowLayout {
+            // The names over the columns below. No layout: shown after the dialog
+            // opens, one kept them all in the same place (Qt 6.4).
+            Item {
                 visible: compareDialog.rows.length > 1
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dialogPadding
-                Layout.rightMargin: Theme.dialogPadding + 12
                 Layout.topMargin: 6
-                spacing: 12
+                implicitHeight: Theme.lineCaption
                 Text {
-                    Layout.fillWidth: true
                     text: qsTr("Trophy")
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.typeCaption.pixelSize
+                    font: Theme.typeCaption
                 }
-                Repeater {
-                    model: compareDialog.rows
-                    delegate: Text {
-                        required property var modelData
-                        Layout.preferredWidth: 92
-                        horizontalAlignment: Text.AlignHCenter
-                        text: modelData.name
-                        color: Theme.textSecondary
-                        font.pixelSize: Theme.typeCaption.pixelSize
-                        elide: Text.ElideRight
+                Row {
+                    x: parent.width - width - 12
+                    spacing: 12
+                    Repeater {
+                        model: compareDialog.rows
+                        delegate: ElideText {
+                            required property var modelData
+                            width: 92
+                            horizontalAlignment: Text.AlignHCenter
+                            text: modelData.name
+                            color: Theme.textSecondary
+                            font: Theme.typeCaption
+                        }
                     }
                 }
             }
@@ -1050,9 +1024,8 @@ FocusScope {
             ListView {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.leftMargin: Theme.dialogPadding
-                Layout.rightMargin: Theme.dialogPadding
-                Layout.bottomMargin: 12
+                // Five rows at least: in a low window the rest scrolls with them.
+                Layout.preferredHeight: 5 * Theme.controlHeight
                 clip: true
                 visible: compareDialog.rows.length > 1
                 model: root.allTrophies
@@ -1067,12 +1040,9 @@ FocusScope {
                         grade: crow.modelData.grade
                         size: 20
                     }
-                    Text {
+                    ElideText {
                         Layout.fillWidth: true
                         text: root.concealed(crow.modelData) ? qsTr("Hidden trophy") : crow.modelData.title
-                        color: Theme.textPrimary
-                        font.pixelSize: Theme.typeBody.pixelSize
-                        elide: Text.ElideRight
                     }
                     Repeater {
                         model: compareDialog.rows
@@ -1089,10 +1059,6 @@ FocusScope {
                         }
                     }
                 }
-            }
-            Item {
-                visible: compareDialog.rows.length < 2
-                implicitHeight: 14
             }
         }
     }
