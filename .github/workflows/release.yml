@@ -696,28 +696,37 @@ jobs:
             *Try again*. A copy over FTP could go to the other console when you
             changed it at the wrong moment. Before writing, the app checks which
             console answers at that address, and waits when it is another one.
-            What the queue shows does not change yet. Opening the app twice
-            brings the window already open to the front. Closing it with a
-            console that stopped answering takes 10 seconds at most.
+            You can now change console with jobs waiting or paused, one pause
+            holds every console's queue, and a job of another console says
+            whose it is. Cancelling no longer waits for a console that says
+            nothing. Opening the app twice brings the window already open to
+            the front. Closing it with a console that stopped answering takes
+            10 seconds at most.
             *(pt) Uma fila para cada consola: cada trabalho fica com a consola
             para que foi pedido, ao mudar de consola, ao fechar e abrir a app e
             em «Tentar outra vez». Uma cópia por FTP podia ir parar à outra, se
             mudasses de consola no momento errado. Antes de escrever, a app
             confirma que consola responde naquele endereço, e espera se for
-            outra. O que a fila mostra ainda não muda. Abrir a app duas vezes
-            traz para a frente a janela que já está aberta. Fechá-la com uma
-            consola que deixou de responder leva 10 segundos, no máximo.*
+            outra. Já podes mudar de consola com trabalhos à espera ou em
+            pausa, uma só pausa vale para todas as filas, e o trabalho de
+            outra consola diz de quem é. Cancelar já não espera por uma
+            consola calada. Abrir a app duas vezes traz para a frente a janela
+            que já está aberta. Fechá-la com uma consola que deixou de
+            responder leva 10 segundos, no máximo.*
 
             **Fixed in this build:** names of files, games and consoles are
             shown as they are, also with signs such as `<b>`. *Payloads* no
             longer shows folders as missing when the console stops answering
-            halfway. A transfer that failed no longer says 100%.
+            halfway. A transfer that failed no longer says 100%. A console
+            with no room left is said so within seconds, instead of being
+            tried up to 50 times.
             Tried with simulated consoles, not yet on a real one.
             *(pt) Os nomes de ficheiros, jogos e consolas aparecem tal como
             são, também com sinais como `<b>`. «Payloads» já não mostra pastas
             em falta quando a consola deixa de responder a meio. Uma
-            transferência que falhou já não diz 100%. Experimentado com
-            consolas simuladas, ainda não numa real.*
+            transferência que falhou já não diz 100%. Uma consola sem espaço
+            é avisada em segundos, em vez de tentada até 50 vezes.
+            Experimentado com consolas simuladas, ainda não numa real.*
 
             **Fixed in this build, two devices on one console:** what this
             PC sends goes first to a folder of its own on the console, so a
