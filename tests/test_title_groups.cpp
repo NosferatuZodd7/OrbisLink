@@ -94,7 +94,7 @@ ORBISLINK_TEST(every_case_of_the_table)
 			orbislink_test::failCheck(row[0].c_str(), __FILE__, __LINE__, "got: " + got + "\n        expected: " + row[3]);
 		++cases;
 	}
-	CHECK(cases >= 29);
+	CHECK(cases >= 43);
 }
 
 ORBISLINK_TEST(installs_in_the_order_that_works)

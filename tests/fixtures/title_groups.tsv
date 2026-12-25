@@ -33,3 +33,17 @@ the_console_was_not_read	g1|game|CUSA00001|1.00||40|Jogo ; u1|update|CUSA00001|1
 not_read_and_no_game_here	u1|update|CUSA00001|1.08||2|Jogo ; d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	?	CUSA00001 Jogo unknown: update u1+ dlc d1+
 the_first_named_copy_names_it	u1|update|CUSA00001|1.02||2|Outro ; g1|game|CUSA00001|1.00||40| ; g2|game|CUSA00001|1.01||41|Jogo	-	CUSA00001 Jogo ready: game g2+ g1 update u1+
 a_repeated_copy_names_it_too	u1|update|CUSA00001|1.02||2|Outro ; g1|game|CUSA00001|1.00||40| ; g2|game|CUSA00001|1.00||40|Jogo ; g3|game|CUSA00001|1.01||41|Terceiro	-	CUSA00001 Jogo ready: game g3+ g1 update u1+
+a_game_whose_folder_did_not_open	g1|game|PPSA00001|1.00||40|Jogo ; d1|dlc|PPSA00001|1.00|EXTRA2|1|Trajes	PPSA00001|1.00|Jogo|addon:EXTRA1	PPSA00001 Jogo ready: game g1! dlc d1+ -EXTRA1!
+a_dlc_of_a_game_whose_folder_did_not_open	d1|dlc|PPSA00001|1.00|EXTRA2|1|Trajes	PPSA00001|1.00|Jogo|addon:EXTRA1	PPSA00001 Jogo ready: dlc d1+ -EXTRA1!
+an_update_there_and_no_game_file	g1|game|CUSA00001|1.00||40|Jogo ; u1|update|CUSA00001|1.05||2|Jogo	CUSA00001|1.08|Jogo|patch:5	CUSA00001 Jogo complete: game g1! update -1.08! u1
+one_the_console_starts_by_itself_is_here_too	g1|game|PPSA00001|1.00||40|Jogo	PPSA00001|1.00|Jogo|	PPSA00001 Jogo complete: game g1!
+versions_written_otherwise	u1|update|CUSA00001|01.08||2|Jogo ; u2|update|CUSA00001|1.08||2|Jogo	CUSA00001|1.8|Jogo|app:40,patch:5	CUSA00001 Jogo complete: game -! update u1!
+an_update_in_two_sizes	u1|update|CUSA00001|1.08||2|Jogo ; u2|update|CUSA00001|1.08||3|Jogo	CUSA00001|1.08|Jogo|app:40,patch:2	CUSA00001 Jogo complete: game -! update u1! u2!
+a_version_of_three_parts	u1|update|PPSA00001|01.000.001||2|Jogo	PPSA00001|01.000|Jogo|app:40	PPSA00001 Jogo ready: game -! update u1+
+the_console_does_not_say_its_version	u1|update|CUSA00001|1.08||2|Jogo	CUSA00001||Jogo|app:40,patch:2	CUSA00001 Jogo complete: game -! update u1!
+a_newer_copy_than_the_console	g1|game|CUSA00001|1.08||42|Jogo ; u1|update|CUSA00001|1.05||2|Jogo	CUSA00001|1.00|Jogo|app:40	CUSA00001 Jogo ready: game g1! update u1+
+dlc_without_a_label	d1|dlc|CUSA00001|1.00||1|Montanhas ; d2|dlc|CUSA00001|1.00||2|Trajes ; d3|dlc|CUSA00001|1.00||1|Montanhas	CUSA00001|1.00|Jogo|app:40	CUSA00001 Jogo ready: game -! dlc d1+ d2+
+a_dlc_label_in_small_letters	d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas ; d2|dlc|CUSA00001|1.00|extra1|1|Montanhas	CUSA00001|1.00|Jogo|app:40	CUSA00001 Jogo ready: game -! dlc d1+
+no_title_id_is_alone	g1|game||1.00||40|Jogo ; u1|update||1.08||2|Jogo	-	- Jogo ready: game g1+ / - Jogo ready: game u1+
+the_console_has_no_name_for_it	d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	CUSA00001|1.00||app:40	CUSA00001 CUSA00001 ready: game -! dlc d1+
+two_dlc_of_one_size_and_no_label	d1|dlc|CUSA00001|1.00||1|Montanhas ; d2|dlc|CUSA00001|1.00||1|Trajes	CUSA00001|1.00|Jogo|app:40	CUSA00001 Jogo ready: game -! dlc d1+ d2+
