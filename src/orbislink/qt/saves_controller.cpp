@@ -739,6 +739,12 @@ void SavesController::run(const QString &what, Job job, bool quiet)
 			}
 			status_.clear();
 			progress_ = 0.0;
+			// Before the page hears that this ended: what waits there for the account goes after the reading.
+			if(readWaits_)
+			{
+				readWaits_ = false;
+				refresh();
+			}
 			emit busyChanged();
 			emit savesChanged();
 			if(!message.isEmpty())
@@ -1400,6 +1406,7 @@ void SavesController::linkAccount(const QString &user, const QString &accountId)
 			s.saveAccountLinks[user.toStdString()] = accountId.toStdString();
 	});
 	// The names and PSIDs on the page come from the link.
+	readWaits_ = busy_;
 	refresh();
 }
 
@@ -1429,6 +1436,7 @@ void SavesController::linkPsid(const QString &user, const QString &psidFolder)
 	for(const QVariant &entry : users_)
 		if(entry.toMap().value(QStringLiteral("user")).toString() == user)
 		{
+			readWaits_ = busy_;
 			refresh();
 			break;
 		}
