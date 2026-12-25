@@ -834,7 +834,7 @@
 		pause: [[245, 184, 61], (g) => { g.lineWidth = 0.24; g.moveTo(0.27, 0.16); g.lineTo(0.27, 0.84); g.moveTo(0.73, 0.16); g.lineTo(0.73, 0.84); }],
 		resume: [[74, 219, 160], (g) => { g.lineWidth = 0.14; g.moveTo(0.24, 0.13); g.lineTo(0.88, 0.5); g.lineTo(0.24, 0.87); g.closePath(); g.fill(); }],
 		cancel: [[255, 96, 114], (g) => { g.lineWidth = 0.21; g.moveTo(0.16, 0.16); g.lineTo(0.84, 0.84); g.moveTo(0.84, 0.16); g.lineTo(0.16, 0.84); }],
-		retry: [[90, 215, 255], (g) => { g.lineWidth = 0.09; for (const x of [-0.04, 0.5]) { g.moveTo(x + 0.5, 0.14); g.lineTo(x, 0.5); g.lineTo(x + 0.5, 0.86); g.closePath(); } g.fill(); }], // a tape goes back to the start; a round arrow this small looks like a snake
+		retry: [[90, 215, 255], (g) => { g.lineWidth = 0.13; g.arc(0.47, 0.55, 0.36, 0.35, 5.0); g.stroke(); g.beginPath(); g.lineWidth = 0.05; g.moveTo(0.53, -0.02); g.lineTo(0.94, 0.27); g.lineTo(0.5, 0.45); g.closePath(); g.fill(); }],
 	};
 	const PITCH = 2.75, shapes = new Map(), chance = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
 	// How much of each dot the sign covers, 0 to 1.
