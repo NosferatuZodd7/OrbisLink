@@ -35,7 +35,7 @@ def main() -> int:
             # Each with its own temporary folder, as one opened from a terminal may have: only the settings say which app it is.
             temporary = os.path.join(home, f"tmp{len(opened)}")
             os.makedirs(temporary, exist_ok=True)
-            environment = child_env() | ({"APPDATA": config} if os.name == "nt" else
+            environment = child_env() | ({"APPDATA": config, "QT_FORCE_STDERR_LOGGING": "1"} if os.name == "nt" else
                                          {"QT_QPA_PLATFORM": "offscreen", "HOME": os.path.join(home, who),
                                           "XDG_CONFIG_HOME": config, "TMPDIR": temporary})
             with open(os.path.join(home, f"{len(opened)}.log"), "wb") as log:
@@ -53,7 +53,7 @@ def main() -> int:
                         return
                 time.sleep(0.1)
             with open(path, encoding="utf-8", errors="replace") as log:
-                raise AssertionError(f"'{text}' was not said in {seconds:.0f} s:\n{log.read()[-2000:]}")
+                raise AssertionError(f"'{text}' was not said in {seconds:.0f} s (ended: {process.poll()}):\n{log.read()[-2000:]}")
 
         ready = "Services: periodic check"
         try:
@@ -87,9 +87,12 @@ def main() -> int:
             if os.name == "nt":  # no signals there to close one gently or to stop it
                 return 0
 
-            # Closing: it answers nobody, and the next one waits for it.
+            # Closing: it answers nobody, and the next one waits for it. Also when it is so busy that it hears of both at once.
+            alive[0].send_signal(signal.SIGSTOP)
             alive[0].send_signal(signal.SIGTERM)
             after = launch()
+            time.sleep(2)
+            alive[0].send_signal(signal.SIGCONT)
             said(after, ready)
             assert alive[0].wait(20) == 0
             print("[ok]   opened again while the one before closes: it opens", flush=True)

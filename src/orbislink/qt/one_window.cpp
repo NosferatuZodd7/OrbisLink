@@ -7,6 +7,7 @@
 #include <QFile>
 #include <QLocalSocket>
 #include <QThread>
+#include <QTimer>
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -92,9 +93,14 @@ OneWindow::Start OneWindow::start(const QString &folder, int patienceMs)
 				while(QLocalSocket *const other = server_.nextPendingConnection())
 				{
 					connect(other, &QLocalSocket::disconnected, other, &QObject::deleteLater);
-					emit asked();
-					other->write("shown\n");
-					other->flush();
+					// In a moment: told to close at the same time, it is closing by then, and the other one opens.
+					QTimer::singleShot(100, other, [this, other]() {
+						if(!server_.isListening())
+							return;
+						emit asked();
+						other->write("shown\n");
+						other->flush();
+					});
 				}
 			});
 			if(!server_.listen(name))
