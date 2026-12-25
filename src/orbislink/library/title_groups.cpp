@@ -14,11 +14,13 @@ namespace {
 
 bool newer(const GroupPart &a, const GroupPart &b) { return compareVersions(a.version, b.version) > 0; }
 
-// The same thing in another file: a DLC by its label, the rest by version and size.
+// The same thing in another file: a DLC by its label, or by its name too where
+// it has none; the rest by version and size.
 bool same(const GroupPart &a, const GroupPart &b, bool dlc)
 {
 	return dlc && !a.label.empty() ? toLower(a.label) == toLower(b.label)
-								   : a.label == b.label && a.size == b.size && compareVersions(a.version, b.version) == 0;
+								   : a.label == b.label && a.size == b.size && compareVersions(a.version, b.version) == 0
+			&& (!dlc || a.title == b.title);
 }
 
 void add(std::vector<GroupPart> *parts, const GroupPart &part, bool dlc)
@@ -57,8 +59,11 @@ void mark(TitleGroup *group, const InstalledTitle &title)
 		part.installed = true;
 		parts.push_back(part);
 	}
-	// One the console starts by itself has no package to list, and is there all the same.
-	group->installed = group->installed || title.parts.empty();
+	// What the console lists is there, also when none of its files says "app": one it
+	// starts by itself, or whose folder did not open.
+	group->installed = true;
+	for(GroupPart &part : group->games)
+		part.installed = true;
 }
 
 void choose(TitleGroup *group, const std::string &installedVersion, bool known)

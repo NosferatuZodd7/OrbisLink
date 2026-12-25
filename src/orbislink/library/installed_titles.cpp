@@ -228,7 +228,7 @@ int compareVersions(const std::string &a, const std::string &b)
 	size_t i = 0, j = 0;
 	while(i < a.size() || j < b.size())
 	{
-		long x = 0, y = 0;
+		int64_t x = 0, y = 0; // a long has 32 bits on Windows
 		while(i < a.size() && a[i] != '.')
 		{
 			if(a[i] >= '0' && a[i] <= '9')
