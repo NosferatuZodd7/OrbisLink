@@ -914,6 +914,41 @@ jobs:
             do nexHEN já não é retirada de lá. Ainda não experimentado numa
             consola.*
 
+            **Fixed in this build, the right game on the right console:**
+            - Uninstalling and deleting touch only what the question names, on
+              the console it was asked about. What was read from one console
+              (games, saves, payloads, the store's apps) is never shown as
+              another's.
+            - Store: a package goes only to the console it was asked for. With
+              another one in use by then it stays on the PC, and the app says
+              where. The installed version leaves the console only once the new
+              one is going there, and a cancelled job says so.
+            - Saves: an account chosen while others are being copied is read as
+              soon as that ends, and its save is copied too.
+            - The window keeps answering while the app downloads its update.
+              Coming from v1.4.5-dev.178 or older it still stops, one last time.
+            - Phone page: a folder chosen in Settings with Remote Play open is
+              read at once.
+            - Notices show over an open window, not behind it, and *Reconnect
+              NOVA* shows each step and how it ended.
+            Tried with simulated consoles, not yet with a real one.
+            *(pt) Corrigido nesta versão, o jogo certo na consola certa.
+            Desinstalar e apagar só mexem no que a pergunta mostra, na consola a
+            que se perguntou. O que foi lido numa consola (jogos, saves,
+            payloads, apps da loja) nunca aparece como sendo de outra. Loja: um
+            pacote só vai para a consola a que foi pedido. Se nessa altura
+            estiver outra em uso, fica no PC e a app diz onde. A versão instalada
+            só sai da consola quando a nova vai mesmo para lá, e um pedido
+            cancelado diz que o foi. Saves: uma conta escolhida enquanto outros
+            são copiados é lida assim que isso acaba, e o save dela também é
+            copiado. A janela continua a responder enquanto a app descarrega a
+            sua atualização. Vindo da v1.4.5-dev.178 ou de uma mais antiga ainda
+            pára, uma última vez. Página do telemóvel: uma pasta escolhida nas
+            Definições com o Remote Play aberto é lida logo. Os avisos aparecem
+            por cima de uma janela aberta, e não por trás, e «Voltar a ligar a
+            NOVA» mostra cada passo e como acabou. Experimentado com consolas
+            simuladas, ainda não com uma real.*
+
             **New in this build, the phone page** (Settings → *Phone page*, off
             by default) is redrawn, with the Library and the console's captures.
             A game is one entry with its updates and DLC, and what the console
