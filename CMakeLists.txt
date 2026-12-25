@@ -90,6 +90,7 @@ if(ORBISLINK_ENABLE_STREAM)
 endif()
 
 add_library(orbislink_core STATIC
+	src/orbislink/captures/console_captures.cpp
 	src/orbislink/cheats/cheats.cpp
 	src/orbislink/common/installation.cpp
 	src/orbislink/common/json.cpp
@@ -100,6 +101,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/console/compat_table.cpp
 	src/orbislink/console/console_manager.cpp
 	src/orbislink/ftp/ftp_client.cpp
+	src/orbislink/ftp/ftp_stream.cpp
 	src/orbislink/ftp/remote_move.cpp
 	src/orbislink/http/local_http_server.cpp
 	src/orbislink/http/web_remote_server.cpp
