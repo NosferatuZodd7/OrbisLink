@@ -915,7 +915,7 @@ bool isProspero(const std::string &folder)
 // shortcut: a server that writes the year of all of last year's files hides another device's mark at midnight on New Year's Eve.
 bool nearInTime(const std::string &a, const std::string &b)
 {
-	constexpr int day = 24 * 60, year = 366 * day;
+	static constexpr int day = 24 * 60, year = 366 * day; // static: the older MSVC mode does not take them into the lambda otherwise
 	const auto read = [](const std::string &date) { // whether it has a year, and its minutes, -1 for one that cannot be read
 		static const std::map<std::string, int> months { { "Jan", 0 }, { "Feb", 31 }, { "Mar", 60 }, { "Apr", 91 }, { "May", 121 },
 			{ "Jun", 152 }, { "Jul", 182 }, { "Aug", 213 }, { "Sep", 244 }, { "Oct", 274 }, { "Nov", 305 }, { "Dec", 335 } };
