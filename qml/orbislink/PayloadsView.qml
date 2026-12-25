@@ -484,6 +484,16 @@ Item {
                     }
                 }
 
+                // The first reading broke: nothing of the console is known.
+                StyledButton {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.topMargin: 40
+                    visible: payloads.scanned && !payloads.busy && payloads.folders.length === 0
+                    iconName: "refresh"
+                    text: qsTr("Read the console again")
+                    onClicked: payloads.refresh()
+                }
+
                 // At a glance: how many payloads the console holds, how many
                 // start by themselves, and in how many folders.
                 RowLayout {
@@ -673,6 +683,8 @@ Item {
                                                     ToolTip.text: checked ? qsTr("Starts by itself: click to stop that")
                                                                           : qsTr("Click to start it by itself")
                                                     onToggled: payloads.setAutoStart(fileRow.modelData.path, checked)
+                                                    // A click ends the binding, and a list that did not change makes no new rows.
+                                                    onEnabledChanged: if (enabled) checked = Qt.binding(() => fileRow.modelData.autoStart)
                                                 }
                                                 Icon {
                                                     anchors.centerIn: parent

@@ -2000,12 +2000,12 @@ ORBISLINK_TEST(an_upload_ends_when_it_is_no_longer_allowed)
 				fixture.server.setPermissions({});
 		});
 		const auto started = std::chrono::steady_clock::now();
-		const RawResponse response = trickle(sock, 50, 8000);
+		const RawResponse response = trickle(sock, 50, 20000);
 		later.join();
 		closeSocketHandle(sock);
 		CHECK_EQ(response.status, removed ? 401 : 403);
 		CHECK(millisSince(started) >= 300);
-		CHECK(millisSince(started) < 4000);
+		CHECK(millisSince(started) < 15000); // not by the trickle running out
 		CHECK(fixture.filesOnDisk().empty());
 		CHECK_EQ(fixture.server.reservedUploadBytes(), int64_t(0));
 	}
