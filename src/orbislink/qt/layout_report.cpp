@@ -801,7 +801,7 @@ struct Walk
 		if(rest)
 			rowInSight(item);
 		// An item of no size that does not clip still draws its children.
-		if(item == notice || !item->isVisible() || item->opacity() < 0.01 || (item->clip() && (item->width() <= 0 || item->height() <= 0)))
+		if(item == notice || (notice && inherits(item, "QQuickPopupItem") && item->isAncestorOf(notice)) || !item->isVisible() || item->opacity() < 0.01 || (item->clip() && (item->width() <= 0 || item->height() <= 0)))
 			return;
 		const bool self = shown(item);
 		const QString type = self ? controlType(item) : QString();
@@ -1630,7 +1630,7 @@ const PaneSurface kPaneSurfaces[] = {
 		"view.inspecting || detailsDialog.opened", "detailsDialog.close()", false},
 	{"details-payload", "ShelfView", "", FIND_CARD("(shelf.card(i).actions || []).indexOf('runPayload') >= 0") "view.activate(card, 0)",
 		"view.inspecting || detailsDialog.opened", "detailsDialog.close()", false},
-	{"run-payload", "ShelfView", "", FIND_CARD("(shelf.card(i).actions || []).indexOf('runPayload') >= 0") "view.run('runPayload', card)",
+	{"run-payload", "ShelfView", "", FIND_CARD("(shelf.card(i).actions || []).indexOf('runPayload') >= 0") "view.run('runPayload', shelf.card(card))",
 		"runPayloadDialog.opened", "runPayloadDialog.close()", true},
 	{"console-folder", "ShelfView", "", "consoleFolder.open()", "consoleFolder.opened", "consoleFolder.close()", true},
 	{"places", "ShelfView", "", "view.managePlaces()", "places.opened", "places.close()", true},
@@ -1645,16 +1645,16 @@ const PaneSurface kPaneSurfaces[] = {
 	{"details-installed", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.activate(card, 0)",
 		"(view.inspecting || detailsDialog.opened) && " NOT_CUT("detailsBody", " · "), "detailsDialog.close()", false},
 	{"installed-picked", "ShelfView", "", "view.picking = true; view.pickAll()", "pickBar.count > 5", "view.stopPicking()", false},
-	{"uninstall", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.run('uninstall', card)", "uninstallDialog.opened", "uninstallDialog.close()", true},
-	{"uninstall-update", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.run('uninstallUpdate', card)",
+	{"uninstall", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.run('uninstall', shelf.card(card))", "uninstallDialog.opened", "uninstallDialog.close()", true},
+	{"uninstall-update", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.run('uninstallUpdate', shelf.card(card))",
 		"uninstallDialog.opened", "uninstallDialog.close()", true},
-	{"copy", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.run('copyToPc', card)", "copyDialog.opened", "copyDialog.close()", true},
+	{"copy", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.run('copyToPc', shelf.card(card))", "copyDialog.opened", "copyDialog.close()", true},
 	{"copy-many", "ShelfView", "", "view.picking = true; view.pickAll(); copyDialog.ask(view.pickedKeys)", "copyDialog.opened",
 		"copyDialog.close(); view.stopPicking()", true},
 	// A drive with no room at all.
-	{"copy-full", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "shelf.setCopyFolder('file:///proc'); view.run('copyToPc', card)",
+	{"copy-full", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "shelf.setCopyFolder('file:///proc'); view.run('copyToPc', shelf.card(card))",
 		"copyDialog.opened && copyDialog.plan.enough === false", "copyDialog.close(); shelf.setCopyFolder('file://%1/pacotes')", true},
-	{"cheats", "ShelfView", "cheatsDialog.contentItem", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.run('cheats', card)",
+	{"cheats", "ShelfView", "cheatsDialog.contentItem", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.run('cheats', shelf.card(card))",
 		"dialog.opened && cheats.loaded && !cheats.busy", "", true},
 	{"cheats-patches", "ShelfView", "cheatsDialog.contentItem", "dialog.tab = 1", "dialog.tab === 1 && cheats.patches.length > 1", "dialog.close()", true},
 	{"cheats-reading", "ShelfView", "cheatsDialog.contentItem",
