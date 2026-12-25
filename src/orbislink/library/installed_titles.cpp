@@ -228,7 +228,7 @@ int compareVersions(const std::string &a, const std::string &b)
 	size_t i = 0, j = 0;
 	while(i < a.size() || j < b.size())
 	{
-		long x = 0, y = 0;
+		int64_t x = 0, y = 0; // a long has 32 bits on Windows
 		while(i < a.size() && a[i] != '.')
 		{
 			if(a[i] >= '0' && a[i] <= '9')
@@ -279,7 +279,8 @@ PendingExtras pendingExtras(const InstalledTitle &title, const std::vector<PcPac
 			continue;
 		if(package.category == "gp")
 		{
-			if(updateSizes.count(package.size))
+			// By its size only when a version is missing: another update can be as big.
+			if((package.version.empty() || title.version.empty()) && updateSizes.count(package.size))
 				continue;
 			// Newer than what is installed, and the newest of them.
 			if(compareVersions(package.version, title.version) > 0
