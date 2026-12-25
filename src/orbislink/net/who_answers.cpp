@@ -44,7 +44,7 @@ bool WhoAnswers::mayChange(const std::string &console, const std::string &addres
 	bool other = false; // another of the list is the one that answers
 	const auto words = [&other]() -> std::string {
 		return other ? QT_TRANSLATE_NOOP("Messages", "Another console of the list answers at this address now. Nothing was "
-				"written. Correct the addresses in the console list.")
+				"written. Correct the addresses in the console list, or remove the entry that is no longer used.")
 			: QT_TRANSLATE_NOOP("Messages", "Another console answers at this address now. Nothing was "
 				"written. If this is your new console, edit it in the console list and save it.");
 	};

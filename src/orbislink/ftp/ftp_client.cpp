@@ -407,6 +407,10 @@ void FtpClient::stop()
 	cancel();
 }
 
+static thread_local const std::atomic<bool> *threadOver = nullptr;
+
+void FtpClient::endThisThreadsWorkWhen(const std::atomic<bool> *over) { threadOver = over; }
+
 std::vector<std::string> FtpClient::shortcutPaths()
 {
 	return { "/data/", "/data/pkg/", "/data/GoldHEN/", "/user/app/", "/mnt/usb0/" };
@@ -563,7 +567,7 @@ FtpResult FtpClient::withRetries(const std::string &what, const std::function<Ft
 			std::this_thread::sleep_for(std::chrono::milliseconds(delayMs));
 		}
 		result = operation();
-		result.cancelled = result.cancelled || (!result.ok && stopped_.load());
+		result.cancelled = result.cancelled || (!result.ok && (stopped_.load() || (threadOver && threadOver->load())));
 		if(result.ok || result.cancelled || result.final)
 			break;
 	}
@@ -583,7 +587,7 @@ FtpResult FtpClient::withRetries(const std::string &what, const std::function<Ft
 
 static int stopWhenAsked(void *stopped, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
 {
-	return static_cast<const std::atomic<bool> *>(stopped)->load() ? 1 : 0;
+	return static_cast<const std::atomic<bool> *>(stopped)->load() || (threadOver && threadOver->load()) ? 1 : 0;
 }
 
 void applyCommonOptions(CURL *curl, const FtpClient::Config &cfg, char *errorBuffer, const std::atomic<bool> *stopped)

@@ -148,7 +148,8 @@ QSet<QString> LibraryController::finishedTasks() const
 
 LibraryController::~LibraryController()
 {
-	saveUnfinishedCopies();
+	if(!savedForGood_)
+		saveUnfinishedCopies();
 	cancel_ = true;
 	{
 		std::lock_guard<std::mutex> lock(copyMutex_);
@@ -1059,8 +1060,9 @@ QString copiesPath()
 
 } // namespace
 
-void LibraryController::saveUnfinishedCopies() const
+void LibraryController::saveUnfinishedCopies()
 {
+	savedForGood_ = true; // what ends after this is not seen to: it is offered again the next time
 	QJsonArray kept;
 	for(const QVariant &entry : jobs_)
 	{

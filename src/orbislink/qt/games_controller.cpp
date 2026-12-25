@@ -309,7 +309,8 @@ GamesController::GamesController(AppController *app, QObject *parent) : QObject(
 GamesController::~GamesController()
 {
 	lifeline_->cut();
-	saveUnfinished();
+	if(!savedForGood_)
+		saveUnfinished();
 	stopping_ = true;
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -1089,8 +1090,9 @@ QString unfinishedPath()
 
 } // namespace
 
-void GamesController::saveUnfinished() const
+void GamesController::saveUnfinished()
 {
+	savedForGood_ = true; // nothing that ends after this is seen to: it is offered again the next time
 	QJsonArray kept;
 	{
 		std::lock_guard<std::mutex> lock(mutex_);

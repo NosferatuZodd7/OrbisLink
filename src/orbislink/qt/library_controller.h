@@ -62,7 +62,7 @@ public:
 
 	// The copies not finished when the app closes, kept for the next time
 	// (copies.json beside the settings) and shown then, stopped, to go on.
-	void saveUnfinishedCopies() const;
+	void saveUnfinishedCopies();
 
 	// Reads the folders again.
 	Q_INVOKABLE void refresh();
@@ -205,6 +205,7 @@ private:
 		std::string console;
 	};
 	QMap<QString, ActionRecipe> actionRecipes_;
+	bool savedForGood_ = false;
 };
 
 } // namespace orbislink

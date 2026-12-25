@@ -70,6 +70,9 @@ struct QueueTask
 	// The PC's file as it was when it began to go up (size and date): another
 	// try goes on from what is there only while it is the same.
 	std::string sending;
+	// All of it is on the console, in this place, and about to be renamed into its
+	// own: when the answer never came, what is there and no longer here is ours.
+	std::string placing;
 	// File to delete from the console when this task succeeds. Only set
 	// by "upload and install" with "delete afterwards" enabled.
 	std::string cleanupRemotePath;
@@ -249,6 +252,7 @@ private:
 	std::function<ExistingPolicy(const QueueTask &)> existingPolicy_;
 
 	std::atomic<bool> running_ { false };
+	std::atomic<bool> stopping_ { false };
 	std::atomic<bool> paused_ { false };
 	std::atomic<bool> waitingForService_ { false };
 	std::atomic<bool> cancelCurrent_ { false };

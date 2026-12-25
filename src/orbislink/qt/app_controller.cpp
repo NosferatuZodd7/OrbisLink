@@ -200,8 +200,7 @@ std::vector<SavedQueue> AppController::saveForNextTime()
 
 std::vector<SavedQueue> AppController::stopPosts()
 {
-	// The queues as they are now, before they stop: the next ones load them.
-	const std::vector<SavedQueue> queues = saveForNextTime();
+	saveForNextTime(); // before anything is waited for
 	for(auto &[id, post] : posts_)
 	{
 		post.queue->stop();
@@ -209,6 +208,8 @@ std::vector<SavedQueue> AppController::stopPosts()
 	}
 	if(httpServer_)
 		httpServer_->stop();
+	// As they ended up: what each was at is still to do, and what ended meanwhile is not done again.
+	const std::vector<SavedQueue> queues = saveForNextTime();
 	posts_.clear();
 	return queues;
 }
@@ -309,10 +310,9 @@ void AppController::movePost(const ConsoleEntry &console)
 	const auto its = posts_.find(console.id);
 	if(its == posts_.end())
 		return;
-	const std::string jobs = its->second.queue->toJson();
-	its->second.ftp->stop(); // for good, whatever it was asking: the one made below has its own
 	its->second.queue->stop();
 	its->second.console->stop();
+	const std::string jobs = its->second.queue->toJson();
 	makePost({ console, false, jobs });
 	workIfAny(console.id);
 }
@@ -5201,6 +5201,8 @@ void AppController::applySettings(const QVariantMap &values)
 	// does not add another to the list: its entry takes the new values.
 	const std::string oldAddress = settings_.consoleAddress;
 	settings_.consoleAddress = trim(stringOr("consoleAddress", oldAddress));
+	if(settings_.consoleAddress.empty())
+		settings_.consoleAddress = oldAddress; // as in updateConsole: a field left empty takes no console out of the list
 	// The address of another in the list chooses that one, as it is: this one, and what it has under way, stay where they are.
 	const auto chosen = settings_.consoleAddress == oldAddress ? settings_.consoles.end()
 		: std::find_if(settings_.consoles.begin(), settings_.consoles.end(),
