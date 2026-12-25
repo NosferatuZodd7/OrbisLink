@@ -3427,8 +3427,13 @@ void AppController::updateFtpSpace(const std::vector<FtpEntry> &entries)
 	}).detach();
 }
 
-void AppController::ftpDeleteMany(const QVariantList &items)
+void AppController::ftpDeleteMany(const QVariantList &items, const QString &console)
 {
+	if(console != consoleAddress())
+	{
+		emit notify(tr("Delete"), tr("Another console is in use by now: nothing was deleted."), true);
+		return;
+	}
 	if(items.isEmpty() || !ftpReady(tr("Delete")))
 		return;
 	std::vector<std::pair<std::string, bool>> targets;

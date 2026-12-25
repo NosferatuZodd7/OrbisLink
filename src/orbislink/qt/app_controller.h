@@ -447,7 +447,7 @@ public:
 	Q_INVOKABLE void ftpUp();
 	// Files, or folders with everything in them, one after the other:
 	// [{ path, isDirectory }]; each row shows it going.
-	Q_INVOKABLE void ftpDeleteMany(const QVariantList &items);
+	Q_INVOKABLE void ftpDeleteMany(const QVariantList &items, const QString &console); // the address they were chosen at
 	Q_INVOKABLE void ftpMakeDirectory(const QString &name);
 	Q_INVOKABLE void ftpRename(const QString &path, const QString &newName);
 	// The folders inside `path` on the console, for the folder picker,

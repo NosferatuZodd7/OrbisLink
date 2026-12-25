@@ -50,6 +50,17 @@ FocusScope {
             detailsDialog.close()
     }
     onCurrentChanged: follow()
+    // The card a person chose: the list comes in pieces, sorted, and another one would take its place.
+    property string chosenKey: ""
+    function keepChosen() {
+        if (chosenKey.length === 0 || shelf.count === 0 || shelf.card(Math.min(current, shelf.count - 1)).key === chosenKey)
+            return
+        for (var i = 0; i < shelf.count; ++i)
+            if (shelf.card(i).key === chosenKey) {
+                current = i
+                return
+            }
+    }
     // The inspector shows the card picked.
     function follow() {
         if (inspecting && shelf.count > 0) {
@@ -340,6 +351,7 @@ FocusScope {
             return
         }
         current = Math.max(0, Math.min(shelf.count - 1, index))
+        chosenKey = shelf.card(current).key || ""
         list.positionViewAtIndex(shelf.rowOf(current), ListView.Contain)
     }
     function selectKey(key) {
@@ -391,6 +403,7 @@ FocusScope {
         function onPlaceChanged() {
             view.stopPicking()
             view.current = 0
+            view.chosenKey = ""
             list.positionViewAtBeginning()
             enter.restart()
             if (shelf.level === "home" && view.restoreKey.length === 0)
@@ -399,7 +412,9 @@ FocusScope {
         function onViewChanged() {
             if (view.restoreKey.length > 0 && view.selectKey(view.restoreKey))
                 view.restoreKey = ""
-            else if (view.current >= shelf.count)
+            else
+                view.keepChosen()
+            if (view.current >= shelf.count)
                 view.current = Math.max(0, shelf.count - 1)
             view.readConsoleDown()
             view.follow()

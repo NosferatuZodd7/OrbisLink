@@ -1201,8 +1201,12 @@ ApplicationWindow {
         readonly property Item room: over ? sheet.Overlay.overlay : sheet
         parent: over ? noticeWindow.contentItem : sheet
         readonly property bool overPicture: streamArea.playing && window.view === "home" && window.overSection.length === 0
-        width: Math.min(implicitWidth, room.width - 2 * Theme.space4
-                                       - (overPicture && jobsOverPicture.visible ? 2 * (jobsOverPicture.width + Theme.space4) : 0))
+        // Between the corners of a window tall enough to reach up to it: its close button stays in reach.
+        readonly property var under: over ? Theme.openDialogs[Theme.openDialogs.length - 1] : null
+        width: Math.min(implicitWidth, under && under.y < 3 * (Theme.lineBody + Theme.space2) + Theme.space2
+                        ? under.width - 2 * (Theme.space4 + Theme.controlHeight + Theme.space2)
+                        : room.width - 2 * Theme.space4
+                          - (overPicture && jobsOverPicture.visible ? 2 * (jobsOverPicture.width + Theme.space4) : 0))
         readonly property real placeX: Math.round((room.width - width) / 2)
         // At the top over a window, whose buttons are at its foot.
         readonly property real placeY: over ? Theme.space2 : room.height - statusLine.implicitHeight - height

@@ -82,19 +82,29 @@ Item {
     property string forgetting: ""
     property string forgetText: ""
     function forget(address, name) {
-        commitForget()
+        commitForget(true)
         forgetting = address
         forgetText = qsTr("%1 was forgotten.").arg(name)
         toast.actionText = qsTr("Undo")
         toast.show(forgetText, "info")
     }
-    function commitForget() {
-        if (forgetting.length === 0)
+    // Not under an open window, whose question may be about that console: once it closes.
+    function commitForget(atOnce) {
+        if (forgetting.length === 0 || (atOnce !== true && Theme.openDialogs.length > 0))
             return
         var address = forgetting
         forgetting = ""
         toast.actionText = ""
         app.removeConsole(address)
+    }
+    Connections {
+        target: Theme
+        // Later: what was answered in the window is still to be done as it closes.
+        function onOpenDialogsChanged() { Qt.callLater(root.forgetIfGone) }
+    }
+    function forgetIfGone() {
+        if (!toast.shown || toast.text !== forgetText)
+            commitForget()
     }
     // Chosen before the notice goes, from the console chip say: it stays.
     onAddressInUseChanged: {

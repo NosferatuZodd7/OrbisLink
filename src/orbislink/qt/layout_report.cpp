@@ -1555,6 +1555,14 @@ const PaneSurface kPaneSurfaces[] = {
 		"toast.timeout = 0; toast.show('Aplicação de Exemplo: ' + qsTranslate('orbislink::StoreController', 'Some files of the earlier version could not be moved to the new one. They are still on the console: %' + '1')"
 		".arg([1, 2, 3].map(function (n) { return '/data/homebrew/PPSA99001/dados/um-ficheiro-de-exemplo-com-um-nome-comprido-' + n + '.dat' }).join(', ')), true)",
 		"toast.opacity === 1", "toast.hide(); toast.timeout = 5000; window.view = 'home'", false},
+	// Over a tall window: its close button is not under the notice.
+	{"notice-over-window", "", "",
+		"window.openSettings(0); "
+		"toast.timeout = 0; toast.show('Aplicação de Exemplo: ' + qsTranslate('orbislink::StoreController', 'Some files of the earlier version could not be moved to the new one. They are still on the console: %' + '1')"
+		".arg([1, 2, 3].map(function (n) { return '/data/homebrew/PPSA99001/dados/um-ficheiro-de-exemplo-com-um-nome-comprido-' + n + '.dat' }).join(', ')), true)",
+		"toast.opacity === 1 && toast.over && settingsDialog.opened && (function (close) { var at = close.mapToItem(null, 0, 0), notice = toast.mapToItem(null, 0, 0); "
+		"return notice.x + toast.width <= at.x || notice.y + toast.height <= at.y })(settingsDialog.header.closeButton)",
+		"toast.hide(); toast.timeout = 5000; settingsDialog.close()", true},
 	// ── a session with no console (--demo-stream): the picture and its bar, its
 	// menus, what is said over the picture, two sessions
 	{"session", "StreamArea", "", "window.view = 'home'; stream.startStream()", "root.live1 && stream.streaming && (streamToolbar.shown = true) && streamToolbar.opacity === 1", "", false},
@@ -1631,7 +1639,7 @@ const PaneSurface kPaneSurfaces[] = {
 	{"details-payload", "ShelfView", "", FIND_CARD("(shelf.card(i).actions || []).indexOf('runPayload') >= 0") "view.activate(card, 0)",
 		"view.inspecting || detailsDialog.opened", "detailsDialog.close()", false},
 	{"run-payload", "ShelfView", "", FIND_CARD("(shelf.card(i).actions || []).indexOf('runPayload') >= 0") "view.run('runPayload', shelf.card(card))",
-		"runPayloadDialog.opened", "runPayloadDialog.close()", true},
+		"runPayloadDialog.opened && runPayloadDialog.name.length > 0", "runPayloadDialog.close()", true},
 	{"console-folder", "ShelfView", "", "consoleFolder.open()", "consoleFolder.opened", "consoleFolder.close()", true},
 	{"places", "ShelfView", "", "view.managePlaces()", "places.opened", "places.close()", true},
 	// Read at once from this disk: put back to not read yet, as it opens.
@@ -1645,10 +1653,10 @@ const PaneSurface kPaneSurfaces[] = {
 	{"details-installed", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.activate(card, 0)",
 		"(view.inspecting || detailsDialog.opened) && " NOT_CUT("detailsBody", " · "), "detailsDialog.close()", false},
 	{"installed-picked", "ShelfView", "", "view.picking = true; view.pickAll()", "pickBar.count > 5", "view.stopPicking()", false},
-	{"uninstall", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.run('uninstall', shelf.card(card))", "uninstallDialog.opened", "uninstallDialog.close()", true},
+	{"uninstall", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.run('uninstall', shelf.card(card))", "uninstallDialog.opened && uninstallDialog.card.titleId === 'CUSA00001'", "uninstallDialog.close()", true},
 	{"uninstall-update", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.run('uninstallUpdate', shelf.card(card))",
-		"uninstallDialog.opened", "uninstallDialog.close()", true},
-	{"copy", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.run('copyToPc', shelf.card(card))", "copyDialog.opened", "copyDialog.close()", true},
+		"uninstallDialog.opened && uninstallDialog.updateOnly && uninstallDialog.card.titleId === 'CUSA00001'", "uninstallDialog.close()", true},
+	{"copy", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'CUSA00001'") "view.run('copyToPc', shelf.card(card))", "copyDialog.opened && copyDialog.first.titleId === 'CUSA00001'", "copyDialog.close()", true},
 	{"copy-many", "ShelfView", "", "view.picking = true; view.pickAll(); copyDialog.ask(view.pickedKeys)", "copyDialog.opened",
 		"copyDialog.close(); view.stopPicking()", true},
 	// A drive with no room at all.
@@ -1667,7 +1675,7 @@ const PaneSurface kPaneSurfaces[] = {
 		"dialog.begin({ titleId: 'CUSA00099', title: 'Jogo de Exemplo com um nome mesmo muito comprido', version: '01.00' })",
 		"dialog.opened && !cheats.busy && dialog.emptyKind === 'empty'", "dialog.close()", true},
 	{"library-pkg", "ShelfView", "", OPEN_PLACE("preset-console-pkg"), "!view.home && !shelf.loading && shelf.count > 0", "", false},
-	{"remove-file", "ShelfView", "", "removal.ask(shelf.card(0))", "removal.opened", "removal.close()", true},
+	{"remove-file", "ShelfView", "", "removal.ask(shelf.card(0))", "removal.opened && removal.card.name.length > 0", "removal.close()", true},
 	{"remove-many", "ShelfView", "", "bulkRemoval.ask(shelf.count > 0 ? [shelf.card(0).key] : [])", "bulkRemoval.opened",
 		"bulkRemoval.close(); shelf.home()", true},
 	// Why the transfers are locked: nothing answers and nothing is queued.

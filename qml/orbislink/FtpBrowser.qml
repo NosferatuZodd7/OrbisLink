@@ -1332,8 +1332,9 @@ Item {
     // Deleting on the console always asks first.
     GlassDialog {
         id: confirmDelete
-        // [{ path, name, isDirectory }]
+        // [{ path, name, isDirectory }], and the console they are on
         property var targets: []
+        property string address: ""
         readonly property bool single: targets.length === 1
         readonly property bool anyFolder: {
             for (var i = 0; i < targets.length; ++i)
@@ -1347,6 +1348,7 @@ Item {
             if (rows.length === 0)
                 return
             targets = rows
+            address = app.consoleAddress
             visible = true
         }
 
@@ -1434,7 +1436,7 @@ Item {
                 danger: true
                 solid: true
                 onClicked: {
-                    app.ftpDeleteMany(confirmDelete.targets)
+                    app.ftpDeleteMany(confirmDelete.targets, confirmDelete.address)
                     if (!confirmDelete.single)
                         root.clearPicks()
                     confirmDelete.close()

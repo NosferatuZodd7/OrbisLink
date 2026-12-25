@@ -256,6 +256,9 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 		${CMAKE_SOURCE_DIR}/src/orbislink/qt/web_remote_controller.cpp)
 	set_target_properties(test_phone_page_controller PROPERTIES AUTOMOC ON)
 	target_link_libraries(test_phone_page_controller PRIVATE orbislink_core Qt6::Core)
+	if(TARGET orbislink_fpkg)
+		target_link_libraries(test_phone_page_controller PRIVATE orbislink_fpkg)
+	endif()
 	target_include_directories(test_phone_page_controller BEFORE PRIVATE
 		${CMAKE_CURRENT_SOURCE_DIR}/phone_page ${CMAKE_CURRENT_SOURCE_DIR})
 	add_test(NAME test_phone_page_controller COMMAND test_phone_page_controller)
@@ -587,7 +590,7 @@ if(TARGET orbislink-gui)
 		wizard-1 wizard-1-fail wizard-2 wizard-3 update update-downloading update-error
 		settings-consoles settings-edit+ settings-add settings-accounts settings-account-new settings-account-edit
 		settings-phone settings-play+ settings-look settings-colour settings-testing settings-stable
-		log-empty log-console-empty log-console log-console-paused store-replace store-replace-package notice-left-behind
+		log-empty log-console-empty log-console log-console-paused store-replace store-replace-package notice-left-behind notice-over-window
 		session notice-session session-second session-lost session-again rest-mode settings-session
 		over-games over-store over-saves over-trophies over-payloads
 		session-connecting session-two session-two-stacked session-two-corner session-layout
@@ -795,7 +798,9 @@ if(TARGET orbislink-gui)
 	# The settings are written afresh before each run, since the run forgets one.
 	set(forget_home "${gui_home}-forget")
 	file(MAKE_DIRECTORY "${forget_home}/config/orbislink")
-	file(WRITE "${forget_home}-settings.json" "{\"check_for_updates\": false, ${layout_console}}\n")
+	string(REPLACE "\"type\": \"ps5\"}]" "\"type\": \"ps5\"}, {\"name\": \"Example PS4\", \"address\": \"192.0.2.25\", \"type\": \"ps4\"}]"
+		forget_consoles "${layout_console}")
+	file(WRITE "${forget_home}-settings.json" "{\"check_for_updates\": false, ${forget_consoles}}\n")
 	add_test(NAME gui_forget_console_seed COMMAND ${CMAKE_COMMAND} -E copy
 		"${forget_home}-settings.json" "${forget_home}/config/orbislink/settings.json")
 	set_tests_properties(gui_forget_console_seed PROPERTIES FIXTURES_SETUP gui_forget_console)
@@ -803,7 +808,7 @@ if(TARGET orbislink-gui)
 	set_tests_properties(gui_forget_console PROPERTIES
 		FIXTURES_REQUIRED gui_forget_console
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${forget_home};XDG_CONFIG_HOME=${forget_home}/config"
-		PASS_REGULAR_EXPRESSION "Use once: in use\n.*Use twice: in use\n.*Forget: armed yes\n.*Forget: card hidden, 2 saved\n.*Forget after Undo: card shown, 2 saved\n.*Undo over a window: card shown, 2 saved, the window open\n.*Forget, and choose it: in use, 2 saved\n.*Forget: the card had the keys, the window has them\nForget after the notice: 1 saved\n"
+		PASS_REGULAR_EXPRESSION "Use once: in use\n.*Use twice: in use\n.*Chosen in the library: t.elf at 1 of 2, then t.elf at 2 of 3\n.*Forget: armed yes\n.*Forget: card hidden, 3 saved\n.*Forget after Undo: card shown, 3 saved\n.*Undo over a window: card shown, 3 saved, the window open\n.*Forget, and choose it: in use, 3 saved\n.*Delete asked of another console: Delete — Another console is in use by now: nothing was deleted.\n.*Forget under a window: 3 saved, 2 once it closed\n.*Forget: the card had the keys, the window has them\nForget after the notice: 1 saved\n"
 		TIMEOUT 60)
 	# The card about OrbisLink TV, with a made-up console: clicked through in
 	# English and in Portuguese (details, the releases URL, "Don't show again",

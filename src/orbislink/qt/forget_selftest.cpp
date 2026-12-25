@@ -3,12 +3,14 @@
 
 #include <QCoreApplication>
 #include <QEventLoop>
+#include <QFile>
 #include <QMouseEvent>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQmlExpression>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QTemporaryDir>
 #include <QTimer>
 #include <QVariant>
 #include <cstdio>
@@ -79,6 +81,31 @@ void use(QQuickWindow *window, QObject *app, int clicks)
 		QLatin1String(app->property("consoleAddress").toString() == wanted ? "in use" : "not in use")));
 }
 
+// The game chosen in the library, while the list it is in still grows: its panel stays its own, whatever comes before it.
+void choose(QQmlApplicationEngine &engine, QQuickWindow *window)
+{
+	QObject *inside = find(engine, "runPayloadDialog");
+	const QTemporaryDir folder;
+	const auto file = [&folder](const char *name) { QFile made(folder.filePath(QLatin1String(name))); return made.open(QIODevice::WriteOnly) && made.write("x") == 1; };
+	if(!inside || !file("m.elf") || !file("t.elf"))
+		return say(QStringLiteral("Chosen in the library: missing"));
+	const auto evaluate = [inside](const QString &what) { return QQmlExpression(qmlContext(inside), inside, what).evaluate(); };
+	window->resize(1600, 1000);
+	evaluate(QStringLiteral("window.view = 'games'; shelf.onlyGames = false; shelf.addPlace('%1', 'pc'); shelf.home(); "
+		"for (var i = 0; i < shelf.count; ++i) if (shelf.card(i).id === shelf.locations[shelf.locations.length - 1].id) { view.activate(i, 0); break }")
+		.arg(folder.path()));
+	settle(1000);
+	evaluate(QStringLiteral("view.select(1)"));
+	const auto shown = [&evaluate]() { return evaluate(QStringLiteral("details.card.name + ' at ' + view.current + ' of ' + shelf.count")).toString(); };
+	const QString before = shown();
+	file("a.elf");
+	evaluate(QStringLiteral("shelf.refresh()"));
+	settle(1000);
+	say(QStringLiteral("Chosen in the library: %1, then %2").arg(before, shown()));
+	evaluate(QStringLiteral("window.view = 'home'"));
+	settle();
+}
+
 } // namespace
 
 void run(QQmlApplicationEngine &engine)
@@ -91,6 +118,8 @@ void run(QQmlApplicationEngine &engine)
 		use(window, app, 1);
 		use(window, app, 2);
 	}
+	if(window)
+		choose(engine, window);
 	QQuickItem *card = window ? otherCard(window->contentItem()) : nullptr;
 	QObject *toast = find(engine, "toast");
 	if(!app || !card || !toast)
@@ -144,6 +173,25 @@ void run(QQmlApplicationEngine &engine)
 	settle();
 	say(QStringLiteral("Forget, and choose it: %1, %2 saved").arg(QLatin1String(app->property("consoleAddress").toString() == address
 		? "in use" : "not in use")).arg(saved()));
+	// What was asked of one console is not done on another.
+	const QVariantList file { QVariantMap { { QStringLiteral("path"), QStringLiteral("/data/x") } } };
+	QMetaObject::invokeMethod(app, "ftpDeleteMany", Q_ARG(QVariantList, file), Q_ARG(QString, QStringLiteral("192.0.2.99")));
+	settle();
+	say(QStringLiteral("Delete asked of another console: %1").arg(toast->property("text").toString()));
+	// With a question open the notice goes and the console stays, until it closes.
+	card = otherCard(window->contentItem());
+	if(!card)
+		return;
+	forget();
+	settle();
+	evaluate("diagnosticsDialog.open()");
+	settle();
+	evaluate("toast.hide()");
+	settle();
+	const auto during = saved();
+	evaluate("diagnosticsDialog.close()");
+	settle();
+	say(QStringLiteral("Forget under a window: %1 saved, %2 once it closed").arg(during).arg(saved()));
 	card = otherCard(window->contentItem());
 	if(!card)
 		return;
