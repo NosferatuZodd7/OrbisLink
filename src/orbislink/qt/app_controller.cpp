@@ -3592,7 +3592,16 @@ void AppController::refreshFtpListing(bool announce)
 		const QString missing = shown != path ? QString::fromStdString(path) : QString();
 		const QString landed = QString::fromStdString(shown);
 		life->post(
-			[this, entries, result, error, announce, missing, landed]() {
+			[this, ftp, entries, result, error, announce, missing, landed]() {
+				if(ftp != ftp_)
+				{
+					// Another console was chosen meanwhile: these files are not its, and what is deleted from the
+					// list goes to the one in use.
+					setFtpBusy(false);
+					ftpRelist_ = false;
+					refreshFtpListing(false);
+					return;
+				}
 				if(result.ok && !missing.isEmpty())
 				{
 					ftpPath_ = landed;

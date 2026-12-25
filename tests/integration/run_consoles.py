@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 import queue
+import signal
 import socket
 import subprocess
 import sys
@@ -229,6 +230,26 @@ def main() -> int:
             app.wait("on its own, it goes", lambda seen: states(seen).get("A-lost") == "completed")
             nothing_strayed("tried again")
             print("[ok]   a failed job goes to its own console, or says which one to choose", flush=True)
+
+            # A list of files that comes late, from a console no longer in use, is not shown: what is deleted from it would go to the other.
+            app.use("A")
+            app.wait("its files are listed", lambda seen: ready(seen) and any(name.startswith("A-") for name in seen["files"]))
+            mocks["A"].send_signal(signal.SIGSTOP)
+            app.ask("list")
+            app.use("B")
+            app.wait("the other one answers", ready)
+            mocks["B"].send_signal(signal.SIGSTOP)
+            mocks["A"].send_signal(signal.SIGCONT)
+            shown = []
+            for _ in range(20):
+                time.sleep(0.1)
+                while not app.lines.empty():
+                    app.seen = app.lines.get()
+                    shown += [name for name in app.seen["files"] if name.startswith("A-")]
+            mocks["B"].send_signal(signal.SIGCONT)
+            assert not shown, f"{shown[0]} of A listed with B in use"
+            app.wait("its own are listed", lambda seen: any(name.startswith("B-") for name in seen["files"]))
+            print("[ok]   a late list of files of another console is not shown", flush=True)
 
             # What took its time to get ready (a Store's package, a conversion) goes to the console it was got ready for.
             app.use("B")

@@ -57,13 +57,16 @@ void run(AppController &controller)
 		for(int row = 0; row < model->rowCount(); ++row)
 			jobs.append(QJsonObject { { QStringLiteral("title"), model->data(model->index(row, 0), QueueModel::TitleRole).toString() },
 				{ QStringLiteral("state"), model->data(model->index(row, 0), QueueModel::StateRole).toString() } });
+		QJsonArray files;
+		for(int row = 0; row < controller.files()->rowCount(); ++row)
+			files.append(controller.files()->data(controller.files()->index(row, 0), FtpModel::NameRole).toString());
 		QJsonObject saved;
 		for(const ConsoleEntry &console : controller.settings().consoles)
 			saved.insert(QString::fromStdString(console.name), QString::fromStdString(console.address));
 		const QByteArray line = QJsonDocument(QJsonObject { { QStringLiteral("saved"), saved }, { QStringLiteral("handled"), *handled },
 			{ QStringLiteral("inUse"), controller.consoleAddress() }, { QStringLiteral("ftp"), controller.canUseFtp() },
 			{ QStringLiteral("installer"), controller.canInstallDirectly() }, { QStringLiteral("busy"), controller.queueBusy() },
-			{ QStringLiteral("jobs"), jobs }, { QStringLiteral("said"), *said } }).toJson(QJsonDocument::Compact);
+			{ QStringLiteral("jobs"), jobs }, { QStringLiteral("files"), files }, { QStringLiteral("said"), *said } }).toJson(QJsonDocument::Compact);
 		if(line == last)
 			return;
 		last = line;
@@ -78,7 +81,9 @@ void run(AppController &controller)
 		for(std::string line; std::getline(std::cin, line);)
 			QMetaObject::invokeMethod(&controller, [&controller, handled, taskOf, text = QString::fromStdString(line)]() {
 				const QString command = text.section(QLatin1Char(' '), 0, 0), what = text.section(QLatin1Char(' '), 1);
-				if(command == QLatin1String("use"))
+				if(command == QLatin1String("list"))
+					controller.ftpRefresh();
+				else if(command == QLatin1String("use"))
 					controller.selectConsole(what);
 				else if(command == QLatin1String("send") || command == QLatin1String("install"))
 					controller.addPaths({ what }, command == QLatin1String("send") ? 1 : 0,
