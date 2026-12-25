@@ -224,6 +224,7 @@
 			if (p === '/api/console') { unitId = body.id; return { status: 200, data: {} }; }
 			if (p === '/api/others') { cleared = true; return { status: 200, data: {} }; }
 			if (p === '/api/queue' && ['pause', 'resume'].includes(body.action)) { for (const u of UNITS) if (!body.console || u.id === body.console) { if (body.action === 'pause') held.add(u.id); else held.delete(u.id); } queue.forEach((x) => { x.at = now(); }); return { status: 200, data: {} }; }
+			if (p === '/api/queue' && body.action === 'clear') { history = []; return { status: 200, data: {} }; }
 			if (p === '/api/queue' && body.set) { for (const x of queue.filter((one) => one.set === body.set)) if (queue.includes(x)) end(x, 'cancelled'); return { status: 200, data: {} }; }
 			if (p === '/api/queue') {
 				const ids = body.ids || [body.id];

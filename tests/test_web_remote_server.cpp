@@ -605,6 +605,8 @@ ORBISLINK_TEST(changes_need_post_csrf_and_json)
 	CHECK_EQ(ok.status, 202);
 	CHECK_EQ(fixture.actions.size(), size_t(1));
 	CHECK_EQ(fixture.actions[0], std::string("cancel:task-1"));
+	CHECK_EQ(fixture.post("/api/queue", R"({"action":"clear","ids":["t1"]})").status, 202); // all that ended: none is named
+	CHECK_EQ(fixture.actions.back(), std::string("clear:"));
 	CHECK_EQ(fixture.post("/api/queue", "{\"action\":\"pause\"}").status, 202);
 	// Only the queue's own actions; nothing of the admin's.
 	CHECK_EQ(fixture.post("/api/queue", "{\"action\":\"delete\",\"id\":\"x\"}").status, 400);

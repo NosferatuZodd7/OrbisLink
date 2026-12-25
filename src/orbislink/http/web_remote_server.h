@@ -159,7 +159,8 @@ public:
 	{
 		// The app's state as a JSON object (console, services, queue).
 		std::function<Json()> state;
-		// "cancel", "retry" (with the jobs), "pause", "resume" (with none).
+		// "cancel", "retry" (with the jobs), "pause", "resume", "clear"
+		// (takes what has ended off the list; with none).
 		// Returns false with `error` set when it does not apply.
 		std::function<bool(const std::string &action, const std::vector<std::string> &ids, std::string *error)> queueAction;
 		// Sends uploaded files or folders on: `install` true installs them

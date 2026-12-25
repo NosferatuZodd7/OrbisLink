@@ -86,6 +86,10 @@ await Promise.all([
 	run('busy', async (p, wait) => { // no button that leads nowhere
 		await p.locator('#tab-0').tap(); await wait(500); for (const name of ['Ponte de Vidro']) { await p.locator('#games button', { hasText: name }).tap(); await wait(700); check('no other console can take it: not offered', !await p.locator('#game-other').isVisible() && !await p.locator('#game-several').isVisible(), name); }
 	}),
+	run('busy', async (p, wait) => { // what has ended goes, what is under way stays
+		const going = await jobs(p); check('there is something to clear', await p.locator('#history .row').count() > 0); await p.locator('#history-clear').tap(); await wait();
+		check('cleared, the rest as it was', await p.locator('#history .row').count() === 0 && !await p.locator('#history-title').isVisible() && await p.locator('#queue .row').count() === 2 && (await jobs(p)).length === going.length);
+	}),
 	run('convert', async (p) => { check('a disc says so', /Disco|Converter|A converter/.test(await p.innerText('#queue'))); }),
 ]);
 console.log(faults ? faults + ' faults' : 'the queue is as it should be'); await browser.close(); fs.unlinkSync(held); process.exit(faults ? 1 : 0);

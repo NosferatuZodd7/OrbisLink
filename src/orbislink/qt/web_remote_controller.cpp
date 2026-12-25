@@ -181,6 +181,8 @@ WebRemoteController::WebRemoteController(AppController *app, GamesController *ga
 				target->pauseQueue();
 			else if(name == QLatin1String("resume"))
 				target->resumeQueue();
+			else if(name == QLatin1String("clear"))
+				target->clearFinishedTasks();
 			const bool cancel = name == QLatin1String("cancel");
 			for(const std::string &id : jobs)
 				cancel ? target->cancelTask(QString::fromStdString(id)) : target->retryTask(QString::fromStdString(id));

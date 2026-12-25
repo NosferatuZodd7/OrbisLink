@@ -1452,7 +1452,7 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 		else
 			ids.push_back(body["id"].toString());
 		const bool needsId = action == "cancel" || action == "retry";
-		if(!(needsId || action == "pause" || action == "resume"))
+		if(!(needsId || action == "pause" || action == "resume" || action == "clear"))
 		{
 			response->error(400, "unknown action");
 			return;

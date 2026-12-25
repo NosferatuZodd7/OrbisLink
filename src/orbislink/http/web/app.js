@@ -1556,6 +1556,7 @@
 		go(); pop($('where'));
 	}
 	$('several').addEventListener('click', () => where([...shelf.picked.values()].flatMap((game) => game.all)));
+	$('history-clear').addEventListener('click', () => order({ action: 'clear' }));
 	$('others-clear').addEventListener('click', () => act('/api/others', { action: 'clear' }).then(refresh));
 
 	// ---- Captures ------------------------------------------------------------------
