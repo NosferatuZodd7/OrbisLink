@@ -130,6 +130,7 @@ h2 { font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -.015
 .not-now { opacity: .5; }
 .game .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.2; }
 .game .task-meta { flex-wrap: nowrap; column-gap: 10px; white-space: nowrap; }
+@media (max-width: 340px) { .games { --row: 92px; } .game .task-meta { flex-wrap: wrap; } }
 .game .task-meta .yes { display: inline-flex; align-items: center; gap: 6px; color: #A9EFCF; }
 .yes::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px -1px var(--ok); }
 .cover { position: relative; display: block; width: 54px; height: 54px; border-radius: 13px; overflow: hidden; background: #0B0919 radial-gradient(circle, #35305C 1.4px, transparent 1.9px) 50% / 6px 6px; }

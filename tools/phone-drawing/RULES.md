@@ -9,7 +9,7 @@ example to follow; `coherent.mjs` and `queue.mjs` check it.
 3. An update or a DLC is refused unless its game is on that console, ahead of it in that queue, or goes with it.
 4. PS5 packages do not go to a PS4. What only the PC app installs is not taken from a phone.
 5. Room is what is free less what is queued for that console: checked when it is queued, and again before it starts or resumes.
-6. When the game fails or is cancelled, its update and DLC end too. A retry keeps the order: game, update, DLC.
+6. When the game fails or is cancelled, its update and DLC end too, the ones asked for later included, and all are one entry with it (`order`). A retry keeps the order: game, update, DLC.
 7. What is missing is worked out for each console. A console that was left out is named with the reason (`refused`), never dropped in silence.
 8. There is one pause, of one console's queue. `paused` on a job is true only when that job really stopped; one that goes on to its end is not paused.
 9. A file on a console's own disk is installed on that console only.
