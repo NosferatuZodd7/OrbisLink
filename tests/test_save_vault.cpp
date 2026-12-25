@@ -15,6 +15,7 @@
 #include <iterator>
 #include <functional>
 #include <map>
+#include <utility>
 
 using namespace orbislink;
 using orbislink_test::buildSfo;
@@ -2097,6 +2098,7 @@ struct CutConsole : TestConsole
 	using TestConsole::TestConsole;
 	int at = 0, seen = 0, away = 0;
 	bool after = false, closes = true;
+	std::string silentAbout; // no answer to whether a file whose path ends so is there
 
 	bool step(const std::function<bool()> &request, std::string *error, bool unanswered = false)
 	{
@@ -2120,7 +2122,8 @@ struct CutConsole : TestConsole
 	}
 	bool isThere(const std::string &path) override
 	{
-		return step([&] { return TestConsole::isThere(path); }, nullptr, true);
+		return (!silentAbout.empty() && endsWithText(path, silentAbout))
+			|| step([&] { return TestConsole::isThere(path); }, nullptr, true);
 	}
 	bool upload(const std::string &local, const std::string &remote, std::string *error) override
 	{
@@ -2213,6 +2216,39 @@ ORBISLINK_TEST(a_restore_cut_at_any_request_never_mixes_two_saves)
 							CHECK_EQ(pair(), std::string("xk"));
 						}
 	CHECK(cuts > 1500);
+}
+
+// A move aside that the console refuses once (the game holds the file), and no answer to whether its copy is there: what is in its place stays there, or is
+// asked about, and the next restore, cut too, does not delete it.
+ORBISLINK_TEST(no_answer_about_a_copy_aside_does_not_take_the_consoles_file_out_of_its_place)
+{
+	for(const std::string refused : { "SAVE0.bin", "sdimg_SAVE0" })
+	{
+		Fixture f;
+		CutConsole console(f.consoleRoot);
+		SaveVault vault((f.base / "vault").string());
+		std::string error;
+		const std::vector<SaveInfo> scanned = vault.scan(console, &error);
+		SaveInfo save = *find(scanned, "SAVE0");
+		CHECK(vault.backup(console, save, &error));
+		const fs::path folder = f.home / "savedata/CUSA00001", image = folder / "sdimg_SAVE0", key = folder / "SAVE0.bin";
+		writeBytes(image, 5000, 'c');
+		writeBytes(key, 96, 'q');
+		bool held = true;
+		console.refuseRename = [&](const std::string &from, const std::string &) {
+			return endsWithText(from, "/" + refused) && std::exchange(held, false);
+		};
+		console.silentAbout = "-old-" + refused;
+		CHECK(!vault.restore(console, save, std::string(), &error));
+		CHECK(error.find(mine("-old-")) != std::string::npos); // where it may be
+		CHECK_EQ(byteAt(image, 0), 'c');
+		CHECK_EQ(byteAt(refused == "SAVE0.bin" ? key : folder / mine("-old-SAVE0.bin"), 0), 'q');
+		console.refuseRename = nullptr;
+		console.silentAbout.clear();
+		console.cutUploads = true;
+		CHECK(!vault.restore(console, save, std::string(), &error));
+		CHECK(byteAt(image, 0) == 'c' && byteAt(key, 0) == 'q');
+	}
 }
 
 // The image's copy that a listing leaves out: its key's is not put back alone, beside the new image.
