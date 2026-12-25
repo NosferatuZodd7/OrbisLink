@@ -2142,6 +2142,16 @@ struct CutConsole : TestConsole
 // another try, leaves a save that opens. The console has its whole save, only the key of one, or what a stopped restore left.
 ORBISLINK_TEST(a_restore_cut_at_any_request_never_mixes_two_saves)
 {
+	Fixture f;
+	SaveVault vault((f.base / "vault").string());
+	std::string error;
+	const fs::path folder = f.home / "savedata/CUSA00001";
+	const std::vector<fs::path> files { folder / "sdimg_SAVE0", folder / "SAVE0.bin", folder / mine("-old-sdimg_SAVE0"),
+		folder / mine("-old-SAVE0.bin") };
+	TestConsole whole(f.consoleRoot);
+	const std::vector<SaveInfo> scanned = vault.scan(whole, &error);
+	SaveInfo save = *find(scanned, "SAVE0");
+	CHECK(vault.backup(whole, save, &error));
 	int cuts = 0;
 	for(const std::string start : { "cq--", "-q--", "x-zp" }) // the image and the key in place, and those aside
 		for(const bool over : { false, true })
@@ -2150,18 +2160,11 @@ ORBISLINK_TEST(a_restore_cut_at_any_request_never_mixes_two_saves)
 					for(const int way : { 0, 1, 2 }) // another try; yes to the question; that, with the key refused its place at first
 						for(int at = 1;; ++at)
 						{
-							Fixture f;
 							CutConsole console(f.consoleRoot);
-							SaveVault vault((f.base / "vault").string());
-							std::string error;
-							const std::vector<SaveInfo> scanned = vault.scan(console, &error);
-							SaveInfo save = *find(scanned, "SAVE0");
-							CHECK(vault.backup(console, save, &error));
-							const fs::path folder = f.home / "savedata/CUSA00001";
-							const std::vector<fs::path> files { folder / "sdimg_SAVE0", folder / "SAVE0.bin", folder / mine("-old-sdimg_SAVE0"),
-								folder / mine("-old-SAVE0.bin") };
+							fs::remove_all(folder);
+							fs::create_directories(folder);
 							for(size_t i = 0; i < files.size(); ++i)
-								if(fs::remove(files[i]); start[i] != '-')
+								if(start[i] != '-')
 									writeBytes(files[i], i % 2 ? 96 : 5000, start[i]);
 							const auto pair = [&]() {
 								return std::string(1, fs::exists(files[0]) ? byteAt(files[0], 0) : '-') + (fs::exists(files[1]) ? byteAt(files[1], 0) : '-');
