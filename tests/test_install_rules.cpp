@@ -168,7 +168,7 @@ ORBISLINK_TEST(room_is_less_what_is_queued)
 	CHECK(plan.nothing == Refusal::NoRoom && plan.goes.empty());
 	CHECK_EQ(plan.missingBytes, int64_t(1));
 	console.freeBytes = 10; // less than what is queued already
-	CHECK_EQ(whatGoes({ thing("game", "", 40) }, console).missingBytes, int64_t(40));
+	CHECK_EQ(whatGoes({ thing("game", "", 40) }, console).missingBytes, int64_t(90));
 	console.freeBytes = 0;
 	CHECK(whatGoes({ thing("game", "", 40) }, console).nothing == Refusal::NoRoom);
 	console.freeBytes = -1;

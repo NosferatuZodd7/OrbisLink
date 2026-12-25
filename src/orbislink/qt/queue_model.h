@@ -98,12 +98,16 @@ private:
 		QString title;
 		QString titleId;
 		QString category;
+		QString kind; // "game", "update", "addon", "theme": the same in every language
+		QString version;
+		QString label; // an add-on's, from its content ID
 		QString state;
 		QString stateLabel;
 		double percent = 0.0;
 		QString sizeText;
 		QString speedText;
 		QString etaText;
+		qint64 etaSeconds = 0;
 		QString message;
 		QString mode;
 		bool active = false;
@@ -118,6 +122,7 @@ private:
 		bool operator==(const Row &o) const
 		{
 			return id == o.id && title == o.title && titleId == o.titleId && category == o.category
+				&& kind == o.kind && version == o.version && label == o.label && etaSeconds == o.etaSeconds
 				&& state == o.state && stateLabel == o.stateLabel && percent == o.percent
 				&& sizeText == o.sizeText && speedText == o.speedText && etaText == o.etaText
 				&& message == o.message && mode == o.mode && active == o.active && install == o.install

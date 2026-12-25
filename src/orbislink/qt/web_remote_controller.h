@@ -2,19 +2,30 @@
 #pragma once
 
 #include "orbislink/common/json.h"
+#include "orbislink/ftp/ftp_client.h"
 #include "orbislink/http/web_remote_server.h"
+#include "orbislink/library/phone_library.h"
 
+#include <QElapsedTimer>
 #include <QObject>
+#include <QSet>
 #include <QString>
 #include <QTimer>
+#include <QVariantList>
 
 #include <atomic>
+#include <condition_variable>
 #include <memory>
 #include <mutex>
+#include <string>
+#include <thread>
+#include <utility>
+#include <vector>
 
 namespace orbislink {
 
 class AppController;
+class GamesController;
 
 // The phone page in the app: turns WebRemoteServer on and off from the
 // settings, shows its address and pairing code, and connects it to the queue.
@@ -38,7 +49,7 @@ class WebRemoteController : public QObject
 	Q_PROPERTY(QString error READ error NOTIFY changed)
 
 public:
-	explicit WebRemoteController(AppController *app, QObject *parent = nullptr);
+	WebRemoteController(AppController *app, GamesController *games, QObject *parent = nullptr);
 	~WebRemoteController() override;
 
 	bool enabled() const;
@@ -67,8 +78,41 @@ private:
 	void refreshSnapshot();
 	std::string chooseBindAddress() const;
 	Json snapshot() const;
+	// What the phones see of the library, told how things are now; then the
+	// disk and the console are read again when something may have changed.
+	void refreshLibrary(const QVariantList &rows);
+	// The jobs as the page shows them: by game, with its name and its picture.
+	void describe(const QVariantMap &row, Json *task) const;
+	void work();
 
 	AppController *app_;
+	GamesController *games_;
+	// Shared: a cover may still be read from the disk after this object is gone.
+	struct Shared
+	{
+		explicit Shared(library::SharedFolders::DiscReader discs) : folders(std::move(discs)) {}
+		library::SharedFolders folders;
+		library::PhoneLibrary library { folders };
+	};
+	std::shared_ptr<Shared> shared_;
+	// One thread for both readings, each only when asked for.
+	std::thread worker_;
+	std::mutex workMutex_;
+	std::condition_variable workWake_;
+	bool ending_ = false;
+	bool scan_ = false;
+	bool read_ = false;
+	std::string readConsole_; // which one, and how to reach it
+	FtpClient::Config readFrom_;
+	std::atomic<bool> cancelWork_ { false };
+	// On the interface thread: when each was last asked for, and what for.
+	QElapsedTimer scanAge_, readAge_;
+	std::vector<std::string> sharedFolders_;
+	std::string console_;
+	int devicesSeen_ = 0;
+	bool reading_ = false;
+	QSet<QString> readAfter_; // the installs that had ended when the console was last read
+	std::string idSalt_;
 	WebRemoteServer server_;
 	QTimer snapshotTimer_;
 	QString error_;

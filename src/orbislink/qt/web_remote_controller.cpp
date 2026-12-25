@@ -1,9 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/qt/web_remote_controller.h"
 
+#include "orbislink/common/util.h"
+#include "orbislink/library/shelf.h"
 #include "orbislink/net/net_utils.h"
 #include "orbislink/qt/app_controller.h"
+#include "orbislink/qt/games_controller.h"
 #include "orbislink/qt/queue_model.h"
+#include "orbislink/update/sha256.h"
+
+#ifdef ORBISLINK_HAS_FPKG
+#include "orbislink/fpkg/disc_scanner.h"
+#endif
 
 #include <QDir>
 #include <QFile>
@@ -50,12 +58,55 @@ std::map<std::string, WebRemoteServer::Asset> loadAssets()
 	return assets;
 }
 
+// How often each is read again by itself, with a phone there to see it: what
+// was put in a folder or done on the console without this app.
+constexpr qint64 kScanAgainMs = 5 * 60 * 1000;
+constexpr qint64 kReadAgainMs = 10 * 60 * 1000;
+
+library::SharedFolders::DiscReader discReader()
+{
+#ifdef ORBISLINK_HAS_FPKG
+	return [](const std::string &path, library::SharedItem *item) {
+		const fpkg::DiscInfo disc = fpkg::inspectDisc(path);
+		if(disc.platform.empty())
+			return false;
+		item->path = disc.path;
+		item->title = disc.title;
+		item->titleId = disc.titleId;
+		item->platform = disc.platform;
+		return true;
+	};
+#else
+	return {};
+#endif
+}
+
+// A job of the queue, as the rules of what goes to a console see it.
+library::InstallPackage packageOf(const QVariantMap &row)
+{
+	const auto text = [&row](const char *key) { return row.value(QLatin1String(key)).toString().toStdString(); };
+	library::InstallPackage package;
+	package.kind = text("kind");
+	package.titleId = text("titleId");
+	package.title = text("title");
+	package.version = text("version");
+	package.label = text("label");
+	package.size = static_cast<int64_t>(row.value(QStringLiteral("totalBytes")).toDouble());
+	return package;
+}
+
+bool ended(const QString &state)
+{
+	return state == QLatin1String("completed") || state == QLatin1String("error") || state == QLatin1String("cancelled");
+}
+
 Json fromString(const QString &text) { return Json::fromString(text.toStdString()); }
 
 } // namespace
 
-WebRemoteController::WebRemoteController(AppController *app, QObject *parent)
-	: QObject(parent), app_(app), snapshot_(Json::makeObject())
+WebRemoteController::WebRemoteController(AppController *app, GamesController *games, QObject *parent)
+	: QObject(parent), app_(app), games_(games), shared_(std::make_shared<Shared>(discReader())), idSalt_(randomToken()),
+	  snapshot_(Json::makeObject())
 {
 	server_.setAssets(loadAssets());
 
@@ -98,7 +149,39 @@ WebRemoteController::WebRemoteController(AppController *app, QObject *parent)
 				target->addPaths(list, install ? 0 : 1, folder);
 		}, Qt::QueuedConnection);
 	};
+	backend.library = [shared = shared_]() { return shared->library.listing(); };
+	backend.librarySummary = [shared = shared_]() {
+		Json value = shared->library.summary();
+		Json rev = Json::makeObject(); // one for each place the page can show
+		rev.set("pc", value["rev"]);
+		value.set("rev", rev);
+		return value;
+	};
+	backend.libraryCover = [shared = shared_](const std::string &id, std::string *bytes, std::string *version) {
+		return shared->folders.cover(id, bytes, version);
+	};
+	const QPointer<GamesController> converter(games_);
+	backend.installShared = [shared = shared_, target, converter](const std::string &console,
+								const std::vector<std::string> &items) {
+		using Answer = WebRemoteServer::LibraryAnswer;
+		const library::PhoneLibrary::Order order = shared->library.order(console, items);
+		if(!order.error.empty())
+			return Answer { order.unknown ? Answer::Result::Unknown : Answer::Result::Question, "refused", order.error, -1 };
+		QStringList packages, discs;
+		for(const library::SharedItem &item : order.goes)
+			(item.action == "convert" ? discs : packages) << QString::fromStdString(item.path);
+		// The same entry points as in the window: the same checks, the same queue.
+		QMetaObject::invokeMethod(target.data(), [target, converter, packages, discs]() {
+			if(target && !packages.isEmpty())
+				target->addPaths(packages, 0);
+			if(converter)
+				for(const QString &disc : discs)
+					converter->convertFile(disc, true);
+		}, Qt::QueuedConnection);
+		return Answer { Answer::Result::Accepted, "", "", static_cast<int>(order.goes.size()) };
+	};
 	server_.setBackend(backend);
+	worker_ = std::thread([this]() { work(); });
 
 	snapshotTimer_.setInterval(500);
 	connect(&snapshotTimer_, &QTimer::timeout, this, &WebRemoteController::refreshSnapshot);
@@ -114,7 +197,165 @@ WebRemoteController::WebRemoteController(AppController *app, QObject *parent)
 		restart();
 }
 
-WebRemoteController::~WebRemoteController() { server_.stop(); }
+WebRemoteController::~WebRemoteController()
+{
+	server_.stop();
+	{
+		std::lock_guard<std::mutex> lock(workMutex_);
+		ending_ = true;
+	}
+	cancelWork_.store(true);
+	workWake_.notify_all();
+	worker_.join();
+}
+
+void WebRemoteController::work()
+{
+	for(;;)
+	{
+		bool scan = false, read = false;
+		std::string console;
+		FtpClient::Config from;
+		{
+			std::unique_lock<std::mutex> lock(workMutex_);
+			workWake_.wait(lock, [this]() { return ending_ || scan_ || read_; });
+			if(ending_)
+				return;
+			scan = std::exchange(scan_, false);
+			read = std::exchange(read_, false);
+			console = readConsole_;
+			from = readFrom_;
+		}
+		if(read)
+		{
+			// A console that does not answer is not one with nothing on it.
+			std::shared_ptr<const std::vector<library::InstalledTitle>> titles;
+			FtpClient ftp(from);
+			std::vector<FtpEntry> apps;
+			if(ftp.list("/user/app", &apps).ok)
+			{
+				library::FtpSource source(ftp);
+				titles = std::make_shared<const std::vector<library::InstalledTitle>>(
+					library::readInstalled(source, std::string(), &cancelWork_));
+			}
+			if(cancelWork_.load())
+				return;
+			shared_->library.setInstalled(console, titles);
+			// This thread is waited for before the object goes.
+			QMetaObject::invokeMethod(this, [this]() { reading_ = false; }, Qt::QueuedConnection);
+		}
+		if(scan)
+			shared_->folders.scan(&cancelWork_);
+	}
+}
+
+void WebRemoteController::refreshLibrary(const QVariantList &rows)
+{
+	const Settings &settings = app_->settings();
+	if(settings.webSharedFolders != sharedFolders_)
+	{
+		sharedFolders_ = settings.webSharedFolders;
+		shared_->folders.setFolders(sharedFolders_);
+		scanAge_.invalidate();
+	}
+
+	library::PhoneLibrary::Console console;
+	if(!settings.consoleAddress.empty())
+		console.id = sha256Hex(idSalt_ + settings.consoleAddress).substr(0, 8);
+	for(const ConsoleEntry &entry : settings.consoles)
+		if(entry.address == settings.consoleAddress)
+			console.platform = entry.type;
+	const QString away = QStringLiteral("unavailable");
+	console.on = !console.id.empty() && !(app_->ftpState() == away && app_->installerState() == away);
+	const bool other = console.id != console_;
+	console_ = console.id;
+	shared_->library.setConsole(console);
+	if(other)
+	{
+		readAge_.invalidate();
+		readAfter_.clear();
+	}
+
+	// What waits or is on its way; and what has just got there, until the
+	// console is read again, or it would be offered in between.
+	std::vector<library::InstallPackage> queued;
+	QSet<QString> done;
+	bool sending = false;
+	for(const QVariant &entry : rows)
+	{
+		const QVariantMap row = entry.toMap();
+		const QString state = row.value(QStringLiteral("state")).toString(), id = row.value(QStringLiteral("taskId")).toString();
+		if(!row.value(QStringLiteral("install")).toBool())
+		{
+			sending = sending || row.value(QStringLiteral("active")).toBool();
+			continue;
+		}
+		if(state == QLatin1String("completed"))
+			done.insert(id);
+		if(!ended(state) || (state == QLatin1String("completed") && !readAfter_.contains(id)))
+			queued.push_back(packageOf(row));
+	}
+	shared_->library.setQueue(std::move(queued));
+
+	// Only for somebody who is looking, and never in the way of a session or of
+	// a file on its way there over the same FTP.
+	const int devices = server_.running() ? server_.sessionCount() : 0;
+	const bool arrived = devices > devicesSeen_;
+	devicesSeen_ = devices;
+	if(devices == 0)
+		return;
+	const bool scan = arrived || !scanAge_.isValid() || scanAge_.elapsed() > kScanAgainMs;
+	const bool read = !reading_ && !console.id.empty() && app_->canUseFtp() && !app_->streaming() && !sending
+		&& (!readAge_.isValid() || readAge_.elapsed() > kReadAgainMs || !(done - readAfter_).isEmpty());
+	if(!scan && !read)
+		return;
+	{
+		std::lock_guard<std::mutex> lock(workMutex_);
+		scan_ = scan_ || scan;
+		if(read)
+		{
+			read_ = true;
+			readConsole_ = console.id;
+			readFrom_ = app_->ftpClientConfigFor(settings.consoleAddress);
+		}
+	}
+	workWake_.notify_all();
+	if(scan)
+		scanAge_.start();
+	if(read)
+	{
+		reading_ = true;
+		readAge_.start();
+		readAfter_ = done;
+	}
+}
+
+void WebRemoteController::describe(const QVariantMap &row, Json *task) const
+{
+	const library::InstallPackage package = packageOf(row);
+	const QString state = row.value(QStringLiteral("state")).toString();
+	const library::PhoneLibrary::Face face = shared_->library.face(package.titleId);
+	task->set("kind", Json::fromString(package.kind));
+	task->set("version", Json::fromString(package.version));
+	task->set("game", Json::fromString(!face.title.empty() || package.kind == "addon" ? face.title : package.title));
+	if(!face.cover.empty())
+	{
+		Json cover = Json::makeObject();
+		cover.set("id", Json::fromString(face.id));
+		cover.set("cover", Json::fromString(face.cover));
+		task->set("cover", cover);
+	}
+	task->set("bytes", Json::fromInt(package.size));
+	task->set("etaSeconds", Json::fromInt(row.value(QStringLiteral("etaSeconds")).toLongLong()));
+	// A pause does not stop the job under way: that one is not said to be paused.
+	task->set("paused", Json::fromBool(app_->queuePaused() && state == QLatin1String("pending")));
+	if(state != QLatin1String("completed") && ended(state) && !package.kind.empty())
+	{
+		library::InstallPackage game = package; // tried again together with it
+		game.kind = "game";
+		task->set("again", Json::fromBool(shared_->library.refusal(package, { game }) == library::Refusal::None));
+	}
+}
 
 bool WebRemoteController::enabled() const { return app_->settings().webRemoteEnabled; }
 
@@ -252,6 +493,12 @@ void WebRemoteController::refreshSnapshot()
 	Json console = Json::makeObject();
 	console.set("name", fromString(app_->consoleName()));
 	console.set("address", fromString(app_->consoleAddress()));
+	const QVariantList rows = app_->queue()->rows();
+	refreshLibrary(rows);
+	console.set("id", Json::fromString(console_));
+	for(const ConsoleEntry &entry : app_->settings().consoles)
+		if(entry.address == app_->settings().consoleAddress)
+			console.set("type", Json::fromString(entry.type));
 	value.set("console", console);
 
 	Json services = Json::makeObject();
@@ -277,7 +524,7 @@ void WebRemoteController::refreshSnapshot()
 	// history it keeps. No icons: they are large and would go every second.
 	Json active = Json::makeArray();
 	Json history = Json::makeArray();
-	for(const QVariant &entry : app_->queue()->rows())
+	for(const QVariant &entry : rows)
 	{
 		const QVariantMap row = entry.toMap();
 		if(row.value(QStringLiteral("superseded")).toBool())
@@ -296,9 +543,8 @@ void WebRemoteController::refreshSnapshot()
 		task.set("message", fromString(row.value(QStringLiteral("message")).toString()));
 		task.set("install", Json::fromBool(row.value(QStringLiteral("install")).toBool()));
 		task.set("active", Json::fromBool(row.value(QStringLiteral("active")).toBool()));
-		const bool finished = state == QLatin1String("completed") || state == QLatin1String("error")
-			|| state == QLatin1String("cancelled");
-		(finished ? history : active).push(task);
+		describe(row, &task);
+		(ended(state) ? history : active).push(task);
 	}
 	value.set("queue", active);
 	value.set("history", history);

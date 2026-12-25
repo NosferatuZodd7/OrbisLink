@@ -54,7 +54,8 @@ namespace orbislink {
 // - what a paired device may do is turned on and off here, the same for every
 //   device, and looked at on every request and while an upload comes in (`can`
 //   in GET /api/state, which names no game while Library is off);
-// - GET /api/library and POST /api/library/install ({"console", "items"}) need
+// - GET /api/library and POST /api/library/install ({"console", "items"}, one
+//   console at a time) need
 //   the Library permission: things are named by identifiers, never by a path,
 //   and a request that does not name its console is refused;
 // - GET /api/library/cover?id=&v= needs it too: a PNG or a JPEG by its first
@@ -145,11 +146,12 @@ public:
 		{
 			Accepted,
 			Unknown, // no such console or item
-			Question, // to be answered first: `code` says which, `error` in words
+			Question, // refused, or to be answered first: `code` says which, `error` in words
 		};
 		Result result = Result::Unknown;
 		std::string code;
 		std::string error;
+		int queued = -1; // how many of the things asked for go, when not all of them do
 	};
 
 	// What these say goes to the browser as it is: no path of this PC in it.

@@ -125,6 +125,8 @@
 		['O jogo não está nessa consola.', 'The game is not on that console.', 'the game is not on that console'],
 		['Esse ficheiro está no disco de uma só consola.', 'That file is on the disk of one console.', 'that file is on the disk of one console'],
 		['Instala-se na app do PC.', 'Installed in the PC app.', 'installed in the PC app'],
+		['Uma consola de cada vez.', 'One console at a time.', 'one console at a time'],
+		['O PC está ligado a outra consola.', 'The PC is connected to another console.', 'the PC is connected to another console'],
 		['O jogo não foi instalado.', 'The game was not installed.'],
 		['Cancelado por ti.', 'Cancelled by you.', 'Cancelled by the user.'],
 		// The refusals of the page's own server, which are always in English.
@@ -915,7 +917,7 @@
 
 	// The line over the list. Its name says which part is shown; where there are others, a tap on it offers them.
 	const parts = () => [
-		byTv() ? [] : ['pc', 'console'].map((value) => ({ value, name: say(value === 'pc' ? 'onThisPc' : 'onConsole'), on: shelf.place === value })),
+		byTv() ? [] : ['pc', 'console'].filter((value) => value in (((lastState || {}).library || {}).rev || {})).map((value) => ({ value, name: say(value === 'pc' ? 'onThisPc' : 'onConsole'), on: shelf.place === value })),
 		apart() ? ['all', 'one'].map((value) => ({ value, name: say(value === 'all' ? 'allConsoles' : 'onlyOne', { n: unitName() }), on: scope === value })) : [],
 		[],
 		allowed() && unit().type !== 'ps5' ? [['all', 'everything'], ['photo', 'photos'], ['video', 'videos']].map(([value, key]) => ({ value, name: say(key), n: value === 'all' ? album.items.length : album.items.filter((one) => one.kind === value).length, on: album.kind === value })) : [],
@@ -925,7 +927,7 @@
 		const finding = tab === 0 && searching, sends = tab === 2 || tab === 1 && byTv() && misses < 2;
 		const name = [shelf.place === 'pc' ? 'onThisPc' : 'onConsole', !apart() ? 'queue' : scope === 'all' ? 'allConsoles' : 'onlyOne', 'received', unit().type === 'ps5' ? 'photos' : { all: 'allCaptures', photo: 'photos', video: 'videos' }[album.kind]][tab];
 		for (const node of [$('list-plain'), $('list-name').firstElementChild]) put(node, say(name, { n: unitName() }));
-		$('list-name').hidden = !parts().length; $('list-plain').hidden = !$('list-name').hidden;
+		$('list-name').hidden = parts().length < 2; $('list-plain').hidden = !$('list-name').hidden;
 		$('list-title').hidden = finding; $('search').hidden = $('search-close').hidden = !finding;
 		$('choose').hidden = tab !== 0 || finding || !shelf.games.some((game) => game.lacks.length); put($('choose'), say(choosing ? 'cancel' : 'pick'));
 		$('search-open').hidden = tab !== 0 || finding || !shelf.items.length;
@@ -1151,6 +1153,7 @@
 		if ($('console-address').dataset.of !== facts.join()) { $('console-address').dataset.of = facts.join(); $('console-address').replaceChildren(...facts.map((fact) => el('span', '', fact))); }
 		put($('mini').querySelector('b'), unitName(unit) || say('noConsole'));
 		if (state.server && $('app').dataset.by !== state.server.kind) { $('app').dataset.by = state.server.kind; translate(); }
+		$('tab-3').hidden = !state.captures; // a PC that does not read them has no tab for them
 		$('tab-2').hidden = byTv(); if (byTv() && shelf.place === 'pc') shelf.place = 'console';
 		$('folder-label').hidden = byTv() || $('folder-label').hidden;
 		for (const key of ['remotePlay', 'ftp', 'installer']) {
@@ -1209,11 +1212,13 @@
 		shelf.failed = status !== 200;
 		if (status !== 200) { showLibrary(); return; } // the next state asks again
 		shelf.read = key;
-		shelf.items = data.items; shelf.games = gather(data.items);
+		shelf.items = data.items.map(fromPc); shelf.games = gather(shelf.items);
 		for (const [id] of [...shelf.picked]) { const game = shelf.games.find((one) => one.id === id); if (game && game.lacks.length) shelf.picked.set(id, game); else shelf.picked.delete(id); }
 		if ($('game').open) { const now = shelf.games.find((one) => one.id === $('game').of.id); if (!now) $('game').close(); else if (keyOf(now) !== $('game').key) openGame(now); }
 		showLibrary();
 	}
+	// What the PC says of a thing, in the words of this page: a disc by its console, why it does not go there, how its game stands.
+	const fromPc = (one) => ({ ...one, type: one.kind === 'disc' ? one.platform : one.kind, bytes: one.size, way: one.refusal === 'type' ? '' : one.action, why: one.refusal === 'type' ? 'onlyPs5' : '', needs: one.platform === 'ps5' ? 'ps5' : '', installed: one.refusal === 'installed', queued: one.refusal === 'queued', old: one.refusal === 'old', gameIs: one.game });
 	// A game is one entry: with it go its updates, the newest first, and its DLC. A disc, or what only the PC app installs, stands alone.
 	const can = (item) => item.way === 'install' || item.way === 'convert', isDisc = (item) => /^ps[12]$/.test(item.type);
 	// Why something is not sent to the console in sight: it is there, on its way, or older than what is there. Nothing of the
@@ -1226,7 +1231,7 @@
 			const updates = list.filter((one) => one.type === 'update').sort((a, b) => String(b.version).localeCompare(String(a.version), undefined, { numeric: true })), dlc = list.filter((one) => one.type === 'addon'), games = list.filter((one) => !updates.includes(one) && !dlc.includes(one));
 			for (const one of updates) one.old = one.old || !one.installed && !one.queued && updates.some((other) => (other.installed || other.queued) && updates.indexOf(other) < updates.indexOf(one));
 			// The game itself: on the console, or on its way there before the rest. The PC says it, for its package may be in no folder.
-			const lead = games[0] || updates[0] || dlc[0], there = games[0] ? games[0].installed : list.some((one) => one.installed || one.gameIs === 'installed'), reach = there || (games[0] ? games[0].queued : list.some((one) => one.gameIs === 'queued')), wants = [games[0], updates[0], ...dlc].filter(Boolean);
+			const lead = games[0] || updates[0] || dlc[0], there = games[0] ? games[0].installed : list.some((one) => one.installed || one.gameIs === 'installed'), reach = there || (games[0] ? games[0].queued : list.some((one) => one.gameIs === 'queued' || one.gameIs === 'unknown')), wants = [games[0], updates[0], ...dlc].filter(Boolean);
 			return { id, lead, games, updates, dlc, there, reach, wants, title: lead === dlc[0] ? lead.title.split(':')[0] : lead.title, art: list.find((one) => one.cover), away: lead.way === 'app', any: list.some(can), full: wants.every(held),
 				// What the console lacks. Without the game, there or here, nothing of it is of use.
 				lacks: reach || games[0] && free(games[0]) ? wants.filter(free) : [], all: wants.filter((one) => can(one) || one.why === 'onlyPs5'), elsewhere: list.some((one) => one.elsewhere), find: plain(list.map((one) => one.title + ' ' + (one.titleId || '')).join(' ')) };
@@ -1303,7 +1308,7 @@
 		const open = plainly || boxes.size > 0; $('game-go').parentNode.hidden = !open; const afar = pc && game.all.length > 0 && units().some((u) => u.id !== unit().id && u.on !== false && (u.type === 'ps5' || !game.all.some((one) => one.needs === 'ps5'))); $('game-other').hidden = open || !afar || !game.afar;
 		if (afar && game.afar === undefined) { // only when another can take some of it: the PC knows what each one has
 			game.afar = false;
-			api('/api/library/check', { ids: game.all.map((one) => one.id) }).then(({ status, data }) => { game.afar = status !== 200 || data.consoles.some((one) => !one.why && one.id !== unit().id); if ($('game').open && $('game').of === game && game.afar) { $('game-other').hidden = open; $('game-several').hidden = false; } }).catch(() => {});
+			api('/api/library/check', { items: game.all.map((one) => one.id) }).then(({ status, data }) => { game.afar = status !== 200 || data.consoles.some((one) => !one.why && one.id !== unit().id); if ($('game').open && $('game').of === game && game.afar) { $('game-other').hidden = open; $('game-several').hidden = false; } }).catch(() => {});
 		}
 		// Another console may lack what this one has: all of the game is asked for there, but what was left out here by hand.
 		game.others = () => { const other = basket.find((one) => one.type === 'update'); return [...new Set([...game.all.filter((one) => one.type === 'update' && other ? one === other : !boxes.has(one) || boxes.get(one).checked), ...(other ? [other] : [])])]; };
@@ -1432,7 +1437,7 @@
 	async function install(answers, consoles) {
 		const picked = [...basket].sort((a, b) => RANK[a.type] - RANK[b.type]);
 		$('install').disabled = true;
-		const { status, data } = await api('/api/library/install', { place: shelf.place, console: unit().id, consoles, ids: picked.map((item) => item.id), answers }).catch(() => ({ status: 0, data: {} }));
+		const { status, data } = await api('/api/library/install', { place: shelf.place, console: consoles ? consoles[0] : unit().id, consoles, items: picked.map((item) => item.id), answers }).catch(() => ({ status: 0, data: {} }));
 		updateInstallBox(); // it says whether it can be pressed again
 		if (status === 409 && data.ask) { ask(data.ask, answers, consoles); return; }
 		if (status !== 202) { tell(busy(status, data) || wrong(data, 'noAnswer')); return; }
@@ -1527,7 +1532,7 @@
 	// Where else it goes: apart from the console one is connected to, which does not change. Nothing is ticked beforehand.
 	const whyNot = (one) => one.why === 'space' ? say('lacks', { n: bytes(one.short) }) : { off: say('isOff'), type: say('onlyPs5'), installer: say('installerNo'), installed: say('thereAlready'), queued: say('queuedNow'), old: say('newerThere'), nogame: say('lackGame') }[one.why] || '';
 	async function where(picked) {
-		const first = picked[0], { status, data } = await api('/api/library/check', { ids: picked.map((item) => item.id) }).catch(() => ({ status: 0, data: {} }));
+		const first = picked[0], { status, data } = await api('/api/library/check', { items: picked.map((item) => item.id) }).catch(() => ({ status: 0, data: {} }));
 		if (status !== 200) { tell(busy(status, data) || wrong(data, 'noAnswer')); return; }
 		const art = document.querySelector('#where .cover'); art.replaceChildren(); art.classList.toggle('disc', !first.cover);
 		if (first.cover) { const img = el('img'); img.alt = ''; img.src = coverOf(first); art.append(img); }
@@ -1682,6 +1687,7 @@
 			now();
 			return;
 		}
+		data.uploads = (data.uploads || []).map((one) => ({ ...fromPc({ ...one, size: one.bytes }), files: one.files }));
 		lastState = data;
 		render(data);
 	}

@@ -108,6 +108,9 @@
 			return { left, why, short: why === 'space' ? size - free : 0, part: !why && left.length < asked.length };
 		};
 		const SAID = { off: 'The console is off or not on the network.', space: 'Not enough space on the console', installed: 'already installed on that console', queued: 'already in the queue', old: 'that console has a newer version', type: 'only for PS5', nogame: 'the game is not on that console' };
+		// As the PC says it: what a thing is, what is done with it, and why it does not go to the console in sight.
+		const wire = ({ type, way, why, bytes, installed, queued, old, gameIs, needs, key, ...x }) => ({ ...x, kind: type === 'ps1' || type === 'ps2' ? 'disc' : type, platform: needs || (/^ps[12]$/.test(type) ? type : 'ps4'), action: why === 'onlyPs5' ? 'install' : way, size: bytes,
+			refusal: why === 'onlyPs5' ? 'type' : installed ? 'installed' : queued ? 'queued' : old ? 'old' : '', game: gameIs });
 		const mark = (x) => ({ ...x, installed: has(unitId, x), queued: waits(unitId, x), old: !has(unitId, x) && !waits(unitId, x) && newer(unitId, x), gameIs: gameIs(unitId, x) });
 		const busyThere = (x) => !!OTHERS[scene] && x.type !== 'addon' && x.type !== 'update' && OTHERS[scene]().jobs.some((j) => j.state === 'running' && j.op !== 'uninstall' && j.console === unitId && j.titleId === x.titleId);
 		const look = (place) => list(place, scene, here().type === 'ps5').map((x) => ({ ...mark(x), elsewhere: busyThere(x) }));
@@ -175,7 +178,7 @@
 				consoles: /^login|none/.test(scene) ? [] : UNITS.map((one) => ({ ...one, on: isOn(one), free: room(one), paused: held.has(one.id) })), canUseFtp: on, queuePaused: false, pauseReason: held.size ? 'Paused from this phone' : '', waitingForInstaller: false, uploadDirectory: '/data/pkg/', statusMessage: '', queue: queue.map(row), history: history.map(row) },
 				server: { kind: /^tv/.test(scene) ? 'tv' : 'pc' }, captures: { allowed: !/caps?-off/.test(scene), device: 'Telemóvel da sala', rev: 1 }, others: OTHERS[scene] && { ...OTHERS[scene](), jobs: OTHERS[scene]().jobs.filter((job) => !cleared || ['running', 'silent'].includes(job.state)) },
 				library: { folders: /empty/.test(scene) ? 0 : 2, rev: { pc: [...there, ...queue.map((t) => t.console + t.key)].join(), console: [...there, ...queue.map((t) => t.console + t.key)].join() }, emulator: !/first|fetching/.test(scene), counts: { pc: list('pc', scene, here().type === 'ps5').length, console: list('console', scene, here().type === 'ps5').length } },
-				uploads: uploads.map(mark), maxUploadBytes: 64 * GB, expiresIn: 3600 };
+				uploads: uploads.map((u) => ({ ...wire(mark(u)), bytes: u.bytes })), maxUploadBytes: 64 * GB, expiresIn: 3600 };
 		}
 		// -> { status, data }
 		function api(method, path, body) {
@@ -192,19 +195,19 @@
 			if (p === '/api/logout') { paired = false; return { status: 200, data: {} }; }
 			if (p === '/api/state') return { status: 200, data: state() };
 			if ((p === '/api/library' && /place=console/.test(path) || p === '/api/captures') && !here().on) return { status: 503, data: { error: 'FTP is not running on the console' } };
-			if (p === '/api/library') return { status: 200, data: { items: look(new URLSearchParams(path.split('?')[1]).get('place')) } };
+			if (p === '/api/library') return { status: 200, data: { items: look(new URLSearchParams(path.split('?')[1]).get('place')).map(wire) } };
 			if (p === '/api/captures') return { status: 200, data: { items: captures(scene, here().type === 'ps5').filter((_, i) => ['c1', 'c2'].includes(unitId) || i % 3 === (unitId === 'c3' ? 0 : 1)) } };
 			if (p === '/api/library/check') {
-				const picked = ['pc', 'console'].flatMap((place) => list(place, scene, here().type === 'ps5')).filter((x) => body.ids.includes(x.id));
+				const picked = ['pc', 'console'].flatMap((place) => list(place, scene, here().type === 'ps5')).filter((x) => body.items.includes(x.id));
 				return { status: 200, data: { consoles: UNITS.map((u) => { const { why, short, part } = fits(u.id, picked); return { ...u, on: isOn(u), free: room(u), why, short, part }; }) } };
 			}
 			if (p === '/api/library/install' && !body.answers.same) {
-				const its = look(body.place).filter((x) => body.ids.includes(x.id)), busy = OTHERS[scene] ? OTHERS[scene]().jobs.filter((j) => j.state === 'running' && (body.consoles || [unitId]).includes(j.console)) : [], both = busy.find((j) => its.some((x) => x.title === j.title));
+				const its = look(body.place).filter((x) => body.items.includes(x.id)), busy = OTHERS[scene] ? OTHERS[scene]().jobs.filter((j) => j.state === 'running' && (body.consoles || [unitId]).includes(j.console)) : [], both = busy.find((j) => its.some((x) => x.title === j.title));
 				if (both) return { status: 409, data: { ask: { id: 'same', kind: 'other', item: its.find((x) => x.title === both.title).id, other: both } } };
 			}
-			if (p === '/api/library/install' && scene === 'other-same' && !body.answers.same) { const it = look(body.place).find((x) => x.id === body.ids[0]); return { status: 409, data: { ask: { id: 'same', kind: 'other', item: it.id, other: { id: 'x', console: 'c1', title: it.title, op: 'install', state: 'running', percent: 64, from: 'Tv' } } } }; }
+			if (p === '/api/library/install' && scene === 'other-same' && !body.answers.same) { const it = look(body.place).find((x) => x.id === body.items[0]); return { status: 409, data: { ask: { id: 'same', kind: 'other', item: it.id, other: { id: 'x', console: 'c1', title: it.title, op: 'install', state: 'running', percent: 64, from: 'Tv' } } } }; }
 			if (p === '/api/library/install') {
-				const all = look(body.place), asked = body.ids.map((id) => all.find((x) => x.id === id)).filter(Boolean);
+				const all = look(body.place), asked = body.items.map((id) => all.find((x) => x.id === id)).filter(Boolean);
 				// Whatever the page offers: what a console has, or has coming, is not sent to it again.
 				const to = body.consoles && body.consoles.length ? body.consoles : [body.console];
 				if (body.place === 'console' && (to.length > 1 || to[0] !== unitId || asked.some((x) => x.way !== 'install'))) return { status: 409, data: { error: 'that file is on the disk of one console' } };

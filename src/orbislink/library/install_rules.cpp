@@ -146,9 +146,9 @@ InstallPlan whatGoes(const std::vector<InstallPackage> &asked, const InstallTarg
 	int64_t queued = 0;
 	for(const InstallPackage &other : target.queued)
 		queued += other.size;
-	if(!plan.goes.empty() && target.freeBytes >= 0 && size > std::max<int64_t>(0, target.freeBytes - queued))
+	if(!plan.goes.empty() && target.freeBytes >= 0 && size > target.freeBytes - queued)
 	{
-		plan.missingBytes = size - std::max<int64_t>(0, target.freeBytes - queued);
+		plan.missingBytes = size - (target.freeBytes - queued); // what is queued may not fit by itself already
 		plan.nothing = Refusal::NoRoom;
 		plan.goes.clear();
 	}

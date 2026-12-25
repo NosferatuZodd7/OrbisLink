@@ -1444,14 +1444,21 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 	if(request.path == "/api/queue")
 	{
 		const std::string action = body["action"].toString();
-		const std::string id = body["id"].toString();
+		// One, or those of a game together: its update and its DLC go with it.
+		std::vector<std::string> ids;
+		if(body["ids"].isArray())
+			for(const Json &one : body["ids"].items())
+				ids.push_back(one.isString() ? one.toString() : std::string());
+		else
+			ids.push_back(body["id"].toString());
 		const bool needsId = action == "cancel" || action == "retry";
 		if(!(needsId || action == "pause" || action == "resume"))
 		{
 			response->error(400, "unknown action");
 			return;
 		}
-		if(needsId && !simpleId(id, 128))
+		if(needsId && (ids.empty() || ids.size() > kMaxLibraryItems
+				|| !std::all_of(ids.begin(), ids.end(), [](const std::string &id) { return simpleId(id, 128); })))
 		{
 			response->error(400, "bad task id");
 			return;
@@ -1462,7 +1469,11 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 			backend = backend_;
 		}
 		std::string error;
-		if(!backend.queueAction || !backend.queueAction(action, id, &error))
+		bool done = false;
+		if(backend.queueAction)
+			for(const std::string &id : needsId ? ids : std::vector<std::string> { std::string() })
+				done = backend.queueAction(action, id, &error) || done;
+		if(!done)
 		{
 			response->error(409, error.empty() ? "not possible now" : error);
 			return;
@@ -2155,6 +2166,13 @@ void WebRemoteServer::handleLibrary(const Request &request, const Json &body, Re
 		response->error(400, "which console is missing or malformed");
 		return;
 	}
+	// The page can ask for several; the queue of this PC is of one. Nothing goes
+	// anywhere rather than only to the first.
+	if(body["consoles"].isArray() && body["consoles"].size() > 1)
+	{
+		response->error(409, "one console at a time");
+		return;
+	}
 	const Json &ids = body["items"];
 	if(!ids.isArray() || ids.size() == 0 || ids.size() > kMaxLibraryItems)
 	{
@@ -2246,7 +2264,7 @@ void WebRemoteServer::handleLibrary(const Request &request, const Json &body, Re
 	switch(result.result)
 	{
 		case LibraryAnswer::Result::Accepted:
-			value.set("queued", Json::fromInt(static_cast<int64_t>(items.size())));
+			value.set("queued", Json::fromInt(result.queued >= 0 ? result.queued : static_cast<int64_t>(items.size())));
 			response->json(202, value);
 			return;
 		case LibraryAnswer::Result::Unknown:

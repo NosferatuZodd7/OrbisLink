@@ -22,14 +22,14 @@ async function walk(scene, place, unit) {
 		const sheet = () => p.evaluate(() => { const show = (id) => document.getElementById(id).checkVisibility(); return { open: document.getElementById('game').open, go: show('game-go') && !document.getElementById('game-go').disabled, any: show('game-go'), several: show('game-several'), other: show('game-other'), say: document.getElementById('game-say').textContent, facts: document.getElementById('game-facts').textContent, first: document.getElementById('game-first').textContent, parts: [...document.querySelectorAll('#game-list .part')].map((n) => ({ text: n.textContent, box: !!n.querySelector('input'), on: !!n.querySelector('input:checked') })) }; });
 		const now = await sheet(); if (!now.open) { fault('does not open', where, name); continue; }
 		for (const part of now.parts) if (part.box && /Instalado|Na fila|mais recente/.test(part.text)) fault('offers what is there', where, name, part.text);
-		const mine = list.filter((x) => x.title.split(':')[0] === name), base = mine.some((x) => !['update', 'addon'].includes(x.type)), reach = mine.some((x) => x.gameIs) || mine.some((x) => x.type === 'game' && (x.installed || x.queued));
+		const mine = list.filter((x) => x.title.split(':')[0] === name), base = mine.some((x) => !['update', 'addon'].includes(x.kind)), reach = mine.some((x) => x.game) || mine.some((x) => x.kind === 'game' && ((x.refusal === 'installed') || (x.refusal === 'queued')));
 		if (mine.length && !base && !reach && (now.any || now.parts.some((one) => one.box))) fault('offers an update or DLC of a game that is not there', where, name);
 		if (/Instala primeiro o jogo/.test(now.say) && (now.any || reach)) fault('says to install the game first, and it is there or a button works', where, name);
 		if (place === 'console' && (now.several || now.other)) fault('a file of one console offered to another', where, name);
 		const row = await p.evaluate((t) => { const at = [...document.querySelectorAll('#games .title')].find((n) => n.textContent === t); return at.nextElementSibling.textContent; }, name);
 		if (/^Instalado/.test(row) && now.parts.some((one) => one.box && one.on) && !/Falta:/.test(row)) fault('looks whole and something is missing', where, name, row);
 		if (/Já está/.test(now.say) && (now.any || /para instalar/.test(now.facts))) fault('says it is there and offers it', where, name, JSON.stringify(now));
-		if (!now.parts.length && now.any && list.some((x) => x.title === name && (x.installed || x.queued))) fault('one alone, there and offered', where, name);
+		if (!now.parts.length && now.any && list.some((x) => x.title === name && ((x.refusal === 'installed') || (x.refusal === 'queued')))) fault('one alone, there and offered', where, name);
 		if (now.go && gone < 3) { // it goes, once
 			++gone; await p.evaluate(() => { document.getElementById('game').since = -1e4; document.getElementById('game-go').click(); }); await wait(250);
 			for (let i = 0; i < 3 && await p.evaluate(() => document.getElementById('ask').open); ++i) { await p.evaluate(() => { const other = document.getElementById('ask-choices').querySelector('input'); document.getElementById('ask').since = -1e4; document.getElementById(other ? 'ask-go' : 'ask-no').click(); }); await wait(250); }
@@ -40,9 +40,9 @@ async function walk(scene, place, unit) {
 	}
 	const twice = await p.evaluate((of) => { // whatever a page may ask
 		const api = demoSim.api, all = api('GET', '/api/library?place=' + of).data.items || [], here = api('GET', '/api/state').data.app.console.id, out = [];
-		for (const x of all) if (x.installed || x.queued) { const a = api('POST', '/api/library/install', { place: of, console: here, ids: [x.id], answers: { same: 'go', ['converted:' + x.id]: 'again' } }); if (a.status === 202) out.push(x.title + ' ' + x.type); }
-		for (const x of all) if (['update', 'addon'].includes(x.type) && !x.gameIs && api('POST', '/api/library/install', { place: of, console: here, ids: [x.id], answers: { same: 'go' } }).status === 202) out.push(x.title + ' ' + x.type + ' without its game');
-		if (of === 'console') for (const x of all) if (api('POST', '/api/library/install', { place: of, console: here, consoles: ['c1', 'c2', 'c4'].filter((id) => id !== here).slice(0, 1), ids: [x.id], answers: { same: 'go' } }).status === 202) out.push(x.title + ' from the disk of another console');
+		for (const x of all) if ((x.refusal === 'installed') || (x.refusal === 'queued')) { const a = api('POST', '/api/library/install', { place: of, console: here, items: [x.id], answers: { same: 'go', ['converted:' + x.id]: 'again' } }); if (a.status === 202) out.push(x.title + ' ' + x.kind); }
+		for (const x of all) if (['update', 'addon'].includes(x.kind) && !x.game && api('POST', '/api/library/install', { place: of, console: here, items: [x.id], answers: { same: 'go' } }).status === 202) out.push(x.title + ' ' + x.kind + ' without its game');
+		if (of === 'console') for (const x of all) if (api('POST', '/api/library/install', { place: of, console: here, consoles: ['c1', 'c2', 'c4'].filter((id) => id !== here).slice(0, 1), items: [x.id], answers: { same: 'go' } }).status === 202) out.push(x.title + ' from the disk of another console');
 		return out; }, place);
 	if (twice.length) fault('the PC takes it again', where, twice.join(', ')); await p.close();
 }

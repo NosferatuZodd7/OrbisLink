@@ -3,10 +3,13 @@
 
 #include "orbislink/common/util.h"
 #include "orbislink/library/console_library.h"
+#include "orbislink/library/installed_titles.h"
 #include "orbislink/qt/translate_message.h"
 
 #include <QDir>
 #include <QSet>
+
+#include <algorithm>
 
 namespace orbislink {
 
@@ -123,6 +126,10 @@ QVariantList QueueModel::rows() const
 		map[QStringLiteral("title")] = row.title;
 		map[QStringLiteral("titleId")] = row.titleId;
 		map[QStringLiteral("category")] = row.category;
+		map[QStringLiteral("kind")] = row.kind;
+		map[QStringLiteral("version")] = row.version;
+		map[QStringLiteral("label")] = row.label;
+		map[QStringLiteral("etaSeconds")] = row.etaSeconds;
 		map[QStringLiteral("state")] = row.state;
 		map[QStringLiteral("stateLabel")] = row.stateLabel;
 		map[QStringLiteral("percent")] = row.percent;
@@ -168,6 +175,18 @@ void QueueModel::applySnapshot(const std::vector<QueueTask> &tasks)
 		row.title = QString::fromStdString(task.title);
 		row.titleId = QString::fromStdString(task.titleId);
 		row.category = translateMessage(pkgCategoryLabel(task.category));
+		switch(task.category)
+		{
+			case PkgCategory::Game: row.kind = QStringLiteral("game"); break;
+			case PkgCategory::Patch:
+			case PkgCategory::DeltaPatch: row.kind = QStringLiteral("update"); break;
+			case PkgCategory::Dlc: row.kind = QStringLiteral("addon"); break;
+			case PkgCategory::Theme: row.kind = QStringLiteral("theme"); break;
+			case PkgCategory::Unknown: break;
+		}
+		row.version = QString::fromStdString(task.appVersion);
+		if(task.category == PkgCategory::Dlc)
+			row.label = QString::fromStdString(library::contentLabel(task.contentId));
 		// A file that is no package says what it is instead of "Unknown".
 		if(task.category == PkgCategory::Unknown)
 		{
@@ -193,6 +212,7 @@ void QueueModel::applySnapshot(const std::vector<QueueTask> &tasks)
 		row.etaText = task.etaSeconds > 0
 			? QString::fromStdString(humanDuration(task.etaSeconds))
 			: QStringLiteral("—");
+		row.etaSeconds = std::max<int64_t>(0, task.etaSeconds);
 		row.message = translateMessage(task.message);
 		row.mode = task.mode == TransferMode::DirectInstall
 			? QCoreApplication::translate("QueueModel", "Direct install")

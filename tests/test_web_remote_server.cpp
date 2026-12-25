@@ -605,6 +605,12 @@ ORBISLINK_TEST(changes_need_post_csrf_and_json)
 	CHECK_EQ(fixture.post("/api/queue", "{\"action\":\"pause\"}").status, 202);
 	// Only the queue's own actions; nothing of the admin's.
 	CHECK_EQ(fixture.post("/api/queue", "{\"action\":\"delete\",\"id\":\"x\"}").status, 400);
+	// Those of a game together, each one asked for; none, or one that is no identifier, and nothing is.
+	CHECK_EQ(fixture.post("/api/queue", "{\"action\":\"cancel\",\"ids\":[\"t1\",\"t2\"]}").status, 202);
+	CHECK(fixture.actions.size() >= 2 && fixture.actions[fixture.actions.size() - 2] == "cancel:t1" && fixture.actions.back() == "cancel:t2");
+	CHECK_EQ(fixture.post("/api/queue", "{\"action\":\"cancel\",\"ids\":[]}").status, 400);
+	CHECK_EQ(fixture.post("/api/queue", "{\"action\":\"cancel\",\"ids\":[\"t1\",7]}").status, 400);
+	CHECK_EQ(fixture.post("/api/queue", "{\"action\":\"cancel\",\"ids\":[\"t1\",\"../x\"]}").status, 400);
 	CHECK_EQ(fixture.post("/api/queue", "{\"action\":\"cancel\",\"id\":\"../x\"}").status, 400);
 	CHECK_EQ(fixture.post("/api/queue", "not json").status, 400);
 	CHECK_EQ(fixture.post("/api/settings", "{}").status, 404);
@@ -1609,7 +1615,7 @@ struct LibraryFixture : Fixture
 	std::atomic<int> installs { 0 };
 	std::string lastConsole;
 	std::vector<std::string> lastItems;
-	std::function<Answer()> answer = []() { return Answer { Answer::Result::Accepted, "", "" }; };
+	std::function<Answer()> answer = []() { return Answer { Answer::Result::Accepted, "", "", -1 }; };
 
 	explicit LibraryFixture(const std::string &name, WebRemoteServer::Config config = WebRemoteServer::Config())
 		: Fixture(name, config)
@@ -1655,11 +1661,20 @@ ORBISLINK_TEST(the_library_lists_and_installs_on_the_console_it_is_told)
 	CHECK(fixture.lastItems == std::vector<std::string>({ "b2", "a1" })); // in the order asked for
 
 	using Answer = LibraryFixture::Answer;
+	// Some of it was there already: it says how many go.
+	fixture.answer = []() { return Answer { Answer::Result::Accepted, "", "", 1 }; };
+	response = fixture.install(R"({"console":"3f9a1c07","items":["d4","e5"]})");
+	CHECK_EQ(response.json()["queued"].toInt(), int64_t(1));
+	// Several consoles: none, and not the first one alone.
+	const int before = fixture.installs;
+	CHECK_EQ(fixture.install(R"({"console":"3f9a1c07","consoles":["3f9a1c07","11112222"],"items":["f6"]})").status, 409);
+	CHECK_EQ(fixture.installs.load(), before);
+	CHECK_EQ(fixture.install(R"({"console":"3f9a1c07","consoles":["3f9a1c07"],"items":["f6"]})").status, 202);
 	fixture.answer = []() { return Answer(); };
 	response = fixture.install(R"({"console":"3f9a1c07","items":["c3"]})");
 	CHECK_EQ(response.status, 404);
 	CHECK(!response.json()["error"].toString().empty());
-	fixture.answer = []() { return Answer { Answer::Result::Question, "other", "Another device is installing it." }; };
+	fixture.answer = []() { return Answer { Answer::Result::Question, "other", "Another device is installing it.", -1 }; };
 	response = fixture.install(R"({"console":"3f9a1c07","items":["c3"]})");
 	CHECK_EQ(response.status, 409);
 	CHECK_EQ(response.json()["code"].toString(), std::string("other"));
@@ -1670,9 +1685,9 @@ ORBISLINK_TEST(the_library_lists_and_installs_on_the_console_it_is_told)
 	CHECK_EQ(response.status, 500);
 	CHECK(response.body.find("secret") == std::string::npos);
 	// None of the refused is remembered: asked again, it goes through.
-	fixture.answer = []() { return Answer { Answer::Result::Accepted, "", "" }; };
+	fixture.answer = []() { return Answer { Answer::Result::Accepted, "", "", -1 }; };
 	CHECK_EQ(fixture.install(R"({"console":"3f9a1c07","items":["c3"]})").status, 202);
-	CHECK_EQ(fixture.installs.load(), 5);
+	CHECK_EQ(fixture.installs.load(), 7);
 }
 
 ORBISLINK_TEST(a_refused_library_request_never_reaches_the_app)
@@ -2064,7 +2079,7 @@ ORBISLINK_TEST(a_second_tap_waits_for_the_first_ones_answer)
 	const std::shared_future<void> released = release.get_future().share();
 	fixture.answer = [released]() {
 		released.wait();
-		return Answer { Answer::Result::Accepted, "", "" };
+		return Answer { Answer::Result::Accepted, "", "", -1 };
 	};
 	auto waitForInstalls = [&](int count) {
 		for(int i = 0; i < 500 && fixture.installs.load() < count; ++i)
