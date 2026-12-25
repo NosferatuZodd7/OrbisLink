@@ -2,6 +2,7 @@
 #include "orbislink/library/shared_folders.h"
 
 #include "orbislink/common/util.h"
+#include "orbislink/library/installed_titles.h"
 #include "orbislink/library/shelf.h"
 #include "orbislink/pkg/pkg_inspector.h"
 #include "orbislink/pkg/pkg_parts.h"
@@ -285,6 +286,8 @@ bool SharedFolders::identify(Entry *entry, const Pictures &pictures) const
 		item.version = info.appVersion.empty() ? info.version : info.appVersion;
 		item.platform = info.ps5 ? "ps5" : "ps4";
 		item.kind = kindOf(info.kind);
+		if(item.kind == "addon")
+			item.label = contentLabel(info.contentId);
 		item.action = "install";
 		item.path = entry->listed;
 		iconSize = info.iconSize;

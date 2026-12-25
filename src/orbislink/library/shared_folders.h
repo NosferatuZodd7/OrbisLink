@@ -32,6 +32,7 @@ struct SharedItem
 	std::string platform; // "ps4", "ps5", "ps1", "ps2"
 	std::string kind;     // "game", "update", "addon", "theme", "disc", "package" (does not say)
 	std::string action;   // "install"; "convert" for a disc, which only this PC converts
+	std::string label;    // an add-on's, which tells it from the others: contentLabel()
 	int64_t size = 0;
 	int64_t modified = 0; // as the file system gives it, only to see a change
 	std::string cover;    // its picture's version, another when the picture changes; empty: it has none

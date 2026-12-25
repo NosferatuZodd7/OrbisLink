@@ -106,6 +106,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/library/archive_set.cpp
 	src/orbislink/library/console_library.cpp
 	src/orbislink/library/folder_package.cpp
+	src/orbislink/library/install_rules.cpp
 	src/orbislink/library/installed_titles.cpp
 	src/orbislink/library/pkg_organizer.cpp
 	src/orbislink/library/shared_folders.cpp
