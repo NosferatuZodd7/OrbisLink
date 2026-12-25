@@ -497,7 +497,7 @@ void LibraryController::runAction(const QString &what, std::function<QString(Ftp
 		card[QStringLiteral("state")] = QStringLiteral("working");
 		card[QStringLiteral("stageText")] = what;
 		jobs_.prepend(card);
-		actionRecipes_[jobId] = { what, job, rescan, item, kind };
+		actionRecipes_[jobId] = { what, job, rescan, item, kind, app_->settings().consoleAddress };
 		emit jobsChanged();
 		emit app_->showPanel(QStringLiteral("queue"));
 	}
@@ -1002,6 +1002,11 @@ void LibraryController::retryJob(const QString &id)
 		if(busy_)
 			return;
 		const ActionRecipe again = action.value();
+		if(again.address != app_->settings().consoleAddress)
+		{
+			emit finished(tr("This was asked for another console. Choose that one first, and try again."), true);
+			return;
+		}
 		removeJob(id);
 		runAction(again.what, again.job, again.rescan, again.item, again.kind);
 		return;

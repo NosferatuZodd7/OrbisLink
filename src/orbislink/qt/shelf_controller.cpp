@@ -377,19 +377,22 @@ ShelfController::ShelfController(AppController *app, GamesController *games, Lib
 
 	// The console coming and going changes what can be opened.
 	connect(app_, &AppController::statusChanged, this, [this]() {
-		const Source *library = source(kConsoleLibrary);
-		if(library && library->available != consoleUsable())
-		{
-			rebuildSources();
-			if(!consoleUsable())
-				return;
-			scanConsoleDrives();
-			if(const Source *current = source(place_.sourceId); current && readWithoutConsole_)
-				loadPlace();
-		}
+		if(consoleAnswered_ == consoleUsable())
+			return;
+		consoleAnswered_ = !consoleAnswered_;
+		// None read may be a read that was cut short.
+		if(!consoleAnswered_ && installedCards_.isEmpty())
+			sourceLooks_.remove(kConsoleInstalled);
+		rebuildSources();
+		if(!consoleAnswered_)
+			return;
+		scanConsoleDrives();
+		if(const Source *current = source(place_.sourceId); current && readWithoutConsole_)
+			loadPlace();
 	});
 	ps5_ = app_->installsFromConsole();
 	listedFor_ = app_->settings().consoleAddress;
+	consoleAnswered_ = consoleUsable();
 	connect(app_, &AppController::settingsChanged, this, [this]() {
 		const bool other = app_->settings().consoleAddress != listedFor_;
 		if(other)
@@ -771,12 +774,10 @@ void ShelfController::forgetConsole()
 	installedCards_.clear();
 	installedScanning_ = false;
 	consoleDrives_.clear();
-	for(const Source &item : sources_)
-		if(item.where == QLatin1String("console"))
-		{
-			sourceLooks_.remove(item.id);
-			searchIndex_.remove(item.id);
-		}
+	consoleAnswered_ = consoleUsable();
+	// This PC's too: their cards say what that console has installed, and a read of theirs was cancelled with the others.
+	sourceLooks_.clear();
+	searchIndex_.clear();
 	const Source *current = source(place_.sourceId);
 	if(current && current->where == QLatin1String("console"))
 	{
@@ -2761,8 +2762,10 @@ void ShelfController::loadInstalled(bool forPlace)
 						previews << QVariantMap { { QStringLiteral("picture"), card.value(QStringLiteral("picture")) },
 							{ QStringLiteral("title"), card.value(QStringLiteral("title")) } };
 					}
-					sourceLooks_[kConsoleInstalled] = QVariantMap { { QStringLiteral("count"), list.size() },
-						{ QStringLiteral("previews"), previews } };
+					// Gone meanwhile: this may not be all of them, and it is read again once it answers.
+					if(consoleUsable())
+						sourceLooks_[kConsoleInstalled] = QVariantMap { { QStringLiteral("count"), list.size() },
+							{ QStringLiteral("previews"), previews } };
 				}
 				if(place_.sourceId == kConsoleInstalled)
 				{

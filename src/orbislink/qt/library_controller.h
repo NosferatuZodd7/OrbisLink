@@ -193,6 +193,7 @@ private:
 		bool rescan = false;
 		QVariantMap item;
 		QString kind;
+		std::string address; // the console it was asked for
 	};
 	QMap<QString, ActionRecipe> actionRecipes_;
 };

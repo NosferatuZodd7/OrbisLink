@@ -426,6 +426,9 @@ Item {
     // Another console shown: everyone's saves again, none selected.
     readonly property string shownSource: saves.source
     onShownSourceChanged: {
+        if (waitingForLink.length > 0)
+            toast.show(qsTr("Another console was chosen: the saves that waited were not backed up."), true)
+        waitingForLink = []
         group = ""
         selected = ({})
     }

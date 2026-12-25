@@ -331,6 +331,7 @@ private:
 	Place place_;
 	bool ps5_ = false; // the console in use, for what the cards offer
 	std::string listedFor_; // its address
+	bool consoleAnswered_ = false; // when its status last changed: sources_ may know sooner
 	bool readWithoutConsole_ = false; // the folder of this PC that is open: its cards do not say what is installed
 	bool organizing_ = false;
 	QString organizeFolder_;

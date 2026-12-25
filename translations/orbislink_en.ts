@@ -8793,6 +8793,11 @@
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="430"/>
+        <source>Another console was chosen: the saves that waited were not backed up.</source>
+        <translation>Another console was chosen: the saves that waited were not backed up.</translation>
+    </message>
 </context>
 <context>
     <name>SectionOverlay</name>
@@ -15903,6 +15908,11 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <source>Could not delete %1: %2</source>
         <translation>Could not delete %1: %2</translation>
     </message>
+    <message>
+        <location filename="../src/orbislink/qt/library_controller.cpp" line="1007"/>
+        <source>This was asked for another console. Choose that one first, and try again.</source>
+        <translation>This was asked for another console. Choose that one first, and try again.</translation>
+    </message>
 </context>
 <context>
     <name>orbislink::NovaController</name>
@@ -16743,6 +16753,11 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1273"/>
         <source>%1 %2 is in %3.</source>
         <translation>%1 %2 is in %3.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="657"/>
+        <source>%1 was not opened: another console was chosen meanwhile.</source>
+        <translation>%1 was not opened: another console was chosen meanwhile.</translation>
     </message>
 </context>
 <context>

@@ -205,6 +205,8 @@ PayloadsController::PayloadsController(AppController *app, QObject *parent) : QO
 	connect(app_, &AppController::settingsChanged, this, &PayloadsController::consolesChanged);
 	connect(app_, &AppController::statusChanged, this, &PayloadsController::consolesChanged);
 	connect(app_, &AppController::ftpReachableChanged, this, &PayloadsController::consolesChanged);
+	connect(this, &PayloadsController::consolesChanged, this, &PayloadsController::followTarget);
+	listedFor_ = target();
 	// What is installed, and which is older, follows each reading.
 	connect(this, &PayloadsController::foldersChanged, this, &PayloadsController::publishCatalog);
 }
@@ -293,12 +295,21 @@ void PayloadsController::setTarget(const QString &address)
 	if(next == target_)
 		return;
 	target_ = next;
+	emit consolesChanged();
+	refresh();
+}
+
+// The list is never another console's: emptied as soon as the console it is
+// of changes, here or in the app. The page reads the new one.
+void PayloadsController::followTarget()
+{
+	if(target() == listedFor_)
+		return;
+	listedFor_ = target();
 	folders_.clear();
 	configs_.clear();
 	scanned_ = false;
-	emit consolesChanged();
 	emit foldersChanged();
-	refresh();
 }
 
 int PayloadsController::portFor(const QString &fileName) const
@@ -627,7 +638,8 @@ void PayloadsController::download(const QString &path)
 void PayloadsController::loadText(const QString &path)
 {
 	const std::string remote = path.toStdString();
-	run(tr("Reading %1…").arg(QFileInfo(path).fileName()), [this, path, remote](FtpClient &ftp, bool *error) {
+	const QString from = target();
+	run(tr("Reading %1…").arg(QFileInfo(path).fileName()), [this, path, remote, from](FtpClient &ftp, bool *error) {
 		std::string text;
 		const FtpResult read = ftp.readText(remote, &text);
 		if(!read.ok)
@@ -637,8 +649,13 @@ void PayloadsController::loadText(const QString &path)
 		}
 		// A missing file opens empty: saving makes it.
 		const QString content = QString::fromUtf8(text.data(), static_cast<int>(text.size()));
-		QMetaObject::invokeMethod(this, [this, path, content]() { emit textLoaded(path, content, QString()); },
-			Qt::QueuedConnection);
+		QMetaObject::invokeMethod(this, [this, path, content, from]() {
+			// Saved, it would go on the console in use now.
+			if(from == target())
+				emit textLoaded(path, content, QString());
+			else
+				emit finished(tr("%1 was not opened: another console was chosen meanwhile.").arg(QFileInfo(path).fileName()), true);
+		}, Qt::QueuedConnection);
 		return QString();
 	}, false);
 }
