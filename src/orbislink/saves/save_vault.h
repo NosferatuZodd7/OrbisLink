@@ -3,6 +3,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <ctime>
 #include <functional>
 #include <map>
 #include <set>
@@ -255,6 +256,7 @@ public:
 	// Such a file back to its name, while that is still free.
 	bool putBack(SaveRemote &remote, const std::string &aside, std::string *error);
 	std::function<std::chrono::steady_clock::time_point()> now = [] { return std::chrono::steady_clock::now(); }; // the tests have their own
+	std::function<std::time_t()> date = [] { return std::time(nullptr); }; // and this one
 	// The console's users, read now: their names, and the PSIDs linked.
 	std::vector<ConsoleUser> readUsers(SaveRemote &remote, std::string *error);
 
@@ -342,6 +344,8 @@ public:
 private:
 	// Puts this device's mark in the folder, anew, and looks for another's.
 	bool takeTurn(SaveRemote &remote, const std::string &folder, std::string *error) const;
+	void leaveNote(SaveRemote &remote, const std::string &folder) const; // that what was aside goes back (putAsideBack)
+	bool leave(SaveRemote &remote, const std::string &path, std::string *why) const; // a mark or a note
 	bool listUsers(SaveRemote &remote, std::vector<ConsoleUser> *users, std::string *error);
 	bool listSaves(SaveRemote &remote, const std::string &dir, std::vector<FtpEntry> *files, std::string *error);
 	std::string psidFor(const SaveInfo &save) const;

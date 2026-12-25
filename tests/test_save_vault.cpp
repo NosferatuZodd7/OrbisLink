@@ -1714,9 +1714,9 @@ ORBISLINK_TEST(a_cut_upload_leaves_the_consoles_save_intact)
 		CHECK_EQ(byteAt(folder / "sdimg_SAVE0", 0), 'c');
 		CHECK_EQ(byteAt(folder / "SAVE0.bin", 0), 'q');
 	};
-	auto noLeftovers = [&]() {
+	auto noLeftovers = [&]() { // but the note of a save that went back to its place
 		for(const auto &entry : fs::directory_iterator(folder))
-			CHECK(entry.path().filename().string().find(".orbislink-") == std::string::npos);
+			CHECK(entry.path().filename().string().find(".orbislink-") == std::string::npos || endsWith(entry.path().string(), "-undone"));
 	};
 
 	console.cutUploads = true;
@@ -2694,13 +2694,26 @@ struct BusyConsole : TestConsole
 	{
 		if(meanwhile)
 			meanwhile("get", remote);
-		return TestConsole::download(remote, local, error);
+		const bool done = TestConsole::download(remote, local, error);
+		if(reads && endsWith(remote, "/sdimg_SAVE0"))
+			writeBytes(local, 4096, reads);
+		return done;
 	}
+	char reads = 0; // what an image's download that had begun before it changed gives
+	bool list(const std::string &dir, std::vector<FtpEntry> *entries, std::string *error) override
+	{
+		const bool done = TestConsole::list(dir, entries, error);
+		if(leavesOut > 0 && --leavesOut == 0)
+			entries->erase(std::remove_if(entries->begin(), entries->end(), [](const FtpEntry &entry) { return entry.name == "SAVE0.bin"; }),
+				entries->end());
+		return done;
+	}
+	int leavesOut = 0; // the listing, counted from here, that has no key
 	bool upload(const std::string &local, const std::string &remote, std::string *error) override
 	{
 		if(meanwhile)
 			meanwhile("send", remote);
-		if(overNoFile && fs::exists(at(remote)))
+		if(takesNothing || (overNoFile && fs::exists(at(remote))) || (onlyEmpty && fs::file_size(fs::u8path(local)) > 0))
 			return false;
 		const bool done = TestConsole::upload(local, remote, error);
 		if(meanwhile)
@@ -2708,6 +2721,8 @@ struct BusyConsole : TestConsole
 		return done;
 	}
 	bool overNoFile = false; // some servers do not write over a file that is there
+	bool onlyEmpty = false;  // a full disk
+	bool takesNothing = false;
 	void put(const std::string &path, size_t size, char fill, const std::string &date)
 	{
 		writeBytes(at(path), size, fill);
@@ -2722,8 +2737,8 @@ ORBISLINK_TEST(a_backup_never_keeps_the_image_of_one_save_and_the_key_of_another
 {
 	const std::string folder = "/user/home/3a7c5e91/savedata/CUSA00001/", image = folder + "sdimg_SAVE0", key = folder + "SAVE0.bin";
 	const std::string other = folder + ".orbislink-0a1b2c3d-busy";
-	enum { Nothing, OtherSave, SameSize, OtherMark, Gone };
-	for(const int what : { Nothing, OtherSave, SameSize, OtherMark, Gone })
+	enum { Nothing, OtherSave, OtherSize, SameSize, OtherMark, Gone };
+	for(const int what : { Nothing, OtherSave, OtherSize, SameSize, OtherMark, Gone })
 		for(const std::string mark : { "", "Dec 25 08:15", "Dec 24 08:15" }) // one that was there: of now, and left behind
 		{
 			Fixture f;
@@ -2739,8 +2754,6 @@ ORBISLINK_TEST(a_backup_never_keeps_the_image_of_one_save_and_the_key_of_another
 			if(!mark.empty())
 				console.put(other, 4, 'b', mark);
 			console.meanwhile = [&](const std::string &when, const std::string &path) {
-				if(when == "sent" && endsWith(path, "-busy"))
-					console.touch(path, "Dec 25 08:15");
 				if(when != "get" || path != key || what == Nothing)
 					return;
 				if(what == OtherMark)
@@ -2749,22 +2762,110 @@ ORBISLINK_TEST(a_backup_never_keeps_the_image_of_one_save_and_the_key_of_another
 					fs::remove(console.at(image));
 				else
 				{
-					console.put(image, what == OtherSave ? 5000 : 4096, 'x', "Dec 25 08:14");
-					console.put(key, 96, 'k', "Dec 25 08:14");
+					const std::string date = what == OtherSize ? "Dec 20 10:00" : "Dec 25 08:14";
+					console.put(image, what == SameSize ? 4096 : 5000, 'x', date);
+					console.put(key, 96, 'k', date);
 				}
 			};
 			saves = vault.scan(console, &error);
 			save = *find(saves, "SAVE0");
 			error.clear();
-			const bool stopped = mark == "Dec 24 08:15"; // whoever left it
-			const bool goes = (what == Nothing || (what == OtherMark && stopped)) && (mark.empty() || stopped);
+			const bool goes = what == Nothing; // whatever mark there was: what did not change is whole
 			CHECK_EQ(vault.backup(console, save, &error), goes);
 			CHECK_EQ(error.empty(), goes);
 			const fs::path kept = f.base / "vault/PS4/SAVEDATA" / kPsid / "CUSA00001";
 			CHECK(byteAt(kept / "SAVE0", 0) == (goes ? 'c' : 'x') && byteAt(kept / "SAVE0.bin", 0) == (goes ? 'q' : 'k'));
-			CHECK_EQ(console.uploaded.empty(), mark.empty());
-			CHECK(!fs::exists(console.at(folder + mine("-busy"))) && fs::exists(console.at(other)) == !mark.empty());
+			CHECK(console.uploaded.empty() && fs::exists(console.at(other)) == !mark.empty());
 		}
+}
+
+// Another device's restore that is refused half way is undone, and the console's files are back with the dates they had. A copy
+// that read the new image before that, and the old key after it, is not taken for a pair.
+ORBISLINK_TEST(a_backup_beside_a_restore_that_is_undone_is_not_kept)
+{
+	const std::string folder = "/user/home/3a7c5e91/savedata/CUSA00001/", image = folder + "sdimg_SAVE0", key = folder + "SAVE0.bin";
+	struct Stopped {};
+	for(const bool closed : { false, true }) // undone at once, or with the app closed there, by the person's yes later
+		for(const bool full : { false, true })
+		{
+			Fixture f;
+			BusyConsole console(f.consoleRoot);
+			SaveVault other((f.base / "other").string()), vault((f.base / "vault").string());
+			std::string error;
+			std::vector<SaveInfo> saves = other.scan(console, &error);
+			SaveInfo theirs = *find(saves, "SAVE0");
+			theirs.consoleMeta.clear();
+			CHECK(other.backup(console, theirs, &error)); // x and k
+			console.put(image, 4096, 'c', "Dec 20 10:00");
+			console.put(key, 96, 'q', "Dec 20 10:00");
+			saves = vault.scan(console, &error);
+			SaveInfo save = *find(saves, "SAVE0");
+			bool began = false, noted = false;
+			console.meanwhile = [&](const std::string &when, const std::string &path) {
+				if(when == "send" && endsWith(path, "-undone"))
+				{
+					noted = true;
+					CHECK(!fs::exists(console.at(key)) && byteAt(console.at(image), 0) == 'x'); // before anything goes back
+				}
+				if(when != "get" || path != image || began)
+					return;
+				began = true;
+				console.refuseRename = [&](const std::string &from, const std::string &) {
+					if(!endsWith(from, mine("-part-SAVE0.bin")))
+						return false;
+					console.reads = byteAt(console.at(image), 0); // it is in its place by now, and the download begins
+					console.onlyEmpty = full;
+					if(closed)
+						throw Stopped();
+					return true;
+				};
+				try
+				{
+					CHECK(!other.restore(console, theirs, std::string(), &error));
+				}
+				catch(const Stopped &)
+				{
+					console.refuseRename = nullptr;
+					other.scan(console, &error);
+					CHECK_EQ(other.asides().size(), size_t(1));
+					CHECK(other.putBack(console, other.asides()[0].path, &error));
+				}
+				console.refuseRename = nullptr;
+			};
+			error.clear();
+			CHECK(!vault.backup(console, save, &error));
+			CHECK(noted && console.reads == 'x');
+			CHECK(error.find("meanwhile") != std::string::npos);
+			CHECK(vault.vaultSaves().empty());
+			CHECK(byteAt(console.at(image), 0) == 'c' && byteAt(console.at(key), 0) == 'q');
+			// By itself it goes, and the note stops nobody; the next restore that is done takes it away.
+			console.meanwhile = nullptr;
+			console.reads = 0;
+			console.onlyEmpty = false;
+			CHECK(vault.backup(console, save, &error));
+			CHECK(other.restore(console, theirs, std::string(), &error));
+			for(const auto &entry : fs::directory_iterator(console.at(folder)))
+				CHECK(entry.path().filename().string()[0] != '.');
+		}
+}
+
+// A listing may leave a file out once: that is not a save that changed. And a console that takes no file still gives a copy.
+ORBISLINK_TEST(a_backup_only_reads_and_looks_twice_for_a_file_that_is_missing)
+{
+	for(const int which : { 0, 1, 2, 3 }) // the listing of the backup that leaves the key out
+	{
+		Fixture f;
+		BusyConsole console(f.consoleRoot);
+		SaveVault vault((f.base / "vault").string());
+		std::string error;
+		const std::vector<SaveInfo> saves = vault.scan(console, &error);
+		SaveInfo save = *find(saves, "SAVE0");
+		console.put("/user/home/3a7c5e91/savedata/CUSA00001/.orbislink-0a1b2c3d-busy", 4, 'b', "");
+		console.takesNothing = true;
+		console.leavesOut = which;
+		CHECK(vault.backup(console, save, &error));
+		CHECK_EQ(error, std::string());
+	}
 }
 
 // The page of saves may be of a while ago: a backup is of what the console has now, and says so.
@@ -2854,11 +2955,15 @@ ORBISLINK_TEST(a_restore_stops_when_the_save_changed_during_its_uploads)
 // there: a restore does not say which by itself, and the app asks about the last one that was in its place.
 ORBISLINK_TEST(of_two_devices_copies_a_person_says_which_and_the_last_is_offered)
 {
-	struct { std::string ours, theirs; bool oursIsLast; } const cases[] = {
+	struct { std::string ours, theirs; bool oursIsLast; int month = 11; } const cases[] = { // the PC's: December
 		{ "Dec 01 10:00", "Dec 20 10:00", false },
 		{ "Dec 20 10:00", "Dec 01 10:00", true },
-		{ "Dec 30 10:00", "Jan 02 10:00", false },
-		{ "Jan 02 10:00", "Dec 30 10:00", true },
+		{ "Dec 30 10:00", "Jan 02 10:00", false, 0 },
+		{ "Jan 02 10:00", "Dec 30 10:00", true, 0 },
+		{ "Jan 06 10:00", "Dec 01 10:00", false }, // a server that gives the hour of all of this year's files
+		{ "Dec 01 10:00", "Jan 06 10:00", true },
+		{ "Mar 01 10:00", "Dec 01 10:00", true, 4 },
+		{ "Dec 01 10:00", "Mar 01 10:00", false, 4 },
 		{ "Dec 30 2024", "Dec 20 10:00", false },
 		{ "Dec 20 10:00", "Dec 30 2024", true },
 		{ "Mar 01 2023", "Feb 01 2024", false },
@@ -2873,6 +2978,12 @@ ORBISLINK_TEST(of_two_devices_copies_a_person_says_which_and_the_last_is_offered
 			Fixture f;
 			BusyConsole console(f.consoleRoot);
 			SaveVault vault((f.base / "vault").string());
+			std::tm day {};
+			day.tm_year = 126;
+			day.tm_mon = one.month;
+			day.tm_mday = 25;
+			day.tm_hour = 12;
+			vault.date = [when = std::mktime(&day)] { return when; };
 			std::string error;
 			const std::vector<SaveInfo> saves = vault.scan(console, &error);
 			SaveInfo save = *find(saves, "SAVE0");
