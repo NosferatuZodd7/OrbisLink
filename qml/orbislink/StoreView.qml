@@ -267,7 +267,7 @@ Item {
                 enabled: store.working.length === 0
                 ToolTip.visible: hovered
                 ToolTip.text: !enabled && hovered && app.consoleSwitchBlock().length > 0 ? app.consoleSwitchBlock()
-                              : store.consoles.length > 1
+                              : enabled && store.consoles.length > 1
                               ? qsTr("Apps are installed on this console, the one in use. Click for another (it becomes the one in use).")
                               : qsTr("Apps are installed on this console")
                 onClicked: if (store.consoles.length > 1) targetMenu.popup(targetChip, 0, targetChip.height + 4)
@@ -1540,6 +1540,7 @@ Item {
                 }
                 StyledButton {
                     visible: detailDialog.busy
+                    enabled: store.stage !== "remove" // the new version goes on after it, or none is left
                     text: qsTr("Cancel")
                     onClicked: store.cancel()
                 }

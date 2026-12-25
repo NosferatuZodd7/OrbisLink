@@ -310,6 +310,8 @@ private:
 	int64_t lastPostMs_ = 0;
 	// The install or removal under way is cancelled.
 	std::atomic<bool> cancel_ { false };
+	// It ended for that. A cancel that comes too late stops nothing.
+	std::atomic<bool> stopped_ { false };
 	// The reading under way stops: another one starts (it waits for the
 	// stores to be read, and stops the pictures and counts), or the window
 	// closes. Not the install's cancel: that one leaves the reading be.

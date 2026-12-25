@@ -1280,7 +1280,7 @@ Item {
                                                   : job.kind === "uninstall" ? (job.state === "done" ? qsTr("Uninstalled") : qsTr("Uninstalling"))
                                                   : job.state === "done" ? qsTr("On the home screen") : qsTr("Moving"))
                                     // A store install, or a copy to this PC, stops from here.
-                                    cancellable: fromStore || job.kind === "copy"
+                                    cancellable: fromStore ? store.stage !== "remove" : job.kind === "copy"
                                     // Any library job that failed goes again from its card.
                                     retryable: !fromStore && (job.kind === "copy" || job.kind === "uninstall"
                                                               || job.kind === "mount" || job.kind === "run")
