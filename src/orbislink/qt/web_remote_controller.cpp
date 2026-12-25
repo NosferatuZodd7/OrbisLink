@@ -520,9 +520,12 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 	if(!looking && !changed)
 		return;
 	const bool scan = opened || changed || !scanAge_.isValid() || scanAge_.elapsed() > kScanAgainMs;
+	const bool waited = readSoon_ || shared_->library.arrivals();
+	if(!waited)
+		readWaitMs_ = kArrivalsMs;
 	const bool read = looking && !reading_ && !inTheWay && !console.id.empty() && app_->canUseFtp()
 		&& (!readAge_.isValid() || readAge_.elapsed() > kReadAgainMs
-			|| ((readSoon_ || shared_->library.arrivals()) && readAge_.elapsed() > readWaitMs_));
+			|| (waited && readAge_.elapsed() > readWaitMs_));
 	if(!scan && !read)
 		return;
 	{

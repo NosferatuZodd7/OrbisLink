@@ -1156,7 +1156,7 @@
 		if ($('console-address').dataset.of !== facts.join()) { $('console-address').dataset.of = facts.join(); $('console-address').replaceChildren(...facts.map((fact) => el('span', '', fact))); }
 		put($('mini').querySelector('b'), unitName(unit) || say('noConsole'));
 		if (state.server && $('app').dataset.by !== state.server.kind) { $('app').dataset.by = state.server.kind; translate(); }
-		$('app').classList.toggle('looking', !mayInstall()); // may only look: no button that would be refused
+		document.body.classList.toggle('looking', !mayInstall()); // may only look: no button that would be refused
 		$('tab-3').hidden = !state.captures; // a PC that does not read them has no tab for them
 		$('tab-2').hidden = byTv(); if (byTv() && shelf.place === 'pc') shelf.place = 'console';
 		$('folder-label').hidden = byTv() || $('folder-label').hidden;
