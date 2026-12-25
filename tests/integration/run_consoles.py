@@ -106,7 +106,7 @@ def main() -> int:
             os.makedirs(os.path.join(root, "data", "pkg"), exist_ok=True)
             process = subprocess.Popen(
                 [sys.executable, arguments.mock, "--print-ports", "--host", address, "--ftp-port", str(ports[letter][0]),
-                 "--api-port", str(ports[letter][1]), "--root", root, "--ftp-slow", "0.02", "--slow", "0.02"],
+                 "--api-port", str(ports[letter][1]), "--root", root, "--ftp-slow", "0.02", "--ftp-slow-download", "0.005", "--slow", "0.02"],
                 stdout=subprocess.PIPE, stderr=open(os.path.join(home, letter + ".log"), "ab"), text=True, env=child_env())
             process.stdout.readline()
             threading.Thread(target=lambda out=process.stdout, path=os.path.join(home, letter + ".out"):
@@ -354,6 +354,42 @@ def main() -> int:
             assert "B-old.pkg" in on_disk("B")
             print("[ok]   the queue saved by the version before is of the console that was in use", flush=True)
             app.quit()
+
+            # A copy from one to install on the other, cut short by the app closing. Until it opens again they swap addresses, and
+            # both have a file of that name in that place.
+            meant = package("B", "copied", 24)
+            with open(meant, "rb") as whole:
+                bytes_of_it = whole.read()
+            for letter, content in (("A", bytes_of_it), ("B", bytes(len(bytes_of_it)))):
+                os.makedirs(os.path.join(home, letter, "data", "games"), exist_ok=True)
+                with open(os.path.join(home, letter, "data", "games", "copied.pkg"), "wb") as out:
+                    out.write(content)
+            here = os.path.join(home, "copies")
+            app = App(arguments.gui, home)
+            app.use("A")
+            app.wait("it answers", ready)
+            app.ask(f"copy {CONSOLES['B']} {len(bytes_of_it)} /data/games/copied.pkg {here}")
+            app.wait("the copy started", lambda seen: os.path.exists(os.path.join(here, "copied.pkg.part")))
+            app.quit()
+            assert not os.path.exists(os.path.join(here, "copied.pkg")), "it was over too soon to be cut short"
+            for process in mocks.values():
+                process.kill()
+                process.wait()
+            CONSOLES["A"], CONSOLES["B"] = CONSOLES["B"], CONSOLES["A"]
+            who_answers()
+            for letter, address in CONSOLES.items():
+                turn_on(letter, address)
+            app = App(arguments.gui, home)
+            app.wait("the app finds each where it is now", lambda seen: all(
+                seen["saved"][NAMES[letter]] == address for letter, address in CONSOLES.items()), 90)
+            app.ask("go-on copied")
+            app.wait("it goes on from the first, and installs on the second",
+                     lambda seen: seen["inUse"] == CONSOLES["B"] and states(seen).get("B-copied") == "completed", 60)
+            with open(os.path.join(here, "copied.pkg"), "rb") as copied:
+                assert copied.read() == bytes_of_it, "part of it is of the other console"
+            app.quit()
+            nothing_strayed("the copy")
+            print("[ok]   a copy cut short goes on between the two consoles it was asked for, wherever they are", flush=True)
 
             # The only console is replaced by a new one, at the same address: nothing goes there until its owner says it is theirs.
             def who(address: str, host_id: str) -> None:

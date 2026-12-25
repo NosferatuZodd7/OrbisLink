@@ -438,7 +438,10 @@ public:
 	// What was got ready for `console`, put in its queue to install, whichever is in use by now.
 	void installOn(const std::string &console, const QString &pkg);
 	// The identifier of the console in use; empty before there is any.
-	std::string consoleInUse() const;
+	std::string consoleInUse() const { return consoleAt(settings_.consoleAddress); }
+	// The identifier of the console of the list at `address`, and where one of the list is now; empty for none.
+	std::string consoleAt(const std::string &address) const;
+	std::string addressOf(const std::string &console) const;
 	// A job of the queue shown that is of a console other than the one in use.
 	bool isOfAnotherConsole(const QString &taskId) const;
 	// Whether `what`, stopped half way, may go on: only with its own console in use (or none of its own). Says why not.

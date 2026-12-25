@@ -853,7 +853,7 @@ int main(int argc, char **argv)
 	if(selfTestConsoles)
 	{
 		controller->setNetworkSearch(consolesselftest::everyoneWhoAnswers);
-		consolesselftest::run(*controller);
+		consolesselftest::run(*controller, *consoleLibrary);
 	}
 	if(selfTestJailbreak)
 	{

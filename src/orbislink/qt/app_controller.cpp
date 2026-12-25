@@ -247,11 +247,19 @@ void AppController::workIfAny(const std::string &console)
 	its->second.console->start(10);
 }
 
-std::string AppController::consoleInUse() const
+std::string AppController::consoleAt(const std::string &address) const
 {
 	for(const ConsoleEntry &console : settings_.consoles)
-		if(console.address == settings_.consoleAddress)
+		if(console.address == address)
 			return console.id;
+	return std::string();
+}
+
+std::string AppController::addressOf(const std::string &console) const
+{
+	for(const ConsoleEntry &entry : settings_.consoles)
+		if(entry.id == console)
+			return entry.address;
 	return std::string();
 }
 

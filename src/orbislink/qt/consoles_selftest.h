@@ -9,13 +9,16 @@
 namespace orbislink {
 
 class AppController;
+class LibraryController;
 
 namespace consolesselftest {
 
 // Drives the app from outside, one command a line on stdin (--selftest-consoles): "use <address>", "send <file>" (FTP),
-// "install <file>", "retry <title>", "move <address> <new one>", "forget <address>", "quit". Prints what the queue
+// "install <file>", "retry <title>", "move <address> <new one>", "forget <address>",
+// "copy <address> <its size> <a file of the console in use> <folder here>" (to install on the one at that address), "go-on <title>"
+// (a copy cut short), "quit". Prints what the queue
 // and the console in use are each time they change, with how many commands were done. tests/integration/run_consoles.py.
-void run(AppController &controller);
+void run(AppController &controller, LibraryController &library);
 
 // In place of Remote Play's discovery: which console answers where, from who-answers.json in the settings folder
 // ({"<address>": "<host-id>"}), which the test writes.

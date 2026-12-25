@@ -2,10 +2,12 @@
 #include "orbislink/qt/consoles_selftest.h"
 
 #include "orbislink/qt/app_controller.h"
+#include "orbislink/qt/library_controller.h"
 #include "orbislink/settings/settings_store.h"
 
 #include <QCoreApplication>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -38,7 +40,7 @@ std::string whoAnswers(const std::string &address)
 	return std::string();
 }
 
-void run(AppController &controller)
+void run(AppController &controller, LibraryController &library)
 {
 	auto handled = std::make_shared<int>(0);
 	auto said = std::make_shared<QString>();
@@ -77,9 +79,9 @@ void run(AppController &controller)
 	QObject::connect(watch, &QTimer::timeout, &controller, print);
 	watch->start(50);
 
-	std::thread([&controller, handled, taskOf]() {
+	std::thread([&controller, &library, handled, taskOf]() {
 		for(std::string line; std::getline(std::cin, line);)
-			QMetaObject::invokeMethod(&controller, [&controller, handled, taskOf, text = QString::fromStdString(line)]() {
+			QMetaObject::invokeMethod(&controller, [&controller, &library, handled, taskOf, text = QString::fromStdString(line)]() {
 				const QString command = text.section(QLatin1Char(' '), 0, 0), what = text.section(QLatin1Char(' '), 1);
 				if(command == QLatin1String("list"))
 					controller.ftpRefresh();
@@ -111,6 +113,21 @@ void run(AppController &controller)
 				}
 				else if(command == QLatin1String("type")) // another address in the settings, for the console in use
 					controller.applySettings({ { QStringLiteral("consoleAddress"), what } });
+				else if(command == QLatin1String("copy"))
+				{
+					const QString file = what.section(QLatin1Char(' '), 2, 2), folder = what.section(QLatin1Char(' '), 3);
+					const QString name = QFileInfo(file).fileName();
+					library.copyToPc(QFileInfo(file).completeBaseName(), QString(), folder,
+						{ { file, folder + QLatin1Char('/') + name, what.section(QLatin1Char(' '), 1, 1).toLongLong(), QStringLiteral("game") } },
+						what.section(QLatin1Char(' '), 0, 0));
+				}
+				else if(command == QLatin1String("go-on"))
+				{
+					const QVariantList jobs = library.jobs();
+					for(const QVariant &job : jobs)
+						if(job.toMap().value(QStringLiteral("name")).toString() == what)
+							library.retryJob(job.toMap().value(QStringLiteral("id")).toString());
+				}
 				else if(command == QLatin1String("forget"))
 					controller.removeConsole(what);
 				else if(command == QLatin1String("quit"))
