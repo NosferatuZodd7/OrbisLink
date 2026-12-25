@@ -114,10 +114,10 @@ def main():
         code = masked(text)[1]
         pairs = brace_pairs(code)
         for match in re.finditer(r"(?<![\w.])Text\s*\{", code):
-            if not re.search(r"\btextFormat\s*:", own_text(code, pairs, match.end())):
+            if not re.search(r"(?<![\w.])textFormat\s*:\s*Text\.PlainText\b", own_text(code, pairs, match.end())):
                 line = code.count("\n", 0, match.start()) + 1
                 problems.append(
-                    f"{file.relative_to(ROOT)}:{line} (Text) does not say its textFormat — "
+                    f"{file.relative_to(ROOT)}:{line} (Text) does not say textFormat: Text.PlainText — "
                     f"without it a name from outside is drawn as HTML, and may load a picture from the network"
                 )
         for kind in KINDS:

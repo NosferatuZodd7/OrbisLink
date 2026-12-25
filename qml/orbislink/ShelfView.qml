@@ -1908,7 +1908,8 @@ FocusScope {
                                     Layout.fillWidth: true
                                     Layout.leftMargin: -8
                                     text: placeRow.modelData.name || ""
-                                    placeholderText: placeRow.modelData.shownName
+                                    // The style draws it, as markup when it looks like some: a word joiner keeps a folder's "<b>" as it is.
+                                    placeholderText: placeRow.modelData.shownName.replace(/</g, "<\u2060")
                                     font.weight: Font.DemiBold
                                     onEditingFinished: if (text !== (placeRow.modelData.name || ""))
                                                            shelf.renameLocation(placeRow.modelData.id, text)
