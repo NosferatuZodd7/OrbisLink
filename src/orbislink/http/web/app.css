@@ -260,7 +260,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .ask form { display: grid; gap: 10px; padding: 20px; border-radius: 30px; background: #221C45; box-shadow: 0 18px 48px rgba(0, 0, 0, .65), inset 0 1px 0 rgba(196, 184, 255, .35); }
 .ask h2 { padding-top: 6px; }
 .about { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 14px; align-items: center; }
-#ask-choices, .consoles { display: grid; gap: 8px; margin: 4px 0 6px; }
+#ask-choices, .consoles { display: grid; grid-auto-rows: max-content; gap: 8px; margin: 4px 0 6px; }
 .choice { display: grid; grid-template-columns: minmax(0, 1fr) 28px; column-gap: 14px; align-items: center; padding: 12px 16px; border-radius: 20px; background: #1A1538; cursor: pointer; }
 .choice:has(:checked) { box-shadow: inset 0 0 0 2px var(--violet); }
 .choice small { display: block; margin-top: 2px; font-size: 14px; color: var(--soft); }
@@ -426,14 +426,16 @@ h1, h2, h3 { color: inherit; }
 .row .cover.disc::before { inset: auto -4px -4px auto; }
 .cover.file { background: #221C45; }
 .cover.file::after { inset: 12px 15px; border-radius: 4px; box-shadow: none; background: radial-gradient(circle, var(--soft) 1.5px, transparent 2px) 0 0 / 6px 6px; }
-.row .task-meta { flex-wrap: nowrap; column-gap: 12px; white-space: nowrap; overflow: hidden; }
-.row .task-meta span { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
-.row .task-meta span:first-child { flex-shrink: 0; }
+.row .task-meta { column-gap: 12px; } /* a second line rather than a state or a number cut short */
 .bad span:first-child { color: #F7B2C0; }
 #job-parts .part { grid-template-columns: minmax(0, 1fr) auto; min-height: 56px; }
 #job-parts .part:has(.deed) { grid-template-columns: minmax(0, 1fr) auto 44px; }
 #job-parts { margin: 0 -8px; padding: 0 8px; overflow: auto; overscroll-behavior: contain; }
-#job form { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
+#job form { display: flex; flex-direction: column; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
+#job form > * { flex: none; }
+#job #job-parts { flex: 0 1 auto; }
+#job #job-parts:has(.part + .part) { min-height: 112px; } /* the parts scroll, what can be done stays in sight */
+#job-parts > .part { flex: none; }
 #job-parts .state-sending .task-meta, #job-parts .state-converting .task-meta { color: var(--cyan); }
 #job-parts .state-paused .task-meta { color: var(--warn); }
 #job-parts .state-installing .task-meta { color: #C3B5FF; }

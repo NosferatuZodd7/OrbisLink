@@ -31,17 +31,17 @@
 		sayLost: ['Sem ligação ao PC', 'No connection to the PC'], sayLostMore: ['Confirma que o OrbisLink está aberto e que estás na rede de casa.', 'Check that OrbisLink is open and that you are on the home network.'],
 		sayUpload: ['A enviar para o PC', 'Sending to the PC'], saySaving: ['A guardar no PC', 'Saving on the PC'], sayRefused: ['O ficheiro não chegou', 'The file did not arrive'],
 		saySending: ['A enviar para a consola', 'Sending to the console'], sayInstalling: ['A instalar na consola', 'Installing on the console'], sayValidating: ['A verificar o ficheiro', 'Checking the file'],
-		sayPending: ['À espera na fila', 'Waiting in the queue'], sayPaused: ['Fila em pausa', 'Queue paused'], sayInstaller: ['À espera do instalador', 'Waiting for the installer'], sayDone: ['Concluído', 'Done'],
-		pause: ['Pausar', 'Pause'], resume: ['Retomar', 'Resume'], pauseSends: ['Pausar envios', 'Pause sending'], resumeSends: ['Retomar envios', 'Resume sending'], sends: ['Envios', 'Sending'], sendsWait: ['Os envios esperam.', 'Sending waits.'], cancel: ['Cancelar', 'Cancel'], retry: ['Repetir', 'Retry'],
+		sayPending: ['À espera na fila', 'Waiting in the queue'], sayPaused: ['Fila em pausa', 'Queue paused'], sayInstaller: ['À espera do instalador', 'Waiting for the installer'], sayDone: ['Concluído', 'Done'], sayTheirs: ['Outro aparelho está a usar a consola', 'Another device is using the console'],
+		pause: ['Pausar a fila', 'Pause the queue'], resume: ['Retomar a fila', 'Resume the queue'], pauseNext: ['A fila para quando isto acabar.', 'The queue stops when this is done.'], cancel: ['Cancelar', 'Cancel'], retry: ['Repetir', 'Retry'],
 		queue: ['Fila', 'Queue'], received: ['Recebidos', 'Received'], finished: ['Terminados', 'Finished'],
 		queueEmpty: ['Nada à espera nem a decorrer.', 'Nothing waiting or under way.'],
 		uploadsEmpty: ['O que enviares deste telemóvel fica no PC. Depois, aqui, escolhes o que vai para a consola.', 'What you send from this phone stays on the PC. Then, here, you choose what goes to the console.'],
 		historyEmpty: ['Ainda não acabou nenhum envio.', 'No finished jobs.'],
 		pending: ['À espera', 'Waiting'], validating: ['A verificar', 'Checking'], sending: ['A enviar', 'Sending'], installing: ['A instalar', 'Installing'], completed: ['Concluído', 'Done'], error: ['Falhou', 'Failed'], cancelled: ['Cancelado', 'Cancelled'],
-		toInstall: ['Instalação', 'Install'], overFtp: ['FTP', 'FTP'], left: ['faltam {n}', '{n} left'],
+		toInstall: ['Instalação', 'Install'], overFtp: ['FTP', 'FTP'], left: ['faltam {n}', '{n} left'], leftOne: ['falta {n}', '{n} left'],
 		sendFiles: ['Enviar para o PC', 'Send to the PC'], folder: ['Pasta', 'Folder'], sendFolder: ['Enviar uma pasta para o PC', 'Send a folder to the PC'],
 		limit: ['Até {n} por ficheiro.', 'Up to {n} per file.'], staysOnPc: ['Estão no PC. Escolhe o que vai para a consola.', 'They are on the PC. Choose what goes to the console.'],
-		files: ['{n} ficheiros', '{n} files'],
+		files: ['{n} ficheiros', '{n} files'], oneFile: ['1 ficheiro', '1 file'],
 		chosen: ['{n} escolhidos, {size}', '{n} chosen, {size}'],
 		install: ['Instalar na consola', 'Install on the console'], ftpDir: ['Pasta na consola', 'Folder on the console'], sendFtp: ['Copiar para uma pasta da consola', 'Copy to a folder on the console'],
 		onlyPkg: ['Só se instalam ficheiros pkg.', 'Only pkg files can be installed.'], noFtp: ['O FTP da consola não responde.', 'FTP on the console does not answer.'],
@@ -53,11 +53,11 @@
 		toGo: ['{n} para instalar', '{n} to install'], nothingPicked: ['Nada escolhido', 'Nothing chosen'], allThere: ['Já está tudo nesta consola.', 'It is all on this console.'], allQueued: ['Já está na fila.', 'Already in the queue.'], queuedNow: ['Na fila', 'In the queue'], newerThere: ['A consola tem uma mais recente', 'The console has a newer one'], pickOne: ['Escolhe as consolas', 'Choose the consoles'], onAnother: ['Instalar noutra consola', 'Install on another console'], onlyMissing: ['Envia só o que falta', 'Sends only what is missing'], thereAlready: ['Já instalado', 'Already installed'],
 		gameNotOnPc: ['O jogo não está nas pastas do PC.', 'The game is not in the folders on the PC.'], gameNotOnConsole: ['O pacote do jogo não está na consola.', 'The package of the game is not on the console.'], gameFirst: ['Instala primeiro o jogo.', 'Install the game first.'],
 		whatToSee: ['O que queres ver?', 'What do you want to see?'], byFtp: ['Copiar', 'Copy'],
-		library: ['Biblioteca', 'Library'], onThisPc: ['No PC', 'On the PC'], onConsole: ['Na consola', 'On the console'],
+		library: ['Biblioteca', 'Library'], onThisPc: ['No PC', 'On the PC'], onConsole: ['Ficheiros na consola', 'Files on the console'],
 		search: ['Procurar', 'Search'], closeSearch: ['Fechar', 'Close'], searchPc: ['Procurar neste PC', 'Search this PC'], searchConsole: ['Procurar na consola', 'Search the console'],
 		game: ['Jogo', 'Game'], update: ['Atualização', 'Update'], addon: ['DLC', 'DLC'], ps1: ['Disco PS1', 'PS1 disc'], ps2: ['Disco PS2', 'PS2 disc'],
 		archive: ['Arquivo {n}', '{n} archive'], volumes: ['{n} volumes', '{n} volumes'], parts: ['Pacote em {n} partes', 'Package in {n} parts'], folderPs5: ['Pasta de jogo PS5', 'PS5 game folder'],
-		installed: ['Instalado', 'Installed'], onlyPs5: ['Só PS5', 'PS5 only'], unreadable: ['Não se consegue ler', 'Cannot be read'],
+		installed: ['Instalado', 'Installed'], stillTo: ['Falta: {n}', 'Missing: {n}'], onItsWay: ['Na fila: {n}', 'In the queue: {n}'], doingElsewhere: ['Noutro aparelho', 'On another device'], doingElsewhereMore: ['Outro aparelho está a instalar este jogo.', 'Another device is installing this game.'], lackGame: ['Falta o jogo', 'The game is missing'], onlyPs5: ['Só PS5', 'PS5 only'], unreadable: ['Não se consegue ler', 'Cannot be read'],
 		inTheApp: ['Instalam-se na app do PC', 'Installed in the PC app'], inTheAppMore: ['Arquivos, pacotes em partes e pastas de PS5.', 'Archives, packages in parts and PS5 folders.'],
 		installOn: ['Instalar na {n}', 'Install on {n}'], convertInstall: ['Converter e instalar', 'Convert and install'], sendInstall: ['Enviar e instalar', 'Send and install'], clear: ['Limpar', 'Clear'],
 
@@ -69,7 +69,7 @@
 		noneOnConsole: ['Não há pacotes na consola', 'No packages on the console'], noneOnConsoleMore: ['Aparecem aqui os ficheiros .pkg da memória e dos discos USB da consola.', 'The .pkg files in the memory and on the USB drives of the console appear here.'],
 		reading: ['A ler os jogos', 'Reading the games'], nothingFound: ['Nada com «{n}»', 'Nothing with “{n}”'], nothingFoundMore: ['Procura por outra parte do nome.', 'Try another part of the name.'],
 		ps4Here: ['Numa PS4, instalam-se na própria consola: Definições de depuração, Package Installer.', 'On a PS4 these are installed on the console itself: Debug Settings, Package Installer.'],
-		askConverted: ['Este jogo já foi convertido', 'This game was converted before'], askConvertedMore: ['O que queres enviar para a {n}?', 'What do you want to send to {n}?'],
+		askConverted: ['Este jogo já foi convertido', 'This game was converted before'], askConvertedMore: ['O que queres enviar?', 'What do you want to send?'],
 		askReuse: ['Usar o pacote existente', 'Use the existing package'], askReuseMore: ['Só envia e instala.', 'Only sends and installs.'], askAgain: ['Converter de novo', 'Convert again'], askAgainMore: ['O PC repete tudo. Demora mais.', 'The PC starts over. Slower.'],
 		sayConverting: ['A converter no PC', 'Converting on the PC'], sayFetching: ['A descarregar o emulador', 'Downloading the emulator'], converting: ['A converter', 'Converting'], stepConvert: ['Converter', 'Convert'], stepSend: ['Enviar', 'Send'], stepInstall: ['Instalar', 'Install'],
 		toConvert: ['Conversão', 'Conversion'],
@@ -95,7 +95,7 @@
 		askSameOther: ['Outro aparelho já está a instalar este jogo', 'Another device is already installing this game'], letItEndOther: ['Deixar acabar', 'Let it finish'], codeShort: ['O código tem 6 a 8 algarismos.', 'The code has 6 to 8 digits.'],
 		saved: ['A guardar. Procura-a nas transferências do telemóvel.', 'Saving. Look in the phone\'s downloads.'], cannotPlay: ['Não foi possível reproduzir este vídeo.', 'This video could not be played.'], refused: ['O PC não aceitou o pedido.', 'The PC did not accept that.'],
 		noJump: ['O FTP desta consola não deixa saltar: o vídeo vê-se desde o início.', 'FTP on this console cannot jump: the video plays from the start.'],
-		allConsoles: ['Todas as consolas', 'All consoles'], onlyOne: ['Só a {n}', 'Only {n}'], pauseHere: ['Pausar', 'Pause'], inSeveral: ['Em {n} consolas', 'On {n} consoles'], cancelAsk: ['Cancelar o envio?', 'Cancel this?'], cancelMore: ['O que já foi enviado não se aproveita.', 'What was already sent is lost.'], cancelIt: ['Cancelar o envio', 'Cancel it'], cancelOne: ['Só na {n}', 'Only on {n}'], cancelBoth: ['Em todas as {n} consolas', 'On all {n} consoles'], goBack: ['Voltar', 'Back'], takeOut: ['Tirar da fila', 'Take out of the queue'], nth: ['{n} de {of}', '{n} of {of}'], partDone: ['Só uma parte', 'Only a part'], aFile: ['Ficheiro', 'File'],
+		allConsoles: ['Todas as consolas', 'All consoles'], onlyOne: ['Só a {n}', 'Only {n}'], pauseHere: ['Pausar', 'Pause'], inSeveral: ['Em {n} consolas', 'On {n} consoles'], cancelAsk: ['Cancelar o envio?', 'Cancel this?'], cancelMore: ['O que já foi enviado não se aproveita.', 'What was already sent is lost.'], takeOutAsk: ['Tirar da fila?', 'Take it out of the queue?'], takeOutIt: ['Tirar da fila', 'Take it out'], cancelIt: ['Cancelar o envio', 'Cancel it'], cancelOne: ['Só na {n}', 'Only on {n}'], cancelBoth: ['Em todas as {n} consolas', 'On all {n} consoles'], goBack: ['Voltar', 'Back'], takeOut: ['Tirar da fila', 'Take out of the queue'], nth: ['{n} de {of}', '{n} of {of}'], partDone: ['Só uma parte', 'Only a part'], aFile: ['Ficheiro', 'File'],
 		elsewhere: ['Noutro aparelho', 'On another device'], elsewhereMore: ['Só para ver. Pausa ou cancela onde começou.', 'View only. Pause or cancel it where it started.'],
 		lastOnes: ['Últimos', 'Latest'], clearHistory: ['Limpar histórico', 'Clear history'],
 		fromPc: ['Começou no PC', 'Started on the PC'], fromOtherPc: ['Começou noutro PC', 'Started on another PC'], fromTv: ['Começou na TV', 'Started on the TV'], fromPhonePc: ['Telemóvel, pelo PC', 'Phone, through the PC'], fromPhoneTv: ['Telemóvel, pela TV', 'Phone, through the TV'],
@@ -116,9 +116,16 @@
 		['A consola está desligada ou fora da rede.', 'The console is off or not on the network.'],
 		['A consola não respondeu. Confirma que está ligada.', 'The console did not answer. Check that it is on.'],
 		['O instalador não responde', 'The installer does not answer'],
-		['não há espaço', 'no space', 'Not enough space on the console'],
-		['já está instalado nessa consola', 'already installed on that console'],
-		['já está na fila', 'already in the queue'],
+		['Não há espaço na consola.', 'Not enough space on the console.'],
+		['Já está instalado nessa consola.', 'Already installed on that console.', 'already installed on that console'],
+		['Já está na fila.', 'Already in the queue.', 'already in the queue'],
+		['Essa consola tem uma versão mais recente.', 'That console has a newer version.', 'that console has a newer version'],
+		['Só para PS5.', 'Only for PS5.', 'only for PS5'],
+		['O jogo não está nessa consola.', 'The game is not on that console.', 'the game is not on that console'],
+		['Esse ficheiro está no disco de uma só consola.', 'That file is on the disk of one console.', 'that file is on the disk of one console'],
+		['Instala-se na app do PC.', 'Installed in the PC app.', 'installed in the PC app'],
+		['O jogo não foi instalado.', 'The game was not installed.'],
+		['Cancelado por ti.', 'Cancelled by you.', 'Cancelled by the user.'],
 		// The refusals of the page's own server, which are always in English.
 		['não há espaço livre suficiente no PC', 'not enough free space on this PC'],
 		['maior do que o limite do PC', 'larger than the limit on the PC', 'file larger than the limit'],
@@ -715,6 +722,8 @@
 		clearInterval(timer);
 		timer = 0;
 		csrf = '';
+		for (const box of document.querySelectorAll('dialog[open]')) box.close(); // nothing of the page stays over the pairing, nor is still chosen after it
+		shelf.picked.clear(); chosen.clear(); choosing = searching = false; shownJob = null;
 		$('app').hidden = true;
 		$('login').hidden = false;
 		tell('');
@@ -940,8 +949,11 @@
 	let linkedAs = '';
 	const still = () => upload ? performance.now() - upload.moved : 0;
 
-	// The one job whose number is on the glass: no row repeats it.
-	const leading = (queue) => queue.find((t) => t.active) || queue.find((t) => t.percent > 0);
+	// The one job whose number is on the glass: no row repeats it. What moves comes before what is paused, this console before another.
+	const here = (task) => !task.console || task.console === unit().id;
+	const leading = (queue) => { for (const is of [(t) => t.active && !t.paused, (t) => t.active, (t) => t.percent > 0]) { const all = queue.filter(is); if (all.length) return all.find(here) || all[0]; } };
+	// There is one pause, of the queue of one console. A job says itself whether it stopped: some go on to their end.
+	const halted = (id) => !!(lastState.app.queuePaused || (whereIs(id) || {}).paused);
 	const onGlass = (task) => !upload && task === leading(lastState.app.queue);
 	// What is happening now: said in the heading, drawn in the lights. The same facts for both.
 	function now() {
@@ -949,14 +961,15 @@
 		const app = (lastState && lastState.app) || {}, queue = app.queue || [], active = leading(queue);
 		const lamps = ['remotePlay', 'ftp', 'installer'].map((key) => ((app.services || {})[key] || {}).state || 'unknown');
 		const lost = misses > 1, none = !(app.console || {}).name && !(app.console || {}).address;
-		const working = queue.filter((t) => t.active), converting = working.length > 0 && working.every((t) => t.convert && ['fetching', 'converting'].includes(t.state));
+		const target = (active || queue.find(here) || queue[0] || { console: unit().id }).console, stops = !!lastState && halted(target), silent = !lamps.includes('available') && !lamps.includes('checking');
+		const theirs = (((lastState || {}).others || {}).jobs || []).find((job) => job.state === 'running' && job.console === unit().id);
 		let key, view, more = '';
-		if ($('app').classList.contains('unchosen') && !lost) { key = 'sayNone'; view = { kind: 'none' }; } // nothing is told of a console before one is chosen
+		if ($('app').classList.contains('unchosen') && !lost) { key = 'whichTitle'; view = { kind: 'none' }; } // nothing is told of a console before one is chosen
 		else if (upload && !(lost && still() >= STILL)) { key = upload.percent < 100 || crowd ? 'sayUpload' : 'saySaving'; view = { kind: 'upload', percent: upload.percent, id: upload }; more = soon ? say('andMore', { name: upload.name, n: soon }) : upload.name; }
 		else if (flash === 'refused') { key = 'sayRefused'; view = { kind: 'refused' }; }
 		else if (flash === 'arrived') { key = 'arrived'; view = { kind: 'done' }; }
 		else if (lost) { key = 'sayLost'; more = say('sayLostMore'); view = { kind: 'lost' }; }
-		else if (app.queuePaused && !converting) { key = 'sayPaused'; view = active ? { kind: 'paused', percent: active.percent, id: active.id } : { kind: 'waiting' }; }
+		else if (active ? active.paused : stops) { key = 'sayPaused'; view = active ? { kind: 'paused', percent: active.percent, id: active.id } : { kind: 'waiting' }; }
 		else if (active) {
 			const pace = speedOf(active.speedText); bestSpeed = Math.max(bestSpeed, pace);
 			if (active.fromPhone && active.state === 'sending') more = say('passing');
@@ -965,49 +978,54 @@
 		}
 		else if (flash === 'done') { key = 'sayDone'; view = { kind: 'done' }; }
 		else if (app.waitingForInstaller) { key = 'sayInstaller'; view = { kind: 'waiting' }; }
-		else if (queue.length) { key = 'sayPending'; view = { kind: 'waiting' }; }
+		else if (queue.length && !(silent && target === unit().id)) { key = 'sayPending'; view = { kind: 'waiting' }; }
 		else if (none) { key = 'sayNone'; view = { kind: 'none' }; }
 		else if (lamps.includes('checking')) { key = 'sayChecking'; view = { kind: 'search' }; }
-		else if (!lamps.includes('available')) { key = 'sayOff'; more = say('sayOffMore'); view = { kind: 'off' }; }
+		else if (theirs) { key = 'sayTheirs'; more = theirWord(theirs) + ' ' + theirs.title; view = { kind: 'installing', percent: theirs.percent, id: theirs.id, theirs }; }
+		else if (silent) { key = 'sayOff'; more = say('sayOffMore'); view = { kind: 'off' }; }
 		else { const partly = lamps.includes('unavailable'); key = partly ? 'sayPartly' : 'sayReady'; view = { kind: partly ? 'partly' : 'ready' }; }
 		// The lamps say which one is missing. All alike, the sentence under the glass says it.
 		$('services').hidden = lost || new Set(lamps.filter((one) => one !== 'not-applicable')).size < 2;
 		field.show({ ...view, lamps: lost ? ['unknown', 'unknown', 'unknown'] : lamps });
 
 		if (!more && ['sayPartly', 'sayOff'].includes(key)) more = [...new Set(['remotePlay', 'ftp', 'installer'].map((k) => (app.services || {})[k]).filter((s) => s && s.state === 'unavailable' && s.hint).map((s) => own(s.hint)))].join(' ');
-		const installer = (app.services || {}).installer || {}, reason = app.waitingForInstaller && installer.state !== 'available' && installer.hint || (converting && app.queuePaused ? say('sendsWait') : app.pauseReason), why = reason && (app.queuePaused || app.waitingForInstaller) && !upload;
-		if (!more && !why && active && view.id === active.id) more = [apart() ? unitName(units().find((u) => u.id === active.console)) : '', left(active)].filter(Boolean).join(', ');
+		const installer = (app.services || {}).installer || {}, reason = app.waitingForInstaller && installer.state !== 'available' && installer.hint || (stops && active && !active.paused ? say('pauseNext') : app.pauseReason), why = reason && (stops || app.waitingForInstaller) && !upload && !lost;
+		if (!more && !upload && !lost && (view.id && active && view.id === active.id || ['sayPaused', 'sayPending'].includes(key))) more = [apart() ? unitName(whereIs(target)) : '', active && !why ? left(active) : ''].filter(Boolean).join(', ');
 		if ($('status').textContent !== say(key)) {
 			$('status').textContent = say(key);
 			if ($('status').said) move($('status'), { y: 14, fade: 0 }, 480);
 			$('status').said = true;
 			// Spoken once for each change, never for the figures.
-			$('live').textContent = say(key) + (upload && view.id === upload ? ': ' + upload.name : active && !lost ? ': ' + active.title : '');
+			$('live').textContent = say(key) + (upload && view.id === upload ? ': ' + upload.name : view.id && active && view.id === active.id && !lost ? ': ' + active.title : '');
 		}
 		put($('status-more'), more); $('status-more').hidden = !more;
 		// While it waits, how to turn the installer on says more than the queue's own reason, and often the same.
 		put($('pause-reason'), own(reason)); $('pause-reason').hidden = !why;
 		put($('percent'), view.percent === undefined ? '' : Math.round(view.percent) + '%');
-		const does = say((app.queuePaused ? 'resume' : 'pause') + (converting ? 'Sends' : ''));
+		const deed = stops ? 'resume' : 'pause', does = say(deed) + (apart() ? ': ' + unitName(whereIs(target)) : ''); $('pause').of = target;
 		$('pause').setAttribute('aria-label', does); $('pause').title = does;
-		const deed = app.queuePaused ? 'resume' : 'pause'; if ($('pause').deed !== deed) { $('pause').deed = deed; $('pause').className = 'deed ' + deed; if (!$('pause').sign) $('pause').replaceChildren($('pause').sign = makeSign(52), el('span')); $('pause').sign.show(deed); }
-		put($('pause').lastElementChild, converting ? say('sends') : ''); // a conversion is not paused, only what is sent after it: the button says so
+		if ($('pause').deed !== deed) { $('pause').deed = deed; $('pause').className = 'deed ' + deed; if (!$('pause').sign) $('pause').replaceChildren($('pause').sign = makeSign(52)); $('pause').sign.show(deed); }
 		$('app').classList.toggle('lost', lost);
 		if (lost && !linkedAs) { linkedAs = 'un'; } else if (!lost) linkedAs = '';
 		for (const node of document.querySelectorAll('.linked')) put(node, say(linkedAs + 'linked' + (byTv() ? 'Tv' : 'Pc')));
-		$('pause').hidden = lost && byTv() || !app.queuePaused && !queue.length; // nothing to press
+		$('pause').hidden = lost && byTv() || !stops && !queue.length; // nothing to press
 		// Over the list the glass is out of sight: there its number is said small.
-		put($('mini-now'), view.percent === undefined ? $('linked').textContent : Math.round(view.percent) + '%'); $('mini-now').classList.toggle('linked', view.percent === undefined);
+		const small = view.percent !== undefined && (upload || view.theirs || active && here(active)); // the console is named beside it: another's number is not for there
+		put($('mini-now'), small ? Math.round(view.percent) + '%' : $('linked').textContent); $('mini-now').classList.toggle('linked', !small);
 		$('uploads-busy').hidden = !upload; drawHead();
 		if (lost) for (const li of $('services').children) { li.className = 'unknown'; put(li.lastElementChild, say('unknown')); }
 	}
 
-	$('pause').addEventListener('click', () => order({ action: lastState && lastState.app && lastState.app.queuePaused ? 'resume' : 'pause' }));
+	$('pause').addEventListener('click', () => order({ action: $('pause').deed, console: $('pause').of }));
 
 	// ---- The queue: a game is one entry here too -------------------------------------
 	const ENDED = ['completed', 'error', 'cancelled'], ended = (task) => ENDED.includes(task.state);
 	const CHEVRON = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>';
-	const left = (task) => figure(task.etaText) ? say('left', { n: task.etaText.replace(/( min) \d+ s$/, '$1') }) : ''; // seconds only when they are all there is
+	// The seconds only when they are all there is.
+	const left = (task) => {
+		const s = Math.round(task.etaSeconds || 0), min = Math.round(s / 60), text = s < 60 ? s + ' s' : min < 60 ? min + ' min' : Math.floor(min / 60) + ' h' + (min % 60 ? ' ' + min % 60 + ' min' : '');
+		return s > 0 ? say(/^1 /.test(text) ? 'leftOne' : 'left', { n: text }) : '';
+	};
 	const whereIs = (id) => units().find((u) => u.id === id);
 	const nameOf = (task) => task.game || task.title || task.id;
 	// Which of the game's packages it is. The PC says it; a name alone does not tell a game from its update.
@@ -1019,7 +1037,7 @@
 		const put = (all, key, task) => { if (!all.has(key)) all.set(key, { id: key, console: task.console, parts: [] }); all.get(key).parts.push(task); };
 		for (const task of queue) put(open, 'q' + [task.console, task.titleId || task.id].join('/'), task);
 		const orders = new Map(); for (const [key, one] of open) for (const task of one.parts) if (task.order) orders.set([task.order, task.console].join('/'), key);
-		for (const task of history) { const key = orders.get([task.order, task.console].join('/')); if (key && task.titleId === open.get(key).parts[0].titleId) open.get(key).parts.push(task); else put(past, 'h' + [task.order || task.id, task.console, task.titleId || task.id].join('/'), task); }
+		for (const task of history) { const key = orders.get([task.order, task.console].join('/')); const one = open.get(key); if (one && task.titleId === one.parts[0].titleId) { if (!one.parts.some((t) => !ended(t) && partOf(t) === partOf(task))) one.parts.push(task); } else put(past, 'h' + [task.order || task.id, task.console, task.titleId || task.id].join('/'), task); }
 		for (const one of [...open.values(), ...past.values()]) one.parts.sort((a, b) => (RANK[a.kind] || 0) - (RANK[b.kind] || 0));
 		return [[...open.values()], [...past.values()]];
 	}
@@ -1037,18 +1055,18 @@
 	}
 	// How the whole of it stands, in one word.
 	function standing(parts) {
-		const now = parts.find((t) => t.active) || parts.find((t) => !ended(t)), paused = now && (now.paused || lastState.app.queuePaused && now.active) && !['fetching', 'converting'].includes(now.state);
+		const now = parts.find((t) => t.active) || parts.find((t) => !ended(t)), paused = !!now && !!now.paused;
 		if (now) return { now, paused, moving: now.active && !paused, stopped: now.fromPhone && misses > 1, key: now.fromPhone && misses > 1 ? 'error' : paused ? 'inPause' : now.state };
 		const failed = parts.some((t) => t.state === 'error'), done = parts.filter((t) => t.state === 'completed').length;
 		return { key: failed ? 'error' : done === parts.length ? 'completed' : done ? 'partDone' : 'cancelled' };
 	}
-	const partWord = (task) => { const paused = task.paused || lastState.app.queuePaused && task.active && !['fetching', 'converting'].includes(task.state); return say(paused ? 'inPause' : task.state) + (task.active ? ' ' + Math.round(task.percent) + '%' : ''); };
+	const partWord = (task) => say(task.paused && !ended(task) ? 'inPause' : task.state) + (task.active ? ' ' + Math.round(task.percent) + '%' : '');
 	const makeEntry = (one) => makeRow(one.id, (li) => openJob(li.entry));
 	function updateEntry(li, one) {
-		li.entry = one; const { parts } = one, p = li.parts, { now, paused, moving, stopped, key } = standing(parts), where = whereIs(one.console), glass = now && onGlass(now);
+		li.entry = one; const { parts } = one, p = li.parts, { now, paused, moving, stopped, key } = standing(parts), where = whereIs(one.console), glass = now && onGlass(now), whole = parts.some((t) => t.kind !== 'update' && t.kind !== 'addon'), still = parts.filter((t) => !['error', 'cancelled'].includes(t.state));
 		li.className = `task state-${key === 'inPause' ? now.state : key}${moving ? ' moving' : ''}${paused ? ' is-paused' : ''}`;
 		put(p.title, nameOf(parts[0])); dress(p.cover, parts.find((t) => t.cover) || parts[0]);
-		sayFacts(p.facts, [where && apart() && scope === 'all' ? unitName(where) : '', moving && !glass && !stopped ? say(key) + ' ' + Math.round(now.percent) + '%' : say(key), now && now.active && parts.length > 1 ? say('nth', { n: parts.indexOf(now) + 1, of: parts.length }) : !where || !apart() ? gist(parts) : '']);
+		sayFacts(p.facts, [where && apart() && scope === 'all' ? unitName(where) : '', moving && !glass && !stopped ? say(key) + ' ' + Math.round(now.percent) + '%' : say(key), !whole ? gist(parts) : now && now.active && still.length > 1 ? say('nth', { n: still.indexOf(now) + 1, of: still.length }) : !where || !apart() ? gist(parts) : '']); // without the game it always says what it is
 		p.facts.firstElementChild && p.facts.classList.toggle('bad', key === 'error');
 	}
 
@@ -1066,32 +1084,34 @@
 	function drawJob() {
 		const one = shownJob; if (!one) return;
 		if (one.job) { drawTheirs(one.job); return; }
-		const { parts } = one, { now, stopped, key } = standing(parts), where = whereIs(one.console), many = [...new Set(setOf(one).map((t) => t.console))];
+		const { parts } = one, { now, paused, stopped, key } = standing(parts), where = whereIs(one.console), many = [...new Set(setOf(one).map((t) => t.console))], held = halted(one.console), waiting = parts.filter((t) => !ended(t));
+		if (!waiting.length || sure && sure.id && !waiting.some((t) => t.id === sure.id)) sure = false; // it ended while it was asked
+		const sent = waiting.some((t) => t.percent > 0 && !['fetching', 'converting'].includes(t.state));
 		put($('job-name'), nameOf(parts[0])); dress($('job-cover'), parts.find((t) => t.cover) || parts[0]);
 		sayFacts($('job-facts'), [where ? unitName(where) : '', say(key)]);
-		const message = stopped ? say('stopped') : own((parts.find((t) => t.message) || {}).message); put($('job-say'), message); $('job-say').hidden = !message || sure;
+		const message = stopped ? say('stopped') : own((parts.find((t) => t.message) || {}).message) || (held && now && now.active && !paused ? say('pauseNext') : ''); put($('job-say'), message); $('job-say').hidden = !message || sure;
 		sayFacts($('job-pace'), now && now.active && !stopped ? [number(figure(now.speedText)), left(now)] : []); if (sure) $('job-pace').hidden = true;
-		const shape = JSON.stringify([sure, key, many.length, where && where.paused, lastState.app.queuePaused, parts.map((t) => [t.id, t.state, t.paused])]);
+		const shape = JSON.stringify([sure && (sure.id || 1), key, many.length, held, sent, parts.map((t) => [t.id, t.state, t.paused])]);
 		for (const task of parts) { const row = $('job').lines && $('job').lines.get(task.id); if (row) put(row.word, partWord(task)); }
 		if ($('job').key === shape) return; const drawn = $('job').key && !sure && $('job-deeds').className === 'deeds'; $('job').key = shape; $('job').lines = new Map(); // only a sign that changes is written again
-		const waiting = parts.filter((t) => !ended(t)), bad = parts.filter((t) => ['error', 'cancelled'].includes(t.state));
+		const bad = parts.filter((t) => ['error', 'cancelled'].includes(t.state) && t.again !== false); // what got there since, by another way, is not tried again
 		$('job-parts').replaceChildren(...parts.map((task) => {
 			const row = el('div', 'part state-' + (partWord(task).startsWith(say('inPause')) ? 'paused' : task.state)), words = el('span'); row.word = el('span', 'task-meta', partWord(task)); words.append(el('span', 'title', partOf(task)), row.word);
 			row.append(words, el('span', 'soft', bytes(task.bytes || 0))); $('job').lines.set(task.id, row);
 			// Only what the game does not need can be taken out by itself.
-			if (waiting.length > 1 && !ended(task) && !task.active && ['update', 'addon'].includes(task.kind)) row.append(deedButton('cancel', say('takeOut') + ': ' + partOf(task), () => order({ action: 'cancel', ids: [task.id] }), true, drawn && 'cancel'));
+			if (waiting.length > 1 && !ended(task) && !task.active && ['update', 'addon'].includes(task.kind)) row.append(deedButton('cancel', say('takeOut') + ': ' + partOf(task), () => { sure = task; drawJob(); }, true, drawn && 'cancel'));
 			return row;
 		}));
-		$('job-parts').hidden = sure; const box = $('job-deeds'), ids = waiting.map((t) => t.id);
+		$('job-parts').hidden = !!sure; const box = $('job-deeds'), ids = waiting.map((t) => t.id);
 		if (sure) { // asked before what was sent is thrown away
-			const choice = (cls, word, body) => { const button = el('button', 'button ' + cls, word); button.type = 'button'; button.addEventListener('click', () => { $('job').close(); order(body); }); return button; }, back = el('button', 'button', say('goBack'));
+			const part = sure.id && sure, choice = (cls, word, body) => { const button = el('button', 'button ' + cls, word); button.type = 'button'; button.addEventListener('click', () => { if (part) { sure = false; drawJob(); } else $('job').close(); order(body); }); return button; }, back = el('button', 'button', say('goBack'));
 			back.type = 'button'; back.addEventListener('click', () => { sure = false; drawJob(); });
-			box.className = 'sure'; box.replaceChildren(el('h3', '', say('cancelAsk')), el('p', 'soft', say('cancelMore')), ...(many.length > 1 ? [choice('end', say('cancelOne', { n: unitName(where) }), { action: 'cancel', ids }), choice('end', say('cancelBoth', { n: many.length }), { action: 'cancel', set: parts.find((t) => t.set).set })] : [choice('end', say('cancelIt'), { action: 'cancel', ids })]), back);
+			box.className = 'sure'; box.replaceChildren(el('h3', '', say(part ? 'takeOutAsk' : 'cancelAsk')), ...(part ? [el('p', 'soft', partOf(part))] : sent ? [el('p', 'soft', say('cancelMore'))] : []), ...(part ? [choice('end', say('takeOutIt'), { action: 'cancel', ids: [part.id] })] : many.length > 1 ? [choice('end', say('cancelOne', { n: unitName(where) }), { action: 'cancel', ids }), choice('end', say('cancelBoth', { n: many.length }), { action: 'cancel', set: parts.find((t) => t.set).set })] : [choice('end', say('cancelIt'), { action: 'cancel', ids })]), back);
 			$('job-close').hidden = true; return;
 		}
-		$('job-close').hidden = false; box.className = 'deeds'; const held = where ? where.paused : lastState.app.queuePaused;
+		$('job-close').hidden = false; box.className = 'deeds';
 		box.replaceChildren(...(stopped ? [] : [
-			waiting.length && deedButton(held ? 'resume' : 'pause', say(held ? 'resume' : 'pause'), () => order(where ? { action: held ? 'resume' : 'pause', console: one.console } : { action: held ? 'resume' : 'pause' }), false, drawn && ($('job').sign || '')),
+			waiting.length && (held || now.active) && deedButton(held ? 'resume' : 'pause', say(held ? 'resume' : 'pause'), () => order({ action: held ? 'resume' : 'pause', console: one.console }), false, drawn && ($('job').sign || '')),
 			waiting.length && deedButton('cancel', say('cancel'), () => { sure = true; drawJob(); }, false, drawn && 'cancel'),
 			!waiting.length && bad.length && deedButton('retry', say('retry'), () => { $('job').close(); order({ action: 'retry', ids: bad.map((t) => t.id) }); })].filter(Boolean)));
 		box.hidden = !box.children.length; $('job').sign = held ? 'resume' : 'pause';
@@ -1115,7 +1135,7 @@
 	// A folder is in the list from its first file and grows with the others.
 	function updateUpload(li, item) {
 		li.box.checked = chosen.has(item.id);
-		const facts = [...(item.folder ? [say('files', { n: item.files })] : []), bytes(item.bytes)];
+		const facts = [...(item.folder ? [item.files === 1 ? say('oneFile') : say('files', { n: item.files })] : []), bytes(item.bytes), item.hasPkg && held(item) ? say(held(item)) : ''].filter(Boolean);
 		if (li.meta.textContent !== facts.join('')) li.meta.replaceChildren(...facts.map((fact) => el('span', '', fact)));
 	}
 
@@ -1124,7 +1144,7 @@
 		put($('console-name'), unit.name || unit.address || say('noConsole'));
 		const facts = [unitType(unit), unit.name ? unit.address || '' : ''].filter(Boolean);
 		if ($('console-address').dataset.of !== facts.join()) { $('console-address').dataset.of = facts.join(); $('console-address').replaceChildren(...facts.map((fact) => el('span', '', fact))); }
-		put($('mini').querySelector('b'), unit.name || unit.address || say('noConsole'));
+		put($('mini').querySelector('b'), unitName(unit) || say('noConsole'));
 		if (state.server && $('app').dataset.by !== state.server.kind) { $('app').dataset.by = state.server.kind; translate(); }
 		$('tab-2').hidden = byTv(); if (byTv() && shelf.place === 'pc') shelf.place = 'console';
 		$('folder-label').hidden = byTv() || $('folder-label').hidden;
@@ -1140,20 +1160,20 @@
 		if (tab < 0) openTab(queue.length ? 1 : 0);
 		for (const button of document.querySelectorAll('.which')) { button.disabled = units().length < 2 || !unit.id; button.lastElementChild.style.display = button.disabled ? 'none' : ''; }
 		readShelf();
-		const [open, past] = entries(queue, history), mine = (one) => scope === 'all' || !one.console || one.console === unit.id;
-		fillList($('queue'), null, open.filter(mine), makeEntry, updateEntry);
-		if (had && tab === 1 && open.some((one) => !had.has(one.id))) { const at = open.filter(mine).findIndex((one) => !had.has(one.id)); had = null; const row = $('queue').children[at]; if (row) row.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
+		const [open, past] = entries(queue, history), mine = (one) => scope === 'all' || !one.console || one.console === unit.id, going = open.filter(mine), gone = past.filter(mine);
+		fillList($('queue'), null, going, makeEntry, updateEntry);
+		if (had && tab === 1 && open.some((one) => !had.has(one.id))) { const at = going.findIndex((one) => !had.has(one.id)); had = null; const row = $('queue').children[at]; if (row) row.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
 		drawOthers(state.others); readCaptures(); showCaptures();
-		fillList($('history'), null, past, makeEntry, updateEntry); followJob(open, past);
-		$('history-title').hidden = !past.length;
-		$('queue-empty').hidden = open.length > 0 || past.length > 0;
+		fillList($('history'), null, gone, makeEntry, updateEntry); followJob(open, past);
+		$('history-title').hidden = !gone.length;
+		$('queue-empty').hidden = going.length > 0 || gone.length > 0 || $('others-now').children.length > 0;
 
 		put($('limit'), say('limit', { n: bytes(state.maxUploadBytes || 0) }));
 		if (!ftpDirTouched && app.uploadDirectory) $('ftp-dir').value = app.uploadDirectory;
 		for (const id of [...chosen]) if (!uploads.some((u) => u.id === id)) chosen.delete(id);
 		fillList($('uploads'), $('uploads-empty'), uploads, makeUpload, updateUpload);
 		$('uploads-say').hidden = !uploads.length; $('uploads-empty').hidden = uploads.length > 0 || $('transfers').children.length > 0;
-		const waits = open.length ? String(open.length) : '', count = $('queue-count');
+		const waits = going.length ? String(going.length) : '', count = $('queue-count');
 		if (count.textContent !== waits) { const first = count.seen === undefined; put(count, waits); count.seen = true; if (waits && !first) move(count, { scale: 1.7 }, 600); }
 		updateSendBox();
 
@@ -1172,7 +1192,7 @@
 	const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 	const RANK = { game: 0, ps1: 0, ps2: 0, update: 1, addon: 2 };
 	const unit = () => ((lastState || {}).app || {}).console || {};
-	const unitName = (one = unit()) => { const twin = one.name && units().filter((u) => u.name === one.name).length > 1, name = (one.name || one.address || '') + (twin ? ' ' + one.address.slice(one.address.lastIndexOf('.')) : ''); /* two of the same name: the end of the address too */ return name; };
+	const unitName = (one = unit()) => { if (!one || !one.name && !one.address) return ''; const twin = units().filter((u) => u.name === one.name).length > 1; return (one.name || say('noName')) + (twin ? ' ' + one.address.slice(one.address.lastIndexOf('.')) : ''); }; // two of the same name: the end of the address too
 
 	async function readShelf(again) {
 		const { rev = {}, folders = 0 } = (lastState || {}).library || {}, place = shelf.place, key = unit().id + '/' + place + '/' + rev[place] + '/' + folders;
@@ -1199,13 +1219,15 @@
 		for (const item of items) { const key = item.way === 'app' || !item.titleId ? item.id : item.titleId + (isDisc(item) ? item.type : ''); if (all.has(key)) all.get(key).push(item); else all.set(key, [item]); }
 		return [...all].map(([id, list]) => {
 			const updates = list.filter((one) => one.type === 'update').sort((a, b) => String(b.version).localeCompare(String(a.version), undefined, { numeric: true })), dlc = list.filter((one) => one.type === 'addon'), games = list.filter((one) => !updates.includes(one) && !dlc.includes(one));
-			for (const one of updates) one.old = !one.installed && updates.some((other) => other.installed && updates.indexOf(other) < updates.indexOf(one));
-			const lead = games[0] || updates[0] || dlc[0], there = games[0] ? games[0].installed : list.some((one) => one.installed), wants = [games[0], updates[0], ...dlc].filter(Boolean);
-			return { id, lead, games, updates, dlc, there, title: lead === dlc[0] ? lead.title.split(':')[0] : lead.title, art: list.find((one) => one.cover), away: lead.way === 'app', any: list.some(can), full: wants.every(held),
+			for (const one of updates) one.old = one.old || !one.installed && !one.queued && updates.some((other) => (other.installed || other.queued) && updates.indexOf(other) < updates.indexOf(one));
+			// The game itself: on the console, or on its way there before the rest. The PC says it, for its package may be in no folder.
+			const lead = games[0] || updates[0] || dlc[0], there = games[0] ? games[0].installed : list.some((one) => one.installed || one.gameIs === 'installed'), reach = there || (games[0] ? games[0].queued : list.some((one) => one.gameIs === 'queued')), wants = [games[0], updates[0], ...dlc].filter(Boolean);
+			return { id, lead, games, updates, dlc, there, reach, wants, title: lead === dlc[0] ? lead.title.split(':')[0] : lead.title, art: list.find((one) => one.cover), away: lead.way === 'app', any: list.some(can), full: wants.every(held),
 				// What the console lacks. Without the game, there or here, nothing of it is of use.
-				lacks: games[0] || there ? wants.filter(free) : [], all: wants.filter(can), find: plain(list.map((one) => one.title + ' ' + (one.titleId || '')).join(' ')) };
+				lacks: reach || games[0] && free(games[0]) ? wants.filter(free) : [], all: wants.filter((one) => can(one) || one.why === 'onlyPs5'), elsewhere: list.some((one) => one.elsewhere), find: plain(list.map((one) => one.title + ' ' + (one.titleId || '')).join(' ')) };
 		});
 	}
+	const brief = (list) => { const dlc = list.filter((one) => one.type === 'addon').length; return [...list.filter((one) => one.type !== 'addon').map(kindOf), dlc ? dlc + ' DLC' : ''].filter(Boolean).join(' ' + say('and') + ' '); };
 	function kindOf(item) { return item.type === 'archive' ? say('archive', { n: item.format }) : item.type === 'parts' ? say('parts', { n: item.count }) : say(item.type) + (item.type === 'update' && item.version ? ' ' + item.version : ''); }
 	// What can be installed from here first, by name; then what only the PC app installs.
 	function sift() {
@@ -1219,9 +1241,10 @@
 		const li = el('li');
 		if (game.head) { const box = el('div', 'note-row'); box.append(el('h3', '', game.head), el('p', 'soft', game.more)); li.append(box); return li; }
 		const { lead } = game, row = li.row = el('button', 'game' + (game.any ? '' : ' elsewhere')), words = el('span', 'words'), meta = el('span', 'task-meta'), cover = el('span', 'cover' + (isDisc(lead) && !game.art ? ' disc' : ''));
-		const brings = [game.games[0] && game.updates[0] || lead === game.updates[0] ? kindOf(game.updates[0]) : '', game.dlc.length ? game.dlc.length + ' DLC' : ''].filter(Boolean).join(' ' + say('and') + ' ');
-		// Two facts at most: is it there, and what comes with it. A game alone has only its size.
-		meta.append(...[[(game.away || isDisc(lead)) && kindOf(lead)], [lead.why && say(lead.why)], [game.there ? say('installed') : held(lead) && say(held(lead)), game.there ? 'yes' : ''], [brings || bytes(lead.bytes)]].filter(([text]) => text).slice(0, 2).map(([text, cls]) => el('span', cls || '', text)));
+		// Two facts at most: how it stands there, and what is still missing, on its way or there. A game alone has only its size.
+		const { there, lacks, wants } = game, state = game.elsewhere ? 'doingElsewhere' : there ? 'installed' : held(lead), rest = (list) => brief(list.filter((one) => one !== game.games[0])), coming = rest(wants.filter((one) => one.queued));
+		const more = !there && !held(lead) ? game.games[0] ? rest(wants) : brief(wants) : lacks.length ? say('stillTo', { n: brief(lacks) }) : there && coming ? say('onItsWay', { n: coming }) : rest(wants.filter(held));
+		meta.append(...[[(game.away || isDisc(lead)) && kindOf(lead)], [lead.why && say(lead.why)], [state && say(state), state === 'installed' ? 'yes' : ''], [more || bytes(lead.bytes)]].filter(([text]) => text).slice(0, 2).map(([text, cls]) => el('span', cls || '', text)));
 		words.append(el('span', 'title', game.title), meta); row.type = 'button'; row.append(cover, words);
 		if (game.lacks.length) { li.tick = el('span', 'tick'); li.tick.hidden = true; row.append(li.tick); }
 		if (game.art) li.want = { cover, url: coverOf(game.art) };
@@ -1243,17 +1266,19 @@
 	let basket = []; // what goes when the button is pressed, there or in the bar
 	const boxes = new Map();
 	function openGame(game) {
-		const { lead, games, updates, dlc } = game, alone = games.length + updates.length + dlc.length === 1, plainly = alone && free(lead) && lead === games[0];
+		const { lead, games, updates, dlc, reach } = game, alone = games.length + updates.length + dlc.length === 1, plainly = alone && free(lead) && lead === games[0];
 		const cover = document.querySelector('#game .cover'); cover.replaceChildren(); cover.classList.toggle('disc', isDisc(lead) && !game.art);
 		if (game.art) { const img = el('img'); img.alt = ''; img.src = coverOf(game.art); cover.append(img); }
 		put($('game-name'), game.title); boxes.clear();
+		// An update or a DLC is of no use without the game: they are chosen with it, and left with it.
+		const tie = (item, on) => { if (reach || !boxes.has(games[0])) return; if (item === games[0]) { if (!on) for (const box of boxes.values()) box.checked = false; } else if (on) boxes.get(games[0]).checked = true; };
 		const line = (item, name) => {
-			const row = el(free(item) ? 'label' : 'div', 'part'), words = el('span'); words.append(el('span', 'title', name));
+			const goes = free(item) && (reach || games.length > 0), row = el(goes ? 'label' : 'div', 'part'), words = el('span'); words.append(el('span', 'title', name));
 			if (held(item)) { const meta = el('span', 'task-meta'); meta.append(el('span', item.installed ? 'yes' : '', say(held(item)))); words.append(meta); }
 			row.append(words, el('span', 'soft', bytes(item.bytes)));
-			if (free(item)) {
+			if (goes) {
 				const box = el('input', 'tick'); box.type = 'checkbox'; box.checked = game.lacks.includes(item); boxes.set(item, box); row.append(box);
-				box.addEventListener('change', () => { if (box.checked && item.type === 'update') for (const one of updates) if (one !== item && boxes.has(one)) boxes.get(one).checked = false; tally(); }); // one update is enough
+				box.addEventListener('change', () => { if (box.checked && item.type === 'update') for (const one of updates) if (one !== item && boxes.has(one)) boxes.get(one).checked = false; tie(item, box.checked); tally(); }); // one update is enough
 			}
 			return row;
 		};
@@ -1262,37 +1287,39 @@
 		if (dlc.length) {
 			const head = el('div', 'told'), all = $('game').all = el('button', 'button plain'); all.type = 'button'; head.append(el('h3', '', say('addon')));
 			if (dlc.filter(free).length > 1) head.append(all); else $('game').all = null;
-			all.addEventListener('click', () => { const on = !dlc.filter(free).every((item) => boxes.get(item).checked); for (const item of dlc.filter(free)) boxes.get(item).checked = on; tally(); });
+			all.addEventListener('click', () => { const on = !dlc.filter(free).every((item) => boxes.get(item).checked); for (const item of dlc.filter(free)) boxes.get(item).checked = on; if (on) tie(dlc[0], true); tally(); });
 			nodes.push(head, ...dlc.map((item) => line(item, item.title.startsWith(game.title) ? item.title.slice(game.title.length).replace(/^[\s:–—-]+/, '') || item.title : item.title)));
 		} else $('game').all = null;
 		$('game-list').replaceChildren(...(plainly || game.away ? [] : nodes)); $('game-list').hidden = plainly || game.away;
-		const pc = shelf.place === 'pc', missing = !games.length;
-		const word = [game.away && say('inTheApp') + '.', lead.why && say(lead.why) + '.', missing && say(pc ? 'gameNotOnPc' : 'gameNotOnConsole'), missing && !game.there && say('gameFirst'), !game.away && !game.any && !lead.why && say('ps4Here'), game.any && game.full && say(game.all.some((one) => one.queued) ? 'allQueued' : 'allThere')].filter(Boolean).join(' ');
+		const pc = shelf.place === 'pc', missing = !games.length && !reach && !game.away;
+		const word = [game.away && say('inTheApp') + '.', lead.why && say(lead.why) + '.', missing && say(pc ? 'gameNotOnPc' : 'gameNotOnConsole'), missing && say('gameFirst'), !game.away && !game.any && !lead.why && say('ps4Here'), game.any && game.full && say(game.all.some((one) => one.queued) ? 'allQueued' : 'allThere'), game.elsewhere && say('doingElsewhereMore')].filter(Boolean).join(' ');
 		put($('game-say'), word); $('game-say').hidden = !word;
 		// Nothing left for this console: another may still lack it.
-		const open = plainly || boxes.size > 0; $('game-go').parentNode.hidden = !open; $('game-other').hidden = open || !game.all.length || units().length < 2;
+		const open = plainly || boxes.size > 0; $('game-go').parentNode.hidden = !open; const afar = pc && game.all.length > 0 && units().some((u) => u.id !== unit().id && u.on !== false && (u.type === 'ps5' || !game.all.some((one) => one.needs === 'ps5'))); $('game-other').hidden = open || !afar;
+		// Another console may lack what this one has: all of the game is asked for there, but what was left out here by hand.
+		game.others = () => { const other = basket.find((one) => one.type === 'update'); return [...new Set([...game.all.filter((one) => one.type === 'update' && other ? one === other : !boxes.has(one) || boxes.get(one).checked), ...(other ? [other] : [])])]; };
 		$('game').of = game; $('game').key = keyOf(game);
 		function tally() {
 			basket = plainly ? [lead] : [...boxes].filter(([, box]) => box.checked).map(([item]) => item);
 			const disc = basket.some((item) => item.way === 'convert'), total = basket.reduce((sum, item) => sum + item.bytes, 0), size = bytes(total), stop = open ? blocked(total) : '';
 			$('game-facts').replaceChildren(...spans([(game.away || isDisc(lead)) && kindOf(lead), !open || plainly ? bytes(game.all.reduce((sum, item) => sum + item.bytes, 0) || lead.bytes) : basket.length ? say('toGo', { n: size }) : say('nothingPicked')]));
 			if ($('game').all) put($('game').all, say(dlc.filter(free).every((item) => boxes.get(item).checked) ? 'none' : 'every'));
-			$('game-go').disabled = !basket.length || !!stop; $('game-several').disabled = !basket.length; $('game-several').hidden = units().length < 2;
+			$('game-go').disabled = !basket.length || !!stop; $('game-several').disabled = !game.others().length; $('game-several').hidden = !afar;
 			put($('game-go'), say(disc ? 'convertInstall' : 'installOn', { n: unitName() }));
 			$('game-first').hidden = !disc && !stop; if (stop) put($('game-first'), stop); else if (disc) put($('game-first'), say(((lastState || {}).library || {}).emulator === false ? 'orderFirst' : 'orderDisc', { n: unitName() }));
 		}
 		tally(); if ($('game').open) return;
 		pop($('game')); $('game-close').focus({ preventScroll: true }); $('game-list').scrollTop = 0;
 	}
-	const keyOf = (game) => JSON.stringify([...game.games, ...game.updates, ...game.dlc].map((one) => [one.id, held(one)]));
+	const keyOf = (game) => JSON.stringify([...game.games, ...game.updates, ...game.dlc].map((one) => [one.id, held(one), one.gameIs, one.elsewhere]));
 	// Why nothing at all goes to the console in sight now.
 	function blocked(size) {
 		const { console: one = {}, services = {} } = (lastState || {}).app || {}, all = ['remotePlay', 'ftp', 'installer'].map((key) => (services[key] || {}).state);
-		return one.on === false || all.every((state) => state === 'unavailable') ? say('sayOff') + '.' : one.free && size > one.free ? say('lacks', { n: bytes(size - one.free) }) + '.' : '';
+		return one.on === false || all.every((state) => state === 'unavailable') ? say('sayOff') + '.' : Number.isFinite(one.free) && size > one.free ? say('lacks', { n: bytes(size - one.free) }) + '.' : '';
 	}
-	$('game-other').addEventListener('click', () => { basket = $('game').of.all; $('game').close(); where(); });
+	$('game-other').addEventListener('click', () => { const { all } = $('game').of; $('game').close(); where(all); });
 	$('game-go').addEventListener('click', () => { $('game').close(); install({}); });
-	$('game-several').addEventListener('click', () => { $('game').close(); where(); });
+	$('game-several').addEventListener('click', () => { const all = $('game').of.others(); $('game').close(); where(all); });
 	const ROW = 70;
 	function drawGames() {
 		if (tab !== 0 || $('app').hidden) return;
@@ -1342,7 +1369,7 @@
 		const ps4 = !pc && unit().type === 'ps4' && !byTv() && shelf.items.length; $('games-say').hidden = !ps4 && !byTv() || searching; put($('games-say'), say(ps4 ? 'ps4Here' : 'needsPc'));
 		sift(); drawGames();
 		// Why there is nothing, and the one thing to do.
-		const key = shelf.shown.length ? '' : searching && $('search').value.trim() ? 'nothingFound' : !shelf.read ? 'reading' : pc ? folders ? 'noGames' : 'noFolders' : !((lastState || {}).app || {}).canUseFtp ? 'noFtp' : 'noneOnConsole';
+		const key = shelf.shown.length ? '' : searching && $('search').value.trim() ? 'nothingFound' : !pc && !((lastState || {}).app || {}).canUseFtp ? 'noFtp' : !shelf.read ? 'reading' : pc ? folders ? 'noGames' : 'noFolders' : 'noneOnConsole';
 		const box = $('games-empty'); box.hidden = !key;
 		if (key) { put(box.firstElementChild, say(key, { n: $('search').value.trim() })); put(box.lastElementChild, key + 'More' in WORDS ? say(key + 'More') : ''); }
 		updateInstallBox();
@@ -1366,7 +1393,7 @@
 			basket = picked.flatMap((game) => game.lacks);
 			const discs = basket.some((item) => item.way === 'convert'), total = basket.reduce((sum, item) => sum + item.bytes, 0), size = bytes(total), stop = blocked(total);
 			put($('picked'), picked.length === 1 ? picked[0].title + ', ' + size : say('chosen', { n: picked.length, size }));
-			$('several').hidden = units().length < 2;
+			$('several').hidden = units().length < 2 || shelf.place !== 'pc';
 			put($('install'), say(discs ? 'convertInstall' : 'installOn', { n: unitName() }));
 			$('install').disabled = !!stop; $('first').hidden = !discs && !stop; if (stop) put($('first'), stop); else if (discs) put($('first'), say(((lastState || {}).library || {}).emulator === false ? 'orderFirst' : 'orderDisc', { n: unitName() }));
 		}
@@ -1400,6 +1427,7 @@
 		updateInstallBox(); // it says whether it can be pressed again
 		if (status === 409 && data.ask) { ask(data.ask, answers, consoles); return; }
 		if (status !== 202) { tell(busy(status, data) || wrong(data, 'noAnswer')); return; }
+		if (data.refused && data.refused.length) tell(data.refused.map((one) => unitName(whereIs(one.console)) + ': ' + whyNot(one)).join('. ') + '.'); // a console that was left out is said by name
 		had = new Set(entries(lastState.app.queue, [])[0].map((one) => one.id)); shelf.picked.clear(); choosing = searching = false; updateInstallBox(); openTab(1); fly($('dock')); put($('live'), say('queued', { n: data.queued })); // the row that arrives shows it
 		refresh();
 	}
@@ -1423,7 +1451,7 @@
 			return row;
 		}));
 		// Another device is at the same game: what it does, then the two ways on. A warning, not a lock.
-		if (question.other) { const line = el('div', 'part'), words = el('span'); words.append(el('span', 'title', theirWord(question.other)), el('span', 'task-meta', say('from' + question.other.from))); line.append(words, el('span', 'soft', Math.round(question.other.percent) + '%')); $('ask-choices').append(line); if (!/Tv$/.test(question.other.from)) put($('ask-title'), say('askSameOther')); put($('ask-go'), say(/Tv$/.test(question.other.from) ? 'letItEnd' : 'letItEndOther')); put($('ask-more'), say(asked.more, { n: (unit().name || say('noName')) + ' (' + unit().address + ')' })); $('ask-no').onclick = () => install({ ...answers, [question.id]: 'go' }, consoles); }
+		if (question.other) { const line = el('div', 'part'), words = el('span'); words.append(el('span', 'title', theirWord(question.other)), el('span', 'task-meta', say('from' + question.other.from))); line.append(words, el('span', 'soft', Math.round(question.other.percent) + '%')); $('ask-choices').append(line); if (!/Tv$/.test(question.other.from)) put($('ask-title'), say('askSameOther')); put($('ask-go'), say(/Tv$/.test(question.other.from) ? 'letItEnd' : 'letItEndOther')); put($('ask-more'), say(asked.more, { n: unitName(whereIs(question.other.console)) })); $('ask-no').onclick = () => install({ ...answers, [question.id]: 'go' }, consoles); }
 		$('ask-go').onclick = () => {
 			if (question.other) { $('ask').close(); return; } const said = document.querySelector('#ask-choices :checked').value; $('ask').close(); install({ ...answers, [question.id]: said }, consoles); };
 		pop($('ask'));
@@ -1437,8 +1465,8 @@
 	const spans = (list, cls) => list.filter(Boolean).map((text) => el('span', cls || '', text));
 
 	let scope = 'all';
-	// Work on more than one console, of this device or of another: only then is there something to choose between.
-	const apart = () => scope === 'one' || new Set([...(((lastState || {}).app || {}).queue || []), ...(((lastState || {}).others || {}).jobs || [])].map((t) => t.console).filter(Boolean)).size > 1;
+	// Work on a console other than the one in sight, of this device or of another: then each is said with its console.
+	const apart = () => units().length > 1 && (scope === 'one' || [...(((lastState || {}).app || {}).queue || []), ...(((lastState || {}).app || {}).history || []), ...(((lastState || {}).others || {}).jobs || [])].some((t) => !here(t)));
 	// What other devices do on the console, as each wrote it there: read, never commanded. Its text is only ever text.
 	const theirWord = (job) => job.state === 'running' ? say('doing_' + job.op) : job.state === 'silent' ? say('silent' + job.from) : job.state === 'done' ? say('did_' + job.op) : say('error');
 	const makeOther = (job) => makeRow(job.id, (li) => openJob({ job: li.job }));
@@ -1455,7 +1483,7 @@
 	}
 	function drawOthers(others) {
 		const jobs = ((others || {}).jobs || []).filter((job) => scope === 'all' || job.console === unit().id), now = jobs.filter((job) => ['running', 'silent'].includes(job.state)), past = jobs.filter((job) => !now.includes(job));
-		const unsure = [...((others || {}).noFtp || []).map((id) => units().find((u) => u.id === id)).filter((one) => one && (scope === 'all' || one.id === unit().id)).map((one) => say('unsureFtp', { n: (one.name || say('noName')) + ' ' + one.address })), ...((others || {}).older ? [say('unsureOld')] : [])];
+		const unsure = [...((others || {}).noFtp || []).map((id) => units().find((u) => u.id === id)).filter((one) => one && (scope === 'all' || one.id === unit().id)).map((one) => say('unsureFtp', { n: unitName(one) })), ...((others || {}).older ? [say('unsureOld')] : [])];
 		$('others').hidden = !jobs.length && !unsure.length;
 		fillList($('others-now'), null, now, makeOther, updateOther); fillList($('others-past'), null, past, makeOther, updateOther);
 		$('others-last').hidden = !past.length; put($('others-unsure'), unsure.join(' ')); $('others-unsure').hidden = !unsure.length;
@@ -1474,7 +1502,7 @@
 		const row = el(why && kind === 'checkbox' ? 'div' : 'label', 'choice' + (why && kind === 'checkbox' ? ' no' : '')), words = el('span'), meta = el('span', 'task-meta'), more = el('span', 'task-meta');
 		const name = el('span', 'named'); name.append(el('b', 'title', one.name || say('noName')), el('span', 'soft', one.address));
 		if (kind === 'radio') meta.append(...spans([unitType(one)]), ...facts, ...spans([why], 'why'));
-		else { meta.append(...spans([unitType(one), !why && one.free ? say('free', { n: bytes(one.free) }) : '']), ...facts, ...spans([why], 'why')); }
+		else { meta.append(...spans([unitType(one), !why && Number.isFinite(one.free) ? say('free', { n: bytes(one.free) }) : '']), ...facts, ...spans([why], 'why')); }
 		words.append(name, meta, more); row.append(words);
 		if (!why || kind === 'radio') { const box = row.box = el('input', 'tick'); box.type = kind; box.name = kind; box.value = one.id; box.checked = on; row.append(box); }
 		return row;
@@ -1488,15 +1516,15 @@
 		$('join-list').replaceChildren(...units().map((one) => { const row = linkRow(one); if (row.box) { row.box.name = 'join'; row.box.addEventListener('click', () => link(one.id)); } return row; }));
 	}
 	// Where else it goes: apart from the console one is connected to, which does not change. Nothing is ticked beforehand.
-	async function where() {
-		const picked = basket, first = picked[0], { status, data } = await api('/api/library/check', { ids: picked.map((item) => item.id) }).catch(() => ({ status: 0, data: {} }));
+	const whyNot = (one) => one.why === 'space' ? say('lacks', { n: bytes(one.short) }) : { off: say('isOff'), type: say('onlyPs5'), installer: say('installerNo'), installed: say('thereAlready'), queued: say('queuedNow'), old: say('newerThere'), nogame: say('lackGame') }[one.why] || '';
+	async function where(picked) {
+		const first = picked[0], { status, data } = await api('/api/library/check', { ids: picked.map((item) => item.id) }).catch(() => ({ status: 0, data: {} }));
 		if (status !== 200) { tell(busy(status, data) || wrong(data, 'noAnswer')); return; }
 		const art = document.querySelector('#where .cover'); art.replaceChildren(); art.classList.toggle('disc', !first.cover);
 		if (first.cover) { const img = el('img'); img.alt = ''; img.src = coverOf(first); art.append(img); }
 		put($('where-game'), first.title); $('where-facts').replaceChildren(...spans([picked.length > 1 ? say('packages', { n: picked.length }) : say(first.type), bytes(picked.reduce((sum, item) => sum + item.bytes, 0))]));
 		const ticked = () => [...$('where').querySelectorAll('input:checked')].map((box) => data.consoles.find((c) => c.id === box.value));
-		const go = () => { const to = ticked(); $('where-go').disabled = !to.length; put($('where-go'), !to.length ? say('pickOne') : to.length === 1 ? say('installOn', { n: unitName(to[0]) || say('noName') }) : say('installOnN', { n: to.length })); };
-		const whyNot = (one) => one.why === 'space' ? say('lacks', { n: bytes(one.short) }) : one.why === 'off' ? say('isOff') : one.why === 'type' ? say('onlyPs5') : one.why === 'installer' ? say('installerNo') : one.why === 'installed' ? say('thereAlready') : one.why === 'queued' ? say('queuedNow') : '';
+		const go = () => { const to = ticked(); $('where-go').disabled = !to.length; put($('where-go'), !to.length ? say('pickOne') : to.length === 1 ? say('installOn', { n: unitName(to[0]) }) : say('installOnN', { n: to.length })); };
 		const rows = (list) => list.map((one) => {
 			const why = whyNot(one), row = consoleRow(one, 'checkbox', one.id === unit().id && !why ? spans([say('linkedHere')], 'yes') : one.part ? spans([say('onlyMissing')]) : [], why, false);
 			if (row.box) row.box.addEventListener('change', go); return row;
@@ -1504,10 +1532,10 @@
 		const able = data.consoles.filter((one) => !one.why), not = data.consoles.filter((one) => one.why);
 		$('where-list').replaceChildren(...rows(able), ...(not.length ? [el('h3', 'over', say('notNow'))] : []), ...rows(not)); $('where-list').scrollTop = 0;
 		put($('where-stays'), say('whereStays', { n: unitName() })); $('where-go').hidden = !able.length;
-		$('where-go').onclick = () => { const to = ticked().map((one) => one.id); $('where').close(); install({}, to); };
+		$('where-go').onclick = () => { const to = ticked().map((one) => one.id); $('where').close(); basket = picked; install({}, to); };
 		go(); pop($('where'));
 	}
-	$('several').addEventListener('click', where);
+	$('several').addEventListener('click', () => where([...shelf.picked.values()].flatMap((game) => game.all)));
 	$('others-clear').addEventListener('click', () => act('/api/others', { action: 'clear' }).then(refresh));
 
 	// ---- Captures ------------------------------------------------------------------
@@ -1533,7 +1561,6 @@
 	async function readCaptures() {
 		const key = unit().id + '/' + ((lastState.captures || {}).rev || 0);
 		if (tab !== 3 || !allowed() || album.read === key || album.reading) return;
-		if (album.of !== unit().id) { Object.assign(album, { of: unit().id, items: [], read: '', drawn: '', failed: false }); showCaptures(); } // another console's are not shown under this one's name
 		if (album.of !== unit().id) { Object.assign(album, { of: unit().id, items: [], read: '', drawn: '', failed: false }); showCaptures(); } // another console's are not shown under this one's name
 		album.reading = true; const { status, data } = await api('/api/captures?console=' + unit().id).catch(() => ({ status: 0, data: {} })); album.reading = false;
 		if (status !== 200) { album.failed = true; album.items = []; album.drawn = ''; showCaptures(); return; }
@@ -1623,11 +1650,11 @@
 		const picked = tab !== (byTv() ? 1 : 2) ? [] : ((lastState && lastState.uploads) || []).filter((u) => chosen.has(u.id)), open = picked.length > 0, app = (lastState && lastState.app) || {};
 		drawDock($('send-box'), open); drawHead();
 		if (!open) return;
-		const size = bytes(picked.reduce((sum, u) => sum + u.bytes, 0)), can = picked.every((u) => u.hasPkg);
+		const size = bytes(picked.reduce((sum, u) => sum + u.bytes, 0)), can = picked.every((u) => u.hasPkg), there = picked.map((u) => u.hasPkg && (held(u) ? say(held(u)) + '.' : ['update', 'addon'].includes(u.type) && !u.gameIs ? say('gameFirst') : '')).find(Boolean) || '', stop = there || blocked(picked.reduce((sum, u) => sum + u.bytes, 0));
 		put($('chosen'), picked.length === 1 ? picked[0].name : say('chosen', { n: picked.length, size }));
-		put($('send-install'), say('installOn', { n: unitName() })); $('send-install').disabled = !can;
+		put($('send-install'), say('installOn', { n: unitName() })); $('send-install').disabled = !can || !!stop;
 		$('by-ftp').disabled = !app.canUseFtp;
-		const why = [can ? '' : say('onlyPkg'), app.canUseFtp ? '' : say('noFtp')].filter(Boolean).join(' ');
+		const why = [can ? stop : say('onlyPkg'), app.canUseFtp ? '' : say('noFtp')].filter(Boolean).join(' ');
 		put($('why-not'), why); $('why-not').hidden = !why;
 	}
 
@@ -1661,7 +1688,7 @@
 	}
 	let sendingOff = false; // a second tap is not a second order
 	async function send(target) {
-		const body = { ids: [...chosen], target };
+		const body = { ids: [...chosen], target, console: unit().id };
 		if (target === 'ftp') body.directory = $('ftp-dir').value.trim();
 		if (sendingOff) return;
 		sendingOff = true;
