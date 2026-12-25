@@ -1526,24 +1526,37 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	const char *const unseen = QT_TRANSLATE_NOOP("Messages", "Could not see what is in that folder of the console, so "
 		"nothing was put there. Try again.");
 	std::string staging;
-	// Cancelling waits for no answer, except to what puts the file in its place: where it is would not be known.
-	const auto cancellable = [this](bool can) { FtpClient::endThisThreadsWorkWhen(&stopping_, can ? &cancelCurrent_ : nullptr); };
+	bool wasReplacing = false; // cut there by an earlier try: the old one may be left aside
+	// Cancelling waits for no answer, except to what puts the file in its place: where it is would not be known. From there on
+	// the job says where things are, cancelled or not.
+	bool canCancel = true;
+	const auto cancellable = [this, &canCancel](bool can) {
+		canCancel = can;
+		FtpClient::endThisThreadsWorkWhen(&stopping_, can ? &cancelCurrent_ : nullptr);
+	};
 	cancellable(true);
+	const auto cancelAsked = [this]() { return running_.load() && cancelCurrent_.load(); };
 	// Said at once, and only then what was sent is deleted: the console may not be answering. While the queue stops (the app
 	// closes, its console moved) it stays, and the job goes on from there the next time.
 	const auto cancelled = [&]() {
 		cancellable(false);
-		const bool drop = running_.load() && task.placing.empty();
+		const bool drop = running_.load() && !staging.empty();
 		if(drop)
+			task.placing.clear();
+		if(running_.load() && task.placing.empty())
 			task.sending.clear();
 		task.state = TaskState::Cancelled;
-		task.message = QT_TRANSLATE_NOOP("Messages", "Cancelled by the user.");
+		task.message = wasReplacing
+			? QT_TRANSLATE_NOOP("Messages", "Cancelled by the user. An earlier try was cut as it replaced the file on the console: "
+				"if that one is not in its place, it is beside it, with a name that ends in -old.")
+			: QT_TRANSLATE_NOOP("Messages", "Cancelled by the user.");
 		finishTask(task);
-		if(drop && !staging.empty())
-			removeCopy(*deps_.ftp, staging);
+		// Its name is this job's alone: once put in its place there is nothing left there to delete.
+		if(drop && !removeCopy(*deps_.ftp, staging).ok)
+			dropJobFolder(*deps_.ftp, staging);
 	};
 	const auto fail = [&](const std::string &why) {
-		if(running_.load() && cancelCurrent_.load())
+		if(canCancel && cancelAsked())
 			return cancelled();
 		task.state = TaskState::Error;
 		task.message = why;
@@ -1594,7 +1607,7 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	const bool replaces = task.replaces && !image && !passing;
 	bool beside = false;
 	bool sent = placed; // by an earlier try of this job
-	const bool wasReplacing = replaces && !task.placing.empty(); // cut there: the old one may be left aside
+	wasReplacing = replaces && !task.placing.empty();
 	const std::string stamp = stampOf(task.localPath);
 	const auto stageBeside = [&]() {
 		beside = true;
@@ -1709,6 +1722,7 @@ void InstallQueue::runFtpUpload(QueueTask task)
 
 	while(!sent)
 	{
+		cancellable(true);
 		const FtpResult result = send();
 		if(result.cancelled)
 			return cancelled();
@@ -1728,6 +1742,8 @@ void InstallQueue::runFtpUpload(QueueTask task)
 			}
 		}
 		cancellable(false);
+		if(cancelAsked())
+			return cancelled();
 		task.placing = staging;
 		updateTask(task);
 		const FtpResult renamed = replaces ? deps_.ftp->renameOver(staging, task.remotePath)
@@ -1754,6 +1770,8 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	// Once what is there adds up to what was sent: as many files, as many bytes.
 	if(inFolder && !placed)
 	{
+		if(cancelAsked())
+			return cancelled();
 		bool waiting = false;
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
@@ -1785,6 +1803,16 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	}
 
 	task.placing.clear();
+	// Cancelled while it was put in its place: it is there, and nothing installs it.
+	if(installAfter && cancelAsked())
+	{
+		if(passing) // only there to be installed
+		{
+			staging = task.remotePath;
+			return cancelled();
+		}
+		installAfter = false;
+	}
 	task.doneBytes = task.totalBytes;
 	task.state = TaskState::Completed;
 	const std::string aside = wasReplacing ? deps_.ftp->keptAside(task.remotePath) : std::string();

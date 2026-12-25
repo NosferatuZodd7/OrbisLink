@@ -9,7 +9,9 @@
 // that stops halfway, never costs the console a file.
 #include "fake_ftp_server.h"
 #include "orbislink/common/installation.h"
+#include "orbislink/common/util.h"
 #include "orbislink/ftp/ftp_client.h"
+#include "orbislink/net/curl_global.h"
 #include "orbislink/queue/install_queue.h"
 #include "test_fixtures.h"
 #include "test_support.h"
@@ -658,6 +660,20 @@ ORBISLINK_TEST(a_replacement_cut_by_closing_says_what_it_left_aside)
 	CHECK(!rig.server.hasFile(path) && rig.server.file(aside) == "old");
 	faults.instead = {};
 	rig.server.setFaults(faults);
+	// Cancelled as it begins again: it says where to look for the old one.
+	std::atomic<bool> again { false };
+	faults.instead = [&](const std::string &line) {
+		if(line.rfind("SIZE", 0) == 0 && !again.exchange(true))
+			rig.queue->cancel(id);
+		return std::string();
+	};
+	rig.server.setFaults(faults);
+	rig.reopen(saved);
+	CHECK(rig.ended(id).state == TaskState::Cancelled);
+	CHECK(rig.ended(id).message.find("-old") != std::string::npos);
+	CHECK(rig.server.file(aside) == "old");
+	faults.instead = {};
+	rig.server.setFaults(faults);
 	rig.reopen(saved);
 	const QueueTask task = rig.ended(id);
 	CHECK(task.state == TaskState::Completed);
@@ -692,6 +708,239 @@ ORBISLINK_TEST(a_connection_at_rest_is_closed_without_waiting)
 	mute = false; // before any check: the server would never end
 	CHECK(took < std::chrono::seconds(3));
 	server.stop();
+}
+
+// Nor when the next request on it was cancelled before it began.
+ORBISLINK_TEST(a_connection_at_rest_stays_so_when_its_next_request_does_not_begin)
+{
+	std::atomic<bool> mute { false };
+	test::FakeFtpServer server;
+	server.start();
+	test::FakeFtpServer::Faults faults;
+	faults.instead = [&mute](const std::string &) {
+		while(mute)
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		return std::string();
+	};
+	server.setFaults(faults);
+	const std::string url = "ftp://127.0.0.1:" + std::to_string(server.port()) + "/";
+	CURL *curl = newCurl();
+	curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+	curl_easy_setopt(curl, CURLOPT_NOBODY, 1L);
+	const CURLcode first = runCurl(curl, [] { return false; });
+	mute = true;
+	const CURLcode next = runCurl(curl, [] { return true; });
+	const auto began = std::chrono::steady_clock::now();
+	endCurl(curl);
+	const auto took = std::chrono::steady_clock::now() - began;
+	mute = false; // before any check: the server would never end
+	CHECK(first == CURLE_OK);
+	CHECK(next == CURLE_ABORTED_BY_CALLBACK);
+	CHECK(took < std::chrono::seconds(3));
+	server.stop();
+}
+
+// A console with no room takes what is sent and keeps none of it: that is not headway, and it is said soon.
+ORBISLINK_TEST(a_full_console_is_not_tried_again_and_again)
+{
+	Rig rig;
+	std::atomic<int> tries { 0 };
+	test::FakeFtpServer::Faults faults;
+	faults.fullAfter = 1000000;
+	faults.takesTheRest = true;
+	faults.instead = [&tries](const std::string &line) {
+		tries += line.rfind("STOR", 0) == 0 || line.rfind("APPE", 0) == 0;
+		return std::string();
+	};
+	rig.server.setFaults(faults);
+	CHECK(rig.ended(rig.send(writeLocal(rig.local / "Jogo.ffpkg", bytesOf(4000000, 'c')))).state == TaskState::Error);
+	CHECK_EQ(tries.load(), 2);
+}
+
+// Cancelled at any answer up to the last one before the file is put in its place: nothing changes there, and nothing is left.
+// `cut`: the server kept only a part and says it has all; `twice`: another disk, so that it is sent again beside its place.
+ORBISLINK_TEST(a_cancel_as_the_size_is_checked_replaces_nothing)
+{
+	const std::string mine = bytesOf(300000, 'm'), old = bytesOf(9000, 'x');
+	for(const std::string how : { "whole", "cut", "twice" })
+	{
+		Rig rig;
+		rig.server.putFile("/data/pkg/Jogo.pkg", old);
+		std::string id;
+		std::atomic<bool> ready { false }, asked { false };
+		std::atomic<int64_t> at { 0 };
+		test::FakeFtpServer::Faults faults;
+		if(how == "cut")
+		{
+			faults.fullAfter = 100000;
+			faults.saysDone = true;
+		}
+		faults.instead = [&](const std::string &line) {
+			if(how == "twice" && line.rfind("RNTO", 0) == 0)
+				return std::string("550 another disk");
+			if(line.rfind("SIZE", 0) == 0 && (how != "twice" || line.find("-new") != std::string::npos) && !asked.exchange(true))
+			{
+				while(!ready)
+					std::this_thread::sleep_for(std::chrono::milliseconds(2));
+				rig.queue->cancel(id);
+				at = monotonicMillis();
+				std::this_thread::sleep_for(std::chrono::milliseconds(how == "twice" ? 4000 : 700));
+			}
+			return std::string();
+		};
+		rig.server.setFaults(faults);
+		id = rig.send(writeLocal(rig.local / "Jogo.pkg", mine), "/data/pkg", true);
+		ready = true;
+		CHECK(rig.ended(id).state == TaskState::Cancelled);
+		CHECK(asked);
+		CHECK(monotonicMillis() - at < 3000); // it waited for no answer
+		CHECK(rig.server.file("/data/pkg/Jogo.pkg") == old);
+		const auto left = [&rig]() {
+			std::string all;
+			for(const std::string &path : rig.server.under("/data"))
+				if(path != "/data/pkg/Jogo.pkg" && path.find("Jogo") != std::string::npos)
+					all += path + " ";
+			return all;
+		};
+		for(int i = 0; i < 1000 && !left().empty(); ++i)
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		CHECK_EQ(left(), std::string());
+	}
+}
+
+// The same for the last file of a folder: it is not put in its place.
+ORBISLINK_TEST(a_folder_cancelled_at_its_last_file_is_not_put_in_place)
+{
+	Rig rig;
+	std::vector<std::string> ids;
+	std::atomic<bool> ready { false };
+	std::atomic<bool> asked { false };
+	test::FakeFtpServer::Faults faults;
+	faults.instead = [&](const std::string &line) {
+		if(line.rfind("SIZE", 0) == 0 && line.find("param.json") != std::string::npos && !asked.exchange(true))
+		{
+			while(!ready)
+				std::this_thread::sleep_for(std::chrono::milliseconds(2));
+			rig.queue->cancel(ids.back());
+			std::this_thread::sleep_for(std::chrono::milliseconds(700));
+		}
+		return std::string();
+	};
+	rig.server.setFaults(faults);
+	ids = rig.sendFolder({ { "eboot.bin", bytesOf(3000, 'e') }, { "sce_sys/param.json", bytesOf(500, 'p') } });
+	ready = true;
+	CHECK(rig.ended(ids.back()).state == TaskState::Cancelled);
+	CHECK(asked);
+	CHECK(!rig.server.hasFile("/data/homebrew/Jogo/eboot.bin"));
+}
+
+// Cancelled while the file is put in its place: where the old one was left is said all the same.
+ORBISLINK_TEST(a_cancel_does_not_hide_where_the_old_file_is)
+{
+	Rig rig;
+	rig.server.putFile("/data/pkg/Jogo.pkg", bytesOf(9000, 'x'));
+	std::string id;
+	std::atomic<bool> ready { false }, aside { false };
+	test::FakeFtpServer::Faults faults;
+	faults.noRenameOver = true;
+	faults.instead = [&](const std::string &line) {
+		const bool to = line.rfind("RNTO", 0) == 0;
+		if(to && line.find("-old") != std::string::npos)
+			aside = true;
+		else if(to && aside)
+		{
+			while(!ready)
+				std::this_thread::sleep_for(std::chrono::milliseconds(2));
+			rig.queue->cancel(id);
+			return std::string("550 no");
+		}
+		return std::string();
+	};
+	rig.server.setFaults(faults);
+	id = rig.send(writeLocal(rig.local / "Jogo.pkg", bytesOf(300000, 'm')), "/data/pkg", true);
+	ready = true;
+	const QueueTask task = rig.ended(id);
+	CHECK(task.state == TaskState::Error);
+	CHECK(task.message.find("-old") != std::string::npos);
+}
+
+// Cut at the rename, opened again and cancelled before anything is sent: what was sent goes too.
+ORBISLINK_TEST(cancelled_as_it_begins_again_leaves_nothing_of_the_try_before)
+{
+	Rig rig;
+	std::string id;
+	std::atomic<int> step { 0 };
+	test::FakeFtpServer::Faults faults;
+	faults.instead = [&](const std::string &line) {
+		if(line.rfind("RNFR", 0) == 0 && step == 0)
+		{
+			step = 1;
+			std::this_thread::sleep_for(std::chrono::milliseconds(500));
+			return std::string("close");
+		}
+		if(step == 2 && line.rfind("SIZE", 0) == 0)
+		{
+			step = 3;
+			rig.queue->cancel(id);
+			std::this_thread::sleep_for(std::chrono::milliseconds(500));
+		}
+		return std::string();
+	};
+	rig.server.setFaults(faults);
+	id = rig.send(writeLocal(rig.local / "Jogo.pkg", bytesOf(300000, 'm')), "/data/pkg");
+	for(int i = 0; i < 1000 && step == 0; ++i)
+		std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	rig.queue->stop();
+	const std::string saved = rig.queue->toJson();
+	std::this_thread::sleep_for(std::chrono::milliseconds(600));
+	CHECK(!rig.server.under("/data/orbislink/staging").empty());
+	rig.reopen(saved);
+	step = 2;
+	const QueueTask task = rig.ended(id);
+	if(step == 3) // otherwise it had gone on by then
+	{
+		CHECK(task.state == TaskState::Cancelled);
+		CHECK(task.placing.empty() && task.sending.empty()); // so that Try again sends it, whatever is there by then
+	}
+	for(int i = 0; i < 500 && !rig.server.under("/data/orbislink/staging").empty(); ++i)
+		std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	CHECK(rig.server.under("/data/orbislink/staging").empty());
+}
+
+// Cancelled while it is put in its place, a package that was to be installed next is not.
+ORBISLINK_TEST(a_cancelled_package_is_not_installed)
+{
+	const std::vector<uint8_t> bytes = buildPkg(PkgOptions());
+	for(const bool passing : { false, true })
+	{
+		Rig rig;
+		Settings settings;
+		settings.installAfterUpload = true;
+		settings.deleteFromConsoleAfterInstall = passing;
+		rig.queue->stop();
+		InstallQueue::Dependencies deps;
+		deps.ftp = rig.ftp.get();
+		rig.queue = std::make_unique<InstallQueue>(deps, settings);
+		std::string id;
+		std::atomic<bool> cancelled { false };
+		test::FakeFtpServer::Faults faults;
+		faults.instead = [&](const std::string &line) {
+			if(line.rfind("RNTO", 0) == 0)
+				cancelled = rig.queue->cancel(id);
+			return std::string();
+		};
+		rig.server.setFaults(faults);
+		id = rig.send(writeLocal(rig.local / "Jogo.pkg", std::string(bytes.begin(), bytes.end())), "/data/pkg");
+		rig.queue->start();
+		CHECK(rig.ended(id).state == (passing ? TaskState::Cancelled : TaskState::Completed));
+		CHECK(cancelled);
+		CHECK(rig.drained());
+		CHECK_EQ(rig.queue->history().size(), size_t(1));
+		CHECK_EQ(rig.server.hasFile("/data/pkg/Jogo.pkg"), !passing);
+		for(int i = 0; i < 500 && !rig.server.under("/data/orbislink/staging").empty(); ++i)
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		CHECK(rig.server.under("/data/orbislink/staging").empty());
+	}
 }
 
 // Closing does not wait for a console that no longer answers, and what is shared with the queue goes on.

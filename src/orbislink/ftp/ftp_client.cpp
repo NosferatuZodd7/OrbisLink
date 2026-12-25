@@ -763,6 +763,8 @@ FtpResult FtpClient::upload(const std::string &localPath, const std::string &rem
 	const std::string what = "upload " + baseName(localPath);
 	FtpResult result;
 	int failuresWithoutHeadway = 0;
+	// Tries in a row that left no more there than the one before: what was handed over is not what arrived (a full console).
+	int nothingMoreThere = 0;
 	bool appendWorks = true;
 	int sizeMismatches = 0;
 	// Going on from what the console has is only right once those bytes are
@@ -788,9 +790,13 @@ FtpResult FtpClient::upload(const std::string &localPath, const std::string &rem
 				break;
 			}
 			int64_t remote = -1;
+			const int64_t before = alreadyThere;
 			alreadyThere = 0;
 			if(remoteIsOurs && appendWorks && querySize(path, &remote).ok && remote > 0 && remote < localSize)
 				alreadyThere = remote;
+			nothingMoreThere = alreadyThere > 0 && alreadyThere <= before ? nothingMoreThere + 1 : 0;
+			if(nothingMoreThere >= std::max(1, config().maxRetries))
+				break;
 			if(alreadyThere > 0)
 				logInfo("FTP: " + what + " goes on from " + std::to_string(alreadyThere) + " bytes.");
 		}
@@ -803,7 +809,14 @@ FtpResult FtpClient::upload(const std::string &localPath, const std::string &rem
 			// closed early can still end in a "226 Transfer complete". A
 			// server that does not say (no SIZE) is taken at its word.
 			int64_t remote = -1;
-			if(!querySize(path, &remote).ok || remote < 0 || remote == localSize)
+			const bool told = querySize(path, &remote).ok;
+			if(over()) // cut short, that says nothing of the server
+			{
+				result = FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "Operation cancelled."));
+				result.cancelled = true;
+				break;
+			}
+			if(!told || remote < 0 || remote == localSize)
 				break;
 			logWarning("FTP: " + what + " ended with " + std::to_string(remote) + " of "
 				+ std::to_string(localSize) + " bytes on the console.");

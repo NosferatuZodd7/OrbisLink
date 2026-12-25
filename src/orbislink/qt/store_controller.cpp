@@ -1447,12 +1447,13 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 			const auto notInstalled = [name, console, folder = QFileInfo(QString::fromStdString(file)).dir().dirName()](const QString &why) {
 				return tr("%1 was downloaded to %2, and nothing was changed on %3: %4").arg(name, folder, console, why);
 			};
-			auto finish = [this, forConsole, notInstalled](const QString &message, bool error, const QString &queued) {
-				QMetaObject::invokeMethod(this, [this, message, error, queued, forConsole, notInstalled]() {
+			QString onlyHere; // once the older version is off the console
+			auto finish = [this, forConsole, notInstalled, &onlyHere](const QString &message, bool error, const QString &queued) {
+				QMetaObject::invokeMethod(this, [this, message, error, queued, forConsole, notInstalled, onlyHere]() {
 					// The console installs it from the queue, beside the rest: the one it was asked for, whose
 					// older version may be gone already.
 					if(!queued.isEmpty() && !app_->installOn(forConsole, queued))
-						return endWork(notInstalled(tr("it is no longer in the list")), true);
+						return endWork(onlyHere.isEmpty() ? notInstalled(tr("it is no longer in the list")) : onlyHere, true);
 					endWork(message, error);
 				}, Qt::QueuedConnection);
 			};
@@ -1541,6 +1542,8 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 				const QString why = removeInstalledPackage(*installer, app.titleId, name);
 				if(!why.isEmpty())
 					return finish(why, true, QString());
+				onlyHere = tr("The older version of %1 is off %2, which is no longer in the list. The new one is in %3: add the "
+					"console again and install it from there.").arg(name, console, QFileInfo(path).dir().dirName());
 			}
 			finish(tr("%1 was downloaded to %2 and is in the queue, to install on %3.")
 					   .arg(name, QFileInfo(path).dir().dirName(), console),

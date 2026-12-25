@@ -62,7 +62,6 @@ void endCurl(CURL *curl)
 CURLcode runCurl(CURL *curl, const std::function<bool()> &over)
 {
 	Kept *kept = keptOf(curl);
-	kept->atRest = CURL_SOCKET_BAD;
 	if(curl_multi_add_handle(kept->multi, curl) != CURLM_OK)
 		return CURLE_FAILED_INIT;
 	CURLcode code = CURLE_ABORTED_BY_CALLBACK;
@@ -74,6 +73,7 @@ CURLcode runCurl(CURL *curl, const std::function<bool()> &over)
 			code = CURLE_FAILED_INIT;
 			break;
 		}
+		kept->atRest = CURL_SOCKET_BAD; // not before: until here the connection of the request before is still at rest
 		if(!running)
 		{
 			const CURLMsg *end = curl_multi_info_read(kept->multi, &left);
