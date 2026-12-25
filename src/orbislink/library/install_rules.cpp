@@ -122,6 +122,10 @@ Refusal refusalOf(const InstallPackage &package, const InstallTarget &target, co
 					return ahead == 0 ? Refusal::Queued : Refusal::Older;
 			}
 	}
+	// One without a version, after another that says it.
+	if(std::any_of(target.queued.begin(), target.queued.end(),
+		   [&](const InstallPackage &other) { return newer(other, package); }))
+		return Refusal::Older;
 	if(extra(package) && gameThere(package.titleId, target) == GameThere::No
 		&& std::none_of(along.begin(), along.end(),
 			[&](const InstallPackage &other) { return whole(other) && sameId(other.titleId, package.titleId); }))

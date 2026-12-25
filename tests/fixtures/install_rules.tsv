@@ -71,3 +71,25 @@ older_than_one_with_no_room	u1|update|CUSA00001|1.05||2|Jogo ; u2|update|CUSA000
 no_version_beside_one_that_has_it	u0|update|CUSA00001|||3|Jogo ; u1|update|CUSA00001|1.08||2|Jogo	CUSA00001|1.00|Jogo|app:40	-	ps4	u1 / u0 old
 updates_of_two_games	u1|update|CUSA00001|1.05||2|Jogo ; u2|update|CUSA00002|1.08||2|Outro	?	-	ps4	u1 u2
 the_console_says_it_in_small_letters	d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	CUSA00001|1.00|Jogo|app:40,addon:extra1	-	ps4	- / d1 installed = installed
+no_version_asked_last	u1|update|CUSA00001|1.08||2|Jogo ; u0|update|CUSA00001|||3|Jogo	CUSA00001|1.00|Jogo|app:40	-	ps4	u1 / u0 old
+no_version_after_one_queued	u0|update|CUSA00001|||3|Jogo	CUSA00001|1.00|Jogo|app:40	q1|update|CUSA00001|1.08||2|Jogo	ps4	- / u0 old = old
+room_to_spare	g1|game|CUSA00001|1.00||40|Jogo	-	-	ps4:100	g1
+the_newest_is_there_already	u0|update|CUSA00001|||3|Jogo ; u1|update|CUSA00001|1.08||2|Jogo	CUSA00001|1.08|Jogo|app:40,patch:2	-	ps4	u0 / u1 installed
+there_says_more_than_old	u0|update|CUSA00001|||2|Jogo ; u1|update|CUSA00001|1.08||9|Jogo	CUSA00001|1.05|Jogo|app:40,patch:2	-	ps4	u1 / u0 installed
+a_game_that_does_not_go_is_no_game	g1|game|PPSA00001|1.00||40|Jogo ; d1|dlc|ppsa00001|1.00|EXTRA1|1|Montanhas	-	-	ps4	- / g1 type / d1 nogame = type
+all_in_other_letters	u1|update|cusa00001|1.05||2|Jogo ; u2|update|CUSA00001|1.08||2|Jogo ; d1|dlc|cusa00001|1.00|EXTRA1|1|Montanhas ; d2|dlc|cusa00001|1.00|EXTRA2|1|Trajes	CUSA00001|1.00|Jogo|app:40	q1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	ps4	u2 d2 / u1 old / d1 queued
+a_newer_game_in_other_letters	g1|game|cusa00001|1.10||40|Jogo ; u1|update|CUSA00001|1.08||2|Jogo	-	-	ps4	g1 / u1 old
+its_game_in_other_letters	g1|game|cusa00001|1.00||40|Jogo ; d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	-	-	ps4	g1 d1
+no_title_id_on_the_console	u1|update||1.08||2|Jogo	|1.00|Jogo|app:40	-	ps4	- / u1 nogame = nogame
+no_title_id_is_not_the_same	g1|game||1.10||40|Jogo ; g2|game||1.00||41|Outro ; u1|update||1.08||2|Jogo ; u2|update||1.09||2|Jogo ; t1|theme||||1|Tema ; t2|theme||||1|Tema	?	-	ps4	g1 g2 t1 u1 u2 / t2 queued
+no_title_id_and_that_version_queued	u1|update||1.08||3|Jogo	?	q1|update||01.8||2|Jogo	ps4	- / u1 queued = queued
+there_and_queued_says_there	g1|game|CUSA00001|1.00||40|Jogo ; u1|update|CUSA00001|1.08||2|Jogo	CUSA00001|01.08|Jogo|app:40,patch:2	q1|game|CUSA00001|1.00||40|Jogo ; q2|update|CUSA00001|1.08||2|Jogo	ps4	- / g1 installed / u1 installed = installed
+as_new_as_the_game_and_a_newer_one_queued	u1|update|CUSA00001|1.08||2|Jogo	CUSA00001|1.08|Jogo|app:40	q1|update|CUSA00001|1.10||2|Jogo	ps4	- / u1 installed = installed
+the_first_ahead_is_said	u1|update|CUSA00001|1.08||2|Jogo ; g1|game|CUSA00001|1.08||40|Jogo	-	q1|update|CUSA00001|1.10||2|Jogo	ps4	g1 / u1 old
+a_newer_disc_is_on_its_way	u1|update|SLES00001|1.08||2|Disco	-	q1|disc|SLES00001|1.10||40|Disco	ps4	- / u1 old = old
+a_disc_is_a_game	u1|update|SLES00001|1.08||2|Disco	-	q1|disc|SLES00001|||40|Disco	ps4	u1
+themes_have_no_part_in_versions	t1|theme|CUSA00001|1.00||1|Tema ; t2|theme|CUSA00001|1.10||1|Outro tema ; u1|update|CUSA00001|1.08||2|Jogo	CUSA00001|1.00|Jogo|app:40	-	ps4	t1 t2 u1
+themes_go_as_asked	t1|theme|CUSA00001|1.00||1|Tema ; g1|game|CUSA00002|1.00||40|Outro	-	-	ps4	t1 g1
+no_version_and_the_size_of_the_game	u1|update|CUSA00001|||40|Jogo	CUSA00001|1.00|Jogo|app:40	-	ps4	u1
+names_in_other_letters	d1|dlc|CUSA00001|1.00||1|montanhas ; t1|theme|CUSA00001|1.00||1|tema	CUSA00001|1.00|Jogo|app:40	q1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas ; q2|theme|CUSA00001|1.00||1|Tema	ps4	t1 d1
+versions_are_numbers	g1|game|CUSA00001|1.9||40|Jogo ; g2|game|CUSA00001|1.10||41|Jogo	-	-	ps4	g2 / g1 old
