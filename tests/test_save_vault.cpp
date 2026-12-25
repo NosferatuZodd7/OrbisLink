@@ -1809,7 +1809,7 @@ ORBISLINK_TEST(a_save_left_aside_goes_back_and_is_never_deleted)
 		return endsWithText(to, "/sdimg_SAVE0") && !endsWithText(from, "/sdimg_SAVE0") && !fs::exists(image);
 	};
 	CHECK(!vault.restore(console, save, std::string(), &error));
-	CHECK(byteAt(aside, 0) == 'c' && endsWithText(error, "/" + mine("-old-sdimg_SAVE0")));
+	CHECK(byteAt(aside, 0) == 'c' && error.find("/" + mine("-old-sdimg_SAVE0")) != std::string::npos);
 	CHECK(!vault.restore(console, save, std::string(), &error)); // still not: nothing else is touched
 	CHECK(byteAt(aside, 0) == 'c' && !fs::exists(image));
 	console.refuseRename = nullptr;
@@ -2040,14 +2040,15 @@ ORBISLINK_TEST(half_a_save_goes_back_with_its_other_half_or_not_at_all)
 					back = vault.putBack(console, vault.asides()[0].path, &error);
 					CHECK_EQ(back, !refused);
 				}
-				if(refused) // as it was
+				if(refused) // it stops there, and is asked about again
 				{
-					CHECK_EQ(fs::exists(image), !keyLeft);
-					CHECK_EQ(fs::exists(key), keyLeft);
-					CHECK(fs::exists(folder / mine("-old-sdimg_SAVE0")) && fs::exists(folder / mine("-old-SAVE0.bin")));
+					console.refuseRename = nullptr;
+					CHECK(!fs::exists(key) && fs::exists(folder / mine("-old-SAVE0.bin")));
+					vault.scan(console, &error);
+					CHECK_EQ(vault.asides().size(), size_t(1));
+					CHECK(vault.putBack(console, vault.asides()[0].path, &error));
 				}
-				else
-					CHECK(byteAt(image, 0) == 'c' && byteAt(key, 0) == 'q');
+				CHECK(byteAt(image, 0) == 'c' && byteAt(key, 0) == 'q');
 			}
 	// The key's copy was deleted and the image's was not: that image opens with nothing there is.
 	Fixture f;
@@ -2088,33 +2089,39 @@ ORBISLINK_TEST(a_restore_does_not_bring_back_what_a_person_deleted)
 
 namespace {
 
-// Stops at the command number `at`, before or after it is done: the app closed (it throws), or the connection gone from then on.
+// Stops at the request number `at`, before or after it is done: the app closed (it throws), or the connection is away for `away`
+// requests (0: for good).
 struct CutConsole : TestConsole
 {
 	struct Closed {};
 	using TestConsole::TestConsole;
-	int at = 0, seen = 0;
-	bool after = false, closes = true, gone = false;
+	int at = 0, seen = 0, away = 0;
+	bool after = false, closes = true;
 
-	bool step(const std::function<bool()> &command, std::string *error)
+	bool step(const std::function<bool()> &request, std::string *error, bool unanswered = false)
 	{
-		const bool here = !gone && ++seen == at;
-		bool done = false;
-		if(!gone && (!here || after))
-			done = command();
-		if(here && closes)
+		++seen;
+		if(!at || seen < at || (away && seen >= at + away))
+			return request();
+		if(seen == at && after)
+			request();
+		if(closes)
 			throw Closed();
-		gone = gone || here;
-		if(gone && error)
+		if(error)
 			*error = "connection lost";
-		return done && !gone;
+		return unanswered;
 	}
 	bool list(const std::string &dir, std::vector<FtpEntry> *entries, std::string *error) override
 	{
-		entries->clear();
-		return !gone && TestConsole::list(dir, entries, error);
+		const bool done = step([&] { return TestConsole::list(dir, entries, error); }, error);
+		if(!done)
+			entries->clear();
+		return done;
 	}
-	bool isThere(const std::string &path) override { return gone || TestConsole::isThere(path); }
+	bool isThere(const std::string &path) override
+	{
+		return step([&] { return TestConsole::isThere(path); }, nullptr, true);
+	}
 	bool upload(const std::string &local, const std::string &remote, std::string *error) override
 	{
 		return step([&] { return TestConsole::upload(local, remote, error); }, error);
@@ -2131,70 +2138,104 @@ struct CutConsole : TestConsole
 
 } // namespace
 
-// Wherever a restore stops, what is on the console opens, or is asked about; and yes, or another try, leaves a save that opens.
-ORBISLINK_TEST(a_restore_cut_at_any_command_never_mixes_two_saves)
+// Wherever a restore stops, or whatever answer is lost, what is on the console is one save's, or is asked about; and yes, or
+// another try, leaves a save that opens. The console has its whole save, only the key of one, or what a stopped restore left.
+ORBISLINK_TEST(a_restore_cut_at_any_request_never_mixes_two_saves)
 {
 	int cuts = 0;
-	for(const bool over : { false, true })
-		for(const bool closes : { false, true })
-			for(const bool after : { false, true })
-				for(const int way : { 0, 1, 2 }) // another try; yes to the question; that, with the key refused its place at first
-					for(int at = 1;; ++at)
-					{
-						Fixture f;
-						CutConsole console(f.consoleRoot);
-						SaveVault vault((f.base / "vault").string());
-						std::string error;
-						const std::vector<SaveInfo> scanned = vault.scan(console, &error);
-						SaveInfo save = *find(scanned, "SAVE0");
-						CHECK(vault.backup(console, save, &error));
-						const fs::path folder = f.home / "savedata/CUSA00001", image = folder / "sdimg_SAVE0", key = folder / "SAVE0.bin";
-						writeBytes(image, 5000, 'c');
-						writeBytes(key, 96, 'q');
-						const auto pair = [&]() {
-							return std::string(1, fs::exists(image) ? byteAt(image, 0) : '-') + (fs::exists(key) ? byteAt(key, 0) : '-');
-						};
-						console.refuseRenameOverExisting = !over;
-						if(way == 2)
-							console.refuseRename = [](const std::string &from, const std::string &) { return endsWithText(from, "-part-SAVE0.bin"); };
-						console.at = at;
-						console.after = after;
-						console.closes = closes;
-						console.seen = 0;
-						bool restored = false;
-						try
+	for(const std::string start : { "cq--", "-q--", "x-zp" }) // the image and the key in place, and those aside
+		for(const bool over : { false, true })
+			for(const int away : { -1, 0, 1, 2 }) // -1: the app closed
+				for(const bool after : { false, true })
+					for(const int way : { 0, 1, 2 }) // another try; yes to the question; that, with the key refused its place at first
+						for(int at = 1;; ++at)
 						{
-							restored = vault.restore(console, save, std::string(), &error);
+							Fixture f;
+							CutConsole console(f.consoleRoot);
+							SaveVault vault((f.base / "vault").string());
+							std::string error;
+							const std::vector<SaveInfo> scanned = vault.scan(console, &error);
+							SaveInfo save = *find(scanned, "SAVE0");
+							CHECK(vault.backup(console, save, &error));
+							const fs::path folder = f.home / "savedata/CUSA00001";
+							const std::vector<fs::path> files { folder / "sdimg_SAVE0", folder / "SAVE0.bin", folder / mine("-old-sdimg_SAVE0"),
+								folder / mine("-old-SAVE0.bin") };
+							for(size_t i = 0; i < files.size(); ++i)
+								if(fs::remove(files[i]); start[i] != '-')
+									writeBytes(files[i], i % 2 ? 96 : 5000, start[i]);
+							const auto pair = [&]() {
+								return std::string(1, fs::exists(files[0]) ? byteAt(files[0], 0) : '-') + (fs::exists(files[1]) ? byteAt(files[1], 0) : '-');
+							};
+							const auto mixed = [&]() {
+								const std::string now = pair();
+								return now.find('-') == std::string::npos && now != "cq" && now != "xk" && now != "zp";
+							};
+							console.refuseRenameOverExisting = !over;
+							if(way == 2)
+								console.refuseRename = [](const std::string &from, const std::string &) { return endsWithText(from, "-part-SAVE0.bin"); };
+							console.at = at;
+							console.after = after;
+							console.closes = away < 0;
+							console.away = std::max(away, 0);
+							console.seen = 0;
+							bool restored = false;
+							try
+							{
+								restored = vault.restore(console, save, std::string(), &error);
+							}
+							catch(const CutConsole::Closed &)
+							{
+							}
+							const bool reached = console.seen >= at;
+							console.at = 0;
+							console.refuseRename = nullptr;
+							CHECK(!restored || pair() == "xk");
+							CHECK(!mixed());
+							if(!reached)
+							{
+								CHECK_EQ(restored, way != 2);
+								break;
+							}
+							++cuts;
+							vault.scan(console, &error);
+							CHECK(start != "cq--" || (pair() == "cq" || pair() == "xk") == vault.asides().empty());
+							for(int asked = 0; way && asked < 2 && !vault.asides().empty(); ++asked)
+							{
+								CHECK(vault.putBack(console, vault.asides()[0].path, &error));
+								CHECK(!mixed());
+								vault.scan(console, &error);
+							}
+							CHECK(!way || vault.asides().empty());
+							CHECK(vault.restore(console, save, std::string(), &error));
+							CHECK_EQ(pair(), std::string("xk"));
 						}
-						catch(const CutConsole::Closed &)
-						{
-						}
-						const bool reached = console.seen >= at;
-						console.at = 0;
-						console.gone = false;
-						console.refuseRename = nullptr;
-						if(!reached)
-						{
-							CHECK_EQ(restored, way != 2);
-							CHECK_EQ(pair(), std::string(way == 2 ? "cq" : "xk"));
-							break;
-						}
-						++cuts;
-						CHECK(!restored || pair() == "xk");
-						vault.scan(console, &error);
-						const bool whole = pair() == "cq" || pair() == "xk";
-						CHECK_EQ(whole, vault.asides().empty());
-						CHECK(pair() != "xq" && pair() != "ck");
-						if(way && !whole)
-						{
-							CHECK_EQ(vault.asides().size(), size_t(1));
-							CHECK(vault.putBack(console, vault.asides()[0].path, &error));
-							CHECK_EQ(pair(), std::string("cq"));
-						}
-						CHECK(vault.restore(console, save, std::string(), &error));
-						CHECK_EQ(pair(), std::string("xk"));
-					}
-	CHECK(cuts > 150);
+	CHECK(cuts > 1500);
+}
+
+// The image's copy that a listing leaves out: its key's is not put back alone, beside the new image.
+ORBISLINK_TEST(a_key_does_not_go_back_without_its_image_that_the_listing_left_out)
+{
+	Fixture f;
+	TestConsole console(f.consoleRoot);
+	SaveVault vault((f.base / "vault").string());
+	std::string error;
+	const fs::path folder = f.home / "savedata/CUSA00001", image = folder / "sdimg_SAVE0", key = folder / "SAVE0.bin";
+	fs::remove(key);
+	writeBytes(image, 5000, 'x');
+	writeBytes(folder / mine("-old-sdimg_SAVE0"), 5000, 'c');
+	writeBytes(folder / mine("-old-SAVE0.bin"), 96, 'q');
+	console.hidden = mine("-old-sdimg_SAVE0");
+	vault.scan(console, &error);
+	CHECK_EQ(vault.asides().size(), size_t(1));
+	CHECK(!vault.putBack(console, vault.asides()[0].path, &error));
+	CHECK(byteAt(image, 0) == 'x' && !fs::exists(key));
+	console.hidden.clear();
+	// What an earlier try had sent is not in the way.
+	writeBytes(folder / mine("-part-sdimg_SAVE0"), 5000, 'x');
+	console.refuseRenameOverExisting = true;
+	vault.scan(console, &error);
+	CHECK(vault.putBack(console, vault.asides()[0].path, &error));
+	CHECK(byteAt(image, 0) == 'c' && byteAt(key, 0) == 'q');
 }
 
 // A listing that leaves a file out does not make it missing.

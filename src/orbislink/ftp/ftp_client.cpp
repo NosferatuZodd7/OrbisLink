@@ -1159,12 +1159,12 @@ bool FtpClient::isThere(const std::string &remotePath)
 {
 	int64_t size = -1;
 	std::vector<uint8_t> byte;
-	return (remoteSize(remotePath, &size).ok && size >= 0) || !read(remotePath, 0, 1, &byte).final;
+	return (remoteSize(remotePath, &size).ok && size > 0) || !read(remotePath, 0, 1, &byte).final;
 }
 
 bool FtpClient::isMissing(const std::string &path)
 {
-	if(int64_t size = -1; remoteSize(path, &size).ok && size >= 0) // a listing may leave out what is there
+	if(int64_t size = -1; remoteSize(path, &size).ok && size > 0) // a listing may leave out what is there
 		return false;
 	for(std::string at = path; at.size() > 1;)
 	{
@@ -1501,7 +1501,7 @@ FtpResult FtpClient::moveThere(const std::string &fromPath, const std::string &t
 	std::vector<FtpEntry> entries;
 	if(const FtpResult looked = list(parentFolder(from), &entries); !looked.ok)
 		return looked;
-	if(int64_t size = -1; listed(entries, from) || (remoteSize(from, &size).ok && size >= 0)) // a listing may leave it out
+	if(int64_t size = -1; listed(entries, from) || (remoteSize(from, &size).ok && size > 0)) // a listing may leave it out
 		return moved;
 	entries.clear();
 	const FtpResult looked = list(parentFolder(to), &entries);

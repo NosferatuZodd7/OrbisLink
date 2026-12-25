@@ -420,6 +420,8 @@ private:
 				open = instead != "close";
 				if(open)
 					reply(client, instead);
+				if(verb == "SIZE") // asked between opening the data connection and using it
+					continue;
 				closeSocketHandle(passive);
 				passive = ORBISLINK_INVALID_SOCKET;
 			}
