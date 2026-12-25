@@ -13,7 +13,7 @@ struct SavedQueue
 {
 	// Whose they are: its identifier, name, host-id, MAC and address.
 	ConsoleEntry console;
-	// It is not in the settings any more: what had not ended says so, and nothing of it runs.
+	// It is not in the settings any more: what had not ended says so and waits for it to be back, and nothing of it runs.
 	bool gone = false;
 	std::string jobs; // InstallQueue::toJson()
 };
@@ -24,7 +24,10 @@ struct SavedQueue
 //
 // `oldPath` is the only file those versions know, with one queue for whatever console is in use. What it has is of the one in use
 // now, and is taken once: `takeOldQueue` says so there, after `saveQueues`.
-std::vector<SavedQueue> loadQueues(const std::string &path, const std::string &oldPath, const Settings &settings);
+//
+// `open`: the queues of now, to go on with instead of what the files have, which may be older (the disk may be full).
+std::vector<SavedQueue> loadQueues(const std::string &path, const std::string &oldPath, const Settings &settings,
+	const std::vector<SavedQueue> &open = {});
 bool saveQueues(const std::string &path, const std::vector<SavedQueue> &queues);
 bool takeOldQueue(const std::string &oldPath);
 

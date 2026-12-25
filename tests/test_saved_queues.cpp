@@ -145,7 +145,8 @@ ORBISLINK_TEST(jobs_of_a_console_that_is_gone_go_to_no_other)
 	CHECK_EQ(queues.size(), size_t(3));
 	CHECK_EQ(shown(queues[0]) + shown(queues[1]), std::string("p:h:p:h:"));
 	CHECK(queues[2].gone && queues[2].console.name == "Quarto PS5");
-	CHECK_EQ(shown(queues[2]), std::string("p:h:a=error b=error c "));
+	CHECK_EQ(shown(queues[2]), std::string("p:a b h:c "));
+	CHECK(queues[2].jobs.find("no longer in the list") != std::string::npos);
 
 	// Kept, and its own again when it is back in the list.
 	CHECK(saveQueues(folder.path, queues));
@@ -154,8 +155,83 @@ ORBISLINK_TEST(jobs_of_a_console_that_is_gone_go_to_no_other)
 	normaliseConsoles(settings);
 	queues = loadQueues(folder.path, folder.old, settings);
 	CHECK_EQ(queues.size(), size_t(2));
-	CHECK_EQ(shown(queues[1]), std::string("p:h:a=error b=error c "));
+	CHECK_EQ(shown(queues[1]), std::string("p:a b h:c "));
 	CHECK(!queues[1].gone);
+}
+
+// The version before drops the identifiers: a console known only by its address does not take the jobs' place of one that says who it is.
+ORBISLINK_TEST(jobs_known_only_by_an_address_do_not_take_anothers_place)
+{
+	Folder folder;
+	Settings settings = consoles();
+	settings.consoles[0].hostId.clear(); // never known
+	settings.consoles[1].hostId = "0A1B2C3D4E77";
+	for(const char *first : { "00000001", "ffffffff" }) // whichever is read first
+	{
+		settings.consoles[0].id = first;
+		settings.consoles[1].id = "88888888";
+		std::vector<SavedQueue> queues = loadQueues(folder.path, folder.old, settings);
+		queues[0].jobs = jobs({ "sala" }, {});
+		queues[1].jobs = jobs({ "quarto" }, {});
+		CHECK(saveQueues(folder.path, queues));
+		Settings later = settings; // the first one is gone, and the other has its address
+		later.consoles.erase(later.consoles.begin());
+		later.consoles[0].address = later.consoleAddress = "192.0.2.10";
+		later.consoles[0].id = "44444444";
+		queues = loadQueues(folder.path, folder.old, later);
+		CHECK_EQ(queues.size(), size_t(2));
+		CHECK_EQ(shown(queues[0]), std::string("p:quarto h:"));
+		CHECK(queues[1].gone);
+		CHECK_EQ(shown(queues[1]), std::string("p:sala h:"));
+	}
+}
+
+// A job that failed here, tried again in the version before, is still to do; what ended well is not done twice.
+ORBISLINK_TEST(a_failed_job_tried_again_in_the_version_before)
+{
+	Folder folder;
+	const Settings settings = consoles();
+	std::vector<SavedQueue> queues = loadQueues(folder.path, folder.old, settings);
+	std::string past = jobs({}, { "bad", "good", "worse" });
+	for(const char *id : { "bad", "worse" })
+	{
+		const std::string from = std::string(id) + ".pkg\",\"state\":\"completed";
+		past.replace(past.find(from), from.size(), std::string(id) + ".pkg\",\"state\":\"error");
+	}
+	queues[0].jobs = past;
+	CHECK(saveQueues(folder.path, queues));
+	write(folder.old, jobs({ "bad", "good" }, {}));
+	queues = loadQueues(folder.path, folder.old, settings);
+	CHECK_EQ(shown(queues[0]), std::string("p:bad h:good worse=error "));
+}
+
+ORBISLINK_TEST(the_history_goes_from_the_newest_on)
+{
+	Folder folder;
+	const Settings settings = consoles();
+	const auto ended = [](const std::string &id, int at) {
+		return "{\"id\":\"" + id + "\",\"local_path\":\"/jogos/x.pkg\",\"state\":\"completed\",\"finished_at\":" + std::to_string(at) + "}";
+	};
+	std::vector<SavedQueue> queues = loadQueues(folder.path, folder.old, settings);
+	queues[0].jobs = "{\"history\":[" + ended("n3", 30) + "," + ended("n1", 10) + "]}";
+	CHECK(saveQueues(folder.path, queues));
+	write(folder.old, "{\"tasks\":[],\"history\":[" + ended("o2", 20) + "," + ended("o0", 5) + "]}");
+	CHECK_EQ(shown(loadQueues(folder.path, folder.old, settings)[0]), std::string("p:h:n3 o2 n1 o0 "));
+}
+
+// The queues that are open go on as they are, whatever the files have.
+ORBISLINK_TEST(open_queues_are_not_read_from_the_file)
+{
+	Folder folder;
+	const Settings settings = consoles();
+	std::vector<SavedQueue> queues = loadQueues(folder.path, folder.old, settings);
+	queues[0].jobs = jobs({ "stale" }, {});
+	CHECK(saveQueues(folder.path, queues));
+	write(folder.old, jobs({ "older" }, {}));
+	queues[0].jobs = jobs({}, { "stale" });
+	queues[1].jobs = jobs({ "since" }, {});
+	queues = loadQueues(folder.path, folder.old, settings, queues);
+	CHECK_EQ(shown(queues[0]) + shown(queues[1]), std::string("p:h:stale p:since h:"));
 }
 
 ORBISLINK_TEST(what_is_queued_before_there_is_a_console_is_of_the_first_one)
