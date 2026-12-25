@@ -184,6 +184,8 @@ public:
 	// by itself once the installer is back.
 	bool waitingForService() const { return waitingForService_.load(); }
 	std::string pauseReason() const;
+	// One of its tasks is under way, and not just waiting for its turn.
+	bool working() const;
 
 	bool cancel(const std::string &id);
 	// `clearForeignTask`: the person said the console's task that refused it
@@ -205,8 +207,9 @@ public:
 	// Decision when the title already exists on the console; reinstall by default.
 	void setExistingPolicyResolver(std::function<ExistingPolicy(const QueueTask &)> resolver);
 
-	// As kept while the app is closed (saved_queues.h).
-	std::string toJson() const;
+	// As kept while the app is closed (saved_queues.h). `served`: for another queue, in place of this one, that goes on giving the
+	// console the files it was told of.
+	std::string toJson(bool served = false) const;
 	bool fromJson(const std::string &text);
 
 private:
@@ -234,7 +237,8 @@ private:
 	static bool installerAway(const InstallerResult &result);
 	// What the card says while the queue waits for it.
 	std::string waitingReason(const InstallerResult &result) const;
-	void requeue(QueueTask *again, const std::string &reason);
+	// False: it was cancelled meanwhile, and is finished.
+	bool requeue(QueueTask *again, const std::string &reason);
 	void requeueForServiceLoss(QueueTask task, const std::string &reason);
 	void withdrawAddress(QueueTask &task);
 	static void sortBatch(std::vector<QueueTask> &batch);

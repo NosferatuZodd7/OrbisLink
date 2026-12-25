@@ -48,6 +48,7 @@ public:
 	std::string errorText;
 	std::atomic<bool> percentOnly { false };
 	std::atomic<bool> waiting { false }; // its turn has not come: nothing moves
+	std::function<void()> whenAsked;     // as it is asked how an install goes (set before start)
 
 	// Like a PS5's installer (etaHEN, Prospero Manager).
 	std::atomic<bool> ps5 { false };
@@ -109,6 +110,8 @@ public:
 
 	InstallerResult taskProgress(int, TaskProgress *progress) override
 	{
+		if(whenAsked)
+			whenAsked();
 		if(!available.load())
 			return InstallerResult::error(provider::ErrorKind::Unreachable, "Remote installer unavailable. Open Remote Package Installer on the console.");
 		const int64_t total = totalBytes.load();
@@ -654,6 +657,15 @@ ORBISLINK_TEST(paused_stopped_or_cancelled_while_the_console_is_asked)
 	slow = another = false;
 	std::this_thread::sleep_for(std::chrono::milliseconds(700));
 	CHECK_EQ(installer.installCalls.load(), 1);
+	// It was that one that was cancelled, and no other: asked for again, it goes.
+	CHECK(queue.retry(id));
+	CHECK(waitFor([&]() { return installer.installCalls.load() == 2; }));
+
+	// The console's installer goes away, and the person pauses: its coming back does not take that back.
+	installer.available = false;
+	CHECK(waitFor([&]() { return queue.waitingForService(); }));
+	queue.pause("");
+	CHECK(queue.paused() && !queue.waitingForService());
 	queue.stop();
 	server.stop();
 }
@@ -865,6 +877,25 @@ ORBISLINK_TEST(a_task_number_is_this_apps_own_on_one_console_and_for_one_package
 	CHECK_EQ(rig.installer.unregisterCalls.load(), before);
 }
 
+ORBISLINK_TEST(a_task_number_goes_with_the_console_to_its_new_address)
+{
+	PkgFile game("duplicated6-game.pkg", gameOptions("CUSA00020", "Moved Console"));
+	DuplicatedRig rig(fileSize(game.path));
+	rig.settings.consoleAddress = "192.0.2.10";
+	rig.settings.consoles = { ConsoleEntry() };
+	rig.settings.consoles[0].id = "one";
+	rig.settings.consoles[0].address = "192.0.2.10";
+	rig.reopen();
+	rig.installer.task.store(7);
+	CHECK(rig.ended(rig.queue->enqueueOne(game.path, TransferMode::DirectInstall)).state == TaskState::Completed);
+	rig.settings.consoleAddress = rig.settings.consoles[0].address = "192.0.2.11";
+	rig.reopen();
+	rig.installer.duplicatedTimes.store(1);
+	rig.installer.staleTask.store(7);
+	rig.installer.task.store(8);
+	CHECK(rig.ended(rig.queue->enqueueOne(game.path, TransferMode::DirectInstall)).state == TaskState::Completed);
+}
+
 ORBISLINK_TEST(says_what_to_do_when_the_left_task_cannot_be_found)
 {
 	PkgFile game("duplicated2-game.pkg", gameOptions("CUSA00015", "Still There"));
@@ -1069,6 +1100,108 @@ ORBISLINK_TEST(an_install_that_waits_its_turn_is_not_cancelled)
 	CHECK(task.state == TaskState::Completed);
 	CHECK_EQ(installer.stopCalls.load(), 0);
 	queue.stop();
+	server.stop();
+}
+
+// A console that stops answering says nothing of the install: it is not over, a cancel meanwhile is not lost, and what it
+// took whole is only said to be sent.
+ORBISLINK_TEST(a_console_that_stops_answering_did_not_end_the_install)
+{
+	PkgFile game("silent-game.pkg", gameOptions("CUSA00021", "Silent Console"));
+	const PkgInfo info = PkgInspector().inspect(game.path);
+	QueueTask task;
+	{
+		FakeInstaller installer;
+		installer.totalBytes.store(info.fileSize);
+		installer.stepBytes.store(1);
+		InstallQueue::Dependencies deps;
+		deps.installer = &installer;
+		InstallQueue queue(deps, Settings {}, fastTuning());
+		const std::string id = queue.enqueueConsoleInstall("/mnt/usb0/game.pkg", info);
+		queue.start();
+		CHECK(waitFor([&]() { return installer.transferred.load() > 0; }));
+		installer.available = false;
+		std::this_thread::sleep_for(std::chrono::milliseconds(300));
+		CHECK(queue.task(id, &task) && !task.isTerminal());
+		installer.stepBytes.store(1 << 20);
+		installer.available = true;
+		CHECK(waitFor([&]() { return queue.task(id, &task) && task.isTerminal(); }));
+		CHECK(task.state == TaskState::Completed);
+		queue.stop();
+	}
+
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+	for(const bool whole : { true, false })
+	{
+		FakeInstaller installer;
+		installer.totalBytes.store(info.fileSize);
+		installer.stepBytes.store(0);
+		InstallQueue::Dependencies deps;
+		deps.httpServer = &server;
+		deps.installer = &installer;
+		InstallQueue queue(deps, settings, fastTuning());
+		const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+		std::atomic<int> silent { 0 };
+		installer.whenAsked = [&]() {
+			if(!installer.available && ++silent == 3 && !whole)
+				queue.cancel(id);
+		};
+		queue.start();
+		CHECK(waitFor([&]() { return installer.installCalls.load() == 1; }));
+		if(whole)
+			CHECK_EQ(HttpClient(4000).get(installer.lastUrls.at(0)).status, 200);
+		installer.available = false;
+		CHECK(waitFor([&]() { return queue.task(id, &task) && task.isTerminal(); }));
+		CHECK(task.state == (whole ? TaskState::Completed : TaskState::Cancelled));
+		CHECK(!whole || task.message.rfind("Sent:", 0) == 0);
+		queue.stop();
+	}
+	server.stop();
+}
+
+// The queue made anew for the same console: the address offered to it goes along. In what is saved it does not.
+ORBISLINK_TEST(an_address_still_offered_goes_with_the_queue)
+{
+	PkgFile game("offered-game.pkg", gameOptions("CUSA00022", "Offered Game"));
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+	FakeInstaller installer;
+	installer.task.store(-1);
+	InstallQueue::Dependencies deps;
+	deps.httpServer = &server;
+	deps.installer = &installer;
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+	std::string served, saved, id;
+	QueueTask task;
+	{
+		InstallQueue queue(deps, settings, fastTuning());
+		id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+		queue.start();
+		CHECK(waitFor([&]() { return queue.task(id, &task) && task.isTerminal(); }));
+		CHECK(!task.httpToken.empty());
+		queue.stop();
+		served = queue.toJson(true);
+		saved = queue.toJson();
+	}
+	CHECK(saved.find(task.httpToken) == std::string::npos);
+	const std::string url = installer.lastUrls.at(0);
+	InstallQueue again(deps, settings, fastTuning());
+	CHECK(again.fromJson(served));
+	CHECK_EQ(HttpClient(4000).get(url).status, 200);
+	CHECK(again.remove(id));
+	CHECK_EQ(HttpClient(4000).get(url).status, 404);
 	server.stop();
 }
 

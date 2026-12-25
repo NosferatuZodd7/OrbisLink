@@ -659,6 +659,7 @@ int main(int argc, char **argv)
 	}
 
 	auto *drawn = new QAtomicInt(0);
+	bool withoutWindow = false; // it was said that it could not open
 	auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
 	if(window)
 	{
@@ -677,12 +678,24 @@ int main(int argc, char **argv)
 			startup::markLaunchSucceeded();
 		});
 
-		QObject::connect(&oneWindow, &OneWindow::asked, window, [window]() {
+		oneWindow.setOnAsked([window, drawn, &withoutWindow]() {
+			if(drawn->loadRelaxed() == 0)
+			{
+				// Still opening: asked again in a moment. If it could not, it makes room for the next one, which may be the
+				// compatibility mode it told of.
+				if(withoutWindow)
+				{
+					qInfo("Opened again: this one never had a window, and closes.");
+					QCoreApplication::quit();
+				}
+				return false;
+			}
 			qInfo("Opened again: this window comes to the front.");
 			window->setWindowStates(window->windowStates() & ~Qt::WindowMinimized);
 			window->show();
 			window->raise();
 			window->requestActivate();
+			return true;
 		});
 
 		// Running elevated kills drag and drop, and Windows tells nobody.
@@ -701,14 +714,15 @@ int main(int argc, char **argv)
 
 		// If the rendering engine fails, say why instead of dying silently.
 		QObject::connect(window, &QQuickWindow::sceneGraphError, &app,
-			[forceSoftware](QQuickWindow::SceneGraphError, const QString &message) {
+			[forceSoftware, &withoutWindow](QQuickWindow::SceneGraphError, const QString &message) {
+				withoutWindow = true;
 				const QString hint = forceSoftware
 					? QCoreApplication::translate("main", "It was already in software mode.")
 					: QCoreApplication::translate("main",
 						  "Try the \"OrbisLink (compatibility mode)\" shortcut, or run it "
 						  "with the --software option.");
 				startup::reportFatal(QCoreApplication::translate("main", "OrbisLink — graphics error"),
-					message + QStringLiteral("\n\n") + hint);
+					message + QStringLiteral("\n\n") + hint, false);
 			});
 	}
 
@@ -716,9 +730,10 @@ int main(int argc, char **argv)
 	// find the log.
 	if(screenshotPath.isEmpty())
 	{
-		QTimer::singleShot(9000, &app, [drawn, forceSoftware]() {
-			if(drawn->loadRelaxed() != 0)
+		QTimer::singleShot(9000, &app, [drawn, forceSoftware, &withoutWindow]() {
+			if(drawn->loadRelaxed() != 0 || withoutWindow)
 				return;
+			withoutWindow = true;
 			QString reason = startup::windowCreationFailed()
 				? QCoreApplication::translate("main", "Windows refused to create the window.")
 				: QCoreApplication::translate("main", "The window was created but nothing was ever drawn.");
@@ -726,7 +741,7 @@ int main(int argc, char **argv)
 				reason += QStringLiteral("\n\n") + QCoreApplication::translate("main",
 					"Try the \"OrbisLink (compatibility mode)\" shortcut, or run it with the "
 					"--software option.");
-			startup::reportFatal(QCoreApplication::translate("main", "OrbisLink could not open"), reason);
+			startup::reportFatal(QCoreApplication::translate("main", "OrbisLink could not open"), reason, false);
 		});
 	}
 
@@ -839,7 +854,7 @@ int main(int argc, char **argv)
 	if(selfTestConsoles)
 	{
 		controller->setNetworkSearch(consolesselftest::everyoneWhoAnswers);
-		consolesselftest::run(*controller, *consoleLibrary);
+		consolesselftest::run(*controller, *consoleLibrary, *store);
 	}
 	if(selfTestJailbreak)
 	{

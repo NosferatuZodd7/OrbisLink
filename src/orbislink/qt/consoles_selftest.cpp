@@ -3,6 +3,7 @@
 
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/library_controller.h"
+#include "orbislink/qt/store_controller.h"
 #include "orbislink/settings/settings_store.h"
 
 #include <QCoreApplication>
@@ -40,12 +41,13 @@ std::string whoAnswers(const std::string &address)
 	return std::string();
 }
 
-void run(AppController &controller, LibraryController &library)
+void run(AppController &controller, LibraryController &library, StoreController &store)
 {
 	auto handled = std::make_shared<int>(0);
 	auto said = std::make_shared<QString>();
 	QObject::connect(&controller, &AppController::notify, &controller,
 		[said](const QString &, const QString &message, bool) { *said = message; });
+	QObject::connect(&store, &StoreController::finished, &controller, [said](const QString &message, bool) { *said = message; });
 	const auto taskOf = [&controller](const QString &title) {
 		QueueModel *const model = controller.queue();
 		for(int row = 0; row < model->rowCount(); ++row)
@@ -53,23 +55,32 @@ void run(AppController &controller, LibraryController &library)
 				return model->data(model->index(row, 0), QueueModel::TaskIdRole).toString();
 		return QString();
 	};
-	const auto print = [&controller, handled, said, last = QByteArray()]() mutable {
+	const auto print = [&controller, &store, handled, said, last = QByteArray()]() mutable {
 		QueueModel *const model = controller.queue();
+		const QVariantList rows = model->rows();
 		QJsonArray jobs;
 		for(int row = 0; row < model->rowCount(); ++row)
 			jobs.append(QJsonObject { { QStringLiteral("title"), model->data(model->index(row, 0), QueueModel::TitleRole).toString() },
 				{ QStringLiteral("state"), model->data(model->index(row, 0), QueueModel::StateRole).toString() },
-				{ QStringLiteral("message"), model->data(model->index(row, 0), QueueModel::MessageRole).toString() } });
+				{ QStringLiteral("message"), model->data(model->index(row, 0), QueueModel::MessageRole).toString() },
+				{ QStringLiteral("console"), rows.at(row).toMap().value(QStringLiteral("console")).toString() },
+				{ QStringLiteral("down"), model->data(model->index(row, 0), QueueModel::CanMoveDownRole).toBool() } });
 		QJsonArray files;
 		for(int row = 0; row < controller.files()->rowCount(); ++row)
 			files.append(controller.files()->data(controller.files()->index(row, 0), FtpModel::NameRole).toString());
 		QJsonObject saved;
 		for(const ConsoleEntry &console : controller.settings().consoles)
 			saved.insert(QString::fromStdString(console.name), QString::fromStdString(console.address));
+		QJsonObject offered; // what the stores have, and the version of it that the console has
+		const QVariantList apps = store.apps();
+		for(const QVariant &app : apps)
+			offered.insert(app.toMap().value(QStringLiteral("titleId")).toString(), app.toMap().value(QStringLiteral("installedVersion")).toString());
 		const QByteArray line = QJsonDocument(QJsonObject { { QStringLiteral("saved"), saved }, { QStringLiteral("handled"), *handled },
 			{ QStringLiteral("inUse"), controller.consoleAddress() }, { QStringLiteral("ftp"), controller.canUseFtp() },
-			{ QStringLiteral("installer"), controller.canInstallDirectly() }, { QStringLiteral("busy"), controller.queueBusy() },
-			{ QStringLiteral("jobs"), jobs }, { QStringLiteral("files"), files }, { QStringLiteral("said"), *said } }).toJson(QJsonDocument::Compact);
+			{ QStringLiteral("installer"), controller.canInstallDirectly() }, { QStringLiteral("busy"), controller.workLeft() },
+			{ QStringLiteral("block"), controller.consoleSwitchBlock() }, { QStringLiteral("paused"), controller.queuePaused() },
+			{ QStringLiteral("jobs"), jobs }, { QStringLiteral("files"), files },
+			{ QStringLiteral("store"), offered }, { QStringLiteral("getting"), store.working() }, { QStringLiteral("said"), *said } }).toJson(QJsonDocument::Compact);
 		if(line == last)
 			return;
 		last = line;
@@ -80,9 +91,9 @@ void run(AppController &controller, LibraryController &library)
 	QObject::connect(watch, &QTimer::timeout, &controller, print);
 	watch->start(50);
 
-	std::thread([&controller, &library, handled, taskOf]() {
+	std::thread([&controller, &library, &store, handled, taskOf]() {
 		for(std::string line; std::getline(std::cin, line);)
-			QMetaObject::invokeMethod(&controller, [&controller, &library, handled, taskOf, text = QString::fromStdString(line)]() {
+			QMetaObject::invokeMethod(&controller, [&controller, &library, &store, handled, taskOf, text = QString::fromStdString(line)]() {
 				const QString command = text.section(QLatin1Char(' '), 0, 0), what = text.section(QLatin1Char(' '), 1);
 				if(command == QLatin1String("list"))
 					controller.ftpRefresh();
@@ -100,6 +111,14 @@ void run(AppController &controller, LibraryController &library)
 						else if(console.address == address.toStdString())
 							controller.installOn(console.id, file);
 				}
+				else if(command == QLatin1String("pause"))
+					controller.pauseQueue();
+				else if(command == QLatin1String("resume"))
+					controller.resumeQueue();
+				else if(command == QLatin1String("store"))
+					store.refresh();
+				else if(command == QLatin1String("get"))
+					store.install(what);
 				else if(command == QLatin1String("retry"))
 					controller.retryTask(taskOf(what));
 				else if(command == QLatin1String("move"))
@@ -114,6 +133,10 @@ void run(AppController &controller, LibraryController &library)
 				}
 				else if(command == QLatin1String("type")) // another address in the settings, for the console in use
 					controller.applySettings({ { QStringLiteral("consoleAddress"), what } });
+				else if(command == QLatin1String("theme"))
+					controller.applySettings({ { QStringLiteral("theme"), what } });
+				else if(command == QLatin1String("room")) // a setting of the queue's own: every one is made again
+					controller.applySettings({ { QStringLiteral("ftpMaxConnections"), what.toInt() } });
 				else if(command == QLatin1String("copy"))
 				{
 					const QString file = what.section(QLatin1Char(' '), 2, 2), folder = what.section(QLatin1Char(' '), 3);

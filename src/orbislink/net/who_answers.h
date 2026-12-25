@@ -38,6 +38,10 @@ public:
 	// Whether what is meant for that saved console may be done at `address` now, where it was when the work began; if not, `why`
 	// says so. From any thread. It may take as long as asking does: a second, for a console that never answers.
 	bool mayChange(const std::string &console, const std::string &address, std::string *why = nullptr);
+	// The connection to that address was lost: whoever answers there next is asked who it is. From any thread.
+	void askAgain(const std::string &address);
+	// Whether that console is still in the list. From any thread.
+	bool listed(const std::string &console) const;
 	// The host-id last heard from there, empty for none.
 	std::string lastAnswer(const std::string &address) const;
 

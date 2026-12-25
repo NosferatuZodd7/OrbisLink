@@ -891,7 +891,7 @@ Item {
                                                 Text {
                                                     textFormat: Text.PlainText
                                                     Layout.fillWidth: true
-                                                    text: [r.titleId, r.category, r.sizeText,
+                                                    text: [r.console, r.titleId, r.category, r.sizeText,
                                                            r.firmware ? qsTr("FW %1").arg(r.firmware) : ""].filter(function (part) {
                                                         return part && part.length > 0
                                                     }).join(" · ")

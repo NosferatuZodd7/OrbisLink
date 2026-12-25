@@ -10,6 +10,8 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include <map>
+
 namespace orbislink {
 
 // Queue model for the TransferPanel. It is fed from the queue's thread,
@@ -76,7 +78,8 @@ public:
 	QVariantList rows() const;
 
 	// Chamado de qualquer thread.
-	void applySnapshot(const std::vector<QueueTask> &tasks);
+	// `consoles`: the name of the console of each task that is not of the one in use.
+	void applySnapshot(const std::vector<QueueTask> &tasks, const std::map<std::string, std::string> &consoles = {});
 	void setIcon(const QString &taskId, const QString &dataUri);
 	void setPackageFacts(const QString &taskId, const QString &firmware, const QString &warning);
 	// A line of what happens next on the console (a PS5 package prepared
@@ -97,6 +100,7 @@ private:
 		QString id;
 		QString title;
 		QString titleId;
+		QString console; // empty for the one in use
 		QString category;
 		QString kind; // "game", "update", "addon", "theme": the same in every language
 		QString version;

@@ -801,19 +801,6 @@ void LibraryController::goOnTo(const QString &id, const QString &title, const QS
 				.arg(title, folder, name), true);
 		return;
 	}
-	// A paused queue's packages would go to whichever console is in use when
-	// it carries on: switching now would send them to the other one, and
-	// waiting could last for ever.
-	if(app_->queueBusy() && app_->queuePaused())
-	{
-		logWarning("Library: \"" + title.toStdString() + "\" did not go on to " + name.toStdString()
-			+ ": the queue here is paused with jobs in it.");
-		updateJob(id, { { QStringLiteral("message"), tr("Not installed on %1: the queue here is paused").arg(name) } });
-		emit app_->jobFinished(tr("Copy to another console"),
-			tr("%1 is on this PC, in %2; the queue here is paused with jobs in it, so it was not installed on %3: "
-			   "choose %3 once they are done and install the copy from there.").arg(title, folder, name), true);
-		return;
-	}
 	// Not in the middle of transfers or a conversion that sends here:
 	// switching the console would cut them, or send what they make to the
 	// other one. It goes on once they are over. A Remote Play session is no
@@ -1314,6 +1301,12 @@ void LibraryController::runCopy(const CopyJob &recipe)
 		const bool resume = QFileInfo::exists(part);
 		const qint64 before = resume ? std::min(file.size, QFileInfo(part).size()) : 0;
 		post({ { QStringLiteral("stageText"), step } });
+		// Another console may have its address since the file before.
+		if(job.config.mayChange && !job.config.mayChange(&other))
+		{
+			finish(QStringLiteral("error"), translateMessage(other));
+			return;
+		}
 		meterBytes = copied + before;
 		meterTime = std::chrono::steady_clock::now();
 		const FtpResult got = ftp.download(file.remote.toStdString(), QDir::toNativeSeparators(part).toStdString(),
@@ -1359,6 +1352,14 @@ void LibraryController::runCopy(const CopyJob &recipe)
 			logWarning("Library: copy of " + file.remote.toStdString() + " failed — " + got.message);
 			finish(QStringLiteral("error"), tr("Could not copy %1: %2").arg(QFileInfo(file.remote).fileName(),
 				translateMessage(got.message)));
+			return;
+		}
+		if(file.size > 0 && QFileInfo(part).size() != file.size)
+		{
+			logWarning("Library: " + file.remote.toStdString() + " is not of the size the console said.");
+			QFile::remove(part);
+			finish(QStringLiteral("error"), tr("%1 did not arrive as it was on the console, and was deleted from this PC. Copy it "
+				"again.").arg(QFileInfo(file.remote).fileName()));
 			return;
 		}
 		QFile::remove(file.local);

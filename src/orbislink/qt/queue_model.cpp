@@ -125,6 +125,7 @@ QVariantList QueueModel::rows() const
 		map[QStringLiteral("taskId")] = row.id;
 		map[QStringLiteral("title")] = row.title;
 		map[QStringLiteral("titleId")] = row.titleId;
+		map[QStringLiteral("console")] = row.console;
 		map[QStringLiteral("category")] = row.category;
 		map[QStringLiteral("kind")] = row.kind;
 		map[QStringLiteral("version")] = row.version;
@@ -165,7 +166,7 @@ QString QueueModel::totalSpeedText() const
 	return QString::fromStdString(humanBytes(static_cast<int64_t>(total))) + QStringLiteral("/s");
 }
 
-void QueueModel::applySnapshot(const std::vector<QueueTask> &tasks)
+void QueueModel::applySnapshot(const std::vector<QueueTask> &tasks, const std::map<std::string, std::string> &consoles)
 {
 	QVector<Row> rows;
 	rows.reserve(static_cast<int>(tasks.size()));
@@ -175,6 +176,8 @@ void QueueModel::applySnapshot(const std::vector<QueueTask> &tasks)
 		row.id = QString::fromStdString(task.id);
 		row.title = QString::fromStdString(task.title);
 		row.titleId = QString::fromStdString(task.titleId);
+		if(const auto its = consoles.find(task.id); its != consoles.end())
+			row.console = QString::fromStdString(its->second);
 		row.category = translateMessage(pkgCategoryLabel(task.category));
 		switch(task.category)
 		{
@@ -235,14 +238,16 @@ void QueueModel::applySnapshot(const std::vector<QueueTask> &tasks)
 		rows.push_back(row);
 	}
 	// The queue moves a waiting task by swapping it with its neighbour, and
-	// never with the task under way; finished ones (the history) come after.
+	// never with the task under way; finished ones (the history) come after,
+	// and before them another console's queue.
 	for(size_t i = 0; i < tasks.size(); ++i)
 	{
 		if(tasks[i].state != TaskState::Pending)
 			continue;
 		Row &row = rows[static_cast<int>(i)];
-		row.canMoveUp = i > 0 && tasks[i - 1].state == TaskState::Pending;
-		row.canMoveDown = i + 1 < tasks.size() && !tasks[i + 1].isTerminal();
+		const auto mayPass = [&](const Row &other) { return other.console == row.console; };
+		row.canMoveUp = i > 0 && tasks[i - 1].state == TaskState::Pending && mayPass(rows[static_cast<int>(i) - 1]);
+		row.canMoveDown = i + 1 < tasks.size() && !tasks[i + 1].isTerminal() && mayPass(rows[static_cast<int>(i) + 1]);
 	}
 
 	// A package sent over FTP and then installed: the install's card tells

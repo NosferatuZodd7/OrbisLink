@@ -222,6 +222,7 @@ Dialog {
             nameField.text = fresh.consoleName
             addressField.text = fresh.consoleAddress
             ftpPortField.text = fresh.ftpPort
+            installerPortField.text = fresh.installerPort
             dialog.consoleIsPs5 = fresh.consoleIsPs5 === true
         }
     }

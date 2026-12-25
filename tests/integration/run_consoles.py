@@ -12,11 +12,13 @@ this one are taken over. What counts is what each console has on its disk and wh
 from __future__ import annotations
 
 import argparse
+import http.server
 import json
 import os
 import queue
 import signal
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -155,6 +157,34 @@ def main() -> int:
             with open(os.path.join(home, "app.log"), encoding="utf-8", errors="replace") as log:
                 assert not [line for line in log if "another console" in line and "refused" in line], when
 
+        # A homebrew store, which keeps a package waiting until it is told to go on.
+        served: dict[str, str] = {}
+        asked_for, go_on = threading.Event(), threading.Event()
+
+        class Shop(http.server.BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                path = served.get(self.path.split("?")[0])
+                if path is None:
+                    return self.send_error(404)
+                if self.path == "/package":
+                    asked_for.set()
+                    go_on.wait(30)
+                self.send_response(200)
+                self.send_header("Content-Length", str(os.path.getsize(path)))
+                self.end_headers()
+                with open(path, "rb") as whole:
+                    self.wfile.write(whole.read())
+
+            def log_message(self, *_) -> None:
+                pass
+
+        shop = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Shop)
+        threading.Thread(target=shop.serve_forever, daemon=True).start()
+
+        def posts_made() -> int:
+            with open(os.path.join(home, "app.log"), encoding="utf-8", errors="replace") as log:
+                return log.read().count("Services: one post for each console")
+
         settings("A", "A", "B")
         who_answers()
         app = App(arguments.gui, home)
@@ -209,6 +239,68 @@ def main() -> int:
             assert {f"A-late{i}.pkg" for i in (1, 2, 3)} <= on_disk("A")
             print("[ok]   closed half way and opened with another console in use: each job went on where it was", flush=True)
 
+            # The PC loses power: what was sent is not sent again, and what was not is.
+            app.use("A")
+            app.wait("it answers", ready)
+            for name, size in (("cut1", 0.1), ("cut2", 40), ("cut3", 0.1)):
+                app.ask(f"send {package('A', name, size)}")
+            app.wait("the first is there", lambda seen: states(seen).get("A-cut1") == "completed"
+                     and states(seen).get("A-cut2") == "sending")
+            time.sleep(3)  # it is kept two seconds after a change
+            app.wait("the second is still going", lambda seen: states(seen).get("A-cut2") == "sending")
+            app.kill()
+            os.remove(os.path.join(home, "A-cut1.pkg"))  # sent again, it would fail
+            app = App(arguments.gui, home)
+            app.wait("opened again, it goes on", lambda seen: not seen["busy"]
+                     and all(states(seen).get(f"A-cut{i}") == "completed" for i in (1, 2, 3)), 90)
+            nothing_strayed("killed")
+            print("[ok]   killed half way: what was done stays done, and the rest goes on", flush=True)
+
+            # Pause is of every console, and neither what is paused nor what waits for a console that is off holds the others.
+            for letter in ("B", "A"):
+                app.use(letter)
+                app.wait("it answers", ready)
+            app.ask("pause")
+            for letter in ("A", "B"):
+                app.use(letter)
+                app.wait("it answers, paused too", lambda seen: ready(seen) and seen["paused"] and seen["block"] == "")
+                app.ask(f"send {package(letter, 'paused')}")
+            app.ask(f"send-to {CONSOLES['A']} {package('A', 'paused2')}")
+            time.sleep(1.5)
+            app.wait("nothing went", lambda seen: {states(seen).get(name) for name in ("A-paused", "A-paused2", "B-paused")}
+                     == {"pending"} and seen["block"] == "")
+            # Nor do the settings, saved meanwhile, take it back; and the list says which console each is for.
+            app.ask("room 2")
+            time.sleep(1.5)
+            app.wait("still paused", lambda seen: ready(seen) and seen["paused"] and set(
+                states(seen).get(name) for name in ("A-paused", "A-paused2", "B-paused")) == {"pending"})
+            whose = {job["title"]: (job["console"], job["down"]) for job in app.seen["jobs"]}
+            assert whose["B-paused"] == ("", False) and whose["A-paused"] == (NAMES["A"], True), whose
+            assert whose["A-paused2"] == (NAMES["A"], False), whose
+            app.ask("resume")
+            app.wait("all go on", lambda seen: not seen["busy"] and not seen["paused"] and all(
+                states(seen).get(name) == "completed" for name in ("A-paused", "A-paused2", "B-paused")))
+            nothing_strayed("paused")
+            print("[ok]   one pause for every console, and what waits does not keep another from being chosen", flush=True)
+
+            # Pressed while each sends: the one under way ends, and the next of neither starts. What the windows alone look at,
+            # saved in the settings, starts nothing over.
+            for letter in ("A", "B"):
+                for name, size in (("long", 25), ("next", 0.1)):
+                    app.ask(f"send-to {CONSOLES[letter]} {package(letter, name, size)}")
+            app.wait("both at work", lambda seen: states(seen).get("A-long") == states(seen).get("B-long") == "sending")
+            made = posts_made()
+            app.ask("theme light")
+            app.ask("pause")
+            app.wait("those under way end", lambda seen: states(seen).get("A-long") == states(seen).get("B-long") == "completed")
+            time.sleep(1.5)
+            app.wait("and the next wait", lambda seen: states(seen).get("A-next") == states(seen).get("B-next") == "pending")
+            assert posts_made() == made, "the settings stopped them"
+            app.ask("resume")
+            app.wait("they go on", lambda seen: states(seen).get("A-next") == states(seen).get("B-next") == "completed")
+            nothing_strayed("paused at work")
+            print("[ok]   paused while two consoles are sent to: neither starts another, and a new theme stops nothing", flush=True)
+
             # A failed one is tried again on its own console, not on the one in use.
             app.use("A")
             app.wait("it answers", ready)
@@ -250,6 +342,21 @@ def main() -> int:
             assert not shown, f"{shown[0]} of A listed with B in use"
             app.wait("its own are listed", lambda seen: any(name.startswith("B-") for name in seen["files"]))
             print("[ok]   a late list of files of another console is not shown", flush=True)
+
+            # One that went to rest with its files on screen: choosing it again, and another after it, stops the window for nobody.
+            app.use("A")
+            app.wait("its files are listed", lambda seen: ready(seen) and any(name.startswith("A-") for name in seen["files"]))
+            app.use("B")
+            app.wait("the other one answers", ready)
+            mocks["A"].send_signal(signal.SIGSTOP)
+            time.sleep(1)
+            for letter in ("A", "B"):
+                since = time.monotonic()
+                app.use(letter)
+                took = time.monotonic() - since
+                assert took < 5, f"the window stopped for {took:.0f} s"
+            mocks["A"].send_signal(signal.SIGCONT)
+            print("[ok]   a console that went to rest does not stop the window", flush=True)
 
             # What took its time to get ready (a Store's package, a conversion) goes to the console it was got ready for.
             app.use("B")
@@ -316,6 +423,28 @@ def main() -> int:
                 if swap < 2:
                     assert all(f"{name}.pkg" in on_disk(letter) for letter in CONSOLES for name in names[letter])
             print("[ok]   the two swap addresses: each job ends on its own console, wherever that is", flush=True)
+
+            # An address where another one answers, typed for one with work to do: it waits, until its owner saves it as that one's.
+            for number, change in enumerate(("type 127.0.0.9", f"move {CONSOLES['A']} 127.0.0.9")):
+                wrong = f"A-wrong{number}"
+                app.use("A")
+                app.wait("it answers", ready)
+                app.ask("pause")
+                app.ask(f"send {package('A', f'wrong{number}')}")
+                app.wait("it waits", lambda seen: states(seen).get(wrong) == "pending")
+                mocks["A"].kill()  # still there, the app would put its address back by itself
+                mocks["A"].wait()
+                with open(os.path.join(config, "who-answers.json"), "w", encoding="utf-8") as out:
+                    json.dump({CONSOLES["B"]: HOST_IDS["B"], "127.0.0.9": "02005E1000EE"}, out)
+                app.ask(change)
+                app.ask("resume")
+                app.wait("it says that another one answers there", lambda seen: "nother console" in seen["said"]
+                         and "127.0.0.9" in seen["saved"].values() and states(seen).get(wrong) == "pending", 60)
+                who_answers()
+                turn_on("A", CONSOLES["A"])
+                app.ask(f"move 127.0.0.9 {CONSOLES['A']}")
+                app.wait("back at its own: it goes", lambda seen: states(seen).get(wrong) == "completed", 60)
+            print("[ok]   work to do does not go to another console because its address was typed", flush=True)
 
             # The other one's address, typed in the settings: that one is chosen, and what this one has to do stays with it.
             app.use("A")
@@ -403,6 +532,41 @@ def main() -> int:
                 with open(os.path.join(home, letter, "data", "games", "copied.pkg"), "wb") as out:
                     out.write(content)
             here = os.path.join(home, "copies")
+            app = App(arguments.gui, home)
+            app.use("A")
+            app.wait("it answers", ready)
+            # First they swap while it goes, with the app open: what comes after that is of the other one.
+            app.ask(f"copy {CONSOLES['B']} {len(bytes_of_it)} /data/games/copied.pkg {here}")
+            app.wait("the copy started", lambda seen: os.path.exists(os.path.join(here, "copied.pkg.part"))
+                     and os.path.getsize(os.path.join(here, "copied.pkg.part")) > 1000000)
+            for process in mocks.values():
+                process.kill()
+                process.wait()
+            CONSOLES["A"], CONSOLES["B"] = CONSOLES["B"], CONSOLES["A"]
+            who_answers()
+            for letter, address in CONSOLES.items():
+                turn_on(letter, address)
+            app.wait("the app finds each where it is now", lambda seen: all(
+                seen["saved"][NAMES[letter]] == address for letter, address in CONSOLES.items()), 90)
+            with open(os.path.join(here, "copied.pkg.part"), "rb") as part:
+                assert bytes_of_it.startswith(part.read()), "part of it is of the other console"
+            app.ask("go-on copied")
+            app.wait("it goes on from the first, and installs on the second",
+                     lambda seen: states(seen).get("B-copied") == "completed", 60)
+            with open(os.path.join(here, "copied.pkg"), "rb") as copied:
+                assert copied.read() == bytes_of_it, "part of it is of the other console"
+            os.remove(os.path.join(here, "copied.pkg"))
+            # One that did not come whole is not taken for the game.
+            app.ask(f"copy {CONSOLES['B']} {len(bytes_of_it) + 1} /data/games/copied.pkg {here}")
+            for _ in range(300):
+                with open(os.path.join(home, "app.log"), encoding="utf-8", errors="replace") as log:
+                    if "is not of the size the console said" in log.read():
+                        break
+                assert not os.path.exists(os.path.join(here, "copied.pkg")), "taken as it came"
+                time.sleep(0.1)
+            assert not any(name.startswith("copied.pkg") for name in os.listdir(here)), os.listdir(here)
+            app.quit()
+            os.remove(os.path.join(config, "queues.json"))
             app = App(arguments.gui, home)
             app.use("A")
             app.wait("it answers", ready)
@@ -499,6 +663,87 @@ def main() -> int:
             app = App(arguments.gui, home)
             app.wait("it goes on", lambda seen: states(seen).get("B-mute") == "completed", 60)
             print("[ok]   a console that stops answering does not keep the app from closing", flush=True)
+            app.quit()
+
+            # An update from a Store takes the old version off first. While it is downloaded the console gets another version, or
+            # leaves the list: then nothing is taken off.
+            stored, title = package("A", "stored"), asked["A"][-1]
+            base = f"http://127.0.0.1:{shop.server_port}"
+            database = os.path.join(home, "store.db")
+            with sqlite3.connect(database) as made:
+                made.execute("CREATE TABLE homebrews (pid, id, name, desc, image, package, version, Size, apptype, pv, md5)")
+                made.execute("INSERT INTO homebrews VALUES (1, ?, 'A-stored', '', '', ?, '1.02', '1 MB', 'hb game', '5.05', '')",
+                             (title, base + "/package"))
+            made.close()
+            served.update({"/store.db": database, "/package": stored})
+            older = os.path.join(home, "A-older.pkg")
+            with open(older, "wb") as out:
+                out.write(make_test_pkg.build_pkg(f"UP0001-{title}_00-ORBISLINKTEST001", "A-older", "gd", "01.00", 100000))
+            CONSOLES["A"] = "127.0.0.2"
+            turn_on("A", CONSOLES["A"])
+            who_answers()
+            settings("A", "A", "B")
+            with open(os.path.join(config, "settings.json"), encoding="utf-8") as before:
+                kept = json.load(before)
+            kept["store_local_folder"] = os.path.join(home, "from-store")
+            kept["stores"] = [{"name": "Loja", "url": base, "kind": "hb-store"}] + [
+                {"name": name, "url": url, "kind": kind, "enabled": False} for name, url, kind in (
+                    ("homebrew.page", "https://homebrew.page/api/v1/", "catalog"), ("PKG-Zone", "https://api.pkg-zone.com", "hb-store"))]
+            with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as out:
+                json.dump(kept, out)
+
+            def on_console(version: str) -> None:
+                for folder, name, content in (
+                        (f"user/app/{title}", "app.pkg", b"what was there"),
+                        (f"system_data/priv/appmeta/{title}", "param.sfo",
+                         make_test_pkg.build_sfo({"APP_VER": version, "CATEGORY": "gd", "TITLE": "A-stored", "TITLE_ID": title,
+                                                  "VERSION": "01.00"}))):
+                    os.makedirs(os.path.join(home, "A", folder), exist_ok=True)
+                    with open(os.path.join(home, "A", folder, name), "wb") as out:
+                        out.write(content)
+
+            def still_there() -> bool:
+                path = os.path.join(home, "A", "user", "app", title, "app.pkg")
+                if not os.path.exists(path):
+                    return False
+                with open(path, "rb") as now:
+                    return now.read() == b"what was there"
+
+            def forget() -> None:
+                app.ask("forget " + CONSOLES["A"])
+                app.wait("it is off the list", lambda seen: CONSOLES["A"] not in seen["saved"].values())
+
+            app = App(arguments.gui, home)
+            app.wait("it answers", ready)
+            app.ask("install " + older)
+            app.wait("the older one is there", lambda seen: states(seen).get("A-older") == "completed")
+            for version, meanwhile, said in (("01.00", lambda: on_console("01.05"), "01.05"),
+                                             ("01.01", forget, "list"),
+                                             ("01.01", lambda: None, "")):
+                if CONSOLES["A"] not in app.seen["saved"].values():
+                    app.quit()
+                    with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as out:
+                        json.dump(kept, out)
+                    app = App(arguments.gui, home)
+                    app.wait("it answers", ready)
+                on_console(version)
+                app.ask("store")
+                app.wait("the store and what is installed are read", lambda seen: seen["store"].get(title) == version)
+                asked_for.clear()
+                go_on.clear()
+                app.ask("get " + title)
+                app.wait("it is being downloaded", lambda seen: seen["getting"] == title and asked_for.is_set())
+                meanwhile()
+                go_on.set()
+                app.wait("it is over", lambda seen: seen["getting"] == "")
+                if said:
+                    app.wait("why nothing was done", lambda seen: "nothing was changed" in seen["said"] and said in seen["said"])
+                    assert still_there() and "A-stored" not in states(app.seen), said
+                else:
+                    app.wait("the new one took its place", lambda seen: states(seen).get("A-stored") == "completed")
+                    assert not still_there()
+            nothing_strayed("the store")
+            print("[ok]   an update from a store takes nothing off a console that is not as it was", flush=True)
         except Exception:
             with open(os.path.join(config, "orbislink.log"), encoding="utf-8", errors="replace") as log:
                 print("".join(log.readlines()[-60:]), file=sys.stderr)

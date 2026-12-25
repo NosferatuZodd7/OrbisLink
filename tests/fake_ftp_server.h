@@ -48,6 +48,7 @@ public:
 		std::function<bool(const std::string &line)> unanswered;
 		bool saysDone = false;     // when full, 226 all the same
 		int64_t fullAfter = -1;    // once this many bytes were taken: 552
+		bool takesTheRest = false; // when full, still reads what comes, and drops it
 		int blockDelayMs = 0;      // a pause after each block received
 		bool brokenRead = false;   // RETR of a file that is there: `readRefusal`
 		std::string readRefusal = "451 read error";
@@ -527,7 +528,8 @@ private:
 					if(take < got)
 					{
 						full = true;
-						break;
+						if(!faults_.takesTheRest)
+							break;
 					}
 					if(faults_.blockDelayMs > 0)
 					{

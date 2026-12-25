@@ -518,6 +518,7 @@ void ConsoleManager::stop()
 {
 	if(!running_.exchange(false))
 		return;
+	{ std::lock_guard<std::mutex> lock(wakeupMutex_); } // not between its look at running_ and its sleep
 	wakeup_.notify_all();
 	if(thread_.joinable())
 		thread_.join();

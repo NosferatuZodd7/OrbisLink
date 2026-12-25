@@ -29,14 +29,15 @@ Json readJson(const std::string &path)
 	return root;
 }
 
-// By what the two are the same console: 0 the host-id, 1 the MAC, 2 only the address; -1, they are not.
+// By what the two are the same console: 0 the host-id, 1 the MAC, 2 only the address; -1, they are not. One added to the list
+// at the address of one that left it has not said which it is yet: it gets nothing of that one's.
 int sameConsole(const ConsoleEntry &saved, const ConsoleEntry &console)
 {
 	if(!saved.hostId.empty() && !console.hostId.empty())
 		return normaliseHardwareId(saved.hostId) == normaliseHardwareId(console.hostId) ? 0 : -1;
 	if(!saved.mac.empty() && !console.mac.empty())
 		return normaliseHardwareId(saved.mac) == normaliseHardwareId(console.mac) ? 1 : -1;
-	return saved.address == console.address ? 2 : -1;
+	return saved.hostId.empty() && saved.address == console.address ? 2 : -1;
 }
 
 bool ended(const Json &task)

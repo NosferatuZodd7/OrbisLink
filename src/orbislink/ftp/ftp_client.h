@@ -77,8 +77,11 @@ public:
 		int maxRetries = 3;          // automatic reconnection
 		int maxConnections = 1;      // up to 2
 		bool advancedMode = false;   // desbloqueia as zonas protegidas
-		// Asked before each command and each file sent (net/who_answers.h); false, with why: nothing goes. Reading is not asked about.
+		// Asked before each command and each file sent, and before a file read goes on from what is here already
+		// (net/who_answers.h); false, with why: nothing goes. Other reading is not asked about.
 		std::function<bool(std::string *why)> mayChange;
+		// The connection was lost, and is about to be made again: whoever answered may not be who answers now.
+		std::function<void()> connectionLost;
 	};
 
 	explicit FtpClient(Config config);
@@ -165,6 +168,8 @@ public:
 	// never touched, not even with the file missing: a person may have deleted it.
 	// Never over a folder.
 	FtpResult renameOver(const std::string &fromPath, const std::string &toPath);
+	// The last copy of `path` that renameOver() left aside there; empty when there is none, or no answer.
+	std::string keptAside(const std::string &path);
 	// Puts a small file on the console without ever writing into the one that is
 	// there: up as <name>.orbislink-<installation>-new, then renamed over it.
 	FtpResult replaceFile(const std::string &localPath, const std::string &remotePath);
@@ -181,9 +186,9 @@ public:
 	// Ends whatever this client is doing, listings too, and all that is asked
 	// of it after: for one made for a single errand.
 	void stop();
-	// Whatever the calling thread asks of any client ends once `*over` is true:
+	// Whatever the calling thread asks of any client ends once `*over`, or `*orOver`, is true:
 	// for a worker that shares its client with others, whose work goes on.
-	static void endThisThreadsWorkWhen(const std::atomic<bool> *over);
+	static void endThisThreadsWorkWhen(const std::atomic<bool> *over, const std::atomic<bool> *orOver = nullptr);
 
 	// Protected areas (§5.5): read-only unless "Advanced mode" is on.
 	static bool isProtectedPath(const std::string &remotePath);
