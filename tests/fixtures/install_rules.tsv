@@ -4,7 +4,7 @@
 # console: ps4 or ps5, then its free space when it is known ("ps4:100")
 # expected: what goes, in the order that installs, or "-"; then " / id reason" for each one that does not;
 #   then " = reason" when nothing goes, with how much room is missing after "space"
-# reasons: installed, queued, old (the console has a newer one, or it is on its way), type (only for a PS5), nogame, space
+# reasons: installed, queued, old (the console has a newer one, or it is on its way or goes with it), type (only for a PS5), nogame, space
 case	asked	installed	queued	console	expected
 all_of_a_game_in_order	d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas ; u1|update|CUSA00001|1.08||2|Jogo ; g1|game|CUSA00001|1.00||40|Jogo	-	-	ps4	g1 u1 d1
 the_game_is_there	g1|game|CUSA00001|1.00||40|Jogo	CUSA00001|1.00|Jogo|app:40	-	ps4	- / g1 installed = installed
@@ -42,3 +42,32 @@ it_fits_beside_what_is_queued	g1|game|CUSA00001|1.00||40|Jogo	-	q1|game|CUSA0000
 one_too_many	g1|game|CUSA00001|1.00||40|Jogo ; d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	-	q1|game|CUSA00002|1.00||60|Outro	ps4:100	- = space 1
 what_is_queued_does_not_fit_already	g1|game|CUSA00001|1.00||40|Jogo	-	q1|game|CUSA00002|1.00||60|Outro	ps4:10	- = space 90
 a_full_console	g1|game|CUSA00001|1.00||40|Jogo	-	-	ps4:0	- = space 40
+dlc_go_in_the_order_asked	d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas ; d2|dlc|CUSA00001|1.02|EXTRA2|1|Trajes	CUSA00001|1.00|Jogo|app:40	-	ps4	d1 d2
+the_first_reason_is_said	u1|update|CUSA00001|1.05||2|Jogo ; d1|dlc|CUSA00002|1.00|EXTRA1|1|Montanhas	CUSA00001|1.08|Jogo|app:40,patch:2	-	ps4	- / u1 old / d1 nogame = old
+no_room_and_one_is_there	g1|game|CUSA00001|1.00||40|Jogo ; u1|update|CUSA00001|1.08||2|Jogo	CUSA00001|1.00|Jogo|app:40	-	ps4:1	- / g1 installed = space 1
+ps5_first_of_all_reasons	g1|game|PPSA00001|1.00||40|Jogo	PPSA00001|1.00|Jogo|app:40	-	ps4	- / g1 type = type
+as_new_as_the_game_itself	u1|update|CUSA00001|1.08||2|Jogo	CUSA00001|1.08|Jogo|app:40	-	ps4	- / u1 installed = installed
+version_zero_and_none_there	u1|update|CUSA00001|00.00||3|Jogo	CUSA00001||Jogo|app:40,patch:2	-	ps4	u1
+version_zero_and_none_queued	u1|update|CUSA00001|00.00||3|Jogo	-	q1|game|CUSA00001|||40|Jogo ; q2|update|CUSA00001|||2|Jogo	ps4	u1
+a_dlc_ahead_is_no_update	u1|update|CUSA00001|1.08||2|Jogo	CUSA00001|1.00|Jogo|app:40	q1|dlc|CUSA00001|1.08|EXTRA1|2|Jogo ; q2|dlc|CUSA00001|1.20|EXTRA2|2|Jogo	ps4	u1
+updates_of_another_game_ahead	u1|update|CUSA00001|1.08||2|Jogo	CUSA00001|1.00|Jogo|app:40	q1|update|CUSA00002|1.08||2|Jogo ; q2|update|CUSA00002|1.10||2|Jogo	ps4	u1
+a_disc_and_its_game_are_one	g1|disc|SLES00001|||41|Disco	-	q1|game|SLES00001|1.00||40|Disco	ps4	- / g1 queued = queued
+no_title_id_is_no_game	g1|game||1.00||40|Jogo ; u1|update||1.08||2|Jogo	-	-	ps4	g1 / u1 nogame
+console_says_no_version_same_size	u1|update|CUSA00001|1.08||2|Jogo	CUSA00001||Jogo|app:40,patch:2	-	ps4	- / u1 installed = installed
+no_label_is_not_the_same_dlc	d1|dlc|CUSA00001|1.00||1|Montanhas	CUSA00001|1.00|Jogo|app:40,addon:	-	ps4	d1
+queued_in_other_letters	u1|update|cusa00001|01.08||3|Jogo ; d1|dlc|CUSA00001|1.00|extra1|9|Outro nome	CUSA00001|1.00|Jogo|app:40	q1|update|CUSA00001|1.8||2|Jogo ; q2|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	ps4	- / u1 queued / d1 queued = queued
+queued_without_a_version	u1|update|CUSA00001|1.08||2|Jogo	CUSA00001|1.00|Jogo|app:40	q1|update|CUSA00001|||2|Jogo	ps4	- / u1 queued = queued
+no_version_and_one_queued	u1|update|CUSA00001|||2|Jogo	CUSA00001|1.00|Jogo|app:40	q1|update|CUSA00001|1.08||2|Jogo	ps4	- / u1 queued = queued
+queued_without_a_label	d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	CUSA00001|1.00|Jogo|app:40	q1|dlc|CUSA00001|1.00||1|Montanhas	ps4	- / d1 queued = queued
+no_label_and_one_queued	d1|dlc|CUSA00001|1.00||1|Montanhas ; d2|dlc|CUSA00001|1.00||2|Montanhas ; d3|dlc|CUSA00001|1.00||1|Trajes	CUSA00001|1.00|Jogo|app:40	q1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	ps4	d2 d3 / d1 queued
+themes_that_differ_in_one_thing	t1|theme|CUSA00001|1.00||1|Outro ; t2|theme|CUSA00001|1.01||1|Tema ; t3|theme|CUSA00001|1.00||2|Tema	-	q1|theme|CUSA00001|1.00||1|Tema	ps4	t1 t3 / t2 queued
+a_newer_game_goes_with_it	g1|game|CUSA00001|1.10||40|Jogo ; u1|update|CUSA00001|1.08||2|Jogo	-	-	ps4	g1 / u1 old
+a_newer_game_is_on_its_way	u1|update|CUSA00001|1.08||2|Jogo	-	q1|game|CUSA00001|1.10||40|Jogo	ps4	- / u1 old = old
+a_game_of_that_version_is_on_its_way	u1|update|CUSA00001|1.08||2|Jogo	-	q1|game|CUSA00001|1.08||40|Jogo	ps4	- / u1 queued = queued
+of_two_versions_of_a_dlc_the_newest	d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas ; d2|dlc|CUSA00001|1.02|EXTRA1|2|Montanhas	CUSA00001|1.00|Jogo|app:40	-	ps4	d2 / d1 old
+of_two_versions_of_a_game_the_newest	g1|game|CUSA00001|1.00||40|Jogo ; g2|game|CUSA00001|1.08||41|Jogo	-	-	ps4	g2 / g1 old
+the_newest_is_queued_already	g1|game|CUSA00001|1.00||40|Jogo ; u1|update|CUSA00001|1.05||2|Jogo ; u2|update|CUSA00001|1.08||2|Jogo	-	q1|update|CUSA00001|1.08||2|Jogo	ps4	g1 / u1 old / u2 queued
+older_than_one_with_no_room	u1|update|CUSA00001|1.05||2|Jogo ; u2|update|CUSA00001|1.08||9|Jogo	CUSA00001|1.00|Jogo|app:4	-	ps4:5	- / u1 old = space 4
+no_version_beside_one_that_has_it	u0|update|CUSA00001|||3|Jogo ; u1|update|CUSA00001|1.08||2|Jogo	CUSA00001|1.00|Jogo|app:40	-	ps4	u1 / u0 old
+updates_of_two_games	u1|update|CUSA00001|1.05||2|Jogo ; u2|update|CUSA00002|1.08||2|Outro	?	-	ps4	u1 u2
+the_console_says_it_in_small_letters	d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	CUSA00001|1.00|Jogo|app:40,addon:extra1	-	ps4	- / d1 installed = installed

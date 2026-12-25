@@ -42,15 +42,16 @@ enum class Refusal
 	None,
 	Installed,
 	Queued,
-	Older,   // the console has a newer update, or one is on its way
+	Older,   // the console has a newer one, or one is on its way or goes with it
 	OnlyPs5, // a PS5 package, for a PS4
 	NoGame,  // an update or a DLC of a game that is neither there, nor on its way, nor goes with it
 	NoRoom,
 };
 // As the phone page reads it: "", "installed", "queued", "old", "type", "nogame", "space".
+const char *refusalCode(Refusal refusal);
+
 // Whether what a console says it has can show this: of a theme it says nothing.
 bool canBeSeen(const InstallPackage &package);
-const char *refusalCode(Refusal refusal);
 
 enum class GameThere
 {

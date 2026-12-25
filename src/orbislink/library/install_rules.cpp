@@ -43,6 +43,15 @@ bool same(const InstallPackage &a, const InstallPackage &b)
 	return a.title == b.title && a.size == b.size; // a theme often says no version
 }
 
+// Of these two only `other` goes: it is a newer one of the same thing, and an
+// update without a version may be older than any other.
+bool newer(const InstallPackage &other, const InstallPackage &package)
+{
+	const bool rivals = package.kind == "update" ? other.kind == "update" && sameId(other.titleId, package.titleId)
+												 : same(package, other);
+	return rivals && compareVersions(other.version, package.version) > 0;
+}
+
 bool installedThere(const InstallPackage &package, const InstalledTitle &title)
 {
 	// What the console lists is there, also when none of its files can be read.
@@ -102,13 +111,16 @@ Refusal refusalOf(const InstallPackage &package, const InstallTarget &target, co
 	if(package.kind == "update" && !package.version.empty())
 	{
 		// A game whose own version is as new needs no such update either.
-		if(title && !title->version.empty() && compareVersions(title->version, package.version) >= 0)
-			return Refusal::Older;
-		if(std::any_of(target.queued.begin(), target.queued.end(), [&](const InstallPackage &other) {
-			   return other.kind == "update" && sameId(other.titleId, package.titleId) && !other.version.empty()
-				   && compareVersions(other.version, package.version) > 0;
-		   }))
-			return Refusal::Older;
+		const int there = title && !title->version.empty() ? compareVersions(title->version, package.version) : -1;
+		if(there >= 0)
+			return there == 0 ? Refusal::Installed : Refusal::Older;
+		for(const InstallPackage &other : target.queued)
+			if((other.kind == "update" || whole(other)) && sameId(other.titleId, package.titleId) && !other.version.empty())
+			{
+				const int ahead = compareVersions(other.version, package.version);
+				if(ahead >= 0)
+					return ahead == 0 ? Refusal::Queued : Refusal::Older;
+			}
 	}
 	if(extra(package) && gameThere(package.titleId, target) == GameThere::No
 		&& std::none_of(along.begin(), along.end(),
@@ -125,16 +137,15 @@ InstallPlan whatGoes(const std::vector<InstallPackage> &asked, const InstallTarg
 	std::vector<size_t> places(asked.size());
 	for(size_t i = 0; i < places.size(); ++i)
 		places[i] = i;
-	std::stable_sort(places.begin(), places.end(), [&](size_t a, size_t b) {
-		if(order(asked[a]) != order(asked[b]))
-			return order(asked[a]) < order(asked[b]);
-		// Of two updates of a game the newest goes, and the other is older than it.
-		return order(asked[a]) == 1 && compareVersions(asked[a].version, asked[b].version) > 0;
-	});
+	std::stable_sort(places.begin(), places.end(), [&](size_t a, size_t b) { return order(asked[a]) < order(asked[b]); });
 	plan.each.resize(asked.size(), Refusal::None);
 	for(const size_t place : places)
 	{
 		plan.each[place] = refusalOf(asked[place], after);
+		if(plan.each[place] == Refusal::None && std::any_of(asked.begin(), asked.end(), [&](const InstallPackage &other) {
+			   return newer(other, asked[place]) && refusalOf(other, after) == Refusal::None;
+		   }))
+			plan.each[place] = Refusal::Older;
 		if(plan.each[place] != Refusal::None)
 			continue;
 		plan.goes.push_back(place);

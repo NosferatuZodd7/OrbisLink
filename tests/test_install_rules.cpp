@@ -114,7 +114,7 @@ ORBISLINK_TEST(every_case_of_the_table)
 			orbislink_test::failCheck(row.at(0).c_str(), __FILE__, __LINE__, "got: " + got + "\n        expected: " + row.at(5));
 		++cases;
 	}
-	CHECK(cases >= 36);
+	CHECK(cases >= 65);
 }
 
 ORBISLINK_TEST(how_the_game_of_a_thing_stands)
@@ -142,6 +142,7 @@ ORBISLINK_TEST(tried_again_with_its_game)
 	console.installed = &nothing;
 	CHECK(refusalOf(both[1], console) == Refusal::NoGame);
 	CHECK(refusalOf(both[1], console, both) == Refusal::None);
+	CHECK(refusalOf(both[1], console, packagesOf("g2|game|CUSA00002|1.00||40|Outro", &ids)) == Refusal::NoGame);
 	CHECK(whatGoes({}, console).goes.empty() && whatGoes({}, console).nothing == Refusal::None);
 }
 
