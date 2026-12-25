@@ -1503,6 +1503,8 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	const bool replaces = task.replaces && !image && !passing;
 	std::string staging;
 	bool beside = false;
+	bool sent = false; // by an earlier try of this job
+	const std::string stamp = stampOf(task.localPath);
 	const auto stageBeside = [&]() {
 		beside = true;
 		const std::string suffix = ".orbislink-" + installationId() + "-" + task.id + "-new", name = baseName(task.remotePath);
@@ -1515,14 +1517,26 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		// Both folders (one already there is fine): the rename needs the one
 		// it lands in, and this check its listing.
 		makeFolders(task.remotePath);
-		if(!replaces && !passing)
-			if(const std::optional<bool> taken = nameTaken(*deps_.ftp, task.remotePath); taken != false)
-				return fail(!taken ? unseen : QT_TRANSLATE_NOOP("Messages", "A file of that name is already there: nothing "
-					"was overwritten. Delete or rename the one on the console first."));
 		staging = library::stagingPath(task.remotePath, task.id);
 		if(staging.empty() || onOtherDisks_.count(folder)) // on none of the drives, or no rename gets there
 			stageBeside();
+		const std::optional<bool> taken = replaces ? false : nameTaken(*deps_.ftp, task.remotePath);
+		if(!taken && !passing)
+			return fail(unseen);
 		makeFolders(staging);
+		if(taken && *taken)
+		{
+			// The app closed, or the answer was lost, right after it was put there: this job had begun to send this very
+			// file, all of it is there, and none is left where it was staged.
+			int64_t size = -1;
+			sent = !stamp.empty() && task.sending == stamp && deps_.ftp->remoteSize(task.remotePath, &size).ok
+				&& size == fileSize(task.localPath) && nameTaken(*deps_.ftp, staging) == false;
+			if(!passing && !beside)
+				dropJobFolder(*deps_.ftp, staging);
+			if(!sent && !passing)
+				return fail(QT_TRANSLATE_NOOP("Messages", "A file of that name is already there: nothing "
+					"was overwritten. Delete or rename the one on the console first."));
+		}
 	}
 	if(inFolder)
 	{
@@ -1553,9 +1567,10 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	}
 	// Best effort: a staging file left by a cancel is of no use. An error
 	// keeps it, for Retry to go on from.
-	const auto dropStaging = [this, &staging]() {
+	const auto dropStaging = [this, &staging, &task]() {
 		if(!staging.empty())
 			removeCopy(*deps_.ftp, staging);
+		task.sending.clear();
 	};
 
 	task.state = TaskState::Sending;
@@ -1567,10 +1582,10 @@ void InstallQueue::runFtpUpload(QueueTask task)
 
 	// A retry goes on from what this task left in its own staging place, while
 	// the PC's file is still the one it is of; anything else starts over.
-	const std::string stamp = stampOf(task.localPath);
 	const auto send = [&]() {
 		const bool resume = !stamp.empty() && task.sending == stamp;
 		task.sending = stamp;
+		updateTask(task); // what is saved says so from the first byte
 		return deps_.ftp->upload(task.localPath, staging.empty() ? task.remotePath : staging, [&](int64_t done, int64_t total) {
 			if(!running_.load() || cancelCurrent_.load())
 				return false;
@@ -1594,12 +1609,15 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		}, resume);
 	};
 
-	for(;;)
+	while(!sent)
 	{
 		const FtpResult result = send();
 		if(result.cancelled)
 		{
-			dropStaging();
+			// The queue is stopping (the app closes, its console moved): the job goes on from there the next time, and
+			// a console that no longer answers is not waited for.
+			if(running_.load())
+				dropStaging();
 			task.state = TaskState::Cancelled;
 			task.message = QT_TRANSLATE_NOOP("Messages", "Cancelled by the user.");
 			finishTask(task);
@@ -1637,7 +1655,6 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		logWarning("FTP: the console did not move the file into its folder; sent again, beside its place.");
 		dropStaging();
 		stageBeside();
-		task.sending.clear();
 	}
 	// The folder's last file to arrive puts it in place, once what is there
 	// adds up to what was sent: as many files, as many bytes.
