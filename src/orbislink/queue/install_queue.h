@@ -221,6 +221,7 @@ private:
 	void workerLoop();
 	void dropConsoleTask(int id); // stopped and forgotten by the console's installer
 	bool takeNextTask(QueueTask *task);
+	bool takeNextTask(QueueTask *task, std::vector<QueueTask> *held); // held: those that were told now why they wait
 	bool mayGoOn(); // Dependencies::mayChange, for the next task; it says why it waits
 	void runDirectInstall(QueueTask task);
 	// Asks the console to install `uri` (an http:// address, or on a PS5 a

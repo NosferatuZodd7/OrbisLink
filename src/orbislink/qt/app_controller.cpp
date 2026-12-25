@@ -297,6 +297,7 @@ bool AppController::settle()
 		serveFiles();
 		serve = false;
 	}
+	waits = serve;
 	std::vector<ConsoleEntry> old;
 	for(auto &[id, post] : posts_)
 	{
@@ -1385,6 +1386,8 @@ void AppController::adoptFtpPort(const ConsolePost &post, uint16_t port)
 	const Settings its = settingsFor(settings_, post.entry.address);
 	const uint16_t before = its.ftpPort;
 	if(port == before || addressOf(post.entry.id) != post.entry.address)
+		return;
+	if(post.ftp->config().port != before) // the settings have another one since, used once its install ends (settle)
 		return;
 	// Another console that has its address by now: not this one's port.
 	const std::string answers = who_->lastAnswer(post.entry.address);
@@ -3231,22 +3234,24 @@ void AppController::checkUploadConflicts(const QStringList &files, const QString
 					enqueueFiles(console, files, TransferMode::FtpUpload, {}, into);
 					return;
 				}
-				pendingUploads_ = files;
-				pendingUploadConsole_ = console;
-				pendingUploadDirectory_ = into;
 				setStatusMessage(tr("%n file(s) already on the console.", "",
 					static_cast<int>(conflicts.size())));
-				emit uploadConflicts(conflicts);
+				uploadQuestions_.push_back({ files, console, into, conflicts });
+				if(uploadQuestions_.size() == 1)
+					emit uploadConflicts(conflicts);
 			});
 	}).detach();
 }
 
 void AppController::resolveUploadConflicts(const QVariantList &decisions)
 {
-	const QStringList files = pendingUploads_;
-	const QString directory = pendingUploadDirectory_;
-	pendingUploads_.clear();
-	pendingUploadDirectory_.clear();
+	if(uploadQuestions_.empty())
+		return;
+	const auto [files, console, directory, asked] = uploadQuestions_.front();
+	uploadQuestions_.pop_front();
+	// The next one, once the window of this one is closed.
+	if(!uploadQuestions_.empty())
+		QTimer::singleShot(0, this, [this]() { emit uploadConflicts(uploadQuestions_.front().conflicts); });
 	std::map<int, QVariantMap> byIndex;
 	for(const QVariant &value : decisions)
 	{
@@ -3279,7 +3284,7 @@ void AppController::resolveUploadConflicts(const QVariantList &decisions)
 		setStatusMessage(tr("Nothing was sent: every file was skipped."));
 		return;
 	}
-	enqueueFiles(pendingUploadConsole_, chosen, TransferMode::FtpUpload, remoteNames, directory, replaced);
+	enqueueFiles(console, chosen, TransferMode::FtpUpload, remoteNames, directory, replaced);
 }
 
 void AppController::resumeWhenInstallerIsBack()

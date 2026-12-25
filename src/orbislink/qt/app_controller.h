@@ -25,6 +25,7 @@
 #include <QVariantMap>
 #include <atomic>
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <future>
 #include <set>
@@ -918,9 +919,14 @@ private:
 	std::vector<std::pair<QStringList, LocateDone>> locateWaiters_;
 	std::function<std::vector<Sighting>()> networkSearch_;
 	// The FTP drop waiting for an answer about the names already taken.
-	QStringList pendingUploads_;
-	std::string pendingUploadConsole_;
-	QString pendingUploadDirectory_;
+	struct UploadQuestion
+	{
+		QStringList files;
+		std::string console;
+		QString directory;
+		QVariantList conflicts;
+	};
+	std::deque<UploadQuestion> uploadQuestions_; // the first is the one asked now
 	// The queue was waiting for the installer at its last change.
 	bool wasWaiting_ = false;
 	// Only the most recent check matters: earlier ones are discarded when

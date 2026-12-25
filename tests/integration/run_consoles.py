@@ -81,6 +81,28 @@ class App:
         self.process.wait()
 
 
+def relay_to(server: socket.socket, console: tuple[str, int]) -> None:
+    """A second port of the console's FTP server: whoever comes to `server` talks to `console`."""
+    def pass_on(source: socket.socket, target: socket.socket) -> None:
+        try:
+            while data := source.recv(4096):
+                target.sendall(data)
+            target.shutdown(socket.SHUT_WR)
+        except OSError:
+            pass
+
+    while True:
+        client = server.accept()[0]
+        try:
+            there = socket.create_connection(console, 5)
+        except OSError:
+            client.close()
+            continue
+        there.settimeout(None)
+        for pair in ((client, there), (there, client)):
+            threading.Thread(target=pass_on, args=pair, daemon=True).start()
+
+
 def states(seen: dict) -> dict[str, str]:
     return {job["title"]: job["state"] for job in seen["jobs"]}
 
@@ -355,6 +377,35 @@ def main() -> int:
             nothing_strayed("the settings saved")
             print("[ok]   the settings saved while two consoles install: neither starts over, and what changed is used after", flush=True)
 
+            # Another address typed during an install, and cancelled then: the console that has it is told. Another FTP port stays as typed.
+            def installing(name: str) -> None:
+                app.ask("install " + package("A", name, 90))
+                app.wait("it installs", lambda seen: states(seen).get("A-" + name) == "installing")
+
+            relay = socket.create_server((CONSOLES["A"], 0))
+            threading.Thread(target=relay_to, args=(relay, (CONSOLES["A"], ports["A"][0])), daemon=True).start()
+            installing("typed")
+            app.ask(f"set ftpPort {relay.getsockname()[1]}")
+            app.wait("kept for later", lambda seen: "once the install under way ends" in seen["status"])
+            for _ in range(3):
+                app.ask("check")
+                time.sleep(1)
+            with open(os.path.join(config, "settings.json"), encoding="utf-8") as saved:
+                kept = [console["ftp_port"] for console in json.load(saved)["consoles"] if console["address"] == CONSOLES["A"]]
+            assert kept == [relay.getsockname()[1]], "the port typed was taken back"
+            app.ask("set consoleAddress 127.0.0.9")
+            app.wait("kept too", lambda seen: seen["inUse"] == "127.0.0.9")
+            app.ask("cancel A-typed")
+            app.wait("cancelled", lambda seen: states(seen).get("A-typed") == "cancelled")
+            for command in ("stop_task", "unregister_task"):
+                with open(os.path.join(home, "A.out"), encoding="utf-8") as out:
+                    assert f"Installer: {command} A-typed" in out.read(), "the console was not told"
+            app.ask(f"move 127.0.0.9 {CONSOLES['A']}")
+            app.wait("it answers, on the port typed", ready)
+            app.ask(f"set ftpPort {ports['A'][0]}")
+            app.wait("and on its own", ready)
+            print("[ok]   an address or an FTP port typed during an install: a cancel still reaches it, and the port stays", flush=True)
+
             # A failed one is tried again on its own console, not on the one in use.
             app.use("A")
             app.wait("it answers", ready)
@@ -376,6 +427,22 @@ def main() -> int:
             app.wait("on its own, it goes", lambda seen: states(seen).get("A-lost") == "completed")
             nothing_strayed("tried again")
             print("[ok]   a failed job goes to its own console, or says which one to choose", flush=True)
+
+            # Two sent at once whose names are there already: each is asked about, and each goes.
+            again = [package("A", name, 3) for name in ("before", "lost")]
+            for path in again:
+                app.ask("send " + path)
+            app.wait("it asks about one", lambda seen: seen["asked"])
+            first = app.seen["asked"]
+            app.ask("answer overwrite")
+            app.wait("then about the other", lambda seen: seen["asked"] not in ("", first))
+            app.ask("answer overwrite")
+            app.wait("nothing else is asked", lambda seen: not seen["asked"] and not seen["busy"])
+            for path in again:
+                there = [os.path.join(folder, name) for folder, _, names in os.walk(os.path.join(home, "A")) for name in names
+                         if name == os.path.basename(path)]
+                assert [os.path.getsize(name) for name in there] == [os.path.getsize(path)], f"{path} was not replaced"
+            print("[ok]   two questions about names already there: neither takes the other's place", flush=True)
 
             # A list of files that comes late, from a console no longer in use, is not shown: what is deleted from it would go to the other.
             app.use("A")
