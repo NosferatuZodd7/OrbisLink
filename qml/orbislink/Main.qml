@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import QtQuick
 import QtQuick.Window
+import QtQuick.Controls
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import "Orbit.mjs" as Orbit
@@ -937,6 +938,11 @@ ApplicationWindow {
     // a scale, like a panel rising, instead of appearing out of nowhere.
     Item {
         id: toast
+        // Over an open window too, not behind it. Only then: the overlay is there only for windows.
+        property bool over: false
+        parent: over ? Overlay.overlay : window.contentItem
+        z: 1000
+        onVisibleChanged: if (!visible) over = false
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: opacity > 0 ? 56 : 36
@@ -949,6 +955,7 @@ ApplicationWindow {
         property bool isError: false
 
         function show(message, error) {
+            over = Overlay.overlay.visible
             toastText.text = message
             isError = error
             opacity = 1
