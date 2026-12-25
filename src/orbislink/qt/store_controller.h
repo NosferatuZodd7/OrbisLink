@@ -277,6 +277,7 @@ private:
 	std::map<std::string, std::string> installedPackages_;
 	std::string installedOn_; // the console those two were read from, "" for none
 	bool foldersRead_ = false; // and as a PS5, with its app folders
+	bool readFailed_ = false;  // it did not list them: read again once it went and came back
 	std::string listedFor_;   // the one they are shown for
 	std::string workingOn_;   // the one the job under way is for
 	bool addingStore_ = false;

@@ -136,6 +136,15 @@ StoreController::StoreController(AppController *app, QObject *parent) : QObject(
 		if(!localApps_.isEmpty())
 			scanLocal();
 	});
+	auto wentAway = [this]() {
+		if(readFailed_ && !app_->ftpAnswers(listedFor_))
+		{
+			readFailed_ = false;
+			installedOn_.clear();
+		}
+	};
+	connect(app_, &AppController::statusChanged, this, wentAway);
+	connect(app_, &AppController::ftpReachableChanged, this, wentAway);
 	// Which consoles there are, the one in use, and whose FTP answers.
 	connect(app_, &AppController::settingsChanged, this, &StoreController::consolesChanged);
 	connect(app_, &AppController::settingsChanged, this, &StoreController::storesChanged);
@@ -663,6 +672,7 @@ void StoreController::refresh()
 		// /user/app (the versions of those once the stores say which matter).
 		std::map<std::string, Installed> installed;
 		std::set<std::string> titles;
+		bool listed = false;
 		std::unique_ptr<FtpClient> ftp;
 		if(reachable)
 		{
@@ -678,7 +688,8 @@ void StoreController::refresh()
 					installed[app.titleId] = { app.contentVersion };
 			}
 			std::vector<FtpEntry> apps;
-			if(ftp->list("/user/app", &apps).ok)
+			listed = ftp->list("/user/app", &apps).ok;
+			if(listed)
 				for(const FtpEntry &entry : apps)
 				{
 					std::string id = entry.name;
@@ -690,8 +701,12 @@ void StoreController::refresh()
 		std::map<std::string, std::string> packages;
 		for(const std::string &id : titles)
 			packages[id] = std::string();
-		QMetaObject::invokeMethod(this, [this, address, reachable, folders, installed, packages]() {
+		QMetaObject::invokeMethod(this, [this, address, reachable, listed, folders, installed, packages]() {
 			if(address != listedFor_)
+				return;
+			readFailed_ = reachable && !listed;
+			// It stopped answering meanwhile: what it was known to have stays.
+			if(readFailed_ && installedOn_ == address)
 				return;
 			installedOn_ = reachable ? address : std::string();
 			foldersRead_ = folders;
