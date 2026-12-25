@@ -294,6 +294,7 @@ private:
 	QString source_;
 	QString listedFor_; // the console and the folder saves_ is of (listOf)
 	bool backupWaits_ = false; // the automatic one, for what runs to end
+	bool readWaits_ = false; // an account chosen meanwhile: read again, with its saves under it
 	QTimer windowWait_;        // the same, for the open window to close
 	// When the last read of a console ended, and which console it was.
 	QElapsedTimer lastScan_;

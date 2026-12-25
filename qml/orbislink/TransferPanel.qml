@@ -794,7 +794,7 @@ Item {
                                     readonly property bool working: job.state === "working"
                                     readonly property bool measured: job.percent !== undefined && job.percent !== null
                                     // A store install, or a copy to this PC, stops from here.
-                                    readonly property bool cancellable: fromStore || job.kind === "copy"
+                                    readonly property bool cancellable: fromStore ? store.stage !== "remove" : job.kind === "copy"
                                     title: job.name || ""
                                     // A store's package is downloaded here, then the queue installs it.
                                     meta: fromStore

@@ -305,7 +305,7 @@ Item {
                 enabled: store.working.length === 0
                 ToolTip.visible: hovered
                 ToolTip.text: !enabled && hovered && app.consoleSwitchBlock().length > 0 ? app.consoleSwitchBlock()
-                              : store.consoles.length > 1
+                              : enabled && store.consoles.length > 1
                               ? qsTr("Apps are installed on this console, the one in use. Click for another (it becomes the one in use).")
                               : qsTr("Apps are installed on this console")
                 ToolTip.delay: Theme.tooltipDelay
@@ -595,6 +595,7 @@ Item {
                             visible: appRow.busy
                             chip: true
                             text: qsTr("Cancel")
+                            enabled: store.stage !== "remove" // the new version goes on after it, or none is left
                             onClicked: store.cancel()
                         }
                         // The one thing to do with it, or where it stands.
@@ -1080,6 +1081,7 @@ Item {
             }
             StyledButton {
                 text: qsTr("Cancel")
+                enabled: store.stage !== "remove" // the new version goes on after it, or none is left
                 onClicked: store.cancel()
             }
         }
