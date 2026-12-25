@@ -442,6 +442,21 @@ def main() -> int:
                 there = [os.path.join(folder, name) for folder, _, names in os.walk(os.path.join(home, "A")) for name in names
                          if name == os.path.basename(path)]
                 assert [os.path.getsize(name) for name in there] == [os.path.getsize(path)], f"{path} was not replaced"
+            # Two of one name, from two folders: the second is offered a name that is still free once the first took its own.
+            for number in (1, 2):
+                folder = os.path.join(home, f"other{number}")
+                os.makedirs(folder)
+                with open(os.path.join(folder, "A-lost.pkg"), "wb") as out:
+                    out.write(make_test_pkg.build_pkg("UP0001-CUSA00000_00-ORBISLINKTEST001", "A-lost", "gd", "01.00", 100000 * number))
+                app.ask("send " + os.path.join(folder, "A-lost.pkg"))
+            app.wait("it asks about the first", lambda seen: seen["asked"])
+            first = app.seen["asked"]
+            app.ask("answer rename")
+            app.wait("then about the second, with another name", lambda seen: seen["asked"] not in ("", first))
+            second = app.seen["asked"]
+            app.ask("answer rename")
+            app.wait("nothing else is asked", lambda seen: not seen["asked"] and not seen["busy"])
+            assert {first, second} <= on_disk("A"), f"{first} and {second} are not both there"
             print("[ok]   two questions about names already there: neither takes the other's place", flush=True)
 
             # A list of files that comes late, from a console no longer in use, is not shown: what is deleted from it would go to the other.
@@ -890,6 +905,31 @@ def main() -> int:
             app.wait("installed there", lambda seen: states(seen).get("A-fresh") == "completed")
             nothing_strayed("the store")
             print("[ok]   an update from a store takes nothing off a console that is not as it was", flush=True)
+
+            # A console learned to be another type has another usual FTP port: the one that answers is still found, and kept.
+            app.quit()
+            relay = socket.create_server((CONSOLES["A"], 1337))
+            threading.Thread(target=relay_to, args=(relay, (CONSOLES["A"], ports["A"][0])), daemon=True).start()
+            settings("A", "A", "B")
+            with open(os.path.join(config, "settings.json"), encoding="utf-8") as before:
+                kept = json.load(before)
+            kept["consoles"][0].update(type="ps5", ftp_port=0)
+            with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as out:
+                json.dump(kept, out)
+            app = App(arguments.gui, home)
+            app.wait("its FTP answers, where a PS5's is", lambda seen: seen["ftp"])
+            app.ask(f"move {CONSOLES['A']} {CONSOLES['A']}")
+
+            def port_kept() -> int:
+                with open(os.path.join(config, "settings.json"), encoding="utf-8") as saved:
+                    return next(console.get("ftp_port", 0) for console in json.load(saved)["consoles"] if console["address"] == CONSOLES["A"])
+
+            until = time.monotonic() + 20
+            while port_kept() != 1337:
+                assert time.monotonic() < until, "the port that answers was not kept"
+                app.ask("check")
+                time.sleep(1)
+            print("[ok]   a console of another type than it was saved with keeps the FTP port that answers", flush=True)
         except Exception:
             with open(os.path.join(config, "orbislink.log"), encoding="utf-8", errors="replace") as log:
                 print("".join(log.readlines()[-60:]), file=sys.stderr)

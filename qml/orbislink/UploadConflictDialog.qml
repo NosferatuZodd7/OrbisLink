@@ -36,6 +36,8 @@ Dialog {
     // Records the answer for the file on screen (and, with "the same for the
     // rest", for all the others); when there is nothing left, closes.
     function answer(action) {
+        if (current >= conflicts.length) // pressed again as it closes
+            return
         var chosen = decisions.slice()
         var last = applyAll.checked ? conflicts.length : current + 1
         for (var i = current; i < last; ++i) {

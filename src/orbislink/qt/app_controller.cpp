@@ -1381,21 +1381,23 @@ uint16_t AppController::activeInstallerPort() const
 	return settingsFor(settings_, settings_.consoleAddress).installerPort;
 }
 
-void AppController::adoptFtpPort(const ConsolePost &post, uint16_t port)
+void AppController::adoptFtpPort(ConsolePost &post, uint16_t port)
 {
 	const Settings its = settingsFor(settings_, post.entry.address);
 	const uint16_t before = its.ftpPort;
 	if(port == before || addressOf(post.entry.id) != post.entry.address)
 		return;
-	if(post.ftp->config().port != before) // the settings have another one since, used once its install ends (settle)
-		return;
 	// Another console that has its address by now: not this one's port.
 	const std::string answers = who_->lastAnswer(post.entry.address);
 	for(const ConsoleEntry &console : settings_.consoles)
-		if(console.id == post.entry.id && !answers.empty() && !console.hostId.empty()
-			&& normaliseHardwareId(console.hostId) != answers)
+		if(console.id == post.entry.id && ((!answers.empty() && !console.hostId.empty()
+				&& normaliseHardwareId(console.hostId) != answers)
+			|| console.ftpPort != post.entry.ftpPort)) // typed since: it is used once its install ends (settle)
 			return;
 	setPortsFor(settings_, post.entry.address, port, its.installerPort);
+	for(const ConsoleEntry &console : settings_.consoles)
+		if(console.id == post.entry.id)
+			post.entry.ftpPort = console.ftpPort;
 	store_.save(settings_);
 	// The console manager moved to it already; the FTP client follows. The
 	// rest asks for the port each time it connects.
@@ -3172,18 +3174,39 @@ std::string freeName(const std::string &name, const std::set<std::string> &taken
 
 void AppController::checkUploadConflicts(const QStringList &files, const QString &into)
 {
-	const std::string directory = into.toStdString();
 	setStatusMessage(tr("Checking what is already on the console…"));
-	std::thread([this, life = lifeline_, ftp = ftp_, files, directory, into, console = consoleInUse()]() {
+	askAboutNames({ files, consoleInUse(), into }, false);
+}
+
+void AppController::askNextQuestion()
+{
+	uploadQuestions_.pop_front();
+	if(!uploadQuestions_.empty())
+		askAboutNames(uploadQuestions_.front(), true);
+}
+
+void AppController::askAboutNames(const UploadQuestion &question, bool next)
+{
+	const auto post = posts_.find(question.console);
+	if(next && post == posts_.end())
+	{
+		enqueueFiles(question.console, question.files, TransferMode::FtpUpload, {}, question.directory); // it says why not
+		askNextQuestion();
+		return;
+	}
+	std::thread([this, life = lifeline_, ftp = post == posts_.end() ? ftp_ : post->second.ftp, question, next]() {
 		std::vector<FtpEntry> entries;
-		const FtpResult result = ftp->list(directory, &entries);
+		const FtpResult result = ftp->list(question.directory.toStdString(), &entries);
 		life->post(
-			[this, files, entries, result, into, console]() {
+			[this, question, entries, result, next]() {
+				const auto &[files, console, into] = question;
 				// Without a listing there is nothing to compare with: the files
 				// go as they always did (the upload itself will report a problem).
 				if(!result.ok)
 				{
 					enqueueFiles(console, files, TransferMode::FtpUpload, {}, into);
+					if(next)
+						askNextQuestion();
 					return;
 				}
 				std::set<std::string> taken;
@@ -3232,12 +3255,15 @@ void AppController::checkUploadConflicts(const QStringList &files, const QString
 				if(conflicts.isEmpty())
 				{
 					enqueueFiles(console, files, TransferMode::FtpUpload, {}, into);
+					if(next)
+						askNextQuestion();
 					return;
 				}
 				setStatusMessage(tr("%n file(s) already on the console.", "",
 					static_cast<int>(conflicts.size())));
-				uploadQuestions_.push_back({ files, console, into, conflicts });
-				if(uploadQuestions_.size() == 1)
+				if(!next)
+					uploadQuestions_.push_back(question);
+				if(next || uploadQuestions_.size() == 1)
 					emit uploadConflicts(conflicts);
 			});
 	}).detach();
@@ -3247,11 +3273,7 @@ void AppController::resolveUploadConflicts(const QVariantList &decisions)
 {
 	if(uploadQuestions_.empty())
 		return;
-	const auto [files, console, directory, asked] = uploadQuestions_.front();
-	uploadQuestions_.pop_front();
-	// The next one, once the window of this one is closed.
-	if(!uploadQuestions_.empty())
-		QTimer::singleShot(0, this, [this]() { emit uploadConflicts(uploadQuestions_.front().conflicts); });
+	const auto [files, console, directory] = uploadQuestions_.front();
 	std::map<int, QVariantMap> byIndex;
 	for(const QVariant &value : decisions)
 	{
@@ -3282,9 +3304,11 @@ void AppController::resolveUploadConflicts(const QVariantList &decisions)
 	if(chosen.isEmpty())
 	{
 		setStatusMessage(tr("Nothing was sent: every file was skipped."));
+		askNextQuestion();
 		return;
 	}
 	enqueueFiles(console, chosen, TransferMode::FtpUpload, remoteNames, directory, replaced);
+	askNextQuestion();
 }
 
 void AppController::resumeWhenInstallerIsBack()

@@ -55,6 +55,9 @@ const char *taskStateLabel(TaskState state)
 
 namespace {
 
+constexpr const char *kHeldWords = QT_TRANSLATE_NOOP("Messages", "It waits for an install under way: the settings changed, and "
+	"are used once that one ends.");
+
 // How fast it goes, measured at most twice a second from the bytes done.
 void samplePace(QueueTask &task, int64_t nowMs, int64_t *lastBytes, int64_t *lastSampleMs)
 {
@@ -202,6 +205,8 @@ QueueTask taskFromJson(const Json &json)
 	task.copyOnly = json["copy_only"].toLooseBool(false);
 	task.installedFromConsole = json["installed_from_console"].toLooseBool(false);
 	task.message = json["message"].toString();
+	if(task.message == kHeldWords)
+		task.message.clear(); // true only until the app closes
 	task.errorCode = static_cast<uint32_t>(json["error_code"].toInt());
 	task.attempts = static_cast<int>(json["attempts"].toInt());
 	task.createdAtUnix = json["created_at"].toInt();
@@ -350,9 +355,22 @@ bool InstallQueue::working() const
 
 bool InstallQueue::holdInstalls(bool hold)
 {
-	std::lock_guard<std::mutex> lock(mutex_);
-	holdInstalls_ = hold;
-	return installing_;
+	std::vector<QueueTask> told;
+	bool installing = false;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		for(QueueTask &queued : tasks_)
+			if(holdInstalls_ && !hold && queued.message == kHeldWords)
+			{
+				queued.message.clear(); // it waits its turn, and no longer for that
+				told.push_back(queued);
+			}
+		holdInstalls_ = hold;
+		installing = installing_;
+	}
+	for(const QueueTask &task : told)
+		notify(task);
+	return installing;
 }
 
 void InstallQueue::sortBatch(std::vector<QueueTask> &batch)
@@ -998,10 +1016,9 @@ bool InstallQueue::takeNextTask(QueueTask *task, std::vector<QueueTask> *held)
 		if(waits && (install || (!queued.copyOnly && (queued.installAfter || settings_.installAfterUpload)
 			&& fileExtensionLower(queued.localPath) == ".pkg")))
 		{
-			if(queued.message.empty())
+			if(queued.message != kHeldWords)
 			{
-				queued.message = QT_TRANSLATE_NOOP("Messages", "It waits for an install under way: the settings changed, and "
-					"are used once that one ends.");
+				queued.message = kHeldWords;
 				held->push_back(queued);
 			}
 			continue;

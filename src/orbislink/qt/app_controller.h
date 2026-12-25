@@ -785,6 +785,14 @@ private:
 		const std::set<std::string> &replaced = {});
 	// Lists the folder the files go to and, for those already there, asks first.
 	void checkUploadConflicts(const QStringList &files, const QString &directory);
+	struct UploadQuestion
+	{
+		QStringList files;
+		std::string console;
+		QString directory;
+	};
+	void askAboutNames(const UploadQuestion &question, bool next); // next: it had waited for the one before
+	void askNextQuestion();
 	// The folder an upload goes to and its name there.
 	std::pair<QString, QString> uploadLandsAt(const QueueTask &task) const;
 	// What the pages show for that console's jailbreak; nullptr: nothing.
@@ -838,7 +846,7 @@ private:
 	void takeStatus(uint64_t number, const ConsoleStatus &status);
 	// Its FTP answered on another port than the one saved: that one is kept
 	// in the settings and used from now on.
-	void adoptFtpPort(const ConsolePost &post, uint16_t port);
+	void adoptFtpPort(ConsolePost &post, uint16_t port);
 	static bool unfinished(const InstallQueue &queue);
 	InstallQueue *queueWith(const QString &taskId) const;
 	// That console's queue, to put a job in; nullptr, and a notice, when it
@@ -918,15 +926,9 @@ private:
 	QStringList streamingAddresses_;
 	std::vector<std::pair<QStringList, LocateDone>> locateWaiters_;
 	std::function<std::vector<Sighting>()> networkSearch_;
-	// The FTP drop waiting for an answer about the names already taken.
-	struct UploadQuestion
-	{
-		QStringList files;
-		std::string console;
-		QString directory;
-		QVariantList conflicts;
-	};
-	std::deque<UploadQuestion> uploadQuestions_; // the first is the one asked now
+	// The FTP drops waiting for an answer about the names already taken: the first is asked now, and the others are
+	// looked at again when their turn comes, since what goes before them takes names too.
+	std::deque<UploadQuestion> uploadQuestions_;
 	// The queue was waiting for the installer at its last change.
 	bool wasWaiting_ = false;
 	// Only the most recent check matters: earlier ones are discarded when

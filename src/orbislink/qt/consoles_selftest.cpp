@@ -92,7 +92,7 @@ void run(AppController &controller, LibraryController &library, StoreController 
 			offered.insert(app.toMap().value(QStringLiteral("titleId")).toString(), app.toMap().value(QStringLiteral("installedVersion")).toString());
 		const QObject *const question = uploadQuestion();
 		const QString asked = question && question->property("opened").toBool()
-			? question->property("item").toMap().value(QStringLiteral("name")).toString() : QString();
+			? question->property("item").toMap().value(QStringLiteral("suggestion")).toString() : QString();
 		const QByteArray line = QJsonDocument(QJsonObject { { QStringLiteral("saved"), saved }, { QStringLiteral("handled"), *handled },
 			{ QStringLiteral("inUse"), controller.consoleAddress() }, { QStringLiteral("ftp"), controller.canUseFtp() },
 			{ QStringLiteral("installer"), controller.canInstallDirectly() }, { QStringLiteral("busy"), controller.workLeft() },
