@@ -1890,7 +1890,8 @@ FocusScope {
                                 InlineField {
                                     Layout.fillWidth: true
                                     text: placeRow.modelData.name || ""
-                                    placeholderText: placeRow.modelData.shownName
+                                    // The style draws it, as markup when it looks like some: a word joiner keeps a folder's "<b>" as it is.
+                                    placeholderText: placeRow.modelData.shownName.replace(/</g, "<\u2060")
                                     font: Theme.typeBodyStrong
                                     Accessible.name: qsTr("Name of %1").arg(placeRow.modelData.shownName)
                                     onEditingFinished: if (text !== (placeRow.modelData.name || ""))

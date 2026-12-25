@@ -22,7 +22,6 @@ Plate {
     property string actionText: ""
     property int timeout: 5000
     property bool shown: false
-    signal showing() // each time, also when one was up
     signal action()
     signal dismissed()
 
@@ -31,7 +30,6 @@ Plate {
             text = message
         if (error !== undefined)
             tone = error === true ? "error" : error === false ? "ok" : error
-        showing()
         shown = true
         if (timeout > 0)
             timer.restart()
@@ -62,6 +60,11 @@ Plate {
         onTriggered: if (hover.hovered) restart(); else toast.hide()
     }
     HoverHandler { id: hover }
+    // A press on it goes no further: not to the page under it, nor to a window, which would close as if pressed outside.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+    }
 
     RowLayout {
         id: row
@@ -96,6 +99,7 @@ Plate {
             Layout.alignment: Qt.AlignVCenter
             visible: toast.actionText.length > 0
             chip: true
+            focusPolicy: Qt.TabFocus // pressed, the keys stay where they were: this goes away
             text: toast.actionText
             // The action before the hide: whoever listens to both knows which came first.
             onClicked: {
@@ -107,6 +111,7 @@ Plate {
             Layout.alignment: Qt.AlignVCenter
             chip: true
             iconName: "close"
+            focusPolicy: Qt.TabFocus
             Accessible.name: qsTr("Close")
             ToolTip.visible: hovered
             ToolTip.text: qsTr("Close")

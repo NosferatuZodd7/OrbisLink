@@ -12312,7 +12312,7 @@
         <translation>O Packwright não está instalado: é ele que faz os pacotes e as imagens PS5 (gratuito, em github.com/itsmemac/Packwright).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="2000"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="2001"/>
         <source>Packwright&apos;s program</source>
         <translation>O programa do Packwright</translation>
     </message>
@@ -12796,27 +12796,27 @@
         <translation>Mudar o nome ou tirar um local da biblioteca nunca mexe na pasta em si. As pens USB e a biblioteca da consola aparecem sozinhas.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1895"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1896"/>
         <source>Name of %1</source>
         <translation>Nome de %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1906"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1907"/>
         <source>Path of %1</source>
         <translation>Caminho de %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1935"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1936"/>
         <source>Favourite: shown first</source>
         <translation>Favorito: aparece primeiro</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1936"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1937"/>
         <source>Make it a favourite</source>
         <translation>Marcar como favorito</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1918"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1919"/>
         <source>not found</source>
         <translation>não encontrado</translation>
     </message>
@@ -12841,25 +12841,25 @@
         <translation>Favorito</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1947"/>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1950"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1948"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1951"/>
         <source>Looked in by the library&apos;s search</source>
         <translation>Incluído na pesquisa da biblioteca</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1964"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1965"/>
         <source>Take it off the library (the folder stays)</source>
         <translation>Tirar da biblioteca (a pasta fica)</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="893"/>
         <location filename="../qml/orbislink/ShelfView.qml" line="1468"/>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1985"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1986"/>
         <source>Add a place</source>
         <translation>Adicionar local</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1990"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1991"/>
         <source>Done</source>
         <translation>Concluído</translation>
     </message>
@@ -14721,8 +14721,8 @@
 <context>
     <name>Toast</name>
     <message>
-        <location filename="../qml/orbislink/Toast.qml" line="110"/>
-        <location filename="../qml/orbislink/Toast.qml" line="112"/>
+        <location filename="../qml/orbislink/Toast.qml" line="115"/>
+        <location filename="../qml/orbislink/Toast.qml" line="117"/>
         <source>Close</source>
         <translation>Fechar</translation>
     </message>

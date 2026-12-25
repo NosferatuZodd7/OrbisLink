@@ -605,7 +605,7 @@ ApplicationWindow {
                         // sits over what can be clicked. Over a picture that
                         // plays it takes none (the picture keeps its size).
                         Item {
-                            visible: toast.visible && !toast.overPicture
+                            visible: toast.visible && !toast.over && !toast.overPicture
                             Layout.fillWidth: true
                             implicitHeight: toast.height + Theme.space2
                         }
@@ -1132,7 +1132,7 @@ ApplicationWindow {
     Connections {
         target: novaState.built ? nova : null
         function onSetupEnded(message, error) {
-            var inSight = (window.view === "nova" || window.overSection === "nova") && !sheet.Overlay.overlay.visible
+            var inSight = (window.view === "nova" || window.overSection === "nova") && Theme.openDialogs.length === 0
             if (!inSight || novaState.message !== message)
                 toast.show(message, error)
         }
@@ -1196,11 +1196,9 @@ ApplicationWindow {
     Toast {
         id: toast
         objectName: "toast"
-        // Over an open window too, not behind it. Only then: the overlay is there only for windows.
-        property bool over: false
-        onShowing: over = Overlay.overlay.visible
-        onOpacityChanged: if (opacity === 0) over = false
-        readonly property Item room: over ? Overlay.overlay : sheet
+        // Over an open window, not behind it, also when it opens or closes with the notice up.
+        readonly property bool over: Theme.openDialogs.length > 0
+        readonly property Item room: over ? sheet.Overlay.overlay : sheet
         parent: over ? noticeWindow.contentItem : sheet
         readonly property bool overPicture: streamArea.playing && window.view === "home" && window.overSection.length === 0
         width: Math.min(implicitWidth, room.width - 2 * Theme.space4
@@ -1217,7 +1215,7 @@ ApplicationWindow {
         id: noticeWindow
         parent: Overlay.overlay
         z: 1000
-        visible: toast.over
+        visible: toast.over && toast.opacity > 0
         closePolicy: Popup.NoAutoClose
         padding: 0
         background: null

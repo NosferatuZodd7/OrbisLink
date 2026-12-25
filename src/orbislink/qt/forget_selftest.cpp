@@ -125,6 +125,8 @@ void run(QQmlApplicationEngine &engine)
 	settle();
 	forget();
 	settle();
+	if(auto *words = toast->findChild<QQuickItem *>(QStringLiteral("toastText")))
+		click(window, words->mapToScene(QPointF(words->width() / 2, words->height() / 2))); // not a press outside the window
 	if(auto *undo = toast->findChild<QQuickItem *>(QStringLiteral("toastAction")))
 		click(window, undo->mapToScene(QPointF(undo->width() / 2, undo->height() / 2)));
 	settle();
