@@ -200,10 +200,7 @@ public:
 	// Decision when the title already exists on the console; reinstall by default.
 	void setExistingPolicyResolver(std::function<ExistingPolicy(const QueueTask &)> resolver);
 
-	bool save(const std::string &path) const;
-	bool load(const std::string &path);
-
-	// Serialisation exposed for tests.
+	// As kept while the app is closed (saved_queues.h).
 	std::string toJson() const;
 	bool fromJson(const std::string &text);
 

@@ -411,7 +411,8 @@ public:
 	// %APPDATA%/OrbisLink no Windows, ~/.config/orbislink no resto.
 	static std::string defaultDirectory();
 	static std::string defaultSettingsPath();
-	static std::string defaultQueuePath();
+	static std::string defaultQueuesPath();
+	static std::string defaultQueuePath(); // the versions before queues.json
 	static std::string defaultLogPath();
 	static bool ensureDirectory(const std::string &path);
 

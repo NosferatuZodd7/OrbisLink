@@ -8,6 +8,7 @@ set(ORBISLINK_TESTS
 	test_local_http_server
 	test_web_remote_server
 	test_install_queue
+	test_saved_queues
 	test_upload_staging
 	test_ftp_listing
 	test_ftp_stream
@@ -483,6 +484,12 @@ if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
 			--gui $<TARGET_FILE:orbislink-gui>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
 	set_tests_properties(integration_jailbreak PROPERTIES TIMEOUT 480)
+	# Two consoles, and the one in use changed at every moment: each gets its own jobs only.
+	add_test(NAME integration_consoles
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_consoles.py
+			--gui $<TARGET_FILE:orbislink-gui>
+			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
+	set_tests_properties(integration_consoles PROPERTIES TIMEOUT 480)
 endif()
 
 # Pairing with NOVA-HEN's nova-bridge-host (simulated platform), when built.

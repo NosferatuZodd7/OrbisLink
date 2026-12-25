@@ -139,6 +139,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/providers/prospero_provider.cpp
 	src/orbislink/providers/provider_router.cpp
 	src/orbislink/queue/install_queue.cpp
+	src/orbislink/queue/saved_queues.cpp
 	src/orbislink/saves/garlic_helper.cpp
 	src/orbislink/saves/save_decrypted.cpp
 	src/orbislink/saves/save_platform.cpp
@@ -380,6 +381,7 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/dragselftest.cpp
 			src/orbislink/qt/sibling_tip_selftest.cpp
 			src/orbislink/qt/confirm_selftest.cpp
+			src/orbislink/qt/consoles_selftest.cpp
 			src/orbislink/qt/diagnostics.cpp
 			src/orbislink/qt/notifier.cpp
 			src/orbislink/qt/window_chrome.cpp

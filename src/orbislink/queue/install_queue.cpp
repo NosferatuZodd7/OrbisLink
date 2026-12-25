@@ -1739,28 +1739,4 @@ bool InstallQueue::fromJson(const std::string &text)
 	return true;
 }
 
-bool InstallQueue::save(const std::string &path) const
-{
-	const size_t slash = path.find_last_of("/\\");
-	if(slash != std::string::npos)
-		SettingsStore::ensureDirectory(path.substr(0, slash));
-	std::ofstream file(std::filesystem::u8path(path), std::ios::binary | std::ios::trunc);
-	if(!file)
-	{
-		logError("Could not save the queue to " + path);
-		return false;
-	}
-	file << toJson();
-	return file.good();
-}
-
-bool InstallQueue::load(const std::string &path)
-{
-	std::ifstream file(std::filesystem::u8path(path), std::ios::binary);
-	if(!file)
-		return false;
-	const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-	return fromJson(text);
-}
-
 } // namespace orbislink

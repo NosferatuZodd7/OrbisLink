@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
-#include "orbislink/queue/install_queue.h"
+#include "orbislink/queue/saved_queues.h"
 #include "orbislink/settings/settings_store.h"
 #include "test_support.h"
 
@@ -247,10 +247,12 @@ ORBISLINK_TEST(a_user_folder_in_any_alphabet_is_the_same_folder_for_all)
 	CHECK(store.load(&loaded));
 	CHECK_EQ(loaded.consoleAddress, settings.consoleAddress);
 
-	InstallQueue queue({}, settings);
-	CHECK(queue.save(SettingsStore::defaultQueuePath()));
-	CHECK(fs::exists(folder / "queue.json"));
-	CHECK(queue.load(SettingsStore::defaultQueuePath()));
+	SavedQueue queue;
+	queue.jobs = R"({"tasks":[{"id":"a","local_path":"/jogos/a.pkg"}]})";
+	CHECK(saveQueues(SettingsStore::defaultQueuesPath(), { queue }));
+	CHECK(fs::exists(folder / "queues.json"));
+	CHECK(loadQueues(SettingsStore::defaultQueuesPath(), SettingsStore::defaultQueuePath(), loaded)[0].jobs.find("a.pkg")
+		!= std::string::npos);
 
 	Logger &logger = Logger::instance();
 	const LogLevel level = logger.level();

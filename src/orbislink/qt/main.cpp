@@ -34,6 +34,7 @@
 #include "orbislink/qt/dragselftest.h"
 #include "orbislink/qt/sibling_tip_selftest.h"
 #include "orbislink/qt/confirm_selftest.h"
+#include "orbislink/qt/consoles_selftest.h"
 #include "orbislink/qt/notifier.h"
 #ifdef ORBISLINK_HAS_STREAM
 #include "orbislink/qt/stream_controller.h"
@@ -219,6 +220,7 @@ int main(int argc, char **argv)
 	bool selfTestConfirm = false;
 	bool selfTestShadowMount = false;
 	bool selfTestJailbreak = false;
+	bool selfTestConsoles = false;
 	QStringList enqueuePaths;
 	QStringList uploadPaths;
 	QString ftpFolder;
@@ -279,6 +281,8 @@ int main(int argc, char **argv)
 			selfTestShadowMount = true;
 		else if(argument == QStringLiteral("--selftest-jailbreak"))
 			selfTestJailbreak = true;
+		else if(argument == QStringLiteral("--selftest-consoles"))
+			selfTestConsoles = true;
 		else if(argument == QStringLiteral("--enqueue") && i + 1 < arguments.size())
 			enqueuePaths << arguments[++i];
 		else if(argument == QStringLiteral("--enqueue-ftp") && i + 1 < arguments.size())
@@ -794,6 +798,8 @@ int main(int argc, char **argv)
 
 	// What the pages read about the consoles' jailbreaks, a JSON line each
 	// time it changes, until it is ended (tests/integration/run_jailbreak.py).
+	if(selfTestConsoles)
+		consolesselftest::run(*controller);
 	if(selfTestJailbreak)
 	{
 		const auto print = [&controller, &engine, last = QByteArray()]() mutable {

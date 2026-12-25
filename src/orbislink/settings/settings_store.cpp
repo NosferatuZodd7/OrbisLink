@@ -714,6 +714,7 @@ void normaliseConsoles(Settings &settings)
 		clean.push_back(copy);
 	}
 	const std::string current = trim(settings.consoleAddress);
+	settings.consoleAddress = current;
 	if(!current.empty())
 	{
 		bool found = false;
@@ -952,6 +953,8 @@ std::string SettingsStore::defaultSettingsPath()
 {
 	return joinPath(defaultDirectory(), "settings.json");
 }
+
+std::string SettingsStore::defaultQueuesPath() { return joinPath(defaultDirectory(), "queues.json"); }
 
 std::string SettingsStore::defaultQueuePath() { return joinPath(defaultDirectory(), "queue.json"); }
 

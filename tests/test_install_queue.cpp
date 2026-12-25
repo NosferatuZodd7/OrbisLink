@@ -1084,18 +1084,15 @@ ORBISLINK_TEST(persistence_restores_interrupted_tasks_as_pending)
 
 	InstallQueue original(InstallQueue::Dependencies {}, Settings {});
 	original.enqueue({ game.path, patch.path }, TransferMode::DirectInstall);
-	const std::string path = ".orbislink-test-queue.json";
-	CHECK(original.save(path));
 
 	InstallQueue restored(InstallQueue::Dependencies {}, Settings {});
-	CHECK(restored.load(path));
+	CHECK(restored.fromJson(original.toJson()));
 	const auto tasks = restored.tasks();
 	CHECK_EQ(tasks.size(), static_cast<size_t>(2));
 	CHECK(tasks[0].state == TaskState::Pending);
 	CHECK_EQ(tasks[0].title, std::string("Persisted Game"));
 	CHECK(tasks[0].category == PkgCategory::Game);
 	CHECK_EQ(tasks[0].totalBytes, fileSize(game.path));
-	std::remove(path.c_str());
 }
 
 ORBISLINK_TEST(upload_keeps_the_name_chosen_for_the_console)
@@ -1108,11 +1105,9 @@ ORBISLINK_TEST(upload_keeps_the_name_chosen_for_the_console)
 	InstallQueue original(InstallQueue::Dependencies {}, Settings {});
 	const std::vector<std::string> names { "rename-game-1.pkg", "" };
 	original.enqueue({ game.path, other.path }, TransferMode::FtpUpload, nullptr, &names);
-	const std::string path = ".orbislink-test-queue-names.json";
-	CHECK(original.save(path));
 
 	InstallQueue restored(InstallQueue::Dependencies {}, Settings {});
-	CHECK(restored.load(path));
+	CHECK(restored.fromJson(original.toJson()));
 	const auto tasks = restored.tasks();
 	CHECK_EQ(tasks.size(), static_cast<size_t>(2));
 	for(const QueueTask &task : tasks)
@@ -1122,7 +1117,6 @@ ORBISLINK_TEST(upload_keeps_the_name_chosen_for_the_console)
 		else
 			CHECK(task.remoteName.empty());
 	}
-	std::remove(path.c_str());
 }
 
 ORBISLINK_TEST(a_package_put_back_in_the_library_is_only_copied)
@@ -1138,11 +1132,9 @@ ORBISLINK_TEST(a_package_put_back_in_the_library_is_only_copied)
 	const std::string folder = "/mnt/usb0/OrbisLinkFPKG/";
 	CHECK(!original.enqueueUploadTo(kept.path, folder, false).empty());
 	CHECK(!original.enqueueUploadTo(installed.path, folder, true).empty());
-	const std::string path = ".orbislink-test-queue-library.json";
-	CHECK(original.save(path));
 
 	InstallQueue restored(InstallQueue::Dependencies {}, settings);
-	CHECK(restored.load(path));
+	CHECK(restored.fromJson(original.toJson()));
 	const auto tasks = restored.tasks();
 	CHECK_EQ(tasks.size(), static_cast<size_t>(2));
 	for(const QueueTask &task : tasks)
@@ -1154,7 +1146,6 @@ ORBISLINK_TEST(a_package_put_back_in_the_library_is_only_copied)
 		CHECK(task.installAfter == install);
 		CHECK(task.deleteAfterInstall == install);
 	}
-	std::remove(path.c_str());
 }
 
 ORBISLINK_TEST(reorder_cancel_and_retry)

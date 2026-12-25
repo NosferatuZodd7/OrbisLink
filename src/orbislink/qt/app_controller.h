@@ -10,6 +10,7 @@
 #include "orbislink/qt/lifeline.h"
 #include "orbislink/qt/queue_model.h"
 #include "orbislink/queue/install_queue.h"
+#include "orbislink/queue/saved_queues.h"
 #include "orbislink/settings/settings_store.h"
 #include "orbislink/shadowmount/smp_client.h"
 #include "orbislink/update/update_checker.h"
@@ -217,8 +218,6 @@ public:
 	bool activeIsPs5() const { return activeConsoleType() == "ps5"; }
 	// "ps4", "ps5", or empty while it is not known.
 	std::string activeConsoleType() const;
-	// What the last check found, as the console providers read it.
-	provider::ProviderFacts providerFacts() const;
 	// A provider router for the console in use that knows what the last
 	// check found: for a page's own action, off the GUI thread.
 	std::shared_ptr<provider::ProviderRouter> installerRouter() const;
@@ -363,10 +362,10 @@ public:
 	// nothing to say.
 	Q_INVOKABLE QString packageWarning(bool official, int requiredFirmware, const QString &category,
 		bool ps5Package = false) const;
-	// What starts a PS5 fake package on the console in use, by its firmware:
+	// What starts a PS5 fake package on a console of that firmware (0: not known):
 	// kstuff up to 11.60, the Titan Core payload on 12.00–13.60, nothing
 	// public from 14.00.
-	Q_INVOKABLE QString ps5StartHint() const;
+	QString ps5StartHint(uint16_t version) const;
 	// The last time Titan Core was asked about an install: whether it
 	// answered, its version and what it said (for the diagnostics).
 	QString titanCoreReport() const { return titanCoreReport_; }
@@ -733,9 +732,6 @@ private:
 	// Returns false when the operation cannot go ahead.
 	bool ftpReady(const QString &operation);
 	void resumeWhenInstallerIsBack();
-	// FTP answered on another port than the console's: that port is kept
-	// in the settings and used from now on.
-	void adoptFtpPort(uint16_t port);
 	void refreshQueueModel();
 	void setFtpBusy(bool busy);
 	static QStringList collectPkgFiles(const QStringList &paths);
@@ -747,11 +743,15 @@ private:
 	// Folders dropped to go over FTP: every file in them, with their tree,
 	// under `baseDir` (the folder open in the file list, or the upload folder).
 	void enqueueFolderUploads(const QStringList &folders, const QString &baseDir);
-	void enqueueFiles(const QStringList &files, TransferMode mode,
+	// `console` is the one it was asked for: by the time an answer comes from
+	// it, another may be in use.
+	void enqueueFiles(const std::string &console, const QStringList &files, TransferMode mode,
 		const std::vector<std::string> &remoteNames = {}, const QString &directory = QString(),
 		const std::set<std::string> &replaced = {});
 	// Lists the folder the files go to and, for those already there, asks first.
 	void checkUploadConflicts(const QStringList &files, const QString &directory);
+	// The folder an upload goes to and its name there.
+	std::pair<QString, QString> uploadLandsAt(const QueueTask &task) const;
 	// What the pages show for that console's jailbreak; nullptr: nothing.
 	void setJailbreak(const QString &address, const provider::Jailbreak *jailbreak);
 	void refreshFtpListing(bool announce);
@@ -760,14 +760,53 @@ private:
 	SettingsStore store_;
 	ConsoleStatus status_;
 
-	// Shared with the threads that use them: a thread still talking to the
-	// console keeps its client alive when the services are rebuilt.
+	// All that works for one console: its checks, its installer, its FTP and
+	// its queue. A job is in the queue of its console from the start, and goes
+	// to no other, whatever the screen shows.
+	struct ConsolePost
+	{
+		uint64_t number = 0; // never used again: late news of one that is over finds nobody
+		ConsoleEntry entry; // as it was when this was made
+		bool gone = false;  // no longer in the list: only what is over is here
+		std::shared_ptr<ConsoleManager> console;
+		std::shared_ptr<provider::ProviderRouter> installer;
+		std::shared_ptr<FtpClient> ftp;
+		std::shared_ptr<InstallQueue> queue; // last: it uses the others
+	};
+	std::map<std::string, ConsolePost> posts_; // by the console's identifier
+	uint64_t lastPost_ = 0;
+	ConsolePost *postNumber(uint64_t number);
+	void stopPosts();
+	void makePost(const SavedQueue &saved);
+	void movePost(const ConsoleEntry &console);
+	void useConsole();
+	void serveFiles();
+	void takeStatus(uint64_t number, const ConsoleStatus &status);
+	// Its FTP answered on another port than the one saved: that one is kept
+	// in the settings and used from now on.
+	void adoptFtpPort(const ConsolePost &post, uint16_t port);
+	static bool unfinished(const InstallQueue &queue);
+	InstallQueue *queueWith(const QString &taskId) const;
+	// The identifier of the console in use; empty before there is any.
+	std::string consoleInUse() const;
+	// That console's queue, to put a job in; nullptr, and a notice, when it
+	// is no longer in the list. workIfAny() after, for the job to go.
+	std::shared_ptr<InstallQueue> queueFor(const std::string &console);
+	void workIfAny(const std::string &console);
+	void removeFinished(const std::function<bool(const QueueTask &)> &which);
+	bool consoleIsPs5(const std::string &address) const;
+	provider::ProviderFacts providerFacts(const ConsoleStatus &status) const;
+	std::shared_ptr<provider::ProviderRouter> routerFor(const Settings &its) const;
+
+	// The post of the console in use. Shared with the threads that use them:
+	// a thread still talking to the console keeps its client alive when the
+	// services are rebuilt.
 	std::shared_ptr<ConsoleManager> console_;
 	std::unique_ptr<LocalHttpServer> httpServer_;
 	// Installs go through the console providers (Automatic: the best one for each action).
 	std::shared_ptr<provider::ProviderRouter> installer_;
 	std::shared_ptr<FtpClient> ftp_;
-	std::unique_ptr<InstallQueue> queue_;
+	std::shared_ptr<InstallQueue> queue_;
 
 	QueueModel queueModel_;
 	FtpModel ftpModel_;
@@ -829,16 +868,13 @@ private:
 	std::function<std::vector<Sighting>()> networkSearch_;
 	// The FTP drop waiting for an answer about the names already taken.
 	QStringList pendingUploads_;
+	std::string pendingUploadConsole_;
 	QString pendingUploadDirectory_;
 	// The queue was waiting for the installer at its last change.
 	bool wasWaiting_ = false;
 	// Only the most recent check matters: earlier ones are discarded when
 	// they arrive, so the result never contradicts what is on screen.
 	std::atomic<uint64_t> probeGeneration_ { 0 };
-	// Which ConsoleManager is the current one: what an earlier one says (a
-	// check still under way when the console was switched) speaks of
-	// another console and is not taken.
-	uint64_t consoleGeneration_ = 0;
 	bool streamVerbose_ = false;
 	int dragsSeen_ = 0;
 	int dragsDropped_ = 0;
@@ -864,10 +900,10 @@ private:
 	// runs there (port 8097), is asked to look for it and its progress
 	// preparing it to start is shown on the job's card; without it, what
 	// starts it on this firmware.
-	void followPs5Install(const QString &taskId, const QString &titleId);
+	void followPs5Install(const QString &taskId, const QString &titleId, const std::string &address);
 	// A PS5 game image copied where ShadowMountPlus looks: it is asked to
 	// look now (its API, else started again); its card says what happened.
-	void handImageToShadowMount(const QString &taskId, const QString &remotePath);
+	void handImageToShadowMount(const QString &taskId, const QString &remotePath, const std::string &address);
 	// A line under a job's card (and its conversion card's), on the UI thread.
 	void setTaskNote(const QString &taskId, const QString &text);
 	QSet<QString> ps5Followed_;
