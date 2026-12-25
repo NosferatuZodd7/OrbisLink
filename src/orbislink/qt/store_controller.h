@@ -238,7 +238,7 @@ private:
 	void installPackage(const QString &titleId, const StoreSource &source, const store::HbStoreApp &app);
 	// Takes an installed package off the console before its new version is
 	// queued; an empty answer means it is gone or was never there.
-	QString removeInstalledPackage(IInstallerBackend &installer, const std::string &titleId, const QString &name);
+	QString removeInstalledPackage(IInstallerBackend &installer, const std::string &titleId, const QString &name, bool *gone);
 	// What can or cannot go from a store to the console apps go to.
 	QVariantMap sourceFor(const StoreSource &source, const store::StoreApp *folder,
 		const store::HbStoreApp *package) const;
@@ -312,6 +312,8 @@ private:
 	int64_t lastPostMs_ = 0;
 	// The install or removal under way is cancelled.
 	std::atomic<bool> cancel_ { false };
+	// It ended for that. A cancel that comes too late stops nothing.
+	std::atomic<bool> stopped_ { false };
 	// The reading under way stops: another one starts (it waits for the
 	// stores to be read, and stops the pictures and counts), or the window
 	// closes. Not the install's cancel: that one leaves the reading be.

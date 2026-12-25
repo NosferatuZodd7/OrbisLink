@@ -153,13 +153,13 @@ StoreController::StoreController(AppController *app, QObject *parent) : QObject(
 	connect(app_, &AppController::ftpReachableChanged, this, &StoreController::consolesChanged);
 	// The card of the job that ended says how it went.
 	connect(this, &StoreController::finished, this, [this](const QString &message, bool error) {
-		QVariantMap fields = { { QStringLiteral("state"), !error ? QStringLiteral("done")
-														  : cancel_ ? QStringLiteral("cancelled") : QStringLiteral("error") },
+		QVariantMap fields = { { QStringLiteral("state"), stopped_ ? QStringLiteral("cancelled")
+														  : error ? QStringLiteral("error") : QStringLiteral("done") },
 			{ QStringLiteral("message"), message }, { QStringLiteral("speedText"), QString() },
 			{ QStringLiteral("etaText"), QString() } };
-		if(!error)
+		if(!error && !stopped_)
 			fields[QStringLiteral("percent")] = 100.0;
-		if(!cancel_)
+		if(!stopped_)
 			emit app_->jobFinished(tr("Homebrew store"), message, error);
 		updateJob(fields);
 		jobId_.clear();
@@ -1073,6 +1073,7 @@ void StoreController::startWork(const QString &titleId, const QString &what, con
 	samples_.clear();
 	lastPostMs_ = 0;
 	cancel_ = false;
+	stopped_ = false;
 	emit stateChanged();
 	emit progressChanged();
 
@@ -1297,9 +1298,10 @@ void StoreController::install(const QString &titleId, const QString &storeUrl, b
 			if(!result.ok)
 			{
 				fs::remove(fs::u8path(part), ignored);
-				return finish(cancel_ ? tr("Installing %1 was cancelled.").arg(name)
+				stopped_ = cancel_.load();
+				return finish(stopped_ ? tr("Installing %1 was cancelled.").arg(name)
 									  : tr("%1 could not be downloaded: %2").arg(name, QString::fromStdString(result.error)),
-					!cancel_, {});
+					!stopped_, {});
 			}
 			fs::rename(fs::u8path(part), fs::u8path(zip), ignored);
 		}
@@ -1320,7 +1322,7 @@ void StoreController::finishInstall(const std::string &id, const QString &messag
 	const std::string &version)
 {
 	QMetaObject::invokeMethod(this, [this, id, message, error, version]() {
-		if(!error && workingOn_ == listedFor_)
+		if(!error && !stopped_ && workingOn_ == listedFor_)
 			installed_[id] = { version };
 		endWork(message, error);
 		// "On this PC" says what is installed now.
@@ -1361,9 +1363,12 @@ void StoreController::putOnConsole(const std::string &id, const QString &name, c
 		},
 		&why, &report);
 	if(!ok)
-		return finishInstall(id, why == "cancelled" ? tr("Installing %1 was cancelled.").arg(name)
-													: tr("%1 could not be installed: %2").arg(name, translateMessage(why)),
-			why != "cancelled", {});
+	{
+		stopped_ = why == "cancelled";
+		return finishInstall(id, stopped_ ? tr("Installing %1 was cancelled.").arg(name)
+										  : tr("%1 could not be installed: %2").arg(name, translateMessage(why)),
+			!stopped_, {});
+	}
 	if(!keepZip)
 		fs::remove(fs::u8path(zip), ignored);
 	// ShadowMountPlus finds it at its next scan; sooner when its API
@@ -1476,10 +1481,11 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 				if(!result.ok)
 				{
 					fs::remove(fs::u8path(part), ignored);
-					return finish(cancel_ ? tr("Getting %1 was cancelled.").arg(name)
+					stopped_ = cancel_.load();
+					return finish(stopped_ ? tr("Getting %1 was cancelled.").arg(name)
 										  : tr("%1 could not be downloaded from %2: %3")
 												.arg(name, storeName, QString::fromStdString(result.error)),
-						!cancel_, QString());
+						!stopped_, QString());
 				}
 				setProgress(QStringLiteral("verify"), 0, 0);
 				if(!expected.empty() && store::md5File(part) != expected)
@@ -1509,15 +1515,17 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 					return finish(tr("%1 could not be put in %2.").arg(name, QString::fromStdString(file)), true, QString());
 			}
 			if(cancel_)
+			{
+				stopped_ = true;
 				return finish(tr("Getting %1 was cancelled.").arg(name), false, QString());
+			}
 			const QString path = QString::fromStdString(file);
 			// Nothing leaves a console that the new version will not go to.
 			if(replace && !elsewhere_)
 			{
-				const QString why = removeInstalledPackage(*installer, app.titleId, name);
+				const QString why = removeInstalledPackage(*installer, app.titleId, name, removed.get());
 				if(!why.isEmpty())
 					return finish(why, true, QString());
-				*removed = true;
 			}
 			finish(tr("%1 was downloaded to %2 and is in the queue, to install on %3.")
 					   .arg(name, QFileInfo(path).dir().dirName(), console),
@@ -1526,12 +1534,11 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 }
 
 QString StoreController::removeInstalledPackage(IInstallerBackend &installer, const std::string &titleId,
-	const QString &name)
+	const QString &name, bool *gone)
 {
 	setProgress(QStringLiteral("remove"), 0, 0);
-	bool gone = false;
 	// Called only for what the console's param.sfo says is installed.
-	const InstallerResult removed = removeInstalledTitle(installer, titleId, &gone, true);
+	const InstallerResult removed = removeInstalledTitle(installer, titleId, gone, true);
 	if(!removed.ok)
 	{
 		logWarning("Store: the installed " + titleId + " could not be removed before the update — " + removed.message);
@@ -1539,7 +1546,7 @@ QString StoreController::removeInstalledPackage(IInstallerBackend &installer, co
 			"does not install a package over itself): %2. Delete it on the console, then try again.")
 			.arg(name, translateMessage(removed.message));
 	}
-	if(gone)
+	if(*gone)
 		logInfo("Store: removed the installed " + titleId + " to put the new version on.");
 	return QString();
 }
