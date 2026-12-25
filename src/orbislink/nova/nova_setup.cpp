@@ -197,7 +197,16 @@ NovaSetupResult setLan(const NovaSetupDeps &deps, bool enabled, bool look = fals
 			return fail(NovaSetupError::Files, "could not read the backup of config.json: " + reason);
 		const bool differs = kept && settingsLost(there, backup);
 		if(differs && !brought && deps.settings == NovaSettingsChoice::BringBack)
-			before = backup;
+		{
+			// But what another app turned on since that copy stays on: the copy is from before each change.
+			nlohmann::json saved = nlohmann::json::parse(backup);
+			const nlohmann::json now = nlohmann::json::parse(there);
+			for(const char *function : { "disk_space", "notify" })
+				if((!saved.contains("features") || saved["features"].is_object())
+					&& now.value(nlohmann::json::json_pointer("/features/" + std::string(function)), nlohmann::json()) == true)
+					saved["features"][function] = true;
+			before = saved.dump(2);
+		}
 		std::string merged;
 		if(!mergeNovaLanSetting(before, enabled, &merged, &reason))
 			return fail(NovaSetupError::ConfigRefused, reason);

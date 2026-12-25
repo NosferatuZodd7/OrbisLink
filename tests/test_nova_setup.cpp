@@ -1162,6 +1162,14 @@ ORBISLINK_TEST(settings_that_are_not_the_ones_last_saved_are_asked_about_first)
 		// Settled: not asked again.
 		CHECK(removeNova(setup.target, true, setup.deps()).ok());
 	}
+	// What another app turned on since that copy stays on.
+	Setup since;
+	since.console.files = { { kNovaConfigPath, "{\"schema_version\": 2, \"bridge\": {\"lan_enabled\": true, \"port\": 7710}, \"features\": {\"notify\": true}}" },
+		{ kNovaConfigBackupPath, "{\"schema_version\": 2, \"bridge\": {\"lan_enabled\": false, \"port\": 7711}}" } };
+	NovaSetupDeps deps = since.deps();
+	deps.settings = NovaSettingsChoice::BringBack;
+	CHECK(removeNova(since.target, true, deps).ok());
+	CHECK(configOf(since.console) == nlohmann::json::parse(R"({"schema_version":2,"bridge":{"lan_enabled":false,"port":7711},"features":{"notify":true}})"));
 	// What the apps themselves set, and what a newer NOVA adds, is no difference.
 	Setup same;
 	same.console.files = { { kNovaConfigPath, mine }, { kNovaConfigBackupPath,
