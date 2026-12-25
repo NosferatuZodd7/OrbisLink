@@ -1332,7 +1332,7 @@ ORBISLINK_TEST(config_changed_by_another_app_before_ours_takes_its_place_is_merg
 ORBISLINK_TEST(config_left_aside_is_the_one_that_is_used)
 {
 	const std::string old = "{\"schema_version\": 2, \"bridge\": {\"lan_enabled\": true}}";
-	for(const std::string mark : { installationId() + "-old", installationId() + "-2-old", std::string("0a1b2c3d-old"), std::string("old"), std::string("tv-old"), std::string("tv-backup") })
+	for(const std::string mark : { installationId() + "-old", installationId() + "-3-old", std::string("0a1b2c3d-old"), std::string("old"), std::string("tv-old"), std::string("tv-backup") })
 	{
 		FtpConsole console;
 		std::string why;
@@ -1340,8 +1340,9 @@ ORBISLINK_TEST(config_left_aside_is_the_one_that_is_used)
 		console.ftp.putFile(std::string(kNovaConfigPath) + ".orbislink-" + mark, kMine);
 		if(mark != "tv-backup")
 			console.ftp.putFile(kNovaConfigBackupPath, old);
-		if(mark == installationId() + "-2-old") // of an earlier time
-			console.ftp.putFile(std::string(kNovaConfigPath) + ".orbislink-" + installationId() + "-old", old);
+		if(mark == installationId() + "-3-old") // two of an earlier time: the last one is the file
+			for(const char *earlier : { "-old", "-2-old" })
+				console.ftp.putFile(std::string(kNovaConfigPath) + ".orbislink-" + installationId() + earlier, old);
 		else if(mark != installationId() + "-old" && mark != "tv-backup") // cut short: passed over
 			console.ftp.putFile(std::string(kNovaConfigPath) + ".orbislink-" + installationId() + "-old", kMine.substr(0, 20));
 		CHECK(console.turnLanOff() == NovaSetupError::None);
