@@ -152,6 +152,8 @@ if(TARGET orbislink_store)
 	target_link_libraries(test_store PRIVATE orbislink_store)
 	target_include_directories(test_store PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	add_test(NAME test_store COMMAND test_store)
+	# It fails each step of an update in turn: 84 s on a good day of the Windows runners.
+	set_tests_properties(test_store PROPERTIES TIMEOUT 300)
 endif()
 
 # orbislink-transfer/1, the sender: the NOVA-SDK test vectors and a TV test

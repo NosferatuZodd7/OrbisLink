@@ -796,10 +796,10 @@ void StoreController::refresh()
 				fs::remove(fs::u8path(local), ignored);
 			}
 		}
-		QMetaObject::invokeMethod(this, [this, address, packages, hbStores]() {
+		QMetaObject::invokeMethod(this, [this, address, listed, packages, hbStores]() {
 			loading_ = false;
 			hbStores_ = hbStores;
-			if(address == listedFor_)
+			if(address == listedFor_ && listed)
 				installedPackages_ = packages;
 			publish();
 			emit stateChanged();
@@ -1496,13 +1496,15 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 				if(ignored)
 					return finish(tr("%1 could not be put in %2.").arg(name, QString::fromStdString(file)), true, QString());
 			}
-			if(replace && !cancel_)
+			if(cancel_)
+				return finish(tr("Getting %1 was cancelled.").arg(name), false, QString());
+			const QString path = QString::fromStdString(file);
+			if(replace)
 			{
 				const QString why = removeInstalledPackage(*installer, app.titleId, name);
 				if(!why.isEmpty())
 					return finish(why, true, QString());
 			}
-			const QString path = QString::fromStdString(file);
 			finish(tr("%1 was downloaded to %2 and is in the queue, to install on %3.")
 					   .arg(name, QFileInfo(path).dir().dirName(), console),
 				false, path);
